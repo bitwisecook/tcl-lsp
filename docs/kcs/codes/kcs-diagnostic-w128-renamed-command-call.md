@@ -34,6 +34,10 @@ myproc
 
 The analyser reports **`W128`** on the final `myproc` call.
 
+An object's `destroy` deletes its command in the same way, so calling the
+object again afterwards is reported too, unless the object, its class, an
+ancestor or a mixin defines its own `destroy`.
+
 ## Fix
 
 ```tcl

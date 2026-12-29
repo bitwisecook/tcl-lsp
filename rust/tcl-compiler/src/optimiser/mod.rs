@@ -235,6 +235,8 @@ pub struct PassContext<'a> {
     /// for `"f5-irules"` without threading it through every
     /// entry point.
     pub dialect: Option<&'static tcl_dialect::DialectProfile>,
+    /// The encoding the user declared for the document.
+    pub source_encoding: Option<tcl_dialect::DeclaredEncoding>,
     /// Accumulator for produced optimisations.
     pub optimisations: Vec<Optimisation>,
     /// Accumulator for the **O109 dead stores** the elimination pass
@@ -278,6 +280,10 @@ pub struct PassContext<'a> {
     /// command rebound anywhere in the module is never folded with its
     /// original semantics.
     pub command_mutations: crate::command_binding::ModuleCommandMutations,
+    /// Spans of the statements lowered from a builtin's name that may run
+    /// another command: [`crate::cfg::Function::rebound_command_bindings`] of
+    /// every function, at document positions.
+    rebound: HashSet<tcl_lexer::Span>,
 }
 
 impl<'a> PassContext<'a> {
@@ -335,6 +341,14 @@ impl<'a> PassContext<'a> {
     #[must_use]
     pub fn var_syntax(&self) -> tcl_dialect::VarSyntax {
         tcl_dialect::VarSyntax::of_profile(self.dialect)
+    }
+
+    /// Whether `stmt` may run a command other than the builtin it was lowered
+    /// as (`set` after `rename append set`), so its shape says nothing about
+    /// what it does (#3273).
+    #[must_use]
+    pub fn may_run_another_command(&self, stmt: &crate::ir::Statement) -> bool {
+        self.rebound.contains(&stmt.span())
     }
 
     /// Record an optimisation diagnostic.
@@ -499,6 +513,15 @@ impl PassId {
 ///   sink-set rewrites (paired delete + insert; falls back to
 ///   hint-only when the original `set` span is local-offset).
 pub fn run_passes(ctx: &mut PassContext<'_>, cu: &CompilationUnit, passes: &[PassId]) {
+    ctx.rebound = std::iter::once(&cu.top_level)
+        .chain(cu.procedures.values())
+        .chain(cu.methods.values())
+        .chain(cu.body_units.values())
+        .flat_map(|fu| {
+            let spans = fu.cfg.rebound_command_bindings.iter();
+            spans.map(|span| fu.abs_span(*span))
+        })
+        .collect();
     for pass in passes {
         match pass {
             PassId::BranchFolding => branch_folding::run(ctx, cu),
@@ -538,7 +561,7 @@ pub(super) fn drop_rewrites_outside_the_source(optimisations: &mut Vec<Optimisat
 /// bytes, and nothing tells it from text the program spelled (#2248). A
 /// group goes as one.
 fn drop_non_ascii_folds(ctx: &mut PassContext<'_>) {
-    let source = tcl_registry::value_transfer::TargetSemantics::of(ctx.dialect).source;
+    let source = tcl_dialect::SourceReading::of(ctx.dialect).declaring(ctx.source_encoding);
     let writes_non_ascii = |opt: &Optimisation| {
         opt.code.opt_category() == Some(tcl_core_types::OptCategory::ConstantFolding)
             && !source.round_trips(&opt.replacement)

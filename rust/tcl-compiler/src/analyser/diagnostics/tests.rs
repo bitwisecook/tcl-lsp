@@ -1268,6 +1268,31 @@ fn apply_lambda_in_command_substitution_records_its_namespace() {
     );
 }
 
+/// #3403: `array set` reads its target to check that it is no scalar. The
+/// first one has no store to read, so an array nothing reads is still unused.
+#[test]
+fn w211_sees_an_unused_array_past_the_array_set_that_makes_it() {
+    let unused = |source: &str| {
+        codes_for_dialect(source, "tcl8.6")
+            .iter()
+            .any(|code| code == "W211")
+    };
+    let made = "array set seen {}\nforeach d $l {set seen($d) .}";
+    assert!(unused(&format!("proc f {{l}} {{\n{made}\nreturn 1\n}}\n")));
+    assert!(unused(&format!(
+        "proc f {{l}} {{\nif {{$l eq {{}}}} {{return 0}}\n{made}\nreturn 1\n}}\n"
+    )));
+    assert!(!unused(&format!(
+        "proc f {{l}} {{\n{made}\nreturn [array size seen]\n}}\n"
+    )));
+    assert!(!unused(
+        "proc f {} {\nset k 1\narray set k {}\nreturn 1\n}\n"
+    ));
+    assert!(!unused(
+        "proc f {q} {\nif {$q} {set k 1}\narray set k {}\nreturn 1\n}\n"
+    ));
+}
+
 #[test]
 fn w211_deliberately_skips_destructuring_writer_outputs() {
     // Policy pin: a command-output variable the script
@@ -3541,6 +3566,29 @@ fn e003_proc_body_call_not_order_gated() {
         "no E003 expected — proc-body calls are not order-gated, got {:?}",
         r.diagnostics
     );
+}
+
+#[test]
+fn a_created_command_takes_the_arity_check_off_a_builtin_name_3421() {
+    for source in [
+        "interp create llength\nputs [llength eval {set x 1}]\n",
+        "set i [interp create llength]\nputs [llength eval {set x 1}]\n",
+        "if {[catch {interp create llength}]} {exit}\nputs [llength eval {set x 1}]\n",
+        "proc gen {} {while 1 {yield ok}}\ncoroutine llength gen\nputs [llength]\n",
+        "namespace eval n {proc gen {} {while 1 {yield ok}}\ncoroutine llength gen\nputs [llength]}\n",
+        "proc make {} {interp create llength}\nproc use {} {llength eval {set x 1}}\n",
+    ] {
+        assert_eq!(e00x_codes_for(source), Vec::<String>::new(), "{source}");
+    }
+    // Before the name is taken, in another namespace, or for a path that names
+    // a command of a child, the builtin answers.
+    for source in [
+        "puts [llength]\ninterp create llength\n",
+        "namespace eval n {coroutine llength gen}\nputs [llength]\n",
+        "interp create {kid llength}\nputs [llength]\n",
+    ] {
+        assert_eq!(e00x_codes_for(source), vec!["E002".to_owned()], "{source}");
+    }
 }
 
 #[test]
@@ -11180,6 +11228,30 @@ my_cmd $x foo
     );
 }
 
+/// #3227: a stub with a qualified name is known where its namespace's
+/// commands are called without one, and nowhere else.
+#[test]
+fn analyse_w123_finds_a_qualified_stub_from_its_namespace() {
+    for (call, unknown) in [
+        ("namespace eval fwk {step a {}}", false),
+        ("namespace eval fwk {proc p {} {step a {}}}", false),
+        ("step a {}", true),
+        ("namespace eval n {step a {}}", true),
+    ] {
+        let src = format!(
+            "# tcl-lsp: stubs-begin\n# tcl-lsp: stub ::fwk::step {{name body:body}}\n\
+             # tcl-lsp: stubs-end\n{call}\n"
+        );
+        let result = Analyser::new().analyse(&src, "tcl8.6");
+        assert_eq!(
+            result.diagnostics.iter().any(|d| d.code == DiagCode::W123),
+            unknown,
+            "{call}: {:?}",
+            result.diagnostics
+        );
+    }
+}
+
 #[test]
 fn analyse_w123_dispatch_target_from_unknown_proc_suppresses() {
     // ``foo`` is one of the switch arms inside a
@@ -12191,6 +12263,7 @@ fn analyse_w123_package_require_gate_suppresses_when_recorded() {
             existence_probe: false,
             is_mathfunc_call: false,
             ensemble_dispatch: None,
+            subcommand_word: None,
         });
     let registry = tcl_registry::CommandRegistry::build_default();
     a.emit_unresolved_command_diagnostics(&registry);

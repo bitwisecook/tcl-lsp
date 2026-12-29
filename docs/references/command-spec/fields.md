@@ -1111,6 +1111,7 @@ Compiler internals: hand-written analyser families for commands whose behaviour 
 | `InterpEval` | interp eval |
 | `InterpCreate` | interp create |
 | `InterpDelete` | interp delete |
+| `InterpQuery` | interp exists, interp children |
 | `InterpHide` | interp hide |
 | `InterpExpose` | interp expose |
 | `Rename` | rename |

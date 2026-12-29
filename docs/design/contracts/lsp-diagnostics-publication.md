@@ -112,6 +112,9 @@ delivery: `[timing] deep diagnostics Nms (uri=..., diags=N)` for the analyser
 and for the BIG-IP and iApp model validators, and the master-off and excluded
 lines otherwise. Clients wait on these lines to tell that a document has
 settled, so a new route that publishes without one makes that wait time out.
+A run whose worker panicked publishes nothing and ends with `[timing] deep
+diagnostics failed (uri=...)`. The document keeps the diagnostics it had and is
+not known to be clean (#3460).
 
 `SpecTcl` pack-load notices publish outside this pipeline
 (`publish_spec_pack_notices` calls `client.publish_diagnostics`

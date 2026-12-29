@@ -756,7 +756,7 @@ exactly as same-file.
 ## 6. Interpreter domains
 
 The analyser maintains an interpreter-domain map driven entirely by registry
-hooks (`InterpCreate` / `InterpDelete` / `InterpHide` / `InterpExpose` /
+hooks (`InterpCreate` / `InterpDelete` / `InterpQuery` / `InterpHide` / `InterpExpose` /
 `InterpEval`) — no command names in the walker.
 
 - **Identity.** A literal `interp` path (a Tcl list, relative to the current
@@ -786,6 +786,17 @@ hooks (`InterpCreate` / `InterpDelete` / `InterpHide` / `InterpExpose` /
   same path. Each interpreter's state carries its path (`InterpState::path`):
   `rename c d` moves the handle command, under which the state is keyed, but
   `interp eval` still names the child `c`, so a rename creates no path.
+  Two proofs read the built module. A deletion in a procedure body removes
+  the child when the statements before the eval, read backwards, reach a sure
+  deletion or a sure call to a procedure that has deleted it on every normal
+  return (`interp_existence/deletion.rs`, over `RunWindow`). Only plain
+  commands may stand between the two, the source may write the child's name
+  only where the walk read it, and a called procedure's name may stand only in
+  its definition and calls, in a module with no opaque code. Anything else
+  ends the proof without a warning. A script
+  that is a value, such as `eval $s` or the arms of a `switch`, is read where
+  the value is proven, and otherwise may be any creation of that child the
+  document writes (`interp_existence/computed.rs`).
 - **Safe visibility.** `Traits::SAFE_INTERP_HIDDEN` marks the registry specs
   C hides in a safe interpreter (the non-`CMD_IS_SAFE` set). A safe child's
   body walks under a visibility context; a hidden, un-exposed command draws

@@ -1182,6 +1182,10 @@ fn semantic_call_decision(input: &SemanticCallInputs<'_>) -> SemanticCallDecisio
     if input.context.is_none() {
         return decline(SemanticCallDecline::ContextUnavailable);
     }
+    // A traced command also counts as rebound, so name the trace first.
+    if input.unit.ir_module.has_dynamic_trace {
+        return decline(SemanticCallDecline::DynamicExecutionTrace);
+    }
     if input.mutations.has_dynamic_mutation() {
         return decline(SemanticCallDecline::DynamicCommandMutation);
     }
@@ -1204,14 +1208,11 @@ fn semantic_call_decision(input: &SemanticCallInputs<'_>) -> SemanticCallDecisio
     if !binding.is_original_builtin() {
         return decline(SemanticCallDecline::BindingNotOriginal { kind: binding.kind });
     }
-    if !input.mutations.trusts(&facts.canonical_command) {
-        return decline(SemanticCallDecline::ReboundOrAliased);
-    }
-    if input.unit.ir_module.has_dynamic_trace {
-        return decline(SemanticCallDecline::DynamicExecutionTrace);
-    }
     if command_has_execution_trace(&input.unit.ir_module, &facts.canonical_command) {
         return decline(SemanticCallDecline::ExecutionTrace);
+    }
+    if !input.mutations.trusts(&facts.canonical_command) {
+        return decline(SemanticCallDecline::ReboundOrAliased);
     }
     let mut arguments = Vec::with_capacity(input.site.args.len());
     for (index, argument) in input.site.args.iter().enumerate() {
@@ -1504,6 +1505,9 @@ fn direct_decision(input: &DirectInputs<'_>) -> DirectProcDecision {
     if input.context.is_none() {
         return decline(DirectProcDecline::ContextUnavailable);
     }
+    if input.unit.ir_module.has_dynamic_trace {
+        return decline(DirectProcDecline::DynamicExecutionTrace);
+    }
     if input.proc_binding_trust.has_dynamic_binding_transition() {
         return decline(DirectProcDecline::DynamicCommandMutation);
     }
@@ -1524,9 +1528,6 @@ fn direct_decision(input: &DirectInputs<'_>) -> DirectProcDecision {
         return decline(DirectProcDecline::BindingNotProcedure {
             kind: input.binding_kind,
         });
-    }
-    if input.unit.ir_module.has_dynamic_trace {
-        return decline(DirectProcDecline::DynamicExecutionTrace);
     }
     let trace_name = input.callee_name.trim_start_matches("::");
     if input.unit.ir_module.traced_commands.contains(trace_name) {

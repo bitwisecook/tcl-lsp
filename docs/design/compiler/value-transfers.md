@@ -1266,6 +1266,15 @@ script that runs a computed script, and a command that is neither a procedure
 of the module nor one of the registry (`after 100 finish`, an `interp alias`),
 whose code the module does not contain.
 
+A callback cannot have run before the command that stores it. The proven-word
+re-run therefore reads the top level a second time, without `any`, up to where
+the script first stores a callback the scan cannot read
+(`CompilationUnit::top_level_before_unread_callback`): in `set o
+-recordcommand; ::bibtex::parse -command handle $o rec` the parse call reads
+the proven `$o` although `handle` is unknown. It does not when a procedure,
+method or other body stores such a callback, since a call may run it anywhere,
+and a loop that stores one is unread from its start.
+
 `incr` of `010` is the release row in one line: it answers 11 under
 Tcl 9.1 and 9.0 and 9 under 8.6, 8.5, and 8.4, so a profile that names no
 release declines.

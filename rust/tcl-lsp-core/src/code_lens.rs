@@ -151,6 +151,9 @@ pub fn code_lenses(
         ),
         None => crate::definition::CallResolution::document_only(),
     };
+    let own_calls = workspace.map_or_else(Vec::new, |index| {
+        index.own_ensemble_calls(current_uri, analysis)
+    });
     let line_index = LineIndex::new(source);
     let mut lenses: Vec<(CodeLens, usize)> = Vec::new();
 
@@ -172,6 +175,10 @@ pub fn code_lenses(
                 .invocations_of(&proc_def.qualified_name, current_uri)
                 .len();
         }
+        count += own_calls
+            .iter()
+            .filter(|(_, run)| run.target == proc_def.qualified_name)
+            .count();
         let title = reference_count_title(count);
         let start = line_index.position_at_utf16(proc_def.name_span.start(), source);
         let end = line_index.position_at_utf16(proc_def.name_span.end(), source);
@@ -322,6 +329,11 @@ fn dynamic_anchor(source: &str, span: tcl_lexer::Span) -> bool {
         .is_some_and(tcl_syntax::naming::is_dynamic_word)
 }
 
+/// Whether a lens annotates a method, on either side of the class.
+fn names_method(qname: &str) -> bool {
+    qname.contains("::method::") || qname.contains("::classmethod::")
+}
+
 /// One lens per anchor range. A single statement can define several symbols
 /// at one name span — `foreach n {a b c} { proc ::$n … }` defines `a`, `b`
 /// and `c` there, and a class created in such a loop repeats each of its
@@ -338,7 +350,9 @@ fn coalesce_by_anchor(lenses: Vec<(CodeLens, usize)>) -> Vec<CodeLens> {
         if let Some(&i) = at.get(&key) {
             let merged = &mut out[i];
             merged.1 += count;
-            merged.0.fixed_title = true;
+            // One written `method m` that several classes share is a single
+            // reference target, so its lens still resolves to the call sites.
+            merged.0.fixed_title |= !(names_method(&merged.0.qname) && names_method(&lens.qname));
             merged.0.command_title = reference_count_title(merged.1);
             // Symbol tables are hash maps; pick the representative by name
             // so the lens data does not depend on iteration order.

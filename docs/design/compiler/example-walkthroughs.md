@@ -232,11 +232,12 @@ pub enum Statement {
             condition_base: Option<u32>, body: Script, body_span: Span,
             raw_args: Vec<String>, raw_tokens: Option<CommandTokens> },
 
-    // foreach / lmap / dict for / dict map / array for
+    // foreach / lmap / dict for / dict map / array for / foreachLine
     Foreach { span: Span, iterators: Vec<ForeachIterator>,
               body: Script, body_span: Span, is_lmap: bool,
               raw_args: Vec<String>, is_dict_iteration: bool,
-              is_array_iteration: bool, raw_tokens: Option<CommandTokens> },
+              is_array_iteration: bool, is_file_iteration: bool,
+              raw_tokens: Option<CommandTokens> },
 
     Catch { span: Span, body: Script, body_span: Span,
             result_var: Option<String>, options_var: Option<String>,

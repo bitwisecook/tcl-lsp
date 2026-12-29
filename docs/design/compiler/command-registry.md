@@ -1609,7 +1609,7 @@ policy over typed facts, documented where it runs:
 - the case-list walk and the completion protocol — `Switch`, `Catch`;
 - the interpreter-domain stack and value binding of a created
   interpreter — `InterpAlias`, `InterpEval`, `InterpCreate`,
-  `InterpDelete`, `InterpHide`, `InterpExpose`;
+  `InterpDelete`, `InterpQuery`, `InterpHide`, `InterpExpose`;
 - rename epochs — `Rename`;
 - member routing to `ClassDef` fields — `OoDefine`, `OoObjdefine`;
 - package-index bookkeeping — `PackageRequire`, `PackageProvide`,
@@ -1698,6 +1698,11 @@ dispatch, var-escape, and taint sinks reached through this pipeline are
 **not** part of this limitation for a statically-visible rename/alias —
 they resolve through the same registry lookup, but only after the
 canonical name has already been substituted in.
+
+The map holds one command per name, the last declared. Where a name denotes
+several over the module's life (an alias declared twice, or one a `proc`
+replaces), `ModuleCommandMutations::may_reach_another_command` says so, and
+the value transfer evaluates no call through it (#3282).
 
 ### The source-text consumers resolve identity themselves
 

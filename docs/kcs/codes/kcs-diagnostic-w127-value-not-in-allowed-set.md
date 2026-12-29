@@ -71,9 +71,10 @@ superclass does not stop the check. `oo::configurable` supplies `configure`
 through a mixin it installs on every class it creates, and that mixin runs
 before the class's own methods, so tclsh 9.0 and 9.1 still answer `bad
 property "-zz": must be -size`. The check stays quiet when a `configure` can
-run first: one supplied by a `mixin`, or any `configure` once the class's
-mixin slot has been rewritten (`mixin N` replaces the generated mixin and
-`mixin -clear` removes it).
+run first: one supplied by a `mixin` or `mixin -prepend`, or any `configure`
+once the class's mixin slot has been rewritten (`mixin N` replaces the
+generated mixin and `mixin -clear` removes it). `mixin -append` adds after the
+generated mixin, so the check stays on for that class.
 
 ## How to suppress
 

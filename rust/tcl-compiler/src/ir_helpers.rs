@@ -1430,8 +1430,6 @@ pub(crate) struct EvaluatedCommandSubstitutions {
 }
 
 impl EvaluatedCommandSubstitutions {
-    /// Record `words`, reached as `reach` says, after every command the walk
-    /// met before it.
     /// Mark the commands recovered from position `first` on as ones Tcl may skip.
     fn protect_from(&mut self, first: usize) {
         for index in &self.evaluation_order[first..] {
@@ -1443,6 +1441,8 @@ impl EvaluatedCommandSubstitutions {
         }
     }
 
+    /// Record `words`, reached as `reach` says, after every command the walk
+    /// met before it.
     fn record(&mut self, reach: Reach, words: Vec<CommandWord>) {
         if reach == Reach::Statement {
             self.evaluation_order
@@ -2846,6 +2846,7 @@ mod tests {
             raw_args: vec![],
             is_dict_iteration: false,
             is_array_iteration: false,
+            is_file_iteration: false,
             raw_tokens: None,
         }]);
         assert_eq!(defs_from_ir_script(&script), vec!["k", "v"]);

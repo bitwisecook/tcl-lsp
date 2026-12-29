@@ -348,7 +348,8 @@ pub struct AliasObservations {
     /// Dead-store passes preserve these names. A synthetic read at a call
     /// would raise a false W210 for a parameter the callee only writes.
     pub names: std::collections::BTreeSet<String>,
-    /// A computed alias operand can expose an unnameable cell of this frame.
+    /// A computed alias operand can expose an unnameable cell of this frame,
+    /// as can a callee given a computed name for its `upvar`.
     pub has_opaque_scope_alias: bool,
 }
 

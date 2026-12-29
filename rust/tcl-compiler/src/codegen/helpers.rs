@@ -21,16 +21,6 @@
 //! These are standalone helpers with no emitter state — used by every
 //! other codegen submodule.
 
-/// Tcl 9.0 default trim characters — pushed when `string trim` is
-/// called without an explicit chars argument.  Includes ASCII
-/// whitespace, NUL, and all Unicode category Zs space separators.
-pub const DEFAULT_TRIM_CHARS: &str = "\t\n\x0b\x0c\r \
-    \x00\u{0085}\u{00a0}\
-    \u{1680}\u{180e}\
-    \u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\
-    \u{2008}\u{2009}\u{200a}\u{200b}\u{2028}\u{2029}\u{202f}\u{205f}\
-    \u{3000}\u{feff}";
-
 /// Split a constant Tcl list string into elements (compile-time only).
 ///
 /// Handles braces, quotes, and backslash escaping.  Does not validate

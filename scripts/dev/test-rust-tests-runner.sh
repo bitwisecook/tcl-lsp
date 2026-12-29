@@ -218,7 +218,7 @@ END {
     paths_step = step("jobs.channel", "id", "paths")
     need(paths_step >= 0, "channel must define the paths step")
     paths_run = "jobs.channel.steps." paths_step ".run"
-    path_list = ".github/workflows/ci.yml | .github/dependabot.yml | scripts/dev/changed-paths.sh | scripts/dev/rust-tests-path.sh | scripts/dev/rust-tests-input-paths.txt | scripts/dev/rust-tests-package-paths.txt | scripts/dev/rust-test-binary-shard.sh | scripts/dev/rust-test-binary-shards.tsv | scripts/dev/verify-nextest-binary-shards.py | scripts/dev/test-nextest-binary-shards.sh | scripts/dev/select-rust-tests-runner.sh | scripts/dev/persistent-cargo-target.sh | scripts/dev/test-rust-tests-paths.sh | scripts/dev/test-rust-tests-runner.sh | scripts/dev/test-persistent-cargo-target.sh)"
+    path_list = ".github/workflows/ci.yml | .github/dependabot.yml | scripts/dev/changed-paths.sh | scripts/dev/rust-tests-path.sh | scripts/dev/rust-tests-input-paths.txt | scripts/dev/rust-tests-package-paths.txt | scripts/dev/rust-test-binary-shard.sh | scripts/dev/rust-test-binary-shards.tsv | scripts/dev/verify-nextest-binary-shards.py | scripts/dev/test-nextest-binary-shards.sh | scripts/dev/select-rust-tests-runner.sh | scripts/dev/persistent-cargo-target.sh | scripts/dev/enable-tank-mbx.sh | scripts/dev/test-rust-tests-paths.sh | scripts/dev/test-rust-tests-runner.sh | scripts/dev/test-persistent-cargo-target.sh)"
     contains(paths_run, path_list, "runner and dependency-policy changes must classify themselves for hosted proof")
 
     runner_step = step("jobs.channel", "id", "rust-runner")
@@ -290,11 +290,19 @@ END {
     contains(shard_job ".steps." target_step ".run", "persistent-cargo-target.sh prepare tank", "Tank setup must use the persistent target helper")
     contains(shard_job ".steps." target_step ".run", "TCL_LSP_TANK_REGISTRATION_ID", "target identity must prefer explicit registration id")
     contains(shard_job ".steps." target_step ".run", "RUNNER_NAME", "target identity must have a stable runner fallback")
+    # Tank compiles through mbx and hosted shards through sccache, never both.
+    hosted_only = " && env.RUNNER_MODE != '\''tank'\''"
+    tank_only = " && env.RUNNER_MODE == '\''tank'\''"
+    mbx_enable = step(shard_job, "name", "Enable mbx on Tank when available")
+    need(mbx_enable >= 0 && target_step > mbx_enable && values[shard_job ".steps." mbx_enable ".if"] == active tank_only && values[shard_job ".steps." mbx_enable ".run"] == "bash scripts/dev/enable-tank-mbx.sh", "mbx must be decided before the Tank target is chosen")
+    need(values[shard_job ".steps." mbx_enable ".env.MBX_OFF"] == "${{ vars.MBX_DISABLE }}", "the mbx decision must see the switch")
+    contains(shard_job ".steps." target_step ".run", "TCL_LSP_TANK_TARGET_SUFFIX", "a plain build must not reuse the target directory mbx filled")
+    need(!nodes[shard_job ".permissions.id-token"], "the test job must not hold an OIDC token")
     sccache = step(shard_job, "name", "Set up sccache")
     need(sccache >= 0 && index(values[shard_job ".steps." sccache ".uses"], "mozilla-actions/sccache-action@") == 1 && values[shard_job ".steps." sccache ".with.version"] == "v0.18.0" && values[shard_job ".steps." sccache ".with.disable_annotations"] == "true", "Rust shards must retain pinned resilient sccache setup")
-    need(values[shard_job ".steps." sccache ".id"] == "sccache" && values[shard_job ".steps." sccache ".if"] == active && values[shard_job ".steps." sccache ".continue-on-error"] == "true", "sccache setup must be observable, gated, and non-fatal")
+    need(values[shard_job ".steps." sccache ".id"] == "sccache" && values[shard_job ".steps." sccache ".if"] == active hosted_only && values[shard_job ".steps." sccache ".continue-on-error"] == "true", "sccache setup must be observable, gated, and non-fatal")
     enable = step(shard_job, "name", "Enable sccache when available")
-    need(enable > sccache && values[shard_job ".steps." enable ".if"] == active && values[shard_job ".steps." enable ".env.SCCACHE_SETUP_OUTCOME"] == "${{ steps.sccache.outcome }}", "wrapper enablement must follow optional setup")
+    need(enable > sccache && values[shard_job ".steps." enable ".if"] == active hosted_only && values[shard_job ".steps." enable ".env.SCCACHE_SETUP_OUTCOME"] == "${{ steps.sccache.outcome }}", "wrapper enablement must follow optional setup")
     contains(shard_job ".steps." enable ".run", "RUSTC_WRAPPER=sccache", "successful setup must enable compiler cache")
     contains(shard_job ".steps." enable ".run", "continuing with uncached compilation", "failed setup must report uncached fallback")
     nextest_setup = step(shard_job, "name", "Install cargo-nextest")
@@ -323,7 +331,7 @@ END {
     need(report >= 0 && values[shard_job ".steps." report ".if"] == "always() && " changed " && env.RUNNER_MODE == '\''tank'\''" && values[shard_job ".steps." report ".continue-on-error"] == "true", "final target telemetry must be Tank-only, always-run, and non-fatal")
     contains(shard_job ".steps." report ".run", "persistent-cargo-target.sh report", "final target telemetry must report the retained target")
     stats = step(shard_job, "name", "Report sccache statistics")
-    need(stats > enable && values[shard_job ".steps." stats ".if"] == "always() && " active, "sccache reuse must be measured after every active attempt")
+    need(stats > enable && values[shard_job ".steps." stats ".if"] == "always() && " active hosted_only, "sccache reuse must be measured after every active attempt")
     contains(shard_job ".steps." stats ".run", "sccache --show-stats", "sccache reuse must be observable")
     contains(shard_job ".steps." stats ".run", "cache write errors", "degraded cache writes must emit a warning")
     contains(shard_job ".steps." stats ".run", "exit 0", "cache-statistics failures must not change correctness")
@@ -418,6 +426,81 @@ for job in rust-tests-shard build-tcl-lsp-server spectcl-compat; do
     done
 done
 
+# The Tank switch: a healthy setup turns mbx on, with a store of its own for
+# anything but a push to `rust`. Every other case must leave plain Cargo and a
+# target directory that mbx never filled.
+cat >"$tmp/mbx" <<'EOF'
+#!/bin/sh
+set -eu
+test "$*" = "setup --yes"
+test "$MBX_SCENARIO" != broken || exit 1
+mkdir -p "$TCL_LSP_TANK_MBX_SHIMS"
+printf '#!/bin/sh\nexit 0\n' >"$TCL_LSP_TANK_MBX_SHIMS/cargo"
+chmod +x "$TCL_LSP_TANK_MBX_SHIMS/cargo"
+EOF
+sed 's/test "$1" = 30s/test "$1" = 60s/' "$tmp/timeout" >"$tmp/timeout60"
+cat >"$tmp/curl" <<'EOF'
+#!/bin/sh
+set -eu
+echo download >>"$MBX_DOWNLOADS"
+case "$MBX_SCENARIO" in
+    offline) exit 56 ;;
+    tampered) source=$0 ;;
+    *) source=$MBX_ARCHIVE ;;
+esac
+while [ "$1" != -o ]; do shift; done
+cp "$source" "$2"
+EOF
+mkdir -p "$tmp/mbx-bin"
+chmod +x "$tmp/mbx"
+tar -czf "$tmp/mbx.tar.gz" -C "$tmp" mbx
+rm "$tmp/mbx"
+mbx_sha256=$({ sha256sum "$tmp/mbx.tar.gz" 2>/dev/null || shasum -a 256 "$tmp/mbx.tar.gz"; } | cut -d' ' -f1)
+mv "$tmp/timeout60" "$tmp/mbx-bin/timeout"
+mv "$tmp/curl" "$tmp/mbx-bin/curl"
+chmod +x "$tmp/mbx-bin/curl" "$tmp/mbx-bin/timeout"
+: >"$tmp/downloads"
+for scenario in push pull_request dispatch broken offline tampered off tag unwritable; do
+    : >"$tmp/github-env"
+    : >"$tmp/github-path"
+    event=push ref=refs/heads/rust type=branch off='' root=$tmp/mbx-store tools=$tmp/tools
+    case "$scenario" in
+        pull_request) event=pull_request ref=refs/pull/1/merge ;;
+        dispatch) event=workflow_dispatch ;;
+        offline | tampered) tools=$tmp/tools-$scenario ;;
+        off) off=1 ;;
+        tag) ref=refs/tags/v0.0.0 type=tag ;;
+        unwritable) root=/dev/null/mbx ;;
+    esac
+    PATH="$tmp/mbx-bin:$PATH" MBX_SCENARIO=$scenario MBX_OFF=$off \
+        MBX_ARCHIVE="$tmp/mbx.tar.gz" MBX_DOWNLOADS="$tmp/downloads" RUNNER_TEMP="$tmp/run-$scenario" \
+        TCL_LSP_TANK_MBX_TOOLS=$tools TCL_LSP_TANK_MBX_SHA256=$mbx_sha256 \
+        GITHUB_EVENT_NAME=$event GITHUB_REF=$ref GITHUB_REF_TYPE=$type \
+        GITHUB_ENV="$tmp/github-env" GITHUB_PATH="$tmp/github-path" \
+        TCL_LSP_TANK_MBX_ROOT=$root TCL_LSP_TANK_MBX_SHIMS="$tmp/shims-$scenario" \
+        bash "$SCRIPT_DIR/enable-tank-mbx.sh" >"$tmp/enable-log"
+    case "$scenario" in
+        push) want=ci-rust ;;
+        pull_request | dispatch) want=ci-pr ;;
+        *) want= ;;
+    esac
+    if [ -n "$want" ]; then
+        grep -Fxq "MBX_CACHE_DIR=$root/$want" "$tmp/github-env" &&
+            grep -Fxq 'MBX_REMOTE_URL=' "$tmp/github-env" &&
+            grep -Fxq 'MBX_GC_MAX_TOTAL_SIZE=40GiB' "$tmp/github-env" &&
+            grep -Fxq 'MBX_CACHE_LINKS=0' "$tmp/github-env" &&
+            ! grep -Eq 'MBX_DISABLE|TARGET_SUFFIX' "$tmp/github-env" &&
+            grep -Fxq "$tmp/shims-$scenario" "$tmp/github-path"
+    else
+        grep -Fxq 'MBX_DISABLE=1' "$tmp/github-env" &&
+            grep -Fxq 'TCL_LSP_TANK_TARGET_SUFFIX=-plain' "$tmp/github-env" &&
+            [ ! -s "$tmp/github-path" ]
+    fi || { echo "enable-tank-mbx: wrong decision for $scenario" >&2; exit 1; }
+done
+# One download for the first run, none while the kept archive is intact, and
+# one for each of the two failures.
+[ "$(wc -l <"$tmp/downloads")" -eq 3 ] || { echo "enable-tank-mbx: the kept archive was not reused" >&2; exit 1; }
+
 cat >"$tmp/gh" <<'EOF'
 #!/bin/sh
 set -eu
@@ -495,7 +578,7 @@ esac
 # For an already-green merge push, the matrix remains allocated but only shard
 # 1 may warm the cache; shards 2–5 must skip every expensive setup/report step.
 require_path_gate_count "        if: needs.channel.outputs.rust_tests_changed == 'true' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.already_green != 'true' && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')" 2
-require_path_gate_count "        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')" 5
+require_path_gate_count "        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')" 3
 require_path_gate_count "        if: needs.channel.outputs.rust_tests_changed == 'true' && needs.channel.outputs.docs_only != 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')" 1
 case "$(cat "$WORKFLOW")" in
     *'if [ "$rust_tests_changed" = "true" ]; then

@@ -55,6 +55,10 @@ updates every namespace's call sites together. For the full contract,
 see
 [name resolution](../../design/analysis/name-resolution.md).
 
+Renaming a namespace or a namespace variable waits until every file in the
+workspace has been read. The first rename after you open a large workspace can
+take a moment, and it gives the same answer as a later one.
+
 Rename follows the **command table**, not the spelling. A proc whose name
 an `interp alias` has taken over is dead under that name, so renaming it
 rewrites its header only: after `interp alias {} ::ttk::spinbox {}
@@ -123,6 +127,12 @@ renaming resolves to whichever declaration the cursor actually sits on
 rather than a fixed priority, so the rename never silently retargets a
 different member than the one you clicked.
 
+A proc or class whose name comes from a literal loop is renamed at the loop
+word: with `foreach n {p1 p2} { proc $n {} … }`, renaming `p1` rewrites the
+`p1` in the list and its calls, and leaves `$n` alone. A `method` written once
+in such a loop belongs to every class the loop creates, so renaming it follows
+the calls on all of them.
+
 ### When rename refuses
 
 Rename answers with an **error and a reason**, not a silent no-op, whenever
@@ -141,6 +151,11 @@ when:
 - two different classes bind the **same object command** (`Factory create
   rex` and `Widget create rex` in one namespace), so which class a later
   `rex make` reaches is a runtime fact;
+- the member's **declaration is computed** (`foreach m {start stop} { method
+  $m … }`), so there is no written name to change;
+- the new name is **already a method of the same class object**. `self method
+  make` and `oo::objdefine C method build` share one table, so renaming either
+  to the other would replace it;
 - an `export` / `unexport` / `filter` naming the member was recorded but its
   word cannot be located to rewrite;
 - a proc is reached through an **ensemble built from its namespace's
@@ -153,7 +168,9 @@ when:
   goes ahead. Patterns from every `namespace export` command in force
   count, so a later `namespace export j*` also makes `job` safe, and a
   `-clear` drops every pattern before it. A literal `namespace export work` is
-  rewritten with the proc;
+  rewritten with the proc. The calls and the patterns are read from every
+  file of the workspace, so the rename is refused when only another file
+  calls `tool work`, and the error names that file;
 - for a namespace variable: the new name would **collide** with a cell that
   already exists, a file in that namespace **computes a variable name**
   (`set $n 1`, `variable $n`, or the cell an `upvar #0 $n local` links) that

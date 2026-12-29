@@ -189,8 +189,7 @@ fn rename_across_namespaces_rehomes_a_proc() {
 
 /// `interp`'s bad-option list advertises the runtime's dispatched subcommands.
 ///
-/// tclsh9.0.4 (for contrast — this runtime's list intentionally differs,
-/// naming only what it implements):
+/// tclsh9.0.4:
 ///   catch {interp bogus} e
 ///   => bad option "bogus": must be alias, aliases, bgerror, cancel,
 ///      children, create, debug, delete, eval, exists, expose, hide,
@@ -204,14 +203,13 @@ fn interp_bad_option_list_advertises_only_dispatched_subcommands() {
         interp.result_bytes(),
         b"bad option \"bogus\": must be alias, aliases, bgerror, cancel, children, \
           create, debug, delete, eval, exists, expose, hide, hidden, issafe, \
-          invokehidden, limit, marktrusted, recursionlimit, or target"
+          invokehidden, limit, marktrusted, recursionlimit, share, target, or \
+          transfer"
             .as_slice()
     );
     assert_eq!(interp.eval_str(b"catch {interp cancel} e; set e"), Code::Ok);
     assert_eq!(interp.result_bytes(), b"eval canceled");
-    // The list is shortened, but it is still resolved by the one
-    // `Tcl_GetIndexFromObj` matcher, so tclsh's abbreviation and ambiguity
-    // verdicts hold over it.
+    // The one `Tcl_GetIndexFromObj` matcher resolves the list.
     //
     // tclsh9.0.4:
     //   interp cr j -> j   ;  interp c j -> ambiguous option "c": must be …

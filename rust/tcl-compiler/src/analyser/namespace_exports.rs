@@ -41,11 +41,10 @@
 //!   with none of `*?[\` names exactly one command (`TclMatchIsTrivial`,
 //!   [`names_one_command`]).
 //!
-//! What "had this event run by that point" means is the caller's: walk
-//! order for the analyser's ensemble table ([`RecordingOrder`]), load order
-//! within one document ([`DocumentOrder`]), and the `source` graph across a
-//! workspace (`tcl_lsp_core::source_graph::RunOrder`). Each implements
-//! [`ExportTimeline`], and the folds here are written once over it.
+//! What "had this event run by that point" means is the caller's: load order
+//! within one document ([`DocumentOrder`], [`LoadOrder`]), and the `source`
+//! graph across a workspace (`tcl_lsp_core::source_graph::RunOrder`). Each
+//! implements [`ExportTimeline`], and the folds here are written once over it.
 
 use std::collections::HashSet;
 
@@ -171,6 +170,37 @@ pub fn in_force_surely<'e, P: Copy>(
         .collect()
 }
 
+/// The pattern that stops exporting a command renamed from `old_tail` to
+/// `new_tail`, when nothing in `in_force` ([`in_force_surely`]) surely exports
+/// the new name instead.
+///
+/// A literal pattern spelling the old name is rewritten with the command; a
+/// glob names no command and stays as it is.
+#[must_use]
+pub fn pattern_lost_by_rename<'e>(
+    in_force: &[(&'e str, bool)],
+    old_tail: &str,
+    new_tail: &str,
+) -> Option<&'e str> {
+    let keeps = |pattern: &str| {
+        if names_one_command(pattern) {
+            pattern == old_tail || pattern == new_tail
+        } else {
+            admits(pattern, new_tail)
+        }
+    };
+    if in_force
+        .iter()
+        .any(|&(pattern, sure)| sure && keeps(pattern))
+    {
+        return None;
+    }
+    in_force
+        .iter()
+        .map(|&(pattern, _)| pattern)
+        .find(|pattern| admits(pattern, old_tail) && !keeps(pattern))
+}
+
 /// Whether some pattern that may be in force at `query` admits `name`.
 pub fn exports<'e, P: Copy>(
     events: impl IntoIterator<Item = ExportEvent<'e, P>>,
@@ -245,26 +275,21 @@ impl<'e> FromIterator<&'e str> for ExportSet<'e> {
     }
 }
 
-/// Walk order: every event recorded so far has run, in the order recorded.
-/// Points are indices into the record log; ask at [`Self::NOW`].
-///
-/// The analyser re-derives an export-built ensemble's table each time its
-/// namespace exports or gains a proc, from what the walk has recorded.
+/// An offset with the innermost proc or class body around it.
+pub type PlacedOffset = (u32, Option<Span>);
+
+/// [`DocumentOrder`] over points whose bodies are already known, for a fold
+/// asked many times.
 #[derive(Debug, Clone, Copy, Default)]
-pub struct RecordingOrder;
+pub struct LoadOrder;
 
-impl RecordingOrder {
-    /// The query point after every recorded event.
-    pub const NOW: usize = usize::MAX;
-}
-
-impl ExportTimeline<usize> for RecordingOrder {
-    fn has_run(&self, event: usize, query: usize) -> Option<bool> {
-        Some(event < query)
+impl ExportTimeline<PlacedOffset> for LoadOrder {
+    fn has_run(&self, event: PlacedOffset, query: PlacedOffset) -> Option<bool> {
+        Some(in_effect_within(event.0, query.0, query.1))
     }
 
-    fn surely_ran(&self, event: usize, query: usize) -> bool {
-        event < query
+    fn surely_ran(&self, event: PlacedOffset, query: PlacedOffset) -> bool {
+        surely_in_effect_within(event.0, event.1, query.0, query.1)
     }
 }
 
@@ -358,6 +383,26 @@ pub fn in_force_surely_at<'r>(
 mod tests {
     use super::*;
     use crate::analyser::Analyser;
+
+    /// Walk order: every event recorded so far has run, in the order recorded.
+    /// Points are indices into the record log; ask at [`Self::NOW`].
+    #[derive(Debug, Clone, Copy, Default)]
+    struct RecordingOrder;
+
+    impl RecordingOrder {
+        /// The query point after every recorded event.
+        const NOW: usize = usize::MAX;
+    }
+
+    impl ExportTimeline<usize> for RecordingOrder {
+        fn has_run(&self, event: usize, query: usize) -> Option<bool> {
+            Some(event < query)
+        }
+
+        fn surely_ran(&self, event: usize, query: usize) -> bool {
+            event < query
+        }
+    }
 
     fn pattern(p: &str, at: usize) -> ExportEvent<'_, usize> {
         ExportEvent {

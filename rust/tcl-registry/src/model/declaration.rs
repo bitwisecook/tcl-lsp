@@ -511,6 +511,20 @@ impl<'a> DocumentCommandSurface<'a> {
             .is_some_and(|surface| surface.get(name).is_some())
     }
 
+    /// The declaration a call resolves to, as it is spelled, given the
+    /// qualified names the call may reach in the order Tcl tries them. A
+    /// declared name without a leading `::` is relative to the global
+    /// namespace.
+    #[must_use]
+    pub fn declared_spelling(&self, candidates: &[String]) -> Option<&'a str> {
+        let declared = self.declared?;
+        candidates
+            .iter()
+            .flat_map(|name| [name.as_str(), name.strip_prefix("::").unwrap_or(name)])
+            .find_map(|name| declared.get(name))
+            .map(|command| command.name.as_str())
+    }
+
     /// Every name this document declares for itself, in name order.
     pub fn declared_names(&self) -> impl Iterator<Item = &'a str> {
         self.declared

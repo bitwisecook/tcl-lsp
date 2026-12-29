@@ -146,7 +146,8 @@ may fire on its first store. A store is sunk unless such code may run after it
 on a path that meets no sunk copy first, or such a trace fires on it
 (`StoreObservers::unseen_observes_move`). A command substitution in the
 decision's condition that runs unseen code blocks the sink; a call in the
-branch after the sunk store does not.
+branch after the sunk store does not. A callee that writes a name its summary
+cannot state (`set ::$nm 7`) blocks it in the same places (#3441).
 
 Before S17 code sinking asked none of these: it moved `set x 1` past `if
 {[show x] eq "9"}` where `show` reads `x` through `upvar`, past a later `puts
@@ -457,6 +458,7 @@ tclsh from 8.4.20 to 9.1.0, whatever the locale, yet neither folds under
 `tcl8.6` or `tcl`. The answer is sound, and only precision is lost: a literal
 the source spells with the raw bytes of `é` really is two characters to 8.x
 under `iso8859-1`, and the operand carries no record of which spelling it had.
+Both fold once the user declares the encoding (`tclLsp.sourceEncoding`).
 
 Why it has not been done: the value lattice carries no provenance, so the
 evaluator cannot tell a decoded escape from a decoded byte run.

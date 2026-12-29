@@ -50,6 +50,14 @@ tries strength reduction first.
   `$x > $x`, and every string comparison (`eq`, `ne`, `lt`, …) and membership
   test (`in`, `ni`) are unaffected.
 
+## Known difference: the operator in an error message
+
+An operand that is not a number still raises an error, but the message names
+the operator that ran. For `$x % 8`, rewritten to `$x & 7`, Tcl 8.6 says
+`can't use non-numeric string as operand of "&"` where the original said `"%"`.
+Results and `errorCode` are the same, so only a program that matches or prints
+this message can tell.
+
 ## How to disable
 
 Toggle the optimiser profile in your editor settings. See the [optimiser feature](../features/kcs-feature-optimiser.md) for profile options.

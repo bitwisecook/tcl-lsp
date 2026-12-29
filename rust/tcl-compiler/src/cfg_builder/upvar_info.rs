@@ -252,6 +252,10 @@ pub struct UpvarInfo {
     /// default, or `None` where the parameter list cannot be read. A
     /// parameter with no default has no entry: a call omitting it raises.
     pub param_defaults: BTreeMap<String, Option<String>>,
+    /// Parameters whose value the proc runs as a script in its own frame
+    /// (`proc run {s} {eval $s}`). A script passed for one reaches its caller
+    /// one level up, as the body of a lambda applied there does.
+    pub script_params: BTreeSet<String>,
 }
 
 /// Whether a procedure runs a command whose name is computed
@@ -380,6 +384,7 @@ impl UpvarInfo {
             && self.uplevel_literal_writes.is_empty()
             && self.uplevel_param_writes.is_empty()
             && self.uplevel_forwarded_calls.is_empty()
+            && self.script_params.is_empty()
             // A flag-only summary still matters: an unresolvable caller
             // target means call sites must widen, so the info must not be
             // dropped by `detect_upvar_procs`'s emptiness filter.

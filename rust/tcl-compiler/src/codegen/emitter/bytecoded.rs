@@ -131,6 +131,7 @@ fn registry_codegen_hook(
     // claim travel with it. Everything else records its own name.
     let site = ctx.stamped_binding(
         cmd,
+        &arg_refs,
         &resolved,
         tcl_registry::codegen_stamp::CodegenStamp::Codegen(hook),
     );
@@ -410,7 +411,13 @@ fn dict(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     if args.len() < 2 {
         return false;
     }
-    let sub = args[0].as_str();
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    // The member an abbreviation selects.
+    let sub = ctx
+        .registry
+        .resolve_call("dict", &words, ctx.registry.own_surface_query())
+        .and_then(|resolved| resolved.sub)
+        .map_or(words[0], |sub| sub.name);
     let rest = &args[1..];
 
     // Non-proc (or qualified-var) mutating `dict` subcommand → the top-level
@@ -460,7 +467,12 @@ fn dict(ctx: &mut CodegenCtx, args: &[String]) -> bool {
         {
             ctx.emit_dict_update(rest) && discard(ctx)
         }
-        "with" if script_is_literal && rest.len() == 2 && var_name == rest[0] => {
+        "with"
+            if script_is_literal
+                && rest.len() == 2
+                && var_name == rest[0]
+                && ctx.vm_release() >= tcl_dialect::TclVersion::V8_6 =>
+        {
             ctx.emit_dict_with(&rest[0], &rest[1]) && discard(ctx)
         }
         _ => false,
@@ -975,9 +987,15 @@ fn lappend_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
 /// (compiled locals) or `unsetStk` (qualified / dynamic names); the command's
 /// empty-string result is then `push ""; pop` (folded to `nop`s mid-body, or
 /// the bare `push ""` return in tail position). Mirrors C Tcl's
-/// `TclCompileUnsetCmd`. Toplevel falls back to the generic invoke.
+/// `TclCompileUnsetCmd`, which before 9.0 compiles none outside a procedure
+/// body. There, only one that names an element, which a trace callback sees
+/// split, departs from the generic invoke.
 fn unset_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
-    if !ctx.compiles_locals() {
+    if !ctx.compiles_locals()
+        && (ctx.in_direct_command()
+            || ctx.vm_release() < tcl_dialect::TclVersion::V9_0
+            || !(0..args.len()).any(|i| literal_element(ctx, i, &args[i]).is_some()))
+    {
         return false;
     }
     // A leading word built at run time may turn out to be an option.
@@ -1025,6 +1043,9 @@ fn unset_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
                     &format!("var \"{name}\""),
                 );
             }
+        } else if let Some((name, key_is_literal)) = literal_element(ctx, i, word) {
+            ctx.push_name_halves(&name, key_is_literal);
+            ctx.emit(Op::UNSET_ARRAY_STK, vec![Operand::Imm(flags)]);
         } else {
             // Qualified or dynamic name: push it and use the stack form.
             ctx.emit_word_arg(i, word);
@@ -1034,6 +1055,23 @@ fn unset_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     ctx.push_lit("");
     ctx.emit(Op::POP, vec![]);
     true
+}
+
+/// The element of a literally named array that `word`, argument `index`,
+/// spells, with whether its key is literal too. As C divides the written
+/// word, an escaped parenthesis divides it only once it is built.
+pub(in crate::codegen) fn literal_element(
+    ctx: &CodegenCtx,
+    index: usize,
+    word: &str,
+) -> Option<(String, bool)> {
+    let braced = ctx.cmd_arg_braced.get(index).copied().unwrap_or(false);
+    let (base, key) = split_array_ref(word)?;
+    if !braced && (base.contains('\\') || key.ends_with('\\') || ctx.has_unescaped_subst(base)) {
+        return None;
+    }
+    let target = ctx.store_target(word, braced);
+    Some((target.name, target.key_is_literal))
 }
 
 // tailcall

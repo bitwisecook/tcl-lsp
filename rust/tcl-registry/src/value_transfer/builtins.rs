@@ -27,6 +27,7 @@
 //! here ([`ExpressionRoute::assemble`]) and is evaluated by the driver's
 //! engine adapter, which feeds the shared engine the analysis services.
 
+use tcl_cmd_core::binary::{FormatArg, format_size_bound};
 use tcl_syntax::value::ValueOps;
 
 use crate::arg_role::ArgRole;
@@ -849,12 +850,15 @@ impl CommandSemantics for ListRepeatSemantics {
             let n = ops
                 .as_int(count)
                 .map_err(|error| ops.decline_value(&error))?;
-            let release = ops.target().release;
-            let from_8_6 = release.is_some_and(|release| release >= tcl_dialect::TclVersion::V8_6);
+            // An unknown release may be the strictest that has the command.
+            let release = ops
+                .target()
+                .release
+                .unwrap_or(tcl_dialect::TclVersion::V8_5);
+            let from_8_6 = release >= tcl_dialect::TclVersion::V8_6;
             // Before 9.0 the count is a C `int`: 2147483648 wraps to a bad
             // count and 4294967296 is too large to represent.
-            let wide_count =
-                release.is_some_and(|release| release >= tcl_dialect::TclVersion::V9_0);
+            let wide_count = release >= tcl_dialect::TclVersion::V9_0;
             if n < 0
                 || ((n == 0 || values.is_empty()) && !from_8_6)
                 || (n > i64::from(i32::MAX) && !wide_count)
@@ -871,7 +875,8 @@ impl CommandSemantics for ListRepeatSemantics {
                 .fold(0u64, u64::saturating_add);
             ops.charge(times.saturating_mul(width(values.len())))?;
             ops.charge_bytes(times.saturating_mul(once))?;
-            tcl_cmd_core::list::lrepeat(ops, count, values).map_err(|error| ops.decline(&error))
+            tcl_cmd_core::list::lrepeat(ops, count, values, release)
+                .map_err(|error| ops.decline(&error))
         }) {
             Ok((value, target)) => pure_outcome(
                 id,
@@ -1453,9 +1458,9 @@ impl CommandSemantics for FormatTemplateSemantics {
 /// the target names packs alike is evaluated, each difference measured on
 /// tclsh 8.4 to 9.1:
 ///
-/// - a field letter from its release (`t n m r R q Q` from 8.5); the `u`
-///   suffix, which the packer refuses, and every other packer error decline
-///   as the program's error;
+/// - a field letter from its release (`t n m r R q Q` from 8.5), and the `u`
+///   suffix, which `binary format` ignores, from 8.5 too; every packer error
+///   declines as the program's error;
 /// - an integer only as a plain decimal within 64 bits: `binary format c
 ///   010` is `\x08` up to 8.6 and `\x0a` from 9.0, `0b` and `0o` arrive in
 ///   8.5 and `1_0` in 9.0, and past 64 bits 8.x raises where 9.x wraps;
@@ -1464,12 +1469,9 @@ impl CommandSemantics for FormatTemplateSemantics {
 ///   spelling reads as an integer from 8.5 (`d -0` is -0.0 on 8.4 and 0.0
 ///   after), past the double range or below its normal range 8.4 raises, and
 ///   a single-precision value past `FLT_MAX` is clamped by 8.x and packed as
-///   an infinity by 9.x; a float field without a count takes its whole
-///   argument, where the packer would take a list's first element;
+///   an infinity by 9.x;
 /// - a character above `U+00FF` in an argument, which crosses to bytes by
-///   the release's rule;
-/// - `x*` and an `@` without a count, which C Tcl refuses and the packer
-///   does not.
+///   the release's rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BinaryFormatSemantics;
 
@@ -1552,7 +1554,14 @@ impl BinaryFormatSemantics {
         args: &[String],
     ) -> Option<DeclineReason> {
         let mut next = args.iter();
-        for field in tcl_cmd_core::binary::specifiers(format.as_bytes(), false) {
+        for field in tcl_cmd_core::binary::specifiers(format.as_bytes(), true) {
+            if field.modifier.is_some()
+                && release.is_none_or(|release| release < tcl_dialect::TclVersion::V8_5)
+            {
+                return Some(DeclineReason::ReleaseAmbiguous(Axis::Availability(
+                    tcl_dialect::model::SpecSurface::TCL85_PLUS[0],
+                )));
+            }
             if let Some(floor) = tcl_cmd_core::binary::specifier_min_version(field.letter)
                 && release.is_none_or(|release| release < floor)
             {
@@ -1562,8 +1571,6 @@ impl BinaryFormatSemantics {
             }
             let counted = field.star || field.count.is_some();
             match field.letter {
-                b'x' if field.star => return Some(DeclineReason::WrongRepresentation),
-                b'@' if !counted => return Some(DeclineReason::WrongRepresentation),
                 b'x' | b'X' | b'@' => {}
                 b'a' | b'A' | b'b' | b'B' | b'h' | b'H' => {
                     next.next();
@@ -1639,10 +1646,10 @@ impl BinaryFormatSemantics {
         else {
             return EvalAnswer::Declined(DeclineReason::ReleaseAmbiguous(Axis::ByteStrings));
         };
-        let refs: Vec<&[u8]> = bytes.iter().map(Vec::as_slice).collect();
+        let refs: Vec<FormatArg<'_>> = bytes.iter().map(|b| FormatArg::Bytes(b)).collect();
         // The output is allocated before it is packed: its bound is charged
         // first, so a count no budget pays for is never allocated.
-        let bound = tcl_cmd_core::binary::format_size_bound(format.as_bytes(), &refs);
+        let bound = format_size_bound(format.as_bytes(), &refs);
         if let Err(reason) = ops.charge_bytes(bound) {
             return EvalAnswer::Declined(reason);
         }
@@ -1761,17 +1768,14 @@ impl BinaryEncodeSemantics {
         if let Err(reason) = ops.charge_bytes(bound) {
             return EvalAnswer::Declined(reason);
         }
-        let encoded = match format.as_str() {
-            "base64" => tcl_cmd_core::binary::base64_encode(&bytes, 0, b""),
+        let text = match format.as_str() {
+            "base64" => tcl_cmd_core::binary::base64_encode(&bytes, 0, ""),
             "hex" => tcl_cmd_core::binary::hex_encode(&bytes),
             _ => return EvalAnswer::Declined(DeclineReason::Unsupported),
         };
-        if let Err(reason) = ops.charge(u64::try_from(encoded.len()).unwrap_or(u64::MAX)) {
+        if let Err(reason) = ops.charge(u64::try_from(text.len()).unwrap_or(u64::MAX)) {
             return EvalAnswer::Declined(reason);
         }
-        let Ok(text) = String::from_utf8(encoded) else {
-            return EvalAnswer::Declined(DeclineReason::NotText);
-        };
         match ops.take(ConstValue::text(&text)) {
             Ok(value) => pure_outcome(
                 NativeEvalId::BinaryEncode,
@@ -2209,10 +2213,7 @@ impl CommandSemantics for ForeachLineSemantics {
     fn structure(&self, input: &dyn AnalysisInputs) -> PlanAnswer {
         let view = input.invocation();
         let InvocationLayout::Source = view.layout else {
-            // The CFG's own synthetic loop header always names its command
-            // `foreach`/`lmap`/`dict for`/`dict map` (`cfg_lower.rs`), never
-            // the originating surface command, so this specialisation is
-            // never asked for a `LoopHeader` plan today.
+            // Nothing is known of the values a loop header binds.
             return PlanAnswer::NoStructure;
         };
         let first = view.argument_offset;

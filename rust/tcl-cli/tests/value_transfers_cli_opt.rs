@@ -724,7 +724,7 @@ fn a_store_does_not_sink_past_a_write_in_a_nested_substitution() {
     let kept = [
         "set N $c; if {$c} {if {[incr c] > 1} {puts $N}}",
         "set N $c; if {$c} {set y [incr c]; puts $N}",
-        "set N [expr {$c * 2}]; if {$c} {if {[set c 9] > 1} {puts $N}}",
+        "set N 2$c; if {$c} {if {[set c 9] > 1} {puts $N}}",
         "set N $c; if {$c} {while {[incr c] < 5} {}; puts $N}",
         "set N $c; if {$c} {switch -- [incr c] 2 {puts $N} default {puts -$N}}",
         "set N $c; if {$c} {catch {set y [incr c]}; puts $N}",
@@ -1771,7 +1771,7 @@ fn sinking_never_moves_a_store_past_a_nested_write() {
                 continue;
             }
             let source = format!(
-                "proc p {{c}} {{set x [expr {{$c*2}}]; if {{$c}} {{{writes}; puts \"x=$x\"}} \
+                "proc p {{c}} {{set x 2$c; if {{$c}} {{{writes}; puts \"x=$x\"}} \
                  else {{puts none}}}}\np 0\np 1\n"
             );
             let rewritten = opt_under(&source, series);
@@ -3790,6 +3790,158 @@ fn opt_still_rewrites_a_store_nothing_else_observes() {
     }
 }
 
+/// O125 keeps a store whose value may raise where it is (#3386).
+#[test]
+fn a_store_that_may_raise_does_not_sink() {
+    for program in [
+        "proc f {a c} {set b [expr {1/$a}]; if {$c} {puts $b}; return ok}\nputs [catch {f 0 0} m]$m",
+        "proc f {a c} {set b $nope; if {$c} {puts $b}; return ok}\nputs [catch {f 0 0} m]$m",
+        "proc f {a c} {set b [expr {$a+1}]; if {$c} {puts $b}; return ok}\nputs [catch {f x 0} m]$m",
+        "proc f {a c} {set b [expr {$a+1}]; switch $c {1 {puts $b} default {}}; return ok}\n\
+         puts [catch {f x 0} m]$m",
+    ] {
+        rewrites_that_behave_alike(program, &["--profile", "full"]);
+    }
+    let source = "proc f {a c} {set b $a; if {$c} {puts $b}; return ok}\nputs [f 2 1][f 2 0]";
+    for (series, optimised) in rewrites_that_behave_alike(source, &["--profile", "full"]) {
+        assert!(
+            optimised.contains("{if {$c} {set b $a; puts $b}"),
+            "tclsh{series}:\n{optimised}"
+        );
+    }
+}
+
+/// An arm's value counts only where the `if` or `switch` ends the script.
+#[test]
+fn a_pack_in_an_arm_depends_on_what_follows() {
+    let arm = "set a x; set b y; set c z";
+    for (body, packs) in [
+        (format!("if {{$k}} {{{arm}}}; list $k"), true),
+        (format!("switch $k {{1 {{{arm}}}}}; list $k"), true),
+        (format!("if {{$k}} {{{arm}}}"), false),
+        (format!("switch $k {{1 {{{arm}}}}}"), false),
+        (format!("catch {{{arm}}} m; list $m"), false),
+        (format!("if {{$k}} {{if {{$k}} {{{arm}}}}}"), false),
+    ] {
+        // The global alias keeps the stores.
+        let source = format!("proc p {{k}} {{global a b c; {body}}}\nputs [p 1]$a$b$c");
+        for (series, optimised) in rewrites_that_behave_alike(&source, &["--profile", "full"]) {
+            assert!(
+                series == "9.0" || optimised.contains("{x y z}") == packs,
+                "tclsh{series}:\n{optimised}"
+            );
+        }
+    }
+}
+
+/// A pack whose last `set` O109 removes goes as a whole (#3370).
+#[test]
+fn a_pack_is_applied_whole_or_not_at_all() {
+    for program in [
+        "set w 0\nset m 41\nset s 41\nputs [expr {$m + $argc}]\nputs $s",
+        "set a 1\nset b 2\nset c 3\nputs [expr {$a + $argc}]\nputs $b\nputs $c",
+        "set a x\nset b y\nset c z\nputs $c\nputs [string length $a$argc]\nputs [info exists b]",
+        "proc p {n} {set w 0; set m 41; set s 41; puts [expr {$m + $n}]; puts $s}\np 0",
+        "proc p {} {\nset t 0\nset u 5\nset c 10; foreach t $c {puts x}\nputs \"$t $u\"\n}\np",
+    ] {
+        rewrites_that_behave_alike(program, &["--profile", "full"]);
+    }
+}
+
+/// #3240: packing `set`s keeps the value the script returns and, on Tcl 8.4,
+/// the kind of number an `incr` reached at run time sees.
+#[test]
+fn packed_sets_keep_their_value_and_their_numbers() {
+    for program in [
+        "proc p {} {set d 1; set cmd incr; set n 9223372036854775807; $cmd n $d; return $n}\nputs [p]",
+        "proc p {} {set z a; set cmd incr; set n 1; $cmd n 2147483647; return $n}\nputs [p]",
+        "proc p {} {set z a; set y b; set n 1; eval {incr n 2147483647}; return $n,$z,$y}\nputs [p]",
+        "proc p {} {global a b c; set a x; set b y; set c z}\nputs [p]",
+        "proc p {} {global a b c; catch {set a x; set b y; set c z} m; return $m$a$b$c}\nputs [p]",
+        "proc p {q} {global a b c; if {$q} {set a x; set b y; set c z}}\nputs [p 1]",
+    ] {
+        rewrites_that_behave_alike(program, &["--profile", "full"]);
+    }
+    let source = "proc p {} {foreach i {1 2} {set a x; set b y; set c z; puts $i$a$b$c$a$b$c}}\np";
+    let options = [
+        "--profile",
+        "full",
+        "--disable",
+        "O100",
+        "--disable",
+        "O102",
+    ];
+    for (series, optimised) in rewrites_that_behave_alike(source, &options) {
+        assert_eq!(
+            optimised.contains("set a x"),
+            series == "9.0",
+            "tclsh{series}:\n{optimised}"
+        );
+    }
+}
+
+/// #3273: a `set` that may be another command is not read as a store of its
+/// second word, moved or packed.
+#[test]
+fn no_rewrite_trusts_a_set_that_is_another_command() {
+    let bindings = [
+        "rename set S\nrename append set",
+        "rename set S\nproc set {a b} {return kept}",
+        "rename set S\nproc set {a b} {puts called; uplevel 1 [list S $a $b]}",
+        "rename set S\ninterp alias {} set {} append",
+    ];
+    let bodies = [
+        "set n 5; puts $n",
+        "set n 5; if {$c} {puts $n}; puts end",
+        "set n 5; set n 6; puts $n",
+        "set n 5; if {$n == 5} {puts a} else {puts b}; puts $n",
+        "set n 5; set m 6; set o x; return $n,$m,$o",
+        "set n [string length abc]; puts $n",
+        "set n [expr {$n + 1}]; puts $n",
+    ];
+    for binding in bindings {
+        for body in bodies {
+            let program = format!(
+                "{binding}\nproc p {{c}} {{S n 41; S m 2; S o 3\n{body}}}\nputs [p 1]\nputs [p 0]"
+            );
+            rewrites_that_behave_alike(&program, &["--profile", "full"]);
+        }
+    }
+}
+
+/// #3256: a constant `set` goes only when the rewrites that replace its reads
+/// are applied, whatever turns them off.
+#[test]
+fn a_constant_store_stays_when_its_reads_do() {
+    let program = "proc p {x} {\n    set n 41\n    puts $n\n    if {$x} {puts \"n=$n\"}\n}\np 1";
+    let suppressed = program.replace("puts $n\n", "puts $n ;# noqa: O100,O102\n");
+    let option_sets: [&[&str]; 5] = [
+        &["--profile", "full"],
+        &["--profile", "full", "--disable", "O100"],
+        &["--profile", "full", "--disable", "O102"],
+        &[
+            "--profile",
+            "full",
+            "--disable",
+            "O100",
+            "--disable",
+            "O102",
+        ],
+        &["--profile", "off", "--enable", "O109"],
+    ];
+    for options in option_sets {
+        for source in [program, suppressed.as_str()] {
+            for (series, optimised) in rewrites_that_behave_alike(source, options) {
+                assert_eq!(
+                    optimised.contains("set n 41"),
+                    optimised.contains("$n"),
+                    "tclsh{series} {options:?}:\n{optimised}"
+                );
+            }
+        }
+    }
+}
+
 /// #3289: a script a variable, a list or a passthrough procedure carries is
 /// not text of the document where it runs. No pass may edit through it, and a
 /// store it reads stays.
@@ -3900,6 +4052,61 @@ fn two_elements_of_an_array_are_not_one_operand() {
                 optimised.contains(written),
                 "tcl{series}: expected {written}\n{source}\n---\n{optimised}"
             );
+        }
+    }
+}
+
+/// #3447: `array for` reads the array it names, in a compiled body, in an arm
+/// kept whole and under a guard.
+#[test]
+fn a_store_only_array_for_reads_stays() {
+    let programs = [
+        "proc p {} {set a(x) 50; set r {}; array for {k q} a {lappend r $k $q}; puts $r}\np",
+        "proc p {} {array set a {x 1}; array for {k q} {a} {puts $k$q}}\np",
+        "proc p {c} {set a(x) 5; switch -glob $c {a* {array for {k v} a {puts $k$v}} default {puts none}}}\np abc; p b",
+        "proc p {c} {set a(x) 5; if {$c} {array for {k v} a {puts $k$v}} else {puts none}}\np 1; p 0",
+        "proc p {} {set a(x) 5; set n a; array for {k v} $n {puts $k$v}}\np",
+        "proc p {} {set a 5; puts [catch {array for {k v} a {puts $k}} m]; puts $m}\np",
+    ];
+    for (series, tclsh) in tclshs_from("9.0") {
+        for source in programs {
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+    }
+}
+
+/// #3472: a `try` handler that shares its body by `-` may leave its names, and
+/// those of the handler that holds the body, as they were.
+#[test]
+fn a_store_a_shared_handler_may_keep_stays() {
+    let programs = [
+        "set n 41\ntry {error a} on error {n q} - on ok {} {puts ft}\nputs $n",
+        "proc p {} {set n 41; try {error a} on error {m q} - on ok {n} {puts $n}}\np",
+        "proc p {} {set n 41; set m 7; try {error a} on error {m o} - on ok {n} {puts $m}; puts $n; unset n}\np",
+        "proc p {} {set n 41; try {set z 1} trap {A B} {n} - on error {k} - on ok {v} {puts done}; puts $n}\np",
+    ];
+    // Both handlers bind `n`, so nothing reads the store.
+    let bound = "proc p {} {set n 41; try {error a} on error {n} - on return {n} {puts $n}}\np";
+    for (series, tclsh) in tclshs_from("8.6") {
+        for source in programs {
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+        let optimised = rewrite_behaves_alike(bound, series, &tclsh);
+        assert!(!optimised.contains("41"), "tcl{series}: {optimised}");
+    }
+}
+
+/// #3403: `array set` fails on a scalar, so it reads the store that made one.
+#[test]
+fn a_scalar_store_ahead_of_array_set_stays() {
+    let programs = [
+        "proc p {} {set k 1; puts [catch {array set k {}} m]; puts $m}\np",
+        "proc p {} {set k 1; array set k {a 1}; puts done}\nputs [catch p m]; puts $m",
+        "proc p {} {set k(b) 1; array set k {a 1}; puts [lsort [array names k]]}\np",
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for source in programs {
+            rewrite_behaves_alike(source, series, &tclsh);
         }
     }
 }

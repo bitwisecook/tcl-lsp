@@ -165,7 +165,7 @@ impl<'u> WordIndex<'u> {
     /// `wanted` is the sorted start of every word a site may prove: a host
     /// holding none has its substitutions left unlifted.
     fn build(
-        cu: &'u CompilationUnit,
+        units: impl Iterator<Item = &'u FunctionUnit>,
         wanted: &[u32],
         (source, config): (&str, tcl_lexer::LexerConfig),
         surface: &tcl_registry::model::DocumentCommandSurface<'_>,
@@ -182,10 +182,6 @@ impl<'u> WordIndex<'u> {
                 wanted.get(at).is_some_and(|&start| start < span.end())
             })
         };
-        let units = std::iter::once(&cu.top_level)
-            .chain(cu.procedures.values())
-            .chain(cu.methods.values())
-            .chain(cu.body_units.values());
         for fu in units {
             for &block in &fu.sccp.executable_blocks {
                 let Some(cfg_block) = fu.cfg.blocks.get(&block) else {
@@ -506,13 +502,33 @@ impl Analyser {
         let surface = self.command_surface(registry);
         let mut wanted: Vec<u32> = sites.iter().flat_map(ProvenSite::candidates).collect();
         wanted.sort_unstable();
-        let index = WordIndex::build(cu, &wanted, (&self.source, config), &surface);
+        let units = std::iter::once(&cu.top_level)
+            .chain(cu.procedures.values())
+            .chain(cu.methods.values())
+            .chain(cu.body_units.values());
+        let index = WordIndex::build(units, &wanted, (&self.source, config), &surface);
+        // A callback of unknown effect cannot have run before it is stored.
+        let early = cu.top_level_before_unread_callback(registry, config);
+        let early = early.as_ref().map(|(unit, until)| {
+            let wanted = &wanted[..wanted.partition_point(|start| start < until)];
+            let units = std::iter::once(unit);
+            WordIndex::build(units, wanted, (&self.source, config), &surface)
+        });
         let proven: Vec<(&ProvenSite, ProvenWords<'_>)> = {
             let reader = SubstitutionReader::new(surface, &cu.command_mutations, config);
             sites
                 .iter()
                 .filter_map(|site| {
-                    site.proven(&index, (config, &reader))
+                    std::iter::once(&index)
+                        .chain(&early)
+                        .filter_map(|index| site.proven(index, (config, &reader)))
+                        .reduce(|all, early| {
+                            if early.at.len() > all.at.len() {
+                                early
+                            } else {
+                                all
+                            }
+                        })
                         .map(|words| (site, words))
                 })
                 .collect()

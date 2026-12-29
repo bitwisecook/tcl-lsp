@@ -81,6 +81,7 @@ use crate::ssa::SsaStatement;
 
 use super::helpers::literals::render_static_string_word;
 use super::helpers::spans::{full_rewrite_span, statement_delete_rewrite_range};
+use super::propagation::is_value_safe_bare_word;
 use super::{Optimisation, PassContext};
 
 /// Run the chain-fold pass over the whole compilation unit.
@@ -483,6 +484,12 @@ fn classify_write(stmt: &Statement, chains: Chains<'_>) -> Option<Write> {
             // Value words are argv index `vararg + 1 ..` (argv[0] is the
             // command, argv[1] is the variable).
             let var_word = args.first()?.clone();
+            // The name is written again, from its value, and only a braced one
+            // keeps the braces of the body around it balanced.
+            let braced = tokens.argv_kinds.get(1) == Some(&TokenType::Str);
+            if var_word.contains('\\') || (!braced && var_word.contains(['{', '}'])) {
+                return None;
+            }
             let var = normalise_var_name(&var_word).to_owned();
             let value_words = &args[1..];
             let mut values = Vec::with_capacity(value_words.len());
@@ -653,6 +660,14 @@ fn try_fold_chain_at(
         )
     };
 
+    // Braces, not escapes: a later pass finds the variable by the spelling of
+    // its name. `classify_write` declines a name that braces cannot hold.
+    let target = if is_value_safe_bare_word(&var_word) {
+        var_word
+    } else {
+        format!("{{{var_word}}}")
+    };
+
     let source = ctx.source;
     let group = ctx.alloc_group();
 
@@ -662,7 +677,7 @@ fn try_fold_chain_at(
         code,
         fold_msg,
         last_span,
-        format!("set {var_word} {rendered}"),
+        format!("set {target} {rendered}"),
     );
     fold.group = Some(group);
     ctx.report(fold);

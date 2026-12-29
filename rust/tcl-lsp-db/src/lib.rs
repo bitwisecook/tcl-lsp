@@ -224,6 +224,7 @@ use tcl_compiler::analyser::{
     build_class_hierarchy,
 };
 use tcl_compiler::signature_scan::types::ParamDef;
+use tcl_dialect::DeclaredEncoding;
 use tcl_lsp_core::document_symbols::DocumentSymbol;
 use tcl_lsp_core::folding::FoldingRange;
 use tcl_lsp_core::semantic_tokens::{SemanticTokens, VarNameArgRoles};
@@ -397,6 +398,7 @@ impl TclDatabase {
         };
         let _epoch = EvaluatorEpoch::new(&db, 0);
         let _overlays = OverlayEpoch::new(&db, 0);
+        let _encoding = SessionSourceEncoding::new(&db, None);
         db
     }
 
@@ -564,6 +566,39 @@ pub fn set_evaluator_epoch(db: &mut TclDatabase, generation: u64) -> bool {
             true
         }
     }
+}
+
+/// The encoding the user declared for script files (`tclLsp.sourceEncoding`),
+/// which every document's text was decoded with (#2129).
+#[salsa::input(singleton)]
+pub struct SessionSourceEncoding {
+    #[returns(copy)]
+    pub encoding: Option<DeclaredEncoding>,
+}
+
+/// The session's declared source encoding, as a tracked read; `None` for a
+/// database built without one.
+#[must_use]
+pub fn session_source_encoding(db: &dyn salsa::Database) -> Option<DeclaredEncoding> {
+    SessionSourceEncoding::try_get(db).and_then(|session| session.encoding(db))
+}
+
+/// Take `encoding` as the session's declared source encoding, returning
+/// whether it moved.
+pub fn set_session_source_encoding(
+    db: &mut TclDatabase,
+    encoding: Option<DeclaredEncoding>,
+) -> bool {
+    use salsa::Setter as _;
+    if session_source_encoding(db) == encoding {
+        return false;
+    }
+    if let Some(session) = SessionSourceEncoding::try_get(db) {
+        session.set_encoding(db).to(encoding);
+    } else {
+        let _session = SessionSourceEncoding::new(db, encoding);
+    }
+    true
 }
 
 /// The database-wide revision used to reject results computed by an older
@@ -850,6 +885,7 @@ pub fn file_analysis(
         .with_bigip_version(config.bigip_version(db).clone())
         .with_declared_targets(config.targets(db).clone())
         .with_package_provides(config.package_provides(db).clone())
+        .with_source_encoding(session_source_encoding(db))
         .with_file_path(file.path(db).clone())
         .with_workspace_class_factories(file.workspace_class_factories(db).clone())
         .with_workspace_subclass_methods(file.workspace_subclass_methods(db).clone())
@@ -2015,6 +2051,9 @@ pub struct ItemBodyKey<'db> {
     ///   Part of the key for the usual reason: a metaclass appearing or
     ///   changing shape elsewhere in the workspace must re-analyse the
     ///   bodies whose creation calls it decides.
+    /// - `.3` — the workspace pack overlay ([`AnalyserConfig::spec_pack_key`]),
+    ///   whose commands' argument roles say which words of the body are
+    ///   scripts and variable names.
     #[returns(ref)]
     pub body_env: (
         (
@@ -2029,6 +2068,7 @@ pub struct ItemBodyKey<'db> {
         ),
         Option<(bool, Vec<String>, Vec<String>)>,
         Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
+        u64,
     ),
     #[returns(ref)]
     pub dialect: String,
@@ -2116,6 +2156,7 @@ fn isolated_body_fragment(
         key.non_ascii(db),
         Some(no_declarations),
         key.body_env(db).2.clone(),
+        key.body_env(db).3,
     ))
 }
 
@@ -3409,8 +3450,7 @@ pub fn function_optimisations<'db>(
     let body = key.body(db).clone();
     let dialect = key.dialect(db).clone();
     let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(&dialect);
-    let registry = lattice_registry(db, key);
-    let registry: &CommandRegistry = &registry;
+    let registry: &CommandRegistry = &lattice_registry(db, key);
     let body_source = deps.body_source(db).clone();
 
     let mut ia = InterproceduralAnalysis::default();
@@ -3467,6 +3507,7 @@ pub fn function_optimisations<'db>(
         // This synthetic optimisation unit models the ordinary compiler path;
         // it is never a trace/mutation recovery artefact.
         plain_command_dispatch: false,
+        computed_definitions: tcl_compiler::ir::ComputedDefinitions::default(),
         top_level_evaluation: tcl_compiler::ir::CommandEvaluation::Compiled,
         top_level: tcl_compiler::ir::Script::new(),
         procedures: HashMap::from([(qname.clone(), proc)]),
@@ -3491,6 +3532,7 @@ pub fn function_optimisations<'db>(
         has_dynamic_trace: false,
         traced_variables: BTreeSet::new(),
         has_dynamic_variable_trace: false,
+        stated_variable_traces: tcl_compiler::ir::StatedVariableTraces::default(),
         deferred_writes: tcl_compiler::ir::DeferredWrites::default(),
         reference_bodies: tcl_compiler::ir::ReferenceBodies::default(),
         declared_frame_effects: std::collections::BTreeMap::new(),
@@ -3506,10 +3548,8 @@ pub fn function_optimisations<'db>(
             tcl_lsp_core::environment_for_dialect(&dialect).grammar(),
         ),
     );
-    let mut cfg_procs = HashMap::new();
-    cfg_procs.insert(qname.clone(), fu.cfg.clone());
-    let mut fu_procs = HashMap::new();
-    fu_procs.insert(qname.clone(), (*fu).clone());
+    let cfg_procs = HashMap::from([(qname.clone(), fu.cfg.clone())]);
+    let fu_procs = HashMap::from([(qname, (*fu).clone())]);
     let cu = CompilationUnit {
         source: body_source,
         ir_module,
@@ -3532,6 +3572,8 @@ pub fn function_optimisations<'db>(
         caller_scope: tcl_compiler::compilation_unit::UnitCallerScope::default(),
         declared_commands: tcl_registry::model::DeclaredSurface::new(),
         transfers: tcl_compiler::interprocedural::TransferSummaries::default(),
+        source_encoding: key.lexer_config(db).source.declared(),
+        rewrite_unit: None,
     };
     Arc::new(tcl_compiler::optimiser::optimise_unit_raw(
         &cu,
@@ -3764,6 +3806,7 @@ fn top_level_only_unit(
             top_level_namespace: cu.ir_module.top_level_namespace.clone(),
             dialect: cu.ir_module.dialect.clone(),
             plain_command_dispatch: cu.ir_module.plain_command_dispatch,
+            computed_definitions: cu.ir_module.computed_definitions,
             top_level_evaluation: cu.ir_module.top_level_evaluation,
             top_level: cu.ir_module.top_level.clone(),
             procedures: HashMap::new(),
@@ -3782,6 +3825,7 @@ fn top_level_only_unit(
             has_dynamic_trace: cu.ir_module.has_dynamic_trace,
             traced_variables: cu.ir_module.traced_variables.clone(),
             has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
+            stated_variable_traces: cu.ir_module.stated_variable_traces.clone(),
             deferred_writes: cu.ir_module.deferred_writes.clone(),
             reference_bodies: cu.ir_module.reference_bodies.clone(),
             declared_frame_effects: cu.ir_module.declared_frame_effects.clone(),
@@ -3801,6 +3845,8 @@ fn top_level_only_unit(
         caller_scope: cu.caller_scope.clone(),
         declared_commands: cu.declared_commands.clone(),
         transfers: cu.transfers.clone(),
+        source_encoding: cu.source_encoding,
+        rewrite_unit: None,
     }
 }
 
@@ -3834,6 +3880,9 @@ pub struct LexerCfgKey<'db> {
     /// this build lexes under.
     #[returns(ref)]
     pub environment: String,
+    /// The encoding the user declared for the document.
+    #[returns(copy)]
+    pub source_encoding: Option<DeclaredEncoding>,
 }
 
 impl LexerCfgKey<'_> {
@@ -3843,6 +3892,7 @@ impl LexerCfgKey<'_> {
         tcl_lexer::LexerConfig::from_grammar(
             tcl_lsp_core::environment_for_dialect(self.environment(db)).grammar(),
         )
+        .declaring(self.source_encoding(db))
     }
 }
 
@@ -3851,12 +3901,17 @@ impl LexerCfgKey<'_> {
 /// The name is resolved through the one dialect-name ingress seam first, so
 /// an alias (`irules`) and its canonical id (`f5-irules`) share one key and
 /// one build rather than interning two.
-fn lexer_cfg_key<'db>(db: &'db dyn TclDb, dialect: &str) -> LexerCfgKey<'db> {
+fn lexer_cfg_key<'db>(
+    db: &'db dyn TclDb,
+    dialect: &str,
+    source_encoding: Option<DeclaredEncoding>,
+) -> LexerCfgKey<'db> {
     LexerCfgKey::new(
         db,
         tcl_registry::model::ingress::resolve_environment(dialect)
             .id()
             .to_owned(),
+        source_encoding,
     )
 }
 
@@ -4100,6 +4155,7 @@ pub fn file_analysis_incremental(
         .with_bigip_version(config.bigip_version(db).clone())
         .with_declared_targets(config.targets(db).clone())
         .with_package_provides(config.package_provides(db).clone())
+        .with_source_encoding(session_source_encoding(db))
         .with_file_path(file.path(db).clone())
         .with_workspace_class_factories(workspace_class_factories.clone())
         .with_workspace_subclass_methods(file.workspace_subclass_methods(db).clone())
@@ -4125,7 +4181,7 @@ pub fn file_analysis_incremental(
     // `compiler_check_diagnostics` reuse this exact build in the same edit,
     // for *every* environment, because both consumers intern the same
     // environment id.
-    let cfg_key = lexer_cfg_key(db, &dialect);
+    let cfg_key = lexer_cfg_key(db, &dialect, session_source_encoding(db));
     // Without the packs' generation there is no shared unit, and the analyser
     // builds its own against the registry it reads (the plain one until the
     // packs are installed): analysis advises and runs again once they are.
@@ -4154,6 +4210,7 @@ pub fn file_analysis_incremental(
                 ),
                 body.safe_interp_ctx.clone(),
                 workspace_class_factories.clone(),
+                overlay,
             ),
             dialect.clone(),
             disabled_vec.clone(),
@@ -4178,7 +4235,7 @@ pub fn file_analysis_incremental(
             db,
             &text,
             unit,
-            registry.generation(),
+            &registry,
             profile.is_irules(),
             &result,
             sites,
@@ -4191,115 +4248,195 @@ fn accumulate_event_substitutions(
     db: &dyn TclDb,
     text: &str,
     unit: &CompilationUnit,
-    registry_generation: u64,
+    registry: &CommandRegistry,
     is_irules: bool,
     analysis: &AnalysisResult,
     mut sites: Vec<tcl_compiler::analyser::EventSubstitutionCommand>,
 ) {
     use tcl_compiler::analyser::oo_method_frame_at;
-    use tcl_compiler::sccp::FoldTrust;
 
     if sites.is_empty() {
         return;
     }
     let mut owner_trust = HashMap::new();
+    let runs_in_foreign_frame = |head: &str| {
+        registry
+            .get(head)
+            .is_some_and(tcl_registry::CommandSpec::runs_script_in_foreign_frame)
+    };
+    let enters_namespace = |head: &str| {
+        registry
+            .get(head)
+            .is_some_and(tcl_registry::CommandSpec::runs_script_in_named_namespace)
+    };
+    // Text the binding scan could not place matters only where a computed
+    // command may run it.
+    let written = std::cell::OnceCell::new();
+    let written = || {
+        written.get_or_init(|| tcl_compiler::command_binding::written_rebindings(text, registry))
+    };
+    let written_elsewhere = |head: &str| {
+        !unit.command_mutations.trusts(head)
+            && written().names.contains(tcl_compiler::naming::key_tail(
+                &tcl_compiler::naming::qualify("::", head),
+            ))
+    };
     let unchanged_oo_definition_namespaces = std::cell::OnceCell::new();
     sites.retain(|site| {
         let offset = site.head.start();
         let method = (!is_irules && site.control_body_owners.is_some())
             .then(|| oo_method_frame_at(&analysis.global_scope, offset))
             .flatten();
-        let trust = if let Some(method) = method {
-            // The method analysis has already checked whether relative heads
-            // can resolve through a receiver-selected namespace.
+        // A method whose relative heads its object's namespace might shadow
+        // has no analysis. From its start on, a binding in any namespace
+        // counts.
+        let mut unplaced_from = None;
+        if let Some(method) = method {
             let guarded = unit
                 .methods
                 .get(&method.name)
                 .is_none_or(|function| function.complexity_guarded);
-            let retained_site = unit
+            let span = unit
                 .ir_module
                 .methods
                 .get(&method.name)
                 .and_then(|definition| definition.span)
-                .is_some_and(|span| span.start() <= offset && offset < span.end());
-            if guarded
-                || !retained_site
-                || !*unchanged_oo_definition_namespaces.get_or_init(|| {
-                    use tcl_registry::definer::TclOoDefinitionSide;
-                    [TclOoDefinitionSide::Class, TclOoDefinitionSide::Object]
-                        .into_iter()
-                        .all(|side| {
-                            !unit
-                                .command_mutations
-                                .rebinds_under(&format!("{}::", side.namespace()))
-                        })
-                })
+                .filter(|span| span.start() <= offset && offset < span.end());
+            unplaced_from = span.filter(|_| guarded).map(tcl_lexer::Span::start);
+            if unplaced_from.is_some() && written().unnamed {
+                return false;
+            }
+            if span.is_none()
+                || !*unchanged_oo_definition_namespaces
+                    .get_or_init(|| keeps_oo_definition_namespaces(unit))
             {
                 return false;
             }
-            FoldTrust::ObservedBindings
-        } else {
-            FoldTrust::WholeModule
-        };
-        let owners_are_builtins = site.control_body_owners.as_deref().is_none_or(|owners| {
-            owners.iter().all(|owner| {
-                *owner_trust
-                    .entry((*owner, method.is_some()))
-                    .or_insert_with(|| {
-                        text.get(owner.as_range()).is_some_and(|head| {
-                            completion_head_is_builtin(unit, analysis, head, owner.start(), trust)
-                        })
-                    })
-            })
-        });
-        owners_are_builtins
-            && text.get(site.head.as_range()).is_some_and(|head| {
-                if is_irules {
-                    unit.command_mutations.observed_binding_is_the_builtin(head)
-                } else if site.control_body_owners.is_none() {
-                    unit.command_mutations.trusts(head)
-                } else {
-                    completion_head_is_builtin(unit, analysis, head, offset, trust)
-                }
-            })
+        }
+        let placed = |at: u32| unplaced_from.is_none_or(|start| at < start);
+        // The commands before an owner in its chain are fixed by where it is
+        // written, so the cached answer does not depend on the site.
+        let mut named_frame = true;
+        for owner in site
+            .control_body_owners
+            .iter()
+            .flat_map(|owners| owners.iter())
+        {
+            let head = text.get(owner.as_range()).unwrap_or_default();
+            let trusted = *owner_trust.entry(*owner).or_insert_with(|| {
+                let offset = (named_frame && placed(owner.start())).then_some(owner.start());
+                !written_elsewhere(head) && completion_head_is_builtin(unit, analysis, head, offset)
+            });
+            if !trusted {
+                return false;
+            }
+            named_frame &= !runs_in_foreign_frame(head)
+                && (!enters_namespace(head)
+                    || in_namespace_scope_from(&analysis.global_scope, owner.end(), offset));
+        }
+        text.get(site.head.as_range()).is_some_and(|head| {
+            if written_elsewhere(head) {
+                false
+            } else if is_irules || site.control_body_owners.is_none() {
+                unit.command_mutations.observed_binding_is_the_builtin(head)
+            } else {
+                completion_head_is_builtin(
+                    unit,
+                    analysis,
+                    head,
+                    (named_frame && placed(offset)).then_some(offset),
+                )
+            }
+        })
     });
     if !sites.is_empty() {
         use salsa::Accumulator as _;
-        sites.sort_unstable_by_key(|site| site.head.start());
-        EventSubstitutionSites(registry_generation, sites.into()).accumulate(db);
+        // An open bracket is read both to the end of its region and to the end
+        // of its line.
+        sites.sort_by_key(|site| site.head.start());
+        sites.dedup_by_key(|site| site.head);
+        EventSubstitutionSites(registry.generation(), sites.into()).accumulate(db);
     }
+}
+
+/// Whether `unit` rebinds nothing in the namespaces that resolve the commands
+/// of a class or object definition.
+fn keeps_oo_definition_namespaces(unit: &CompilationUnit) -> bool {
+    use tcl_registry::definer::TclOoDefinitionSide;
+    [TclOoDefinitionSide::Class, TclOoDefinitionSide::Object]
+        .into_iter()
+        .all(|side| {
+            !unit
+                .command_mutations
+                .rebinds_under(&format!("{}::", side.namespace()))
+        })
+}
+
+/// Whether the scope tree holds the namespace script written at `from` or
+/// after it that contains `offset`. It has no scope for a bracketed one.
+fn in_namespace_scope_from(
+    scope: &tcl_compiler::analyser::types::Scope,
+    from: u32,
+    offset: u32,
+) -> bool {
+    scope.children.iter().any(|child| {
+        let holds = child
+            .body_span
+            .is_some_and(|body| body.start() <= offset && offset < body.end());
+        holds
+            && (child.kind == tcl_compiler::analyser::types::ScopeKind::Namespace
+                && child.body_span.is_some_and(|body| body.start() >= from)
+                || in_namespace_scope_from(child, from, offset))
+    })
 }
 
 /// A written head can use the global registry grammar only while closer
 /// command bindings in its scope or `TclOO` namespace path cannot shadow it.
+/// With no `offset` the namespace is not known, so a binding in any namespace
+/// can.
+///
+/// Offering a name is not a source rewrite, so only bindings the module is seen
+/// to change withhold it; one computed command does not.
 fn completion_head_is_builtin(
     unit: &CompilationUnit,
     analysis: &AnalysisResult,
     head: &str,
-    offset: u32,
-    trust: tcl_compiler::sccp::FoldTrust,
+    offset: Option<u32>,
 ) -> bool {
     use tcl_compiler::analyser::{
         command_resolution_namespace_at, implicit_command_namespace_path_at,
     };
-    use tcl_compiler::naming::qualify;
+    use tcl_compiler::naming::{key_tail, qualify};
 
     let unchanged = |namespace: &str| {
         let name = qualify(namespace, head);
         unit.command_mutations
-            .builtin_verdict(&name, trust)
-            .trusted()
+            .observed_binding_is_the_builtin(&name)
             && !analysis.all_procs.contains_key(&name)
             && !analysis.destroyed_commands.contains_key(&name)
     };
-    unchanged("::")
-        && (head.starts_with("::")
-            || (unchanged(&command_resolution_namespace_at(
-                &analysis.global_scope,
-                offset,
-            )) && implicit_command_namespace_path_at(&analysis.global_scope, offset)
-                .iter()
-                .all(|namespace| unchanged(namespace))))
+    if !unchanged("::") {
+        return false;
+    }
+    if head.starts_with("::") {
+        return true;
+    }
+    let Some(offset) = offset else {
+        let global = qualify("::", head);
+        let tail = key_tail(&global);
+        return !unit.command_mutations.may_bind_in_some_namespace(tail)
+            && !analysis
+                .all_procs
+                .keys()
+                .chain(analysis.destroyed_commands.keys())
+                .any(|name| key_tail(name) == tail);
+    };
+    unchanged(&command_resolution_namespace_at(
+        &analysis.global_scope,
+        offset,
+    )) && implicit_command_namespace_path_at(&analysis.global_scope, offset)
+        .iter()
+        .all(|namespace| unchanged(namespace))
 }
 
 #[salsa::accumulator]
@@ -4439,8 +4576,9 @@ pub fn compiler_check_diagnostics(
         let source = digest(text.as_bytes());
         let external = file.external_call_sites(db);
         let surface = declared_command_surface(db, file);
+        let encoding = session_source_encoding(db).map(DeclaredEncoding::name);
         let key = digest(
-            format!("{source}/{dialect:?}/{overlay}/{external:?}/{surface:?}/{generic_patterns:?}/{bigip_version:?}")
+            format!("{source}/{dialect:?}/{overlay}/{external:?}/{surface:?}/{generic_patterns:?}/{bigip_version:?}/{encoding:?}")
                 .as_bytes(),
         );
         Some((store, path, key, source, text.len()))
@@ -4455,7 +4593,7 @@ pub fn compiler_check_diagnostics(
     // dialect's lexer config matches the default (every dialect but `tcl8.4` /
     // `f5-irules`): the optimiser lowers with the dialect config, so a matching
     // config interns the same `LexerCfgKey` and reuses the same per-edit build.
-    let cfg_key = lexer_cfg_key(db, &dialect);
+    let cfg_key = lexer_cfg_key(db, &dialect, session_source_encoding(db));
     let Some(cu) = compilation_unit(db, file, cfg_key, overlay) else {
         return abstain_diagnostics();
     };
@@ -4509,10 +4647,12 @@ pub fn compiler_check_diagnostics_uncached(
         generic_patterns,
         external_call_sites,
         None,
+        None,
     )
 }
 
-/// Run uncached checks with an optional BIG-IP target release.
+/// Run uncached checks with an optional BIG-IP target release and declared
+/// source encoding.
 #[must_use]
 pub fn compiler_check_diagnostics_uncached_with_version(
     text: &str,
@@ -4521,6 +4661,7 @@ pub fn compiler_check_diagnostics_uncached_with_version(
     generic_patterns: Option<&[String]>,
     external_call_sites: Option<&CallSiteEvidence>,
     bigip_version: Option<&str>,
+    source_encoding: Option<DeclaredEncoding>,
 ) -> CompilerDiagnostics {
     let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(dialect);
     // No `SourceFile` here means no path, so only the document's own inline
@@ -4534,7 +4675,8 @@ pub fn compiler_check_diagnostics_uncached_with_version(
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(
                 tcl_lsp_core::environment_for_dialect(dialect).grammar(),
-            ),
+            )
+            .declaring(source_encoding),
             dialect: tcl_lsp_core::optional_profile_for_dialect(dialect),
             external_call_sites,
             declared_commands: Some(&declared),
@@ -4578,7 +4720,7 @@ pub fn document_symbols(
 // LRU-capped: per-file key, see the crate docs' "Deep-memo eviction".
 #[salsa::tracked(lru = 64, returns(clone))]
 pub fn document_compilation_unit(db: &dyn TclDb, file: SourceFile) -> Arc<CompilationUnit> {
-    let cfg_key = lexer_cfg_key(db, file.dialect(db));
+    let cfg_key = lexer_cfg_key(db, file.dialect(db), session_source_encoding(db));
     compilation_unit(db, file, cfg_key, 0).expect("a unit with no pack overlay always builds")
 }
 
@@ -4594,7 +4736,7 @@ pub fn document_compilation_unit_for(
     file: SourceFile,
     config: AnalyserConfig,
 ) -> Option<Arc<CompilationUnit>> {
-    let cfg_key = lexer_cfg_key(db, file.dialect(db));
+    let cfg_key = lexer_cfg_key(db, file.dialect(db), session_source_encoding(db));
     compilation_unit(db, file, cfg_key, config.spec_pack_key(db))
 }
 
@@ -5000,7 +5142,7 @@ mod tests {
         const SRC: &str = "proc alpha {a b} {\n    set s [expr {$a + $b}]\n    return $s\n}\n\
                            proc beta {x} {\n    return [alpha $x 1]\n}\n";
         let db = TclDatabase::default();
-        let cfg_key = lexer_cfg_key(&db, "tcl8.6");
+        let cfg_key = lexer_cfg_key(&db, "tcl8.6", None);
         let file_a = SourceFile::new(&db, SRC.to_owned(), "tcl8.6".to_owned(), None);
         let file_b = SourceFile::new(&db, SRC.to_owned(), "tcl8.6".to_owned(), None);
         let first = compilation_unit(&db, file_a, cfg_key, 0).expect("no overlay always builds");
@@ -5042,7 +5184,7 @@ mod tests {
         const SRC: &str = "proc throw {} {return ok}\n\
                            proc subject {} {throw; set after_throw 1}\n";
         let db = TclDatabase::default();
-        let cfg_key = lexer_cfg_key(&db, "tcl8.4");
+        let cfg_key = lexer_cfg_key(&db, "tcl8.4", None);
         let file = SourceFile::new(&db, SRC.to_owned(), "tcl8.4".to_owned(), None);
         let unit = compilation_unit(&db, file, cfg_key, 0).expect("no overlay always builds");
         let subject = unit
@@ -5150,7 +5292,7 @@ mod tests {
                 false,
                 Vec::new(),
                 None,
-                ((Vec::new(), Vec::new()), None, None),
+                ((Vec::new(), Vec::new()), None, None, 0),
                 "tcl8.6".to_owned(),
                 Vec::new(),
                 NonAsciiMode::Default,
@@ -5173,7 +5315,7 @@ mod tests {
             false,
             Vec::new(),
             None,
-            ((Vec::new(), Vec::new()), None, None),
+            ((Vec::new(), Vec::new()), None, None, 0),
             "tcl8.6".to_owned(),
             Vec::new(),
             NonAsciiMode::Default,
@@ -6503,6 +6645,7 @@ mod tests {
                 None,
                 None,
                 Some(release),
+                None,
             );
             assert_eq!(actual.checks, fresh.checks);
             assert_eq!(
