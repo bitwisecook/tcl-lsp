@@ -18259,6 +18259,7 @@ fn a_nested_script_resolves_names_in_its_own_namespace() {
         (one, "namespace eval n f 1 2", Some("E003")),
         (one, "namespace eval n {f}", Some("E002")),
         (one, "namespace eval n {g 1}", Some("W123")),
+        (one, "namespace eval n {set ::x 5; g 1}", Some("W123")),
         (one, "f 1", Some("W123")),
         (one, "namespace inscope n {f 1}", None),
         (one, "namespace inscope n {f} 1", None),
