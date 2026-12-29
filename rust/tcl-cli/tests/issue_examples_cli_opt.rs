@@ -22,8 +22,10 @@
 
 mod common;
 #[path = "common/reports.rs"]
+#[expect(dead_code, reason = "these programs need only part of it")]
 mod reports;
 #[path = "common/rewrite.rs"]
+#[expect(dead_code, reason = "these programs need only part of it")]
 mod rewrite;
 
 use common::tclshs_from;
@@ -45,48 +47,48 @@ fn assert_alike(programs: &[&str]) {
 #[test]
 fn names_a_nested_command_binds_itself_are_written_3343() {
     assert_alike(&[
-        r#"proc p {} {
+        r"proc p {} {
     set n 41
     puts [foreach n {1 2} {}]
     puts $n
 }
 p
-"#,
-        r#"proc p {} {
+",
+        r"proc p {} {
     set k z
     puts [dict for {k v} {a 1} {}]
     puts $k
 }
 p
-"#,
-        r#"proc p {} {
+",
+        r"proc p {} {
     set m 41
     puts [try {error boo} on error {m} {string length q}]
     puts $m
 }
 p
-"#,
-        r#"proc p {d} {
+",
+        r"proc p {d} {
     set n 41
     puts [dict with d {string length x}]
     puts $n
 }
 p {n 5}
-"#,
-        r#"proc p {} {
+",
+        r"proc p {} {
     set n 41
     puts [lmap n {1 2} {}]
     puts $n
 }
 p
-"#,
-        r#"proc p {} {
+",
+        r"proc p {} {
     set i 0
     set z [lmap a($i) {1 2} {set i}]
     puts $z[array exists a]
 }
 p
-"#,
+",
     ]);
 }
 
@@ -94,30 +96,30 @@ p
 #[test]
 fn an_unbraced_expression_may_write_3345() {
     assert_alike(&[
-        r#"proc p {} {
+        r"proc p {} {
     set n 0
     set c {[incr n] < 3}
     puts [while $c {}]
     puts $n
 }
 p
-"#,
-        r#"proc p {} {
+",
+        r"proc p {} {
     set n 0
     set c {[incr n] < 3}
     puts [expr $c]
     puts $n
 }
 p
-"#,
-        r#"proc p {} {
+",
+        r"proc p {} {
     set n 0
     set c {[incr n] < 3}
     if $c {}
     puts $n
 }
 p
-"#,
+",
     ]);
 }
 
@@ -125,7 +127,7 @@ p
 #[test]
 fn a_link_in_a_nested_body_is_a_link_of_the_frame_3346() {
     assert_alike(&[
-        r#"set g 1
+        r"set g 1
 proc p {} {
     puts [if 1 {global g}]
     set g 7
@@ -133,23 +135,23 @@ proc p {} {
 }
 p
 puts $g
-"#,
-        r#"proc p {} {
+",
+        r"proc p {} {
     set m 1
     puts [if 1 {upvar 0 m k}]
     set k 8
     puts $m
 }
 p
-"#,
-        r#"set g 0
+",
+        r"set g 0
 proc p {} {puts [if 1 {global g; set g 5}]}
 puts [catch {p} m]; puts $g
-"#,
-        r#"set g 0
+",
+        r"set g 0
 proc p {} {puts [catch {global g; set g 5}]}
 puts [catch {p} m]; puts $g
-"#,
+",
     ]);
 }
 
@@ -157,56 +159,56 @@ puts [catch {p} m]; puts $g
 #[test]
 fn a_nested_command_writes_through_procedures_and_frames_3347() {
     assert_alike(&[
-        r#"proc setn {} {set ::n 5}
+        r"proc setn {} {set ::n 5}
 set n 41
 puts [eval {setn}]
 puts $n
-"#,
-        r#"set n 41
+",
+        r"set n 41
 puts [namespace eval :: {set n 5}]
 puts $n
-"#,
-        r#"set n 41
+",
+        r"set n 41
 puts [uplevel #0 {set n 5}]
 puts $n
-"#,
-        r#"proc p {} {
+",
+        r"proc p {} {
     set n 41
     puts [apply {{} {upvar 1 n x; incr x}}]
     puts $n
 }
 p
-"#,
-        r#"proc p {} {
+",
+        r"proc p {} {
     set n 41
     puts [uplevel #1 {incr n}]
     puts $n
 }
 p
-"#,
-        r#"proc cmp {a b} {upvar 1 n n; incr n; string compare $a $b}
+",
+        r"proc cmp {a b} {upvar 1 n n; incr n; string compare $a $b}
 proc p {} {
     set n 0
     puts [lsort -command cmp {b a}]
     puts $n
 }
 p
-"#,
-        r#"set n 41
+",
+        r"set n 41
 set r [namespace inscope :: {set n 5}]
 puts $n
-"#,
-        r#"set n 41
+",
+        r"set n 41
 set r [coroutine co eval {set n 5}]
 puts $n
-"#,
-        r#"set n 41
+",
+        r"set n 41
 set r [regsub -command b abc {apply {x {incr ::n}}}]
 puts $n
-"#,
-        r#"proc p {} {set n 41; set r [uplevel #1 {set n 5}]; puts $n}
+",
+        r"proc p {} {set n 41; set r [uplevel #1 {set n 5}]; puts $n}
 p
-"#,
+",
     ]);
 }
 
@@ -214,39 +216,39 @@ p
 #[test]
 fn a_nested_jump_leaves_the_pass_3371() {
     assert_alike(&[
-        r#"proc p {} {
+        r"proc p {} {
     foreach i {1 2 3} {set n $i; set r [break]; set n 9}
     puts $n
 }
 p
-"#,
-        r#"proc p {} {
+",
+        r"proc p {} {
     foreach i {1 2 3} {set n $i; my_next $i; set n 9}
     puts $n
 }
 proc my_next {i} {if {$i == 2} {return -code break}}
 p
-"#,
-        r#"proc skip {} {return -code continue}
+",
+        r"proc skip {} {return -code continue}
 proc p {} {
     set last none
     foreach i {1 2 3} {set last $i; if {$i>1} {skip}; set last x}
     puts $last
 }
 p
-"#,
-        r#"proc p {} {
+",
+        r"proc p {} {
     foreach i {1 2 3} {set n $i; set r [if 1 {break}]; set n 9}
     puts $n
 }
 p
-"#,
-        r#"proc p {} {
+",
+        r"proc p {} {
     foreach i {1 2 3} {set n $i; set r [continue]; set n 9}
     puts $n
 }
 p
-"#,
+",
     ]);
 }
 

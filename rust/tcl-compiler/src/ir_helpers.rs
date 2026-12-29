@@ -2529,6 +2529,58 @@ fn runs_in_a_child<'w>(
     matches!(interpreter, tcl_registry::InterpreterScope::Named(_))
 }
 
+/// The script a word holds: the text of a brace-quoted word, or what a quoted
+/// or bare word that substitutes no variable or command evaluates to.
+fn script_text(word: &CommandWord, config: tcl_lexer::LexerConfig) -> Option<String> {
+    if word.braced_literal {
+        return Some(word.text.clone());
+    }
+    word.literal()
+        .map(|text| tcl_lexer::backslash_subst_in(text, config.escapes).into_owned())
+}
+
+/// The first of the arguments that a command joins into one script for this
+/// frame (`eval set n 5`, `interp eval {} set n 5`).
+fn joined_script_start<'w>(
+    registry: &CommandRegistry,
+    (lookup, args): (&str, &[&str]),
+    written: impl Fn(usize) -> Option<&'w CommandWord>,
+) -> Option<usize> {
+    registry
+        .frame_effect(lookup)
+        .and_then(|effect| effect.current_frame_script_start(args, registry))
+        .or_else(|| {
+            let joins = registry
+                .invocation_traits(lookup, args, registry.own_surface_query())
+                .contains(tcl_registry::Traits::SCRIPT_CONCATENATES_ARGS)
+                && !runs_in_a_child(registry, (lookup, args), written);
+            let bodies = joins.then(|| registry.plain_body_arg_indices(lookup, args))?;
+            bodies
+                .into_iter()
+                .min()
+                .filter(|start| start + 1 < args.len())
+        })
+}
+
+/// The arguments that are scripts the command runs in this interpreter before
+/// it returns: `namespace code` and `after` keep theirs for later.
+fn bodies_run_here<'w>(
+    registry: &CommandRegistry,
+    (lookup, args): (&str, &[&str]),
+    written: impl Fn(usize) -> Option<&'w CommandWord>,
+) -> Vec<usize> {
+    if runs_in_a_child(registry, (lookup, args), written) {
+        return Vec::new();
+    }
+    let mut bodies = registry.plain_body_arg_indices(lookup, args);
+    bodies.retain(|&index| {
+        registry
+            .script_timing(lookup, args, index, registry.own_surface_query())
+            .is_none_or(|timing| timing == tcl_registry::ScriptTiming::SameInvocation)
+    });
+    bodies
+}
+
 /// Descend the scripts a recovered command runs in this frame: a protected
 /// script, any other plain body (`if`, `foreach`, `time`), the words `eval`
 /// and `uplevel 0` join, and the command regions of a `subst` template. Any
@@ -2558,41 +2610,17 @@ fn walk_frame_scripts(
         out.opaque = true;
         return;
     }
-    // The script is the text of a brace-quoted word, or what a quoted or bare
-    // word that substitutes no variable or command evaluates to.
-    let script_text = |word: &CommandWord| {
-        if word.braced_literal {
-            Some(word.text.clone())
-        } else {
-            word.literal().map(|text| {
-                tcl_lexer::backslash_subst_in(text, context.config.escapes).into_owned()
-            })
-        }
-    };
     // A word an alias prepends is a value already.
     let script_at = |index: usize| {
         if index < shift {
             args.get(index).map(|text| (*text).to_owned())
         } else {
-            written(index).and_then(script_text)
+            written(index).and_then(|word| script_text(word, context.config))
         }
     };
-    let joined = registry
-        .frame_effect(lookup)
-        .filter(|_| !unresolved)
-        .and_then(|effect| effect.current_frame_script_start(args, registry))
-        .or_else(|| {
-            // `interp eval {} set n 5`
-            let joins = !unresolved
-                && registry
-                    .invocation_traits(lookup, args, registry.own_surface_query())
-                    .contains(tcl_registry::Traits::SCRIPT_CONCATENATES_ARGS)
-                && !runs_in_a_child(registry, (lookup, args), written);
-            let bodies = joins.then(|| registry.plain_body_arg_indices(lookup, args));
-            bodies
-                .and_then(|bodies| bodies.into_iter().min())
-                .filter(|start| start + 1 < args.len())
-        });
+    let joined = (!unresolved)
+        .then(|| joined_script_start(registry, (lookup, args), written))
+        .flatten();
     if let Some(start) = joined {
         let script: Option<Vec<String>> = (start..args.len()).map(script_at).collect();
         match script {
@@ -2613,17 +2641,11 @@ fn walk_frame_scripts(
         holds_jumps: context.holds_jumps || takes_jumps,
         ..*context
     };
-    let mut bodies = if unresolved || runs_in_a_child(registry, (lookup, args), written) {
+    let mut bodies = if unresolved {
         Vec::new()
     } else {
-        registry.plain_body_arg_indices(lookup, args)
+        bodies_run_here(registry, (lookup, args), written)
     };
-    // `namespace code` and `after` keep the script for later.
-    bodies.retain(|&index| {
-        registry
-            .script_timing(lookup, args, index, registry.own_surface_query())
-            .is_none_or(|timing| timing == tcl_registry::ScriptTiming::SameInvocation)
-    });
     bodies.extend(&protected);
     // A clause list is recognised by its shape, so it is asked about the value
     // the word has; one that is not known is taken to be a well-formed list.

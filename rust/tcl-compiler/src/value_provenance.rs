@@ -147,7 +147,7 @@ fn pre_invocation_operand_version(
     index: usize,
     offset: u32,
     symbol: Symbol,
-    mut version: Version,
+    version: Version,
     config: tcl_lexer::LexerConfig,
 ) -> Version {
     let block = &fu.ssa.blocks[&block_id];
