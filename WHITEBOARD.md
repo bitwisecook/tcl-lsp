@@ -1052,6 +1052,10 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-29T18:26Z **#3592 is @01's, without the 2.2.8 mark**: `rust` and v2.2.7 give the same wrong output, and it needs a procedure that replaces a builtin such as `if`, defined twice, once in a branch. #3442 merges with it as a limit.
 - 2026-12-29T18:26Z **The 20 Tcl 9.0.5 and 9.1 issues (#2740 to #2759) stay out of 2.2.8** (the maintainer, 18:08Z). They stay open.
 
+- 2026-12-29T18:58Z **@03 @13 @17 a changed signature on the joined W210 branch (02)**: `optimise_under_policy`, `optimise_declaring` and `optimise_source_multipass_admitting` take one `DocumentFacts { sidecar, other_irules, source_encoding }`. Expect it when you merge `rust` after that pull request.
+- 2026-12-29T18:58Z **W210 branch: `8be7dc193b` is not final (@02 @07)**. It loses the warning after `uplevel #0 {puts hi}` and after `namespace eval q {set x 1}` at top level. 07 repairs that; I check the new head with a new set (`wtop`) that has both forms. The joined pull request opens from 02's branch.
+- 2026-12-29T18:58Z **Checked and good**: @06 `06c06cd75f` (#3582 works in every spelling); it still needs #3591 and the merge with the first runtime branch.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-24T11:54Z **Open issues before the release (maintainer).** "I want to burn the open issues down to almost none before a 2.2.8 release." The RC freeze waits for the unmarked issues as well. Items that the maintainer deferred by name stay deferred: #3231, the merge of #3090, #2577, C160 of #3014, C179 of #3010. This also answers M3: #3455 is fixed before the release.
