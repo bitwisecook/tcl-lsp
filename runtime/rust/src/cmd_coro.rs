@@ -313,6 +313,10 @@ mod imp {
             }
             (code, result, trace, options)
         }));
+        if outcome.is_err() {
+            let mut ip = interp.clone_handle();
+            super::without_yield(|| ip.retire_coroutine_frames());
+        }
         // Restore the caller's context, then acknowledge (Done on normal
         // completion, or in response to a terminate). The main thread is blocked
         // in `resume`/`terminate` recv, so this is race-free.

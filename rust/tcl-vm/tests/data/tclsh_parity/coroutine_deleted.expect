@@ -1,0 +1,278 @@
+==== 8.4 file ====
+none
+==== 8.4 stdin ====
+none
+==== 8.5 file ====
+none
+==== 8.5 stdin ====
+none
+==== 8.6 file ====
+== a constructor
+in
+trace field ::oo::Obj::v {} unset
+{} {}
+in
+dead
+trace field ::oo::Obj::v {} unset
+== a constructor in a constructor
+trace field ::oo::Obj::v {} unset
+{} {}
+== a constructor that fails
+dead
+1 boom
+== local variables
+trace ak a k unset
+trace x x {} unset
+trace z z {} unset
+== try, catch and leave traces
+== a method's object stays
+trace mx x {} unset
+1
+odead
+== an unset trace may destroy
+killing
+gone ::k2
+gone ::k1
+killing
+gone ::k2
+gone ::k1
+
+1 invalid command name "q"
+== a destructor stops at the first command that C invokes
+invoked: a error {} error {} error {} error {} error {} 
+caught: a error {} 
+handled: error {} 
+error: error x 
+compiled: 1 2 301 
+string: 3 ABC 
+dict: 2 error {} 
+list: {a b} 2 b error {} 
+method: a error {} 
+return: a 
+variable: 0 g 
+upvar: u error {} 
+==== 8.6 stdin ====
+== a constructor
+in
+trace field ::oo::Obj::v {} unset
+{} {}
+in
+dead
+trace field ::oo::Obj::v {} unset
+== a constructor in a constructor
+trace field ::oo::Obj::v {} unset
+{} {}
+== a constructor that fails
+dead
+1 boom
+== local variables
+trace ak a k unset
+trace x x {} unset
+trace z z {} unset
+== try, catch and leave traces
+== a method's object stays
+trace mx x {} unset
+1
+odead
+== an unset trace may destroy
+killing
+gone ::k2
+gone ::k1
+killing
+gone ::k2
+gone ::k1
+
+1 invalid command name "q"
+== a destructor stops at the first command that C invokes
+invoked: a error {} error {} error {} error {} error {} 
+caught: a error {} 
+handled: error {} 
+error: error x 
+compiled: 1 2 301 
+string: 3 ABC 
+dict: 2 error {} 
+list: {a b} 2 b error {} 
+method: a error {} 
+return: a 
+variable: 0 g 
+upvar: u error {} 
+==== 9.0 file ====
+== a constructor
+in
+trace field ::oo::Obj::v {} unset
+{} {}
+in
+dead
+trace field ::oo::Obj::v {} unset
+== a constructor in a constructor
+trace field ::oo::Obj::v {} unset
+{} {}
+== a constructor that fails
+dead
+1 boom
+== local variables
+trace ak a k unset
+trace x x {} unset
+trace z z {} unset
+== try, catch and leave traces
+== a method's object stays
+trace mx x {} unset
+1
+odead
+== an unset trace may destroy
+killing
+gone ::k2
+gone ::k1
+killing
+gone ::k2
+gone ::k1
+
+1 invalid command name "q"
+== a destructor stops at the first command that C invokes
+invoked: a error {} error {} error {} error {} error {} 
+caught: a error {} 
+handled: error {} 
+error: error x 
+compiled: 1 2 301 
+string: 3 ABC 
+dict: 2 error {} 
+list: {a b} 2 b error {} 
+method: a error {} 
+return: a 
+variable: 0 g 
+upvar: u error {} 
+==== 9.0 stdin ====
+== a constructor
+in
+trace field ::oo::Obj::v {} unset
+{} {}
+in
+dead
+trace field ::oo::Obj::v {} unset
+== a constructor in a constructor
+trace field ::oo::Obj::v {} unset
+{} {}
+== a constructor that fails
+dead
+1 boom
+== local variables
+trace ak a k unset
+trace x x {} unset
+trace z z {} unset
+== try, catch and leave traces
+== a method's object stays
+trace mx x {} unset
+1
+odead
+== an unset trace may destroy
+killing
+gone ::k2
+gone ::k1
+killing
+gone ::k2
+gone ::k1
+
+1 invalid command name "q"
+== a destructor stops at the first command that C invokes
+invoked: a error {} error {} error {} error {} error {} 
+caught: a error {} 
+handled: error {} 
+error: error x 
+compiled: 1 2 301 
+string: 3 ABC 
+dict: 2 error {} 
+list: {a b} 2 b error {} 
+method: a error {} 
+return: a 
+variable: 0 g 
+upvar: u error {} 
+==== 9.1 file ====
+== a constructor
+in
+trace field ::oo::Obj::v {} unset
+{} {}
+in
+dead
+trace field ::oo::Obj::v {} unset
+== a constructor in a constructor
+trace field ::oo::Obj::v {} unset
+{} {}
+== a constructor that fails
+dead
+1 boom
+== local variables
+trace ak a k unset
+trace x x {} unset
+trace z z {} unset
+== try, catch and leave traces
+== a method's object stays
+trace mx x {} unset
+1
+odead
+== an unset trace may destroy
+killing
+gone ::k2
+gone ::k1
+killing
+gone ::k2
+gone ::k1
+
+1 invalid command name "q"
+== a destructor stops at the first command that C invokes
+invoked: a error {} error {} error {} error {} error {} 
+caught: a error {} 
+handled: error {} 
+error: error x 
+compiled: 1 2 301 
+string: 3 ABC 
+dict: 2 error {} 
+list: {a b} 2 b error {} 
+method: a error {} 
+return: a 
+variable: 0 g 
+upvar: u error {} 
+==== 9.1 stdin ====
+== a constructor
+in
+trace field ::oo::Obj::v {} unset
+{} {}
+in
+dead
+trace field ::oo::Obj::v {} unset
+== a constructor in a constructor
+trace field ::oo::Obj::v {} unset
+{} {}
+== a constructor that fails
+dead
+1 boom
+== local variables
+trace ak a k unset
+trace x x {} unset
+trace z z {} unset
+== try, catch and leave traces
+== a method's object stays
+trace mx x {} unset
+1
+odead
+== an unset trace may destroy
+killing
+gone ::k2
+gone ::k1
+killing
+gone ::k2
+gone ::k1
+
+1 invalid command name "q"
+== a destructor stops at the first command that C invokes
+invoked: a error {} error {} error {} error {} error {} 
+caught: a error {} 
+handled: error {} 
+error: error x 
+compiled: 1 2 301 
+string: 3 ABC 
+dict: 2 error {} 
+list: {a b} 2 b error {} 
+method: a error {} 
+return: a 
+variable: 0 g 
+upvar: u error {} 

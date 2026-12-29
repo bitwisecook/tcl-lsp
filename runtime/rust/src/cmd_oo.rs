@@ -2781,7 +2781,7 @@ impl Interp {
         }
         let body = std::panic::AssertUnwindSafe(|| run(self));
         std::panic::catch_unwind(body).unwrap_or_else(|unwound| {
-            self.oo_destroy_bg(object);
+            self.while_rewinding(|interp| interp.oo_destroy_bg(object));
             std::panic::resume_unwind(unwound)
         })
     }

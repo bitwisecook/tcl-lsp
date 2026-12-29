@@ -40,7 +40,7 @@ use tcl_dialect::{PackagePrefer, model::SurfaceQuery};
 
 use tcl_bytecode::{FunctionAsm, ModuleAsm, ProcedureProvenance};
 use tcl_cmd_core::environ::Environ;
-use tcl_cmd_core::interp::{CHILD_BODY, UnsafeOperation, child_error_needs_frame};
+use tcl_cmd_core::interp::{CHILD_BODY, Cancellation, UnsafeOperation, child_error_needs_frame};
 use tcl_cmd_core::interp_limit::{self, InterpLimits, LimitRequest, LimitType};
 use tcl_cmd_core::var::{VarShape, classify_miss};
 use tcl_cmd_core::{CmdError, VarLookup, VarMiss, VarOp};
@@ -797,7 +797,7 @@ pub(crate) enum LeavingErrorInfo {
 /// Control state shared by the interpreter's evaluations.
 #[derive(Default)]
 pub(crate) struct PendingControl {
-    cancellation: tcl_cmd_core::interp::Cancellation,
+    cancellation: Cancellation,
     /// Active evaluations in this interpreter, including native re-entry.
     pub(crate) evaluation_depth: usize,
     /// Event completions waiting for the background-error idle handler.
@@ -2747,6 +2747,53 @@ impl Vm {
 
     pub(crate) fn skip_canceled_exception_handler(&mut self) -> bool {
         self.pending.cancellation.skip_exception_handler()
+    }
+
+    /// Run `teardown` as C unwinds a deleted coroutine (its
+    /// `execEnvPtr->rewind`).
+    pub(crate) fn while_rewinding(&mut self, teardown: impl FnOnce(&mut Self)) {
+        self.with_cancellation(Cancellation::rewinding(), teardown);
+    }
+
+    /// Run `work` under a cancellation state of its own.
+    fn with_cancellation<T>(
+        &mut self,
+        state: Cancellation,
+        work: impl FnOnce(&mut Self) -> T,
+    ) -> T {
+        let outer = std::mem::replace(&mut self.pending.cancellation, state);
+        let result = work(self);
+        self.pending.cancellation = outer;
+        result
+    }
+
+    /// The failure of the command `name` in a deleted coroutine that unwinds,
+    /// unless C compiles the call to instructions.
+    pub(crate) fn rewinding_stops(
+        &mut self,
+        name: &str,
+        args: &[Value],
+    ) -> Option<Completion<Value>> {
+        if !self.pending.cancellation.is_rewinding() {
+            return None;
+        }
+        let words: Vec<_> = args.iter().map(Value::to_str).collect();
+        let words: Vec<&str> = words.iter().map(|word| &**word).collect();
+        let builtin = matches!(
+            self.lookup_command(name),
+            Some(Command::Builtin(_) | Command::Ensemble(_))
+        );
+        if builtin
+            && tcl_registry::release_compilation::compiles_to_instructions(
+                self.runtime_version,
+                name,
+                &words,
+            )
+        {
+            return None;
+        }
+        self.pending.cancellation.stop_rewinding();
+        self.poll_cancellation()
     }
 
     pub(crate) fn cancellation_is_unwinding(&self) -> bool {
@@ -10340,7 +10387,10 @@ impl Vm {
         // C's per-`Command` `CMD_TRACE_ACTIVE`/`CMD_DYING`: a rename/delete of
         // *this* command from inside its own callback does not fire again. A
         // different command's traces still do.
-        if self.cmd_traces.is_empty() || self.firing_cmd_traces.contains(key) {
+        if self.cmd_traces.is_empty()
+            || self.pending.cancellation.is_rewinding()
+            || self.firing_cmd_traces.contains(key)
+        {
             return;
         }
         let Some(entries) = self.cmd_traces.get(key).cloned() else {
@@ -11283,7 +11333,13 @@ impl Vm {
                     tcl_brace(&name2),
                     tcl_cmd_core::trace::callback_op_word(op, old_style)
                 );
-                let failed = match self.eval_source(&script) {
+                // C ends the unwinding of a deleted coroutine for an unset trace.
+                let result = if op == "unset" && self.pending.cancellation.is_rewinding() {
+                    self.with_cancellation(Cancellation::default(), |vm| vm.eval_source(&script))
+                } else {
+                    self.eval_source(&script)
+                };
+                let failed = match result {
                     Ok(c) if c.code.is_ok() => None,
                     Ok(c) => Some(c),
                     Err(error) => Some(crate::command::completion_from_tcl_error(error)),

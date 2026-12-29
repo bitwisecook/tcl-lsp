@@ -5968,6 +5968,9 @@ impl Interp {
         op_bit: u8,
         dying: Option<u64>,
     ) {
+        if self.cancellation.borrow().is_rewinding() {
+            return;
+        }
         if self
             .traces
             .borrow()
@@ -6933,6 +6936,8 @@ impl Interp {
         let saved = self.result.get();
         unsafe { obj::incr_ref_count(saved) };
         let saved_options = self.take_return_options();
+        // C ends the unwinding of a deleted coroutine for an unset trace.
+        let rewinding = self.cancellation.borrow().is_rewinding();
         for (name, elem, cmd, old_style) in victims {
             // A trace registered the deprecated way is called with the `rwua`
             // letter, not the operation name — the teardown path must honour
@@ -6949,7 +6954,14 @@ impl Interp {
             line.extend_from_slice(&obj_bytes(args));
             drop_fresh(args);
             self.clear_return_options();
-            let _ = self.eval_str(&line);
+            let fire = |interp: &mut Self| {
+                let _ = interp.eval_str(&line);
+            };
+            if rewinding {
+                self.with_cancellation(Default::default(), fire);
+            } else {
+                fire(self);
+            }
             self.restore_return_options(saved_options.clone());
         }
         unsafe {
@@ -10109,7 +10121,10 @@ impl Interp {
         // native ABI. `argv` owns/borrows its objects independently, so dropping
         // the prior result here cannot invalidate an argument.
         self.set_result_bytes(b"");
-        if let Some(code) = self.poll_cancellation() {
+        if let Some(code) = self
+            .poll_cancellation()
+            .or_else(|| self.rewinding_stops(argv))
+        {
             self.rewrites.take();
             return code;
         }
@@ -12130,24 +12145,8 @@ impl Interp {
             },
             None => self.eval_proc_body(body, proc_frame),
         };
-        // The frame's local variables (and any traces on them) die with it.
-        let proc_level = self.frames.borrow().current_level();
-        // The locals' unset traces are collected while the frame — and its
-        // arrays' elements — still exist, and fire once it is gone, as C's
-        // `TclDeleteVars` runs over a frame that is on its way out.
-        let teardown = if self.traces.borrow().traces.is_empty() {
-            Vec::new()
-        } else {
-            self.frame_teardown_unset_traces(proc_level)
-        };
         let tailcall = self.frames.borrow_mut().take_tailcall();
-        let popped = self.frames.borrow_mut().pop();
-        if !self.traces.borrow().traces.is_empty() {
-            self.clear_frame_var_traces(proc_level);
-        }
-        self.current_ns.set(saved_ns);
-        self.fire_unset_callbacks(teardown);
-        self.leave_namespace_activation(popped);
+        self.leave_proc(saved_ns);
         self.recursion_depth.set(self.recursion_depth.get() - 1);
         // Apply the return boundary (`return`/`return -code -level`), then a
         // bare `break`/`continue` that escaped the body (no enclosing loop) is an
@@ -12187,6 +12186,84 @@ impl Interp {
             *self.ready_tailcall.borrow_mut() = tailcall;
         }
         settled
+    }
+
+    /// Pop the current procedure frame. Its local variables, and any traces on
+    /// them, die with it.
+    fn leave_proc(&mut self, saved_ns: NsId) {
+        let level = self.frames.borrow().current_level();
+        // The locals' unset traces are collected while the frame — and its
+        // arrays' elements — still exist, and fire once it is gone, as C's
+        // `TclDeleteVars` runs over a frame that is on its way out.
+        let teardown = if self.traces.borrow().traces.is_empty() {
+            Vec::new()
+        } else {
+            self.frame_teardown_unset_traces(level)
+        };
+        let popped = self.frames.borrow_mut().pop();
+        if !self.traces.borrow().traces.is_empty() {
+            self.clear_frame_var_traces(level);
+        }
+        self.current_ns.set(saved_ns);
+        self.fire_unset_callbacks(teardown);
+        self.leave_namespace_activation(popped);
+    }
+
+    /// Pop the frames that a deleted coroutine leaves on its stack.
+    pub(crate) fn retire_coroutine_frames(&mut self) {
+        self.while_rewinding(|interp| {
+            while interp.frames.borrow().current_level() > 0 {
+                interp.leave_proc(GLOBAL);
+            }
+        });
+    }
+
+    /// Run `teardown` as C unwinds a deleted coroutine (its
+    /// `execEnvPtr->rewind`).
+    pub(crate) fn while_rewinding(&mut self, teardown: impl FnOnce(&mut Self)) {
+        self.with_cancellation(tcl_cmd_core::interp::Cancellation::rewinding(), teardown);
+    }
+
+    /// Run `work` under a cancellation state of its own.
+    fn with_cancellation(
+        &mut self,
+        state: tcl_cmd_core::interp::Cancellation,
+        work: impl FnOnce(&mut Self),
+    ) {
+        let outer = self.cancellation.replace(state);
+        work(self);
+        self.cancellation.replace(outer);
+    }
+
+    /// The failure of the call `argv` in a deleted coroutine that unwinds,
+    /// unless C compiles it to instructions.
+    fn rewinding_stops(&mut self, argv: &[*mut TclObj]) -> Option<Code> {
+        if !self.cancellation.borrow().is_rewinding() {
+            return None;
+        }
+        let words: Vec<Vec<u8>> = argv.iter().map(|&word| obj_bytes(word)).collect();
+        let words: Vec<_> = words
+            .iter()
+            .map(|word| String::from_utf8_lossy(word))
+            .collect();
+        let args: Vec<&str> = words[1..].iter().map(|word| &**word).collect();
+        let builtin = matches!(
+            self.namespaces
+                .borrow()
+                .resolve(self.current_ns.get(), words[0].as_bytes()),
+            Some(Command::Builtin(_) | Command::Ensemble(_))
+        );
+        if builtin
+            && tcl_registry::release_compilation::compiles_to_instructions(
+                self.runtime_version(),
+                &words[0],
+                &args,
+            )
+        {
+            return None;
+        }
+        self.cancellation.borrow_mut().stop_rewinding();
+        self.poll_cancellation()
     }
 
     /// Push `run_proc`'s call frame and bind the parameters in it, or raise

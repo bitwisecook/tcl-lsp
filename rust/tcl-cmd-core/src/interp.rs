@@ -294,6 +294,7 @@ enum CancelMode {
     Once,
     Unwind,
     Limit,
+    Rewind,
 }
 
 /// The pending cancellation and its last explicit result, owned by one interpreter.
@@ -302,9 +303,32 @@ pub struct Cancellation {
     mode: Option<CancelMode>,
     message: Vec<u8>,
     limit_code: &'static str,
+    rewinding: bool,
 }
 
 impl Cancellation {
+    /// The state in which a deleted coroutine unwinds: nothing catches an
+    /// error, and [`Self::stop_rewinding`] ends what still runs.
+    #[must_use]
+    pub fn rewinding() -> Self {
+        Self {
+            rewinding: true,
+            ..Self::default()
+        }
+    }
+
+    /// Whether this is the state of a deleted coroutine that unwinds.
+    #[must_use]
+    pub const fn is_rewinding(&self) -> bool {
+        self.rewinding
+    }
+
+    /// The deleted coroutine reached a command that C Tcl invokes, which fails
+    /// with an empty message.
+    pub fn stop_rewinding(&mut self) {
+        self.mode = Some(CancelMode::Rewind);
+    }
+
     /// Unwind the running evaluation because it outran a limit.
     pub fn exceed_limit(&mut self, message: &str, error_code: &'static str) {
         self.mode = Some(CancelMode::Limit);
@@ -344,7 +368,7 @@ impl Cancellation {
     /// An exceptional bytecode completion skips its handler while canceled,
     /// preserving the existing result and consuming an ordinary cancellation.
     pub fn skip_exception_handler(&mut self) -> bool {
-        let canceled = self.mode.is_some();
+        let canceled = self.rewinding || self.mode.is_some();
         self.discard_once();
         canceled
     }
@@ -352,12 +376,14 @@ impl Cancellation {
     /// Whether a cancellation continues across evaluation boundaries.
     #[must_use]
     pub fn is_unwinding(&self) -> bool {
-        matches!(self.mode, Some(CancelMode::Unwind | CancelMode::Limit))
+        self.rewinding || matches!(self.mode, Some(CancelMode::Unwind | CancelMode::Limit))
     }
 
     /// Clear the flags at an idle interpreter boundary.
     pub fn reset(&mut self) {
-        self.mode = None;
+        if self.mode != Some(CancelMode::Rewind) {
+            self.mode = None;
+        }
     }
 
     /// Clear cancellation when an evaluation that started finishes at depth zero.
@@ -373,6 +399,7 @@ impl Cancellation {
             CancelMode::Limit => {
                 return Some((&self.message, self.limit_code.as_bytes().to_vec()));
             }
+            CancelMode::Rewind => return Some((b"", b"NONE".to_vec())),
             CancelMode::Once => {
                 self.mode = None;
                 (b"eval canceled".as_slice(), b"TCL CANCEL ICANCEL ".to_vec())
