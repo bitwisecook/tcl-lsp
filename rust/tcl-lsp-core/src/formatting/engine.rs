@@ -28,12 +28,13 @@
 //! private machinery [`format_tcl`] drives.
 
 use tcl_compiler::lambda_literal::split_lambda_literal_decoded;
-use tcl_lexer::{ExprTokenType, Lexer, SourceMap, Token, TokenType};
+use tcl_lexer::{ExprTokenType, SourceMap, Token, TokenType};
 use tcl_registry::{ArgRole, CaseListSpec, CommandRegistry, Traits};
 
 use super::config::FormatterConfig;
 use super::script_layout::{
-    join_continued_lines, opens_quoted, separator_spaces, trim_end_blanks, trim_line_ends,
+    closed_tokens, join_continued_lines, opens_quoted, separator_spaces, trim_end_blanks,
+    trim_line_ends,
 };
 use tcl_syntax::word_rules::WordValueRules;
 
@@ -611,7 +612,9 @@ fn format_case_list_body(
                 let Some(content) = body_text.get(content_range.clone()) else {
                     return body_text.to_owned();
                 };
-                if content == case_list.fallthrough_body.unwrap_or("\0") {
+                if content == case_list.fallthrough_body.unwrap_or("\0")
+                    || closed_tokens(content, config.lexer_config()).is_none()
+                {
                     prefix.push(raw.to_owned());
                     lines.push(format!("{indent}{}", prefix.join(" ")));
                 } else {
@@ -1496,9 +1499,7 @@ pub(crate) fn format_body(
         return source.to_owned();
     }
     let sm = SourceMap::new(source);
-    let Ok(tokens) =
-        Lexer::with_source_map(SourceMap::new(source), config.lexer_config()).tokenise_all()
-    else {
+    let Some(tokens) = closed_tokens(source, config.lexer_config()) else {
         return source.to_owned();
     };
     let (mut commands, trailing_comments) = parse_commands(source, &sm, &tokens);
@@ -1530,7 +1531,12 @@ pub(crate) fn format_body(
             commands[i].args[index].kind = ArgKind::Body;
         }
         for (a, arg) in commands[i].args.iter_mut().enumerate() {
-            if arg.kind == ArgKind::Body && arg.is_braced {
+            if arg.kind == ArgKind::Body
+                && arg.is_braced
+                && closed_tokens(&arg.text, config.lexer_config()).is_none()
+            {
+                arg.kind = ArgKind::Word;
+            } else if arg.kind == ArgKind::Body && arg.is_braced {
                 let body_text = arg.text.clone();
                 let body_source_offset = arg.tokens.first().map_or(source_offset, |&token| {
                     token_content_source_offset(source_offset, token)
@@ -1562,6 +1568,7 @@ pub(crate) fn format_body(
                 && let Some(&tok) = arg.tokens.first()
                 && let Some(elems) = split_lambda_literal_decoded(source, tok)
                 && let Some(body_text) = elems.body
+                && closed_tokens(&body_text, config.lexer_config()).is_some()
             {
                 // Format only the real, *decoded* body element —
                 // `render_lambda_literal_arg` re-derives the parameter list /

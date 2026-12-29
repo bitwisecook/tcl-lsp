@@ -143,11 +143,13 @@ use tcl_compiler::taint::{TaintColour, TaintLattice};
 use tcl_compiler::unseen_effects::Policy;
 use tcl_compiler::{BinOp, ExprNode, UnaryOp, parse_expr_for_profile};
 use tcl_dialect::model::{Family, SurfaceQuery, surface_nearness};
-use tcl_lexer::{Lexer, LexerConfig, SourceMap, Span, Token, TokenType, close_quote_offset};
+use tcl_lexer::{LexerConfig, SourceMap, Span, Token, TokenType, close_quote_offset};
 use tcl_registry::abbrev::{KeywordTable, PrefixMatching};
 
 use tcl_registry::hover::OptionValue;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
+
+use crate::formatting::script_layout::closed_tokens;
 
 /// Depth cap for [`minify_body`]'s recursion over nested control-flow
 /// bodies, `[…]` command substitutions, and `expr` bodies.
@@ -762,9 +764,7 @@ fn minify_body(source: &str, env: MinifyEnv<'_>, depth: u32) -> String {
         return source.to_owned();
     }
     let sm = SourceMap::new(source);
-    let Ok(tokens) =
-        Lexer::with_config(source, LexerConfig::for_profile(Some(dialect))).tokenise_all()
-    else {
+    let Some(tokens) = closed_tokens(source, LexerConfig::for_profile(Some(dialect))) else {
         return source.to_owned();
     };
 
@@ -2279,9 +2279,7 @@ fn for_each_command(
         let start = range.start;
         let text = &source[range];
         let sm = SourceMap::new(text);
-        let Ok(tokens) =
-            Lexer::with_config(text, LexerConfig::for_profile(Some(env.dialect))).tokenise_all()
-        else {
+        let Some(tokens) = closed_tokens(text, LexerConfig::for_profile(Some(env.dialect))) else {
             continue;
         };
         for command in parse_commands(text, &tokens) {

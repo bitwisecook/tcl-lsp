@@ -48,7 +48,7 @@ pub mod config;
 pub mod docstring;
 pub mod engine;
 pub(crate) mod keywords;
-mod script_layout;
+pub(crate) mod script_layout;
 mod selection;
 
 pub use config::{
