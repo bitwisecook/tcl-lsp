@@ -140,6 +140,24 @@ therefore appear as typed code-generation/region-plan evidence, not as a new
 O-code or as an implicit member of `readability`, `standard`, `full`, or
 `aggressive`.
 
+## Scripts a command runs in its caller's frame
+
+`::tcltest::test` is one opaque call to the passes. `caller_scripts.rs` writes
+the document again with the setup, body and cleanup of each top-level test
+standing in the place of the call, runs the passes over that text, and keeps
+the rewrites that lie wholly inside one script.
+
+- Only constant folding and readability rewrites are kept. They compute the
+  same value in the same place. The result of a script counts, and `test`
+  catches its errors, so a store before an error is seen by the next test.
+- An unknown command opens each script, so nothing an earlier script stored is
+  taken as its value. That command also counts as one that may redefine a
+  builtin, so the rewrites that must trust one (O101, O110, O117, O129) don't
+  happen in these scripts.
+- A test inside a procedure has no rewrites.
+- `namespace import ::tcltest::*` may replace any command, so a file with it
+  gets no rewrites, in its procedures either.
+
 ## Reuse by semantic AOT
 
 The generated catalogue is the authority for the meanings and profile
