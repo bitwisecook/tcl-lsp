@@ -360,6 +360,20 @@ fn fp_rbs_18_incr_in_init_provably_empty_fires() {
     );
 }
 
+#[test]
+fn fp_rbs_18_a_loop_never_entered_leaves_its_variables_unset() {
+    crate::install_surfaces();
+    for src in [
+        "proc f {} { set i 5; while {$i < 3} { set y $i }; puts $y }\nf\n",
+        "proc f {} { set i 5; for {} {$i < 3} {} { set y $i }; puts $y }\n",
+    ] {
+        assert!(fires(src, D, "W210"), "{src}: {:?}", codes(src, D));
+    }
+    // A branch no pass takes does not make the loop one that never runs.
+    let src = "proc f {l} { set i 5; foreach a $l { if {$i < 3} { puts never }; set y $a }; puts $y }\nf {1 2}\n";
+    assert!(!fires(src, D, "W210"), "{:?}", codes(src, D));
+}
+
 // FP-RBS-19 — a may-run loop whose body defines a variable is assumed
 // to run: an after-loop read is not read-before-set
 

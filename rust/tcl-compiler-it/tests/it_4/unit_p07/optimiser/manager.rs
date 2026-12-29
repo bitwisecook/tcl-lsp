@@ -60,7 +60,7 @@ fn a_stub_stating_its_own_frame_keeps_a_branch_foldable_across_its_call() {
             4,
             |_, candidates| candidates,
         );
-        applied.iter().any(|o| o.code == DiagCode::O101)
+        applied.iter().any(|o| o.code == DiagCode::O112)
     };
     assert!(folds("db_query {sql} -frame own"));
     assert!(folds("db_query {sql} -frame none"));
