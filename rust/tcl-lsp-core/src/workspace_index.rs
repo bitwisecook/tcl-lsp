@@ -75,9 +75,11 @@
 mod ensembles;
 #[cfg(not(target_family = "wasm"))]
 pub mod persistence;
+mod program;
 #[cfg(not(target_family = "wasm"))]
 mod schema;
 
+use std::cell::LazyCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
@@ -98,6 +100,7 @@ use tcl_registry::definer::DeclaredMemberVisibility;
 
 use ensembles::EnsembleIndex;
 pub use ensembles::{ExportRenameBreak, WorkspaceEnsemble, WorkspaceObjectCommand};
+pub use program::Program;
 
 /// The class-object side's member kind — [`MethodKind::ClassMethod`]'s
 /// spelling, which the analyser records on every class-side member and this
@@ -2316,6 +2319,7 @@ pub struct WorkspaceIndex {
     /// [`WorkspaceIndex::run_order`].
     run_order: Derived<crate::source_graph::RunOrder>,
     source_order: Derived<SourceOrder>,
+    load_graph: Derived<program::LoadGraph>,
     /// Per-document **imported** path constants — values source-graph
     /// ancestors establish before the document runs — see
     /// [`WorkspaceIndex::imported_constants`].
@@ -2865,6 +2869,7 @@ impl WorkspaceIndex {
         self.constant_folder = Some(fold);
         self.run_order = Derived::default();
         self.source_order = Derived::default();
+        self.load_graph = Derived::default();
         self.imported_constants = Derived::default();
         // The export snapshot captures the order, so it goes with it.
         self.export_snapshot = Derived::default();
@@ -2876,6 +2881,7 @@ impl WorkspaceIndex {
         self.source_entry_path = Some(path);
         self.run_order = Derived::default();
         self.source_order = Derived::default();
+        self.load_graph = Derived::default();
         self.imported_constants = Derived::default();
         self.export_snapshot = Derived::default();
     }
@@ -3239,6 +3245,7 @@ impl WorkspaceIndex {
             self.export_snapshot = Derived::default();
             self.run_order = Derived::default();
             self.source_order = Derived::default();
+            self.load_graph = Derived::default();
             self.imported_constants = Derived::default();
             for settled in &self.settled_invocations {
                 settled.invalidate_all();
@@ -7048,6 +7055,7 @@ impl ForeignClassLookup<'_> {
     #[must_use]
     pub fn defs_for(&self, uri: &str) -> Option<WorkspaceClassDefs> {
         let doc = &self.index.docs[*self.index.slots.get(uri)?];
+        let program = LazyCell::new(|| self.index.program_of(uri));
         let mut wanted: BTreeSet<String> = doc
             .invocations
             .iter()
@@ -7057,8 +7065,10 @@ impl ForeignClassLookup<'_> {
             .chain(doc.classes.iter().map(|c| c.qualified_name.clone()))
             .collect();
         let mut queue: Vec<String> = wanted.iter().cloned().collect();
+        let mut out = WorkspaceClassDefs::new();
         while let Some(qname) = queue.pop() {
-            for c in self.by_name.get(qname.as_str()).into_iter().flatten() {
+            let (records, evident) = self.records_for(uri, &qname, &program);
+            for c in &records {
                 for written in c.superclasses.iter().chain(&c.mixins) {
                     let resolved = resolve_class_name(
                         written,
@@ -7073,19 +7083,69 @@ impl ForeignClassLookup<'_> {
                     }
                 }
             }
-        }
-        let mut out = WorkspaceClassDefs::new();
-        for qname in &wanted {
-            for c in self.by_name.get(qname.as_str()).into_iter().flatten() {
-                if c.uri != uri {
-                    out.entry(qname.clone())
-                        .or_default()
-                        .push(Arc::clone(&c.record));
-                }
+            let foreign: Vec<Arc<ClassDef>> = records
+                .iter()
+                .filter(|c| c.uri != uri)
+                .map(|c| {
+                    if evident || c.via_define {
+                        Arc::clone(&c.record)
+                    } else {
+                        Arc::new(without_verdicts(&c.record))
+                    }
+                })
+                .collect();
+            if !foreign.is_empty() {
+                out.insert(qname, foreign);
             }
         }
         (!out.is_empty()).then_some(out)
     }
+
+    /// The records of `qname` that `uri` can meet, and whether a creation
+    /// among them is evidence for an error there (#3628). A creation in the
+    /// document or its program displaces the ones other programs hold; an
+    /// `oo::define` elsewhere always counts, since it only adds members.
+    fn records_for(
+        &self,
+        uri: &str,
+        qname: &str,
+        program: &LazyCell<Option<Program>, impl FnOnce() -> Option<Program>>,
+    ) -> (Vec<&WorkspaceClass>, bool) {
+        let mut records: Vec<&WorkspaceClass> = self
+            .by_name
+            .get(qname)
+            .into_iter()
+            .flatten()
+            .copied()
+            .collect();
+        if !records.iter().any(|c| c.uri != uri && !c.via_define) {
+            return (records, true);
+        }
+        let Some(program) = &**program else {
+            return (records, true);
+        };
+        let runs_here = |c: &WorkspaceClass| self.index.in_program(program, &c.uri);
+        if records.iter().any(|c| !c.via_define && runs_here(c)) {
+            records.retain(|c| c.via_define || runs_here(c));
+            return (records, true);
+        }
+        (records, program.is_unstated())
+    }
+}
+
+/// `record` as a class that may not be the one a call meets: its members are
+/// known names, but no missing member or argument count is an error.
+fn without_verdicts(record: &ClassDef) -> ClassDef {
+    let mut open = record.clone();
+    open.member_set_incomplete = true;
+    for member in open
+        .methods
+        .values_mut()
+        .chain(open.class_methods.values_mut())
+    {
+        member.params_computed = true;
+    }
+    open
 }
 
 #[cfg(test)]
