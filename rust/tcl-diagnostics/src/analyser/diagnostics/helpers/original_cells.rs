@@ -148,6 +148,14 @@ pub(in super::super) fn original_read_occurrence_at_span(
     fu: &tcl_unit::api::FunctionUnit,
     span: tcl_lexer::Span,
 ) -> Option<tcl_lowering::def_use::StorageValueKey> {
+    original_read_at_span(fu, span).map(|(value, _)| value)
+}
+
+/// [`original_read_occurrence_at_span`], with the block that reads it.
+pub(in super::super) fn original_read_at_span(
+    fu: &tcl_unit::api::FunctionUnit,
+    span: tcl_lexer::Span,
+) -> Option<(tcl_lowering::def_use::StorageValueKey, BlockId)> {
     let mut selected = None;
     for (&block, body) in &fu.ssa.blocks {
         for index in (0..body.statements.len()).chain(std::iter::once(usize::MAX)) {
@@ -163,10 +171,13 @@ pub(in super::super) fn original_read_occurrence_at_span(
                 let (symbol, version) =
                     view.read_occurrence_reference(&access.source, &access.original_spelling)?;
                 let value = (fu.ssa.cell_key(symbol)?.clone(), version);
-                if selected.as_ref().is_some_and(|previous| previous != &value) {
+                if selected
+                    .as_ref()
+                    .is_some_and(|(previous, _)| previous != &value)
+                {
                     return None;
                 }
-                selected = Some(value);
+                selected = Some((value, block));
             }
         }
     }

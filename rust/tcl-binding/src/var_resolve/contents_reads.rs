@@ -367,7 +367,7 @@ impl ResolveContext {
     /// a current physical address and closed absence/observer facts; unknown
     /// tables, dynamic selections and implicit producers retain alternatives.
     #[must_use]
-    pub(crate) fn read_is_definitely_missing(&self, place: &Place, registry: FactView<'_>) -> bool {
+    pub fn read_is_definitely_missing(&self, place: &Place, registry: FactView<'_>) -> bool {
         if self
             .invocation_dialect
             .is_none_or(|dialect| dialect.variable_lookup_policy.is_none())

@@ -261,6 +261,52 @@ fn w210_after_a_loop_follows_what_the_collection_proves() {
         "an initial value makes every path safe"
     );
 }
+/// Whatever command in the body sets it, and in a procedure of a namespace the
+/// script never makes. tclsh 8.6.18: a branch or `continue` that skips the
+/// `set`, and an `unset` after it, leave `y` missing with a list that is not
+/// empty.
+#[test]
+fn w210_after_a_loop_follows_what_its_body_always_sets() {
+    crate::install_surfaces();
+    for (body, fires) in [
+        ("foreach x $i { set y $x }; return $y", false),
+        ("foreach x $i { set y $x }; puts $y", false),
+        (
+            "foreach x $i { foreach z $x { set y $z } }; return $y",
+            false,
+        ),
+        ("foreach {a b} {0 7 8 11} { append y $a }; return $y", false),
+        ("foreach x $i { if {$x} { set y $x } }; return $y", true),
+        (
+            "foreach x $i { if {$x} continue; set y 1 }; return $y",
+            true,
+        ),
+        (
+            "foreach x $i { if {$x} {break} else {set y 1} }; return $y",
+            false,
+        ),
+        (
+            "foreach x $i { foreach z $x {if {$z} continue}; set y 1 }; return $y",
+            false,
+        ),
+        (
+            "foreach x {1} { if {$x} continue; set y 1 }; return $y",
+            true,
+        ),
+        ("foreach x $i { set y 1; unset y }; return $y", true),
+    ] {
+        for name in ["f", "::unmade::f"] {
+            let got = w210_codes_in_dialect(&format!("proc {name} {{i}} {{ {body} }}"), "tcl8.6");
+            assert_eq!(
+                got.iter().any(|message| message.contains("'y'")),
+                fires,
+                "{name}: {body}: {got:?}"
+            );
+        }
+    }
+    let first = w210_codes_in_dialect("proc f {i} {foreach x $i {puts $y; set y 1}}", "tcl8.6");
+    assert_eq!(first.len(), 1, "{first:?}");
+}
 /// A first-iteration read of the accumulator, before its set, is a read
 /// before set inside the body: tclsh 8.6.18 raises `can't read "r": no such
 /// variable` for every non-empty list.
@@ -489,4 +535,30 @@ a15 a16 a17 a18 a19 a20\n return $a20 }";
         0,
         "21-var lassign must not false-fire W210 on the tail var"
     );
+}
+#[test]
+fn w210_a_script_run_in_a_caller_sets_nothing_here_2684() {
+    crate::install_surfaces();
+    let missing = |src: &str| !w210_codes_in_dialect(src, "tcl8.6").is_empty();
+    for src in [
+        "proc p {} {uplevel 1 {set z 1}; return $z}",
+        "proc p {} {uplevel {set z 1}; puts $z}",
+        "proc p {} {uplevel 2 {set z 1}; set x $z; return $x}",
+        "proc p {} {uplevel 1 {upvar 0 q z}; puts $z}",
+        "proc p {c} {uplevel 1 {set z 1}; if {$c} {set z 2}; puts $z}",
+    ] {
+        assert!(missing(src), "{src}");
+    }
+    for src in [
+        "proc p {} {uplevel 0 {set z 1}; return $z}",
+        "proc p {} {upvar 1 z z; uplevel 1 {set z 1}; return $z}",
+        "proc p {} {global z; uplevel 1 {set z 1}; return $z}",
+        "proc p {} {uplevel 1 {set z 1}; set z 2; return $z}",
+        "proc p {} {foreach z {1 2} {uplevel 1 {incr n}}; puts $z}",
+        "proc p {} {uplevel 1 {set z 1}; if {[info exists z]} {puts $z}}",
+        "proc p {c} {uplevel 1 {set z 1}; eval $c; puts $z}",
+        "proc h {} {upvar 1 z q; set q 1}\nproc p {} {uplevel 1 {set z 1}; h; puts $z}",
+    ] {
+        assert!(!missing(src), "{src}");
+    }
 }

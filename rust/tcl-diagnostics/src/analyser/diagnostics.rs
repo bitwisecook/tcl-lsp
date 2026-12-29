@@ -920,17 +920,23 @@ impl Analyser {
         ),
     ) {
         self.emit_method_body_diagnostics(cu, registry, traced_globals, (unit_commands, module));
+        self.emit_unset_method_reads(cu.ir_module.oo_evidence, module.command_mutations());
         self.emit_lambda_body_diagnostics(cu, registry, traced_globals, (unit_commands, module));
-        self.emit_original_native_declaration_diagnostics(cu, registry, (unit_commands, module));
+        self.emit_original_native_declaration_diagnostics(
+            cu,
+            registry,
+            traced_globals,
+            (unit_commands, module),
+        );
     }
 
-    /// Inspect statement reads in retained original Native declarations.
-    /// Unused parameters, stores and other diagnostic families require their
-    /// own liveness proofs and are not entered through this source-only route.
+    /// The read and store checks over the procedures of a module that may
+    /// replace them, as one with a computed procedure name may (#3568).
     fn emit_original_native_declaration_diagnostics(
         &mut self,
         cu: &tcl_unit::api::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
+        traced_globals: &HashSet<String>,
         (unit_commands, module): (
             &UnitCommandResolver<'_>,
             &tcl_unit::interprocedural::ModuleProcedures<'_>,
@@ -942,13 +948,22 @@ impl Analyser {
                 continue;
             };
             let mut known_bound: HashSet<String> = procedure.params.iter().cloned().collect();
+            let mut read_elsewhere = known_bound.clone();
             known_bound.extend(executable_opaque_callee_name_args(function, &|statement| {
                 unit_commands.resolves(statement)
             }));
+            read_elsewhere.extend(
+                tcl_unit::interprocedural::collect_positioned_call_by_name_reads(
+                    &function.cfg,
+                    registry,
+                    &self.head_identities,
+                ),
+            );
+            read_elsewhere.extend(traced_globals.iter().cloned());
             self.emit_original_native_declaration_reads(
                 function,
                 procedure,
-                &known_bound,
+                (&known_bound, &read_elsewhere),
                 module,
                 cu,
             );
@@ -959,35 +974,27 @@ impl Analyser {
         &mut self,
         function: &tcl_unit::api::FunctionUnit,
         procedure: &tcl_binding::command_binding::ir::Procedure,
-        known_bound: &HashSet<String>,
+        (known_bound, read_elsewhere): (&HashSet<String>, &HashSet<String>),
         module: &tcl_unit::interprocedural::ModuleProcedures<'_>,
         cu: &tcl_unit::api::CompilationUnit,
     ) {
-        let context = self.analysis_context();
-        let registry = self.registry.as_deref().unwrap_or(context.commands());
-        let Some(metadata) =
-            module.invocation_metadata_context_for_function(function, registry.facts())
-        else {
+        let cell_facts = helpers::DiagnosticCellFacts::default();
+        let Some(setup) = self.prepare_function_diagnostic_setup(
+            function,
+            BodyFrame::Procedure(procedure),
+            read_elsewhere,
+            &cell_facts,
+            Some(module),
+        ) else {
             return;
         };
-        let scope_aliases = tcl_analysis::scope_aliases::scan_scope_aliases_with_metadata_context(
-            &function.cfg,
-            registry.facts(),
-            Some(metadata),
-        );
-        let global_aliases =
-            tcl_unit::source_reads::scan_global_scope_aliases_with_metadata_context(
-                &function.cfg,
-                registry.facts(),
-                Some(metadata),
-            );
-        let defined = collect_defined_vars(&function.cfg);
+        let context = self.analysis_context();
         let considered = semantic_diagnostic_blocks(function);
         let supp = build_undef_suppression(
             function,
             &considered,
             false,
-            &global_aliases,
+            &setup.global_aliases,
             self.undef_suppression_semantics(&context, Some(module)),
         );
         let constrained = dataflow::ConstrainedScripts::of(
@@ -1005,11 +1012,11 @@ impl Analyser {
             &dataflow::ReadBeforeSetCtx {
                 initial_global: false,
                 original_unit: Some(cu),
-                global_aliases: &global_aliases,
-                defined_vars: &defined,
-                scope_aliases: &scope_aliases,
+                global_aliases: &setup.global_aliases,
+                defined_vars: &setup.defined,
+                scope_aliases: &setup.scope_aliases,
                 extra_known_defined: known_bound,
-                cell_facts: &helpers::DiagnosticCellFacts::default(),
+                cell_facts: &cell_facts,
                 supp: &supp,
                 constrained: &constrained,
             },
@@ -1347,13 +1354,20 @@ impl Analyser {
             );
         }
         if has_statement_def {
+            let mut may_be_read = textually_referenced.clone();
+            if initial_global {
+                may_be_read.extend(self.names_in_global_scripts());
+            }
             self.emit_unused_variable_diagnostics(
                 function_unit,
                 &defined,
                 &scope_aliases,
-                &textually_referenced,
+                &may_be_read,
                 cell_facts,
             );
+        }
+        if ir_proc.is_some() || initial_global {
+            self.emit_unused_in_handed_scripts(function_unit, ir_proc, &scope_aliases, &defined);
         }
         self.emit_possible_paste_error_diagnostics(function_unit);
         Some(FunctionDiagnosticSetup {

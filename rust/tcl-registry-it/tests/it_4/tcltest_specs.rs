@@ -440,7 +440,7 @@ fn test_error_code_option_needs_tcltest_2_5() {
 }
 
 #[test]
-fn configure_iterations_option_needs_tcltest_2_6() {
+fn configure_iterations_option_needs_tcltest_2_6_2742() {
     crate::install_surfaces();
     // `configure -iterations` was added in tcltest 2.6. Tcl 9.0.5 bundles
     // 2.6.1 and Tcl 9.1.0 bundles 2.6.0.

@@ -570,6 +570,19 @@ impl RetainedSourceModuleBindings {
             .map(Arc::as_ref)
     }
 
+    /// Whether every run of the command `tokens` fails in evaluating its words
+    /// (`list $unset`), so that the command itself never runs.
+    #[must_use]
+    pub fn words_always_fail(
+        &self,
+        module: &Module,
+        registry: FactView<'_>,
+        tokens: &crate::command_binding::ir::CommandTokens,
+    ) -> bool {
+        self.positioned_for_module(module, registry)
+            .is_some_and(|bindings| bindings.original_arguments_rejected_before_handler(tokens))
+    }
+
     /// Borrow the same validated immutable owner for a non-owning read receipt.
     #[must_use]
     pub fn positioned_owner_for_module(

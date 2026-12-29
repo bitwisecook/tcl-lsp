@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! `struct::set` command.
+use tcl_dialect::model::SpecSurface;
 use tcl_registry::prelude::*;
 
 /// The command's subcommands.
@@ -74,6 +75,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
     SubCommand {
         name: "include",
         traits: Traits::READS_BEFORE_WRITE,
+        safe_on_uninit: Some(SpecSurface::ALL_TCL),
         arg_roles: &[(0, ArgRole::VarWrite)],
         arity: Arity::exact(2),
         detail: "Add an element to a set variable.",
@@ -144,6 +146,7 @@ const SUBCOMMANDS: &[SubCommand] = &[
     SubCommand {
         name: "add",
         traits: Traits::READS_BEFORE_WRITE,
+        safe_on_uninit: Some(SpecSurface::ALL_TCL),
         arg_roles: &[(0, ArgRole::VarWrite)],
         arity: Arity::exact(2),
         detail: "Add elements of set B to set variable A.",

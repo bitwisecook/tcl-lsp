@@ -263,7 +263,7 @@ impl Analyser {
         self.emit_unused_variable_spans(earliest, defined_vars);
     }
 
-    fn emit_unused_variable_spans(
+    pub(super) fn emit_unused_variable_spans(
         &mut self,
         earliest: std::collections::HashMap<String, tcl_lexer::Span>,
         defined_vars: &HashSet<String>,

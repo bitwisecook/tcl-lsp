@@ -57,7 +57,10 @@ for {set i 0} {$i < 5} {incr i} {}
 puts [lindex $xs $i]   ;# i is 5 after the loop
 ```
 
-The second shape is read for `lindex` alone, and not inside a quoted word.
+The second shape is read for `lindex` alone. Tcl evaluates the words of a
+command from left to right, so an assignment in an earlier word counts, as `i`
+does in `list [set i 5] [lindex $xs $i]`, and so does an `lindex` in the
+template of a `subst`.
 
 Each access is reported once. When both shapes apply to a variable index,
 the second shape reports it.

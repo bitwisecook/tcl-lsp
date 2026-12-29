@@ -365,6 +365,18 @@ pub(super) fn once_per_connection() -> FxHashSet<&'static str> {
     .collect()
 }
 
+/// The events of [`once_per_connection`] that a request can cause again, as
+/// `SSL::renegotiate` does a handshake.
+pub(super) const REQUESTED_AGAIN: &[&str] = &[
+    "ACCESS_POLICY_AGENT_EVENT",
+    "ACCESS_POLICY_COMPLETED",
+    "ACCESS_SESSION_STARTED",
+    "CLIENTSSL_CLIENTCERT",
+    "CLIENTSSL_CLIENTHELLO",
+    "CLIENTSSL_HANDSHAKE",
+    "CLIENTSSL_SERVERHELLO_SEND",
+];
+
 pub(super) fn per_request() -> FxHashSet<&'static str> {
     [
         "ACCESS_ACL_ALLOWED",

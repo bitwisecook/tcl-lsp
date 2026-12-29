@@ -28,6 +28,7 @@ use crate::analyser::types::Severity;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;
 use tcl_registry::value_transfer::{DomainFact, Existence, FactView};
+use tcl_syntax::naming::var_reference_for_style;
 use tcl_unit::compilation_unit::ExistencePoint;
 
 impl Analyser {
@@ -148,6 +149,7 @@ impl Analyser {
         }
         let alternatives = self.static_read_alternatives(fu, procedure, ctx.original_unit);
         let mut reads = std::collections::HashMap::new();
+        let captures = !super::super::helpers::unconstrained_lifecycles(&fu.cfg).is_empty();
         let occurrences = report.declared_absence_warning_occurrences();
         // An element read reports under its element name; its array base at
         // the same span is the same read.
@@ -180,9 +182,7 @@ impl Analyser {
                 || report.has_declared_alias(name)
                 || ctx.supp.suppresses(name)
                 || ctx.extra_known_defined.contains(name)
-                || super::super::helpers::original_read_occurrence_at_span(fu, span)
-                    .and_then(|(cell, version)| Some((fu.ssa.cell_symbol(&cell)?, version)))
-                    .is_some_and(|read| self.is_a_loop_variable(fu, read))
+                || self.is_set_by_a_loop(fu, ctx, name, span)
                 || super::super::helpers::original_read_cannot_be_undefined_at_span(
                     fu,
                     span,
@@ -191,8 +191,15 @@ impl Analyser {
             {
                 continue;
             }
-            let killed = super::super::helpers::original_read_occurrence_at_span(fu, span)
-                .is_some_and(|value| ctx.supp.killed.contains(&value));
+            let value = super::super::helpers::original_read_occurrence_at_span(fu, span);
+            let killed = value
+                .as_ref()
+                .is_some_and(|value| ctx.supp.killed.contains(value));
+            if captures
+                && value.is_some_and(|value| value.1 != 0 && !ctx.supp.can_undef.contains(&value))
+            {
+                continue;
+            }
             let guarded = !killed
                 && fu.ssa.blocks.iter().any(|(&block, data)| {
                     data.statements.iter().enumerate().any(|(index, _)| {
@@ -222,6 +229,75 @@ impl Analyser {
             }
         }
         Some(reads)
+    }
+
+    /// Whether a loop that is taken to run sets what is read at `span`, as its
+    /// variable or in its body.
+    fn is_set_by_a_loop(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        ctx: &ReadBeforeSetCtx<'_>,
+        name: &str,
+        span: tcl_lexer::Span,
+    ) -> bool {
+        super::super::helpers::original_read_at_span(fu, span)
+            .and_then(|((cell, version), block)| {
+                Some(((fu.ssa.cell_symbol(&cell)?, version), block))
+            })
+            .or_else(|| {
+                fu.cfg.blocks.iter().find_map(|(&block, data)| {
+                    let returned = fu.abs_span(data.terminator.as_ref()?.span()?);
+                    if returned.start() > span.start() || span.end() > returned.end() {
+                        return None;
+                    }
+                    let symbol = fu.ssa.var_symbol_at_terminator(block, name)?;
+                    let version = version_ahead(fu, symbol, (block, usize::MAX))?;
+                    Some(((symbol, version), block))
+                })
+            })
+            .or_else(|| self.value_read_at(fu, span))
+            .is_some_and(|(read, block)| {
+                self.is_a_loop_variable(fu, read) || set_by_its_loop(fu, ctx, read, block)
+            })
+    }
+
+    /// The value a command's word reads at `span`, and the block that reads it.
+    pub(super) fn value_read_at(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        span: tcl_lexer::Span,
+    ) -> Option<(
+        (tcl_lowering::ssa::Symbol, tcl_lowering::ssa::Version),
+        tcl_binding::command_binding::cfg::BlockId,
+    )> {
+        let registry = self.profile_registry();
+        fu.ssa.blocks.iter().find_map(|(&block, data)| {
+            (0..data.statements.len()).find_map(|index| {
+                let view = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index);
+                self.own_accesses(fu, block, index, view.source_tokens()?)
+                    .into_iter()
+                    .filter(|access| fu.abs_span(access.source.span) == span)
+                    .find_map(|access| {
+                        let cell =
+                            super::super::helpers::original_read_cell(access, registry.facts());
+                        let read = view.read_reference(&access.source, &access.original_spelling);
+                        Some((value_read(fu, read, cell.as_ref(), (block, index))?, block))
+                    })
+            })
+        })
+    }
+
+    /// Whether the command that sets what `read` takes did so if it succeeded,
+    /// or is a loop that ran.
+    fn is_set_ahead(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        read: tcl_lowering::ssa::SsaReadReference,
+        point: (tcl_binding::command_binding::cfg::BlockId, usize),
+        may_be_defined: bool,
+    ) -> bool {
+        written_on_success(fu, read, point, self.profile_registry().facts())
+            || may_be_defined && self.reads_a_loop_variable(fu, read, point)
     }
 
     /// [`Self::is_a_loop_variable`] of the version `read` takes.
@@ -385,8 +461,9 @@ impl Analyser {
         read_reference: Option<tcl_lowering::ssa::SsaReadReference>,
         killed: bool,
         ctx: &ReadBeforeSetCtx<'_>,
-        registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
+        let registry = self.profile_registry();
+        let registry = registry.facts();
         let incoming = access.context_alternatives().iter().all(|context| {
             let place = access.place_in_context(context, registry);
             context.contents_origin(&place) == tcl_binding::var_resolve::ContentsOrigin::Incoming
@@ -400,7 +477,7 @@ impl Analyser {
                 ctx.initial_global,
                 ctx.global_aliases,
                 Some(self.analysis_context().context().authoring_query()),
-                self.profile_registry().facts(),
+                registry,
             );
             facts.lazy_read || incoming && facts.readable
         })
@@ -571,17 +648,14 @@ impl Analyser {
     ) -> std::collections::HashMap<String, tcl_lexer::Span> {
         let mut missing = std::collections::HashMap::new();
         let registry = self.profile_registry();
+        let facts = registry.facts();
         let grammar = self.lexer_config().braced_var;
-        let condition_writes = super::super::helpers::collect_condition_writes(fu, |text| {
-            super::spelled_reads::set_names(text, registry.facts(), self.lexer_config().nested())
-        });
-        let computed_writes = fu.authored_name_writes(registry.facts());
+        let condition_writes = self.condition_writes(fu);
+        let computed_writes = fu.authored_name_writes(facts);
+        let captures = !super::super::helpers::unconstrained_lifecycles(&fu.cfg).is_empty();
+        let executable = fu.diagnostic_value_facts().executable_blocks();
         for (&block, data) in &fu.ssa.blocks {
-            if !fu
-                .diagnostic_value_facts()
-                .executable_blocks()
-                .contains(&block)
-            {
+            if !executable.contains(&block) {
                 continue;
             }
             for index in (0..data.statements.len()).chain(std::iter::once(usize::MAX)) {
@@ -594,37 +668,42 @@ impl Analyser {
                         .read_contents_presence_alternatives_at(
                             &access.source,
                             &access.original_spelling,
-                            registry.facts(),
+                            facts,
                         )
                         .filter(|presence| presence.may_be_undefined())
                     else {
                         continue;
                     };
-                    let read_cell =
-                        super::super::helpers::original_read_cell(access, registry.facts());
+                    let read_cell = super::super::helpers::original_read_cell(access, facts);
                     if read_is_array_or_guarded(
                         fu,
-                        block,
+                        (block, index),
                         access,
                         read_cell.as_ref(),
-                        registry.facts(),
+                        facts,
                     ) {
                         continue;
                     }
                     let read_reference =
                         view.read_reference(&access.source, &access.original_spelling);
-                    let killed = Self::reference_is_among(fu, &ctx.supp.killed, read_reference);
-                    let spelled = &access.original_spelling;
-                    let name =
-                        tcl_syntax::naming::var_reference_for_style(spelled, grammar).to_owned();
+                    let value = value_read(fu, read_reference, read_cell.as_ref(), (block, index));
+                    let killed = value.is_some_and(|(symbol, version)| {
+                        is_killed(fu, ctx, symbol, version)
+                            || unset_or_missing(fu, ctx, symbol, version)
+                    });
+                    let name = var_reference_for_style(&access.original_spelling, grammar);
+                    let name = name.to_owned();
                     if !killed
                         && (Self::may_be_supplied(fu, ctx, read_reference, &name, block, index)
                             || read_reference.is_some_and(|read| {
-                                let point = (block, index);
-                                written_on_success(fu, read, point, registry.facts())
-                                    || presence.may_be_defined()
-                                        && self.reads_a_loop_variable(fu, read, point)
+                                self.is_set_ahead(
+                                    fu,
+                                    read,
+                                    (block, index),
+                                    presence.may_be_defined(),
+                                )
                             })
+                            || value.is_some_and(|value| set_by_its_loop(fu, ctx, value, block))
                             || computed_writes.may_precede(
                                 &fu.cfg,
                                 block,
@@ -634,37 +713,35 @@ impl Analyser {
                         continue;
                     }
                     if ctx.supp.suppresses(&name)
-                        || !killed
-                            && read_cell
-                                .as_ref()
-                                .is_some_and(|cell| is_guarded(fu, exists_guards, cell, block))
+                        || is_guarded(
+                            fu,
+                            exists_guards,
+                            read_cell.as_ref(),
+                            block,
+                            (value, killed),
+                        )
                         || condition_writes.covers(&name, &fu.ssa, block, presence.may_be_defined())
+                        || self.original_read_startup_readable(
+                            access,
+                            read_cell.as_ref(),
+                            read_reference,
+                            killed,
+                            ctx,
+                        )
+                        || !killed && is_known_defined(ctx, read_cell.as_ref(), &name)
                     {
-                        continue;
-                    }
-                    let startup_readable = self.original_read_startup_readable(
-                        access,
-                        read_cell.as_ref(),
-                        read_reference,
-                        killed,
-                        ctx,
-                        registry.facts(),
-                    );
-                    if startup_readable || is_known_defined(ctx, read_cell.as_ref(), &name) {
                         continue;
                     }
                     let span = fu.abs_span(access.source.span);
                     let once = !killed && presence.may_be_defined();
-                    if once && self.missing_only_when_repeated(fu, ctx, &name, span)
+                    if once && captures && counted_on(fu, ctx, value)
+                        || once && self.missing_only_when_repeated(fu, ctx, &name, span)
                         || ctx.constrained.may_bind(self, ctx.frame(), &name, span)
                     {
                         continue;
                     }
                     rbs_trace_read("physical_candidate", &name, span);
-                    missing
-                        .entry(name)
-                        .and_modify(|old| *old = earlier_span(*old, span))
-                        .or_insert(span);
+                    note_earliest(&mut missing, name, span);
                 }
             }
         }
@@ -706,6 +783,145 @@ fn written_on_success(
     })
 }
 
+pub(super) fn is_killed(
+    fu: &tcl_unit::api::FunctionUnit,
+    ctx: &ReadBeforeSetCtx<'_>,
+    symbol: tcl_lowering::ssa::Symbol,
+    version: tcl_lowering::ssa::Version,
+) -> bool {
+    fu.ssa
+        .cell_key(symbol)
+        .is_some_and(|cell| ctx.supp.killed.contains(&(cell.clone(), version)))
+}
+
+/// Whether `version` is what `catch {unset name}` leaves: the variable is gone
+/// where the `unset` succeeds, and was missing already where it fails.
+fn unset_or_missing(
+    fu: &tcl_unit::api::FunctionUnit,
+    ctx: &ReadBeforeSetCtx<'_>,
+    symbol: tcl_lowering::ssa::Symbol,
+    version: tcl_lowering::ssa::Version,
+) -> bool {
+    use tcl_binding::command_binding::cfg::Terminator;
+    let Some((merge, phi)) = fu.ssa.blocks.iter().find_map(|(&block, data)| {
+        let phi = data
+            .phis
+            .iter()
+            .find(|phi| phi.name == symbol && phi.version == version)?;
+        Some((block, phi))
+    }) else {
+        return false;
+    };
+    let mut unset = false;
+    phi.incoming.iter().all(|(&from, &incoming)| {
+        if is_killed(fu, ctx, symbol, incoming) {
+            unset = true;
+            return true;
+        }
+        let Some(Terminator::Goto { target: body, .. }) = fu
+            .cfg
+            .blocks
+            .get(&from)
+            .and_then(|data| data.terminator.as_ref())
+        else {
+            return false;
+        };
+        *body != merge
+            && fu
+                .ssa
+                .blocks
+                .get(body)
+                .and_then(|data| data.statements.first())
+                .is_some_and(|first| {
+                    first.defs.len() == 1
+                        && first.uses.get(&symbol) == Some(&incoming)
+                        && first
+                            .defs
+                            .get(&symbol)
+                            .is_some_and(|&left| is_killed(fu, ctx, symbol, left))
+                })
+    }) && unset
+}
+
+/// What a read takes: the version the reference records, or the one in force
+/// ahead of it.
+fn value_read(
+    fu: &tcl_unit::api::FunctionUnit,
+    reference: Option<tcl_lowering::ssa::SsaReadReference>,
+    cell: Option<&tcl_names::variable::VariableCellKey>,
+    point: (tcl_binding::command_binding::cfg::BlockId, usize),
+) -> Option<(tcl_lowering::ssa::Symbol, tcl_lowering::ssa::Version)> {
+    let symbol = match reference {
+        Some(read) => read.symbol,
+        None => fu.ssa.cell_symbol(cell?)?,
+    };
+    let version = reference
+        .and_then(|read| version_read(fu, read, point))
+        .or_else(|| version_ahead(fu, symbol, point))?;
+    Some((symbol, version))
+}
+
+/// Whether a later read counts on the value a captured script binds.
+fn counted_on(
+    fu: &tcl_unit::api::FunctionUnit,
+    ctx: &ReadBeforeSetCtx<'_>,
+    value: Option<(tcl_lowering::ssa::Symbol, tcl_lowering::ssa::Version)>,
+) -> bool {
+    value.is_some_and(|(symbol, version)| {
+        fu.ssa
+            .cell_key(symbol)
+            .is_some_and(|cell| !ctx.supp.can_undef.contains(&(cell.clone(), version)))
+    })
+}
+
+/// The version in force ahead of the statement at `index` of `block`.
+fn version_ahead(
+    fu: &tcl_unit::api::FunctionUnit,
+    symbol: tcl_lowering::ssa::Symbol,
+    (block, index): (tcl_binding::command_binding::cfg::BlockId, usize),
+) -> Option<tcl_lowering::ssa::Version> {
+    let data = fu.ssa.blocks.get(&block)?;
+    if index == usize::MAX {
+        return data.exit_versions.get(&symbol).copied();
+    }
+    let ahead = data.statements.get(..index)?;
+    ahead
+        .iter()
+        .rev()
+        .find_map(|statement| statement.defs.get(&symbol).copied())
+        .or_else(|| data.entry_versions.get(&symbol).copied())
+}
+
+/// Whether a loop ahead of `block` sets what it reads each time round. The loop
+/// is taken to run.
+fn set_by_its_loop(
+    fu: &tcl_unit::api::FunctionUnit,
+    ctx: &ReadBeforeSetCtx<'_>,
+    (symbol, version): (tcl_lowering::ssa::Symbol, tcl_lowering::ssa::Version),
+    block: tcl_binding::command_binding::cfg::BlockId,
+) -> bool {
+    let version = fu.ssa.binding_version(symbol, version);
+    fu.ssa.cell_key(symbol).is_some_and(|cell| {
+        ctx.supp
+            .after_loop_defined(&(cell.clone(), version), fu.cfg.block_name(block))
+    })
+}
+
+/// Whether the value facts show a loop that is reached and never entered.
+pub(super) fn passes_a_loop_by(fu: &tcl_unit::api::FunctionUnit) -> bool {
+    let runs = fu.diagnostic_value_facts().executable_blocks();
+    let every: std::collections::HashSet<_> = fu.cfg.blocks.keys().copied().collect();
+    let forest = tcl_lowering::loops::build_loop_forest(&fu.cfg, &fu.ssa, &every);
+    forest.loops.iter().any(|natural| {
+        let reached = |name: &str| fu.cfg.block_id(name).is_some_and(|id| runs.contains(&id));
+        let mut body = natural
+            .blocks
+            .iter()
+            .filter(|name| **name != natural.header);
+        reached(&natural.header) && natural.blocks.len() > 1 && !body.any(|name| reached(name))
+    })
+}
+
 /// The version `read` takes, or the one its statement uses where the reference
 /// records none.
 fn version_read(
@@ -724,7 +940,7 @@ fn version_read(
 /// answers for it.
 fn read_is_array_or_guarded(
     fu: &tcl_unit::api::FunctionUnit,
-    block: tcl_binding::command_binding::cfg::BlockId,
+    point: (tcl_binding::command_binding::cfg::BlockId, usize),
     access: &tcl_binding::command_binding::SourceVariableAccess,
     cell: Option<&tcl_names::variable::VariableCellKey>,
     registry: tcl_registry::facts::FactView<'_>,
@@ -735,22 +951,45 @@ fn read_is_array_or_guarded(
     original_read_is_live_array_scalar(access, registry)
         || cell.is_some_and(|cell| {
             let span = fu.abs_span(access.source.span);
-            original_condition_read_is_guarded(fu, block, span, cell, registry)
+            original_condition_read_is_guarded(fu, point, span, cell, registry)
         })
+}
+
+/// Records the read of `name` at `span`, unless `reads` has an earlier one.
+pub(super) fn note_earliest(
+    reads: &mut std::collections::HashMap<String, tcl_lexer::Span>,
+    name: String,
+    span: tcl_lexer::Span,
+) {
+    let earliest = reads.entry(name).or_insert(span);
+    *earliest = earlier_span(*earliest, span);
 }
 
 pub(super) const fn earlier_span(old: tcl_lexer::Span, new: tcl_lexer::Span) -> tcl_lexer::Span {
     if new.start() < old.start() { new } else { old }
 }
 
+/// Whether an existence check guards the read of `cell`, or of `value` where
+/// the lookup leaves the cell open, in `block`. A value that is `gone`
+/// needs a check after its `unset`, where the same version is in force.
 fn is_guarded(
     fu: &tcl_unit::api::FunctionUnit,
     guards: &[super::super::helpers::ExistenceGuard],
-    cell: &tcl_names::variable::VariableCellKey,
+    cell: Option<&tcl_names::variable::VariableCellKey>,
     block: tcl_binding::command_binding::cfg::BlockId,
+    (value, gone): (
+        Option<(tcl_lowering::ssa::Symbol, tcl_lowering::ssa::Version)>,
+        bool,
+    ),
 ) -> bool {
+    let cell = cell.or_else(|| fu.ssa.cell_key(value?.0));
     guards.iter().any(|(guarded, dominator)| {
-        guarded == cell && block_dominated_by(&fu.ssa, block, *dominator)
+        Some(guarded) == cell
+            && block_dominated_by(&fu.ssa, block, *dominator)
+            && value.filter(|_| gone).is_none_or(|(symbol, version)| {
+                let entry = fu.ssa.blocks.get(dominator);
+                entry.and_then(|data| data.entry_versions.get(&symbol)) == Some(&version)
+            })
     })
 }
 

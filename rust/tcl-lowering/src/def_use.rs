@@ -312,6 +312,10 @@ pub fn build_def_use_chains(
     config: tcl_lexer::LexerConfig,
 ) -> DefUseFacts {
     let mut chains = definition_chains(ssa);
+    let mut producers: HashMap<Symbol, Vec<Version>> = HashMap::new();
+    for &(symbol, version) in chains.keys() {
+        producers.entry(symbol).or_default().push(version);
+    }
 
     // Pass 2: uses
     let entry_name = ssa.block_name(ssa.entry);
@@ -377,7 +381,14 @@ pub fn build_def_use_chains(
         if let Some(cfg) = cfg
             && let Some(cfg_block) = cfg.blocks.get(bn)
         {
-            add_terminator_uses(&mut chains, entry_name, ssa, block, cfg_block, config);
+            add_terminator_uses(
+                &mut chains,
+                entry_name,
+                ssa,
+                (block, cfg_block),
+                &producers,
+                config,
+            );
         }
     }
 
@@ -535,8 +546,11 @@ fn add_terminator_uses(
     chains: &mut HashMap<SsaValueKey, DefUseChain>,
     entry_name: &str,
     ssa: &SsaFunction,
-    block: &crate::ssa::SsaBlock,
-    cfg_block: &tcl_binding::command_binding::cfg::Block,
+    (block, cfg_block): (
+        &crate::ssa::SsaBlock,
+        &tcl_binding::command_binding::cfg::Block,
+    ),
+    producers: &HashMap<Symbol, Vec<Version>>,
     config: tcl_lexer::LexerConfig,
 ) {
     let Some(block_id) = ssa.block_id(&block.name) else {
@@ -564,12 +578,15 @@ fn add_terminator_uses(
                 vec![(name, version)]
             } else {
                 // A nested store without a represented value version still
-                // depends on every represented producer of this binding.
-                chains
-                    .keys()
-                    .filter(|(cell, _)| cell == &name)
-                    .copied()
-                    .collect::<Vec<_>>()
+                // depends on every represented producer of this binding. A
+                // chain another use makes is none, and holds or not by the
+                // order the blocks come in.
+                producers
+                    .get(&name)
+                    .into_iter()
+                    .flatten()
+                    .map(|&version| (name, version))
+                    .collect()
             };
             for key in keys {
                 add_use(

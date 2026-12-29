@@ -18,7 +18,8 @@
 
 //! `UndefSuppression`: the name-level facts that excuse a possibly undefined read, and their construction.
 
-use super::existence_guards::collect_existence_guards;
+use super::super::dataflow::spelled_names;
+use super::existence_guards::{block_dominated_by, collect_existence_guards};
 use super::hidden_writes::{
     collect_expr_cmd_sub_writes, collect_script_concat_writes, collect_unseen_call_sites,
 };
@@ -311,6 +312,18 @@ pub(super) fn harvest_dict_with_suppression(
             }) else {
                 continue;
             };
+            let at = i32::try_from(idx).unwrap_or(-1);
+            if dictionary_is_missing(tokens, registry)
+                && !s.unseen_call_before(&fu.ssa, bn, at, true)
+            {
+                // Its body never runs, so nothing there is read.
+                let body = advice.arguments.get(advice.plan.body_argument).cloned();
+                s.dict_vars.extend(spelled_names(
+                    &body.flatten().unwrap_or_default(),
+                    fu.source_lexer_config(),
+                ));
+                continue;
+            }
             s.has_dict_with = true;
             if !harvest_dictionary_keys(fu, (bn, idx), tokens, &advice, s, rules, registry) {
                 if is_settled {
@@ -321,6 +334,23 @@ pub(super) fn harvest_dict_with_suppression(
             }
         }
     }
+}
+
+/// Whether the call reads a dictionary that is not set, and so fails before it
+/// binds a name.
+fn dictionary_is_missing(
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    registry: tcl_registry::facts::FactView<'_>,
+) -> bool {
+    tokens
+        .source_binding()
+        .and_then(|binding| binding.invocation_variable_reads.as_ref())
+        .is_some_and(|reads| {
+            reads.native_reads.iter().any(|read| {
+                read.variable_context
+                    .read_is_definitely_missing(&read.place, registry)
+            })
+        })
 }
 
 /// Record the names the dictionary command at `at` binds; whether its
@@ -750,6 +780,19 @@ fn build_loop_entry_only_undef(
                 };
                 let key = (name.clone(), phi.version);
                 if out.contains_key(&key) || !can_undef.contains(&key) {
+                    continue;
+                }
+                // `while {[info exists z]} {set z 1}` is never entered where
+                // `z` is missing.
+                let latches = || {
+                    let in_body = |pred: &&BlockId| body_blocks.contains(fu.cfg.block_name(**pred));
+                    phi.incoming.keys().filter(in_body)
+                };
+                if ctx.exists_guards.iter().any(|(cell, guard)| {
+                    *cell == name
+                        && body_blocks.contains(fu.cfg.block_name(*guard))
+                        && latches().all(|latch| block_dominated_by(&fu.ssa, *latch, *guard))
+                }) {
                     continue;
                 }
                 // The phi is "entry-only undef" when no *back-edge* operand can

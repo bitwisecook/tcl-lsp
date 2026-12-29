@@ -1540,7 +1540,7 @@ fn an_option_the_release_lacks_is_reported_once() {
     // Item 188, `encodings-channels/e04`: on 8.6 `-profile` and `-failindex`
     // are W004, and their words are not also counted as surplus (E003).
     for source in [
-        "set rc [catch {encoding convertfrom -profile strict utf-8 abc} r]\n",
+        "set rc [catch {encoding convertfrom -profile strict utf-8 abc} r]; puts $rc\n",
         "set r [encoding convertfrom -failindex fi utf-8 abcd]; puts $r\n",
     ] {
         let codes: Vec<_> = tcl_irules::analyser()

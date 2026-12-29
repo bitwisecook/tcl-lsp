@@ -40154,6 +40154,7 @@ command struct::set {
         detail {Add an element to a set variable.}
         synopsis {struct::set include setVar element}
         traits READS_BEFORE_WRITE
+        safe_on_uninit all-tcl
         arg 0 -role VarWrite
     }
 
@@ -40174,6 +40175,7 @@ command struct::set {
         detail {Add elements of set B to set variable A.}
         synopsis {struct::set add setVar setB}
         traits READS_BEFORE_WRITE
+        safe_on_uninit all-tcl
         arg 0 -role VarWrite
     }
 

@@ -69,6 +69,7 @@ rust/tcl-diagnostics/src/analyser/commands/site_diagnostics.rs	scripts	emit_w148
 rust/tcl-diagnostics/src/analyser/commands/site_diagnostics.rs	scripts	emit_w151_range_numerals:trim	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/dead_stores.rs	elements	dead_store_has_visible_or_synthetic_effects:contains	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/dead_stores.rs	elements	def_is_element_write:contains	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/method_reads.rs	lists	may_run_a_stand_in:split_whitespace	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/signed_scans.rs	scripts	comparisons:trim	-	2
 rust/tcl-diagnostics/src/analyser/diagnostics/missing_interpreters.rs	scripts	clause:trim	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/missing_interpreters.rs	scripts	mentions:trim_start	-	1

@@ -173,7 +173,23 @@ impl CfgBuilder<'_> {
         );
     }
 
+    /// Notes the calls of `stmt`, and of its substitutions, that never run.
+    fn record_calls_that_never_run(&mut self, stmt: &Statement) {
+        let Some(tokens) = self.original_tokens_for_statement(stmt) else {
+            return;
+        };
+        let owners = &self.procedure_summary_owners;
+        let children = owners.children(tokens, self.registry).unwrap_or_default();
+        let starts: Vec<u32> = std::iter::once(tokens)
+            .chain(&children)
+            .filter(|tokens| owners.never_runs(tokens, self.registry))
+            .filter_map(tcl_binding::dynamic_names::call_start)
+            .collect();
+        self.calls_that_never_run.extend(starts);
+    }
+
     pub(super) fn record_caller_frame_barrier(&mut self, stmt: &Statement) {
+        self.record_calls_that_never_run(stmt);
         let embedded =
             tcl_binding::ir_helpers::evaluated_command_substitutions(stmt, self.registry);
         let mut raised = tcl_binding::dynamic_names::DynamicNameBarrier::default();

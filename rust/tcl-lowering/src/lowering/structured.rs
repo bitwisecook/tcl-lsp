@@ -1479,7 +1479,7 @@ impl Lowerer<'_> {
             .and_then(|realm| {
                 invocation.with_metadata_schema(self.registry, context, realm, |schema| {
                     let query = context.context().authoring_query();
-                    Some(schema.semantics.safe_on_uninit.is_none_or(|allowed| {
+                    Some(schema.semantics.safe_on_uninit.is_some_and(|allowed| {
                         tcl_dialect::model::surface_admits(allowed, Some(&query))
                     }))
                 })

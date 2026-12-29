@@ -774,6 +774,15 @@ impl EventRegistry {
         None
     }
 
+    /// Whether `event` may run after later events of its connection have run:
+    /// it repeats, as `HTTP_REQUEST` does on a keep-alive connection, or it
+    /// follows what a request asks for, as `CLIENTSSL_HANDSHAKE` follows
+    /// `SSL::renegotiate`. An unknown event is assumed to.
+    #[must_use]
+    pub fn may_run_again(&self, event: &str) -> bool {
+        !self.is_once_per_connection(event) || event_order::REQUESTED_AGAIN.contains(&event)
+    }
+
     /// Position of `event` in [`Self::master_order`], or `None`
     /// when the event isn't in the firing-order table.
     fn master_order_index(&self, event: &str) -> Option<usize> {

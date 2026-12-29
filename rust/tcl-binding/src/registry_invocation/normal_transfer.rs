@@ -328,7 +328,13 @@ impl NormalTransferInvocation {
         state: &crate::var_resolve::ResolveContext,
         registry: FactView<'_>,
     ) -> Option<(usize, tcl_core_types::NameBytes)> {
+        use tcl_registry::native_compilation::SuccessfulHandlerSpec;
         use tcl_registry::native_result::{NativeResultSelection, VariableResultPhase};
+        if self.invocation.facts.successful_handler
+            == Some(SuccessfulHandlerSpec::InitialiseEmptyVariable)
+        {
+            return None;
+        }
         let contract = self.invocation.facts.native_result?;
         let NativeResultSelection::VariableValue {
             variable_at,

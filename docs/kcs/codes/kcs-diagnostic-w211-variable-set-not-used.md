@@ -100,6 +100,13 @@ See
 [W220](kcs-diagnostic-w220-dead-store.md#a-procedure-you-call-can-read-your-variables)
 for the same rule on the dead-store side.
 
+A `switch` whose case list is computed (`switch $x $cases`) runs a script the
+file does not show, in the frame of the procedure that calls it, so `W211` goes
+silent there in the same way.
+
+A script that spells the assignment does not hide it: `eval [list set x 5]`
+draws `W211` when nothing in the procedure reads `x`.
+
 ## A variable you hand a procedure by name
 
 A variable you name to a procedure that links it with `upvar` counts as used

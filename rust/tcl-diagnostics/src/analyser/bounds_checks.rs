@@ -1367,82 +1367,98 @@ pub(crate) fn lset_index_diagnostics(
     if !resolves_to_lset || args.len() < 3 || arg_tokens.len() < 3 {
         return Vec::new();
     }
-    // `lset varName ?index ...? value` — index positions are 1..len-1.
-    let index_positions: Vec<usize> = (1..args.len() - 1).collect();
-    let nested = index_positions.len() > 1;
-    // Multi-index (nested-sublist) forms only fire on plain-negative
-    // literals; length-based checks need the single-index top-level form.
-    let list_len = if nested {
-        None
-    } else {
-        infer_list_length_from_recent_set(
-            source,
-            &args[0],
-            arg_tokens[0].span.start(),
-            registry,
-            lexer_config,
-        )
-    };
-
+    let path = lset_index_path(args, arg_tokens, lexer_config);
+    let mut list = literal_list_before(
+        source,
+        &args[0],
+        arg_tokens[0].span.start(),
+        registry,
+        lexer_config,
+    );
     let mut out = Vec::new();
-    for pos in index_positions {
-        let idx_text = &args[pos];
-        let Some(idx_tok) = arg_tokens.get(pos) else {
+    for (index, span) in path {
+        let Some(index) = index.filter(|index| is_literal_index(index, numbers)) else {
+            list = None;
             continue;
         };
-        if has_subst(idx_text, idx_tok) || !is_literal_index(idx_text, numbers) {
-            continue;
-        }
-        let stripped = idx_text.trim();
-        // Plain negative integer: always errors.
-        if let Some(n) = absolute_index(stripped, numbers)
-            && n < 0
-        {
+        let index = index.trim();
+        let mut report = |reason: &str| {
             out.push(crate::analyser::types::Diagnostic::new(
                 DiagCode::W231,
-                idx_tok.span,
-                format!(
-                    "lset index '{stripped}' is negative; \
-                         raises 'index out of range' at runtime."
-                ),
+                span,
+                format!("lset index '{index}' {reason}; raises 'index out of range' at runtime."),
                 Severity::Warning,
             ));
+        };
+        // Plain negative integer: always errors.
+        if absolute_index(index, numbers).is_some_and(|n| n < 0) {
+            report("is negative");
+            list = None;
             continue;
         }
         // Past the length or below zero raises under every release; the
         // length itself raises only where `lset` does not append there.
-        if let Some(length) = list_len {
-            let Some(resolved) = resolve_index(stripped, length, numbers) else {
-                continue;
-            };
-            if resolved < 0
-                || resolved > length
-                || (resolved == length && release.lset_appends_at_length == Some(false))
-            {
-                let reason = if resolved == length {
-                    format!(
-                        "{}; this release does not append at the list length (Tcl 8.6 does)",
-                        describe_index(resolved, length)
-                    )
-                } else {
-                    describe_index(resolved, length)
-                };
-                out.push(crate::analyser::types::Diagnostic::new(
-                    DiagCode::W231,
-                    idx_tok.span,
-                    format!(
-                        "lset index '{stripped}' {reason}; \
-                         raises 'index out of range' at runtime."
-                    ),
-                    Severity::Warning,
-                ));
-            }
+        let Some(value) = list.take() else {
+            continue;
+        };
+        let elements = tcl_values::expr::split_tcl_list(
+            &value,
+            tcl_syntax::word_rules::WordValueRules::from_config(&lexer_config),
+        );
+        let length = i64::try_from(elements.len()).unwrap_or(i64::MAX);
+        let Some(resolved) = resolve_index(index, length, numbers) else {
+            continue;
+        };
+        let refuses_append = release.lset_appends_at_length == Some(false);
+        if resolved < 0 || resolved > length {
+            report(&describe_index(resolved, length));
+        } else if resolved == length && refuses_append {
+            report(&format!(
+                "{}; this release does not append at the list length (Tcl 8.6 does)",
+                describe_index(resolved, length)
+            ));
+        } else {
+            // The slot past the end is a new, empty list.
+            let element = usize::try_from(resolved).ok();
+            list = Some(
+                element
+                    .and_then(|element| elements.get(element))
+                    .map_or_else(String::new, |element| (*element).clone()),
+            );
         }
     }
     out
 }
 
-/// The literal length of the list `var_name` holds when the `lset` at
+/// The indices an `lset` descends by, each with its word: one word may list
+/// them all (`lset xs {0 2} v`). `None` stands for a computed one.
+fn lset_index_path(
+    args: &[String],
+    arg_tokens: &[Token],
+    lexer_config: tcl_lexer::LexerConfig,
+) -> Vec<(Option<String>, tcl_lexer::Span)> {
+    let words = 1..args.len() - 1;
+    let alone = words.len() == 1;
+    let mut path = Vec::new();
+    for (text, token) in args[words.clone()].iter().zip(&arg_tokens[words]) {
+        if has_subst(text, token) {
+            path.push((None, token.span));
+        } else if alone {
+            let rules = tcl_syntax::word_rules::WordValueRules::from_config(&lexer_config);
+            let listed = tcl_values::expr::split_tcl_list(text, rules);
+            path.extend(
+                listed
+                    .iter()
+                    .map(|index| (Some((*index).clone()), token.span)),
+            );
+        } else {
+            path.push((Some(text.clone()), token.span));
+        }
+    }
+    path
+}
+
+/// The literal value `var_name` holds when the `lset` at
 /// `before_offset` runs, or `None` when it is not statically recoverable.
 ///
 /// Structural, not textual.  The walk segments the document, descends the
@@ -1464,26 +1480,16 @@ pub(crate) fn lset_index_diagnostics(
 /// * a `set` not written at a line start, or one whose literal contains a
 ///   nested `{…}` sublist, still counts, because the segmenter reports words
 ///   rather than matching a line-anchored `\{[^{}]*\}` regex.
-fn infer_list_length_from_recent_set(
+fn literal_list_before(
     source: &str,
     var_name: &str,
     before_offset: u32,
     registry: BoundsMetadataContext<'_>,
     lexer_config: tcl_lexer::LexerConfig,
-) -> Option<i64> {
+) -> Option<String> {
     if before_offset == 0 || before_offset as usize > source.len() || var_name.is_empty() {
         return None;
     }
-    let length_of = |value: &str| {
-        i64::try_from(
-            tcl_values::expr::split_tcl_list(
-                value,
-                tcl_syntax::word_rules::WordValueRules::from_config(&lexer_config),
-            )
-            .len(),
-        )
-        .unwrap_or(i64::MAX)
-    };
     let mut script: &str = source;
     let mut base: u32 = 0;
     let mut best: Option<String> = None;
@@ -1519,7 +1525,9 @@ fn infer_list_length_from_recent_set(
                     CellUpdateWrite::Value(value) => Some(value),
                     CellUpdateWrite::Unknown => None,
                 };
-            } else if writes_the_name(registry, &cmd, var_name) {
+            } else if writes_the_name(registry, &cmd, var_name)
+                || may_write_within(registry, &cmd, var_name, lexer_config)
+            {
                 // Any other write this scan cannot turn into a fresh literal
                 // value — a `set` whose value is not one literal word —
                 // invalidates the value recovered from an earlier literal
@@ -1536,19 +1544,10 @@ fn infer_list_length_from_recent_set(
                 script = text;
                 base = text_base;
             }
-            None => return best.as_deref().map(length_of),
+            None => return best,
         }
     }
-    best.map(|value| {
-        i64::try_from(
-            tcl_values::expr::split_tcl_list(
-                &value,
-                tcl_syntax::word_rules::WordValueRules::from_config(&lexer_config),
-            )
-            .len(),
-        )
-        .unwrap_or(i64::MAX)
-    })
+    best
 }
 
 /// What a cell update leaves in the variable the length walk follows.
@@ -1638,7 +1637,29 @@ fn writes_the_name(
         .any(|index| args.get(index) == Some(&var_name))
 }
 
-/// Native-stack safety net for [`infer_list_length_from_recent_set`]'s
+/// Whether a script `cmd` runs writes `var_name`, or `cmd` is a command of
+/// the document's own that is given the name.
+fn may_write_within(
+    registry: BoundsMetadataContext<'_>,
+    cmd: &SegmentedCommand,
+    var_name: &str,
+    lexer_config: tcl_lexer::LexerConfig,
+) -> bool {
+    let Some(spec) = registry.spec(cmd.name()) else {
+        return cmd.args().iter().any(|word| word == var_name);
+    };
+    spec.procedure_definition.is_none()
+        && script_words(cmd, registry, lexer_config)
+            .into_iter()
+            .chain(substituted_scripts(cmd, registry, lexer_config))
+            .any(|script| {
+                any_command_recursive(&script, registry, lexer_config, &mut |inner| {
+                    writes_the_name(registry, inner, var_name)
+                })
+            })
+}
+
+/// Native-stack safety net for [`literal_list_before`]'s
 /// descent through nested braced bodies.
 const MAX_SCOPE_DESCENT: tcl_core_types::RecursionLimit = tcl_core_types::RecursionLimit(256);
 

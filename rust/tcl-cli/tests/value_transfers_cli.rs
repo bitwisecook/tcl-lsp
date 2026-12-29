@@ -41,6 +41,10 @@ mod transfer_routes;
 mod element_and_loop_reads;
 #[path = "value_transfers_cli/event_reads.rs"]
 mod event_reads;
+#[path = "value_transfers_cli/named_checks.rs"]
+mod named_checks;
+#[path = "value_transfers_cli/named_issues.rs"]
+mod named_issues;
 #[path = "value_transfers_cli/namespace_reads.rs"]
 mod namespace_reads;
 #[path = "value_transfers_cli/read_before_set.rs"]

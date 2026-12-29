@@ -34,6 +34,8 @@
 //! finding is reported **only** when the *whole* interval lies outside the valid
 //! range — never on "might be out of range".
 
+mod earlier_words;
+
 use std::collections::HashMap;
 use tcl_core_types::DiagCode;
 use tcl_dialect::{NumberSyntax, StringCharacterModel};
@@ -780,6 +782,32 @@ where
     )
 }
 
+/// The statement that defines each version, as list lengths follow it.
+fn length_definitions<'a>(ssa: &'a SsaFunction, semantics: BoundsSemantics<'_>) -> DefIndex<'a> {
+    ssa.blocks
+        .iter()
+        .flat_map(|(&block, body)| {
+            body.statements
+                .iter()
+                .enumerate()
+                .flat_map(move |(index, statement)| {
+                    statement.defs.iter().map(move |(&symbol, &version)| {
+                        (
+                            (symbol, version),
+                            LengthDefinition {
+                                statement,
+                                source: SsaSourceView::at_statement(ssa, block, index),
+                                declaration_input: declaration_lset_input(
+                                    ssa, block, index, semantics,
+                                ),
+                            },
+                        )
+                    })
+                })
+        })
+        .collect()
+}
+
 /// [`find_interval_bounds_resolved`] under every release-dependent fact the
 /// document's dialect gives ([`BoundsRelease`]), the `lset` append boundary
 /// included.
@@ -837,29 +865,7 @@ where
             .flat_map(|sb| sb.phis.iter())
             .map(|p| ((p.name, p.version), p))
             .collect(),
-        defs: ssa
-            .blocks
-            .iter()
-            .flat_map(|(&block, body)| {
-                body.statements
-                    .iter()
-                    .enumerate()
-                    .flat_map(move |(index, statement)| {
-                        statement.defs.iter().map(move |(&symbol, &version)| {
-                            (
-                                (symbol, version),
-                                LengthDefinition {
-                                    statement,
-                                    source: SsaSourceView::at_statement(ssa, block, index),
-                                    declaration_input: declaration_lset_input(
-                                        ssa, block, index, semantics,
-                                    ),
-                                },
-                            )
-                        })
-                    })
-            })
-            .collect(),
+        defs: length_definitions(ssa, semantics),
     };
     let mut findings = Vec::new();
 
@@ -886,6 +892,17 @@ where
                     };
                     ctx.process(&cand, &site, &mut findings);
                 }
+            }
+            if let Some(span) = span {
+                let site = CandidateSite {
+                    bn,
+                    span,
+                    entry_versions: &sb.entry_versions,
+                    block_stmts: &sb.statements,
+                    stmt_idx: idx,
+                    operand_versions: None,
+                };
+                ctx.process_earlier_words(&site, &mut findings);
             }
         }
         // Index accesses in a `return [...]` value / branch condition: the read
