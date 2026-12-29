@@ -631,7 +631,7 @@ impl<'a> Walker<'a> {
             });
         }
         let registry = self.backend.registry_for_dialect(dialect).await;
-        if registry.is_ambient_package(name) {
+        if registry.interpreter_provides_package(name) {
             Some(Provided {
                 version: registry.ambient_package_floor(name).map(str::to_owned),
                 resolution: "interpreter",

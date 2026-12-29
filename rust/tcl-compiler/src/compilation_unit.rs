@@ -483,7 +483,12 @@ fn frame_facts(
         cfg,
         registry,
         barrier,
-        own.writes || cfg.caller_frame_unspelled_writes,
+        crate::unseen_effects::UnspelledWrites {
+            anywhere: own.writes
+                || cfg.caller_frame_unspelled_writes
+                || !cfg.opaque_scripts.is_empty(),
+            elsewhere: own.writes || cfg.caller_frame_unspelled_writes,
+        },
     );
     (barrier, unseen)
 }
@@ -618,6 +623,7 @@ impl<'a> FunctionBuildInputs<'a> {
                 || self.trace_facts.deferred_writes.any,
             config: self.config,
             caller_places: None,
+            host_places: None,
         }
     }
 }

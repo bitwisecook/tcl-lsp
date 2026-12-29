@@ -462,6 +462,13 @@ pub struct Function {
     /// For each `catch` or `try` kept opaque whose scripts reach such a
     /// procedure, what they do to those names, in order.
     pub(crate) caught_steps: FxHashMap<Span, Vec<CaughtStep>>,
+    /// The names an opaque statement's scripts may unset, or that a procedure
+    /// they reach may, by the statement's span.
+    pub(crate) arm_unbinds: FxHashMap<Span, std::collections::BTreeSet<String>>,
+    /// The words of each condition or dispatch, by the span of its definition
+    /// point, whose substitutions hold a script that writes a name in a body
+    /// (`if {[if $c {set l 4}] ne ""}`).
+    pub(crate) script_words: FxHashMap<Span, Vec<crate::ir_helpers::WordStep>>,
     /// Exact user-procedure definitions whose bodies were inlined into this
     /// function and therefore no longer have a surviving call instruction.
     pub procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
@@ -514,6 +521,10 @@ pub struct Function {
     /// such a call may set another name only through code the module cannot
     /// see, which [`crate::unseen_effects::Policy::Lenient`] does not assume.
     pub caller_frame_unspelled_writes: bool,
+    /// The spans of the statements whose words run a script that is run-time
+    /// data (`puts [if 1 $script]`): it may write any name, from there on.
+    /// [`Self::caller_frame_unspelled_writes`] leaves these out.
+    pub(crate) opaque_scripts: rustc_hash::FxHashSet<Span>,
     /// The commands the document declares as plain calls, with the frame
     /// effect each declaration states ([`crate::ir::DeclaredFrameEffects`]),
     /// as the module's command table holds them: the per-function
@@ -521,6 +532,8 @@ pub struct Function {
     /// effect here where the catalogue holds no command of that name. Empty
     /// for a CFG built without a module's command table.
     pub declared_frame_effects: std::sync::Arc<crate::ir::DeclaredFrameEffects>,
+    /// The builtins that the module may replace.
+    pub(crate) rebound_builtins: std::sync::Arc<crate::command_binding::ReboundBuiltins>,
     /// Variable stores that aliasing or a flattened `catch` can observe.
     pub alias_observations: AliasObservations,
     /// Block-name interner: names indexed by [`BlockId`]`.0`, in creation order.
@@ -556,6 +569,8 @@ impl Function {
             diagnostic_call_frames: FxHashMap::default(),
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
+            arm_unbinds: FxHashMap::default(),
+            script_words: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),
             command_boundary_sites: HashMap::new(),
@@ -567,7 +582,9 @@ impl Function {
             caller_frame_barrier_except_computed_heads:
                 crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_unspelled_writes: false,
+            opaque_scripts: rustc_hash::FxHashSet::default(),
             declared_frame_effects: std::sync::Arc::default(),
+            rebound_builtins: std::sync::Arc::default(),
             alias_observations: AliasObservations::default(),
             block_names: Vec::new(),
             name_to_id: FxHashMap::default(),

@@ -1471,7 +1471,8 @@ pub fn command_boundaries(source: &str) -> Vec<u32> {
                     // close-quote owner. Caught in tcllib's
                     // `page/util_quote.tcl` by `differential_boundaries`.
                     (_, Completeness::Terminal) => {
-                        crate::ranges::close_quote_offset(source, i).map_or(n, |q| q + 1)
+                        crate::ranges::close_quote_offset(source, i, crate::LexerConfig::default())
+                            .map_or(n, |q| q + 1)
                     }
                     // `Closed` is past the `"`; `Incomplete` is `n`, which
                     // is right — an unterminated quote runs to EOF, and

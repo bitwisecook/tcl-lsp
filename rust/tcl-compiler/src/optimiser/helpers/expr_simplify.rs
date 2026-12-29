@@ -1533,11 +1533,11 @@ fn reduce_arith_identity(
     }
 }
 
-/// `x ** 0 → 1`, `x ** 1 → x`, `x ** 2 → x * x` for integer literal exponents.
+/// `x ** 0 → 1` and `x ** 2 → x * x` for integer literal exponents.
 ///
 /// `** 0` folds to the integer literal 1, so `x` must be provably *integer*
-/// (a double base yields `1.0`). `** 1 → x` keeps `x` under an operator that
-/// accepts doubles, so *numeric* suffices. `** 2 → x * x` keeps `x` on both
+/// (a double base yields `1.0`). `** 1` stays: it returns `x` as spelled
+/// (`0x10`), which a bare `x` does not. `** 2 → x * x` keeps `x` on both
 /// sides, preserving error semantics without a guard.
 fn reduce_pow(
     op: BinOp,
@@ -1551,10 +1551,8 @@ fn reduce_pow(
     }
     match lit_right? {
         // `x ** 0 → 1` folds to the integer literal 1 — needs integer, not just
-        // numeric (`expr {1.5 ** 0}` is `1.0`). `x ** 1 → x` keeps `x`, and
-        // `**` accepts doubles, so numeric suffices there.
+        // numeric (`expr {1.5 ** 0}` is `1.0`).
         0 if node_provably_integer(left, numeric) => Some(make_int_literal(1)),
-        1 if node_provably_numeric(left, numeric) => Some(left.clone()),
         2 => Some(ExprNode::Binary {
             op: BinOp::Mul,
             left: Box::new(left.clone()),
