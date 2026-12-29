@@ -274,7 +274,7 @@ const CASES_3250: &[Case] = &[
 ::tcltest::test t d -constraints c -body {puts $x}",
         &["x"],
     ),
-    missed(
+    right(
         r"package require tcltest
 ::tcltest::testConstraint c [subst {[return 1][info exists ::x]}]
 ::tcltest::test t d -constraints c -body {puts $x}",
@@ -322,7 +322,7 @@ const CASES_3250: &[Case] = &[
 ::tcltest::test t d -constraints c -body {puts $x}",
         &[],
     ),
-    missed(
+    right(
         r"package require tcltest
 ::tcltest::testConstraint c [catch {expr {1/[info exists ::x]}}]
 ::tcltest::test t d -constraints c -body {puts $x}",
@@ -412,7 +412,7 @@ proc r {} {::tcltest::testConstraint c 1}; r
 ::tcltest::test t d -constraints c -body {puts $x}",
         &["x"],
     ),
-    missed(
+    right(
         r#"package require tcltest
 ::tcltest::testConstraint c [info exists ::x]
 expr "\[::tcltest::testConstraint c \"1\"\]"
@@ -611,6 +611,96 @@ unset -nocomplain zz
             &[],
         ),
     ]);
+}
+
+const CASES_3564: &[Case] = &[
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [subst {1[info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [subst {[info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [subst {0[info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [subst {[return 0][info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [catch {expr {1%[info exists ::x]}}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [catch {expr {1/![info exists ::x]}}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [catch {expr {1+[info exists ::x]}}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {5+[info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {[info exists ::x]-1}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {[info exists ::x]*2}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r#"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+expr "\[::tcltest::testConstraint c \"0\"\]"
+::tcltest::test t d -constraints c -body {puts $x}"#,
+        &[],
+    ),
+    right(
+        r#"package require tcltest
+::tcltest::testConstraint c 1
+expr "\[::tcltest::testConstraint c \"0\"\]"
+::tcltest::test t d -constraints c -body {puts $x}"#,
+        &[],
+    ),
+    right(
+        r#"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+expr "0 && \[::tcltest::testConstraint c \"1\"\]"
+::tcltest::test t d -constraints c -body {puts $x}"#,
+        &[],
+    ),
+];
+
+/// A constraint is worked out for either answer to whether the variable is set.
+#[test]
+fn a_constraint_that_holds_either_way_3564() {
+    check(CASES_3564);
 }
 
 const CASES_3253: &[Case] = &[
