@@ -1049,6 +1049,9 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-29T18:05Z **Marked for 2.2.8**: #3582 (the maintainer asked for it, @06), #3591 (a lone `"` in an iRule hides the objects after it from `f5-query`, @18 writes it, @06 carries it), #3568 @08, #3570 @03.
 - 2026-12-29T18:05Z **`dev`**: builds may use 8 cores until the release (the maintainer, 17:45Z). No heavy build there while a tank CI job runs. The runner has 56 GB.
 
+- 2026-12-29T18:26Z **#3592 is @01's, without the 2.2.8 mark**: `rust` and v2.2.7 give the same wrong output, and it needs a procedure that replaces a builtin such as `if`, defined twice, once in a branch. #3442 merges with it as a limit.
+- 2026-12-29T18:26Z **The 20 Tcl 9.0.5 and 9.1 issues (#2740 to #2759) stay out of 2.2.8** (the maintainer, 18:08Z). They stay open.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-24T11:54Z **Open issues before the release (maintainer).** "I want to burn the open issues down to almost none before a 2.2.8 release." The RC freeze waits for the unmarked issues as well. Items that the maintainer deferred by name stay deferred: #3231, the merge of #3090, #2577, C160 of #3014, C179 of #3010. This also answers M3: #3455 is fixed before the release.
@@ -1323,11 +1326,11 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-29T18:05Z, 277 open, 16 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-29T18:26Z, 278 open, 16 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
-| 01 | — | #3271 #3272 #3313 #3344 #3381 #3284 #3404 #3475 #3574 #3575 #3590 |
+| 01 | — | #3271 #3272 #3313 #3344 #3381 #3284 #3404 #3475 #3574 #3575 #3590 #3592 |
 | 02 | #3514 #3541 | #3453 #2290 #3083 #3099 #3118 #3124 #3125 #3126 #3142 #3143 #3146 #3147 #3148 #3152 #3228 #3270 #3274 #3275 #3279 #3280 #3288 #3397 #3413 #3470 #3471 #3535 #3400 #3401 #3506 #3559 |
 | 03 | #3507 #3570 | #3296 #3338 #3345 #3297 #3347 #3436 #3403 #3406 #3407 #3408 #3437 |
 | 04 | — | #3480 #3531 #3156 #3157 #3158 #3094 #3095 #3221 #3520 #3521 #3563 #3473 #3474 #3533 |
@@ -1388,7 +1391,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-29T18:05Z on `rust` `1d0d55276a` (#3576). 35 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-29T18:26Z on `rust` `1d0d55276a` (#3576). 16 issues block 2.2.8. Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
