@@ -1890,13 +1890,7 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
         .map(|(head, body)| (shift(head, d), shift(body, d)))
         .collect();
     rebase_load_sites(r, d);
-    rebase_defined_symbols(&mut r.all_defined_symbols, d);
-    for (_, span) in &mut r.proc_declaration_sites {
-        *span = shift(*span, d);
-    }
-    for (_, span) in &mut r.class_body_spans {
-        *span = shift(*span, d);
-    }
+    rebase_definition_sites(r, d);
     let indirection_offsets = r
         .alias_offsets
         .values_mut()
@@ -1958,6 +1952,17 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
         }
     }
     rebase_fragment_pending(frag, d);
+}
+
+/// Shift the sites of procedures, classes and other named definitions.
+fn rebase_definition_sites(r: &mut AnalysisResult, d: u32) {
+    rebase_defined_symbols(&mut r.all_defined_symbols, d);
+    for (_, span) in &mut r.proc_declaration_sites {
+        *span = shift(*span, d);
+    }
+    for (_, span) in &mut r.class_body_spans {
+        *span = shift(*span, d);
+    }
 }
 
 /// Shift the sites that pull code in: `package`, `source`, `load`, and

@@ -4926,20 +4926,17 @@ fn emit_static_command_head(
 
 /// `seg` with the options its last word holds as one list written as words
 /// (`test name description {-body {…}}`), so each is coloured as it would be
-/// on its own.
+/// on its own. `None` for a command without words.
 fn unpack_options(
     ctx: ScriptCtx<'_>,
     seg: tcl_compiler::segmenter::SegmentedCommand,
-) -> tcl_compiler::segmenter::SegmentedCommand {
-    if seg
-        .argv
-        .last()
-        .is_none_or(|word| word.kind != TokenType::Str)
-    {
-        return seg;
+) -> Option<tcl_compiler::segmenter::SegmentedCommand> {
+    if seg.argv.last()?.kind != TokenType::Str {
+        return Some(seg);
     }
     let head = realm_head_binding_of(ctx, &seg.texts[0], seg.argv[0]);
-    ctx.commands
+    let whole = ctx
+        .commands
         .commands()
         .get(head.spec_name())
         .and_then(|spec| {
@@ -4949,8 +4946,8 @@ fn unpack_options(
                 &seg,
                 tcl_lexer::LexerConfig::for_file_grammar(ctx.dialect.grammar),
             )
-        })
-        .unwrap_or(seg)
+        });
+    Some(whole.unwrap_or(seg))
 }
 
 /// Segment `text` (anchored at absolute byte `base_offset` within
@@ -4987,11 +4984,10 @@ fn collect_script(
         text,
         base_offset,
         tcl_lexer::LexerConfig::for_file_grammar(ctx.dialect.grammar).at_depth(depth),
-    ) {
-        if seg.argv.is_empty() {
-            continue;
-        }
-        let seg = unpack_options(ctx, seg);
+    )
+    .into_iter()
+    .filter_map(|seg| unpack_options(ctx, seg))
+    {
         // Classify the command-head token.  A head that resolves to a registry
         // built-in carries the `defaultLibrary` modifier.
         let head_tok = seg.argv[0];
