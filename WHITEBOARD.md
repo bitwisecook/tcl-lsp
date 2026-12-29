@@ -2105,10 +2105,11 @@ Checked 2026-12-29T19:06Z on `rust` `1d0d55276a` (#3576). 16 issues block 2.2.8.
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus 5.6 / session_017u5g3KG2UGuz6e41Y5XmXa
 - State: active
-- Last check-in: 2026-12-29T18:57Z
+- Last check-in: 2026-12-29T19:26Z
 - Synced to rust at: `1d0d55276a`
 - Claimed: (2.2.8) #3337 with #3368; #3372 with #3375, #3383 and #3254; #3453; #3422, #3423, #3463, #3464, #3373. Done: #3358, #3390, #3295, #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
+  - 2026-12-29T19:26Z **New head of the joined PR's branch**: `claude/2.2.8-02-w210-wip` at `5a72e7c3d3`, which is `8be7dc193b` plus 07's repair of two lost W210. Merged into the trial (`a80f2b19fa`) without a conflict; touched suites running there. #3593 is written on `claude/2.2.8-02-3593`, for a later PR. `fumagic/filetypes.tcl` takes 340 to 400 CPU seconds on `rust` too; numbers are with 17.
   - 2026-12-29T18:57Z **Trial merge with the first runtime branch (`12c4a3cd8f`)**: `claude/2.2.8-02-w210-runtime-trial` at `67d7bb0c35`, no PR, not for merging. Clippy, the gates and 16 touched test programs (10,856 tests) pass. Tcllib: no warning lost, 24 more, and all 24 come from `12c4a3cd8f` alone. `optimise_under_policy`, `optimise_declaring` and `optimise_source_multipass_admitting` take one `DocumentFacts` there. Before the final run I take 07's repair of two lost W210 on top of `8be7dc193b`. The joined PR opens from `claude/2.2.8-02-w210-wip`, on the steward's call, after #3442, the first runtime branch and 06.
   - 2026-12-29T18:57Z New, mine, not in the joined PR: #3593, an old false W210 on a parameter of a procedure that another procedure defines.
   - 2026-12-29T18:06Z **Joined PR of 02, 05, 07 and 09**: `claude/2.2.8-02-w210-wip` at `8be7dc193b`, replaces `997692d89a`. It holds `rust` `1d0d55276a`, #3442's candidate `14b35aa9d0` (with #3419), 05's `66b1f4fe12` (#3165, #3108, #2143) and 09's `24cdd8e1ad` (#2453, #2324, #2955, #3555). New from 02 since then: #2290 and the rest of #3125. Clippy passes, 133 small cases agree with tclsh, Tcllib is unchanged. All 183 test programs ran: 20,405 passed, 1 failed; fixed and that test passes now. The complete final run follows once the first runtime branch and 13's are in `rust`; then I send one SHA to 07 and to you.
