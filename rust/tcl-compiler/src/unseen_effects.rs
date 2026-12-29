@@ -122,6 +122,7 @@ impl UnseenSite {
 /// Code the module cannot see, for one function: each site where it may run
 /// and the function's own computed-name accesses. Built once with the
 /// [`crate::compilation_unit::FunctionUnit`]; read through [`Self::view`].
+#[allow(clippy::struct_excessive_bools)] // Independent facts of a body, not a state machine.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct UnseenEffects {
     /// Nothing was read: every query answers that unseen code may run and

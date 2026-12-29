@@ -3300,6 +3300,23 @@ impl<'a> CfgBuilder<'a> {
                 call,
             })
             .collect();
+        self.move_statement_facts(&mut func);
+        self.alias_observations
+            .names
+            .extend(crate::var_observability::same_frame_alias_targets(
+                &func,
+                self.registry,
+            ));
+        func.alias_observations = std::mem::take(&mut self.alias_observations);
+        if let Some(timeline) = self.source_binding_timeline.take() {
+            func.procedure_calls = std::sync::Arc::new(timeline.into_procedure_calls());
+        }
+        func
+    }
+
+    /// Move what lowering found about the body's statements and calls into
+    /// `func`.
+    fn move_statement_facts(&mut self, func: &mut Function) {
         func.inline_body_error_sites = std::mem::take(&mut self.inline_body_error_sites);
         func.command_binding_sites = std::mem::take(&mut self.command_binding_sites);
         func.rebound_command_bindings = std::mem::take(&mut self.rebound_command_bindings);
@@ -3336,17 +3353,6 @@ impl<'a> CfgBuilder<'a> {
         func.opaque_scripts = std::mem::take(&mut self.opaque_scripts);
         func.declared_frame_effects = self.command_bindings.declared_frame_effects();
         func.rebound_builtins = self.command_bindings.rebound_builtins();
-        self.alias_observations
-            .names
-            .extend(crate::var_observability::same_frame_alias_targets(
-                &func,
-                self.registry,
-            ));
-        func.alias_observations = std::mem::take(&mut self.alias_observations);
-        if let Some(timeline) = self.source_binding_timeline.take() {
-            func.procedure_calls = std::sync::Arc::new(timeline.into_procedure_calls());
-        }
-        func
     }
 
     fn record_command_binding_site(&mut self, site: CommandBindingSite) {

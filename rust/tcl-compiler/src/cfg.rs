@@ -396,6 +396,7 @@ impl CaughtStep {
 }
 
 /// A complete control-flow graph for a single procedure or top-level script.
+#[allow(clippy::struct_excessive_bools)] // Independent facts of a body, not a state machine.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Function {
     /// Display name: the procedure's qualified name (`"::ns::proc"`), or

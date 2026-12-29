@@ -58,7 +58,10 @@ impl StoredRebindings {
             let mutates = *mutators.entry(word).or_insert_with(|| {
                 registry.get(word).is_some_and(|spec| {
                     spec.states_table_effect()
-                        || spec.subcommands.iter().any(|sub| sub.states_table_effect())
+                        || spec
+                            .subcommands
+                            .iter()
+                            .any(tcl_registry::SubCommand::states_table_effect)
                 })
             });
             if !mutates {
