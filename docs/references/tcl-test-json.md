@@ -30,7 +30,7 @@ A `test` event has:
 
 | Field | Meaning |
 | --- | --- |
-| `file`, `line` | The file that ran, and the line of the `test` command. No `line` when it is not known, such as for a computed name that passed |
+| `file`, `line` | The file that ran, and the line of the `test` command. No `line` when it is not known, such as for a computed name that passed or a test in a helper file that `file` sources |
 | `name`, `description` | As in the call. The description is known when it is written as a constant, or the test failed |
 | `status` | `passed`, `failed` or `skipped` |
 | `durationMs` | Time between tcltest's start and end lines, with setup and cleanup |

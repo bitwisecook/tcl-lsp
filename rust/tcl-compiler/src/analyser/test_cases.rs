@@ -69,7 +69,13 @@ impl Analyser {
                 }
             })
             .collect();
-        let call = spec.layout(InvocationArguments::structured(&read));
+        let read = InvocationArguments::structured(&read);
+        let packed = self.unpacked_heads.contains(&head.span.start());
+        let call = if packed {
+            spec.unpacked_layout(read)
+        } else {
+            spec.layout(read)
+        };
         let mut case = TestCase {
             command,
             span: Span::new(
@@ -103,7 +109,9 @@ impl Analyser {
             .enumerate()
             .map(|(index, (value, token))| TestWord {
                 span: word_span_at(&self.source, token.span),
-                value: value.filter(|_| !is_script(call, index)),
+                value: value
+                    .filter(|_| !is_script(call, index))
+                    .map(|value| received(value, packed && index >= spec.first_part)),
             })
             .collect();
         self.result.test_cases.push(case);
@@ -120,6 +128,17 @@ impl Analyser {
             (true, Some(from), Some(to)) => Span::new(from, to),
             _ => word_span_at(&self.source, token.span),
         }
+    }
+}
+
+/// A value as the command gets it: from a list in one word, without the white
+/// space around it.
+fn received(value: String, stripped: bool) -> String {
+    let trimmed = value.trim_matches(|c: char| c.is_ascii_whitespace() || c == '\u{b}');
+    if stripped && trimmed.len() < value.len() {
+        trimmed.to_owned()
+    } else {
+        value
     }
 }
 
@@ -194,8 +213,37 @@ mod tests {
     }
 
     #[test]
+    fn options_in_one_word_are_read_as_tcltest_reads_them() {
+        let result = |case: &TestCase| case.part(TestPart::Result).and_then(|w| w.value.clone());
+        let (_, found) =
+            cases("test a d {-body {} -result { a }}\ntest b d -body {} -result { a }");
+        assert_eq!(result(&found[0]).as_deref(), Some("a"));
+        assert_eq!(result(&found[1]).as_deref(), Some(" a "));
+
+        // The list may end with an option: its value is empty then.
+        let (_, found) = cases("test a d {-body {} -result}\ntest b d -body {} -result");
+        let calls: Vec<_> = (found.iter())
+            .map(|case| case.call.expect("a layout"))
+            .collect();
+        assert_eq!(
+            (calls[0].form, calls[0].defect),
+            (TestForm::PackedOptions, None)
+        );
+        assert_eq!(calls[1].defect, Some(TestCallDefect::MissingValue(4)));
+    }
+
+    #[test]
+    fn an_odd_number_of_words_is_the_form_without_options() {
+        let (_, found) = cases("test a d $c {set x 1} 1");
+        let call = found[0].call.expect("a layout");
+        assert_eq!(call.form, TestForm::Positional);
+        assert_eq!(call.part(TestPart::Constraints), Some(2));
+        assert_eq!(found[0].constraint_form, None);
+    }
+
+    #[test]
     fn a_computed_layout_is_not_guessed_at() {
-        for test in ["test a d {*}$options", "test a d $option {} -result 1"] {
+        for test in ["test a d {*}$options", "test a d $option {}"] {
             let (_, cases) = cases(test);
             assert_eq!(cases.len(), 1, "{test}");
             assert_eq!(cases[0].call, None, "{test}");

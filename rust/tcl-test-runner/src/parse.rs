@@ -404,7 +404,9 @@ mod tests {
     use crate::event::{Counts, Event, FailureKind, Status, TestEvent};
     use crate::shell::ShellKind;
 
-    fn read(stdout: &str) -> (Vec<TestEvent>, Vec<(Option<String>, String)>, Counts) {
+    type Output = Vec<(Option<String>, String)>;
+
+    fn read(stdout: &str) -> (Vec<TestEvent>, Output, Counts) {
         let written = HashMap::new();
         let mut parser = Parser::new("/t/a.test", ShellKind::Tclsh, &written);
         let mut now = Instant::now();

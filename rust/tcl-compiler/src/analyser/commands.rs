@@ -1496,6 +1496,7 @@ impl Analyser {
             arg_expand_in,
             scope_path,
         ) {
+            self.unpacked_heads.insert(arg_tokens_in[0].span.start());
             self.process_command(
                 &whole.texts,
                 &whole.argv,

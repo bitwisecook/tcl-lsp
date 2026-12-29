@@ -1425,7 +1425,8 @@ proc plain {} {return 1}
     ]);
 }
 
-/// All the options of a test in one word are the options of the test.
+/// All the options of a test in one word are the options of the test. What such
+/// a test unsets for a later one is not followed.
 #[test]
 fn the_options_in_one_word_3601() {
     check(&[
@@ -1443,7 +1444,7 @@ fn the_options_in_one_word_3601() {
 }",
             &["y"],
         ),
-        right(
+        missed(
             r"package require tcltest
 namespace import ::tcltest::*
 set x 1
@@ -1459,6 +1460,26 @@ catch {::tcltest::test t d {-body {puts $x}}}",
         right(
             r"package require tcltest
 ::tcltest::test t d {-constraints never -body {puts $x}}",
+            &[],
+        ),
+    ]);
+}
+
+/// The form without options is known from its odd number of words, whatever
+/// the constraints are.
+#[test]
+fn a_computed_constraint_does_not_hide_the_body() {
+    check(&[
+        right(
+            r"package require tcltest
+set c [list unix]
+::tcltest::test t d $c {puts $x} 1",
+            &["x"],
+        ),
+        right(
+            r"package require tcltest
+set c [list unix]
+::tcltest::test t d $c {set x 1; puts $x} 1",
             &[],
         ),
     ]);

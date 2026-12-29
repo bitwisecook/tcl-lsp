@@ -1010,6 +1010,9 @@ pub struct Analyser {
     /// (reset) at the top of `process_command`, so recursion *below* the
     /// built command — a literal body among its words — behaves normally.
     pub presubstituted_args: bool,
+    /// The heads of the calls walked with the options from their one word as
+    /// words of their own ([`crate::packed_options`]).
+    pub(super) unpacked_heads: std::collections::HashSet<u32>,
     /// Whether **E207** (nesting depth exceeds the analysis limit — see
     /// `commands::MAX_BODY_DEPTH`) has already been emitted for this walk.
     /// The depth cap trips once per nested body past the limit — on
@@ -2092,6 +2095,7 @@ impl Analyser {
             irules_debug_gate_depth: 0,
             body_depth: 0,
             presubstituted_args: false,
+            unpacked_heads: std::collections::HashSet::new(),
             e207_emitted: false,
             body_scope_stack: Vec::new(),
             command_aliases: HashMap::new(),

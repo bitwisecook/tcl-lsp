@@ -4,7 +4,7 @@ How the toolchain reads `tcltest::test`, and what a consumer may ask of it.
 
 ## One reader
 
-A test can be written in three ways that mean the same:
+A test can be written in three ways, which run the same scripts:
 
 ```tcl
 test a-1 {adds} -constraints unix -body {expr {1 + 1}} -result 2
@@ -26,13 +26,24 @@ forms needs only a `test_call` in its spec.
 
 `layout` answers `None` when a word that decides the layout is computed
 (`test a b {*}$options`), and then nothing is assumed about the call. Of an
-option written twice the last one counts, as in Tcl.
+option written twice the last one counts, as in Tcl. An odd number of words
+after the description is always the form without options, also with a computed
+constraint (`test a b $c {…} 1`), because options come in pairs.
 
 ## Options in one word
 
 Consumers of words never see the second form: `tcl_compiler::packed_options`
 writes the options as words of their own, at their real place in the source.
-The analyser does this before it dispatches the command, and the replay behind
+`TestCall::form` still says `PackedOptions`, because this form differs in two
+ways, which matter to a check:
+
+- tcltest strips the white space around each value. `-result { a }` expects `a`
+  there, and ` a ` in the form with options as words. The values in a
+  `TestCase` are already stripped.
+- The list may end with an option that has no value. It is empty then, and not
+  the error (`MissingValue`) it is as separate words.
+
+The analyser unpacks the options before it dispatches the command, and the replay behind
 W210 before it orders the scripts. Lowering does not, because the bytecode has
 to keep the call as it was written.
 

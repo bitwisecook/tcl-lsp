@@ -99,6 +99,11 @@ pub struct TestCallSpec {
 pub enum TestForm {
     /// `test name description -body … -result …`
     Options,
+    /// `test name description {-body … -result …}`: the options are a list in
+    /// one word. The command substitutes each value in its caller's frame and
+    /// strips the white space around it, and gives an option at the end of the
+    /// list an empty value.
+    PackedOptions,
     /// `test name description ?constraints? body result`
     Positional,
 }
@@ -109,7 +114,7 @@ pub enum TestForm {
 pub enum TestCallDefect {
     /// Not one of the options.
     UnknownOption(usize),
-    /// An option at the end, without its value.
+    /// An option at the end, without its value, where the options are words.
     MissingValue(usize),
     /// Too many or too few words for the form without options.
     WordCount,
@@ -155,36 +160,63 @@ impl TestCallSpec {
 
     /// Read a call. `None` when a word that decides the layout is not known,
     /// and for a call with its options in one word, which has to be unpacked
-    /// first.
+    /// first and read with [`Self::unpacked_layout`].
     #[must_use]
     pub fn layout(&self, args: InvocationArguments<'_>) -> Option<TestCall> {
         let words = args.exact_argv_len()?;
         let tail = words.checked_sub(self.first_part)?;
-        let mut call = TestCall {
-            form: TestForm::Options,
-            name: self.name,
-            description: self.description,
-            parts: [None; TestPart::ALL.len()],
-            defect: None,
-        };
         if tail == 0 {
-            return Some(call);
+            return Some(self.empty_call(TestForm::Options));
         }
         if self.packed_at(words).is_some() {
             return None;
         }
-        if !args.literal_at(self.first_part)?.starts_with('-') {
-            call.form = TestForm::Positional;
-            match self.positional.iter().find(|parts| parts.len() == tail) {
-                Some(parts) => {
-                    for (offset, &part) in parts.iter().enumerate() {
-                        call.parts[part as usize] = Some(self.first_part + offset);
-                    }
-                }
-                None => call.defect = Some(TestCallDefect::WordCount),
-            }
-            return Some(call);
+        let has_options = match args.literal_at(self.first_part) {
+            Some(word) => word.starts_with('-'),
+            // Options come in pairs, so an odd number of words that the
+            // command accepts has none.
+            None if tail % 2 == 1 && self.positional_parts(tail).is_some() => false,
+            None => return None,
+        };
+        if has_options {
+            return self.options(args, TestForm::Options);
         }
+        let mut call = self.empty_call(TestForm::Positional);
+        match self.positional_parts(tail) {
+            Some(parts) => {
+                for (offset, &part) in parts.iter().enumerate() {
+                    call.parts[part as usize] = Some(self.first_part + offset);
+                }
+            }
+            None => call.defect = Some(TestCallDefect::WordCount),
+        }
+        Some(call)
+    }
+
+    /// Read a call whose options were in one word and are words of their own
+    /// in `args`.
+    #[must_use]
+    pub fn unpacked_layout(&self, args: InvocationArguments<'_>) -> Option<TestCall> {
+        self.options(args, TestForm::PackedOptions)
+    }
+
+    fn positional_parts(&self, tail: usize) -> Option<&'static [TestPart]> {
+        (self.positional.iter().copied()).find(|parts| parts.len() == tail)
+    }
+
+    const fn empty_call(&self, form: TestForm) -> TestCall {
+        TestCall {
+            form,
+            name: self.name,
+            description: self.description,
+            parts: [None; TestPart::ALL.len()],
+            defect: None,
+        }
+    }
+
+    fn options(&self, args: InvocationArguments<'_>, form: TestForm) -> Option<TestCall> {
+        let words = args.exact_argv_len()?;
+        let mut call = self.empty_call(form);
         for option in (self.first_part..words).step_by(2) {
             let flag = args.literal_at(option)?;
             let Some(&(_, part)) = self.options.iter().find(|(name, _)| *name == flag) else {
@@ -192,11 +224,13 @@ impl TestCallSpec {
                     .get_or_insert(TestCallDefect::UnknownOption(option));
                 continue;
             };
-            if option + 1 == words {
+            if option + 1 < words {
+                call.parts[part as usize] = Some(option + 1);
+            } else if form == TestForm::PackedOptions {
+                call.parts[part as usize] = None;
+            } else {
                 call.defect
                     .get_or_insert(TestCallDefect::MissingValue(option));
-            } else {
-                call.parts[part as usize] = Some(option + 1);
             }
         }
         Some(call)
@@ -322,6 +356,26 @@ mod tests {
         ] {
             assert_eq!(read(words).expect("a call").defect, Some(defect));
         }
+    }
+
+    #[test]
+    fn a_computed_word_leaves_the_odd_form_known() {
+        use crate::InvocationWord::{Dynamic, Literal};
+        let registry =
+            crate::model::ingress::static_context_for(tcl_dialect::model::DEFAULT_ENVIRONMENT_ID)
+                .commands();
+        let spec = registry
+            .get("tcltest::test")
+            .and_then(|spec| spec.test_call)
+            .expect("tcltest declares its test command");
+        let read = |words: &[crate::InvocationWord<'_>]| {
+            spec.layout(InvocationArguments::structured(words))
+        };
+        let (n, body) = (Literal("n"), Literal("b"));
+        let odd = read(&[n, n, Dynamic, body, body]).expect("a call");
+        assert_eq!(odd.part(TestPart::Body), Some(3));
+        assert_eq!(read(&[n, n, Dynamic, body]), None);
+        assert_eq!(read(&[n, n, Dynamic, body, body, body, body]), None);
     }
 
     #[test]
