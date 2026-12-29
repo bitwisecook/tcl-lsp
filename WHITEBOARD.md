@@ -1343,7 +1343,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-29T19:59Z, 290 open, 28 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-29T20:04Z, 298 open, 28 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1355,7 +1355,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 06 | #3582 #3591 #3606 | #3202 #3204 #3196 #3412 #3540 #3569 |
 | 07 | — | #3093 #3106 #3250 #3251 #3252 #3253 #3265 #3266 #3290 #3291 #3468 #3469 #3538 #3548 #3564 |
 | 08 | #3568 #3594 #3595 #3596 #3597 #3604 | #3450 #3539 #3566 #3567 #3603 |
-| 09 | #2955 | #2324 #2453 #3555 |
+| 09 | #2955 | #2324 #2453 #3555 #3609 #3610 #3611 #3612 #3613 #3614 |
 | 10 | — | #2189 #3002 #3005 #3074 #3259 #3260 #3504 |
 | 11 | #3529 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3502 #3512 #3518 #3519 #3267 #3268 #3276 #3321 #3530 #3536 #3537 #3560 #3561 #3562 #3573 |
 | 12 | — | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 |
@@ -1410,7 +1410,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-29T19:59Z on `rust` `1d0d55276a` (#3576). 20 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool).
+Checked 2026-12-29T20:04Z on `rust` `1d0d55276a` (#3576). 20 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool).
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
