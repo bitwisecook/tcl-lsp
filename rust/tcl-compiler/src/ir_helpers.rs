@@ -2559,7 +2559,19 @@ fn walk_frame_scripts(
     let joined = registry
         .frame_effect(lookup)
         .filter(|_| !unresolved)
-        .and_then(|effect| effect.current_frame_script_start(args, registry));
+        .and_then(|effect| effect.current_frame_script_start(args, registry))
+        .or_else(|| {
+            // `interp eval {} set n 5`
+            let joins = !unresolved
+                && registry
+                    .invocation_traits(lookup, args, registry.own_surface_query())
+                    .contains(tcl_registry::Traits::SCRIPT_CONCATENATES_ARGS)
+                && !runs_in_a_child(registry, (lookup, args), written);
+            let bodies = joins.then(|| registry.plain_body_arg_indices(lookup, args));
+            bodies
+                .and_then(|bodies| bodies.into_iter().min())
+                .filter(|start| start + 1 < args.len())
+        });
     if let Some(start) = joined {
         let script: Option<Vec<String>> = (start..args.len())
             .map(|index| written(index).and_then(script_text))

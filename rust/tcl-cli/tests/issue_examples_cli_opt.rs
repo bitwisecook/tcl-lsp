@@ -249,3 +249,27 @@ p
 "#,
     ]);
 }
+
+/// The same through a callback, a coroutine and a script given in several
+/// words (#3347).
+#[test]
+fn a_nested_callback_or_joined_script_writes_a_global_3347() {
+    let programs: Vec<String> = [
+        "coroutine co apply {{} {set ::n 5}}",
+        "coroutine co if 1 {set n 5}",
+        "lsort -command {apply {{a b} {incr ::n; string compare $a $b}}} {b a}",
+        "namespace eval :: set n 5",
+        "namespace inscope :: set n 5",
+        "interp eval {} set n 5",
+    ]
+    .iter()
+    .flat_map(|command| {
+        [
+            format!("set n 41\nif {{[catch {{{command}}}]}} {{}}\nputs $n\n"),
+            format!("proc p {{}} {{set n 41; set r [{command}]; puts $n}}\nset n 3\np\nputs $n\n"),
+        ]
+    })
+    .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike(&programs);
+}

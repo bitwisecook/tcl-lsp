@@ -94,7 +94,7 @@ impl CfgBuilder<'_> {
                 let head = target.command.as_str();
                 let arguments = invocation.arguments();
                 self.add_lambda_effects(head, arguments, effects, depth);
-                self.add_prefix_effects(head, arguments, effects);
+                self.add_prefix_effects(head, arguments, effects, depth);
                 self.add_body_effects(head, arguments, effects, depth);
             },
         );
@@ -125,18 +125,24 @@ impl CfgBuilder<'_> {
     }
 
     /// A prefix's command runs one frame below this one, as a called
-    /// procedure does.
+    /// procedure does, or, in a coroutine, above the global frame.
     fn add_prefix_effects(
         &self,
         head: &str,
         arguments: InvocationArguments<'_>,
         effects: &mut NestedFrameEffects,
+        depth: u32,
     ) {
         let (prefixes, computed) = called_prefixes(self.registry, head, arguments);
         effects.unseen |= computed;
         for prefix in prefixes {
+            if prefix.at_global_frame() {
+                self.add_script_effects(&prefix.script(), ScriptFrame::Global, effects, depth);
+                continue;
+            }
             for words in tokenise_command_words(&prefix.script(), self.config) {
                 self.add_call_effects(&words, ScriptFrame::Selected, effects);
+                self.add_nested_frame_effects(&words, effects, depth + 1);
             }
         }
     }
@@ -183,6 +189,10 @@ impl CfgBuilder<'_> {
             return;
         }
         let plain = self.registry.plain_body_arg_indices(head, &words);
+        let joins = self
+            .registry
+            .invocation_traits(head, &words, surface)
+            .contains(Traits::SCRIPT_CONCATENATES_ARGS);
         for index in self
             .registry
             .arg_indices_for_role(head, &words, ArgRole::Body)
@@ -193,9 +203,16 @@ impl CfgBuilder<'_> {
             {
                 continue;
             }
-            match arguments.literal_at(index) {
-                Some(body) => self.add_script_effects(body, ScriptFrame::Global, effects, depth),
-                None => effects.unseen = true,
+            // `namespace eval :: set n 5`
+            let end = if joins { words.len() } else { index + 1 };
+            if (index..end).all(|at| arguments.literal_at(at).is_some()) {
+                let script = words[index..end].join(" ");
+                self.add_script_effects(&script, ScriptFrame::Global, effects, depth);
+            } else {
+                effects.unseen = true;
+            }
+            if joins {
+                break;
             }
         }
     }

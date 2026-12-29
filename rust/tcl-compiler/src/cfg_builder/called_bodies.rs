@@ -1025,6 +1025,10 @@ pub(crate) struct CalledPrefix {
 }
 
 impl CalledPrefix {
+    pub(super) const fn at_global_frame(&self) -> bool {
+        self.at_global_frame
+    }
+
     pub(crate) fn script(&self) -> String {
         if self.is_name {
             list_element(&self.command) + &self.arguments
