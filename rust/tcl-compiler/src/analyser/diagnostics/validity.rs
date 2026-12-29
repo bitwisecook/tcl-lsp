@@ -184,10 +184,9 @@ fn leading_arity_option_words(
     args: &[String],
     expanded: impl Fn(usize) -> bool,
     prefix: tcl_registry::abbrev::PrefixMatching,
-    reserved_trailing_words: usize,
 ) -> usize {
     let mut index = 0;
-    let scan_end = args.len().saturating_sub(reserved_trailing_words);
+    let scan_end = args.len().saturating_sub(sig.reserved_trailing_words);
     let option_words = &args[..scan_end];
     while let Some(arg) = option_words.get(index) {
         if expanded(index) {
@@ -201,7 +200,9 @@ fn leading_arity_option_words(
             arg,
             prefix,
         ) {
-            index += 1 + option.value_word_count(option_words, index);
+            // A value runs into the reserved words, which leaves too few:
+            // `string compare -length 10 10` is an error.
+            index += 1 + option.value_word_count(args, index);
         } else if sig.leading_options.contains(arg) {
             index += 1;
         } else {
@@ -2382,9 +2383,6 @@ impl Analyser {
             .map_or(tcl_registry::abbrev::PrefixMatching::Strict, |spec| {
                 spec.prefix_matching
             });
-        let reserved_trailing_words = spec
-            .filter(|spec| spec.case_list.is_none() && spec.subcommands.is_empty())
-            .map_or(0, |spec| spec.reserved_trailing_words);
         // The relation checker reads its own walk rather than reusing the
         // arity skip above: the arity question is "where do the positionals
         // start", which stops at the first unclassifiable word, while a
@@ -2409,7 +2407,7 @@ impl Analyser {
         {
             0
         } else {
-            leading_arity_option_words(sig, args, expanded, case_prefix, reserved_trailing_words)
+            leading_arity_option_words(sig, args, expanded, case_prefix)
         };
         let (mut nargs_min, positional_any_expand) =
             count_positionals(args, arg_expand, positional_start);
@@ -3865,15 +3863,14 @@ impl Analyser {
         args: &[String],
         cmd_tok: tcl_lexer::Token,
         arg_tokens: &[tcl_lexer::Token],
+        arg_expand_in: &[bool],
     ) {
         use tcl_registry::ClauseShapeError;
 
-        let words: Vec<&str> = args.iter().map(String::as_str).collect();
-        let defect = self
-            .registry
-            .as_ref()
-            .and_then(|registry| registry.clause_shape_defect(cmd_name, &words));
-        let Some(error) = defect else {
+        let arg_expand = arg_expand_in.get(1..).unwrap_or(&[]);
+        let Some((error, words)) =
+            self.clause_shape_defect_of_call(cmd_name, args, arg_tokens, arg_expand)
+        else {
             return;
         };
         let binding = self
@@ -3883,10 +3880,14 @@ impl Analyser {
             return;
         }
 
+        let written = |i: usize| words.get(i).map(|&(written, _)| written);
+        let word_text = |i: usize| words.get(i).map_or("", |(_, text)| text.as_str());
         let word_span = |i: usize| {
-            arg_tokens.get(i).map_or(cmd_tok.span, |t| {
-                super::super::utils::full_word_span(*t, &self.source)
-            })
+            written(i)
+                .and_then(|i| arg_tokens.get(i))
+                .map_or(cmd_tok.span, |t| {
+                    super::super::utils::full_word_span(*t, &self.source)
+                })
         };
 
         let (span, message) = match error {
@@ -3896,20 +3897,16 @@ impl Analyser {
             ),
             ClauseShapeError::MissingExpr { after: Some(i) } => (
                 word_span(i),
-                format!(
-                    "No expression after \"{}\" argument",
-                    args.get(i).map_or("", String::as_str)
-                ),
+                format!("No expression after \"{}\" argument", word_text(i)),
             ),
             ClauseShapeError::MissingBody { after: i } => (
                 word_span(i),
-                format!(
-                    "No script following \"{}\" argument",
-                    args.get(i).map_or("", String::as_str)
-                ),
+                format!("No script following \"{}\" argument", word_text(i)),
             ),
             ClauseShapeError::ExtraWords { first_extra } => {
-                let start = arg_tokens.get(first_extra).map(|t| t.span.start());
+                let start = written(first_extra)
+                    .and_then(|i| arg_tokens.get(i))
+                    .map(|t| t.span.start());
                 let end = arg_tokens.last().map(|t| widen_token_end(*t, &self.source));
                 let span = match (start, end) {
                     (Some(s), Some(e)) => tcl_lexer::Span::new(s, e),
@@ -3926,12 +3923,77 @@ impl Analyser {
             }
         };
 
-        let fixes = self.e004_fixes(args, arg_tokens, error);
+        // The edits cut between written words, which an expansion splits.
+        let fixes = if arg_expand.contains(&true) {
+            Vec::new()
+        } else {
+            self.e004_fixes(args, arg_tokens, error)
+        };
 
         self.result.diagnostics.push(
             crate::analyser::types::Diagnostic::new(DiagCode::E004, span, message, Severity::Error)
                 .with_fixes(fixes),
         );
+    }
+
+    /// The clause-shape defect of a call as Tcl receives it, with the words it
+    /// was read from: each paired with the index of the written word that
+    /// supplies it.
+    ///
+    /// `{*}` over a literal list supplies that list's elements. Any other
+    /// expansion may supply any number of words, so the walk stops there and
+    /// only words already surplus before it count as a defect.
+    fn clause_shape_defect_of_call(
+        &self,
+        cmd_name: &str,
+        args: &[String],
+        arg_tokens: &[tcl_lexer::Token],
+        arg_expand: &[bool],
+    ) -> Option<(tcl_registry::ClauseShapeError, Vec<(usize, String)>)> {
+        let registry = self.registry.as_deref()?;
+        if !arg_expand.contains(&true) {
+            let words: Vec<&str> = args.iter().map(String::as_str).collect();
+            let error = registry.clause_shape_defect(cmd_name, &words)?;
+            return Some((error, args.iter().cloned().enumerate().collect()));
+        }
+        let config = self.lexer_config();
+        let rules = tcl_syntax::word_rules::WordValueRules::from_config(&config);
+        let mut words: Vec<(usize, String)> = Vec::new();
+        let mut open_ended = false;
+        for (index, text) in args.iter().enumerate() {
+            if arg_expand.get(index) != Some(&true) {
+                words.push((index, text.clone()));
+                continue;
+            }
+            let value = arg_tokens
+                .get(index)
+                .filter(|token| {
+                    matches!(
+                        token.kind,
+                        tcl_lexer::TokenType::Esc | tcl_lexer::TokenType::Str
+                    )
+                })
+                .and_then(|token| {
+                    crate::value_transfer::recorded_word_value(
+                        text,
+                        token.kind == tcl_lexer::TokenType::Str,
+                        &config,
+                    )
+                });
+            let Some(elements) = value
+                .as_deref()
+                .and_then(|value| rules.split_list(value).ok())
+            else {
+                open_ended = true;
+                break;
+            };
+            words.extend(elements.into_iter().map(|word| (index, word.into_owned())));
+        }
+        let texts: Vec<&str> = words.iter().map(|(_, text)| text.as_str()).collect();
+        let error = registry.clause_shape_defect(cmd_name, &texts)?;
+        let certain =
+            !open_ended || matches!(error, tcl_registry::ClauseShapeError::ExtraWords { .. });
+        certain.then_some((error, words))
     }
 
     /// **W142.** Runs a resolved command's [`tcl_registry::CommandSpec::context_gate`]

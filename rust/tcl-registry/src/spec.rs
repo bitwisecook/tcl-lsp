@@ -1855,6 +1855,11 @@ pub struct CommandSpec {
     /// (W127).  Flattened to the command level alongside `arg_values`.
     pub closed_value_args: &'static [u8],
 
+    /// Whether a [`Self::closed_value_args`] literal is accepted as a unique
+    /// prefix of an allowed value (`fileevent $f r` for `readable`) — the
+    /// command-level twin of [`SubCommand::arg_values_accept_prefix`].
+    pub arg_values_accept_prefix: bool,
+
     /// Layer-based iRules event requirements (transport / profiles /
     /// `also_in` / side / init-only / flow / capability) used by the
     /// IRULE1001 event-validity check. `None` = no requirement.
@@ -2796,6 +2801,7 @@ impl CommandSpec {
         excluded_events: &[],
         unsafe_command: false,
         closed_value_args: &[],
+        arg_values_accept_prefix: false,
         event_requires: None,
         event_requirement_forms: &[],
         event_emits: None,
@@ -4285,7 +4291,7 @@ pub struct SubCommand {
     /// prefix* of an allowed value rather than an exact match — C Tcl's
     /// abbreviation rule for `string is <class>` (`boo` → `boolean`). W127
     /// then fires only for a value that is not a prefix of any allowed value
-    /// (`booleanx`). Default `false` (exact match, as the top-level path uses).
+    /// (`booleanx`). Default `false` (exact match).
     pub arg_values_accept_prefix: bool,
 
     /// Implicit-args count for proc-call arity relaxation.  See
@@ -4409,6 +4415,18 @@ pub struct SubCommand {
     /// here keeps the count in registry data rather than as a loop bound in a
     /// consumer.
     pub max_leading_option_words: Option<u8>,
+
+    /// How many words at the end of the call are operands whatever their
+    /// spelling — the subcommand-level twin of
+    /// [`CommandSpec::reserved_trailing_words`].  `string equal -nocase $x`
+    /// compares the literal `-nocase`: C stops its option scan two words
+    /// before the end.
+    pub reserved_trailing_words: usize,
+
+    /// The releases [`Self::reserved_trailing_words`] holds in; `None` means
+    /// all of them.  `namespace which -command` names a command from Tcl 8.5
+    /// and is an error in 8.4.
+    pub reserved_trailing_surface: Option<&'static [SpecSurface]>,
 }
 
 /// A second-level subcommand of a two-level ensemble (`info object <op>`,
@@ -4727,6 +4745,8 @@ impl SubCommand {
         creates_instance_at: None,
         defines_command_at: None,
         max_leading_option_words: None,
+        reserved_trailing_words: 0,
+        reserved_trailing_surface: None,
     };
 
     /// The clause plan of a call to this subcommand: its
@@ -4942,10 +4962,24 @@ impl SubCommand {
     /// them all would shift a positional index past real arguments.
     #[must_use]
     pub fn leading_option_word_count(&self, args: &[&str]) -> usize {
-        let counted = leading_option_word_count_with(self.options, args, self.prefix_matching);
+        let scanned = &args[..args.len().saturating_sub(self.reserved_trailing_words)];
+        let counted = leading_option_word_count_with(self.options, scanned, self.prefix_matching);
         match self.max_leading_option_words {
             Some(cap) => counted.min(usize::from(cap)),
             None => counted,
+        }
+    }
+
+    /// [`Self::reserved_trailing_words`] at `dialect`.
+    #[must_use]
+    pub fn reserved_trailing_words_at(&self, dialect: Option<SurfaceQuery<'_>>) -> usize {
+        let applies = self
+            .reserved_trailing_surface
+            .is_none_or(|surface| tcl_dialect::model::surface_admits(surface, dialect.as_ref()));
+        if applies {
+            self.reserved_trailing_words
+        } else {
+            0
         }
     }
 

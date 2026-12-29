@@ -1942,7 +1942,10 @@ fn tk_geometry_row(out: &mut Out, ctx: &Ctx<'_>, draft: &Draft) {
 
 /// Whether a flag-set field holds dialect members, which take the shorthands.
 fn is_dialect_set(key: &str) -> bool {
-    matches!(key, "surface" | "safe_on_uninit")
+    matches!(
+        key,
+        "surface" | "safe_on_uninit" | "reserved_trailing_surface"
+    )
 }
 
 /// Emit a `&'static [&'static str]` property.
@@ -2710,6 +2713,7 @@ fn command_body(out: &mut Out, ctx: &mut Ctx<'_>, draft: &Draft) {
         }
     }
     count(out, ctx, draft, "reserved_trailing_words");
+    flag(out, ctx, draft, "arg_values_accept_prefix");
     count(out, ctx, draft, "body_arg_implicit_args");
     if ctx.set(draft, "assigns_variable_at") {
         scalar(
@@ -3830,6 +3834,8 @@ fn subcommand_block(out: &mut Out, parent: &mut Ctx<'_>, sub: &Draft, keyword: &
             sub["max_leading_option_words"]
         ));
     }
+    count(out_body, ctx, sub, "reserved_trailing_words");
+    set_word(out_body, ctx, sub, "reserved_trailing_surface");
     if ctx.set(sub, "min_abbrev") {
         out_body.line(&format!("min_abbrev {}", sub["min_abbrev"]));
     }

@@ -4127,6 +4127,132 @@ fn irules_arity_accepts_documented_pool_log_and_class_iteration_forms() {
     }
 }
 
+/// Every row was run on tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0: the
+/// first list names the releases that raise an error, and the code is the one
+/// that reports it there.
+#[test]
+fn calls_real_tcl_accepts_are_not_reported() {
+    const ALL: &[&str] = &["8.4", "8.5", "8.6", "9.0", "9.1"];
+    const NONE: &[&str] = &[];
+    const OLD: &[&str] = &["8.4"];
+    let rows: &[(&str, &[&str], &str)] = &[
+        ("package vsatisfies 8.4 8.4", NONE, ""),
+        ("package vsatisfies 8.4 8.4 7.3", OLD, "W149"),
+        ("package vsatisfies 8.4", ALL, "E002"),
+        ("namespace which -command", OLD, "E002"),
+        ("namespace which -variable", OLD, "E002"),
+        ("namespace which -command puts", NONE, ""),
+        ("namespace which", ALL, "E002"),
+        ("namespace which -command puts x", ALL, "E003"),
+        ("string equal -nocase x", NONE, ""),
+        ("string compare -length x", NONE, ""),
+        ("string match -nocase -nocase x", NONE, ""),
+        ("string equal -nocase", ALL, "E002"),
+        ("string compare -length 10 10", ALL, "E002"),
+        ("lsearch -start 1 x", ALL, "E002"),
+        ("fileevent stdin r {}", NONE, ""),
+        ("fileevent stdin writ {}", NONE, ""),
+        ("fileevent stdin x {}", ALL, "W127"),
+        ("fileevent stdin readablex {}", ALL, "W127"),
+        ("fileevent stdin {} {}", ALL, "W127"),
+    ];
+    let relevant = ["E002", "E003", "E004", "W127", "W149"];
+    for release in ALL {
+        for (command, errors, code) in rows {
+            let found: Vec<String> = codes_for_dialect(command, &format!("tcl{release}"))
+                .into_iter()
+                .filter(|found| relevant.contains(&found.as_str()))
+                .collect();
+            let expected: &[&str] = if errors.contains(release) {
+                &[code]
+            } else {
+                &[]
+            };
+            assert_eq!(found, expected, "tcl{release}: {command}");
+        }
+    }
+    for (command, code) in [
+        ("chan event stdin w {}", None),
+        ("chan event stdin x {}", Some("W127")),
+        ("chan pending i stdin", None),
+        ("chan pending x stdin", Some("W127")),
+        ("package prefer l", None),
+        ("package prefer x", Some("W127")),
+        ("zlib stream comp", None),
+        ("zlib stream d", Some("W127")),
+        ("zlib push gz stdout", None),
+        ("try {puts a} fin {puts b}", None),
+        ("try {puts a} x {puts b}", Some("W127")),
+        ("binary encode h abc", Some("W127")),
+    ] {
+        let found = codes_for_dialect(command, "tcl9.0");
+        assert_eq!(
+            found.iter().any(|found| found == "W127"),
+            code.is_some(),
+            "{command}: {found:?}"
+        );
+    }
+}
+
+/// The verdicts are tclsh 8.5-9.1's; 8.4 reads `{*}` as text and rejects the
+/// close-brace.
+#[test]
+fn if_shape_reads_the_words_an_expansion_supplies() {
+    for (command, expected) in [
+        ("if {*}{1 {puts y}}", None),
+        ("if {*}{1 {puts y} else {puts n}}", None),
+        ("if {*}{1 {puts y}} else {puts n}", None),
+        ("if 0 {puts y} {*}{else {puts n}}", None),
+        ("if 0 {puts y} elseif {*}{1 {puts n}}", None),
+        ("if {*}$words", None),
+        ("if 0 {puts y} else {*}$words", None),
+        ("if 1 {puts y} {*}{}", None),
+        (
+            "if {*}{1}",
+            Some(("{1}", "No script following \"1\" argument")),
+        ),
+        (
+            "if {*}{}",
+            Some(("if", "No expression after \"if\" argument")),
+        ),
+        (
+            "if 1 {puts y} {*}{else}",
+            Some(("{else}", "No script following \"else\" argument")),
+        ),
+        (
+            "if 1 {a} else {b} c {*}$words",
+            Some((
+                "c {*}$words",
+                "Extra words after \"else\" clause in \"if\" command",
+            )),
+        ),
+    ] {
+        for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            let found = Analyser::new().analyse(command, dialect).diagnostics;
+            let found: Vec<_> = found.iter().filter(|d| d.code == DiagCode::E004).collect();
+            let seen: Vec<(&str, &str)> = found
+                .iter()
+                .map(|d| {
+                    let span = d.span.start() as usize..d.span.end() as usize;
+                    (&command[span], d.message.as_str())
+                })
+                .collect();
+            assert_eq!(seen, Vec::from_iter(expected), "{dialect}: {command}");
+            if command.contains("{*}") {
+                assert!(found.iter().all(|d| d.fixes.is_empty()), "{command}");
+            }
+        }
+        if expected.is_none() {
+            let old = Analyser::new().analyse(command, "tcl8.4").diagnostics;
+            assert!(
+                old.iter()
+                    .any(|d| matches!(d.code, DiagCode::E004 | DiagCode::E204)),
+                "tcl8.4: {command}: {old:?}"
+            );
+        }
+    }
+}
+
 #[test]
 fn procedure_arity_counts_literal_expansion_elements() {
     let proc = "proc p {a b} {puts \"$a $b\"}\n";

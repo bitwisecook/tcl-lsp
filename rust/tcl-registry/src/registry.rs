@@ -1376,7 +1376,12 @@ pub(crate) fn layout_is_proven_in(
         return true;
     }
     let (options, option_args, prefix_matching, reserved_trailing_words) = match sub {
-        Some(sub) => (sub_options(sub), args.slice_from(1), sub.prefix_matching, 0),
+        Some(sub) => (
+            sub_options(sub),
+            args.slice_from(1),
+            sub.prefix_matching,
+            sub.reserved_trailing_words,
+        ),
         None => (
             spec_options(),
             args,
@@ -6649,7 +6654,8 @@ impl CommandRegistry {
                 scan_start: 1,
                 subcommand: Some(sub.name),
                 options: sub.options,
-                reserved_trailing_words: 0,
+                reserved_trailing_words: sub
+                    .reserved_trailing_words_at(self.own_surface_query().or(dialect)),
             });
         }
 
@@ -7046,7 +7052,7 @@ impl ResolvedCall<'_> {
                 self.spec.reserved_trailing_words,
             ),
             (None, None) => self.spec.reserved_trailing_words,
-            (Some(_), _) => 0,
+            (Some(sub), _) => sub.reserved_trailing_words_at(dialect),
         };
         let scanned = &words[..words.len().saturating_sub(reserved)];
         let mut start = 0;
@@ -7064,7 +7070,7 @@ impl ResolvedCall<'_> {
             ) else {
                 break;
             };
-            start += 1 + option.value_word_count(scanned, start);
+            start += 1 + option.value_word_count(&words, start);
             if option.name == "--" {
                 break;
             }

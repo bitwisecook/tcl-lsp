@@ -54,6 +54,9 @@ pub struct CommandSig {
     /// applies depends on the resolved package floor and a `package require`
     /// later in the file still counts.
     pub arity_windows: &'static [tcl_registry::arity::ArityWindow],
+    /// Trailing words that are operands whatever their spelling, at the
+    /// release being analysed.
+    pub reserved_trailing_words: usize,
     /// Static arg-index → role map (0-based, after the command
     /// name). Args not listed default to ``ArgRole::Value``.
     pub arg_roles: HashMap<u8, ArgRole>,
@@ -245,6 +248,7 @@ pub fn signature_for_command(
 ) -> Option<CommandSignature> {
     let spec = context.resolve_spec(registry, cmd_name)?;
 
+    let query = Some(context.authoring_query());
     if !spec.subcommands.is_empty() {
         let mut subs: HashMap<String, CommandSig> = HashMap::new();
         for sub in spec.subcommands {
@@ -275,6 +279,7 @@ pub fn signature_for_command(
                 CommandSig {
                     arity: sub.arity,
                     arity_windows: sub.arity_windows,
+                    reserved_trailing_words: sub.reserved_trailing_words_at(query),
                     arg_roles,
                     traits: sub.traits,
                     leading_options,
@@ -288,10 +293,7 @@ pub fn signature_for_command(
                                 .flat_map(|form| form.option_relations.iter()),
                         )
                         .filter(|constraint| {
-                            constraint.supports_dialect(
-                                Some(context.authoring_query()),
-                                sub.surface.or(spec.surface),
-                            )
+                            constraint.supports_dialect(query, sub.surface.or(spec.surface))
                         })
                         .collect(),
                     constraints_hook: sub.constraints,
@@ -326,6 +328,10 @@ pub fn signature_for_command(
     Some(CommandSignature::Simple(CommandSig {
         arity: spec.arity,
         arity_windows: spec.arity_windows,
+        reserved_trailing_words: match spec.case_list {
+            None => spec.reserved_trailing_words,
+            Some(_) => 0,
+        },
         arg_roles,
         traits: spec.traits,
         leading_options,
@@ -386,6 +392,7 @@ pub fn signature_for_command_any_dialect(
                 CommandSig {
                     arity: sub.arity,
                     arity_windows: sub.arity_windows,
+                    reserved_trailing_words: sub.reserved_trailing_words,
                     arg_roles,
                     traits: sub.traits,
                     leading_options,
@@ -430,6 +437,10 @@ pub fn signature_for_command_any_dialect(
     Some(CommandSignature::Simple(CommandSig {
         arity: spec.arity,
         arity_windows: spec.arity_windows,
+        reserved_trailing_words: match spec.case_list {
+            None => spec.reserved_trailing_words,
+            Some(_) => 0,
+        },
         arg_roles,
         traits: spec.traits,
         leading_options,
@@ -480,6 +491,7 @@ pub fn signature_for_scoped_command(scoped: &ScopedCommand) -> CommandSignature 
                 CommandSig {
                     arity: sub.arity,
                     arity_windows: sub.arity_windows,
+                    reserved_trailing_words: sub.reserved_trailing_words,
                     arg_roles,
                     traits: sub.traits,
                     // Scoped ensemble operations declare no option flags.
@@ -512,6 +524,7 @@ pub fn signature_for_scoped_command(scoped: &ScopedCommand) -> CommandSignature 
         // A ScopedCommand names a reused SubCommand shape, not a versioned
         // one; there is no window set to carry.
         arity_windows: &[],
+        reserved_trailing_words: 0,
         arg_roles: HashMap::new(),
         // `ScopedCommand` itself carries no `traits` — only its
         // (reused-`SubCommand`) ensemble operations do.

@@ -348,6 +348,7 @@ const ROW_WORDS: &[&str] = &[
     "cfg_rewrite_name",
     "min_abbrev",
     "max_leading_option_words",
+    "reserved_trailing_surface",
     "credential_arg",
     "sub_subcommand",
 ];

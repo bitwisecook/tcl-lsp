@@ -57,11 +57,8 @@ const FORMS: &[FormSpec] = &[FormSpec {
 /// either — a single "one legal keyword" argument resolved via
 /// `Tcl_GetIndexFromObj` is a long-stable, version-independent C API
 /// convention.
-/// `CommandSpec::closed_value_args` has no prefix-matching mode (unlike
-/// `SubCommand::arg_values_accept_prefix`), so marking this index there
-/// would misreport a legitimate abbreviation as an invalid value — this is
-/// completion/hover data only, the same reasoning `registry_.rs` applies to
-/// `REGISTRY_OPTION_VALUES`.
+/// The index is not in `closed_value_args`, so this is completion/hover data
+/// only.
 const IDLETASKS_VALUES: &[ArgValue] = &[ArgValue {
     value: "idletasks",
     detail: "Service only idle callbacks — no new events or errors are processed — forcing operations that are normally deferred, such as display updates and window layout calculations, to run immediately.",
