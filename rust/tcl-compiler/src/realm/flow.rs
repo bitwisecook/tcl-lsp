@@ -1755,4 +1755,41 @@ mod tests {
         let after = format!("{inside}\nnamespace eval n {{format x}}");
         assert_eq!(last_format(&after), "format");
     }
+    /// Each body is read once, so what a call does must still follow the
+    /// procedure its name reaches at that call.
+    #[test]
+    fn a_call_runs_the_procedure_its_name_reaches_then() {
+        let chain = "proc q {} {}\nproc p {} {q}\np\n";
+        let taker = "proc q {} {proc format args {}}";
+        for (rest, expected) in [
+            (String::new(), "format"),
+            (format!("{taker}\np"), ""),
+            (format!("{taker}\nproc q {{}} {{}}\np"), "format"),
+            (format!("{taker}\nrename q {{}}\ncatch p"), "format"),
+            (format!("if {{$x}} {{{taker}}}\np"), ""),
+            (format!("if {{$x}} {{puts a}} else {{{taker}}}\np"), ""),
+            (format!("catch {{{taker}}}\np"), ""),
+            (format!("proc go {{}} {{{taker}}}\ngo\np"), ""),
+            (format!("foreach i {{1 2}} {{{taker}}}\np"), ""),
+            (
+                format!("{taker}\nrename q old\nproc q {{}} {{}}\np"),
+                "format",
+            ),
+        ] {
+            let src = format!("{chain}{rest}\nformat x");
+            assert_eq!(last_format(&src), expected, "{src}");
+        }
+    }
+
+    /// Two procedures with one body text act in their own namespaces.
+    #[test]
+    fn equal_bodies_act_where_each_is_written() {
+        let body = "{proc h {} {proc format args {}}}";
+        for (space, expected) in [("a", ""), ("b", "format")] {
+            let src = format!(
+                "namespace eval a {body}\nnamespace eval b {body}\na::h\na::h\nnamespace eval {space} {{format x}}"
+            );
+            assert_eq!(last_format(&src), expected, "{src}");
+        }
+    }
 }
