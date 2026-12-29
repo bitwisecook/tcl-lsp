@@ -1847,6 +1847,8 @@ fn a_store_before_a_jump_that_takes_running_code_to_see_is_kept() {
     for (setup, jump) in [
         ("proc stop {c} {eval \"return -code $c\"}", "stop break"),
         ("proc stop {} {set r return; $r -code break}", "stop"),
+        ("proc stop args {eval return $args}", "stop -code break"),
+        ("proc stop {c} {uplevel 1 return -code $c}", "stop break"),
         ("proc wrap {c} {$c -code break}", "wrap return"),
         (
             "proc wrap {s} {return [uplevel 1 $s]}",
