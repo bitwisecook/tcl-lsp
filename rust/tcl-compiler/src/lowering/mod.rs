@@ -27,7 +27,7 @@ use std::collections::{HashMap, HashSet};
 use tcl_lexer::TokenType;
 use tcl_registry::definer::{
     DefinitionBodyGrammar, InitTiming, MemberCurrentNamespace, MemberEffect, MemberReceiver,
-    MemberRow,
+    MemberRow, TclOoDefinitionSide,
 };
 use tcl_registry::events::{IrulesCommandPlacement, IrulesExecutionContext};
 use tcl_registry::frame_effect::FrameArgLayout;
@@ -231,7 +231,12 @@ impl Lowerer<'_> {
             return None;
         }
         let member = texts.get(2)?;
-        if texts.len() < 4 || is_dynamic_word(member) || grammar.member(member).is_none() {
+        if texts.len() < 4
+            || is_dynamic_word(member)
+            || grammar
+                .member_named(member, self.registry.own_surface_query())
+                .is_none()
+        {
             return None;
         }
         Some(DefinerCall {
@@ -4210,6 +4215,12 @@ impl<'r> Lowerer<'r> {
         segments: &[SegmentedCommand],
         namespace: &str,
     ) {
+        let side = if call.per_object {
+            TclOoDefinitionSide::Object
+        } else {
+            TclOoDefinitionSide::Class
+        };
+        let segments = &*self.with_own_member_names(call.grammar, side, segments);
         let class_qname = if call.per_object {
             // An `oo::objdefine` receiver is usually a substitution
             // (`oo::objdefine $obj { … }`) — that is the common shape and
@@ -4220,11 +4231,16 @@ impl<'r> Lowerer<'r> {
             // class or pollute its instance-variable union.
             let tail = target.trim().trim_start_matches('$');
             let tail = tail.trim_matches(|c| c == '{' || c == '}');
-            if tail.is_empty() || tail.contains('[') {
-                self.module.oo_evidence.unretained_executable_roots = true;
+            let Some(first) = segments.first() else {
                 return;
+            };
+            if tail.is_empty() || tail.contains('[') {
+                // The receiver of `[C new]` has no name; each block is the
+                // definition of another object.
+                format!("::@objdefine@::@{}", first.span.start())
+            } else {
+                format!("::@objdefine@::{tail}")
             }
-            format!("::@objdefine@::{tail}")
         } else {
             // Dynamic class names can't be resolved statically — and the
             // block may (re)define methods on ANY class, so whole-module OO
@@ -4362,6 +4378,12 @@ impl<'r> Lowerer<'r> {
                         } else {
                             class_ivars
                         };
+                        let side = if call.per_object || moves_off_the_instances {
+                            TclOoDefinitionSide::Object
+                        } else {
+                            TclOoDefinitionSide::Class
+                        };
+                        let sub = self.with_own_member_names(call.grammar, side, &sub);
                         self.extract_members_from_wrapper_block(
                             &wrapped_call,
                             &sub,
@@ -4407,6 +4429,24 @@ impl<'r> Lowerer<'r> {
                 namespace,
             );
         }
+    }
+
+    /// `segments` with every shortened or qualified member word (`meth`,
+    /// `::oo::define::method`) replaced by the member's own name.
+    fn with_own_member_names<'s>(
+        &self,
+        grammar: &tcl_registry::definer::DefinitionBodyGrammar,
+        side: TclOoDefinitionSide,
+        segments: &'s [SegmentedCommand],
+    ) -> std::borrow::Cow<'s, [SegmentedCommand]> {
+        let dialect = self.registry.own_surface_query();
+        let mut named = std::borrow::Cow::Borrowed(segments);
+        for (at, segment) in segments.iter().enumerate() {
+            for (index, keyword) in grammar.respelled_members(&segment.texts, side, dialect) {
+                keyword.clone_into(&mut named.to_mut()[at].texts[index]);
+            }
+        }
+        named
     }
 
     /// Recurse into a wrapper's block form with the wrapper prefixed onto
@@ -6590,19 +6630,21 @@ mod tests {
         );
     }
 
-    // TN: a dynamic objdefine receiver that is not a simple variable
-    // reference (a command substitution) stays un-extracted.
+    /// The object that a command gives has no name, so each block keeps its
+    /// methods apart from those of every other one.
     #[test]
-    fn objdefine_command_substitution_receiver_abstains() {
+    fn objdefine_on_the_result_of_a_command_retains_its_methods() {
         let src = "oo::class create C {}\n\
-                   oo::objdefine [C new] { method m {} { return 1 } }\n";
+                   oo::objdefine [C new] { method m {} { return 1 } }\n\
+                   oo::objdefine [C new] method m {} { return 2 }\n";
         let m = lower_to_ir(src, &reg());
-        assert!(
-            !m.methods.keys().any(|k| k.starts_with("::@objdefine@")),
-            "methods: {:?}",
-            m.methods.keys().collect::<Vec<_>>()
-        );
-        assert!(m.oo_evidence.unretained_executable_roots);
+        let retained = m
+            .methods
+            .keys()
+            .filter(|key| key.starts_with("::@objdefine@::"))
+            .count();
+        assert_eq!(retained, 2, "{:?}", m.methods.keys().collect::<Vec<_>>());
+        assert!(!m.oo_evidence.unretained_executable_roots);
     }
 
     #[test]

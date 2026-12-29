@@ -2058,3 +2058,23 @@ fn sslictcl_predicate_bodies_are_opaque_data() {
         "the braced word is retained data, not an analysed body"
     );
 }
+
+/// Tcl accepts a unique prefix of a definition word, so a short word has the
+/// colours of the full word, in the class body, after `self` and on one line.
+#[test]
+fn a_short_tcloo_definition_word_has_the_kinds_of_the_full_word() {
+    let full = "oo::class create C {\n    variable n\n    constructor {} {set n 1}\n    \
+                method speak {a} {puts $n$a}\n    forward go my speak\n}\n\
+                oo::define C method late {b} {puts $b}\n\
+                oo::define C {self {method cls {} {puts 1}}}\n\
+                oo::objdefine $o method own {} {puts 2}\n";
+    let short = full
+        .replace("variable", "vari")
+        .replace("constructor", "constr")
+        .replace("method", "meth")
+        .replace("forward", "forw")
+        .replace("self", "sel");
+    let expected = types(full, "tcl9.0");
+    assert!(expected.iter().any(|kind| kind == "parameter"));
+    assert_eq!(types(&short, "tcl9.0"), expected);
+}

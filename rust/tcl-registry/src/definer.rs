@@ -1995,7 +1995,7 @@ impl DefinitionBodyGrammar {
         dialect: Option<SurfaceQuery<'_>>,
         outer: Wrapping,
     ) -> Option<MemberRow> {
-        let member = self.member(literal_argument(words, keyword_index)?)?;
+        let member = self.member_named(literal_argument(words, keyword_index)?, dialect)?;
         let first = keyword_index + 1;
         let args = words.slice_from(first);
         if member.kind == MemberKind::Wrapper {
@@ -2004,7 +2004,9 @@ impl DefinitionBodyGrammar {
                 .unwrap_or(WrapperShift::NONE)
                 .within(outer.shift);
             let surface = member.surface.or(outer.surface);
-            if literal_argument(args, 0).is_some_and(|inner| self.is_member(inner)) {
+            if literal_argument(args, 0)
+                .is_some_and(|inner| self.member_named(inner, dialect).is_some())
+            {
                 return self.member_row_within(first, words, dialect, Wrapping { shift, surface });
             }
             if !member.wrapper_block_body || args.exact_argv_len() != Some(1) {
@@ -2125,7 +2127,7 @@ impl DefinitionBodyGrammar {
         dialect: Option<SurfaceQuery<'_>>,
         admit: fn(ArgRole) -> bool,
     ) -> Vec<usize> {
-        let Some(member) = self.member(keyword) else {
+        let Some(member) = self.member_named(keyword, dialect) else {
             return Vec::new();
         };
         if member.unavailable_option_for(args, dialect).is_some() {
@@ -2151,7 +2153,7 @@ impl DefinitionBodyGrammar {
                 let Some((inner, rest)) = args.split_first() else {
                     return Vec::new();
                 };
-                if self.member(inner).is_some() {
+                if self.member_named(inner, dialect).is_some() {
                     self.member_indices_where(inner, rest, dialect, admit)
                         .into_iter()
                         .map(|index| index + 1)
@@ -2549,6 +2551,51 @@ impl DefinitionBodyGrammar {
         } else {
             Some(member)
         }
+    }
+
+    /// The member that `word` names in some definition of this family: its
+    /// own name, or for `TclOO` a prefix or qualified name on either side.
+    #[must_use]
+    pub fn member_named(
+        &self,
+        word: &str,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> Option<&'static MemberSpec> {
+        self.member(word).or_else(|| {
+            [TclOoDefinitionSide::Class, TclOoDefinitionSide::Object]
+                .into_iter()
+                .filter(|_| self.family == DefinerFamily::TclOo)
+                .find_map(|side| self.tcloo_definition_member(word, side, dialect))
+        })
+    }
+
+    /// The member words of one definition statement that are shortened or
+    /// qualified, by position, with the member's own name.
+    #[must_use]
+    pub fn respelled_members<S: AsRef<str>>(
+        &self,
+        words: &[S],
+        mut side: TclOoDefinitionSide,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> Vec<(usize, &'static str)> {
+        let mut respelled = Vec::new();
+        if self.family != DefinerFamily::TclOo {
+            return respelled;
+        }
+        for (index, word) in words.iter().enumerate() {
+            let word = word.as_ref();
+            let Some(member) = self.tcloo_definition_member(word, side, dialect) else {
+                break;
+            };
+            if member.keyword != word {
+                respelled.push((index, member.keyword));
+            }
+            if member.kind != MemberKind::Wrapper {
+                break;
+            }
+            side = side.wrapped_by(member);
+        }
+        respelled
     }
 
     /// Whether `word` names a member through either definition namespace. Tcl
