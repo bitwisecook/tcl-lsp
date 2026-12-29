@@ -372,7 +372,9 @@ library**, never the Tcl API.
 
 The header states Tcl 9.0.5 (or 8.6 for a source built that way), and Tcl 9.1's
 new functions are not declared, so an extension that calls one stops at compile
-time. None of them changes a function the header has.
+time. None of them changes a function the header has. Tcl 9.1 also makes
+`Tcl_GetString` and `Tcl_GetBooleanFromObj` macros, and calls to them are written
+as before.
 
 | Tcl 9.1 function | Here |
 |---|---|
@@ -380,9 +382,14 @@ time. None of them changes a function the header has.
 | `Tcl_ListObjRange`, `Tcl_ListObjRepeat`, `Tcl_ListObjReverse` | Not declared. `lrange`, `lrepeat` and `lreverse` do the same work for scripts. |
 | `Tcl_UtfToNormalized`, `Tcl_UtfToNormalizedDString` | Not declared. Scripts have the `unicode` command. |
 | `Tcl_GetEncodingNameForUser`, `Tcl_UtfToExternalEx`, `Tcl_ExternalToUtfEx` | Not declared, and neither is the rest of the encoding API. |
-| `Tcl_AttemptCreateHashEntry` | Not declared, and neither is the rest of the hash table API. |
+| `Tcl_AttemptCreateHashEntry`, `Tcl_DbCreateHashEntry` | Not declared, and neither is the rest of the hash table API. |
 | `Tcl_GetMonotonicTime`, `Tcl_CreateTimerHandlerMicroSeconds`, `Tcl_SleepMicroSeconds` | Not declared, and neither is the rest of the timer API. Scripts have the `timer` command. |
-| `Tcl_RegisterPostInitProc` and its two companions | Not declared. An extension is initialised by its host, one interpreter at a time. |
+| `Tcl_GetDayTime`, `Tcl_SetTimer2`, `Tcl_WaitForEvent2`, `Tcl_SetMaxBlockTime2`, `Tcl_ConditionWait2`, `Tcl_LimitSetTime2`, `Tcl_LimitGetTime2` | Not declared, and neither are the `Tcl_Time` functions they restate in microseconds. |
+| `Tcl_RegisterPostInitProc`, `Tcl_UnregisterPostInitProc`, `Tcl_ClearPostInitProcs` | Not declared. An extension is initialised by its host, one interpreter at a time. |
+
+`scripts/check_c_extension_wasm.py` holds this table to the header: it names every
+function the 9.1.0 declaration files add to 9.0.5's, and the header declares none
+of them.
 
 Tcl 9.1 also requires an application to call `Tcl_FindExecutable` or
 `TclZipfs_AppHook` before it creates an interpreter. That binds programs that
