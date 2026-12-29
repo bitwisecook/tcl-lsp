@@ -345,7 +345,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
-| [#3563](https://github.com/bitwisecook/tcl-lsp/issues/3563) T100 false negative: tainted data stored in a global array element by one procedure and read by another | open | fails | no T100 on `$state(code)` |
+| [#3563](https://github.com/bitwisecook/tcl-lsp/issues/3563) T100 false negative: tainted data stored in a global array element by one procedure and read by another | open | fixed by PR 3646 | `issue_3563_input_in_a_global_linked_by_a_computed_name_is_followed` in `tcl-cli`; covered once merged |
 | [#3550](https://github.com/bitwisecook/tcl-lsp/issues/3550) `tcl diag` never finishes on a loop that swaps Tk widget commands with `rename` | open | covered | covered by `tcl-cli/tests/cli/after_unknown_code.rs`, PR [3584](https://github.com/bitwisecook/tcl-lsp/pull/3584) |
 | [#3499](https://github.com/bitwisecook/tcl-lsp/issues/3499) iRule test harness: `~`, unary `-` and `+` before a word comparison are grouped differently from BIG-IP | open | covered | fixed in PR 3534; test `expr_grouping` runs the harness code in tclsh 8.4 to 9.1 |
 | [#3497](https://github.com/bitwisecook/tcl-lsp/issues/3497) Miscompile: in an iRule, `\x0a` before a hex letter is read with the Tcl 8.4 rule, but BIG-IP takes two digits (2.2.8) | open | passes | fixed in PR 3534 with a named test, except that the regular expression engine still reads every hex digit after `\x` (lane C) |
