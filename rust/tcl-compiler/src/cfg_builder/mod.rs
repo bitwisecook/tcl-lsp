@@ -41,6 +41,7 @@ use crate::expr_ast::ExprNode;
 use crate::ir::{CommandBindingSite, CommandTokens, Module, Script, Statement, TryHandler};
 use crate::ir_helpers::CommandWord;
 use crate::naming::normalise_var_name;
+use crate::read_scripts::ReadScripts;
 use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 
 use self::global_write_info::GlobalWriteInfo;
@@ -573,6 +574,7 @@ pub(crate) struct CfgBuilder<'a> {
     /// spellings to effective user-procedure targets, including alias chains.
     command_bindings: ModuleCommandBindings,
     lowered_scripts: called_bodies::LoweredScripts,
+    read_scripts: ReadScripts,
     /// Source-order snapshots for the root currently being lowered. Kept
     /// parallel to the historical module lattice so independent roots do not
     /// contaminate each other's executable entry state.
@@ -868,6 +870,7 @@ impl<'a> CfgBuilder<'a> {
             inert_names: std::collections::HashSet::new(),
             command_bindings,
             lowered_scripts: called_bodies::LoweredScripts::default(),
+            read_scripts: ReadScripts::default(),
             source_binding_timeline: None,
             invocation_namespace: crate::ir::ExecutionNamespace::exact("::"),
             oo_dispatch: CallerFrameReach::None,
@@ -962,6 +965,11 @@ impl<'a> CfgBuilder<'a> {
 
     fn with_lowered_scripts(mut self, lowered: called_bodies::LoweredScripts) -> Self {
         self.lowered_scripts = lowered;
+        self
+    }
+
+    fn with_read_scripts(mut self, read: ReadScripts) -> Self {
+        self.read_scripts = read;
         self
     }
 
@@ -1607,10 +1615,12 @@ impl<'a> CfgBuilder<'a> {
         stmt: &Statement,
     ) -> crate::ir_helpers::EvaluatedCommandSubstitutions {
         let resolve = self.embedded_head_resolver();
-        crate::ir_helpers::evaluated_command_substitutions_with_heads(
+        crate::ir_helpers::evaluated_command_substitutions_with_replay(
             stmt,
             self.registry,
+            Some(&self.read_scripts),
             Some(&resolve),
+            None,
         )
     }
 
@@ -3050,6 +3060,7 @@ impl<'a> CfgBuilder<'a> {
                 crate::ir_helpers::evaluated_command_substitutions_with_replay(
                     stmt,
                     self.registry,
+                    Some(&self.read_scripts),
                     Some(resolve),
                     Some(observe),
                 )
@@ -3371,6 +3382,7 @@ impl<'a> CfgBuilder<'a> {
             crate::ir_helpers::expression_command_substitutions_with_replay(
                 condition,
                 self.registry,
+                Some(&self.read_scripts),
                 Some(resolve),
                 Some(observe),
             )
@@ -5279,7 +5291,12 @@ fn detect_upvar_procs_with_bindings(
     alias_trace: bool,
 ) -> HashMap<String, UpvarInfo> {
     let rules = tcl_syntax::word_rules::WordValueRules::of_dialect_name(module.dialect.as_deref());
-    let bodies = called_bodies::procedure_bodies(module, registry, command_bindings);
+    let bodies = called_bodies::procedure_bodies(
+        module,
+        registry,
+        command_bindings,
+        &ReadScripts::default(),
+    );
     let own = bodies
         .iter()
         .map(|body| {
@@ -5582,6 +5599,7 @@ pub(crate) struct PreparedCfgContext {
     pub(crate) alias_trace: bool,
     command_classes: CfgCommandClasses,
     lowered_scripts: called_bodies::LoweredScripts,
+    pub(crate) read_scripts: ReadScripts,
 }
 
 impl PreparedCfgContext {
@@ -5617,10 +5635,12 @@ pub(crate) fn prepare_cfg_context_bundle(
     module: &Module,
     registry: &CommandRegistry,
 ) -> PreparedCfgContext {
+    let read_scripts = ReadScripts::default();
     let (mut command_bindings, alias_trace) =
-        ModuleCommandBindings::analyse_with_alias_trace(module, registry);
+        ModuleCommandBindings::analyse_with_alias_trace_reading(module, registry, &read_scripts);
     let rules = tcl_syntax::word_rules::WordValueRules::of_dialect_name(module.dialect.as_deref());
-    let bodies = called_bodies::procedure_bodies(module, registry, &command_bindings);
+    let bodies =
+        called_bodies::procedure_bodies(module, registry, &command_bindings, &read_scripts);
     let mut own_upvars = Vec::new();
     let global_write_procs = global_write_info::detect_global_write_procs_observing_bodies(
         module,
@@ -5628,6 +5648,7 @@ pub(crate) fn prepare_cfg_context_bundle(
         registry,
         &command_bindings,
         None,
+        &read_scripts,
         |body, substitutions| {
             let info = collect_procedure_upvars(
                 body,
@@ -5682,6 +5703,7 @@ pub(crate) fn prepare_cfg_context_bundle(
                 upvar_procs: &upvar_procs,
                 proc_params: &proc_params,
             }),
+            &read_scripts,
             |_, _| {},
         )
     };
@@ -5699,13 +5721,19 @@ pub(crate) fn prepare_cfg_context_bundle(
         registry,
         &command_classes,
     );
-    let context =
-        event_handlers::settle_event_handlers(context, module, registry, &command_classes);
+    let context = event_handlers::settle_event_handlers(
+        context,
+        module,
+        registry,
+        &command_classes,
+        &read_scripts,
+    );
     PreparedCfgContext {
         context,
         alias_trace,
         command_classes,
         lowered_scripts: called_bodies::LoweredScripts::default(),
+        read_scripts,
     }
 }
 
@@ -5880,6 +5908,7 @@ fn build_cfg_inner_with_context(
         )
         .with_lexer_config(config)
         .with_lowered_scripts(context.lowered_scripts.clone())
+        .with_read_scripts(context.read_scripts.clone())
         .with_command_surface(module.plain_command_dispatch);
         if faithful {
             b.with_faithful_exceptions()
@@ -5895,6 +5924,7 @@ fn build_cfg_inner_with_context(
         &crate::ir::ExecutionNamespace::exact(top_namespace),
         true,
         &module.procedures,
+        &context.read_scripts,
     );
     let mut top_builder = new_builder(!defer_top_level)
         .with_invocation_namespace(crate::ir::ExecutionNamespace::exact(top_namespace))
@@ -5924,6 +5954,7 @@ fn build_cfg_inner_with_context(
                         &namespace,
                         false,
                         &module.procedures,
+                        &context.read_scripts,
                     )
                 },
                 |initial| {
@@ -5934,6 +5965,7 @@ fn build_cfg_inner_with_context(
                         &initial,
                         Some(&module.procedures),
                         false,
+                        &context.read_scripts,
                     )
                 },
             );
@@ -6174,17 +6206,19 @@ fn build_cfg_function_with_upvars_inner(
     config: tcl_lexer::LexerConfig,
 ) -> Function {
     let (upvar_procs, proc_params, global_write_procs, command_bindings) = context;
-    let (command_classes, lowered_scripts) = prepared.map_or_else(
+    let (command_classes, lowered_scripts, read_scripts) = prepared.map_or_else(
         || {
             (
                 CfgCommandClasses::from_registry(registry),
                 called_bodies::LoweredScripts::default(),
+                ReadScripts::default(),
             )
         },
         |prepared| {
             (
                 prepared.command_classes.clone(),
                 prepared.lowered_scripts.clone(),
+                prepared.read_scripts.clone(),
             )
         },
     );
@@ -6192,6 +6226,7 @@ fn build_cfg_function_with_upvars_inner(
         script,
         registry,
         &execution_namespace,
+        &read_scripts,
     );
     let mut builder = CfgBuilder::new_with_upvars_and_classes(
         inline_loops,
@@ -6205,6 +6240,7 @@ fn build_cfg_function_with_upvars_inner(
     .with_faithful_exceptions()
     .with_lexer_config(config)
     .with_lowered_scripts(lowered_scripts)
+    .with_read_scripts(read_scripts)
     .with_command_surface(plain_command_dispatch)
     .with_invocation_namespace(execution_namespace)
     .with_source_binding_timeline(timeline)
