@@ -1,0 +1,276 @@
+==== 8.4 file ====
+C36 expr unavailable 400
+C56 first 2 {unavailable unavailable} unavailable unavailable
+C57 first omitted 0 -1 unavailable unavailable
+C57 first 0 0 -1 unavailable unavailable
+C57 first invalid 1 {bad index "invalid": must be integer or end?-integer?} unavailable unavailable
+C56 last 2 {unavailable unavailable} unavailable unavailable
+C57 last omitted 0 -1 unavailable unavailable
+C57 last 0 0 -1 unavailable unavailable
+C57 last invalid 1 {bad index "invalid": must be integer or end?-integer?} unavailable unavailable
+C66 direct 00006a62 {unavailable unavailable unavailable}
+C67 direct {1 0} a unavailable unavailable unavailable
+C67 direct {0 0} Z unavailable unavailable unavailable
+C66 proc 00006a62 {unavailable unavailable unavailable}
+C67 proc {1 0} a unavailable unavailable unavailable
+C67 proc {0 0} Z unavailable unavailable unavailable
+C165 control unavailable {-9223372036854775808 8000000000000000}
+C165 length unavailable {-8 fffffffffffffff8}
+C165 index unavailable {-8 fffffffffffffff8}
+{split a,b ,} 0 unavailable
+{join {a b} ,} 0 unavailable
+{string repeat ab 3} 0 unavailable
+{expr {1.5*2}} 0 unavailable
+{encoding convertto utf-8 abc} 0 unavailable
+{llength {a b}} 0 unavailable
+{lrange {a b c} 0 1} 0 unavailable
+{incr n} 1 {can't read "n": no such variable}
+==== 8.4 stdin ====
+C36 expr unavailable 400
+C56 first 2 {unavailable unavailable} unavailable unavailable
+C57 first omitted 0 -1 unavailable unavailable
+C57 first 0 0 -1 unavailable unavailable
+C57 first invalid 1 {bad index "invalid": must be integer or end?-integer?} unavailable unavailable
+C56 last 2 {unavailable unavailable} unavailable unavailable
+C57 last omitted 0 -1 unavailable unavailable
+C57 last 0 0 -1 unavailable unavailable
+C57 last invalid 1 {bad index "invalid": must be integer or end?-integer?} unavailable unavailable
+C66 direct 00006a62 {unavailable unavailable unavailable}
+C67 direct {1 0} a unavailable unavailable unavailable
+C67 direct {0 0} Z unavailable unavailable unavailable
+C66 proc 00006a62 {unavailable unavailable unavailable}
+C67 proc {1 0} a unavailable unavailable unavailable
+C67 proc {0 0} Z unavailable unavailable unavailable
+C165 control unavailable {-9223372036854775808 8000000000000000}
+C165 length unavailable {-8 fffffffffffffff8}
+C165 index unavailable {-8 fffffffffffffff8}
+{split a,b ,} 0 unavailable
+{join {a b} ,} 0 unavailable
+{string repeat ab 3} 0 unavailable
+{expr {1.5*2}} 0 unavailable
+{encoding convertto utf-8 abc} 0 unavailable
+{llength {a b}} 0 unavailable
+{lrange {a b c} 0 1} 0 unavailable
+{incr n} 1 {can't read "n": no such variable}
+==== 8.5 file ====
+C36 expr unavailable 400
+C56 first 2 {unavailable unavailable} unavailable unavailable
+C57 first omitted 0 -1 unavailable unavailable
+C57 first 0 0 -1 unavailable unavailable
+C57 first invalid 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?} unavailable unavailable
+C56 last 2 {unavailable unavailable} unavailable unavailable
+C57 last omitted 0 -1 unavailable unavailable
+C57 last 0 0 -1 unavailable unavailable
+C57 last invalid 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?} unavailable unavailable
+C66 direct 00006a62 {unavailable unavailable unavailable}
+C67 direct {1 0} a unavailable unavailable unavailable
+C67 direct {0 0} Z unavailable unavailable unavailable
+C66 proc 00006a62 {unavailable unavailable unavailable}
+C67 proc {1 0} a unavailable unavailable unavailable
+C67 proc {0 0} Z unavailable unavailable unavailable
+C165 control unavailable {-8 8000000000000000}
+C165 length unavailable {-8 fffffffffffffff8}
+C165 index unavailable {-8 fffffffffffffff8}
+{split a,b ,} 0 unavailable
+{join {a b} ,} 0 unavailable
+{string repeat ab 3} 0 unavailable
+{expr {1.5*2}} 0 unavailable
+{encoding convertto utf-8 abc} 0 unavailable
+{llength {a b}} 0 unavailable
+{lrange {a b c} 0 1} 0 unavailable
+{incr n} 0 unavailable
+==== 8.5 stdin ====
+C36 expr unavailable 400
+C56 first 2 {unavailable unavailable} unavailable unavailable
+C57 first omitted 0 -1 unavailable unavailable
+C57 first 0 0 -1 unavailable unavailable
+C57 first invalid 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?} unavailable unavailable
+C56 last 2 {unavailable unavailable} unavailable unavailable
+C57 last omitted 0 -1 unavailable unavailable
+C57 last 0 0 -1 unavailable unavailable
+C57 last invalid 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?} unavailable unavailable
+C66 direct 00006a62 {unavailable unavailable unavailable}
+C67 direct {1 0} a unavailable unavailable unavailable
+C67 direct {0 0} Z unavailable unavailable unavailable
+C66 proc 00006a62 {unavailable unavailable unavailable}
+C67 proc {1 0} a unavailable unavailable unavailable
+C67 proc {0 0} Z unavailable unavailable unavailable
+C165 control unavailable {-8 8000000000000000}
+C165 length unavailable {-8 fffffffffffffff8}
+C165 index unavailable {-8 fffffffffffffff8}
+{split a,b ,} 0 unavailable
+{join {a b} ,} 0 unavailable
+{string repeat ab 3} 0 unavailable
+{expr {1.5*2}} 0 unavailable
+{encoding convertto utf-8 abc} 0 unavailable
+{llength {a b}} 0 unavailable
+{lrange {a b c} 0 1} 0 unavailable
+{incr n} 0 unavailable
+==== 8.6 file ====
+C36 expr {int 0} 400
+C36 cat {{pure string} 1} abcd
+C56 first 2 {{bytearray 0} {bytearray 0}} {string 1} {string 1}
+C57 first omitted 0 -1 {list 0} {string 1}
+C57 first 0 0 -1 {list 0} {string 1}
+C57 first invalid 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?} {list 0} {string 1}
+C56 last 2 {{bytearray 0} {bytearray 0}} {string 1} {string 1}
+C57 last omitted 0 -1 {list 0} {string 1}
+C57 last 0 0 -1 {list 0} {string 1}
+C57 last invalid 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?} {list 0} {string 1}
+C66 direct 00006a62 {{string 1} {bytearray 1} string}
+C67 direct {1 0} a {list 1} {list 1} {list 1}
+C67 direct {0 0} Z {list 1} {list 1} {{pure string} 1}
+C66 proc 00006a62 {{string 1} {bytearray 1} string}
+C67 proc {1 0} a {list 1} {list 1} {list 1}
+C67 proc {0 0} Z {list 1} {list 1} {{pure string} 1}
+C165 control {int 0} {-9223372036854775808 8000000000000000}
+C165 length {string 1} {-9223372036854775808 8000000000000000}
+C165 index {string 1} {-9223372036854775808 8000000000000000}
+{split a,b ,} 0 {list 0}
+{join {a b} ,} 0 {string 1}
+{string repeat ab 3} 0 {{pure string} 1}
+{expr {1.5*2}} 0 {double 0}
+{encoding convertto utf-8 abc} 0 {bytearray 0}
+{llength {a b}} 0 {int 0}
+{lrange {a b c} 0 1} 0 {list 0}
+{incr n} 0 {int 0}
+==== 8.6 stdin ====
+C36 expr {int 0} 400
+C36 cat {{pure string} 1} abcd
+C56 first 2 {{bytearray 0} {bytearray 0}} {string 1} {string 1}
+C57 first omitted 0 -1 {list 0} {string 1}
+C57 first 0 0 -1 {list 0} {string 1}
+C57 first invalid 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?} {list 0} {string 1}
+C56 last 2 {{bytearray 0} {bytearray 0}} {string 1} {string 1}
+C57 last omitted 0 -1 {list 0} {string 1}
+C57 last 0 0 -1 {list 0} {string 1}
+C57 last invalid 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?} {list 0} {string 1}
+C66 direct 00006a62 {{string 1} {bytearray 1} string}
+C67 direct {1 0} a {list 1} {list 1} {list 1}
+C67 direct {0 0} Z {list 1} {list 1} {{pure string} 1}
+C66 proc 00006a62 {{string 1} {bytearray 1} string}
+C67 proc {1 0} a {list 1} {list 1} {list 1}
+C67 proc {0 0} Z {list 1} {list 1} {{pure string} 1}
+C165 control {int 0} {-9223372036854775808 8000000000000000}
+C165 length {string 1} {-9223372036854775808 8000000000000000}
+C165 index {string 1} {-9223372036854775808 8000000000000000}
+{split a,b ,} 0 {list 0}
+{join {a b} ,} 0 {string 1}
+{string repeat ab 3} 0 {{pure string} 1}
+{expr {1.5*2}} 0 {double 0}
+{encoding convertto utf-8 abc} 0 {bytearray 0}
+{llength {a b}} 0 {int 0}
+{lrange {a b c} 0 1} 0 {list 0}
+{incr n} 0 {int 0}
+==== 9.0 file ====
+C36 expr {int 0} 400
+C36 cat {string 1} abcd
+C56 first 2 {{bytearray 0} {bytearray 0}} {bytearray 0} {bytearray 0}
+C57 first omitted 0 -1 {list 0} {list 0}
+C57 first 0 0 -1 {list 0} {string 1}
+C57 first invalid 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?} {list 0} {string 1}
+C56 last 2 {{bytearray 0} {bytearray 0}} {bytearray 0} {bytearray 0}
+C57 last omitted 0 -1 {list 0} {list 0}
+C57 last 0 0 -1 {list 0} {string 1}
+C57 last invalid 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?} {list 0} {string 1}
+C66 direct 00006a62 {{bytearray 0} {bytearray 0} bytearray}
+C67 direct {1 0} a {list 1} {list 1} {list 1}
+C67 direct {0 0} Z {list 1} {list 1} {{pure string} 1}
+C66 proc 00006a62 {{bytearray 0} {bytearray 0} bytearray}
+C67 proc {1 0} a {list 1} {list 1} {list 1}
+C67 proc {0 0} Z {list 1} {list 1} {{pure string} 1}
+C165 control {int 0} {0 0}
+C165 length {string 1} {0 0}
+C165 index {string 1} {0 0}
+{split a,b ,} 0 {list 0}
+{join {a b} ,} 0 {string 1}
+{string repeat ab 3} 0 {string 1}
+{expr {1.5*2}} 0 {double 0}
+{encoding convertto utf-8 abc} 0 {bytearray 0}
+{llength {a b}} 0 {int 0}
+{lrange {a b c} 0 1} 0 {list 0}
+{incr n} 0 {int 0}
+==== 9.0 stdin ====
+C36 expr {int 0} 400
+C36 cat {string 1} abcd
+C56 first 2 {{bytearray 0} {bytearray 0}} {bytearray 0} {bytearray 0}
+C57 first omitted 0 -1 {list 0} {list 0}
+C57 first 0 0 -1 {list 0} {string 1}
+C57 first invalid 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?} {list 0} {string 1}
+C56 last 2 {{bytearray 0} {bytearray 0}} {bytearray 0} {bytearray 0}
+C57 last omitted 0 -1 {list 0} {list 0}
+C57 last 0 0 -1 {list 0} {string 1}
+C57 last invalid 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?} {list 0} {string 1}
+C66 direct 00006a62 {{bytearray 0} {bytearray 0} bytearray}
+C67 direct {1 0} a {list 1} {list 1} {list 1}
+C67 direct {0 0} Z {list 1} {list 1} {{pure string} 1}
+C66 proc 00006a62 {{bytearray 0} {bytearray 0} bytearray}
+C67 proc {1 0} a {list 1} {list 1} {list 1}
+C67 proc {0 0} Z {list 1} {list 1} {{pure string} 1}
+C165 control {int 0} {0 0}
+C165 length {string 1} {0 0}
+C165 index {string 1} {0 0}
+{split a,b ,} 0 {list 0}
+{join {a b} ,} 0 {string 1}
+{string repeat ab 3} 0 {string 1}
+{expr {1.5*2}} 0 {double 0}
+{encoding convertto utf-8 abc} 0 {bytearray 0}
+{llength {a b}} 0 {int 0}
+{lrange {a b c} 0 1} 0 {list 0}
+{incr n} 0 {int 0}
+==== 9.1 file ====
+C36 expr {int 0} 400
+C36 cat {string 1} abcd
+C56 first 2 {{bytearray 0} {bytearray 0}} {bytearray 0} {bytearray 0}
+C57 first omitted 0 -1 {list 0} {list 0}
+C57 first 0 0 -1 {list 0} {string 1}
+C57 first invalid 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?} {list 0} {string 1}
+C56 last 2 {{bytearray 0} {bytearray 0}} {bytearray 0} {bytearray 0}
+C57 last omitted 0 -1 {list 0} {list 0}
+C57 last 0 0 -1 {list 0} {string 1}
+C57 last invalid 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?} {list 0} {string 1}
+C66 direct 00006a62 {{bytearray 0} {bytearray 0} bytearray}
+C67 direct {1 0} a {list 1} {list 1} {list 1}
+C67 direct {0 0} Z {list 1} {list 1} {{pure string} 1}
+C66 proc 00006a62 {{bytearray 0} {bytearray 0} bytearray}
+C67 proc {1 0} a {list 1} {list 1} {list 1}
+C67 proc {0 0} Z {list 1} {list 1} {{pure string} 1}
+C165 control {int 0} {0 0}
+C165 length {string 1} {0 0}
+C165 index {string 1} {0 0}
+{split a,b ,} 0 {list 0}
+{join {a b} ,} 0 {string 1}
+{string repeat ab 3} 0 {string 1}
+{expr {1.5*2}} 0 {double 0}
+{encoding convertto utf-8 abc} 0 {bytearray 0}
+{llength {a b}} 0 {int 0}
+{lrange {a b c} 0 1} 0 {list 0}
+{incr n} 0 {int 0}
+==== 9.1 stdin ====
+C36 expr {int 0} 400
+C36 cat {string 1} abcd
+C56 first 2 {{bytearray 0} {bytearray 0}} {bytearray 0} {bytearray 0}
+C57 first omitted 0 -1 {list 0} {list 0}
+C57 first 0 0 -1 {list 0} {string 1}
+C57 first invalid 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?} {list 0} {string 1}
+C56 last 2 {{bytearray 0} {bytearray 0}} {bytearray 0} {bytearray 0}
+C57 last omitted 0 -1 {list 0} {list 0}
+C57 last 0 0 -1 {list 0} {string 1}
+C57 last invalid 1 {bad index "invalid": must be integer?[+-]integer? or end?[+-]integer?} {list 0} {string 1}
+C66 direct 00006a62 {{bytearray 0} {bytearray 0} bytearray}
+C67 direct {1 0} a {list 1} {list 1} {list 1}
+C67 direct {0 0} Z {list 1} {list 1} {{pure string} 1}
+C66 proc 00006a62 {{bytearray 0} {bytearray 0} bytearray}
+C67 proc {1 0} a {list 1} {list 1} {list 1}
+C67 proc {0 0} Z {list 1} {list 1} {{pure string} 1}
+C165 control {int 0} {0 0}
+C165 length {string 1} {0 0}
+C165 index {string 1} {0 0}
+{split a,b ,} 0 {list 0}
+{join {a b} ,} 0 {string 1}
+{string repeat ab 3} 0 {string 1}
+{expr {1.5*2}} 0 {double 0}
+{encoding convertto utf-8 abc} 0 {bytearray 0}
+{llength {a b}} 0 {int 0}
+{lrange {a b c} 0 1} 0 {list 0}
+{incr n} 0 {int 0}

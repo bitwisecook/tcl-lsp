@@ -30,9 +30,12 @@ use std::path::PathBuf;
 
 use std::ffi::OsStr;
 
-use clap::builder::{NonEmptyStringValueParser, PossibleValue, TypedValueParser};
+use clap::builder::{
+    NonEmptyStringValueParser, PossibleValue, PossibleValuesParser, TypedValueParser,
+};
 use clap::{Arg, Args, Command as ClapCommand, Parser, Subcommand};
 use tcl_dialect::model::{DEFAULT_ENVIRONMENT_ID, EnvironmentRegistry};
+use tcl_lsp_core::source_decode::{declarable, declare};
 
 /// The value parser of every `--dialect` argument: any non-empty string,
 /// unchanged, that advertises the compiled selectable ids.
@@ -154,6 +157,23 @@ pub struct InputArgs {
     )]
     pub dialect: Option<String>,
 
+    /// Encoding the target reads script files in. `auto` reads the inputs as
+    /// UTF-8 and lets the release decide: Tcl 9 reads scripts as UTF-8, and
+    /// Tcl 8 in the system encoding, so a rewrite that depends on a non-ASCII
+    /// literal is left alone for Tcl 8. A named encoding reads the inputs in
+    /// it, writes rewritten Tcl back in it, and makes those rewrites exact
+    /// for every release.
+    #[arg(
+        long = "source-encoding",
+        value_name = "ENCODING",
+        default_value = AUTO_ENCODING,
+        hide_possible_values = true,
+        value_parser = PossibleValuesParser::new(
+            std::iter::once(AUTO_ENCODING).chain(declarable())
+        )
+    )]
+    pub source_encoding: String,
+
     /// Do not recurse into input directories.
     #[arg(long = "no-recursive")]
     pub no_recursive: bool,
@@ -163,7 +183,32 @@ pub struct InputArgs {
     pub output: Option<PathBuf>,
 }
 
+/// The `--source-encoding` that declares none.
+const AUTO_ENCODING: &str = "auto";
+
 impl InputArgs {
+    /// The encoding `--source-encoding` declares, `None` for `auto`.
+    #[must_use]
+    pub fn declared_encoding(&self) -> Option<tcl_dialect::DeclaredEncoding> {
+        declare(&self.source_encoding)
+    }
+
+    /// Read every input in the declared encoding.
+    ///
+    /// # Errors
+    ///
+    /// As [`tcl_cli_support::read_input_documents`].
+    pub fn read_documents(
+        &self,
+    ) -> Result<Vec<tcl_cli_support::InputDocument>, tcl_cli_support::CliError> {
+        tcl_cli_support::read_input_documents(
+            &self.inputs,
+            &self.source,
+            !self.no_recursive,
+            self.declared_encoding(),
+        )
+    }
+
     /// Resolve the optional CLI spelling once at the ingest boundary.
     ///
     /// Every verb receives the canonical profile, so aliases such as

@@ -1,0 +1,230 @@
+==== 8.4 file ====
+no coroutines
+==== 8.4 stdin ====
+no coroutines
+==== 8.5 file ====
+no coroutines
+==== 8.5 stdin ====
+no coroutines
+==== 8.6 file ====
+method: 1 b2 mxBx::o::o
+my: 5 b6 mymxBx::o::o
+next: o1 {over x ::o ::B over}
+private: p ::o
+fail: before error boom
+boom|    while executing|"error boom"|    (class "::C" method "fail" line 1)|    invoked from within|"o fail"|    (lambda term "{} {o fail}" line 1)|    invoked from within|"apply {{} {o fail}}"|    invoked from within|"c $m"
+tail: t {}
+deep: bottom z
+break: b done1
+ctor: made {1 2 x}
+new: made dying {3 x}
+ctorfail: 1 {bad {}}
+
+destroyed
+objdefine: 1 ownx::o
+forward: 1 ownx::o
+forwardproc: t error t: a b c
+t: a b c|    while executing|"error "t: $args""|    (procedure "target" line 1)|    invoked from within|"o fp c"|    (lambda term "{} {o fp c}" line 1)|    invoked from within|"apply {{} {o fp c}}"|    invoked from within|"c $m"
+filter: f x {x x {::F x}}
+1,yield can only be called in a coroutine
+filter2: f x {x x {::F x}}
+destroy: dying {destroyed destroyed}
+1,invalid command name "self"
+1,yield can only be called in a coroutine
+b2mzBy::k::k
+level: 3 {3 {k lv} 1}
+nseval: 6 in
+nsevalvar: ::q {1 ::q 2}
+inscope: 7 2
+nsfail: 1 error inside
+inside|    while executing|"error inside"|    (in namespace eval "::q" script line 3)|    invoked from within|"namespace eval ::q {|    yield 1|    error inside|}"|    (lambda term "{} {namespace eval ::q {|    yield 1|    error inside|}}" line 1)|    invoked from within|"apply {{} {namespace eval ::q {|    yield 1|    error inside|}}}"|    invoked from within|"c $m"
+nsbreak: 1 1
+nsreturn: 1 early
+myeval: error unknown method "eval": must be br, deep, destroy, fail, fp, fw, m, over, own, tail, usePriv, v or viaMy
+unknown method "eval": must be br, deep, destroy, fail, fp, fw, m, over, own, tail, usePriv, v or viaMy|    while executing|"o eval {}"|    (lambda term "{} {o eval {}}" line 1)|    invoked from within|"apply {{} {o eval {}}}"|    invoked from within|"coroutine c apply [list {} $body]"
+bottom
+==== 8.6 stdin ====
+method: 1 b2 mxBx::o::o
+my: 5 b6 mymxBx::o::o
+next: o1 {over x ::o ::B over}
+private: p ::o
+fail: before error boom
+boom|    while executing|"error boom"|    (class "::C" method "fail" line 1)|    invoked from within|"o fail"|    (lambda term "{} {o fail}" line 1)|    invoked from within|"apply {{} {o fail}}"|    invoked from within|"c $m"
+tail: t {}
+deep: bottom z
+break: b done1
+ctor: made {1 2 x}
+new: made dying {3 x}
+ctorfail: 1 {bad {}}
+
+destroyed
+objdefine: 1 ownx::o
+forward: 1 ownx::o
+forwardproc: t error t: a b c
+t: a b c|    while executing|"error "t: $args""|    (procedure "target" line 1)|    invoked from within|"o fp c"|    (lambda term "{} {o fp c}" line 1)|    invoked from within|"apply {{} {o fp c}}"|    invoked from within|"c $m"
+filter: f x {x x {::F x}}
+1,yield can only be called in a coroutine
+filter2: f x {x x {::F x}}
+destroy: dying {destroyed destroyed}
+1,invalid command name "self"
+1,yield can only be called in a coroutine
+b2mzBy::k::k
+level: 3 {3 {k lv} 1}
+nseval: 6 in
+nsevalvar: ::q {1 ::q 2}
+inscope: 7 2
+nsfail: 1 error inside
+inside|    while executing|"error inside"|    (in namespace eval "::q" script line 3)|    invoked from within|"namespace eval ::q {|    yield 1|    error inside|}"|    (lambda term "{} {namespace eval ::q {|    yield 1|    error inside|}}" line 1)|    invoked from within|"apply {{} {namespace eval ::q {|    yield 1|    error inside|}}}"|    invoked from within|"c $m"
+nsbreak: 1 1
+nsreturn: 1 early
+myeval: error unknown method "eval": must be br, deep, destroy, fail, fp, fw, m, over, own, tail, usePriv, v or viaMy
+unknown method "eval": must be br, deep, destroy, fail, fp, fw, m, over, own, tail, usePriv, v or viaMy|    while executing|"o eval {}"|    (lambda term "{} {o eval {}}" line 1)|    invoked from within|"apply {{} {o eval {}}}"|    invoked from within|"coroutine c apply [list {} $body]"
+bottom
+==== 9.0 file ====
+method: 1 b2 mxBx::o::o
+my: 5 b6 mymxBx::o::o
+next: o1 {over x ::o ::B over}
+private: p ::o
+fail: before error boom
+boom|    while executing|"error boom"|    (class "::C" method "fail" line 1)|    invoked from within|"o fail"|    (lambda term "{} {o fail}" line 1)|    invoked from within|"apply {{} {o fail}}"|    invoked from within|"c $m"
+tail: t {}
+deep: bottom z
+break: b done1
+ctor: made {1 2 x}
+new: made dying {3 x}
+ctorfail: 1 {bad {}}
+
+destroyed
+objdefine: 1 ownx::o
+forward: 1 ownx::o
+forwardproc: t error t: a b c
+t: a b c|    while executing|"error "t: $args""|    (procedure "target" line 1)|    invoked from within|"o fp c"|    (lambda term "{} {o fp c}" line 1)|    invoked from within|"apply {{} {o fp c}}"|    invoked from within|"c $m"
+filter: f x {x x {::F x}}
+1,yield can only be called in a coroutine
+filter2: f x {x x {::F x}}
+destroy: dying {destroyed destroyed}
+1,invalid command name "self"
+1,yield can only be called in a coroutine
+b2mzBy::k::k
+level: 3 {3 {k lv} 1}
+nseval: 6 in
+nsevalvar: ::q {1 ::q 2}
+inscope: 7 2
+nsfail: 1 error inside
+inside|    while executing|"error inside"|    (in namespace eval "::q" script line 3)|    invoked from within|"namespace eval ::q {|    yield 1|    error inside|}"|    (lambda term "{} {namespace eval ::q {|    yield 1|    error inside|}}" line 1)|    invoked from within|"apply {{} {namespace eval ::q {|    yield 1|    error inside|}}}"|    invoked from within|"c $m"
+nsbreak: 1 1
+nsreturn: 1 early
+myeval: error unknown method "eval": must be br, deep, destroy, fail, fp, fw, m, over, own, tail, usePriv, v or viaMy
+unknown method "eval": must be br, deep, destroy, fail, fp, fw, m, over, own, tail, usePriv, v or viaMy|    while executing|"o eval {}"|    (lambda term "{} {o eval {}}" line 1)|    invoked from within|"apply {{} {o eval {}}}"|    invoked from within|"coroutine c apply [list {} $body]"
+bottom
+==== 9.0 stdin ====
+method: 1 b2 mxBx::o::o
+my: 5 b6 mymxBx::o::o
+next: o1 {over x ::o ::B over}
+private: p ::o
+fail: before error boom
+boom|    while executing|"error boom"|    (class "::C" method "fail" line 1)|    invoked from within|"o fail"|    (lambda term "{} {o fail}" line 1)|    invoked from within|"apply {{} {o fail}}"|    invoked from within|"c $m"
+tail: t {}
+deep: bottom z
+break: b done1
+ctor: made {1 2 x}
+new: made dying {3 x}
+ctorfail: 1 {bad {}}
+
+destroyed
+objdefine: 1 ownx::o
+forward: 1 ownx::o
+forwardproc: t error t: a b c
+t: a b c|    while executing|"error "t: $args""|    (procedure "target" line 1)|    invoked from within|"o fp c"|    (lambda term "{} {o fp c}" line 1)|    invoked from within|"apply {{} {o fp c}}"|    invoked from within|"c $m"
+filter: f x {x x {::F x}}
+1,yield can only be called in a coroutine
+filter2: f x {x x {::F x}}
+destroy: dying {destroyed destroyed}
+1,invalid command name "self"
+1,yield can only be called in a coroutine
+b2mzBy::k::k
+level: 3 {3 {k lv} 1}
+nseval: 6 in
+nsevalvar: ::q {1 ::q 2}
+inscope: 7 2
+nsfail: 1 error inside
+inside|    while executing|"error inside"|    (in namespace eval "::q" script line 3)|    invoked from within|"namespace eval ::q {|    yield 1|    error inside|}"|    (lambda term "{} {namespace eval ::q {|    yield 1|    error inside|}}" line 1)|    invoked from within|"apply {{} {namespace eval ::q {|    yield 1|    error inside|}}}"|    invoked from within|"c $m"
+nsbreak: 1 1
+nsreturn: 1 early
+myeval: error unknown method "eval": must be br, deep, destroy, fail, fp, fw, m, over, own, tail, usePriv, v or viaMy
+unknown method "eval": must be br, deep, destroy, fail, fp, fw, m, over, own, tail, usePriv, v or viaMy|    while executing|"o eval {}"|    (lambda term "{} {o eval {}}" line 1)|    invoked from within|"apply {{} {o eval {}}}"|    invoked from within|"coroutine c apply [list {} $body]"
+bottom
+==== 9.1 file ====
+method: 1 b2 mxBx::o::o
+my: 5 b6 mymxBx::o::o
+next: o1 {over x ::o ::B over}
+private: p ::o
+fail: before error boom
+boom|    while executing|"error boom"|    (class "::C" method "fail" line 1)|    invoked from within|"o fail"|    (lambda term "{} {o fail}" line 1)|    invoked from within|"apply {{} {o fail}}"|    invoked from within|"c $m"
+tail: t {}
+deep: bottom z
+break: b done1
+ctor: made {1 2 x}
+new: made dying {3 x}
+ctorfail: 1 {bad {}}
+
+destroyed
+objdefine: 1 ownx::o
+forward: 1 ownx::o
+forwardproc: t error t: a b c
+t: a b c|    while executing|"error "t: $args""|    (procedure "target" line 1)|    invoked from within|"o fp c"|    (lambda term "{} {o fp c}" line 1)|    invoked from within|"apply {{} {o fp c}}"|    invoked from within|"c $m"
+filter: f x {x x {::F x}}
+1,yield can only be called in a coroutine
+filter2: f x {x x {::F x}}
+destroy: dying {destroyed destroyed}
+1,invalid command name "self"
+1,yield can only be called in a coroutine
+b2mzBy::k::k
+level: 3 {3 {k lv} 1}
+nseval: 6 in
+nsevalvar: ::q {1 ::q 2}
+inscope: 7 2
+nsfail: 1 error inside
+inside|    while executing|"error inside"|    (in namespace eval "::q" script line 3)|    invoked from within|"namespace eval ::q {|    yield 1|    error inside|}"|    (lambda term "{} {namespace eval ::q {|    yield 1|    error inside|}}" line 1)|    invoked from within|"apply {{} {namespace eval ::q {|    yield 1|    error inside|}}}"|    invoked from within|"c $m"
+nsbreak: 1 1
+nsreturn: 1 early
+myeval: error unknown method "eval": must be br, deep, destroy, fail, fp, fw, m, over, own, tail, usePriv, v or viaMy
+unknown method "eval": must be br, deep, destroy, fail, fp, fw, m, over, own, tail, usePriv, v or viaMy|    while executing|"o eval {}"|    (lambda term "{} {o eval {}}" line 1)|    invoked from within|"apply {{} {o eval {}}}"|    invoked from within|"coroutine c apply [list {} $body]"
+bottom
+==== 9.1 stdin ====
+method: 1 b2 mxBx::o::o
+my: 5 b6 mymxBx::o::o
+next: o1 {over x ::o ::B over}
+private: p ::o
+fail: before error boom
+boom|    while executing|"error boom"|    (class "::C" method "fail" line 1)|    invoked from within|"o fail"|    (lambda term "{} {o fail}" line 1)|    invoked from within|"apply {{} {o fail}}"|    invoked from within|"c $m"
+tail: t {}
+deep: bottom z
+break: b done1
+ctor: made {1 2 x}
+new: made dying {3 x}
+ctorfail: 1 {bad {}}
+
+destroyed
+objdefine: 1 ownx::o
+forward: 1 ownx::o
+forwardproc: t error t: a b c
+t: a b c|    while executing|"error "t: $args""|    (procedure "target" line 1)|    invoked from within|"o fp c"|    (lambda term "{} {o fp c}" line 1)|    invoked from within|"apply {{} {o fp c}}"|    invoked from within|"c $m"
+filter: f x {x x {::F x}}
+1,yield can only be called in a coroutine
+filter2: f x {x x {::F x}}
+destroy: dying {destroyed destroyed}
+1,invalid command name "self"
+1,yield can only be called in a coroutine
+b2mzBy::k::k
+level: 3 {3 {k lv} 1}
+nseval: 6 in
+nsevalvar: ::q {1 ::q 2}
+inscope: 7 2
+nsfail: 1 error inside
+inside|    while executing|"error inside"|    (in namespace eval "::q" script line 3)|    invoked from within|"namespace eval ::q {|    yield 1|    error inside|}"|    (lambda term "{} {namespace eval ::q {|    yield 1|    error inside|}}" line 1)|    invoked from within|"apply {{} {namespace eval ::q {|    yield 1|    error inside|}}}"|    invoked from within|"c $m"
+nsbreak: 1 1
+nsreturn: 1 early
+myeval: error unknown method "eval": must be br, deep, destroy, fail, fp, fw, m, over, own, tail, usePriv, v or viaMy
+unknown method "eval": must be br, deep, destroy, fail, fp, fw, m, over, own, tail, usePriv, v or viaMy|    while executing|"o eval {}"|    (lambda term "{} {o eval {}}" line 1)|    invoked from within|"apply {{} {o eval {}}}"|    invoked from within|"coroutine c apply [list {} $body]"
+bottom

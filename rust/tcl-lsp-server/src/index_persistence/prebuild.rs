@@ -126,6 +126,7 @@ fn analysis_inputs(
             package_provides: config.package_provides.unwrap_or_default(),
             bigip_version,
             declared_targets: config.declared_targets.unwrap_or_default(),
+            source_encoding: None,
         },
         folder_resources: Vec::new(),
     })
@@ -220,7 +221,7 @@ fn build_file(
         .ok_or("path is not UTF-8")?;
     let uri = crate::canonical_file_uri(path).ok_or("cannot create a file URI")?;
     let bytes = store.read(path)?;
-    let (raw, _) = tcl_lsp_core::source_decode::decode_source(&bytes);
+    let (raw, _) = store.decode_source(&bytes);
     let text = tcl_lexer::normalise_lone_cr(&raw);
     let dialect = crate::Backend::dialect_for_closed_sync(
         &uri,

@@ -1297,15 +1297,14 @@ fn yield_opcode_suspends_and_takes_the_resume_value() {
 }
 
 /// The `yield` opcode keeps the yield-boundary check: reached across a host
-/// re-entry (here an `TclOO` method call) it is C Tcl's
+/// re-entry (here `time`) it is C Tcl's
 /// `cannot yield: C stack busy`, exactly as the builtin is.
 #[test]
 fn yield_opcode_still_rejects_a_yield_across_a_host_re_entry() {
     let mut body = Asm::new();
     body.push("v").op(Op::YIELD, &[]);
     let mut vm = vm_with_seeded_proc(body);
-    eval(&mut vm, "oo::class create C {method m {} {p}}\nC create o");
-    let c = eval(&mut vm, "coroutine c o m");
+    let c = eval(&mut vm, "coroutine c time p");
     assert_eq!(err_str(&c), "cannot yield: C stack busy");
 }
 

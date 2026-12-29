@@ -140,7 +140,7 @@ fn array_default_option(interp: &mut Interp, argv: &[*mut TclObj]) -> Result<&'s
     array::default_option(&obj_bytes(argv[2])).map_err(|error| interp.report_cmd_error(error))
 }
 
-fn array_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn array_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // Resolve the subcommand first — exact match, else a unique prefix — so
     // `array e a` reaches `exists` *and* fires its `array` trace under the
     // canonical name, as C does.
@@ -299,7 +299,13 @@ fn array_cmd_after_trace(
     // The read-side + `unset` are the shared `tcl_cmd_core::array` core (over
     // this runtime's `VarStore`/`Frames`/`ValueOps`); a fresh-or-borrowed result
     // object is retained by `set_result`.
-    if let Some(result) = array::dispatch_at(interp, call.sub, &argv[2..], target) {
+    if let Some(result) = array::dispatch_at::<_, _, crate::cmd_regex::AreEngine>(
+        interp,
+        call.sub,
+        &argv[2..],
+        target,
+        interp.runtime_version(),
+    ) {
         return match result {
             Ok(result) => {
                 if let Some(miss) = result.read_miss {
@@ -476,13 +482,11 @@ fn array_for(
         if let Err(e) = interp.var_set(&vvar, value) {
             return crate::builtins::var_error(interp, &vvar, e);
         }
-        match interp.eval_control_body(body) {
+        match interp.eval_compiled_control_body(body, false) {
             Code::Ok | Code::Continue => {}
             Code::Break => break,
             Code::Error => {
-                if !interp.in_proc() {
-                    interp.append_body_frame(b"array for");
-                }
+                interp.append_body_frame(b"array for");
                 return Code::Error;
             }
             other => return other,
