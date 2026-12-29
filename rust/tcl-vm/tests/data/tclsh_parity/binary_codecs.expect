@@ -1,0 +1,3206 @@
+==== 8.4 file ====
+a ☃ 0 03
+a* ☃ 0 03
+a1 ☃ 0 03
+a 1☃ 0 31
+a* 1☃ 0 3103
+a1 1☃ 0 31
+a é 0 e9
+a* é 0 e9
+a1 é 0 e9
+a {1 ☃} 0 31
+a* {1 ☃} 0 312003
+a1 {1 ☃} 0 31
+a é 0 e9
+a* é 0 e9
+a1 é 0 e9
+A ☃ 0 03
+A* ☃ 0 03
+A1 ☃ 0 03
+A 1☃ 0 31
+A* 1☃ 0 3103
+A1 1☃ 0 31
+A é 0 e9
+A* é 0 e9
+A1 é 0 e9
+A {1 ☃} 0 31
+A* {1 ☃} 0 312003
+A1 {1 ☃} 0 31
+A é 0 e9
+A* é 0 e9
+A1 é 0 e9
+b ☃ 1 {expected binary string but got "☃" instead}
+b* ☃ 1 {expected binary string but got "☃" instead}
+b1 ☃ 1 {expected binary string but got "☃" instead}
+b 1☃ 0 01
+b* 1☃ 1 {expected binary string but got "1☃" instead}
+b1 1☃ 0 01
+b é 1 {expected binary string but got "é" instead}
+b* é 1 {expected binary string but got "é" instead}
+b1 é 1 {expected binary string but got "é" instead}
+b {1 ☃} 0 01
+b* {1 ☃} 1 {expected binary string but got "1 ☃" instead}
+b1 {1 ☃} 0 01
+b é 1 {expected binary string but got "é" instead}
+b* é 1 {expected binary string but got "é" instead}
+b1 é 1 {expected binary string but got "é" instead}
+B ☃ 1 {expected binary string but got "☃" instead}
+B* ☃ 1 {expected binary string but got "☃" instead}
+B1 ☃ 1 {expected binary string but got "☃" instead}
+B 1☃ 0 80
+B* 1☃ 1 {expected binary string but got "1☃" instead}
+B1 1☃ 0 80
+B é 1 {expected binary string but got "é" instead}
+B* é 1 {expected binary string but got "é" instead}
+B1 é 1 {expected binary string but got "é" instead}
+B {1 ☃} 0 80
+B* {1 ☃} 1 {expected binary string but got "1 ☃" instead}
+B1 {1 ☃} 0 80
+B é 1 {expected binary string but got "é" instead}
+B* é 1 {expected binary string but got "é" instead}
+B1 é 1 {expected binary string but got "é" instead}
+H ☃ 1 {expected hexadecimal string but got "☃" instead}
+H* ☃ 1 {expected hexadecimal string but got "☃" instead}
+H1 ☃ 1 {expected hexadecimal string but got "☃" instead}
+H 1☃ 0 10
+H* 1☃ 1 {expected hexadecimal string but got "1☃" instead}
+H1 1☃ 0 10
+H é 1 {expected hexadecimal string but got "é" instead}
+H* é 1 {expected hexadecimal string but got "é" instead}
+H1 é 1 {expected hexadecimal string but got "é" instead}
+H {1 ☃} 0 10
+H* {1 ☃} 1 {expected hexadecimal string but got "1 ☃" instead}
+H1 {1 ☃} 0 10
+H é 1 {expected hexadecimal string but got "é" instead}
+H* é 1 {expected hexadecimal string but got "é" instead}
+H1 é 1 {expected hexadecimal string but got "é" instead}
+c ☃ 1 {expected integer but got "☃"}
+c* ☃ 1 {expected integer but got "☃"}
+c1 ☃ 1 {expected integer but got "☃"}
+c 1☃ 1 {expected integer but got "1☃"}
+c* 1☃ 1 {expected integer but got "1☃"}
+c1 1☃ 1 {expected integer but got "1☃"}
+c é 1 {expected integer but got "é"}
+c* é 1 {expected integer but got "é"}
+c1 é 1 {expected integer but got "é"}
+c {1 ☃} 1 {expected integer but got "1 ☃"}
+c* {1 ☃} 1 {expected integer but got "☃"}
+c1 {1 ☃} 0 01
+c é 1 {expected integer but got "é"}
+c* é 1 {expected integer but got "é"}
+c1 é 1 {expected integer but got "é"}
+s ☃ 1 {expected integer but got "☃"}
+s* ☃ 1 {expected integer but got "☃"}
+s1 ☃ 1 {expected integer but got "☃"}
+s 1☃ 1 {expected integer but got "1☃"}
+s* 1☃ 1 {expected integer but got "1☃"}
+s1 1☃ 1 {expected integer but got "1☃"}
+s é 1 {expected integer but got "é"}
+s* é 1 {expected integer but got "é"}
+s1 é 1 {expected integer but got "é"}
+s {1 ☃} 1 {expected integer but got "1 ☃"}
+s* {1 ☃} 1 {expected integer but got "☃"}
+s1 {1 ☃} 0 0100
+s é 1 {expected integer but got "é"}
+s* é 1 {expected integer but got "é"}
+s1 é 1 {expected integer but got "é"}
+w ☃ 1 {expected integer but got "☃"}
+w* ☃ 1 {expected integer but got "☃"}
+w1 ☃ 1 {expected integer but got "☃"}
+w 1☃ 1 {expected integer but got "1☃"}
+w* 1☃ 1 {expected integer but got "1☃"}
+w1 1☃ 1 {expected integer but got "1☃"}
+w é 1 {expected integer but got "é"}
+w* é 1 {expected integer but got "é"}
+w1 é 1 {expected integer but got "é"}
+w {1 ☃} 1 {expected integer but got "1 ☃"}
+w* {1 ☃} 1 {expected integer but got "☃"}
+w1 {1 ☃} 0 0100000000000000
+w é 1 {expected integer but got "é"}
+w* é 1 {expected integer but got "é"}
+w1 é 1 {expected integer but got "é"}
+f ☃ 1 {expected floating-point number but got "☃"}
+f* ☃ 1 {expected floating-point number but got "☃"}
+f1 ☃ 1 {expected floating-point number but got "☃"}
+f 1☃ 1 {expected floating-point number but got "1☃"}
+f* 1☃ 1 {expected floating-point number but got "1☃"}
+f1 1☃ 1 {expected floating-point number but got "1☃"}
+f é 1 {expected floating-point number but got "é"}
+f* é 1 {expected floating-point number but got "é"}
+f1 é 1 {expected floating-point number but got "é"}
+f {1 ☃} 1 {expected floating-point number but got "1 ☃"}
+f* {1 ☃} 1 {expected floating-point number but got "☃"}
+f1 {1 ☃} 0 0000803f
+f é 1 {expected floating-point number but got "é"}
+f* é 1 {expected floating-point number but got "é"}
+f1 é 1 {expected floating-point number but got "é"}
+1
+==== 8.4 stdin ====
+a ☃ 0 03
+a* ☃ 0 03
+a1 ☃ 0 03
+a 1☃ 0 31
+a* 1☃ 0 3103
+a1 1☃ 0 31
+a é 0 e9
+a* é 0 e9
+a1 é 0 e9
+a {1 ☃} 0 31
+a* {1 ☃} 0 312003
+a1 {1 ☃} 0 31
+a é 0 e9
+a* é 0 e9
+a1 é 0 e9
+A ☃ 0 03
+A* ☃ 0 03
+A1 ☃ 0 03
+A 1☃ 0 31
+A* 1☃ 0 3103
+A1 1☃ 0 31
+A é 0 e9
+A* é 0 e9
+A1 é 0 e9
+A {1 ☃} 0 31
+A* {1 ☃} 0 312003
+A1 {1 ☃} 0 31
+A é 0 e9
+A* é 0 e9
+A1 é 0 e9
+b ☃ 1 {expected binary string but got "☃" instead}
+b* ☃ 1 {expected binary string but got "☃" instead}
+b1 ☃ 1 {expected binary string but got "☃" instead}
+b 1☃ 0 01
+b* 1☃ 1 {expected binary string but got "1☃" instead}
+b1 1☃ 0 01
+b é 1 {expected binary string but got "é" instead}
+b* é 1 {expected binary string but got "é" instead}
+b1 é 1 {expected binary string but got "é" instead}
+b {1 ☃} 0 01
+b* {1 ☃} 1 {expected binary string but got "1 ☃" instead}
+b1 {1 ☃} 0 01
+b é 1 {expected binary string but got "é" instead}
+b* é 1 {expected binary string but got "é" instead}
+b1 é 1 {expected binary string but got "é" instead}
+B ☃ 1 {expected binary string but got "☃" instead}
+B* ☃ 1 {expected binary string but got "☃" instead}
+B1 ☃ 1 {expected binary string but got "☃" instead}
+B 1☃ 0 80
+B* 1☃ 1 {expected binary string but got "1☃" instead}
+B1 1☃ 0 80
+B é 1 {expected binary string but got "é" instead}
+B* é 1 {expected binary string but got "é" instead}
+B1 é 1 {expected binary string but got "é" instead}
+B {1 ☃} 0 80
+B* {1 ☃} 1 {expected binary string but got "1 ☃" instead}
+B1 {1 ☃} 0 80
+B é 1 {expected binary string but got "é" instead}
+B* é 1 {expected binary string but got "é" instead}
+B1 é 1 {expected binary string but got "é" instead}
+H ☃ 1 {expected hexadecimal string but got "☃" instead}
+H* ☃ 1 {expected hexadecimal string but got "☃" instead}
+H1 ☃ 1 {expected hexadecimal string but got "☃" instead}
+H 1☃ 0 10
+H* 1☃ 1 {expected hexadecimal string but got "1☃" instead}
+H1 1☃ 0 10
+H é 1 {expected hexadecimal string but got "é" instead}
+H* é 1 {expected hexadecimal string but got "é" instead}
+H1 é 1 {expected hexadecimal string but got "é" instead}
+H {1 ☃} 0 10
+H* {1 ☃} 1 {expected hexadecimal string but got "1 ☃" instead}
+H1 {1 ☃} 0 10
+H é 1 {expected hexadecimal string but got "é" instead}
+H* é 1 {expected hexadecimal string but got "é" instead}
+H1 é 1 {expected hexadecimal string but got "é" instead}
+c ☃ 1 {expected integer but got "☃"}
+c* ☃ 1 {expected integer but got "☃"}
+c1 ☃ 1 {expected integer but got "☃"}
+c 1☃ 1 {expected integer but got "1☃"}
+c* 1☃ 1 {expected integer but got "1☃"}
+c1 1☃ 1 {expected integer but got "1☃"}
+c é 1 {expected integer but got "é"}
+c* é 1 {expected integer but got "é"}
+c1 é 1 {expected integer but got "é"}
+c {1 ☃} 1 {expected integer but got "1 ☃"}
+c* {1 ☃} 1 {expected integer but got "☃"}
+c1 {1 ☃} 0 01
+c é 1 {expected integer but got "é"}
+c* é 1 {expected integer but got "é"}
+c1 é 1 {expected integer but got "é"}
+s ☃ 1 {expected integer but got "☃"}
+s* ☃ 1 {expected integer but got "☃"}
+s1 ☃ 1 {expected integer but got "☃"}
+s 1☃ 1 {expected integer but got "1☃"}
+s* 1☃ 1 {expected integer but got "1☃"}
+s1 1☃ 1 {expected integer but got "1☃"}
+s é 1 {expected integer but got "é"}
+s* é 1 {expected integer but got "é"}
+s1 é 1 {expected integer but got "é"}
+s {1 ☃} 1 {expected integer but got "1 ☃"}
+s* {1 ☃} 1 {expected integer but got "☃"}
+s1 {1 ☃} 0 0100
+s é 1 {expected integer but got "é"}
+s* é 1 {expected integer but got "é"}
+s1 é 1 {expected integer but got "é"}
+w ☃ 1 {expected integer but got "☃"}
+w* ☃ 1 {expected integer but got "☃"}
+w1 ☃ 1 {expected integer but got "☃"}
+w 1☃ 1 {expected integer but got "1☃"}
+w* 1☃ 1 {expected integer but got "1☃"}
+w1 1☃ 1 {expected integer but got "1☃"}
+w é 1 {expected integer but got "é"}
+w* é 1 {expected integer but got "é"}
+w1 é 1 {expected integer but got "é"}
+w {1 ☃} 1 {expected integer but got "1 ☃"}
+w* {1 ☃} 1 {expected integer but got "☃"}
+w1 {1 ☃} 0 0100000000000000
+w é 1 {expected integer but got "é"}
+w* é 1 {expected integer but got "é"}
+w1 é 1 {expected integer but got "é"}
+f ☃ 1 {expected floating-point number but got "☃"}
+f* ☃ 1 {expected floating-point number but got "☃"}
+f1 ☃ 1 {expected floating-point number but got "☃"}
+f 1☃ 1 {expected floating-point number but got "1☃"}
+f* 1☃ 1 {expected floating-point number but got "1☃"}
+f1 1☃ 1 {expected floating-point number but got "1☃"}
+f é 1 {expected floating-point number but got "é"}
+f* é 1 {expected floating-point number but got "é"}
+f1 é 1 {expected floating-point number but got "é"}
+f {1 ☃} 1 {expected floating-point number but got "1 ☃"}
+f* {1 ☃} 1 {expected floating-point number but got "☃"}
+f1 {1 ☃} 0 0000803f
+f é 1 {expected floating-point number but got "é"}
+f* é 1 {expected floating-point number but got "é"}
+f1 é 1 {expected floating-point number but got "é"}
+1
+{binary encode uuencode  }: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 5  }: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 7 -wrapchar |é  }: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode   }: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 5   }: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 7 -wrapchar |é   }: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode    }: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 5    }: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 7 -wrapchar |é    }: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode     }: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 5     }: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 7 -wrapchar |é     }: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode abc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 5 abc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 7 -wrapchar |é abc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 5 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 7 -wrapchar |é abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 5 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 7 -wrapchar |é xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen -1 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen -1 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 0 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 0 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 4 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 4 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 5 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 5 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 8 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 8 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 9 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 9 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 85 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 85 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 86 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 86 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen x abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen x abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 99999999999999999999 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 99999999999999999999 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar {} abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar {} -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar {
+} abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar {
+} -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar {	
+} abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar {	
+} -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar {
+
+} abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar {
+
+} -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar {
+x} abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar {
+x} -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar x abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar x -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar {} abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar {} -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar {
+} abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar {
+} -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar { 
+} abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar { 
+} -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar é abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar é -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar ☃ abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar ☃ -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 3}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -m 3 a}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen x -foo 1 a}: 1 {bad option "encode": must be format or scan}
+{binary decode base64 a b c}: 1 {bad option "decode": must be format or scan}
+{binary encode hex a b}: 1 {bad option "encode": must be format or scan}
+{binary encode hex ☃}: 1 {bad option "encode": must be format or scan}
+{binary scan ☃ c v}: 0 1
+{binary decode hex -strict 6é}: 1 {bad option "decode": must be format or scan}
+{binary decode base64 -strict ☃}: 1 {bad option "decode": must be format or scan}
+--- stderr
+list element in quotes followed by ":" instead of space
+list element in quotes followed by ":" instead of space
+list element in quotes followed by ":" instead of space
+==== 8.5 file ====
+a ☃ 0 03
+a* ☃ 0 03
+a1 ☃ 0 03
+a 1☃ 0 31
+a* 1☃ 0 3103
+a1 1☃ 0 31
+a é 0 e9
+a* é 0 e9
+a1 é 0 e9
+a {1 ☃} 0 31
+a* {1 ☃} 0 312003
+a1 {1 ☃} 0 31
+a é 0 e9
+a* é 0 e9
+a1 é 0 e9
+A ☃ 0 03
+A* ☃ 0 03
+A1 ☃ 0 03
+A 1☃ 0 31
+A* 1☃ 0 3103
+A1 1☃ 0 31
+A é 0 e9
+A* é 0 e9
+A1 é 0 e9
+A {1 ☃} 0 31
+A* {1 ☃} 0 312003
+A1 {1 ☃} 0 31
+A é 0 e9
+A* é 0 e9
+A1 é 0 e9
+b ☃ 1 {expected binary string but got "☃" instead}
+b* ☃ 1 {expected binary string but got "☃" instead}
+b1 ☃ 1 {expected binary string but got "☃" instead}
+b 1☃ 0 01
+b* 1☃ 1 {expected binary string but got "1☃" instead}
+b1 1☃ 0 01
+b é 1 {expected binary string but got "é" instead}
+b* é 1 {expected binary string but got "é" instead}
+b1 é 1 {expected binary string but got "é" instead}
+b {1 ☃} 0 01
+b* {1 ☃} 1 {expected binary string but got "1 ☃" instead}
+b1 {1 ☃} 0 01
+b é 1 {expected binary string but got "é" instead}
+b* é 1 {expected binary string but got "é" instead}
+b1 é 1 {expected binary string but got "é" instead}
+B ☃ 1 {expected binary string but got "☃" instead}
+B* ☃ 1 {expected binary string but got "☃" instead}
+B1 ☃ 1 {expected binary string but got "☃" instead}
+B 1☃ 0 80
+B* 1☃ 1 {expected binary string but got "1☃" instead}
+B1 1☃ 0 80
+B é 1 {expected binary string but got "é" instead}
+B* é 1 {expected binary string but got "é" instead}
+B1 é 1 {expected binary string but got "é" instead}
+B {1 ☃} 0 80
+B* {1 ☃} 1 {expected binary string but got "1 ☃" instead}
+B1 {1 ☃} 0 80
+B é 1 {expected binary string but got "é" instead}
+B* é 1 {expected binary string but got "é" instead}
+B1 é 1 {expected binary string but got "é" instead}
+H ☃ 1 {expected hexadecimal string but got "☃" instead}
+H* ☃ 1 {expected hexadecimal string but got "☃" instead}
+H1 ☃ 1 {expected hexadecimal string but got "☃" instead}
+H 1☃ 0 10
+H* 1☃ 1 {expected hexadecimal string but got "1☃" instead}
+H1 1☃ 0 10
+H é 1 {expected hexadecimal string but got "é" instead}
+H* é 1 {expected hexadecimal string but got "é" instead}
+H1 é 1 {expected hexadecimal string but got "é" instead}
+H {1 ☃} 0 10
+H* {1 ☃} 1 {expected hexadecimal string but got "1 ☃" instead}
+H1 {1 ☃} 0 10
+H é 1 {expected hexadecimal string but got "é" instead}
+H* é 1 {expected hexadecimal string but got "é" instead}
+H1 é 1 {expected hexadecimal string but got "é" instead}
+c ☃ 1 {expected integer but got "☃"}
+c* ☃ 1 {expected integer but got "☃"}
+c1 ☃ 1 {expected integer but got "☃"}
+c 1☃ 1 {expected integer but got "1☃"}
+c* 1☃ 1 {expected integer but got "1☃"}
+c1 1☃ 1 {expected integer but got "1☃"}
+c é 1 {expected integer but got "é"}
+c* é 1 {expected integer but got "é"}
+c1 é 1 {expected integer but got "é"}
+c {1 ☃} 1 {expected integer but got "1 ☃"}
+c* {1 ☃} 1 {expected integer but got "☃"}
+c1 {1 ☃} 0 01
+c é 1 {expected integer but got "é"}
+c* é 1 {expected integer but got "é"}
+c1 é 1 {expected integer but got "é"}
+s ☃ 1 {expected integer but got "☃"}
+s* ☃ 1 {expected integer but got "☃"}
+s1 ☃ 1 {expected integer but got "☃"}
+s 1☃ 1 {expected integer but got "1☃"}
+s* 1☃ 1 {expected integer but got "1☃"}
+s1 1☃ 1 {expected integer but got "1☃"}
+s é 1 {expected integer but got "é"}
+s* é 1 {expected integer but got "é"}
+s1 é 1 {expected integer but got "é"}
+s {1 ☃} 1 {expected integer but got "1 ☃"}
+s* {1 ☃} 1 {expected integer but got "☃"}
+s1 {1 ☃} 0 0100
+s é 1 {expected integer but got "é"}
+s* é 1 {expected integer but got "é"}
+s1 é 1 {expected integer but got "é"}
+w ☃ 1 {expected integer but got "☃"}
+w* ☃ 1 {expected integer but got "☃"}
+w1 ☃ 1 {expected integer but got "☃"}
+w 1☃ 1 {expected integer but got "1☃"}
+w* 1☃ 1 {expected integer but got "1☃"}
+w1 1☃ 1 {expected integer but got "1☃"}
+w é 1 {expected integer but got "é"}
+w* é 1 {expected integer but got "é"}
+w1 é 1 {expected integer but got "é"}
+w {1 ☃} 1 {expected integer but got "1 ☃"}
+w* {1 ☃} 1 {expected integer but got "☃"}
+w1 {1 ☃} 0 0100000000000000
+w é 1 {expected integer but got "é"}
+w* é 1 {expected integer but got "é"}
+w1 é 1 {expected integer but got "é"}
+f ☃ 1 {expected floating-point number but got "☃"}
+f* ☃ 1 {expected floating-point number but got "☃"}
+f1 ☃ 1 {expected floating-point number but got "☃"}
+f 1☃ 1 {expected floating-point number but got "1☃"}
+f* 1☃ 1 {expected floating-point number but got "1☃"}
+f1 1☃ 1 {expected floating-point number but got "1☃"}
+f é 1 {expected floating-point number but got "é"}
+f* é 1 {expected floating-point number but got "é"}
+f1 é 1 {expected floating-point number but got "é"}
+f {1 ☃} 1 {expected floating-point number but got "1 ☃"}
+f* {1 ☃} 1 {expected floating-point number but got "☃"}
+f1 {1 ☃} 0 0000803f
+f é 1 {expected floating-point number but got "é"}
+f* é 1 {expected floating-point number but got "é"}
+f1 é 1 {expected floating-point number but got "é"}
+1
+==== 8.5 stdin ====
+a ☃ 0 03
+a* ☃ 0 03
+a1 ☃ 0 03
+a 1☃ 0 31
+a* 1☃ 0 3103
+a1 1☃ 0 31
+a é 0 e9
+a* é 0 e9
+a1 é 0 e9
+a {1 ☃} 0 31
+a* {1 ☃} 0 312003
+a1 {1 ☃} 0 31
+a é 0 e9
+a* é 0 e9
+a1 é 0 e9
+A ☃ 0 03
+A* ☃ 0 03
+A1 ☃ 0 03
+A 1☃ 0 31
+A* 1☃ 0 3103
+A1 1☃ 0 31
+A é 0 e9
+A* é 0 e9
+A1 é 0 e9
+A {1 ☃} 0 31
+A* {1 ☃} 0 312003
+A1 {1 ☃} 0 31
+A é 0 e9
+A* é 0 e9
+A1 é 0 e9
+b ☃ 1 {expected binary string but got "☃" instead}
+b* ☃ 1 {expected binary string but got "☃" instead}
+b1 ☃ 1 {expected binary string but got "☃" instead}
+b 1☃ 0 01
+b* 1☃ 1 {expected binary string but got "1☃" instead}
+b1 1☃ 0 01
+b é 1 {expected binary string but got "é" instead}
+b* é 1 {expected binary string but got "é" instead}
+b1 é 1 {expected binary string but got "é" instead}
+b {1 ☃} 0 01
+b* {1 ☃} 1 {expected binary string but got "1 ☃" instead}
+b1 {1 ☃} 0 01
+b é 1 {expected binary string but got "é" instead}
+b* é 1 {expected binary string but got "é" instead}
+b1 é 1 {expected binary string but got "é" instead}
+B ☃ 1 {expected binary string but got "☃" instead}
+B* ☃ 1 {expected binary string but got "☃" instead}
+B1 ☃ 1 {expected binary string but got "☃" instead}
+B 1☃ 0 80
+B* 1☃ 1 {expected binary string but got "1☃" instead}
+B1 1☃ 0 80
+B é 1 {expected binary string but got "é" instead}
+B* é 1 {expected binary string but got "é" instead}
+B1 é 1 {expected binary string but got "é" instead}
+B {1 ☃} 0 80
+B* {1 ☃} 1 {expected binary string but got "1 ☃" instead}
+B1 {1 ☃} 0 80
+B é 1 {expected binary string but got "é" instead}
+B* é 1 {expected binary string but got "é" instead}
+B1 é 1 {expected binary string but got "é" instead}
+H ☃ 1 {expected hexadecimal string but got "☃" instead}
+H* ☃ 1 {expected hexadecimal string but got "☃" instead}
+H1 ☃ 1 {expected hexadecimal string but got "☃" instead}
+H 1☃ 0 10
+H* 1☃ 1 {expected hexadecimal string but got "1☃" instead}
+H1 1☃ 0 10
+H é 1 {expected hexadecimal string but got "é" instead}
+H* é 1 {expected hexadecimal string but got "é" instead}
+H1 é 1 {expected hexadecimal string but got "é" instead}
+H {1 ☃} 0 10
+H* {1 ☃} 1 {expected hexadecimal string but got "1 ☃" instead}
+H1 {1 ☃} 0 10
+H é 1 {expected hexadecimal string but got "é" instead}
+H* é 1 {expected hexadecimal string but got "é" instead}
+H1 é 1 {expected hexadecimal string but got "é" instead}
+c ☃ 1 {expected integer but got "☃"}
+c* ☃ 1 {expected integer but got "☃"}
+c1 ☃ 1 {expected integer but got "☃"}
+c 1☃ 1 {expected integer but got "1☃"}
+c* 1☃ 1 {expected integer but got "1☃"}
+c1 1☃ 1 {expected integer but got "1☃"}
+c é 1 {expected integer but got "é"}
+c* é 1 {expected integer but got "é"}
+c1 é 1 {expected integer but got "é"}
+c {1 ☃} 1 {expected integer but got "1 ☃"}
+c* {1 ☃} 1 {expected integer but got "☃"}
+c1 {1 ☃} 0 01
+c é 1 {expected integer but got "é"}
+c* é 1 {expected integer but got "é"}
+c1 é 1 {expected integer but got "é"}
+s ☃ 1 {expected integer but got "☃"}
+s* ☃ 1 {expected integer but got "☃"}
+s1 ☃ 1 {expected integer but got "☃"}
+s 1☃ 1 {expected integer but got "1☃"}
+s* 1☃ 1 {expected integer but got "1☃"}
+s1 1☃ 1 {expected integer but got "1☃"}
+s é 1 {expected integer but got "é"}
+s* é 1 {expected integer but got "é"}
+s1 é 1 {expected integer but got "é"}
+s {1 ☃} 1 {expected integer but got "1 ☃"}
+s* {1 ☃} 1 {expected integer but got "☃"}
+s1 {1 ☃} 0 0100
+s é 1 {expected integer but got "é"}
+s* é 1 {expected integer but got "é"}
+s1 é 1 {expected integer but got "é"}
+w ☃ 1 {expected integer but got "☃"}
+w* ☃ 1 {expected integer but got "☃"}
+w1 ☃ 1 {expected integer but got "☃"}
+w 1☃ 1 {expected integer but got "1☃"}
+w* 1☃ 1 {expected integer but got "1☃"}
+w1 1☃ 1 {expected integer but got "1☃"}
+w é 1 {expected integer but got "é"}
+w* é 1 {expected integer but got "é"}
+w1 é 1 {expected integer but got "é"}
+w {1 ☃} 1 {expected integer but got "1 ☃"}
+w* {1 ☃} 1 {expected integer but got "☃"}
+w1 {1 ☃} 0 0100000000000000
+w é 1 {expected integer but got "é"}
+w* é 1 {expected integer but got "é"}
+w1 é 1 {expected integer but got "é"}
+f ☃ 1 {expected floating-point number but got "☃"}
+f* ☃ 1 {expected floating-point number but got "☃"}
+f1 ☃ 1 {expected floating-point number but got "☃"}
+f 1☃ 1 {expected floating-point number but got "1☃"}
+f* 1☃ 1 {expected floating-point number but got "1☃"}
+f1 1☃ 1 {expected floating-point number but got "1☃"}
+f é 1 {expected floating-point number but got "é"}
+f* é 1 {expected floating-point number but got "é"}
+f1 é 1 {expected floating-point number but got "é"}
+f {1 ☃} 1 {expected floating-point number but got "1 ☃"}
+f* {1 ☃} 1 {expected floating-point number but got "☃"}
+f1 {1 ☃} 0 0000803f
+f é 1 {expected floating-point number but got "é"}
+f* é 1 {expected floating-point number but got "é"}
+f1 é 1 {expected floating-point number but got "é"}
+1
+{binary encode uuencode  }: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 5  }: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 7 -wrapchar |é  }: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode   }: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 5   }: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 7 -wrapchar |é   }: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode    }: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 5    }: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 7 -wrapchar |é    }: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode     }: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 5     }: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 7 -wrapchar |é     }: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode abc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 5 abc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 7 -wrapchar |é abc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 5 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 7 -wrapchar |é abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 5 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 7 -wrapchar |é xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen -1 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen -1 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 0 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 0 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 4 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 4 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 5 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 5 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 8 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 8 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 9 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 9 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 85 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 85 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 86 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 86 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen x abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen x abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -maxlen 99999999999999999999 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 99999999999999999999 abcabcabc}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar {} abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar {} -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar {
+} abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar {
+} -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar {	
+} abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar {	
+} -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar {
+
+} abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar {
+
+} -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar {
+x} abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar {
+x} -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar x abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar x -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar {} abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar {} -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar {
+} abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar {
+} -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar { 
+} abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar { 
+} -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar é abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar é -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode uuencode -wrapchar ☃ abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -wrapchar ☃ -maxlen 3 abcd}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen 3}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -m 3 a}: 1 {bad option "encode": must be format or scan}
+{binary encode base64 -maxlen x -foo 1 a}: 1 {bad option "encode": must be format or scan}
+{binary decode base64 a b c}: 1 {bad option "decode": must be format or scan}
+{binary encode hex a b}: 1 {bad option "encode": must be format or scan}
+{binary encode hex ☃}: 1 {bad option "encode": must be format or scan}
+{binary scan ☃ c v}: 0 1
+{binary decode hex -strict 6é}: 1 {bad option "decode": must be format or scan}
+{binary decode base64 -strict ☃}: 1 {bad option "decode": must be format or scan}
+--- stderr
+list element in quotes followed by ":" instead of space
+list element in quotes followed by ":" instead of space
+list element in quotes followed by ":" instead of space
+==== 8.6 file ====
+a ☃ 0 03
+a* ☃ 0 03
+a1 ☃ 0 03
+a 1☃ 0 31
+a* 1☃ 0 3103
+a1 1☃ 0 31
+a é 0 e9
+a* é 0 e9
+a1 é 0 e9
+a {1 ☃} 0 31
+a* {1 ☃} 0 312003
+a1 {1 ☃} 0 31
+a é 0 e9
+a* é 0 e9
+a1 é 0 e9
+A ☃ 0 03
+A* ☃ 0 03
+A1 ☃ 0 03
+A 1☃ 0 31
+A* 1☃ 0 3103
+A1 1☃ 0 31
+A é 0 e9
+A* é 0 e9
+A1 é 0 e9
+A {1 ☃} 0 31
+A* {1 ☃} 0 312003
+A1 {1 ☃} 0 31
+A é 0 e9
+A* é 0 e9
+A1 é 0 e9
+b ☃ 1 {expected binary string but got "☃" instead}
+b* ☃ 1 {expected binary string but got "☃" instead}
+b1 ☃ 1 {expected binary string but got "☃" instead}
+b 1☃ 0 01
+b* 1☃ 1 {expected binary string but got "1☃" instead}
+b1 1☃ 0 01
+b é 1 {expected binary string but got "é" instead}
+b* é 1 {expected binary string but got "é" instead}
+b1 é 1 {expected binary string but got "é" instead}
+b {1 ☃} 0 01
+b* {1 ☃} 1 {expected binary string but got "1 ☃" instead}
+b1 {1 ☃} 0 01
+b é 1 {expected binary string but got "é" instead}
+b* é 1 {expected binary string but got "é" instead}
+b1 é 1 {expected binary string but got "é" instead}
+B ☃ 1 {expected binary string but got "☃" instead}
+B* ☃ 1 {expected binary string but got "☃" instead}
+B1 ☃ 1 {expected binary string but got "☃" instead}
+B 1☃ 0 80
+B* 1☃ 1 {expected binary string but got "1☃" instead}
+B1 1☃ 0 80
+B é 1 {expected binary string but got "é" instead}
+B* é 1 {expected binary string but got "é" instead}
+B1 é 1 {expected binary string but got "é" instead}
+B {1 ☃} 0 80
+B* {1 ☃} 1 {expected binary string but got "1 ☃" instead}
+B1 {1 ☃} 0 80
+B é 1 {expected binary string but got "é" instead}
+B* é 1 {expected binary string but got "é" instead}
+B1 é 1 {expected binary string but got "é" instead}
+H ☃ 1 {expected hexadecimal string but got "☃" instead}
+H* ☃ 1 {expected hexadecimal string but got "☃" instead}
+H1 ☃ 1 {expected hexadecimal string but got "☃" instead}
+H 1☃ 0 10
+H* 1☃ 1 {expected hexadecimal string but got "1☃" instead}
+H1 1☃ 0 10
+H é 1 {expected hexadecimal string but got "é" instead}
+H* é 1 {expected hexadecimal string but got "é" instead}
+H1 é 1 {expected hexadecimal string but got "é" instead}
+H {1 ☃} 0 10
+H* {1 ☃} 1 {expected hexadecimal string but got "1 ☃" instead}
+H1 {1 ☃} 0 10
+H é 1 {expected hexadecimal string but got "é" instead}
+H* é 1 {expected hexadecimal string but got "é" instead}
+H1 é 1 {expected hexadecimal string but got "é" instead}
+c ☃ 1 {expected integer but got "☃"}
+c* ☃ 1 {expected integer but got "☃"}
+c1 ☃ 1 {expected integer but got "☃"}
+c 1☃ 1 {expected integer but got "1☃"}
+c* 1☃ 1 {expected integer but got "1☃"}
+c1 1☃ 1 {expected integer but got "1☃"}
+c é 1 {expected integer but got "é"}
+c* é 1 {expected integer but got "é"}
+c1 é 1 {expected integer but got "é"}
+c {1 ☃} 1 {expected integer but got "1 ☃"}
+c* {1 ☃} 1 {expected integer but got "☃"}
+c1 {1 ☃} 0 01
+c é 1 {expected integer but got "é"}
+c* é 1 {expected integer but got "é"}
+c1 é 1 {expected integer but got "é"}
+s ☃ 1 {expected integer but got "☃"}
+s* ☃ 1 {expected integer but got "☃"}
+s1 ☃ 1 {expected integer but got "☃"}
+s 1☃ 1 {expected integer but got "1☃"}
+s* 1☃ 1 {expected integer but got "1☃"}
+s1 1☃ 1 {expected integer but got "1☃"}
+s é 1 {expected integer but got "é"}
+s* é 1 {expected integer but got "é"}
+s1 é 1 {expected integer but got "é"}
+s {1 ☃} 1 {expected integer but got "1 ☃"}
+s* {1 ☃} 1 {expected integer but got "☃"}
+s1 {1 ☃} 0 0100
+s é 1 {expected integer but got "é"}
+s* é 1 {expected integer but got "é"}
+s1 é 1 {expected integer but got "é"}
+w ☃ 1 {expected integer but got "☃"}
+w* ☃ 1 {expected integer but got "☃"}
+w1 ☃ 1 {expected integer but got "☃"}
+w 1☃ 1 {expected integer but got "1☃"}
+w* 1☃ 1 {expected integer but got "1☃"}
+w1 1☃ 1 {expected integer but got "1☃"}
+w é 1 {expected integer but got "é"}
+w* é 1 {expected integer but got "é"}
+w1 é 1 {expected integer but got "é"}
+w {1 ☃} 1 {expected integer but got "1 ☃"}
+w* {1 ☃} 1 {expected integer but got "☃"}
+w1 {1 ☃} 0 0100000000000000
+w é 1 {expected integer but got "é"}
+w* é 1 {expected integer but got "é"}
+w1 é 1 {expected integer but got "é"}
+f ☃ 1 {expected floating-point number but got "☃"}
+f* ☃ 1 {expected floating-point number but got "☃"}
+f1 ☃ 1 {expected floating-point number but got "☃"}
+f 1☃ 1 {expected floating-point number but got "1☃"}
+f* 1☃ 1 {expected floating-point number but got "1☃"}
+f1 1☃ 1 {expected floating-point number but got "1☃"}
+f é 1 {expected floating-point number but got "é"}
+f* é 1 {expected floating-point number but got "é"}
+f1 é 1 {expected floating-point number but got "é"}
+f {1 ☃} 1 {expected floating-point number but got "1 ☃"}
+f* {1 ☃} 1 {expected floating-point number but got "☃"}
+f1 {1 ☃} 0 0000803f
+f é 1 {expected floating-point number but got "é"}
+f* é 1 {expected floating-point number but got "é"}
+f1 é 1 {expected floating-point number but got "é"}
+{binary decode hex 61}: 0 61
+{binary decode hex -strict 61}: 0 61
+{binary decode hex {61 61}}: 0 6161
+{binary decode hex -strict {61 61}}: 1 invalid hexadecimal digit { } at position 2 TCL INVALID
+{binary decode hex 616}: 0 61
+{binary decode hex -strict 616}: 0 61
+{binary decode hex { 6 1}}: 0 61
+{binary decode hex -strict { 6 1}}: 1 invalid hexadecimal digit { } at position 0 TCL INVALID
+{binary decode hex 6g}: 1 invalid hexadecimal digit g at position 1 TCL INVALID
+{binary decode hex -strict 6g}: 1 invalid hexadecimal digit g at position 1 TCL INVALID
+{binary decode hex {61 é}}: 1 invalid hexadecimal digit é at position 3 TCL INVALID
+{binary decode hex -strict {61 é}}: 1 invalid hexadecimal digit { } at position 2 TCL INVALID
+{binary decode hex {}}: 0 
+{binary decode hex -strict {}}: 0 
+{binary decode base64 YW}: 0 61
+{binary decode base64 -strict YW}: 0 61
+{binary decode base64 YWJ}: 0 6162
+{binary decode base64 -strict YWJ}: 0 6162
+{binary decode base64 YWJj}: 0 616263
+{binary decode base64 -strict YWJj}: 0 616263
+{binary decode base64 Y}: 0 
+{binary decode base64 -strict Y}: 1 invalid base64 character Y at position 0 TCL INVALID
+{binary decode base64 {}}: 0 
+{binary decode base64 -strict {}}: 0 
+{binary decode base64 =}: 0 
+{binary decode base64 -strict =}: 1 invalid base64 character = at position 0 TCL INVALID
+{binary decode base64 a=}: 0 
+{binary decode base64 -strict a=}: 1 invalid base64 character = at position 1 TCL INVALID
+{binary decode base64 a==}: 0 
+{binary decode base64 -strict a==}: 1 invalid base64 character = at position 1 TCL INVALID
+{binary decode base64 { a}}: 0 
+{binary decode base64 -strict { a}}: 1 invalid base64 character { } at position 0 TCL INVALID
+{binary decode base64 {    a}}: 0 
+{binary decode base64 -strict {    a}}: 1 invalid base64 character { } at position 0 TCL INVALID
+{binary decode base64 abcda}: 0 69b71d
+{binary decode base64 -strict abcda}: 1 invalid base64 character a at position 4 TCL INVALID
+{binary decode base64 abcdabcda}: 0 69b71d69b71d
+{binary decode base64 -strict abcdabcda}: 1 invalid base64 character a at position 8 TCL INVALID
+{binary decode base64 abcda=}: 0 69b71d
+{binary decode base64 -strict abcda=}: 1 invalid base64 character = at position 5 TCL INVALID
+{binary decode base64 abcda==}: 0 69b71d
+{binary decode base64 -strict abcda==}: 1 invalid base64 character = at position 5 TCL INVALID
+{binary decode base64 {YQ==
+}}: 0 61
+{binary decode base64 -strict {YQ==
+}}: 1 invalid base64 character = at position 3 TCL INVALID
+{binary decode base64 {YWI=
+}}: 0 6162
+{binary decode base64 -strict {YWI=
+}}: 1 invalid base64 character = at position 3 TCL INVALID
+{binary decode base64 {YWJj
+}}: 0 616263
+{binary decode base64 -strict {YWJj
+}}: 1 invalid base64 character {
+} at position 4 TCL INVALID
+{binary decode base64 YQ==YWJj}: 0 61
+{binary decode base64 -strict YQ==YWJj}: 1 invalid base64 character = at position 3 TCL INVALID
+{binary decode base64 YW=J}: 0 61
+{binary decode base64 -strict YW=J}: 1 invalid base64 character J at position 3 TCL INVALID
+{binary decode base64 YW==J}: 0 61
+{binary decode base64 -strict YW==J}: 1 invalid base64 character = at position 3 TCL INVALID
+{binary decode base64 Y!W!J!j}: 0 616263
+{binary decode base64 -strict Y!W!J!j}: 1 invalid base64 character ! at position 1 TCL INVALID
+{binary decode base64 {Y W J j}}: 0 616263
+{binary decode base64 -strict {Y W J j}}: 1 invalid base64 character { } at position 1 TCL INVALID
+{binary decode base64 ===}: 0 
+{binary decode base64 -strict ===}: 1 invalid base64 character = at position 0 TCL INVALID
+{binary decode base64 ====}: 0 
+{binary decode base64 -strict ====}: 1 invalid base64 character = at position 0 TCL INVALID
+{binary decode base64 é}: 0 
+{binary decode base64 -strict é}: 1 invalid base64 character é at position 0 TCL INVALID
+{binary decode uuencode #86)C}: 0 616263
+{binary decode uuencode -strict #86)C}: 0 616263
+{binary decode uuencode {#86)C
+}}: 0 616263
+{binary decode uuencode -strict {#86)C
+}}: 0 616263
+{binary decode uuencode {#86)C
+#86)C}}: 0 616263616263
+{binary decode uuencode -strict {#86)C
+#86)C}}: 1 invalid uuencode character {} at position 5 TCL INVALID
+{binary decode uuencode {#04)\#z}}: 0 41427c6a0820
+{binary decode uuencode -strict {#04)\#z}}: 1 invalid uuencode character z at position 6 TCL INVALID
+{binary decode uuencode |86)C}: 1 invalid uuencode character | at position 0 TCL INVALID
+{binary decode uuencode -strict |86)C}: 1 invalid uuencode character | at position 0 TCL INVALID
+{binary decode uuencode >86)C}: 0 616263
+{binary decode uuencode -strict >86)C}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {#86
+)C}}: 0 616263
+{binary decode uuencode -strict {#86
+)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {#8 6)C}}: 0 600589820820
+{binary decode uuencode -strict {#8 6)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {  #86)C}}: 0 8e0820
+{binary decode uuencode -strict {  #86)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {
+#86)C}}: 0 616263
+{binary decode uuencode -strict {
+#86)C}}: 1 invalid uuencode character {
+} at position 0 TCL INVALID
+{binary decode uuencode }: 1 invalid uuencode character  at position 0 TCL INVALID
+{binary decode uuencode -strict }: 1 invalid uuencode character  at position 0 TCL INVALID
+{binary decode uuencode !80}: 0 61
+{binary decode uuencode -strict !80}: 0 61
+{binary decode uuencode {!80  }}: 0 61
+{binary decode uuencode -strict {!80  }}: 0 61
+{binary decode uuencode #86)Cé}: 1 invalid uuencode character é at position 5 TCL INVALID
+{binary decode uuencode -strict #86)Cé}: 1 invalid uuencode character é at position 5 TCL INVALID
+{binary decode uuencode #8é6)C}: 0 616263
+{binary decode uuencode -strict #8é6)C}: 1 invalid uuencode character é at position 2 TCL INVALID
+{binary decode uuencode {}}: 0 
+{binary decode uuencode -strict {}}: 0 
+{binary decode uuencode `}: 0 
+{binary decode uuencode -strict `}: 0 
+{binary decode uuencode {`
+#86)C}}: 0 820820
+{binary decode uuencode -strict {`
+#86)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {&86)C
+86)C
+}}: 0 616263616263
+{binary decode uuencode -strict {&86)C
+86)C
+}}: 1 short uuencode data TCL SHORT
+{binary encode uuencode  }: 0 {!``
+}
+{binary encode uuencode -maxlen 5  }: 0 {!``
+}
+{binary encode base64 -maxlen 7 -wrapchar |é  }: 0 AA==
+{binary encode uuencode   }: 0 {"```
+}
+{binary encode uuencode -maxlen 5   }: 0 {"```
+}
+{binary encode base64 -maxlen 7 -wrapchar |é   }: 0 AAA=
+{binary encode uuencode    }: 0 {#````
+}
+{binary encode uuencode -maxlen 5    }: 0 {#````
+}
+{binary encode base64 -maxlen 7 -wrapchar |é    }: 0 AAAA
+{binary encode uuencode     }: 0 {$``````
+}
+{binary encode uuencode -maxlen 5     }: 0 {#````
+!``
+}
+{binary encode base64 -maxlen 7 -wrapchar |é     }: 0 AAAAAA=|é=
+{binary encode uuencode abc}: 0 {#86)C
+}
+{binary encode uuencode -maxlen 5 abc}: 0 {#86)C
+}
+{binary encode base64 -maxlen 7 -wrapchar |é abc}: 0 YWJj
+{binary encode uuencode abcd}: 0 {$86)C9`
+}
+{binary encode uuencode -maxlen 5 abcd}: 0 {#86)C
+!9`
+}
+{binary encode base64 -maxlen 7 -wrapchar |é abcd}: 0 YWJjZA=|é=
+{binary encode uuencode xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 0 {M>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX
+%>'AX>'@
+}
+{binary encode uuencode -maxlen 5 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 0 {#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+">'@
+}
+{binary encode base64 -maxlen 7 -wrapchar |é xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 0 eHh4eHh|é4eHh4eH|éh4eHh4e|éHh4eHh4|éeHh4eHh|é4eHh4eH|éh4eHh4e|éHh4eHh4|éeHh4eHh|é4eHg=
+{binary encode uuencode -maxlen -1 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen -1 abcabcabc}: 1 {line length out of range}
+{binary encode uuencode -maxlen 0 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen 0 abcabcabc}: 0 YWJjYWJjYWJj
+{binary encode uuencode -maxlen 4 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen 4 abcabcabc}: 0 {YWJj
+YWJj
+YWJj}
+{binary encode uuencode -maxlen 5 abcabcabc}: 0 {#86)C
+#86)C
+#86)C
+}
+{binary encode base64 -maxlen 5 abcabcabc}: 0 {YWJjY
+WJjYW
+Jj}
+{binary encode uuencode -maxlen 8 abcabcabc}: 0 {#86)C
+#86)C
+#86)C
+}
+{binary encode base64 -maxlen 8 abcabcabc}: 0 {YWJjYWJj
+YWJj}
+{binary encode uuencode -maxlen 9 abcabcabc}: 0 {&86)C86)C
+#86)C
+}
+{binary encode base64 -maxlen 9 abcabcabc}: 0 {YWJjYWJjY
+WJj}
+{binary encode uuencode -maxlen 85 abcabcabc}: 0 {)86)C86)C86)C
+}
+{binary encode base64 -maxlen 85 abcabcabc}: 0 YWJjYWJjYWJj
+{binary encode uuencode -maxlen 86 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen 86 abcabcabc}: 0 YWJjYWJjYWJj
+{binary encode uuencode -maxlen x abcabcabc}: 1 {expected integer but got "x"}
+{binary encode base64 -maxlen x abcabcabc}: 1 {expected integer but got "x"}
+{binary encode uuencode -maxlen 99999999999999999999 abcabcabc}: 1 {integer value too large to represent}
+{binary encode base64 -maxlen 99999999999999999999 abcabcabc}: 1 {integer value too large to represent}
+{binary encode uuencode -wrapchar {} abcd}: 0 {$86)C9`}
+{binary encode base64 -wrapchar {} -maxlen 3 abcd}: 0 YWJjZA==
+{binary encode uuencode -wrapchar {
+} abcd}: 0 {$86)C9`
+}
+{binary encode base64 -wrapchar {
+} -maxlen 3 abcd}: 0 {YWJ
+jZA
+==}
+{binary encode uuencode -wrapchar {	
+} abcd}: 0 {$86)C9`	
+}
+{binary encode base64 -wrapchar {	
+} -maxlen 3 abcd}: 0 {YWJ	
+jZA	
+==}
+{binary encode uuencode -wrapchar {
+
+} abcd}: 0 {$86)C9`
+
+}
+{binary encode base64 -wrapchar {
+
+} -maxlen 3 abcd}: 0 {YWJ
+
+jZA
+
+==}
+{binary encode uuencode -wrapchar {
+x} abcd}: 0 {$86)C9`
+x}
+{binary encode base64 -wrapchar {
+x} -maxlen 3 abcd}: 0 {YWJ
+xjZA
+x==}
+{binary encode uuencode -wrapchar x abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar x -maxlen 3 abcd}: 0 YWJxjZAx==
+{binary encode uuencode -wrapchar {} abcd}: 0 {$86)C9`}
+{binary encode base64 -wrapchar {} -maxlen 3 abcd}: 0 {YWJjZA==}
+{binary encode uuencode -wrapchar {
+} abcd}: 0 {$86)C9`
+}
+{binary encode base64 -wrapchar {
+} -maxlen 3 abcd}: 0 {YWJ
+jZA
+==}
+{binary encode uuencode -wrapchar { 
+} abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar { 
+} -maxlen 3 abcd}: 0 {YWJ 
+jZA 
+==}
+{binary encode uuencode -wrapchar é abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar é -maxlen 3 abcd}: 0 YWJéjZAé==
+{binary encode uuencode -wrapchar ☃ abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar ☃ -maxlen 3 abcd}: 0 YWJ☃jZA☃==
+{binary encode base64 -maxlen 3}: 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"}
+{binary encode base64 -m 3 a}: 1 {bad option "-m": must be -maxlen or -wrapchar}
+{binary encode base64 -maxlen x -foo 1 a}: 1 {expected integer but got "x"}
+{binary decode base64 a b c}: 1 {wrong # args: should be "binary decode base64 ?options? data"}
+{binary encode hex a b}: 1 {wrong # args: should be "binary encode hex data"}
+{binary encode hex ☃}: 0 03
+{binary scan ☃ c v}: 0 1
+{binary decode hex -strict 6é}: 1 {invalid hexadecimal digit "é" at position 1}
+{binary decode base64 -strict ☃}: 1 {invalid base64 character "☃" at position 0}
+==== 8.6 stdin ====
+a ☃ 0 03
+a* ☃ 0 03
+a1 ☃ 0 03
+a 1☃ 0 31
+a* 1☃ 0 3103
+a1 1☃ 0 31
+a é 0 e9
+a* é 0 e9
+a1 é 0 e9
+a {1 ☃} 0 31
+a* {1 ☃} 0 312003
+a1 {1 ☃} 0 31
+a é 0 e9
+a* é 0 e9
+a1 é 0 e9
+A ☃ 0 03
+A* ☃ 0 03
+A1 ☃ 0 03
+A 1☃ 0 31
+A* 1☃ 0 3103
+A1 1☃ 0 31
+A é 0 e9
+A* é 0 e9
+A1 é 0 e9
+A {1 ☃} 0 31
+A* {1 ☃} 0 312003
+A1 {1 ☃} 0 31
+A é 0 e9
+A* é 0 e9
+A1 é 0 e9
+b ☃ 1 {expected binary string but got "☃" instead}
+b* ☃ 1 {expected binary string but got "☃" instead}
+b1 ☃ 1 {expected binary string but got "☃" instead}
+b 1☃ 0 01
+b* 1☃ 1 {expected binary string but got "1☃" instead}
+b1 1☃ 0 01
+b é 1 {expected binary string but got "é" instead}
+b* é 1 {expected binary string but got "é" instead}
+b1 é 1 {expected binary string but got "é" instead}
+b {1 ☃} 0 01
+b* {1 ☃} 1 {expected binary string but got "1 ☃" instead}
+b1 {1 ☃} 0 01
+b é 1 {expected binary string but got "é" instead}
+b* é 1 {expected binary string but got "é" instead}
+b1 é 1 {expected binary string but got "é" instead}
+B ☃ 1 {expected binary string but got "☃" instead}
+B* ☃ 1 {expected binary string but got "☃" instead}
+B1 ☃ 1 {expected binary string but got "☃" instead}
+B 1☃ 0 80
+B* 1☃ 1 {expected binary string but got "1☃" instead}
+B1 1☃ 0 80
+B é 1 {expected binary string but got "é" instead}
+B* é 1 {expected binary string but got "é" instead}
+B1 é 1 {expected binary string but got "é" instead}
+B {1 ☃} 0 80
+B* {1 ☃} 1 {expected binary string but got "1 ☃" instead}
+B1 {1 ☃} 0 80
+B é 1 {expected binary string but got "é" instead}
+B* é 1 {expected binary string but got "é" instead}
+B1 é 1 {expected binary string but got "é" instead}
+H ☃ 1 {expected hexadecimal string but got "☃" instead}
+H* ☃ 1 {expected hexadecimal string but got "☃" instead}
+H1 ☃ 1 {expected hexadecimal string but got "☃" instead}
+H 1☃ 0 10
+H* 1☃ 1 {expected hexadecimal string but got "1☃" instead}
+H1 1☃ 0 10
+H é 1 {expected hexadecimal string but got "é" instead}
+H* é 1 {expected hexadecimal string but got "é" instead}
+H1 é 1 {expected hexadecimal string but got "é" instead}
+H {1 ☃} 0 10
+H* {1 ☃} 1 {expected hexadecimal string but got "1 ☃" instead}
+H1 {1 ☃} 0 10
+H é 1 {expected hexadecimal string but got "é" instead}
+H* é 1 {expected hexadecimal string but got "é" instead}
+H1 é 1 {expected hexadecimal string but got "é" instead}
+c ☃ 1 {expected integer but got "☃"}
+c* ☃ 1 {expected integer but got "☃"}
+c1 ☃ 1 {expected integer but got "☃"}
+c 1☃ 1 {expected integer but got "1☃"}
+c* 1☃ 1 {expected integer but got "1☃"}
+c1 1☃ 1 {expected integer but got "1☃"}
+c é 1 {expected integer but got "é"}
+c* é 1 {expected integer but got "é"}
+c1 é 1 {expected integer but got "é"}
+c {1 ☃} 1 {expected integer but got "1 ☃"}
+c* {1 ☃} 1 {expected integer but got "☃"}
+c1 {1 ☃} 0 01
+c é 1 {expected integer but got "é"}
+c* é 1 {expected integer but got "é"}
+c1 é 1 {expected integer but got "é"}
+s ☃ 1 {expected integer but got "☃"}
+s* ☃ 1 {expected integer but got "☃"}
+s1 ☃ 1 {expected integer but got "☃"}
+s 1☃ 1 {expected integer but got "1☃"}
+s* 1☃ 1 {expected integer but got "1☃"}
+s1 1☃ 1 {expected integer but got "1☃"}
+s é 1 {expected integer but got "é"}
+s* é 1 {expected integer but got "é"}
+s1 é 1 {expected integer but got "é"}
+s {1 ☃} 1 {expected integer but got "1 ☃"}
+s* {1 ☃} 1 {expected integer but got "☃"}
+s1 {1 ☃} 0 0100
+s é 1 {expected integer but got "é"}
+s* é 1 {expected integer but got "é"}
+s1 é 1 {expected integer but got "é"}
+w ☃ 1 {expected integer but got "☃"}
+w* ☃ 1 {expected integer but got "☃"}
+w1 ☃ 1 {expected integer but got "☃"}
+w 1☃ 1 {expected integer but got "1☃"}
+w* 1☃ 1 {expected integer but got "1☃"}
+w1 1☃ 1 {expected integer but got "1☃"}
+w é 1 {expected integer but got "é"}
+w* é 1 {expected integer but got "é"}
+w1 é 1 {expected integer but got "é"}
+w {1 ☃} 1 {expected integer but got "1 ☃"}
+w* {1 ☃} 1 {expected integer but got "☃"}
+w1 {1 ☃} 0 0100000000000000
+w é 1 {expected integer but got "é"}
+w* é 1 {expected integer but got "é"}
+w1 é 1 {expected integer but got "é"}
+f ☃ 1 {expected floating-point number but got "☃"}
+f* ☃ 1 {expected floating-point number but got "☃"}
+f1 ☃ 1 {expected floating-point number but got "☃"}
+f 1☃ 1 {expected floating-point number but got "1☃"}
+f* 1☃ 1 {expected floating-point number but got "1☃"}
+f1 1☃ 1 {expected floating-point number but got "1☃"}
+f é 1 {expected floating-point number but got "é"}
+f* é 1 {expected floating-point number but got "é"}
+f1 é 1 {expected floating-point number but got "é"}
+f {1 ☃} 1 {expected floating-point number but got "1 ☃"}
+f* {1 ☃} 1 {expected floating-point number but got "☃"}
+f1 {1 ☃} 0 0000803f
+f é 1 {expected floating-point number but got "é"}
+f* é 1 {expected floating-point number but got "é"}
+f1 é 1 {expected floating-point number but got "é"}
+{binary decode hex 61}: 0 61
+{binary decode hex -strict 61}: 0 61
+{binary decode hex {61 61}}: 0 6161
+{binary decode hex -strict {61 61}}: 1 invalid hexadecimal digit { } at position 2 TCL INVALID
+{binary decode hex 616}: 0 61
+{binary decode hex -strict 616}: 0 61
+{binary decode hex { 6 1}}: 0 61
+{binary decode hex -strict { 6 1}}: 1 invalid hexadecimal digit { } at position 0 TCL INVALID
+{binary decode hex 6g}: 1 invalid hexadecimal digit g at position 1 TCL INVALID
+{binary decode hex -strict 6g}: 1 invalid hexadecimal digit g at position 1 TCL INVALID
+{binary decode hex {61 é}}: 1 invalid hexadecimal digit é at position 3 TCL INVALID
+{binary decode hex -strict {61 é}}: 1 invalid hexadecimal digit { } at position 2 TCL INVALID
+{binary decode hex {}}: 0 
+{binary decode hex -strict {}}: 0 
+{binary decode base64 YW}: 0 61
+{binary decode base64 -strict YW}: 0 61
+{binary decode base64 YWJ}: 0 6162
+{binary decode base64 -strict YWJ}: 0 6162
+{binary decode base64 YWJj}: 0 616263
+{binary decode base64 -strict YWJj}: 0 616263
+{binary decode base64 Y}: 0 
+{binary decode base64 -strict Y}: 1 invalid base64 character Y at position 0 TCL INVALID
+{binary decode base64 {}}: 0 
+{binary decode base64 -strict {}}: 0 
+{binary decode base64 =}: 0 
+{binary decode base64 -strict =}: 1 invalid base64 character = at position 0 TCL INVALID
+{binary decode base64 a=}: 0 
+{binary decode base64 -strict a=}: 1 invalid base64 character = at position 1 TCL INVALID
+{binary decode base64 a==}: 0 
+{binary decode base64 -strict a==}: 1 invalid base64 character = at position 1 TCL INVALID
+{binary decode base64 { a}}: 0 
+{binary decode base64 -strict { a}}: 1 invalid base64 character { } at position 0 TCL INVALID
+{binary decode base64 {    a}}: 0 
+{binary decode base64 -strict {    a}}: 1 invalid base64 character { } at position 0 TCL INVALID
+{binary decode base64 abcda}: 0 69b71d
+{binary decode base64 -strict abcda}: 1 invalid base64 character a at position 4 TCL INVALID
+{binary decode base64 abcdabcda}: 0 69b71d69b71d
+{binary decode base64 -strict abcdabcda}: 1 invalid base64 character a at position 8 TCL INVALID
+{binary decode base64 abcda=}: 0 69b71d
+{binary decode base64 -strict abcda=}: 1 invalid base64 character = at position 5 TCL INVALID
+{binary decode base64 abcda==}: 0 69b71d
+{binary decode base64 -strict abcda==}: 1 invalid base64 character = at position 5 TCL INVALID
+{binary decode base64 {YQ==
+}}: 0 61
+{binary decode base64 -strict {YQ==
+}}: 1 invalid base64 character = at position 3 TCL INVALID
+{binary decode base64 {YWI=
+}}: 0 6162
+{binary decode base64 -strict {YWI=
+}}: 1 invalid base64 character = at position 3 TCL INVALID
+{binary decode base64 {YWJj
+}}: 0 616263
+{binary decode base64 -strict {YWJj
+}}: 1 invalid base64 character {
+} at position 4 TCL INVALID
+{binary decode base64 YQ==YWJj}: 0 61
+{binary decode base64 -strict YQ==YWJj}: 1 invalid base64 character = at position 3 TCL INVALID
+{binary decode base64 YW=J}: 0 61
+{binary decode base64 -strict YW=J}: 1 invalid base64 character J at position 3 TCL INVALID
+{binary decode base64 YW==J}: 0 61
+{binary decode base64 -strict YW==J}: 1 invalid base64 character = at position 3 TCL INVALID
+{binary decode base64 Y!W!J!j}: 0 616263
+{binary decode base64 -strict Y!W!J!j}: 1 invalid base64 character ! at position 1 TCL INVALID
+{binary decode base64 {Y W J j}}: 0 616263
+{binary decode base64 -strict {Y W J j}}: 1 invalid base64 character { } at position 1 TCL INVALID
+{binary decode base64 ===}: 0 
+{binary decode base64 -strict ===}: 1 invalid base64 character = at position 0 TCL INVALID
+{binary decode base64 ====}: 0 
+{binary decode base64 -strict ====}: 1 invalid base64 character = at position 0 TCL INVALID
+{binary decode base64 é}: 0 
+{binary decode base64 -strict é}: 1 invalid base64 character é at position 0 TCL INVALID
+{binary decode uuencode #86)C}: 0 616263
+{binary decode uuencode -strict #86)C}: 0 616263
+{binary decode uuencode {#86)C
+}}: 0 616263
+{binary decode uuencode -strict {#86)C
+}}: 0 616263
+{binary decode uuencode {#86)C
+#86)C}}: 0 616263616263
+{binary decode uuencode -strict {#86)C
+#86)C}}: 1 invalid uuencode character {} at position 5 TCL INVALID
+{binary decode uuencode {#04)\#z}}: 0 41427c6a0820
+{binary decode uuencode -strict {#04)\#z}}: 1 invalid uuencode character z at position 6 TCL INVALID
+{binary decode uuencode |86)C}: 1 invalid uuencode character | at position 0 TCL INVALID
+{binary decode uuencode -strict |86)C}: 1 invalid uuencode character | at position 0 TCL INVALID
+{binary decode uuencode >86)C}: 0 616263
+{binary decode uuencode -strict >86)C}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {#86
+)C}}: 0 616263
+{binary decode uuencode -strict {#86
+)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {#8 6)C}}: 0 600589820820
+{binary decode uuencode -strict {#8 6)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {  #86)C}}: 0 8e0820
+{binary decode uuencode -strict {  #86)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {
+#86)C}}: 0 616263
+{binary decode uuencode -strict {
+#86)C}}: 1 invalid uuencode character {
+} at position 0 TCL INVALID
+{binary decode uuencode }: 1 invalid uuencode character  at position 0 TCL INVALID
+{binary decode uuencode -strict }: 1 invalid uuencode character  at position 0 TCL INVALID
+{binary decode uuencode !80}: 0 61
+{binary decode uuencode -strict !80}: 0 61
+{binary decode uuencode {!80  }}: 0 61
+{binary decode uuencode -strict {!80  }}: 0 61
+{binary decode uuencode #86)Cé}: 1 invalid uuencode character é at position 5 TCL INVALID
+{binary decode uuencode -strict #86)Cé}: 1 invalid uuencode character é at position 5 TCL INVALID
+{binary decode uuencode #8é6)C}: 0 616263
+{binary decode uuencode -strict #8é6)C}: 1 invalid uuencode character é at position 2 TCL INVALID
+{binary decode uuencode {}}: 0 
+{binary decode uuencode -strict {}}: 0 
+{binary decode uuencode `}: 0 
+{binary decode uuencode -strict `}: 0 
+{binary decode uuencode {`
+#86)C}}: 0 820820
+{binary decode uuencode -strict {`
+#86)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {&86)C
+86)C
+}}: 0 616263616263
+{binary decode uuencode -strict {&86)C
+86)C
+}}: 1 short uuencode data TCL SHORT
+{binary encode uuencode  }: 0 {!``
+}
+{binary encode uuencode -maxlen 5  }: 0 {!``
+}
+{binary encode base64 -maxlen 7 -wrapchar |é  }: 0 AA==
+{binary encode uuencode   }: 0 {"```
+}
+{binary encode uuencode -maxlen 5   }: 0 {"```
+}
+{binary encode base64 -maxlen 7 -wrapchar |é   }: 0 AAA=
+{binary encode uuencode    }: 0 {#````
+}
+{binary encode uuencode -maxlen 5    }: 0 {#````
+}
+{binary encode base64 -maxlen 7 -wrapchar |é    }: 0 AAAA
+{binary encode uuencode     }: 0 {$``````
+}
+{binary encode uuencode -maxlen 5     }: 0 {#````
+!``
+}
+{binary encode base64 -maxlen 7 -wrapchar |é     }: 0 AAAAAA=|é=
+{binary encode uuencode abc}: 0 {#86)C
+}
+{binary encode uuencode -maxlen 5 abc}: 0 {#86)C
+}
+{binary encode base64 -maxlen 7 -wrapchar |é abc}: 0 YWJj
+{binary encode uuencode abcd}: 0 {$86)C9`
+}
+{binary encode uuencode -maxlen 5 abcd}: 0 {#86)C
+!9`
+}
+{binary encode base64 -maxlen 7 -wrapchar |é abcd}: 0 YWJjZA=|é=
+{binary encode uuencode xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 0 {M>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX
+%>'AX>'@
+}
+{binary encode uuencode -maxlen 5 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 0 {#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+">'@
+}
+{binary encode base64 -maxlen 7 -wrapchar |é xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 0 eHh4eHh|é4eHh4eH|éh4eHh4e|éHh4eHh4|éeHh4eHh|é4eHh4eH|éh4eHh4e|éHh4eHh4|éeHh4eHh|é4eHg=
+{binary encode uuencode -maxlen -1 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen -1 abcabcabc}: 1 {line length out of range}
+{binary encode uuencode -maxlen 0 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen 0 abcabcabc}: 0 YWJjYWJjYWJj
+{binary encode uuencode -maxlen 4 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen 4 abcabcabc}: 0 {YWJj
+YWJj
+YWJj}
+{binary encode uuencode -maxlen 5 abcabcabc}: 0 {#86)C
+#86)C
+#86)C
+}
+{binary encode base64 -maxlen 5 abcabcabc}: 0 {YWJjY
+WJjYW
+Jj}
+{binary encode uuencode -maxlen 8 abcabcabc}: 0 {#86)C
+#86)C
+#86)C
+}
+{binary encode base64 -maxlen 8 abcabcabc}: 0 {YWJjYWJj
+YWJj}
+{binary encode uuencode -maxlen 9 abcabcabc}: 0 {&86)C86)C
+#86)C
+}
+{binary encode base64 -maxlen 9 abcabcabc}: 0 {YWJjYWJjY
+WJj}
+{binary encode uuencode -maxlen 85 abcabcabc}: 0 {)86)C86)C86)C
+}
+{binary encode base64 -maxlen 85 abcabcabc}: 0 YWJjYWJjYWJj
+{binary encode uuencode -maxlen 86 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen 86 abcabcabc}: 0 YWJjYWJjYWJj
+{binary encode uuencode -maxlen x abcabcabc}: 1 {expected integer but got "x"}
+{binary encode base64 -maxlen x abcabcabc}: 1 {expected integer but got "x"}
+{binary encode uuencode -maxlen 99999999999999999999 abcabcabc}: 1 {integer value too large to represent}
+{binary encode base64 -maxlen 99999999999999999999 abcabcabc}: 1 {integer value too large to represent}
+{binary encode uuencode -wrapchar {} abcd}: 0 {$86)C9`}
+{binary encode base64 -wrapchar {} -maxlen 3 abcd}: 0 YWJjZA==
+{binary encode uuencode -wrapchar {
+} abcd}: 0 {$86)C9`
+}
+{binary encode base64 -wrapchar {
+} -maxlen 3 abcd}: 0 {YWJ
+jZA
+==}
+{binary encode uuencode -wrapchar {	
+} abcd}: 0 {$86)C9`	
+}
+{binary encode base64 -wrapchar {	
+} -maxlen 3 abcd}: 0 {YWJ	
+jZA	
+==}
+{binary encode uuencode -wrapchar {
+
+} abcd}: 0 {$86)C9`
+
+}
+{binary encode base64 -wrapchar {
+
+} -maxlen 3 abcd}: 0 {YWJ
+
+jZA
+
+==}
+{binary encode uuencode -wrapchar {
+x} abcd}: 0 {$86)C9`
+x}
+{binary encode base64 -wrapchar {
+x} -maxlen 3 abcd}: 0 {YWJ
+xjZA
+x==}
+{binary encode uuencode -wrapchar x abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar x -maxlen 3 abcd}: 0 YWJxjZAx==
+{binary encode uuencode -wrapchar {} abcd}: 0 {$86)C9`}
+{binary encode base64 -wrapchar {} -maxlen 3 abcd}: 0 {YWJjZA==}
+{binary encode uuencode -wrapchar {
+} abcd}: 0 {$86)C9`
+}
+{binary encode base64 -wrapchar {
+} -maxlen 3 abcd}: 0 {YWJ
+jZA
+==}
+{binary encode uuencode -wrapchar { 
+} abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar { 
+} -maxlen 3 abcd}: 0 {YWJ 
+jZA 
+==}
+{binary encode uuencode -wrapchar é abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar é -maxlen 3 abcd}: 0 YWJéjZAé==
+{binary encode uuencode -wrapchar ☃ abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar ☃ -maxlen 3 abcd}: 0 YWJ☃jZA☃==
+{binary encode base64 -maxlen 3}: 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"}
+{binary encode base64 -m 3 a}: 1 {bad option "-m": must be -maxlen or -wrapchar}
+{binary encode base64 -maxlen x -foo 1 a}: 1 {expected integer but got "x"}
+{binary decode base64 a b c}: 1 {wrong # args: should be "binary decode base64 ?options? data"}
+{binary encode hex a b}: 1 {wrong # args: should be "binary encode hex data"}
+{binary encode hex ☃}: 0 03
+{binary scan ☃ c v}: 0 1
+{binary decode hex -strict 6é}: 1 {invalid hexadecimal digit "é" at position 1}
+{binary decode base64 -strict ☃}: 1 {invalid base64 character "☃" at position 0}
+==== 9.0 file ====
+a ☃ 0 03
+a* ☃ 0 03
+a1 ☃ 0 03
+a 1☃ 0 31
+a* 1☃ 0 3103
+a1 1☃ 0 31
+a é 0 e9
+a* é 0 e9
+a1 é 0 e9
+a {1 ☃} 0 31
+a* {1 ☃} 0 312003
+a1 {1 ☃} 0 31
+a é 0 e9
+a* é 0 e9
+a1 é 0 e9
+A ☃ 0 03
+A* ☃ 0 03
+A1 ☃ 0 03
+A 1☃ 0 31
+A* 1☃ 0 3103
+A1 1☃ 0 31
+A é 0 e9
+A* é 0 e9
+A1 é 0 e9
+A {1 ☃} 0 31
+A* {1 ☃} 0 312003
+A1 {1 ☃} 0 31
+A é 0 e9
+A* é 0 e9
+A1 é 0 e9
+b ☃ 1 {expected binary string but got "☃" instead}
+b* ☃ 1 {expected binary string but got "☃" instead}
+b1 ☃ 1 {expected binary string but got "☃" instead}
+b 1☃ 0 01
+b* 1☃ 1 {expected binary string but got "1☃" instead}
+b1 1☃ 0 01
+b é 1 {expected binary string but got "é" instead}
+b* é 1 {expected binary string but got "é" instead}
+b1 é 1 {expected binary string but got "é" instead}
+b {1 ☃} 0 01
+b* {1 ☃} 1 {expected binary string but got "1 ☃" instead}
+b1 {1 ☃} 0 01
+b é 1 {expected binary string but got "é" instead}
+b* é 1 {expected binary string but got "é" instead}
+b1 é 1 {expected binary string but got "é" instead}
+B ☃ 1 {expected binary string but got "☃" instead}
+B* ☃ 1 {expected binary string but got "☃" instead}
+B1 ☃ 1 {expected binary string but got "☃" instead}
+B 1☃ 0 80
+B* 1☃ 1 {expected binary string but got "1☃" instead}
+B1 1☃ 0 80
+B é 1 {expected binary string but got "é" instead}
+B* é 1 {expected binary string but got "é" instead}
+B1 é 1 {expected binary string but got "é" instead}
+B {1 ☃} 0 80
+B* {1 ☃} 1 {expected binary string but got "1 ☃" instead}
+B1 {1 ☃} 0 80
+B é 1 {expected binary string but got "é" instead}
+B* é 1 {expected binary string but got "é" instead}
+B1 é 1 {expected binary string but got "é" instead}
+H ☃ 1 {expected hexadecimal string but got "☃" instead}
+H* ☃ 1 {expected hexadecimal string but got "☃" instead}
+H1 ☃ 1 {expected hexadecimal string but got "☃" instead}
+H 1☃ 0 10
+H* 1☃ 1 {expected hexadecimal string but got "1☃" instead}
+H1 1☃ 0 10
+H é 1 {expected hexadecimal string but got "é" instead}
+H* é 1 {expected hexadecimal string but got "é" instead}
+H1 é 1 {expected hexadecimal string but got "é" instead}
+H {1 ☃} 0 10
+H* {1 ☃} 1 {expected hexadecimal string but got "1 ☃" instead}
+H1 {1 ☃} 0 10
+H é 1 {expected hexadecimal string but got "é" instead}
+H* é 1 {expected hexadecimal string but got "é" instead}
+H1 é 1 {expected hexadecimal string but got "é" instead}
+c ☃ 1 {expected integer but got "☃"}
+c* ☃ 1 {expected integer but got "☃"}
+c1 ☃ 1 {expected integer but got "☃"}
+c 1☃ 1 {expected integer but got "1☃"}
+c* 1☃ 1 {expected integer but got "1☃"}
+c1 1☃ 1 {expected integer but got "1☃"}
+c é 1 {expected integer but got "é"}
+c* é 1 {expected integer but got "é"}
+c1 é 1 {expected integer but got "é"}
+c {1 ☃} 1 {expected integer but got a list}
+c* {1 ☃} 1 {expected integer but got "☃"}
+c1 {1 ☃} 0 01
+c é 1 {expected integer but got "é"}
+c* é 1 {expected integer but got "é"}
+c1 é 1 {expected integer but got "é"}
+s ☃ 1 {expected integer but got "☃"}
+s* ☃ 1 {expected integer but got "☃"}
+s1 ☃ 1 {expected integer but got "☃"}
+s 1☃ 1 {expected integer but got "1☃"}
+s* 1☃ 1 {expected integer but got "1☃"}
+s1 1☃ 1 {expected integer but got "1☃"}
+s é 1 {expected integer but got "é"}
+s* é 1 {expected integer but got "é"}
+s1 é 1 {expected integer but got "é"}
+s {1 ☃} 1 {expected integer but got a list}
+s* {1 ☃} 1 {expected integer but got "☃"}
+s1 {1 ☃} 0 0100
+s é 1 {expected integer but got "é"}
+s* é 1 {expected integer but got "é"}
+s1 é 1 {expected integer but got "é"}
+w ☃ 1 {expected integer but got "☃"}
+w* ☃ 1 {expected integer but got "☃"}
+w1 ☃ 1 {expected integer but got "☃"}
+w 1☃ 1 {expected integer but got "1☃"}
+w* 1☃ 1 {expected integer but got "1☃"}
+w1 1☃ 1 {expected integer but got "1☃"}
+w é 1 {expected integer but got "é"}
+w* é 1 {expected integer but got "é"}
+w1 é 1 {expected integer but got "é"}
+w {1 ☃} 1 {expected integer but got a list}
+w* {1 ☃} 1 {expected integer but got "☃"}
+w1 {1 ☃} 0 0100000000000000
+w é 1 {expected integer but got "é"}
+w* é 1 {expected integer but got "é"}
+w1 é 1 {expected integer but got "é"}
+f ☃ 1 {expected floating-point number but got "☃"}
+f* ☃ 1 {expected floating-point number but got "☃"}
+f1 ☃ 1 {expected floating-point number but got "☃"}
+f 1☃ 1 {expected floating-point number but got "1☃"}
+f* 1☃ 1 {expected floating-point number but got "1☃"}
+f1 1☃ 1 {expected floating-point number but got "1☃"}
+f é 1 {expected floating-point number but got "é"}
+f* é 1 {expected floating-point number but got "é"}
+f1 é 1 {expected floating-point number but got "é"}
+f {1 ☃} 1 {expected floating-point number but got a list}
+f* {1 ☃} 1 {expected floating-point number but got "☃"}
+f1 {1 ☃} 0 0000803f
+f é 1 {expected floating-point number but got "é"}
+f* é 1 {expected floating-point number but got "é"}
+f1 é 1 {expected floating-point number but got "é"}
+{binary decode hex 61}: 0 61
+{binary decode hex -strict 61}: 0 61
+{binary decode hex {61 61}}: 0 6161
+{binary decode hex -strict {61 61}}: 1 invalid hexadecimal digit { } (U+000020) at position 2 TCL INVALID
+{binary decode hex 616}: 0 61
+{binary decode hex -strict 616}: 0 61
+{binary decode hex { 6 1}}: 0 61
+{binary decode hex -strict { 6 1}}: 1 invalid hexadecimal digit { } (U+000020) at position 0 TCL INVALID
+{binary decode hex 6g}: 1 invalid hexadecimal digit g (U+000067) at position 1 TCL INVALID
+{binary decode hex -strict 6g}: 1 invalid hexadecimal digit g (U+000067) at position 1 TCL INVALID
+{binary decode hex {61 é}}: 1 invalid hexadecimal digit é (U+0000E9) at position 3 TCL INVALID
+{binary decode hex -strict {61 é}}: 1 invalid hexadecimal digit { } (U+000020) at position 2 TCL INVALID
+{binary decode hex {}}: 0 
+{binary decode hex -strict {}}: 0 
+{binary decode base64 YW}: 0 61
+{binary decode base64 -strict YW}: 0 61
+{binary decode base64 YWJ}: 0 6162
+{binary decode base64 -strict YWJ}: 0 6162
+{binary decode base64 YWJj}: 0 616263
+{binary decode base64 -strict YWJj}: 0 616263
+{binary decode base64 Y}: 0 
+{binary decode base64 -strict Y}: 1 invalid base64 character Y (U+000059) at position 0 TCL INVALID
+{binary decode base64 {}}: 0 
+{binary decode base64 -strict {}}: 0 
+{binary decode base64 =}: 0 
+{binary decode base64 -strict =}: 1 invalid base64 character = (U+00003D) at position 0 TCL INVALID
+{binary decode base64 a=}: 0 
+{binary decode base64 -strict a=}: 1 invalid base64 character = (U+00003D) at position 1 TCL INVALID
+{binary decode base64 a==}: 0 
+{binary decode base64 -strict a==}: 1 invalid base64 character = (U+00003D) at position 1 TCL INVALID
+{binary decode base64 { a}}: 0 
+{binary decode base64 -strict { a}}: 1 invalid base64 character { } (U+000020) at position 0 TCL INVALID
+{binary decode base64 {    a}}: 0 
+{binary decode base64 -strict {    a}}: 1 invalid base64 character { } (U+000020) at position 0 TCL INVALID
+{binary decode base64 abcda}: 0 69b71d
+{binary decode base64 -strict abcda}: 1 invalid base64 character a (U+000061) at position 4 TCL INVALID
+{binary decode base64 abcdabcda}: 0 69b71d69b71d
+{binary decode base64 -strict abcdabcda}: 1 invalid base64 character a (U+000061) at position 8 TCL INVALID
+{binary decode base64 abcda=}: 0 69b71d
+{binary decode base64 -strict abcda=}: 1 invalid base64 character = (U+00003D) at position 5 TCL INVALID
+{binary decode base64 abcda==}: 0 69b71d
+{binary decode base64 -strict abcda==}: 1 invalid base64 character = (U+00003D) at position 5 TCL INVALID
+{binary decode base64 {YQ==
+}}: 0 61
+{binary decode base64 -strict {YQ==
+}}: 1 invalid base64 character = (U+00003D) at position 3 TCL INVALID
+{binary decode base64 {YWI=
+}}: 0 6162
+{binary decode base64 -strict {YWI=
+}}: 1 invalid base64 character = (U+00003D) at position 3 TCL INVALID
+{binary decode base64 {YWJj
+}}: 0 616263
+{binary decode base64 -strict {YWJj
+}}: 1 invalid base64 character {
+} (U+00000A) at position 4 TCL INVALID
+{binary decode base64 YQ==YWJj}: 0 61
+{binary decode base64 -strict YQ==YWJj}: 1 invalid base64 character = (U+00003D) at position 3 TCL INVALID
+{binary decode base64 YW=J}: 0 61
+{binary decode base64 -strict YW=J}: 1 invalid base64 character J (U+00004A) at position 3 TCL INVALID
+{binary decode base64 YW==J}: 0 61
+{binary decode base64 -strict YW==J}: 1 invalid base64 character = (U+00003D) at position 3 TCL INVALID
+{binary decode base64 Y!W!J!j}: 0 616263
+{binary decode base64 -strict Y!W!J!j}: 1 invalid base64 character ! (U+000021) at position 1 TCL INVALID
+{binary decode base64 {Y W J j}}: 0 616263
+{binary decode base64 -strict {Y W J j}}: 1 invalid base64 character { } (U+000020) at position 1 TCL INVALID
+{binary decode base64 ===}: 0 
+{binary decode base64 -strict ===}: 1 invalid base64 character = (U+00003D) at position 0 TCL INVALID
+{binary decode base64 ====}: 0 
+{binary decode base64 -strict ====}: 1 invalid base64 character = (U+00003D) at position 0 TCL INVALID
+{binary decode base64 é}: 0 
+{binary decode base64 -strict é}: 1 invalid base64 character é (U+0000E9) at position 0 TCL INVALID
+{binary decode uuencode #86)C}: 0 616263
+{binary decode uuencode -strict #86)C}: 0 616263
+{binary decode uuencode {#86)C
+}}: 0 616263
+{binary decode uuencode -strict {#86)C
+}}: 0 616263
+{binary decode uuencode {#86)C
+#86)C}}: 0 616263616263
+{binary decode uuencode -strict {#86)C
+#86)C}}: 1 invalid uuencode character {} (U+00000D) at position 5 TCL INVALID
+{binary decode uuencode {#04)\#z}}: 0 41427c6a0820
+{binary decode uuencode -strict {#04)\#z}}: 1 invalid uuencode character z (U+00007A) at position 6 TCL INVALID
+{binary decode uuencode |86)C}: 1 invalid uuencode character | (U+00007C) at position 0 TCL INVALID
+{binary decode uuencode -strict |86)C}: 1 invalid uuencode character | (U+00007C) at position 0 TCL INVALID
+{binary decode uuencode >86)C}: 0 616263
+{binary decode uuencode -strict >86)C}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {#86
+)C}}: 0 616263
+{binary decode uuencode -strict {#86
+)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {#8 6)C}}: 0 600589820820
+{binary decode uuencode -strict {#8 6)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {  #86)C}}: 0 8e0820
+{binary decode uuencode -strict {  #86)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {
+#86)C}}: 0 616263
+{binary decode uuencode -strict {
+#86)C}}: 1 invalid uuencode character {
+} (U+00000A) at position 0 TCL INVALID
+{binary decode uuencode }: 1 invalid uuencode character  (U+000001) at position 0 TCL INVALID
+{binary decode uuencode -strict }: 1 invalid uuencode character  (U+000001) at position 0 TCL INVALID
+{binary decode uuencode !80}: 0 61
+{binary decode uuencode -strict !80}: 0 61
+{binary decode uuencode {!80  }}: 0 61
+{binary decode uuencode -strict {!80  }}: 0 61
+{binary decode uuencode #86)Cé}: 1 invalid uuencode character é (U+0000E9) at position 5 TCL INVALID
+{binary decode uuencode -strict #86)Cé}: 1 invalid uuencode character é (U+0000E9) at position 5 TCL INVALID
+{binary decode uuencode #8é6)C}: 0 616263
+{binary decode uuencode -strict #8é6)C}: 1 invalid uuencode character é (U+0000E9) at position 2 TCL INVALID
+{binary decode uuencode {}}: 0 
+{binary decode uuencode -strict {}}: 0 
+{binary decode uuencode `}: 0 
+{binary decode uuencode -strict `}: 0 
+{binary decode uuencode {`
+#86)C}}: 0 820820
+{binary decode uuencode -strict {`
+#86)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {&86)C
+86)C
+}}: 0 616263616263
+{binary decode uuencode -strict {&86)C
+86)C
+}}: 1 short uuencode data TCL SHORT
+{binary encode uuencode  }: 0 {!``
+}
+{binary encode uuencode -maxlen 5  }: 0 {!``
+}
+{binary encode base64 -maxlen 7 -wrapchar |é  }: 0 AA==
+{binary encode uuencode   }: 0 {"```
+}
+{binary encode uuencode -maxlen 5   }: 0 {"```
+}
+{binary encode base64 -maxlen 7 -wrapchar |é   }: 0 AAA=
+{binary encode uuencode    }: 0 {#````
+}
+{binary encode uuencode -maxlen 5    }: 0 {#````
+}
+{binary encode base64 -maxlen 7 -wrapchar |é    }: 0 AAAA
+{binary encode uuencode     }: 0 {$``````
+}
+{binary encode uuencode -maxlen 5     }: 0 {#````
+!``
+}
+{binary encode base64 -maxlen 7 -wrapchar |é     }: 0 AAAAAA=|é=
+{binary encode uuencode abc}: 0 {#86)C
+}
+{binary encode uuencode -maxlen 5 abc}: 0 {#86)C
+}
+{binary encode base64 -maxlen 7 -wrapchar |é abc}: 0 YWJj
+{binary encode uuencode abcd}: 0 {$86)C9`
+}
+{binary encode uuencode -maxlen 5 abcd}: 0 {#86)C
+!9`
+}
+{binary encode base64 -maxlen 7 -wrapchar |é abcd}: 0 YWJjZA=|é=
+{binary encode uuencode xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 0 {M>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX
+%>'AX>'@
+}
+{binary encode uuencode -maxlen 5 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 0 {#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+">'@
+}
+{binary encode base64 -maxlen 7 -wrapchar |é xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 0 eHh4eHh|é4eHh4eH|éh4eHh4e|éHh4eHh4|éeHh4eHh|é4eHh4eH|éh4eHh4e|éHh4eHh4|éeHh4eHh|é4eHg=
+{binary encode uuencode -maxlen -1 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen -1 abcabcabc}: 1 {line length out of range}
+{binary encode uuencode -maxlen 0 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen 0 abcabcabc}: 0 YWJjYWJjYWJj
+{binary encode uuencode -maxlen 4 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen 4 abcabcabc}: 0 {YWJj
+YWJj
+YWJj}
+{binary encode uuencode -maxlen 5 abcabcabc}: 0 {#86)C
+#86)C
+#86)C
+}
+{binary encode base64 -maxlen 5 abcabcabc}: 0 {YWJjY
+WJjYW
+Jj}
+{binary encode uuencode -maxlen 8 abcabcabc}: 0 {#86)C
+#86)C
+#86)C
+}
+{binary encode base64 -maxlen 8 abcabcabc}: 0 {YWJjYWJj
+YWJj}
+{binary encode uuencode -maxlen 9 abcabcabc}: 0 {&86)C86)C
+#86)C
+}
+{binary encode base64 -maxlen 9 abcabcabc}: 0 {YWJjYWJjY
+WJj}
+{binary encode uuencode -maxlen 85 abcabcabc}: 0 {)86)C86)C86)C
+}
+{binary encode base64 -maxlen 85 abcabcabc}: 0 YWJjYWJjYWJj
+{binary encode uuencode -maxlen 86 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen 86 abcabcabc}: 0 YWJjYWJjYWJj
+{binary encode uuencode -maxlen x abcabcabc}: 1 {expected integer but got "x"}
+{binary encode base64 -maxlen x abcabcabc}: 1 {expected integer but got "x"}
+{binary encode uuencode -maxlen 99999999999999999999 abcabcabc}: 1 {integer value too large to represent}
+{binary encode base64 -maxlen 99999999999999999999 abcabcabc}: 1 {integer value too large to represent}
+{binary encode uuencode -wrapchar {} abcd}: 0 {$86)C9`}
+{binary encode base64 -wrapchar {} -maxlen 3 abcd}: 0 YWJjZA==
+{binary encode uuencode -wrapchar {
+} abcd}: 0 {$86)C9`
+}
+{binary encode base64 -wrapchar {
+} -maxlen 3 abcd}: 0 {YWJ
+jZA
+==}
+{binary encode uuencode -wrapchar {	
+} abcd}: 0 {$86)C9`	
+}
+{binary encode base64 -wrapchar {	
+} -maxlen 3 abcd}: 0 {YWJ	
+jZA	
+==}
+{binary encode uuencode -wrapchar {
+
+} abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar {
+
+} -maxlen 3 abcd}: 0 {YWJ
+
+jZA
+
+==}
+{binary encode uuencode -wrapchar {
+x} abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar {
+x} -maxlen 3 abcd}: 0 {YWJ
+xjZA
+x==}
+{binary encode uuencode -wrapchar x abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar x -maxlen 3 abcd}: 0 YWJxjZAx==
+{binary encode uuencode -wrapchar {} abcd}: 0 {$86)C9`}
+{binary encode base64 -wrapchar {} -maxlen 3 abcd}: 0 {YWJjZA==}
+{binary encode uuencode -wrapchar {
+} abcd}: 0 {$86)C9`
+}
+{binary encode base64 -wrapchar {
+} -maxlen 3 abcd}: 0 {YWJ
+jZA
+==}
+{binary encode uuencode -wrapchar { 
+} abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar { 
+} -maxlen 3 abcd}: 0 {YWJ 
+jZA 
+==}
+{binary encode uuencode -wrapchar é abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar é -maxlen 3 abcd}: 0 YWJéjZAé==
+{binary encode uuencode -wrapchar ☃ abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar ☃ -maxlen 3 abcd}: 0 YWJ☃jZA☃==
+{binary encode base64 -maxlen 3}: 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"}
+{binary encode base64 -m 3 a}: 1 {bad option "-m": must be -maxlen or -wrapchar}
+{binary encode base64 -maxlen x -foo 1 a}: 1 {expected integer but got "x"}
+{binary decode base64 a b c}: 1 {wrong # args: should be "binary decode base64 ?options? data"}
+{binary encode hex a b}: 1 {wrong # args: should be "binary encode hex data"}
+{binary encode hex ☃}: 1 {expected code point values below 0xff but value at byte offset 0 was 0x2603}
+{binary scan ☃ c v}: 1 {expected code point values below 0xff but value at byte offset 0 was 0x2603}
+{binary decode hex -strict 6é}: 1 {invalid hexadecimal digit "é" (U+0000E9) at position 1}
+{binary decode base64 -strict ☃}: 1 {invalid base64 character "☃" (U+002603) at position 0}
+==== 9.0 stdin ====
+a ☃ 0 03
+a* ☃ 0 03
+a1 ☃ 0 03
+a 1☃ 0 31
+a* 1☃ 0 3103
+a1 1☃ 0 31
+a é 0 e9
+a* é 0 e9
+a1 é 0 e9
+a {1 ☃} 0 31
+a* {1 ☃} 0 312003
+a1 {1 ☃} 0 31
+a é 0 e9
+a* é 0 e9
+a1 é 0 e9
+A ☃ 0 03
+A* ☃ 0 03
+A1 ☃ 0 03
+A 1☃ 0 31
+A* 1☃ 0 3103
+A1 1☃ 0 31
+A é 0 e9
+A* é 0 e9
+A1 é 0 e9
+A {1 ☃} 0 31
+A* {1 ☃} 0 312003
+A1 {1 ☃} 0 31
+A é 0 e9
+A* é 0 e9
+A1 é 0 e9
+b ☃ 1 {expected binary string but got "☃" instead}
+b* ☃ 1 {expected binary string but got "☃" instead}
+b1 ☃ 1 {expected binary string but got "☃" instead}
+b 1☃ 0 01
+b* 1☃ 1 {expected binary string but got "1☃" instead}
+b1 1☃ 0 01
+b é 1 {expected binary string but got "é" instead}
+b* é 1 {expected binary string but got "é" instead}
+b1 é 1 {expected binary string but got "é" instead}
+b {1 ☃} 0 01
+b* {1 ☃} 1 {expected binary string but got "1 ☃" instead}
+b1 {1 ☃} 0 01
+b é 1 {expected binary string but got "é" instead}
+b* é 1 {expected binary string but got "é" instead}
+b1 é 1 {expected binary string but got "é" instead}
+B ☃ 1 {expected binary string but got "☃" instead}
+B* ☃ 1 {expected binary string but got "☃" instead}
+B1 ☃ 1 {expected binary string but got "☃" instead}
+B 1☃ 0 80
+B* 1☃ 1 {expected binary string but got "1☃" instead}
+B1 1☃ 0 80
+B é 1 {expected binary string but got "é" instead}
+B* é 1 {expected binary string but got "é" instead}
+B1 é 1 {expected binary string but got "é" instead}
+B {1 ☃} 0 80
+B* {1 ☃} 1 {expected binary string but got "1 ☃" instead}
+B1 {1 ☃} 0 80
+B é 1 {expected binary string but got "é" instead}
+B* é 1 {expected binary string but got "é" instead}
+B1 é 1 {expected binary string but got "é" instead}
+H ☃ 1 {expected hexadecimal string but got "☃" instead}
+H* ☃ 1 {expected hexadecimal string but got "☃" instead}
+H1 ☃ 1 {expected hexadecimal string but got "☃" instead}
+H 1☃ 0 10
+H* 1☃ 1 {expected hexadecimal string but got "1☃" instead}
+H1 1☃ 0 10
+H é 1 {expected hexadecimal string but got "é" instead}
+H* é 1 {expected hexadecimal string but got "é" instead}
+H1 é 1 {expected hexadecimal string but got "é" instead}
+H {1 ☃} 0 10
+H* {1 ☃} 1 {expected hexadecimal string but got "1 ☃" instead}
+H1 {1 ☃} 0 10
+H é 1 {expected hexadecimal string but got "é" instead}
+H* é 1 {expected hexadecimal string but got "é" instead}
+H1 é 1 {expected hexadecimal string but got "é" instead}
+c ☃ 1 {expected integer but got "☃"}
+c* ☃ 1 {expected integer but got "☃"}
+c1 ☃ 1 {expected integer but got "☃"}
+c 1☃ 1 {expected integer but got "1☃"}
+c* 1☃ 1 {expected integer but got "1☃"}
+c1 1☃ 1 {expected integer but got "1☃"}
+c é 1 {expected integer but got "é"}
+c* é 1 {expected integer but got "é"}
+c1 é 1 {expected integer but got "é"}
+c {1 ☃} 1 {expected integer but got a list}
+c* {1 ☃} 1 {expected integer but got "☃"}
+c1 {1 ☃} 0 01
+c é 1 {expected integer but got "é"}
+c* é 1 {expected integer but got "é"}
+c1 é 1 {expected integer but got "é"}
+s ☃ 1 {expected integer but got "☃"}
+s* ☃ 1 {expected integer but got "☃"}
+s1 ☃ 1 {expected integer but got "☃"}
+s 1☃ 1 {expected integer but got "1☃"}
+s* 1☃ 1 {expected integer but got "1☃"}
+s1 1☃ 1 {expected integer but got "1☃"}
+s é 1 {expected integer but got "é"}
+s* é 1 {expected integer but got "é"}
+s1 é 1 {expected integer but got "é"}
+s {1 ☃} 1 {expected integer but got a list}
+s* {1 ☃} 1 {expected integer but got "☃"}
+s1 {1 ☃} 0 0100
+s é 1 {expected integer but got "é"}
+s* é 1 {expected integer but got "é"}
+s1 é 1 {expected integer but got "é"}
+w ☃ 1 {expected integer but got "☃"}
+w* ☃ 1 {expected integer but got "☃"}
+w1 ☃ 1 {expected integer but got "☃"}
+w 1☃ 1 {expected integer but got "1☃"}
+w* 1☃ 1 {expected integer but got "1☃"}
+w1 1☃ 1 {expected integer but got "1☃"}
+w é 1 {expected integer but got "é"}
+w* é 1 {expected integer but got "é"}
+w1 é 1 {expected integer but got "é"}
+w {1 ☃} 1 {expected integer but got a list}
+w* {1 ☃} 1 {expected integer but got "☃"}
+w1 {1 ☃} 0 0100000000000000
+w é 1 {expected integer but got "é"}
+w* é 1 {expected integer but got "é"}
+w1 é 1 {expected integer but got "é"}
+f ☃ 1 {expected floating-point number but got "☃"}
+f* ☃ 1 {expected floating-point number but got "☃"}
+f1 ☃ 1 {expected floating-point number but got "☃"}
+f 1☃ 1 {expected floating-point number but got "1☃"}
+f* 1☃ 1 {expected floating-point number but got "1☃"}
+f1 1☃ 1 {expected floating-point number but got "1☃"}
+f é 1 {expected floating-point number but got "é"}
+f* é 1 {expected floating-point number but got "é"}
+f1 é 1 {expected floating-point number but got "é"}
+f {1 ☃} 1 {expected floating-point number but got a list}
+f* {1 ☃} 1 {expected floating-point number but got "☃"}
+f1 {1 ☃} 0 0000803f
+f é 1 {expected floating-point number but got "é"}
+f* é 1 {expected floating-point number but got "é"}
+f1 é 1 {expected floating-point number but got "é"}
+{binary decode hex 61}: 0 61
+{binary decode hex -strict 61}: 0 61
+{binary decode hex {61 61}}: 0 6161
+{binary decode hex -strict {61 61}}: 1 invalid hexadecimal digit { } (U+000020) at position 2 TCL INVALID
+{binary decode hex 616}: 0 61
+{binary decode hex -strict 616}: 0 61
+{binary decode hex { 6 1}}: 0 61
+{binary decode hex -strict { 6 1}}: 1 invalid hexadecimal digit { } (U+000020) at position 0 TCL INVALID
+{binary decode hex 6g}: 1 invalid hexadecimal digit g (U+000067) at position 1 TCL INVALID
+{binary decode hex -strict 6g}: 1 invalid hexadecimal digit g (U+000067) at position 1 TCL INVALID
+{binary decode hex {61 é}}: 1 invalid hexadecimal digit é (U+0000E9) at position 3 TCL INVALID
+{binary decode hex -strict {61 é}}: 1 invalid hexadecimal digit { } (U+000020) at position 2 TCL INVALID
+{binary decode hex {}}: 0 
+{binary decode hex -strict {}}: 0 
+{binary decode base64 YW}: 0 61
+{binary decode base64 -strict YW}: 0 61
+{binary decode base64 YWJ}: 0 6162
+{binary decode base64 -strict YWJ}: 0 6162
+{binary decode base64 YWJj}: 0 616263
+{binary decode base64 -strict YWJj}: 0 616263
+{binary decode base64 Y}: 0 
+{binary decode base64 -strict Y}: 1 invalid base64 character Y (U+000059) at position 0 TCL INVALID
+{binary decode base64 {}}: 0 
+{binary decode base64 -strict {}}: 0 
+{binary decode base64 =}: 0 
+{binary decode base64 -strict =}: 1 invalid base64 character = (U+00003D) at position 0 TCL INVALID
+{binary decode base64 a=}: 0 
+{binary decode base64 -strict a=}: 1 invalid base64 character = (U+00003D) at position 1 TCL INVALID
+{binary decode base64 a==}: 0 
+{binary decode base64 -strict a==}: 1 invalid base64 character = (U+00003D) at position 1 TCL INVALID
+{binary decode base64 { a}}: 0 
+{binary decode base64 -strict { a}}: 1 invalid base64 character { } (U+000020) at position 0 TCL INVALID
+{binary decode base64 {    a}}: 0 
+{binary decode base64 -strict {    a}}: 1 invalid base64 character { } (U+000020) at position 0 TCL INVALID
+{binary decode base64 abcda}: 0 69b71d
+{binary decode base64 -strict abcda}: 1 invalid base64 character a (U+000061) at position 4 TCL INVALID
+{binary decode base64 abcdabcda}: 0 69b71d69b71d
+{binary decode base64 -strict abcdabcda}: 1 invalid base64 character a (U+000061) at position 8 TCL INVALID
+{binary decode base64 abcda=}: 0 69b71d
+{binary decode base64 -strict abcda=}: 1 invalid base64 character = (U+00003D) at position 5 TCL INVALID
+{binary decode base64 abcda==}: 0 69b71d
+{binary decode base64 -strict abcda==}: 1 invalid base64 character = (U+00003D) at position 5 TCL INVALID
+{binary decode base64 {YQ==
+}}: 0 61
+{binary decode base64 -strict {YQ==
+}}: 1 invalid base64 character = (U+00003D) at position 3 TCL INVALID
+{binary decode base64 {YWI=
+}}: 0 6162
+{binary decode base64 -strict {YWI=
+}}: 1 invalid base64 character = (U+00003D) at position 3 TCL INVALID
+{binary decode base64 {YWJj
+}}: 0 616263
+{binary decode base64 -strict {YWJj
+}}: 1 invalid base64 character {
+} (U+00000A) at position 4 TCL INVALID
+{binary decode base64 YQ==YWJj}: 0 61
+{binary decode base64 -strict YQ==YWJj}: 1 invalid base64 character = (U+00003D) at position 3 TCL INVALID
+{binary decode base64 YW=J}: 0 61
+{binary decode base64 -strict YW=J}: 1 invalid base64 character J (U+00004A) at position 3 TCL INVALID
+{binary decode base64 YW==J}: 0 61
+{binary decode base64 -strict YW==J}: 1 invalid base64 character = (U+00003D) at position 3 TCL INVALID
+{binary decode base64 Y!W!J!j}: 0 616263
+{binary decode base64 -strict Y!W!J!j}: 1 invalid base64 character ! (U+000021) at position 1 TCL INVALID
+{binary decode base64 {Y W J j}}: 0 616263
+{binary decode base64 -strict {Y W J j}}: 1 invalid base64 character { } (U+000020) at position 1 TCL INVALID
+{binary decode base64 ===}: 0 
+{binary decode base64 -strict ===}: 1 invalid base64 character = (U+00003D) at position 0 TCL INVALID
+{binary decode base64 ====}: 0 
+{binary decode base64 -strict ====}: 1 invalid base64 character = (U+00003D) at position 0 TCL INVALID
+{binary decode base64 é}: 0 
+{binary decode base64 -strict é}: 1 invalid base64 character é (U+0000E9) at position 0 TCL INVALID
+{binary decode uuencode #86)C}: 0 616263
+{binary decode uuencode -strict #86)C}: 0 616263
+{binary decode uuencode {#86)C
+}}: 0 616263
+{binary decode uuencode -strict {#86)C
+}}: 0 616263
+{binary decode uuencode {#86)C
+#86)C}}: 0 616263616263
+{binary decode uuencode -strict {#86)C
+#86)C}}: 1 invalid uuencode character {} (U+00000D) at position 5 TCL INVALID
+{binary decode uuencode {#04)\#z}}: 0 41427c6a0820
+{binary decode uuencode -strict {#04)\#z}}: 1 invalid uuencode character z (U+00007A) at position 6 TCL INVALID
+{binary decode uuencode |86)C}: 1 invalid uuencode character | (U+00007C) at position 0 TCL INVALID
+{binary decode uuencode -strict |86)C}: 1 invalid uuencode character | (U+00007C) at position 0 TCL INVALID
+{binary decode uuencode >86)C}: 0 616263
+{binary decode uuencode -strict >86)C}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {#86
+)C}}: 0 616263
+{binary decode uuencode -strict {#86
+)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {#8 6)C}}: 0 600589820820
+{binary decode uuencode -strict {#8 6)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {  #86)C}}: 0 8e0820
+{binary decode uuencode -strict {  #86)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {
+#86)C}}: 0 616263
+{binary decode uuencode -strict {
+#86)C}}: 1 invalid uuencode character {
+} (U+00000A) at position 0 TCL INVALID
+{binary decode uuencode }: 1 invalid uuencode character  (U+000001) at position 0 TCL INVALID
+{binary decode uuencode -strict }: 1 invalid uuencode character  (U+000001) at position 0 TCL INVALID
+{binary decode uuencode !80}: 0 61
+{binary decode uuencode -strict !80}: 0 61
+{binary decode uuencode {!80  }}: 0 61
+{binary decode uuencode -strict {!80  }}: 0 61
+{binary decode uuencode #86)Cé}: 1 invalid uuencode character é (U+0000E9) at position 5 TCL INVALID
+{binary decode uuencode -strict #86)Cé}: 1 invalid uuencode character é (U+0000E9) at position 5 TCL INVALID
+{binary decode uuencode #8é6)C}: 0 616263
+{binary decode uuencode -strict #8é6)C}: 1 invalid uuencode character é (U+0000E9) at position 2 TCL INVALID
+{binary decode uuencode {}}: 0 
+{binary decode uuencode -strict {}}: 0 
+{binary decode uuencode `}: 0 
+{binary decode uuencode -strict `}: 0 
+{binary decode uuencode {`
+#86)C}}: 0 820820
+{binary decode uuencode -strict {`
+#86)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {&86)C
+86)C
+}}: 0 616263616263
+{binary decode uuencode -strict {&86)C
+86)C
+}}: 1 short uuencode data TCL SHORT
+{binary encode uuencode  }: 0 {!``
+}
+{binary encode uuencode -maxlen 5  }: 0 {!``
+}
+{binary encode base64 -maxlen 7 -wrapchar |é  }: 0 AA==
+{binary encode uuencode   }: 0 {"```
+}
+{binary encode uuencode -maxlen 5   }: 0 {"```
+}
+{binary encode base64 -maxlen 7 -wrapchar |é   }: 0 AAA=
+{binary encode uuencode    }: 0 {#````
+}
+{binary encode uuencode -maxlen 5    }: 0 {#````
+}
+{binary encode base64 -maxlen 7 -wrapchar |é    }: 0 AAAA
+{binary encode uuencode     }: 0 {$``````
+}
+{binary encode uuencode -maxlen 5     }: 0 {#````
+!``
+}
+{binary encode base64 -maxlen 7 -wrapchar |é     }: 0 AAAAAA=|é=
+{binary encode uuencode abc}: 0 {#86)C
+}
+{binary encode uuencode -maxlen 5 abc}: 0 {#86)C
+}
+{binary encode base64 -maxlen 7 -wrapchar |é abc}: 0 YWJj
+{binary encode uuencode abcd}: 0 {$86)C9`
+}
+{binary encode uuencode -maxlen 5 abcd}: 0 {#86)C
+!9`
+}
+{binary encode base64 -maxlen 7 -wrapchar |é abcd}: 0 YWJjZA=|é=
+{binary encode uuencode xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 0 {M>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX
+%>'AX>'@
+}
+{binary encode uuencode -maxlen 5 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 0 {#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+">'@
+}
+{binary encode base64 -maxlen 7 -wrapchar |é xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 0 eHh4eHh|é4eHh4eH|éh4eHh4e|éHh4eHh4|éeHh4eHh|é4eHh4eH|éh4eHh4e|éHh4eHh4|éeHh4eHh|é4eHg=
+{binary encode uuencode -maxlen -1 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen -1 abcabcabc}: 1 {line length out of range}
+{binary encode uuencode -maxlen 0 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen 0 abcabcabc}: 0 YWJjYWJjYWJj
+{binary encode uuencode -maxlen 4 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen 4 abcabcabc}: 0 {YWJj
+YWJj
+YWJj}
+{binary encode uuencode -maxlen 5 abcabcabc}: 0 {#86)C
+#86)C
+#86)C
+}
+{binary encode base64 -maxlen 5 abcabcabc}: 0 {YWJjY
+WJjYW
+Jj}
+{binary encode uuencode -maxlen 8 abcabcabc}: 0 {#86)C
+#86)C
+#86)C
+}
+{binary encode base64 -maxlen 8 abcabcabc}: 0 {YWJjYWJj
+YWJj}
+{binary encode uuencode -maxlen 9 abcabcabc}: 0 {&86)C86)C
+#86)C
+}
+{binary encode base64 -maxlen 9 abcabcabc}: 0 {YWJjYWJjY
+WJj}
+{binary encode uuencode -maxlen 85 abcabcabc}: 0 {)86)C86)C86)C
+}
+{binary encode base64 -maxlen 85 abcabcabc}: 0 YWJjYWJjYWJj
+{binary encode uuencode -maxlen 86 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen 86 abcabcabc}: 0 YWJjYWJjYWJj
+{binary encode uuencode -maxlen x abcabcabc}: 1 {expected integer but got "x"}
+{binary encode base64 -maxlen x abcabcabc}: 1 {expected integer but got "x"}
+{binary encode uuencode -maxlen 99999999999999999999 abcabcabc}: 1 {integer value too large to represent}
+{binary encode base64 -maxlen 99999999999999999999 abcabcabc}: 1 {integer value too large to represent}
+{binary encode uuencode -wrapchar {} abcd}: 0 {$86)C9`}
+{binary encode base64 -wrapchar {} -maxlen 3 abcd}: 0 YWJjZA==
+{binary encode uuencode -wrapchar {
+} abcd}: 0 {$86)C9`
+}
+{binary encode base64 -wrapchar {
+} -maxlen 3 abcd}: 0 {YWJ
+jZA
+==}
+{binary encode uuencode -wrapchar {	
+} abcd}: 0 {$86)C9`	
+}
+{binary encode base64 -wrapchar {	
+} -maxlen 3 abcd}: 0 {YWJ	
+jZA	
+==}
+{binary encode uuencode -wrapchar {
+
+} abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar {
+
+} -maxlen 3 abcd}: 0 {YWJ
+
+jZA
+
+==}
+{binary encode uuencode -wrapchar {
+x} abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar {
+x} -maxlen 3 abcd}: 0 {YWJ
+xjZA
+x==}
+{binary encode uuencode -wrapchar x abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar x -maxlen 3 abcd}: 0 YWJxjZAx==
+{binary encode uuencode -wrapchar {} abcd}: 0 {$86)C9`}
+{binary encode base64 -wrapchar {} -maxlen 3 abcd}: 0 {YWJjZA==}
+{binary encode uuencode -wrapchar {
+} abcd}: 0 {$86)C9`
+}
+{binary encode base64 -wrapchar {
+} -maxlen 3 abcd}: 0 {YWJ
+jZA
+==}
+{binary encode uuencode -wrapchar { 
+} abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar { 
+} -maxlen 3 abcd}: 0 {YWJ 
+jZA 
+==}
+{binary encode uuencode -wrapchar é abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar é -maxlen 3 abcd}: 0 YWJéjZAé==
+{binary encode uuencode -wrapchar ☃ abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar ☃ -maxlen 3 abcd}: 0 YWJ☃jZA☃==
+{binary encode base64 -maxlen 3}: 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"}
+{binary encode base64 -m 3 a}: 1 {bad option "-m": must be -maxlen or -wrapchar}
+{binary encode base64 -maxlen x -foo 1 a}: 1 {expected integer but got "x"}
+{binary decode base64 a b c}: 1 {wrong # args: should be "binary decode base64 ?options? data"}
+{binary encode hex a b}: 1 {wrong # args: should be "binary encode hex data"}
+{binary encode hex ☃}: 1 {expected code point values below 0xff but value at byte offset 0 was 0x2603}
+{binary scan ☃ c v}: 1 {expected code point values below 0xff but value at byte offset 0 was 0x2603}
+{binary decode hex -strict 6é}: 1 {invalid hexadecimal digit "é" (U+0000E9) at position 1}
+{binary decode base64 -strict ☃}: 1 {invalid base64 character "☃" (U+002603) at position 0}
+==== 9.1 file ====
+a ☃ 0 03
+a* ☃ 0 03
+a1 ☃ 0 03
+a 1☃ 0 31
+a* 1☃ 0 3103
+a1 1☃ 0 31
+a é 0 e9
+a* é 0 e9
+a1 é 0 e9
+a {1 ☃} 0 31
+a* {1 ☃} 0 312003
+a1 {1 ☃} 0 31
+a é 0 e9
+a* é 0 e9
+a1 é 0 e9
+A ☃ 0 03
+A* ☃ 0 03
+A1 ☃ 0 03
+A 1☃ 0 31
+A* 1☃ 0 3103
+A1 1☃ 0 31
+A é 0 e9
+A* é 0 e9
+A1 é 0 e9
+A {1 ☃} 0 31
+A* {1 ☃} 0 312003
+A1 {1 ☃} 0 31
+A é 0 e9
+A* é 0 e9
+A1 é 0 e9
+b ☃ 1 {expected binary string but got "☃" instead}
+b* ☃ 1 {expected binary string but got "☃" instead}
+b1 ☃ 1 {expected binary string but got "☃" instead}
+b 1☃ 0 01
+b* 1☃ 1 {expected binary string but got "1☃" instead}
+b1 1☃ 0 01
+b é 1 {expected binary string but got "é" instead}
+b* é 1 {expected binary string but got "é" instead}
+b1 é 1 {expected binary string but got "é" instead}
+b {1 ☃} 0 01
+b* {1 ☃} 1 {expected binary string but got "1 ☃" instead}
+b1 {1 ☃} 0 01
+b é 1 {expected binary string but got "é" instead}
+b* é 1 {expected binary string but got "é" instead}
+b1 é 1 {expected binary string but got "é" instead}
+B ☃ 1 {expected binary string but got "☃" instead}
+B* ☃ 1 {expected binary string but got "☃" instead}
+B1 ☃ 1 {expected binary string but got "☃" instead}
+B 1☃ 0 80
+B* 1☃ 1 {expected binary string but got "1☃" instead}
+B1 1☃ 0 80
+B é 1 {expected binary string but got "é" instead}
+B* é 1 {expected binary string but got "é" instead}
+B1 é 1 {expected binary string but got "é" instead}
+B {1 ☃} 0 80
+B* {1 ☃} 1 {expected binary string but got "1 ☃" instead}
+B1 {1 ☃} 0 80
+B é 1 {expected binary string but got "é" instead}
+B* é 1 {expected binary string but got "é" instead}
+B1 é 1 {expected binary string but got "é" instead}
+H ☃ 1 {expected hexadecimal string but got "☃" instead}
+H* ☃ 1 {expected hexadecimal string but got "☃" instead}
+H1 ☃ 1 {expected hexadecimal string but got "☃" instead}
+H 1☃ 0 10
+H* 1☃ 1 {expected hexadecimal string but got "1☃" instead}
+H1 1☃ 0 10
+H é 1 {expected hexadecimal string but got "é" instead}
+H* é 1 {expected hexadecimal string but got "é" instead}
+H1 é 1 {expected hexadecimal string but got "é" instead}
+H {1 ☃} 0 10
+H* {1 ☃} 1 {expected hexadecimal string but got "1 ☃" instead}
+H1 {1 ☃} 0 10
+H é 1 {expected hexadecimal string but got "é" instead}
+H* é 1 {expected hexadecimal string but got "é" instead}
+H1 é 1 {expected hexadecimal string but got "é" instead}
+c ☃ 1 {expected integer but got "☃"}
+c* ☃ 1 {expected integer but got "☃"}
+c1 ☃ 1 {expected integer but got "☃"}
+c 1☃ 1 {expected integer but got "1☃"}
+c* 1☃ 1 {expected integer but got "1☃"}
+c1 1☃ 1 {expected integer but got "1☃"}
+c é 1 {expected integer but got "é"}
+c* é 1 {expected integer but got "é"}
+c1 é 1 {expected integer but got "é"}
+c {1 ☃} 1 {expected integer but got a list}
+c* {1 ☃} 1 {expected integer but got "☃"}
+c1 {1 ☃} 0 01
+c é 1 {expected integer but got "é"}
+c* é 1 {expected integer but got "é"}
+c1 é 1 {expected integer but got "é"}
+s ☃ 1 {expected integer but got "☃"}
+s* ☃ 1 {expected integer but got "☃"}
+s1 ☃ 1 {expected integer but got "☃"}
+s 1☃ 1 {expected integer but got "1☃"}
+s* 1☃ 1 {expected integer but got "1☃"}
+s1 1☃ 1 {expected integer but got "1☃"}
+s é 1 {expected integer but got "é"}
+s* é 1 {expected integer but got "é"}
+s1 é 1 {expected integer but got "é"}
+s {1 ☃} 1 {expected integer but got a list}
+s* {1 ☃} 1 {expected integer but got "☃"}
+s1 {1 ☃} 0 0100
+s é 1 {expected integer but got "é"}
+s* é 1 {expected integer but got "é"}
+s1 é 1 {expected integer but got "é"}
+w ☃ 1 {expected integer but got "☃"}
+w* ☃ 1 {expected integer but got "☃"}
+w1 ☃ 1 {expected integer but got "☃"}
+w 1☃ 1 {expected integer but got "1☃"}
+w* 1☃ 1 {expected integer but got "1☃"}
+w1 1☃ 1 {expected integer but got "1☃"}
+w é 1 {expected integer but got "é"}
+w* é 1 {expected integer but got "é"}
+w1 é 1 {expected integer but got "é"}
+w {1 ☃} 1 {expected integer but got a list}
+w* {1 ☃} 1 {expected integer but got "☃"}
+w1 {1 ☃} 0 0100000000000000
+w é 1 {expected integer but got "é"}
+w* é 1 {expected integer but got "é"}
+w1 é 1 {expected integer but got "é"}
+f ☃ 1 {expected floating-point number but got "☃"}
+f* ☃ 1 {expected floating-point number but got "☃"}
+f1 ☃ 1 {expected floating-point number but got "☃"}
+f 1☃ 1 {expected floating-point number but got "1☃"}
+f* 1☃ 1 {expected floating-point number but got "1☃"}
+f1 1☃ 1 {expected floating-point number but got "1☃"}
+f é 1 {expected floating-point number but got "é"}
+f* é 1 {expected floating-point number but got "é"}
+f1 é 1 {expected floating-point number but got "é"}
+f {1 ☃} 1 {expected floating-point number but got a list}
+f* {1 ☃} 1 {expected floating-point number but got "☃"}
+f1 {1 ☃} 0 0000803f
+f é 1 {expected floating-point number but got "é"}
+f* é 1 {expected floating-point number but got "é"}
+f1 é 1 {expected floating-point number but got "é"}
+{binary decode hex 61}: 0 61
+{binary decode hex -strict 61}: 0 61
+{binary decode hex {61 61}}: 0 6161
+{binary decode hex -strict {61 61}}: 1 invalid hexadecimal digit { } (U+000020) at position 2 TCL INVALID
+{binary decode hex 616}: 0 61
+{binary decode hex -strict 616}: 0 61
+{binary decode hex { 6 1}}: 0 61
+{binary decode hex -strict { 6 1}}: 1 invalid hexadecimal digit { } (U+000020) at position 0 TCL INVALID
+{binary decode hex 6g}: 1 invalid hexadecimal digit g (U+000067) at position 1 TCL INVALID
+{binary decode hex -strict 6g}: 1 invalid hexadecimal digit g (U+000067) at position 1 TCL INVALID
+{binary decode hex {61 é}}: 1 invalid hexadecimal digit é (U+0000E9) at position 3 TCL INVALID
+{binary decode hex -strict {61 é}}: 1 invalid hexadecimal digit { } (U+000020) at position 2 TCL INVALID
+{binary decode hex {}}: 0 
+{binary decode hex -strict {}}: 0 
+{binary decode base64 YW}: 0 61
+{binary decode base64 -strict YW}: 0 61
+{binary decode base64 YWJ}: 0 6162
+{binary decode base64 -strict YWJ}: 0 6162
+{binary decode base64 YWJj}: 0 616263
+{binary decode base64 -strict YWJj}: 0 616263
+{binary decode base64 Y}: 0 
+{binary decode base64 -strict Y}: 1 invalid base64 character Y (U+000059) at position 0 TCL INVALID
+{binary decode base64 {}}: 0 
+{binary decode base64 -strict {}}: 0 
+{binary decode base64 =}: 0 
+{binary decode base64 -strict =}: 1 invalid base64 character = (U+00003D) at position 0 TCL INVALID
+{binary decode base64 a=}: 0 
+{binary decode base64 -strict a=}: 1 invalid base64 character = (U+00003D) at position 1 TCL INVALID
+{binary decode base64 a==}: 0 
+{binary decode base64 -strict a==}: 1 invalid base64 character = (U+00003D) at position 1 TCL INVALID
+{binary decode base64 { a}}: 0 
+{binary decode base64 -strict { a}}: 1 invalid base64 character { } (U+000020) at position 0 TCL INVALID
+{binary decode base64 {    a}}: 0 
+{binary decode base64 -strict {    a}}: 1 invalid base64 character { } (U+000020) at position 0 TCL INVALID
+{binary decode base64 abcda}: 0 69b71d
+{binary decode base64 -strict abcda}: 1 invalid base64 character a (U+000061) at position 4 TCL INVALID
+{binary decode base64 abcdabcda}: 0 69b71d69b71d
+{binary decode base64 -strict abcdabcda}: 1 invalid base64 character a (U+000061) at position 8 TCL INVALID
+{binary decode base64 abcda=}: 0 69b71d
+{binary decode base64 -strict abcda=}: 1 invalid base64 character = (U+00003D) at position 5 TCL INVALID
+{binary decode base64 abcda==}: 0 69b71d
+{binary decode base64 -strict abcda==}: 1 invalid base64 character = (U+00003D) at position 5 TCL INVALID
+{binary decode base64 {YQ==
+}}: 0 61
+{binary decode base64 -strict {YQ==
+}}: 1 invalid base64 character = (U+00003D) at position 3 TCL INVALID
+{binary decode base64 {YWI=
+}}: 0 6162
+{binary decode base64 -strict {YWI=
+}}: 1 invalid base64 character = (U+00003D) at position 3 TCL INVALID
+{binary decode base64 {YWJj
+}}: 0 616263
+{binary decode base64 -strict {YWJj
+}}: 1 invalid base64 character {
+} (U+00000A) at position 4 TCL INVALID
+{binary decode base64 YQ==YWJj}: 0 61
+{binary decode base64 -strict YQ==YWJj}: 1 invalid base64 character = (U+00003D) at position 3 TCL INVALID
+{binary decode base64 YW=J}: 0 61
+{binary decode base64 -strict YW=J}: 1 invalid base64 character J (U+00004A) at position 3 TCL INVALID
+{binary decode base64 YW==J}: 0 61
+{binary decode base64 -strict YW==J}: 1 invalid base64 character = (U+00003D) at position 3 TCL INVALID
+{binary decode base64 Y!W!J!j}: 0 616263
+{binary decode base64 -strict Y!W!J!j}: 1 invalid base64 character ! (U+000021) at position 1 TCL INVALID
+{binary decode base64 {Y W J j}}: 0 616263
+{binary decode base64 -strict {Y W J j}}: 1 invalid base64 character { } (U+000020) at position 1 TCL INVALID
+{binary decode base64 ===}: 0 
+{binary decode base64 -strict ===}: 1 invalid base64 character = (U+00003D) at position 0 TCL INVALID
+{binary decode base64 ====}: 0 
+{binary decode base64 -strict ====}: 1 invalid base64 character = (U+00003D) at position 0 TCL INVALID
+{binary decode base64 é}: 0 
+{binary decode base64 -strict é}: 1 invalid base64 character é (U+0000E9) at position 0 TCL INVALID
+{binary decode uuencode #86)C}: 0 616263
+{binary decode uuencode -strict #86)C}: 0 616263
+{binary decode uuencode {#86)C
+}}: 0 616263
+{binary decode uuencode -strict {#86)C
+}}: 0 616263
+{binary decode uuencode {#86)C
+#86)C}}: 0 616263616263
+{binary decode uuencode -strict {#86)C
+#86)C}}: 1 invalid uuencode character {} (U+00000D) at position 5 TCL INVALID
+{binary decode uuencode {#04)\#z}}: 0 41427c6a0820
+{binary decode uuencode -strict {#04)\#z}}: 1 invalid uuencode character z (U+00007A) at position 6 TCL INVALID
+{binary decode uuencode |86)C}: 1 invalid uuencode character | (U+00007C) at position 0 TCL INVALID
+{binary decode uuencode -strict |86)C}: 1 invalid uuencode character | (U+00007C) at position 0 TCL INVALID
+{binary decode uuencode >86)C}: 0 616263
+{binary decode uuencode -strict >86)C}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {#86
+)C}}: 0 616263
+{binary decode uuencode -strict {#86
+)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {#8 6)C}}: 0 600589820820
+{binary decode uuencode -strict {#8 6)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {  #86)C}}: 0 8e0820
+{binary decode uuencode -strict {  #86)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {
+#86)C}}: 0 616263
+{binary decode uuencode -strict {
+#86)C}}: 1 invalid uuencode character {
+} (U+00000A) at position 0 TCL INVALID
+{binary decode uuencode }: 1 invalid uuencode character  (U+000001) at position 0 TCL INVALID
+{binary decode uuencode -strict }: 1 invalid uuencode character  (U+000001) at position 0 TCL INVALID
+{binary decode uuencode !80}: 0 61
+{binary decode uuencode -strict !80}: 0 61
+{binary decode uuencode {!80  }}: 0 61
+{binary decode uuencode -strict {!80  }}: 0 61
+{binary decode uuencode #86)Cé}: 1 invalid uuencode character é (U+0000E9) at position 5 TCL INVALID
+{binary decode uuencode -strict #86)Cé}: 1 invalid uuencode character é (U+0000E9) at position 5 TCL INVALID
+{binary decode uuencode #8é6)C}: 0 616263
+{binary decode uuencode -strict #8é6)C}: 1 invalid uuencode character é (U+0000E9) at position 2 TCL INVALID
+{binary decode uuencode {}}: 0 
+{binary decode uuencode -strict {}}: 0 
+{binary decode uuencode `}: 0 
+{binary decode uuencode -strict `}: 0 
+{binary decode uuencode {`
+#86)C}}: 0 820820
+{binary decode uuencode -strict {`
+#86)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {&86)C
+86)C
+}}: 0 616263616263
+{binary decode uuencode -strict {&86)C
+86)C
+}}: 1 short uuencode data TCL SHORT
+{binary encode uuencode  }: 0 {!``
+}
+{binary encode uuencode -maxlen 5  }: 0 {!``
+}
+{binary encode base64 -maxlen 7 -wrapchar |é  }: 0 AA==
+{binary encode uuencode   }: 0 {"```
+}
+{binary encode uuencode -maxlen 5   }: 0 {"```
+}
+{binary encode base64 -maxlen 7 -wrapchar |é   }: 0 AAA=
+{binary encode uuencode    }: 0 {#````
+}
+{binary encode uuencode -maxlen 5    }: 0 {#````
+}
+{binary encode base64 -maxlen 7 -wrapchar |é    }: 0 AAAA
+{binary encode uuencode     }: 0 {$``````
+}
+{binary encode uuencode -maxlen 5     }: 0 {#````
+!``
+}
+{binary encode base64 -maxlen 7 -wrapchar |é     }: 0 AAAAAA=|é=
+{binary encode uuencode abc}: 0 {#86)C
+}
+{binary encode uuencode -maxlen 5 abc}: 0 {#86)C
+}
+{binary encode base64 -maxlen 7 -wrapchar |é abc}: 0 YWJj
+{binary encode uuencode abcd}: 0 {$86)C9`
+}
+{binary encode uuencode -maxlen 5 abcd}: 0 {#86)C
+!9`
+}
+{binary encode base64 -maxlen 7 -wrapchar |é abcd}: 0 YWJjZA=|é=
+{binary encode uuencode xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 0 {M>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX
+%>'AX>'@
+}
+{binary encode uuencode -maxlen 5 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 0 {#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+">'@
+}
+{binary encode base64 -maxlen 7 -wrapchar |é xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 0 eHh4eHh|é4eHh4eH|éh4eHh4e|éHh4eHh4|éeHh4eHh|é4eHh4eH|éh4eHh4e|éHh4eHh4|éeHh4eHh|é4eHg=
+{binary encode uuencode -maxlen -1 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen -1 abcabcabc}: 1 {line length out of range}
+{binary encode uuencode -maxlen 0 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen 0 abcabcabc}: 0 YWJjYWJjYWJj
+{binary encode uuencode -maxlen 4 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen 4 abcabcabc}: 0 {YWJj
+YWJj
+YWJj}
+{binary encode uuencode -maxlen 5 abcabcabc}: 0 {#86)C
+#86)C
+#86)C
+}
+{binary encode base64 -maxlen 5 abcabcabc}: 0 {YWJjY
+WJjYW
+Jj}
+{binary encode uuencode -maxlen 8 abcabcabc}: 0 {#86)C
+#86)C
+#86)C
+}
+{binary encode base64 -maxlen 8 abcabcabc}: 0 {YWJjYWJj
+YWJj}
+{binary encode uuencode -maxlen 9 abcabcabc}: 0 {&86)C86)C
+#86)C
+}
+{binary encode base64 -maxlen 9 abcabcabc}: 0 {YWJjYWJjY
+WJj}
+{binary encode uuencode -maxlen 85 abcabcabc}: 0 {)86)C86)C86)C
+}
+{binary encode base64 -maxlen 85 abcabcabc}: 0 YWJjYWJjYWJj
+{binary encode uuencode -maxlen 86 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen 86 abcabcabc}: 0 YWJjYWJjYWJj
+{binary encode uuencode -maxlen x abcabcabc}: 1 {expected integer but got "x"}
+{binary encode base64 -maxlen x abcabcabc}: 1 {expected integer but got "x"}
+{binary encode uuencode -maxlen 99999999999999999999 abcabcabc}: 1 {integer value too large to represent}
+{binary encode base64 -maxlen 99999999999999999999 abcabcabc}: 1 {integer value too large to represent}
+{binary encode uuencode -wrapchar {} abcd}: 0 {$86)C9`}
+{binary encode base64 -wrapchar {} -maxlen 3 abcd}: 0 YWJjZA==
+{binary encode uuencode -wrapchar {
+} abcd}: 0 {$86)C9`
+}
+{binary encode base64 -wrapchar {
+} -maxlen 3 abcd}: 0 {YWJ
+jZA
+==}
+{binary encode uuencode -wrapchar {	
+} abcd}: 0 {$86)C9`	
+}
+{binary encode base64 -wrapchar {	
+} -maxlen 3 abcd}: 0 {YWJ	
+jZA	
+==}
+{binary encode uuencode -wrapchar {
+
+} abcd}: 0 {$86)C9`
+
+}
+{binary encode base64 -wrapchar {
+
+} -maxlen 3 abcd}: 0 {YWJ
+
+jZA
+
+==}
+{binary encode uuencode -wrapchar {
+x} abcd}: 0 {$86)C9`
+x}
+{binary encode base64 -wrapchar {
+x} -maxlen 3 abcd}: 0 {YWJ
+xjZA
+x==}
+{binary encode uuencode -wrapchar x abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar x -maxlen 3 abcd}: 0 YWJxjZAx==
+{binary encode uuencode -wrapchar {} abcd}: 0 {$86)C9`}
+{binary encode base64 -wrapchar {} -maxlen 3 abcd}: 0 {YWJjZA==}
+{binary encode uuencode -wrapchar {
+} abcd}: 0 {$86)C9`
+}
+{binary encode base64 -wrapchar {
+} -maxlen 3 abcd}: 0 {YWJ
+jZA
+==}
+{binary encode uuencode -wrapchar { 
+} abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar { 
+} -maxlen 3 abcd}: 0 {YWJ 
+jZA 
+==}
+{binary encode uuencode -wrapchar é abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar é -maxlen 3 abcd}: 0 YWJéjZAé==
+{binary encode uuencode -wrapchar ☃ abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar ☃ -maxlen 3 abcd}: 0 YWJ☃jZA☃==
+{binary encode base64 -maxlen 3}: 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"}
+{binary encode base64 -m 3 a}: 1 {bad option "-m": must be -maxlen or -wrapchar}
+{binary encode base64 -maxlen x -foo 1 a}: 1 {expected integer but got "x"}
+{binary decode base64 a b c}: 1 {wrong # args: should be "binary decode base64 ?options? data"}
+{binary encode hex a b}: 1 {wrong # args: should be "binary encode hex data"}
+{binary encode hex ☃}: 1 {expected code point values below 0xff but value at byte offset 0 was 0x2603}
+{binary scan ☃ c v}: 1 {expected code point values below 0xff but value at byte offset 0 was 0x2603}
+{binary decode hex -strict 6é}: 1 {invalid hexadecimal digit "é" (U+0000E9) at position 1}
+{binary decode base64 -strict ☃}: 1 {invalid base64 character "☃" (U+002603) at position 0}
+==== 9.1 stdin ====
+a ☃ 0 03
+a* ☃ 0 03
+a1 ☃ 0 03
+a 1☃ 0 31
+a* 1☃ 0 3103
+a1 1☃ 0 31
+a é 0 e9
+a* é 0 e9
+a1 é 0 e9
+a {1 ☃} 0 31
+a* {1 ☃} 0 312003
+a1 {1 ☃} 0 31
+a é 0 e9
+a* é 0 e9
+a1 é 0 e9
+A ☃ 0 03
+A* ☃ 0 03
+A1 ☃ 0 03
+A 1☃ 0 31
+A* 1☃ 0 3103
+A1 1☃ 0 31
+A é 0 e9
+A* é 0 e9
+A1 é 0 e9
+A {1 ☃} 0 31
+A* {1 ☃} 0 312003
+A1 {1 ☃} 0 31
+A é 0 e9
+A* é 0 e9
+A1 é 0 e9
+b ☃ 1 {expected binary string but got "☃" instead}
+b* ☃ 1 {expected binary string but got "☃" instead}
+b1 ☃ 1 {expected binary string but got "☃" instead}
+b 1☃ 0 01
+b* 1☃ 1 {expected binary string but got "1☃" instead}
+b1 1☃ 0 01
+b é 1 {expected binary string but got "é" instead}
+b* é 1 {expected binary string but got "é" instead}
+b1 é 1 {expected binary string but got "é" instead}
+b {1 ☃} 0 01
+b* {1 ☃} 1 {expected binary string but got "1 ☃" instead}
+b1 {1 ☃} 0 01
+b é 1 {expected binary string but got "é" instead}
+b* é 1 {expected binary string but got "é" instead}
+b1 é 1 {expected binary string but got "é" instead}
+B ☃ 1 {expected binary string but got "☃" instead}
+B* ☃ 1 {expected binary string but got "☃" instead}
+B1 ☃ 1 {expected binary string but got "☃" instead}
+B 1☃ 0 80
+B* 1☃ 1 {expected binary string but got "1☃" instead}
+B1 1☃ 0 80
+B é 1 {expected binary string but got "é" instead}
+B* é 1 {expected binary string but got "é" instead}
+B1 é 1 {expected binary string but got "é" instead}
+B {1 ☃} 0 80
+B* {1 ☃} 1 {expected binary string but got "1 ☃" instead}
+B1 {1 ☃} 0 80
+B é 1 {expected binary string but got "é" instead}
+B* é 1 {expected binary string but got "é" instead}
+B1 é 1 {expected binary string but got "é" instead}
+H ☃ 1 {expected hexadecimal string but got "☃" instead}
+H* ☃ 1 {expected hexadecimal string but got "☃" instead}
+H1 ☃ 1 {expected hexadecimal string but got "☃" instead}
+H 1☃ 0 10
+H* 1☃ 1 {expected hexadecimal string but got "1☃" instead}
+H1 1☃ 0 10
+H é 1 {expected hexadecimal string but got "é" instead}
+H* é 1 {expected hexadecimal string but got "é" instead}
+H1 é 1 {expected hexadecimal string but got "é" instead}
+H {1 ☃} 0 10
+H* {1 ☃} 1 {expected hexadecimal string but got "1 ☃" instead}
+H1 {1 ☃} 0 10
+H é 1 {expected hexadecimal string but got "é" instead}
+H* é 1 {expected hexadecimal string but got "é" instead}
+H1 é 1 {expected hexadecimal string but got "é" instead}
+c ☃ 1 {expected integer but got "☃"}
+c* ☃ 1 {expected integer but got "☃"}
+c1 ☃ 1 {expected integer but got "☃"}
+c 1☃ 1 {expected integer but got "1☃"}
+c* 1☃ 1 {expected integer but got "1☃"}
+c1 1☃ 1 {expected integer but got "1☃"}
+c é 1 {expected integer but got "é"}
+c* é 1 {expected integer but got "é"}
+c1 é 1 {expected integer but got "é"}
+c {1 ☃} 1 {expected integer but got a list}
+c* {1 ☃} 1 {expected integer but got "☃"}
+c1 {1 ☃} 0 01
+c é 1 {expected integer but got "é"}
+c* é 1 {expected integer but got "é"}
+c1 é 1 {expected integer but got "é"}
+s ☃ 1 {expected integer but got "☃"}
+s* ☃ 1 {expected integer but got "☃"}
+s1 ☃ 1 {expected integer but got "☃"}
+s 1☃ 1 {expected integer but got "1☃"}
+s* 1☃ 1 {expected integer but got "1☃"}
+s1 1☃ 1 {expected integer but got "1☃"}
+s é 1 {expected integer but got "é"}
+s* é 1 {expected integer but got "é"}
+s1 é 1 {expected integer but got "é"}
+s {1 ☃} 1 {expected integer but got a list}
+s* {1 ☃} 1 {expected integer but got "☃"}
+s1 {1 ☃} 0 0100
+s é 1 {expected integer but got "é"}
+s* é 1 {expected integer but got "é"}
+s1 é 1 {expected integer but got "é"}
+w ☃ 1 {expected integer but got "☃"}
+w* ☃ 1 {expected integer but got "☃"}
+w1 ☃ 1 {expected integer but got "☃"}
+w 1☃ 1 {expected integer but got "1☃"}
+w* 1☃ 1 {expected integer but got "1☃"}
+w1 1☃ 1 {expected integer but got "1☃"}
+w é 1 {expected integer but got "é"}
+w* é 1 {expected integer but got "é"}
+w1 é 1 {expected integer but got "é"}
+w {1 ☃} 1 {expected integer but got a list}
+w* {1 ☃} 1 {expected integer but got "☃"}
+w1 {1 ☃} 0 0100000000000000
+w é 1 {expected integer but got "é"}
+w* é 1 {expected integer but got "é"}
+w1 é 1 {expected integer but got "é"}
+f ☃ 1 {expected floating-point number but got "☃"}
+f* ☃ 1 {expected floating-point number but got "☃"}
+f1 ☃ 1 {expected floating-point number but got "☃"}
+f 1☃ 1 {expected floating-point number but got "1☃"}
+f* 1☃ 1 {expected floating-point number but got "1☃"}
+f1 1☃ 1 {expected floating-point number but got "1☃"}
+f é 1 {expected floating-point number but got "é"}
+f* é 1 {expected floating-point number but got "é"}
+f1 é 1 {expected floating-point number but got "é"}
+f {1 ☃} 1 {expected floating-point number but got a list}
+f* {1 ☃} 1 {expected floating-point number but got "☃"}
+f1 {1 ☃} 0 0000803f
+f é 1 {expected floating-point number but got "é"}
+f* é 1 {expected floating-point number but got "é"}
+f1 é 1 {expected floating-point number but got "é"}
+{binary decode hex 61}: 0 61
+{binary decode hex -strict 61}: 0 61
+{binary decode hex {61 61}}: 0 6161
+{binary decode hex -strict {61 61}}: 1 invalid hexadecimal digit { } (U+000020) at position 2 TCL INVALID
+{binary decode hex 616}: 0 61
+{binary decode hex -strict 616}: 0 61
+{binary decode hex { 6 1}}: 0 61
+{binary decode hex -strict { 6 1}}: 1 invalid hexadecimal digit { } (U+000020) at position 0 TCL INVALID
+{binary decode hex 6g}: 1 invalid hexadecimal digit g (U+000067) at position 1 TCL INVALID
+{binary decode hex -strict 6g}: 1 invalid hexadecimal digit g (U+000067) at position 1 TCL INVALID
+{binary decode hex {61 é}}: 1 invalid hexadecimal digit é (U+0000E9) at position 3 TCL INVALID
+{binary decode hex -strict {61 é}}: 1 invalid hexadecimal digit { } (U+000020) at position 2 TCL INVALID
+{binary decode hex {}}: 0 
+{binary decode hex -strict {}}: 0 
+{binary decode base64 YW}: 0 61
+{binary decode base64 -strict YW}: 0 61
+{binary decode base64 YWJ}: 0 6162
+{binary decode base64 -strict YWJ}: 0 6162
+{binary decode base64 YWJj}: 0 616263
+{binary decode base64 -strict YWJj}: 0 616263
+{binary decode base64 Y}: 0 
+{binary decode base64 -strict Y}: 1 invalid base64 character Y (U+000059) at position 0 TCL INVALID
+{binary decode base64 {}}: 0 
+{binary decode base64 -strict {}}: 0 
+{binary decode base64 =}: 0 
+{binary decode base64 -strict =}: 1 invalid base64 character = (U+00003D) at position 0 TCL INVALID
+{binary decode base64 a=}: 0 
+{binary decode base64 -strict a=}: 1 invalid base64 character = (U+00003D) at position 1 TCL INVALID
+{binary decode base64 a==}: 0 
+{binary decode base64 -strict a==}: 1 invalid base64 character = (U+00003D) at position 1 TCL INVALID
+{binary decode base64 { a}}: 0 
+{binary decode base64 -strict { a}}: 1 invalid base64 character { } (U+000020) at position 0 TCL INVALID
+{binary decode base64 {    a}}: 0 
+{binary decode base64 -strict {    a}}: 1 invalid base64 character { } (U+000020) at position 0 TCL INVALID
+{binary decode base64 abcda}: 0 69b71d
+{binary decode base64 -strict abcda}: 1 invalid base64 character a (U+000061) at position 4 TCL INVALID
+{binary decode base64 abcdabcda}: 0 69b71d69b71d
+{binary decode base64 -strict abcdabcda}: 1 invalid base64 character a (U+000061) at position 8 TCL INVALID
+{binary decode base64 abcda=}: 0 69b71d
+{binary decode base64 -strict abcda=}: 1 invalid base64 character = (U+00003D) at position 5 TCL INVALID
+{binary decode base64 abcda==}: 0 69b71d
+{binary decode base64 -strict abcda==}: 1 invalid base64 character = (U+00003D) at position 5 TCL INVALID
+{binary decode base64 {YQ==
+}}: 0 61
+{binary decode base64 -strict {YQ==
+}}: 1 invalid base64 character = (U+00003D) at position 3 TCL INVALID
+{binary decode base64 {YWI=
+}}: 0 6162
+{binary decode base64 -strict {YWI=
+}}: 1 invalid base64 character = (U+00003D) at position 3 TCL INVALID
+{binary decode base64 {YWJj
+}}: 0 616263
+{binary decode base64 -strict {YWJj
+}}: 1 invalid base64 character {
+} (U+00000A) at position 4 TCL INVALID
+{binary decode base64 YQ==YWJj}: 0 61
+{binary decode base64 -strict YQ==YWJj}: 1 invalid base64 character = (U+00003D) at position 3 TCL INVALID
+{binary decode base64 YW=J}: 0 61
+{binary decode base64 -strict YW=J}: 1 invalid base64 character J (U+00004A) at position 3 TCL INVALID
+{binary decode base64 YW==J}: 0 61
+{binary decode base64 -strict YW==J}: 1 invalid base64 character = (U+00003D) at position 3 TCL INVALID
+{binary decode base64 Y!W!J!j}: 0 616263
+{binary decode base64 -strict Y!W!J!j}: 1 invalid base64 character ! (U+000021) at position 1 TCL INVALID
+{binary decode base64 {Y W J j}}: 0 616263
+{binary decode base64 -strict {Y W J j}}: 1 invalid base64 character { } (U+000020) at position 1 TCL INVALID
+{binary decode base64 ===}: 0 
+{binary decode base64 -strict ===}: 1 invalid base64 character = (U+00003D) at position 0 TCL INVALID
+{binary decode base64 ====}: 0 
+{binary decode base64 -strict ====}: 1 invalid base64 character = (U+00003D) at position 0 TCL INVALID
+{binary decode base64 é}: 0 
+{binary decode base64 -strict é}: 1 invalid base64 character é (U+0000E9) at position 0 TCL INVALID
+{binary decode uuencode #86)C}: 0 616263
+{binary decode uuencode -strict #86)C}: 0 616263
+{binary decode uuencode {#86)C
+}}: 0 616263
+{binary decode uuencode -strict {#86)C
+}}: 0 616263
+{binary decode uuencode {#86)C
+#86)C}}: 0 616263616263
+{binary decode uuencode -strict {#86)C
+#86)C}}: 1 invalid uuencode character {} (U+00000D) at position 5 TCL INVALID
+{binary decode uuencode {#04)\#z}}: 0 41427c6a0820
+{binary decode uuencode -strict {#04)\#z}}: 1 invalid uuencode character z (U+00007A) at position 6 TCL INVALID
+{binary decode uuencode |86)C}: 1 invalid uuencode character | (U+00007C) at position 0 TCL INVALID
+{binary decode uuencode -strict |86)C}: 1 invalid uuencode character | (U+00007C) at position 0 TCL INVALID
+{binary decode uuencode >86)C}: 0 616263
+{binary decode uuencode -strict >86)C}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {#86
+)C}}: 0 616263
+{binary decode uuencode -strict {#86
+)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {#8 6)C}}: 0 600589820820
+{binary decode uuencode -strict {#8 6)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {  #86)C}}: 0 8e0820
+{binary decode uuencode -strict {  #86)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {
+#86)C}}: 0 616263
+{binary decode uuencode -strict {
+#86)C}}: 1 invalid uuencode character {
+} (U+00000A) at position 0 TCL INVALID
+{binary decode uuencode }: 1 invalid uuencode character  (U+000001) at position 0 TCL INVALID
+{binary decode uuencode -strict }: 1 invalid uuencode character  (U+000001) at position 0 TCL INVALID
+{binary decode uuencode !80}: 0 61
+{binary decode uuencode -strict !80}: 0 61
+{binary decode uuencode {!80  }}: 0 61
+{binary decode uuencode -strict {!80  }}: 0 61
+{binary decode uuencode #86)Cé}: 1 invalid uuencode character é (U+0000E9) at position 5 TCL INVALID
+{binary decode uuencode -strict #86)Cé}: 1 invalid uuencode character é (U+0000E9) at position 5 TCL INVALID
+{binary decode uuencode #8é6)C}: 0 616263
+{binary decode uuencode -strict #8é6)C}: 1 invalid uuencode character é (U+0000E9) at position 2 TCL INVALID
+{binary decode uuencode {}}: 0 
+{binary decode uuencode -strict {}}: 0 
+{binary decode uuencode `}: 0 
+{binary decode uuencode -strict `}: 0 
+{binary decode uuencode {`
+#86)C}}: 0 820820
+{binary decode uuencode -strict {`
+#86)C}}: 1 short uuencode data TCL SHORT
+{binary decode uuencode {&86)C
+86)C
+}}: 0 616263616263
+{binary decode uuencode -strict {&86)C
+86)C
+}}: 1 short uuencode data TCL SHORT
+{binary encode uuencode  }: 0 {!``
+}
+{binary encode uuencode -maxlen 5  }: 0 {!``
+}
+{binary encode base64 -maxlen 7 -wrapchar |é  }: 0 AA==
+{binary encode uuencode   }: 0 {"```
+}
+{binary encode uuencode -maxlen 5   }: 0 {"```
+}
+{binary encode base64 -maxlen 7 -wrapchar |é   }: 0 AAA=
+{binary encode uuencode    }: 0 {#````
+}
+{binary encode uuencode -maxlen 5    }: 0 {#````
+}
+{binary encode base64 -maxlen 7 -wrapchar |é    }: 0 AAAA
+{binary encode uuencode     }: 0 {$``````
+}
+{binary encode uuencode -maxlen 5     }: 0 {#````
+!``
+}
+{binary encode base64 -maxlen 7 -wrapchar |é     }: 0 AAAAAA=|é=
+{binary encode uuencode abc}: 0 {#86)C
+}
+{binary encode uuencode -maxlen 5 abc}: 0 {#86)C
+}
+{binary encode base64 -maxlen 7 -wrapchar |é abc}: 0 YWJj
+{binary encode uuencode abcd}: 0 {$86)C9`
+}
+{binary encode uuencode -maxlen 5 abcd}: 0 {#86)C
+!9`
+}
+{binary encode base64 -maxlen 7 -wrapchar |é abcd}: 0 YWJjZA=|é=
+{binary encode uuencode xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 0 {M>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX>'AX
+%>'AX>'@
+}
+{binary encode uuencode -maxlen 5 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 0 {#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+#>'AX
+">'@
+}
+{binary encode base64 -maxlen 7 -wrapchar |é xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx}: 0 eHh4eHh|é4eHh4eH|éh4eHh4e|éHh4eHh4|éeHh4eHh|é4eHh4eH|éh4eHh4e|éHh4eHh4|éeHh4eHh|é4eHg=
+{binary encode uuencode -maxlen -1 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen -1 abcabcabc}: 1 {line length out of range}
+{binary encode uuencode -maxlen 0 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen 0 abcabcabc}: 0 YWJjYWJjYWJj
+{binary encode uuencode -maxlen 4 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen 4 abcabcabc}: 0 {YWJj
+YWJj
+YWJj}
+{binary encode uuencode -maxlen 5 abcabcabc}: 0 {#86)C
+#86)C
+#86)C
+}
+{binary encode base64 -maxlen 5 abcabcabc}: 0 {YWJjY
+WJjYW
+Jj}
+{binary encode uuencode -maxlen 8 abcabcabc}: 0 {#86)C
+#86)C
+#86)C
+}
+{binary encode base64 -maxlen 8 abcabcabc}: 0 {YWJjYWJj
+YWJj}
+{binary encode uuencode -maxlen 9 abcabcabc}: 0 {&86)C86)C
+#86)C
+}
+{binary encode base64 -maxlen 9 abcabcabc}: 0 {YWJjYWJjY
+WJj}
+{binary encode uuencode -maxlen 85 abcabcabc}: 0 {)86)C86)C86)C
+}
+{binary encode base64 -maxlen 85 abcabcabc}: 0 YWJjYWJjYWJj
+{binary encode uuencode -maxlen 86 abcabcabc}: 1 {line length out of range}
+{binary encode base64 -maxlen 86 abcabcabc}: 0 YWJjYWJjYWJj
+{binary encode uuencode -maxlen x abcabcabc}: 1 {expected integer but got "x"}
+{binary encode base64 -maxlen x abcabcabc}: 1 {expected integer but got "x"}
+{binary encode uuencode -maxlen 99999999999999999999 abcabcabc}: 1 {integer value too large to represent}
+{binary encode base64 -maxlen 99999999999999999999 abcabcabc}: 1 {integer value too large to represent}
+{binary encode uuencode -wrapchar {} abcd}: 0 {$86)C9`}
+{binary encode base64 -wrapchar {} -maxlen 3 abcd}: 0 YWJjZA==
+{binary encode uuencode -wrapchar {
+} abcd}: 0 {$86)C9`
+}
+{binary encode base64 -wrapchar {
+} -maxlen 3 abcd}: 0 {YWJ
+jZA
+==}
+{binary encode uuencode -wrapchar {	
+} abcd}: 0 {$86)C9`	
+}
+{binary encode base64 -wrapchar {	
+} -maxlen 3 abcd}: 0 {YWJ	
+jZA	
+==}
+{binary encode uuencode -wrapchar {
+
+} abcd}: 0 {$86)C9`
+
+}
+{binary encode base64 -wrapchar {
+
+} -maxlen 3 abcd}: 0 {YWJ
+
+jZA
+
+==}
+{binary encode uuencode -wrapchar {
+x} abcd}: 0 {$86)C9`
+x}
+{binary encode base64 -wrapchar {
+x} -maxlen 3 abcd}: 0 {YWJ
+xjZA
+x==}
+{binary encode uuencode -wrapchar x abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar x -maxlen 3 abcd}: 0 YWJxjZAx==
+{binary encode uuencode -wrapchar {} abcd}: 0 {$86)C9`}
+{binary encode base64 -wrapchar {} -maxlen 3 abcd}: 0 {YWJjZA==}
+{binary encode uuencode -wrapchar {
+} abcd}: 0 {$86)C9`
+}
+{binary encode base64 -wrapchar {
+} -maxlen 3 abcd}: 0 {YWJ
+jZA
+==}
+{binary encode uuencode -wrapchar { 
+} abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar { 
+} -maxlen 3 abcd}: 0 {YWJ 
+jZA 
+==}
+{binary encode uuencode -wrapchar é abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar é -maxlen 3 abcd}: 0 YWJéjZAé==
+{binary encode uuencode -wrapchar ☃ abcd}: 1 {invalid wrapchar; will defeat decoding}
+{binary encode base64 -wrapchar ☃ -maxlen 3 abcd}: 0 YWJ☃jZA☃==
+{binary encode base64 -maxlen 3}: 1 {wrong # args: should be "binary encode base64 ?-maxlen len? ?-wrapchar char? data"}
+{binary encode base64 -m 3 a}: 1 {bad option "-m": must be -maxlen or -wrapchar}
+{binary encode base64 -maxlen x -foo 1 a}: 1 {expected integer but got "x"}
+{binary decode base64 a b c}: 1 {wrong # args: should be "binary decode base64 ?options? data"}
+{binary encode hex a b}: 1 {wrong # args: should be "binary encode hex data"}
+{binary encode hex ☃}: 1 {expected code point values below 0xff but value at byte offset 0 was 0x2603}
+{binary scan ☃ c v}: 1 {expected code point values below 0xff but value at byte offset 0 was 0x2603}
+{binary decode hex -strict 6é}: 1 {invalid hexadecimal digit "é" (U+0000E9) at position 1}
+{binary decode base64 -strict ☃}: 1 {invalid base64 character "☃" (U+002603) at position 0}

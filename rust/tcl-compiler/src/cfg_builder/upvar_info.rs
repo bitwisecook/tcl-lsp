@@ -919,6 +919,16 @@ fn trusted_command(
     namespace: &str,
 ) -> Option<String> {
     let head = crate::registry_invocation::invocation_word(tokens.words().first()?).literal()?;
+    trusted_head(head, registry, bindings, namespace)
+}
+
+/// The builtin the literal `head` reaches in `namespace`.
+fn trusted_head(
+    head: &str,
+    registry: &CommandRegistry,
+    bindings: &ModuleCommandBindings,
+    namespace: &str,
+) -> Option<String> {
     let crate::realm::HeadVerdict::Builtin(target) = bindings.resolve_head(
         crate::realm::HeadSpelling::Literal(head),
         &ExecutionNamespace::exact(namespace),
@@ -948,21 +958,32 @@ fn caller_list_write<'a>(
     namespace: &str,
     config: tcl_lexer::LexerConfig,
 ) -> Option<&'a str> {
-    let Statement::AssignValue {
-        name,
-        value,
-        tokens: Some(tokens),
-        ..
-    } = write
-    else {
-        return None;
+    let (name, hook) = match write {
+        Statement::AssignValue {
+            name,
+            value,
+            tokens: Some(tokens),
+            ..
+        } => {
+            let value = is_dollar_param_ref(value, config)?;
+            if !params.iter().any(|formal| formal == value) {
+                return None;
+            }
+            (
+                name,
+                trusted_lowering_hook(tokens, registry, bindings, namespace),
+            )
+        }
+        Statement::AssignConst { name, .. } => (
+            name,
+            trusted_head("set", registry, bindings, namespace)
+                .and_then(|target| registry.get(&target)?.lowering_hook),
+        ),
+        _ => return None,
     };
-    let value = is_dollar_param_ref(value, config)?;
     (is_var_name(name)
         && !name.contains(':')
-        && params.iter().any(|formal| formal == value)
-        && trusted_lowering_hook(tokens, registry, bindings, namespace)
-            == Some(tcl_registry::hooks::LoweringHookId::Set))
+        && hook == Some(tcl_registry::hooks::LoweringHookId::Set))
     .then_some(name)
 }
 
@@ -2955,6 +2976,41 @@ mod tests {
         assert!(!info.caller_frame_unspelled_writes(), "got {info:?}");
         let spelled: BTreeSet<String> = names.iter().map(|&name| name.to_owned()).collect();
         assert_eq!(info.uplevel_literal_writes, spelled, "got {info:?}");
+    }
+
+    #[test]
+    fn a_constructed_body_spells_its_writes_beside_computed_values() {
+        // The constructor quotes a value, so the script reads it as one word:
+        // only a word that names a variable, a command or a script matters.
+        let info = |script: &str| {
+            module_proc_info(
+                &format!("proc ::store {{a}} {{ uplevel 1 {script} }}"),
+                "::store",
+            )
+        };
+        for script in [
+            "[list set from $a]",
+            "[list set from \"<$a>\"]",
+            "[list set from [string length $a]]",
+            "[list lappend from $a $a]",
+        ] {
+            assert_spelled_caller_writes(&info(script), &["from"]);
+        }
+        for script in [
+            "[list set $a 1]",
+            "[list $a from 1]",
+            "[list eval $a]",
+            "[list set from {*}$a]",
+            "[list {*}$a]",
+            "\"set from $a\"",
+            "set from $a",
+        ] {
+            let info = info(script);
+            assert!(
+                info.caller_frame_unspelled_writes(),
+                "{script}: got {info:?}"
+            );
+        }
     }
 
     #[test]

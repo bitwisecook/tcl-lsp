@@ -137,6 +137,7 @@ use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit, UnitBuildOpt
 use tcl_compiler::expr_ast::render_expr;
 use tcl_compiler::ir::Statement;
 use tcl_compiler::lambda_literal::{split_lambda_literal, split_lambda_literal_decoded};
+use tcl_compiler::other_irules::OtherIrules;
 use tcl_compiler::signature_scan::arity::is_variadic_binding;
 use tcl_compiler::ssa::Version;
 use tcl_compiler::taint::{TaintColour, TaintLattice};
@@ -603,8 +604,20 @@ pub fn minify_tcl_aggressive_with(
 
     // Apply the optimiser's semantic-preserving rewrites.
     let profile = dialect;
-    let optimisations =
-        tcl_compiler::optimiser::optimise_with_dialect(source, registry, Some(profile));
+    let beside = if isolated {
+        OtherIrules::none()
+    } else {
+        OtherIrules::Unknown
+    };
+    let optimisations = tcl_compiler::optimiser::manager::optimise_declaring(
+        source,
+        tcl_compiler::optimiser::DocumentFacts {
+            other_irules: Some(&beside),
+            ..Default::default()
+        },
+        registry,
+        Some(profile),
+    );
     let opt_count = optimisations.iter().filter(|o| !o.hint_only).count();
     let opt_edits: Vec<Edit> = optimisations
         .iter()
@@ -1562,6 +1575,7 @@ fn compact_names(
             external_call_sites: None,
             declared_commands: Some(&declared),
             source_binding_files: None,
+            other_irules: None,
         },
     );
     let env = MinifyEnv {
@@ -1570,7 +1584,7 @@ fn compact_names(
         identities: &identities,
     };
     let mut barriers = find_rename_barriers(source, &analysis, env, isolated);
-    barriers.all_variable_scopes |= unseen_code_may_run(&cu);
+    barriers.all_variable_scopes |= unseen_code_may_run(&cu, registry);
 
     let scope_ctx = ScopeCtx {
         source,
@@ -1979,7 +1993,8 @@ fn compacted_variable_name_offset(source: &str, span: Span, name: &str) -> Optio
 /// every rewrite reads it ([`Policy::Sound`]): such code may run `upvar` or
 /// `uplevel` itself, or install a trace that does, and reach a frame chosen at
 /// runtime, as a caller-frame command does, so no variable is renamed.
-fn unseen_code_may_run(cu: &CompilationUnit) -> bool {
+fn unseen_code_may_run(cu: &CompilationUnit, registry: &CommandRegistry) -> bool {
+    let cu = cu.for_rewrites(registry);
     std::iter::once(&cu.top_level)
         .chain(cu.procedures.values())
         .chain(cu.methods.values())

@@ -18,8 +18,9 @@
 
 //! `encoding convertfrom` / `encoding convertto`: the argument grammar, the
 //! string-to-bytes view of the data word, and the conversions themselves for
-//! the encodings the native runtimes implement (`utf-8`, `unicode`, `ascii`,
-//! `iso8859-1`) and the single-byte tables of C Tcl's catalogue ([`table`]).
+//! C Tcl's catalogue: those the native runtimes implement themselves (`utf-8`,
+//! `ascii`, `iso8859-1`, `cesu-8` and the [`wide`] forms), the [`table`]s of
+//! one byte and of two ([`multibyte`]), and the [`escape`]-driven ones.
 //!
 //! Each release reads malformed input its own way. Tcl 8.4/8.5 cap a UTF-8
 //! character at three bytes and accept overlong forms; 8.6 rejects overlongs
@@ -38,17 +39,33 @@ use crate::CmdError;
 use crate::channel::{EncodingProfile, resolve_profile};
 use crate::prefix::OptionTable;
 
+pub mod declared;
+pub mod escape;
+pub mod multibyte;
 pub mod table;
 mod table_index;
+pub mod wide;
 
+pub use escape::EscapeEncoding;
+use escape::EscapeStep;
+pub use multibyte::MultiByteEncoding;
 pub use table::TableEncoding;
+pub use wide::WideEncoding;
 
 /// An encoding a conversion names: one the runtimes implement directly, or a
-/// single-byte table from C Tcl's catalogue.
+/// table from C Tcl's catalogue.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Encoding {
     System(SystemEncoding),
+    /// Tcl 8's `identity`: a string's internal bytes.
+    Identity,
+    /// Tcl 9's `cesu-8`: UTF-8 whose supplementary characters are surrogate
+    /// pairs of three bytes each.
+    Cesu8,
+    Wide(WideEncoding),
     Table(TableEncoding),
+    MultiByte(MultiByteEncoding),
+    Escape(EscapeEncoding),
 }
 
 impl From<SystemEncoding> for Encoding {
@@ -57,16 +74,67 @@ impl From<SystemEncoding> for Encoding {
     }
 }
 
+const IDENTITY: &str = "identity";
+const CESU8: &str = "cesu-8";
+
 impl Encoding {
+    pub(crate) const UTF8: Self = Self::System(SystemEncoding::Utf8);
+    pub(crate) const UNICODE: Self = Self::System(SystemEncoding::Unicode);
+    pub(crate) const ISO8859_1: Self = Self::System(SystemEncoding::Iso88591);
+
+    /// Whether every ASCII byte stands for itself.
+    #[must_use]
+    pub fn keeps_ascii(self) -> bool {
+        match self {
+            Self::System(encoding) => encoding != SystemEncoding::Unicode,
+            Self::Identity | Self::Cesu8 => true,
+            Self::Wide(_) | Self::Escape(_) => false,
+            Self::Table(table) => table.table().keeps_ascii(),
+            Self::MultiByte(encoding) => encoding.table().keeps_ascii(),
+        }
+    }
+
+    /// The byte that reads as U+001A, Tcl's text-mode EOF character, wherever
+    /// it stands; `None` where a byte alone does not tell.
+    pub(crate) fn eof_byte(self) -> Option<u8> {
+        match self {
+            Self::Table(table) => table.table().eof_byte(),
+            _ => self.keeps_ascii().then_some(0x1A),
+        }
+    }
+
+    /// The wide form of the encoding, if its units are wider than a byte.
+    pub(crate) const fn wide(self) -> Option<WideEncoding> {
+        match self {
+            Self::System(SystemEncoding::Unicode) => Some(WideEncoding::UNICODE),
+            Self::Wide(encoding) => Some(encoding),
+            _ => None,
+        }
+    }
+
+    /// Whether a supplementary character converts as one character instead of
+    /// as the units the release addresses.
+    pub(crate) fn takes_whole_characters(self) -> bool {
+        matches!(self, Self::UTF8 | Self::UNICODE)
+    }
+
     /// Canonical Tcl encoding name.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
             Self::System(encoding) => encoding.as_str(),
+            Self::Identity => IDENTITY,
+            Self::Cesu8 => CESU8,
+            Self::Wide(encoding) => encoding.name(),
             Self::Table(table) => table.name(),
+            Self::MultiByte(encoding) => encoding.name(),
+            Self::Escape(encoding) => encoding.name(),
         }
     }
 }
+
+/// `encoding profiles`.
+pub const PROFILES: &str = "replace strict tcl8";
 
 /// `encoding names`: the encodings `version` converts.
 #[must_use]
@@ -81,7 +149,15 @@ pub fn names(version: TclVersion) -> String {
         built_in
             .iter()
             .map(|encoding| encoding.as_str())
-            .chain(TableEncoding::names(version)),
+            .chain([if version < TclVersion::V9_0 {
+                IDENTITY
+            } else {
+                CESU8
+            }])
+            .chain(WideEncoding::names(version))
+            .chain(TableEncoding::names(version))
+            .chain(MultiByteEncoding::names(version))
+            .chain(EscapeEncoding::names()),
     )
 }
 
@@ -209,8 +285,13 @@ pub fn resolve_encoding(version: TclVersion, name: &str) -> Result<Encoding, Cmd
         "iso8859-1" => Ok(SystemEncoding::Iso88591.into()),
         "ascii" => Ok(SystemEncoding::Ascii.into()),
         "unicode" => Ok(SystemEncoding::Unicode.into()),
+        IDENTITY if version < TclVersion::V9_0 => Ok(Encoding::Identity),
+        CESU8 if version >= TclVersion::V9_0 => Ok(Encoding::Cesu8),
         _ => TableEncoding::lookup(version, name)
             .map(Encoding::Table)
+            .or_else(|| WideEncoding::lookup(version, name).map(Encoding::Wide))
+            .or_else(|| MultiByteEncoding::lookup(version, name).map(Encoding::MultiByte))
+            .or_else(|| EscapeEncoding::lookup(version, name).map(Encoding::Escape))
             .ok_or_else(|| {
                 CmdError::with_error_code(
                     format!("unknown encoding \"{name}\""),
@@ -287,13 +368,12 @@ pub struct ConversionFailure {
 
 impl ConversionFailure {
     fn byte(bytes: &[u8], index: usize) -> Self {
+        // Past the end C reports its terminator.
+        let byte = bytes.get(index).copied().unwrap_or(0);
         Self {
             index,
             error: CmdError::with_error_code(
-                format!(
-                    "unexpected byte sequence starting at index {index}: '\\x{:02X}'",
-                    bytes[index]
-                ),
+                format!("unexpected byte sequence starting at index {index}: '\\x{byte:02X}'"),
                 format!("TCL ENCODING ILLEGALSEQUENCE {index}"),
             ),
         }
@@ -358,63 +438,167 @@ pub fn convert_text_from(
     version: TclVersion,
     profile: EncodingProfile,
 ) -> Converted<TclText> {
-    let encoding = match encoding.into() {
-        Encoding::System(encoding) => encoding,
-        Encoding::Table(table) => return table_decode(bytes, table.table(), version, profile),
-    };
-    match encoding {
-        SystemEncoding::Utf8 => utf8_decode(bytes, version, profile),
-        SystemEncoding::Unicode => utf16_decode(bytes, version, profile),
-        SystemEncoding::Iso88591 => Converted {
-            value: TclText::from_codepoints(bytes.iter().copied().map(u32::from)),
-            failure: None,
-        },
-        SystemEncoding::Ascii => {
-            let mut value = String::with_capacity(bytes.len());
-            for (at, &byte) in bytes.iter().enumerate() {
-                if byte.is_ascii() || version < TclVersion::V9_0 {
-                    value.push(char::from(byte));
-                } else if let Some(ch) = stray_byte(version, profile, byte) {
-                    value.push(ch);
-                } else {
-                    return Converted {
-                        value: TclText::utf8(value),
-                        failure: Some(ConversionFailure::byte(bytes, at)),
-                    };
-                }
+    let encoding = encoding.into();
+    let mut value = Vec::with_capacity(bytes.len());
+    let mut at = 0;
+    let mut state = 0;
+    let mut failed = false;
+    while at < bytes.len() {
+        let rest = &bytes[at..];
+        // Tcl 9 fails at a trailing odd byte under every profile when an
+        // unpaired high surrogate precedes it (`Utf16ToUtfProc` keeps its
+        // truncation result).
+        if version >= TclVersion::V9_0
+            && rest.len() == 1
+            && let Some(wide) = encoding.wide()
+            && wide.ends_in_high_surrogate(&bytes[..at])
+        {
+            failed = true;
+            break;
+        }
+        match decode_step(rest, encoding, version, profile, &mut state) {
+            DecodeStep::Char(point, len) => {
+                push_decoded(&mut value, point, version);
+                at += len;
             }
-            Converted {
-                value: TclText::utf8(value),
-                failure: None,
+            DecodeStep::Skip(len) => at += len,
+            DecodeStep::Failed(after) => {
+                at += after;
+                failed = true;
+                break;
+            }
+        }
+    }
+    Converted {
+        value: TclText::from_bytes(value),
+        failure: failed.then(|| ConversionFailure::byte(bytes, at)),
+    }
+}
+
+/// Append a decoded character. Only 8.6 pairs the surrogates it decodes one
+/// at a time, but Tcl text joins adjacent halves, so elsewhere the second of
+/// a pair becomes U+FFFD.
+pub(crate) fn push_decoded(out: &mut Vec<u8>, point: u32, version: TclVersion) {
+    let pairs = version != TclVersion::V8_6
+        && matches!(point, 0xDC00..=0xDFFF)
+        && matches!(out.last_chunk(), Some([0xED, 0xA0..=0xAF, _]));
+    let point = if pairs {
+        u32::from(char::REPLACEMENT_CHARACTER)
+    } else {
+        point
+    };
+    tcl_syntax::text::push_codepoint(out, point);
+}
+
+/// One character of external text.
+pub(crate) enum DecodeStep {
+    /// A code point and the bytes it came from.
+    Char(u32, usize),
+    /// Bytes the release drops.
+    Skip(usize),
+    /// A `strict` failure this many bytes on.
+    Failed(usize),
+}
+
+/// Decode the character at the start of `rest`, which is not empty. `state`
+/// is the table an escape-driven text has selected, 0 at its start.
+pub(crate) fn decode_step(
+    rest: &[u8],
+    encoding: Encoding,
+    version: TclVersion,
+    profile: EncodingProfile,
+    state: &mut u8,
+) -> DecodeStep {
+    let byte = rest[0];
+    let one = |point: Option<u32>| {
+        point.map_or(DecodeStep::Failed(0), |point| DecodeStep::Char(point, 1))
+    };
+    let stray = || stray_byte(version, profile, byte).map(u32::from);
+    match encoding {
+        // `TableToUtfProc`: a byte the table leaves undefined reads as a
+        // stray byte does.
+        Encoding::Table(table) => one(table.table().decode(byte).or_else(stray)),
+        Encoding::Identity => match utf8_step(version, rest) {
+            Utf8Step::Char(point, len) => DecodeStep::Char(point, len),
+            Utf8Step::Stray => one(Some(u32::from(byte))),
+        },
+        Encoding::System(SystemEncoding::Iso88591) => one(Some(u32::from(byte))),
+        Encoding::System(SystemEncoding::Ascii) => {
+            if byte.is_ascii() || version < TclVersion::V9_0 {
+                one(Some(u32::from(byte)))
+            } else {
+                one(stray())
+            }
+        }
+        Encoding::System(SystemEncoding::Utf8) => utf8_decode(rest, version, profile),
+        Encoding::System(SystemEncoding::Unicode) => {
+            WideEncoding::UNICODE.decode(rest, version, profile)
+        }
+        Encoding::Wide(encoding) => encoding.decode(rest, version, profile),
+        Encoding::Cesu8 => cesu8_decode(rest, version, profile),
+        Encoding::MultiByte(encoding) => {
+            let table = encoding.table();
+            let (point, len) = if !table.is_lead(byte) {
+                (table.decode(0, byte), 1)
+            } else if let Some(&trail) = rest.get(1) {
+                (table.decode(byte, trail), 2)
+            } else {
+                // A lead byte alone: 8.4/8.5 drop it, and `tcl8` later reads
+                // it as itself, not through cp1252.
+                return match version {
+                    TclVersion::V8_4 | TclVersion::V8_5 => DecodeStep::Skip(1),
+                    _ if profile == EncodingProfile::Tcl8 => DecodeStep::Char(byte.into(), 1),
+                    _ => one(stray()),
+                };
+            };
+            if point == 0 && byte != 0 {
+                stray().map_or(DecodeStep::Failed(len - 1), |point| {
+                    DecodeStep::Char(point, 1)
+                })
+            } else {
+                DecodeStep::Char(point.into(), len)
+            }
+        }
+        Encoding::Escape(encoding) => {
+            let replacement = u32::from(char::REPLACEMENT_CHARACTER);
+            let bad = |len: usize| match profile {
+                _ if version < TclVersion::V9_0 => DecodeStep::Skip(len),
+                EncodingProfile::Strict => DecodeStep::Failed(0),
+                _ => DecodeStep::Char(replacement, len),
+            };
+            match encoding.table().decode(rest, state) {
+                EscapeStep::Char(point, len) => DecodeStep::Char(point, len),
+                EscapeStep::Sequence(len) => DecodeStep::Skip(len),
+                EscapeStep::Unknown(longest) => bad(longest.min(rest.len())),
+                EscapeStep::Truncated => bad(rest.len()),
             }
         }
     }
 }
 
-/// `TableToUtfProc`: a byte the table leaves undefined reads as a stray byte
-/// does under `profile`.
-fn table_decode(
-    bytes: &[u8],
-    table: &table::Table,
+/// The most bytes [`sequence_limit`] answers.
+pub(crate) const LONGEST_SEQUENCE: usize = 8;
+
+/// How many bytes the character that starts with `start` can take, as far as
+/// `start` tells.
+pub(crate) fn sequence_limit(
+    encoding: Encoding,
     version: TclVersion,
-    profile: EncodingProfile,
-) -> Converted<TclText> {
-    let mut value = Vec::with_capacity(bytes.len());
-    for (at, &byte) in bytes.iter().enumerate() {
-        let Some(point) = table
-            .decode(byte)
-            .or_else(|| stray_byte(version, profile, byte).map(u32::from))
-        else {
-            return Converted {
-                value: TclText::from_codepoints(value),
-                failure: Some(ConversionFailure::byte(bytes, at)),
-            };
-        };
-        value.push(point);
+    start: &[u8],
+    state: u8,
+) -> usize {
+    if let Some(wide) = encoding.wide() {
+        return wide.sequence_limit(start);
     }
-    Converted {
-        value: TclText::from_codepoints(value),
-        failure: None,
+    let Some(&lead) = start.first() else {
+        return 1;
+    };
+    match encoding {
+        Encoding::Cesu8 if matches!(start, [0xED, 0xA0..=0xAF, 0x80..=0xBF, ..]) => 6,
+        Encoding::UTF8 | Encoding::Identity | Encoding::Cesu8 => utf8_length(version, lead),
+        Encoding::MultiByte(encoding) => 1 + usize::from(encoding.table().is_lead(lead)),
+        Encoding::Escape(encoding) => encoding.table().sequence_limit(lead, state),
+        _ => 1,
     }
 }
 
@@ -438,22 +622,33 @@ fn assemble(rest: &[u8], len: usize, lead_bits: u8) -> u32 {
         })
 }
 
+/// The length a lead byte announces, or 1 for a byte that leads nothing.
+fn utf8_length(version: TclVersion, lead: u8) -> usize {
+    let legacy = version < TclVersion::V8_6;
+    match lead {
+        0xC0 | 0xC2..=0xDF => 2,
+        0xC1 if legacy => 2,
+        0xE0..=0xEF => 3,
+        // 8.4/8.5 hold at most three bytes per character.
+        0xF0..=0xF4 if !legacy => 4,
+        _ => 1,
+    }
+}
+
 /// `Tcl_UtfToUniChar` for the release, at the start of `rest`.
 fn utf8_step(version: TclVersion, rest: &[u8]) -> Utf8Step {
     let lead = rest[0];
     if lead < 0x80 {
         return Utf8Step::Char(u32::from(lead), 1);
     }
-    let legacy = version < TclVersion::V8_6;
-    let (len, accept): (usize, fn(u32) -> bool) = match lead {
-        0xC0..=0xDF if legacy => (2, |_| true),
+    let len = utf8_length(version, lead);
+    let accept: fn(u32) -> bool = match len {
+        1 => return Utf8Step::Stray,
+        _ if version < TclVersion::V8_6 => |_| true,
         // `C0 80` is Tcl's internal NUL; every other overlong is rejected.
-        0xC0 | 0xC2..=0xDF => (2, |ch| ch == 0 || ch >= 0x80),
-        0xE0..=0xEF if legacy => (3, |_| true),
-        0xE0..=0xEF => (3, |ch| ch > 0x7FF),
-        // 8.4/8.5 hold at most three bytes per character.
-        0xF0..=0xF4 if !legacy => (4, |ch| (0x1_0000..=0x10_FFFF).contains(&ch)),
-        _ => return Utf8Step::Stray,
+        2 => |ch| ch == 0 || ch >= 0x80,
+        3 => |ch| ch > 0x7FF,
+        _ => |ch| (0x1_0000..=0x10_FFFF).contains(&ch),
     };
     if !(1..len).all(|at| is_continuation(rest, at)) {
         return Utf8Step::Stray;
@@ -470,112 +665,54 @@ const fn is_surrogate(ch: u32) -> bool {
     matches!(ch, 0xD800..=0xDFFF)
 }
 
-fn utf8_decode(bytes: &[u8], version: TclVersion, profile: EncodingProfile) -> Converted<TclText> {
-    let mut value = Vec::with_capacity(bytes.len());
-    let mut at = 0;
-    while at < bytes.len() {
-        let rest = &bytes[at..];
-        let (ch, len) = match utf8_step(version, rest) {
-            Utf8Step::Char(ch, len) if !is_surrogate(ch) => (ch, len),
-            // The shared value constructor combines adjacent surrogate
-            // halves and preserves an isolated one.
-            Utf8Step::Char(ch, len) if version == TclVersion::V8_6 => (ch, len),
-            Utf8Step::Char(_, len) => {
-                if profile == EncodingProfile::Strict {
-                    return Converted {
-                        value: TclText::from_codepoints(value),
-                        failure: Some(ConversionFailure::byte(bytes, at)),
-                    };
-                }
-                (u32::from(char::REPLACEMENT_CHARACTER), len)
-            }
-            Utf8Step::Stray => match stray_byte(version, profile, rest[0]) {
-                Some(ch) => (u32::from(ch), 1),
-                None => {
-                    return Converted {
-                        value: TclText::from_codepoints(value),
-                        failure: Some(ConversionFailure::byte(bytes, at)),
-                    };
-                }
-            },
-        };
-        // Tcl 9 reads `C0 80` as NUL only under `tcl8`.
-        if ch == 0 && len == 2 && version >= TclVersion::V9_0 {
-            match profile {
-                EncodingProfile::Tcl8 => {}
-                EncodingProfile::Replace => {
-                    value.push(u32::from(char::REPLACEMENT_CHARACTER));
-                    at += len;
-                    continue;
-                }
-                EncodingProfile::Strict => {
-                    return Converted {
-                        value: TclText::from_codepoints(value),
-                        failure: Some(ConversionFailure::byte(bytes, at)),
-                    };
-                }
-            }
-        }
-        value.push(ch);
-        at += len;
-    }
-    Converted {
-        value: TclText::from_codepoints(value),
-        failure: None,
+/// What a byte sequence no character has reads as: U+FFFD, or a failure.
+fn replaced(profile: EncodingProfile, len: usize) -> DecodeStep {
+    if profile == EncodingProfile::Strict {
+        DecodeStep::Failed(0)
+    } else {
+        DecodeStep::Char(char::REPLACEMENT_CHARACTER.into(), len)
     }
 }
 
-/// Native-endian UTF-16, the `unicode` encoding.
-fn utf16_decode(bytes: &[u8], version: TclVersion, profile: EncodingProfile) -> Converted<TclText> {
-    let (units, odd) = bytes.as_chunks::<2>();
-    let units: Vec<u16> = units.iter().copied().map(u16::from_ne_bytes).collect();
-    let mut value = Vec::with_capacity(units.len());
-    // 8.4/8.5 never pair surrogates.
-    let pairs = version >= TclVersion::V8_6;
-    let mut at = 0;
-    while at < units.len() {
-        let unit = units[at];
-        let next = units.get(at + 1).copied();
-        match (unit, next) {
-            (0xD800..=0xDBFF, Some(low @ 0xDC00..=0xDFFF)) if pairs => {
-                let ch = 0x1_0000 + ((u32::from(unit) - 0xD800) << 10) + (u32::from(low) - 0xDC00);
-                value.push(ch);
-                at += 2;
-                continue;
-            }
-            (0xD800..=0xDFFF, _) if profile == EncodingProfile::Strict => {
-                return Converted {
-                    value: TclText::from_codepoints(value),
-                    failure: Some(ConversionFailure::byte(bytes, at * 2)),
-                };
-            }
-            _ => {}
+fn utf8_decode(rest: &[u8], version: TclVersion, profile: EncodingProfile) -> DecodeStep {
+    let step = utf8_step(version, rest);
+    match step {
+        // Only `tcl8` reads a surrogate, or `C0 80` as NUL, from Tcl 9 on.
+        Utf8Step::Char(ch, len)
+            if version >= TclVersion::V9_0
+                && profile != EncodingProfile::Tcl8
+                && (is_surrogate(ch) || (ch, len) == (0, 2)) =>
+        {
+            replaced(profile, len)
         }
-        value.push(if version == TclVersion::V8_6 {
-            u32::from(unit)
-        } else {
-            u32::from(char::from_u32(u32::from(unit)).unwrap_or(char::REPLACEMENT_CHARACTER))
-        });
-        at += 1;
+        Utf8Step::Char(ch, len) => DecodeStep::Char(ch, len),
+        Utf8Step::Stray => stray_byte(version, profile, rest[0])
+            .map_or(DecodeStep::Failed(0), |ch| {
+                DecodeStep::Char(u32::from(ch), 1)
+            }),
     }
-    // A trailing odd byte: 8.4/8.5 drop it, later releases read U+FFFD.
-    // Tcl 9 fails at it under every profile when an unpaired high surrogate
-    // precedes it (`Utf16ToUtfProc` keeps its truncation result).
-    if !odd.is_empty() {
-        let after_high = matches!(units.last(), Some(0xD800..=0xDBFF));
-        if profile == EncodingProfile::Strict || (after_high && version >= TclVersion::V9_0) {
-            return Converted {
-                value: TclText::from_codepoints(value),
-                failure: Some(ConversionFailure::byte(bytes, bytes.len() - 1)),
-            };
+}
+
+fn cesu8_decode(rest: &[u8], version: TclVersion, profile: EncodingProfile) -> DecodeStep {
+    let tcl8 = profile == EncodingProfile::Tcl8;
+    match utf8_step(version, rest) {
+        Utf8Step::Char(high @ 0xD800..=0xDBFF, len) => {
+            if rest.len() > len
+                && let Utf8Step::Char(low @ 0xDC00..=0xDFFF, _) = utf8_step(version, &rest[len..])
+            {
+                let point = 0x1_0000 + ((high - 0xD800) << 10) + (low - 0xDC00);
+                DecodeStep::Char(point, 2 * len)
+            } else if profile == EncodingProfile::Strict {
+                // C notices the missing half where it should be.
+                DecodeStep::Failed(len)
+            } else if tcl8 {
+                DecodeStep::Char(high, len)
+            } else {
+                replaced(profile, len)
+            }
         }
-        if version >= TclVersion::V8_6 {
-            value.push(u32::from(char::REPLACEMENT_CHARACTER));
-        }
-    }
-    Converted {
-        value: TclText::from_codepoints(value),
-        failure: None,
+        Utf8Step::Char(ch, len) if ch > 0xFFFF && !tcl8 => replaced(profile, len),
+        _ => utf8_decode(rest, version, profile),
     }
 }
 
@@ -604,8 +741,7 @@ pub fn convert_text_to(
     profile: EncodingProfile,
 ) -> Converted<Vec<u8>> {
     let encoding = encoding.into();
-    if encoding == Encoding::System(SystemEncoding::Utf8)
-        && (text.as_utf8().is_some() || profile == EncodingProfile::Tcl8)
+    if encoding == Encoding::UTF8 && (text.as_utf8().is_some() || profile == EncodingProfile::Tcl8)
     {
         return Converted {
             value: text.as_bytes().to_vec(),
@@ -613,22 +749,21 @@ pub fn convert_text_to(
         };
     }
     let model = version.string_character_model();
-    let single_byte = !matches!(
-        encoding,
-        Encoding::System(SystemEncoding::Utf8 | SystemEncoding::Unicode)
-    );
+    let whole = encoding.takes_whole_characters();
     let mut value = Vec::with_capacity(text.as_bytes().len());
+    let mut state = EncodeState::default();
+    state.start(&mut value, encoding);
     let mut offset = 0;
     let mut index = 0;
     for point in text.codepoints() {
         let mut units = [point, 0, 0, 0];
-        let count = if single_byte {
-            model.address_codepoint(point, &mut units)
-        } else {
+        let count = if whole {
             1
+        } else {
+            model.address_codepoint(point, &mut units)
         };
         for &unit in &units[..count] {
-            if !encode_point(&mut value, unit, encoding, version, profile) {
+            if !encode_point(&mut value, unit, encoding, version, profile, &mut state) {
                 return Converted {
                     value,
                     failure: Some(ConversionFailure::character(offset, index, unit)),
@@ -638,27 +773,109 @@ pub fn convert_text_to(
             index += 1;
         }
     }
+    state.finish(&mut value, encoding);
     Converted {
         value,
         failure: None,
     }
 }
 
-fn encode_point(
+/// Append a BMP code point from U+0800 up in UTF-8's three bytes, which a
+/// surrogate has too.
+fn push_three_bytes(out: &mut Vec<u8>, unit: u16) {
+    let [low, high] = unit.to_le_bytes();
+    out.extend_from_slice(&[
+        0xE0 | (high >> 4),
+        0x80 | ((high & 0x0F) << 2) | (low >> 6),
+        0x80 | (low & 0x3F),
+    ]);
+}
+
+/// How far an escape-driven text written in pieces has come.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct EncodeState {
+    started: bool,
+    selected: u8,
+}
+
+impl EncodeState {
+    /// Append what a text in `encoding` starts with, once.
+    pub(crate) fn start(&mut self, out: &mut Vec<u8>, encoding: Encoding) {
+        if let Encoding::Escape(encoding) = encoding
+            && !std::mem::replace(&mut self.started, true)
+        {
+            out.extend_from_slice(encoding.table().start());
+        }
+    }
+
+    /// Append what ends a text that has started.
+    pub(crate) fn finish(&mut self, out: &mut Vec<u8>, encoding: Encoding) {
+        let state = std::mem::take(self);
+        if let Encoding::Escape(encoding) = encoding
+            && state.started
+        {
+            encoding.table().finish(out, state.selected);
+        }
+    }
+}
+
+/// Append `point` in `encoding`; `false` is a `strict` failure.
+pub(crate) fn encode_point(
     out: &mut Vec<u8>,
     point: u32,
     encoding: Encoding,
     version: TclVersion,
     profile: EncodingProfile,
+    state: &mut EncodeState,
 ) -> bool {
+    let strict = profile == EncodingProfile::Strict;
+    if let Some(wide) = encoding.wide() {
+        return wide.encode(out, point, profile);
+    }
     let encoding = match encoding {
         Encoding::System(encoding) => encoding,
+        Encoding::Wide(_) => unreachable!("written above"),
+        Encoding::Cesu8 => {
+            let mut units = [0; 2];
+            match char::from_u32(point) {
+                Some(ch) if point > 0xFFFF => {
+                    for &unit in &*ch.encode_utf16(&mut units) {
+                        push_three_bytes(out, unit);
+                    }
+                }
+                Some(ch) => out.extend_from_slice(ch.encode_utf8(&mut [0; 4]).as_bytes()),
+                None => push_three_bytes(out, u16::try_from(point).unwrap_or(0xFFFD)),
+            }
+            return true;
+        }
+        Encoding::MultiByte(encoding) => {
+            let table = encoding.table();
+            let code = table.encode(point);
+            if code.is_none() && strict {
+                return false;
+            }
+            table.write(out, code.unwrap_or_else(|| table.fallback()));
+            return true;
+        }
+        Encoding::Escape(encoding) => {
+            return encoding
+                .table()
+                .encode(out, point, strict, &mut state.selected);
+        }
+        Encoding::Identity => {
+            if point == 0 {
+                out.extend_from_slice(&[0xC0, 0x80]);
+            } else {
+                tcl_syntax::text::push_codepoint(out, point);
+            }
+            return true;
+        }
         // `TableFromUtfProc`: the table's fallback, or a `strict` failure.
         Encoding::Table(table) => {
             let table = table.table();
             match table.encode(point) {
                 Some(byte) => out.push(byte),
-                None if profile == EncodingProfile::Strict => return false,
+                None if strict => return false,
                 None => out.push(table.fallback()),
             }
             return true;
@@ -666,26 +883,11 @@ fn encode_point(
     };
     match encoding {
         SystemEncoding::Utf8 | SystemEncoding::Unicode => {
-            if is_surrogate(point) && profile == EncodingProfile::Strict {
+            if is_surrogate(point) && strict {
                 return false;
             }
-            if encoding == SystemEncoding::Unicode
-                && let Ok(unit) = u16::try_from(point)
-                && (!is_surrogate(point) || profile == EncodingProfile::Tcl8)
-            {
-                out.extend_from_slice(&unit.to_ne_bytes());
-                return true;
-            }
             let ch = char::from_u32(point).unwrap_or(char::REPLACEMENT_CHARACTER);
-            if encoding == SystemEncoding::Unicode {
-                out.extend(
-                    ch.encode_utf16(&mut [0; 2])
-                        .iter()
-                        .flat_map(|unit| unit.to_ne_bytes()),
-                );
-            } else {
-                out.extend_from_slice(ch.encode_utf8(&mut [0; 4]).as_bytes());
-            }
+            out.extend_from_slice(ch.encode_utf8(&mut [0; 4]).as_bytes());
         }
         SystemEncoding::Iso88591 | SystemEncoding::Ascii => {
             let limit = match encoding {
@@ -695,7 +897,7 @@ fn encode_point(
             };
             match u8::try_from(point) {
                 Ok(byte) if byte <= limit => out.push(byte),
-                _ if profile == EncodingProfile::Strict => return false,
+                _ if strict => return false,
                 _ => out.push(b'?'),
             }
         }

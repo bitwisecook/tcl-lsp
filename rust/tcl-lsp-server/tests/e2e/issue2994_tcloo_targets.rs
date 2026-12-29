@@ -167,6 +167,45 @@ fn renaming_a_command_named_by_a_loop_rewrites_the_loop_word_2994() {
 }
 
 #[test]
+fn a_rename_is_refused_when_the_loop_word_is_only_part_of_the_name_2994() {
+    let mut lsp = Lsp::tcl();
+    for (src, line, character, why) in [
+        (
+            "namespace eval a {}\nnamespace eval b {}\n\
+             foreach n {a b} {proc ${n}::work {} {return hit}}\nputs [a::work]\n",
+            3,
+            9,
+            "and other text",
+        ),
+        (
+            "foreach n {x y} {proc a-$n {} {return hit}}\nputs [a-x]\n",
+            1,
+            7,
+            "and other text",
+        ),
+        (
+            "foreach n {x y} {\n    proc $n {} {return hit}\n    \
+             namespace eval $n {proc in {} {return in}}\n}\nputs [x][x::in]\n",
+            4,
+            6,
+            "also builds another name",
+        ),
+    ] {
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, src);
+        let reason = refusal(&mut lsp, &uri, line, character, "job");
+        assert!(reason.contains(why), "{src}{reason}");
+    }
+
+    let uri = unique_uri("tcl");
+    let src = "namespace eval app {}\nforeach n {x y} {proc ::app::$n {} {return hit}}\n\
+               puts [app::x]\n";
+    lsp.open_ready(&uri, src);
+    let edits = rename_edits(&lsp.rename(&uri, 2, 11, "job"));
+    assert_eq!(apply_edits(src, &edits, &uri), src.replace('x', "job"));
+}
+
+#[test]
 fn a_rename_that_would_replace_a_class_object_method_is_refused_2994() {
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");

@@ -500,3 +500,28 @@ fn compiler_check_memo_matches_uncached_with_a_proc_named_top() {
         );
     }
 }
+
+/// #2129: the declared source encoding is an input of the checks. The document
+/// is the text `iso8859-1` decodes from the UTF-8 bytes of `É`; under `tcl8.6`
+/// the fold declines while no encoding is declared, and folds to what tclsh
+/// 8.6.18 prints under `LC_ALL=C` (`89 61`) once one is.
+#[test]
+fn a_declared_source_encoding_admits_the_8x_fold() {
+    let mut db = TclDatabase::default();
+    let text = "puts [string range \"\u{c3}\u{89}abc\" 1 2]\n";
+    let file = SourceFile::new(&db, text.to_owned(), "tcl8.6".to_owned(), None);
+    let config = default_config(&db);
+    let folds = |db: &TclDatabase| {
+        compiler_check_diagnostics(db, file, config)
+            .optimisations
+            .iter()
+            .any(|o| o.replacement.contains("\u{89}a"))
+    };
+    let latin1 = tcl_lsp_core::source_decode::declare("iso8859-1");
+    assert!(!folds(&db));
+    assert!(tcl_lsp_db::set_session_source_encoding(&mut db, latin1));
+    assert!(folds(&db));
+    assert!(!tcl_lsp_db::set_session_source_encoding(&mut db, latin1));
+    assert!(tcl_lsp_db::set_session_source_encoding(&mut db, None));
+    assert!(!folds(&db));
+}

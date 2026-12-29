@@ -64,7 +64,7 @@ use super::validity::arity_verdict;
 /// Treating them as unconditionally known (not arity-checked) is the
 /// conservative choice: `docs/design/analysis/tk-widget-instance-typing.md` chose
 /// silence over guessing at the pair/single-option arity shape.
-fn is_universal_widget_subcommand(word: &str) -> bool {
+pub(crate) fn is_universal_widget_method(word: &str) -> bool {
     !word.is_empty() && ("configure".starts_with(word) || "cget".starts_with(word))
 }
 
@@ -238,7 +238,7 @@ impl Analyser {
             let Some(spec) = registry.get(class) else {
                 continue;
             };
-            if is_universal_widget_subcommand(&site.subcommand) {
+            if is_universal_widget_method(&site.subcommand) {
                 continue;
             }
             // A class whose methods live on an `ObjectClassSpec` (every

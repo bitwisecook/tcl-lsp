@@ -224,6 +224,7 @@ use tcl_compiler::analyser::{
     build_class_hierarchy,
 };
 use tcl_compiler::signature_scan::types::ParamDef;
+use tcl_dialect::DeclaredEncoding;
 use tcl_lsp_core::document_symbols::DocumentSymbol;
 use tcl_lsp_core::folding::FoldingRange;
 use tcl_lsp_core::semantic_tokens::{SemanticTokens, VarNameArgRoles};
@@ -397,6 +398,7 @@ impl TclDatabase {
         };
         let _epoch = EvaluatorEpoch::new(&db, 0);
         let _overlays = OverlayEpoch::new(&db, 0);
+        let _encoding = SessionSourceEncoding::new(&db, None);
         db
     }
 
@@ -564,6 +566,39 @@ pub fn set_evaluator_epoch(db: &mut TclDatabase, generation: u64) -> bool {
             true
         }
     }
+}
+
+/// The encoding the user declared for script files (`tclLsp.sourceEncoding`),
+/// which every document's text was decoded with (#2129).
+#[salsa::input(singleton)]
+pub struct SessionSourceEncoding {
+    #[returns(copy)]
+    pub encoding: Option<DeclaredEncoding>,
+}
+
+/// The session's declared source encoding, as a tracked read; `None` for a
+/// database built without one.
+#[must_use]
+pub fn session_source_encoding(db: &dyn salsa::Database) -> Option<DeclaredEncoding> {
+    SessionSourceEncoding::try_get(db).and_then(|session| session.encoding(db))
+}
+
+/// Take `encoding` as the session's declared source encoding, returning
+/// whether it moved.
+pub fn set_session_source_encoding(
+    db: &mut TclDatabase,
+    encoding: Option<DeclaredEncoding>,
+) -> bool {
+    use salsa::Setter as _;
+    if session_source_encoding(db) == encoding {
+        return false;
+    }
+    if let Some(session) = SessionSourceEncoding::try_get(db) {
+        session.set_encoding(db).to(encoding);
+    } else {
+        let _session = SessionSourceEncoding::new(db, encoding);
+    }
+    true
 }
 
 /// The database-wide revision used to reject results computed by an older
@@ -850,6 +885,7 @@ pub fn file_analysis(
         .with_bigip_version(config.bigip_version(db).clone())
         .with_declared_targets(config.targets(db).clone())
         .with_package_provides(config.package_provides(db).clone())
+        .with_source_encoding(session_source_encoding(db))
         .with_file_path(file.path(db).clone())
         .with_workspace_class_factories(file.workspace_class_factories(db).clone())
         .with_workspace_subclass_methods(file.workspace_subclass_methods(db).clone())
@@ -3418,8 +3454,7 @@ pub fn function_optimisations<'db>(
     let body = key.body(db).clone();
     let dialect = key.dialect(db).clone();
     let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(&dialect);
-    let registry = lattice_registry(db, key);
-    let registry: &CommandRegistry = &registry;
+    let registry: &CommandRegistry = &lattice_registry(db, key);
     let body_source = deps.body_source(db).clone();
 
     let mut ia = InterproceduralAnalysis::default();
@@ -3431,7 +3466,6 @@ pub fn function_optimisations<'db>(
         ia.procedures
             .insert(c.qname.clone(), opt_callee_to_summary(c));
     }
-    let redefined: HashSet<String> = deps.redefined(db).iter().cloned().collect();
 
     let body_len = u32::try_from(body_source.len()).unwrap_or(u32::MAX);
     let proc = tcl_compiler::ir::Procedure {
@@ -3476,13 +3510,14 @@ pub fn function_optimisations<'db>(
         // This synthetic optimisation unit models the ordinary compiler path;
         // it is never a trace/mutation recovery artefact.
         plain_command_dispatch: false,
+        computed_definitions: tcl_compiler::ir::ComputedDefinitions::default(),
         top_level_evaluation: tcl_compiler::ir::CommandEvaluation::Compiled,
         top_level: tcl_compiler::ir::Script::new(),
         procedures: HashMap::from([(qname.clone(), proc)]),
         methods: HashMap::new(),
         body_units: HashMap::new(),
         lambda_body_units: std::collections::BTreeSet::new(),
-        redefined_procedures: redefined,
+        redefined_procedures: deps.redefined(db).iter().cloned().collect(),
         redefined_methods: HashMap::new(),
         oo_unanalysed_classes: HashSet::new(),
         oo_evidence: tcl_compiler::ir::OoDefinitionEvidence::default(),
@@ -3516,10 +3551,8 @@ pub fn function_optimisations<'db>(
             tcl_lsp_core::environment_for_dialect(&dialect).grammar(),
         ),
     );
-    let mut cfg_procs = HashMap::new();
-    cfg_procs.insert(qname.clone(), fu.cfg.clone());
-    let mut fu_procs = HashMap::new();
-    fu_procs.insert(qname.clone(), (*fu).clone());
+    let cfg_procs = HashMap::from([(qname.clone(), fu.cfg.clone())]);
+    let fu_procs = HashMap::from([(qname.clone(), (*fu).clone())]);
     let cu = CompilationUnit {
         source: body_source,
         ir_module,
@@ -3542,6 +3575,9 @@ pub fn function_optimisations<'db>(
         caller_scope: tcl_compiler::compilation_unit::UnitCallerScope::default(),
         declared_commands: tcl_registry::model::DeclaredSurface::new(),
         transfers: tcl_compiler::interprocedural::TransferSummaries::default(),
+        other_irules: tcl_compiler::other_irules::OtherIrules::default(),
+        source_encoding: key.lexer_config(db).source.declared(),
+        rewrite_unit: None,
     };
     Arc::new(tcl_compiler::optimiser::optimise_unit_raw(
         &cu,
@@ -3774,6 +3810,7 @@ fn top_level_only_unit(
             top_level_namespace: cu.ir_module.top_level_namespace.clone(),
             dialect: cu.ir_module.dialect.clone(),
             plain_command_dispatch: cu.ir_module.plain_command_dispatch,
+            computed_definitions: cu.ir_module.computed_definitions,
             top_level_evaluation: cu.ir_module.top_level_evaluation,
             top_level: cu.ir_module.top_level.clone(),
             procedures: HashMap::new(),
@@ -3812,6 +3849,9 @@ fn top_level_only_unit(
         caller_scope: cu.caller_scope.clone(),
         declared_commands: cu.declared_commands.clone(),
         transfers: cu.transfers.clone(),
+        other_irules: cu.other_irules.clone(),
+        source_encoding: cu.source_encoding,
+        rewrite_unit: None,
     }
 }
 
@@ -3845,6 +3885,9 @@ pub struct LexerCfgKey<'db> {
     /// this build lexes under.
     #[returns(ref)]
     pub environment: String,
+    /// The encoding the user declared for the document.
+    #[returns(copy)]
+    pub source_encoding: Option<DeclaredEncoding>,
 }
 
 impl LexerCfgKey<'_> {
@@ -3854,6 +3897,7 @@ impl LexerCfgKey<'_> {
         tcl_lexer::LexerConfig::from_grammar(
             tcl_lsp_core::environment_for_dialect(self.environment(db)).grammar(),
         )
+        .declaring(self.source_encoding(db))
     }
 }
 
@@ -3862,12 +3906,17 @@ impl LexerCfgKey<'_> {
 /// The name is resolved through the one dialect-name ingress seam first, so
 /// an alias (`irules`) and its canonical id (`f5-irules`) share one key and
 /// one build rather than interning two.
-fn lexer_cfg_key<'db>(db: &'db dyn TclDb, dialect: &str) -> LexerCfgKey<'db> {
+fn lexer_cfg_key<'db>(
+    db: &'db dyn TclDb,
+    dialect: &str,
+    source_encoding: Option<DeclaredEncoding>,
+) -> LexerCfgKey<'db> {
     LexerCfgKey::new(
         db,
         tcl_registry::model::ingress::resolve_environment(dialect)
             .id()
             .to_owned(),
+        source_encoding,
     )
 }
 
@@ -3993,6 +4042,7 @@ fn unit_build_options<'a>(
         external_call_sites: external,
         declared_commands: Some(declared),
         source_binding_files,
+        other_irules: None,
     }
 }
 
@@ -4111,6 +4161,7 @@ pub fn file_analysis_incremental(
         .with_bigip_version(config.bigip_version(db).clone())
         .with_declared_targets(config.targets(db).clone())
         .with_package_provides(config.package_provides(db).clone())
+        .with_source_encoding(session_source_encoding(db))
         .with_file_path(file.path(db).clone())
         .with_workspace_class_factories(workspace_class_factories.clone())
         .with_workspace_subclass_methods(file.workspace_subclass_methods(db).clone())
@@ -4136,7 +4187,7 @@ pub fn file_analysis_incremental(
     // `compiler_check_diagnostics` reuse this exact build in the same edit,
     // for *every* environment, because both consumers intern the same
     // environment id.
-    let cfg_key = lexer_cfg_key(db, &dialect);
+    let cfg_key = lexer_cfg_key(db, &dialect, session_source_encoding(db));
     // Without the packs' generation there is no shared unit, and the analyser
     // builds its own against the registry it reads (the plain one until the
     // packs are installed): analysis advises and runs again once they are.
@@ -4532,8 +4583,9 @@ pub fn compiler_check_diagnostics(
         let source = digest(text.as_bytes());
         let external = file.external_call_sites(db);
         let surface = declared_command_surface(db, file);
+        let encoding = session_source_encoding(db).map(DeclaredEncoding::name);
         let key = digest(
-            format!("{source}/{dialect:?}/{overlay}/{external:?}/{surface:?}/{generic_patterns:?}/{bigip_version:?}")
+            format!("{source}/{dialect:?}/{overlay}/{external:?}/{surface:?}/{generic_patterns:?}/{bigip_version:?}/{encoding:?}")
                 .as_bytes(),
         );
         Some((store, path, key, source, text.len()))
@@ -4548,7 +4600,7 @@ pub fn compiler_check_diagnostics(
     // dialect's lexer config matches the default (every dialect but `tcl8.4` /
     // `f5-irules`): the optimiser lowers with the dialect config, so a matching
     // config interns the same `LexerCfgKey` and reuses the same per-edit build.
-    let cfg_key = lexer_cfg_key(db, &dialect);
+    let cfg_key = lexer_cfg_key(db, &dialect, session_source_encoding(db));
     let Some(cu) = compilation_unit(db, file, cfg_key, overlay) else {
         return abstain_diagnostics();
     };
@@ -4602,10 +4654,12 @@ pub fn compiler_check_diagnostics_uncached(
         generic_patterns,
         external_call_sites,
         None,
+        None,
     )
 }
 
-/// Run uncached checks with an optional BIG-IP target release.
+/// Run uncached checks with an optional BIG-IP target release and declared
+/// source encoding.
 #[must_use]
 pub fn compiler_check_diagnostics_uncached_with_version(
     text: &str,
@@ -4614,6 +4668,7 @@ pub fn compiler_check_diagnostics_uncached_with_version(
     generic_patterns: Option<&[String]>,
     external_call_sites: Option<&CallSiteEvidence>,
     bigip_version: Option<&str>,
+    source_encoding: Option<DeclaredEncoding>,
 ) -> CompilerDiagnostics {
     let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(dialect);
     // No `SourceFile` here means no path, so only the document's own inline
@@ -4627,11 +4682,13 @@ pub fn compiler_check_diagnostics_uncached_with_version(
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(
                 tcl_lsp_core::environment_for_dialect(dialect).grammar(),
-            ),
+            )
+            .declaring(source_encoding),
             dialect: tcl_lsp_core::optional_profile_for_dialect(dialect),
             external_call_sites,
             declared_commands: Some(&declared),
             source_binding_files: None,
+            other_irules: None,
         },
     )
     .with_interprocedural(registry, dialect_opt);
@@ -4671,7 +4728,7 @@ pub fn document_symbols(
 // LRU-capped: per-file key, see the crate docs' "Deep-memo eviction".
 #[salsa::tracked(lru = 64, returns(clone))]
 pub fn document_compilation_unit(db: &dyn TclDb, file: SourceFile) -> Arc<CompilationUnit> {
-    let cfg_key = lexer_cfg_key(db, file.dialect(db));
+    let cfg_key = lexer_cfg_key(db, file.dialect(db), session_source_encoding(db));
     compilation_unit(db, file, cfg_key, 0).expect("a unit with no pack overlay always builds")
 }
 
@@ -4687,7 +4744,7 @@ pub fn document_compilation_unit_for(
     file: SourceFile,
     config: AnalyserConfig,
 ) -> Option<Arc<CompilationUnit>> {
-    let cfg_key = lexer_cfg_key(db, file.dialect(db));
+    let cfg_key = lexer_cfg_key(db, file.dialect(db), session_source_encoding(db));
     compilation_unit(db, file, cfg_key, config.spec_pack_key(db))
 }
 
@@ -5093,7 +5150,7 @@ mod tests {
         const SRC: &str = "proc alpha {a b} {\n    set s [expr {$a + $b}]\n    return $s\n}\n\
                            proc beta {x} {\n    return [alpha $x 1]\n}\n";
         let db = TclDatabase::default();
-        let cfg_key = lexer_cfg_key(&db, "tcl8.6");
+        let cfg_key = lexer_cfg_key(&db, "tcl8.6", None);
         let file_a = SourceFile::new(&db, SRC.to_owned(), "tcl8.6".to_owned(), None);
         let file_b = SourceFile::new(&db, SRC.to_owned(), "tcl8.6".to_owned(), None);
         let first = compilation_unit(&db, file_a, cfg_key, 0).expect("no overlay always builds");
@@ -5135,7 +5192,7 @@ mod tests {
         const SRC: &str = "proc throw {} {return ok}\n\
                            proc subject {} {throw; set after_throw 1}\n";
         let db = TclDatabase::default();
-        let cfg_key = lexer_cfg_key(&db, "tcl8.4");
+        let cfg_key = lexer_cfg_key(&db, "tcl8.4", None);
         let file = SourceFile::new(&db, SRC.to_owned(), "tcl8.4".to_owned(), None);
         let unit = compilation_unit(&db, file, cfg_key, 0).expect("no overlay always builds");
         let subject = unit
@@ -6596,6 +6653,7 @@ mod tests {
                 None,
                 None,
                 Some(release),
+                None,
             );
             assert_eq!(actual.checks, fresh.checks);
             assert_eq!(

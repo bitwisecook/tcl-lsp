@@ -33,7 +33,7 @@
 #![cfg(have_tommath)]
 
 use tcl_dialect::TclVersion;
-use tcl_runtime::interp::Interp;
+use tcl_runtime::interp::{Code, Interp};
 use tcl_runtime::CompletionCode;
 
 const SCRIPT: &str = r#"set s "a${g}b c"
@@ -102,6 +102,7 @@ fn string_and_regsub_commands_read_the_releases_character_units() {
         let want = format!("{want} {tail}");
         let mut interp = Interp::new();
         interp.set_runtime_version(release);
+        assert_eq!(interp.eval_str(b"encoding system utf-8"), Code::Ok);
         let script = format!("set g \"\u{1D11E}\"\n{SCRIPT}");
         let completion = interp.eval_stdin(script.as_bytes(), |_, _| {});
         let ours = String::from_utf8(completion.result).expect("utf-8");

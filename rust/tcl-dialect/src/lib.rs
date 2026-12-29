@@ -33,7 +33,7 @@
 //!   versioned-library axis (§7.1, D5): which packages a profile ships
 //!   ambiently and at what version floor.
 //!
-//! It deliberately has no dependencies so every layer —
+//! It deliberately depends on the dependency-free `tcl-core-types` alone, so every layer —
 //! `tcl-lexer` and `tcl-syntax` *below* the registry included — can consume
 //! the same source of truth without a dependency cycle. Dialect *detection*
 //! heuristics (which need the lexer) stay in `tcl-registry::dialects`.
@@ -64,10 +64,11 @@ pub use grammar::{
 };
 pub use library::{LibraryPin, LibraryVersion, LibraryVersionOverrides, VersionKey};
 pub use profile::{DialectFileExtension, DialectProfile, EvaluationEvidence};
-pub use source_reading::{SourceEncoding, SourceReading};
+pub use source_reading::{DeclaredEncoding, SourceEncoding, SourceReading};
+pub use tcl_core_types::{CharacterClass, Characters};
 pub use version::{
     ByteStringEncoding, CharacterUnits, CorePackage, PackageDiagnostic, PackagePrefer,
-    RequirementValidationError, StringCharacterModel, TclVersion, Ternary, UnitRun,
+    RegexEscapes, RequirementValidationError, StringCharacterModel, TclVersion, Ternary, UnitRun,
     compare_versions, compare_versions_for, exact_requirement, package_loader_version_matches_for,
     package_unknown_requirements, package_version_key_for, select_package_version,
     select_package_version_exact_for, select_package_version_for, validate_requirement,

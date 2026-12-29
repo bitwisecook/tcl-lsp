@@ -55,7 +55,10 @@ use super::upvar_info::{
     UpvarInfo, compose_frame, ir_frame_level, lower_frame_body, selected_frame_context,
 };
 
-use super::called_bodies::{ProcedureBody, procedure_bodies, spellings, with_called_bodies};
+use super::called_bodies::{
+    LoweredScripts, ProcedureBody, procedure_bodies, spellings, with_called_bodies,
+};
+use super::stated_commands::StatedFrame;
 use crate::command_binding::ModuleCommandBindings;
 use crate::ir::{Module, Script, Statement};
 use crate::ir_helpers::{
@@ -200,6 +203,9 @@ pub struct GlobalWriteInfo {
     /// instead of trusting [`Self::names`] — otherwise O102 forwards a stale
     /// global constant straight across the call.
     pub opaque_global_frame: bool,
+    /// How far the body's own text shows that it writes only its own frame,
+    /// though it computes a command.
+    pub(crate) stated: StatedFrame,
     /// The names among [`Self::names`] only a call writes, through the
     /// callee's `upvar 1` link to a name argument (`bump ::g`, #2410). The
     /// interprocedural transfer states those from the callee's summary.
@@ -317,8 +323,15 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
         );
         observe_body(procedure_body, &mut substitutions);
         info.opaque_global_frame |= calls_opaque;
+        if info.opaque_global_frame {
+            info.stated = StatedFrame::of(proc, registry, aliases);
+        }
         for key in registered_keys(qname) {
-            own.entry(key.clone()).or_default().union_from(&info);
+            // Two procedures may share a short name, and so this summary.
+            let shared = own.contains_key(&key);
+            let summary = own.entry(key.clone()).or_default();
+            summary.union_from(&info);
+            summary.stated = if shared { StatedFrame::No } else { info.stated };
             direct_calls.entry(key).or_default().extend(calls.clone());
         }
     }
@@ -332,7 +345,9 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
             ..Default::default()
         };
         for key in registered_keys(qname) {
-            own.entry(key).or_default().union_from(&opaque);
+            let summary = own.entry(key).or_default();
+            summary.union_from(&opaque);
+            summary.stated = StatedFrame::No;
         }
     }
 
@@ -354,8 +369,9 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
                 projected.opaque_global_frame = true;
             }
         }
-        projected.opaque_global_frame |=
-            aliases.target_resolution_may_be_unknown(&binding_key, "::");
+        if aliases.target_resolution_may_be_unknown(&binding_key, "::") {
+            projected.opaque_global_frame = true;
+        }
         if projected.is_empty() && projected.observed.is_empty() {
             continue;
         }
@@ -431,7 +447,13 @@ pub(crate) fn own_frame_global_writes(
     procedures: &HashMap<String, GlobalWriteInfo>,
 ) -> GlobalWriteInfo {
     let mut substitutions = BodySubstitutions::with_links(registry, links);
-    let body = with_called_bodies(body, registry, aliases, namespace);
+    let body = with_called_bodies(
+        body,
+        registry,
+        aliases,
+        namespace,
+        &LoweredScripts::default(),
+    );
     let (mut info, calls, calls_opaque) =
         body_global_writes_and_calls(&body, &mut substitutions, aliases, namespace);
     info.opaque_global_frame |= calls_opaque;
@@ -540,6 +562,7 @@ fn body_global_writes_and_calls(
             substitutions.registry,
             aliases,
             &lambda_namespace,
+            &LoweredScripts::default(),
         );
         let mut inner = BodySubstitutions {
             depth: substitutions.depth + 1,
@@ -938,7 +961,13 @@ fn collect_global_frame_effects_in_frame(
                         {
                             let module = lower_frame_body(&source, registry);
                             record_global_upframe_body(
-                                &with_called_bodies(&module.top_level, registry, aliases, "::"),
+                                &with_called_bodies(
+                                    &module.top_level,
+                                    registry,
+                                    aliases,
+                                    "::",
+                                    &LoweredScripts::default(),
+                                ),
                                 registry,
                                 links,
                                 aliases,

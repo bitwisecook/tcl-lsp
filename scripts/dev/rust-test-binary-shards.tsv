@@ -36,6 +36,7 @@
 2	tcl-bigip::timer_context	test	tcl-bigip	timer_context
 2	tcl-cache	lib	tcl-cache	tcl_cache
 2	tcl-cli::value_transfers_cli_opt	test	tcl-cli	value_transfers_cli_opt
+2	tcl-cli::w210_tcltest_scripts	test	tcl-cli	w210_tcltest_scripts
 2	tcl-compiler::alias_scoping	test	tcl-compiler	alias_scoping
 2	tcl-compiler::codegen	test	tcl-compiler	codegen
 2	tcl-compiler::codegen_golden	test	tcl-compiler	codegen_golden
@@ -138,6 +139,7 @@
 3	tcl-cli::expr_word_listing	test	tcl-cli	expr_word_listing
 3	tcl-cli::hostname_regex	test	tcl-cli	hostname_regex
 3	tcl-cli::irules_parser_recovery	test	tcl-cli	irules_parser_recovery
+3	tcl-cli::opt_other_irules	test	tcl-cli	opt_other_irules
 3	tcl-cmd-core	lib	tcl-cmd-core	tcl_cmd_core
 3	tcl-compiler::body_command_dis_oracle	test	tcl-compiler	body_command_dis_oracle
 3	tcl-compiler::command_resolution_conformance	test	tcl-compiler	command_resolution_conformance
@@ -211,6 +213,7 @@
 3	tcl-vm::error_info_text_e2e	test	tcl-vm	error_info_text_e2e
 3	tcl-vm::legacy_variable_traces_e2e	test	tcl-vm	legacy_variable_traces_e2e
 3	tcl-vm::literal_index_encoding_e2e	test	tcl-vm	literal_index_encoding_e2e
+3	tcl-vm::list_element_escapes_e2e	test	tcl-vm	list_element_escapes_e2e
 3	tcl-vm::tclsh_parity_e2e	test	tcl-vm	tclsh_parity_e2e
 3	tcl-vm::mathfunc_derivation_e2e	test	tcl-vm	mathfunc_derivation_e2e
 3	tcl-vm::namespace_surface_e2e	test	tcl-vm	namespace_surface_e2e

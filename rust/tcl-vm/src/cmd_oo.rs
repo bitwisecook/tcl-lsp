@@ -33,7 +33,7 @@
 //! - A method runs as a proc activation in the object's private namespace
 //!   (`::oo::ObjN`), with the declared instance variables linked in and an
 //!   [`OoFrame`] pushed so `self`/`my`/`next` can consult the resolved method
-//!   chain ([`Vm::oo_run_method`](crate::interp::Vm)).
+//!   chain ([`Vm::oo_enter_method`](crate::interp::Vm)).
 //! - Method resolution walks a keep-last linearisation (object mixins → the
 //!   object → the class MRO), so a diamond defers a shared base until after
 //!   everything deriving from it — the same order `next` follows.
@@ -877,6 +877,7 @@ fn read_property(vm: &mut Vm, obj_key: OoId, dashed: &str) -> Result<Value, Comp
     if method_resolves(vm, obj_key, &accessor) {
         let invoked = display_oo(vm, obj_key);
         let comp = oo_invoke(vm, obj_key, &accessor, &[], false, &invoked);
+        let comp = vm.settle_native_invoke(comp);
         return accessor_result(comp, dashed, false);
     }
     // Default getter: read the instance variable in the object's namespace.
@@ -906,6 +907,7 @@ fn write_property(
     if method_resolves(vm, obj_key, &accessor) {
         let invoked = display_oo(vm, obj_key);
         let comp = oo_invoke(vm, obj_key, &accessor, &[value], false, &invoked);
+        let comp = vm.settle_native_invoke(comp);
         accessor_result(comp, dashed, true)?;
         return Ok(());
     }
@@ -1057,8 +1059,9 @@ pub(crate) fn oo_dispatch(
     argv: &[Value],
 ) -> Completion<Value> {
     if argv.is_empty() {
-        return err(format!(
-            "wrong # args: should be \"{invoked} method ?arg ...?\""
+        return vm.raise_arity_error(tcl_registry::usage::ArityError::new(
+            vec![invoked.to_owned()],
+            "method ?arg ...?",
         ));
     }
     let method = argv[0].to_str().to_string();
@@ -1272,13 +1275,114 @@ fn oo_new(
             ctor_usage.to_string(),
             ctor_identity,
         );
-        if !res.code.is_ok() && res.code != Code::Return {
-            // Tear the half-built object down and re-raise.
-            teardown(vm, object_id);
-            return res;
-        }
+        return after_method(vm, res, AfterMethod::Constructed(object_id));
     }
     ok(Value::string(display_oo(vm, object_id)))
+}
+
+/// What a method call's caller does with its completion.
+enum AfterMethod {
+    /// Put back whether the object runs one of its filters.
+    Filtering(OoId, bool),
+    /// The constructor's: the object's name, or its removal after a failure.
+    Constructed(OoId),
+    /// The destructor's: the object's removal.
+    Destroyed(OoId),
+    /// The forward's: an argument-count error names the words of the call in
+    /// place of the forward's own, whose number is given.
+    Forwarded(Vec<String>, usize),
+}
+
+impl AfterMethod {
+    fn settle(self, vm: &mut Vm, c: Completion<Value>) -> Completion<Value> {
+        let failed = !c.code.is_ok() && c.code != Code::Return;
+        match self {
+            Self::Filtering(object, was) => {
+                if let Some(object) = vm.oo.objects.get_mut(&object) {
+                    object.filter_handling = was;
+                }
+                c
+            }
+            Self::Constructed(object) if failed => {
+                vm.keeping_error_trace(|vm| (teardown(vm, object), true));
+                c
+            }
+            Self::Constructed(object) if !vm.oo.objects.contains_key(&object) => err_code(
+                "object deleted in constructor".to_owned(),
+                &["TCL", "OO", "STILLBORN"],
+            ),
+            Self::Constructed(object) => ok(Value::string(display_oo(vm, object))),
+            Self::Destroyed(object) => {
+                teardown(vm, object);
+                if failed { c } else { ok(Value::empty()) }
+            }
+            Self::Forwarded(words, inserted) => vm.redirected_answer(words, inserted, c),
+        }
+    }
+}
+
+/// How a method's activation ends: its context is popped, then its callers'
+/// work done, innermost first.
+#[derive(Default)]
+pub(crate) struct MethodExit {
+    /// The object's namespace was entered for a forward's target.
+    forward: bool,
+    /// The method's context is gone already: a `tailcall` ended it.
+    replaced: bool,
+    after: Vec<AfterMethod>,
+}
+
+impl MethodExit {
+    pub(crate) fn forward() -> Self {
+        Self {
+            forward: true,
+            ..Self::default()
+        }
+    }
+
+    /// End a method that issued a `tailcall`, leaving what waits for the
+    /// result of the command that replaces it.
+    pub(crate) fn pass_on(self, vm: &mut Vm) -> Option<Self> {
+        vm.oo.call_stack.pop();
+        let (filters, after): (Vec<_>, Vec<_>) = self.after.into_iter().partition(|after| {
+            matches!(
+                after,
+                AfterMethod::Filtering(..) | AfterMethod::Forwarded(..)
+            )
+        });
+        for filter in filters {
+            let _ = filter.settle(vm, ok(Value::empty()));
+        }
+        (!after.is_empty()).then_some(Self {
+            replaced: true,
+            after,
+            ..Self::default()
+        })
+    }
+
+    pub(crate) fn settle(self, vm: &mut Vm, c: Completion<Value>) -> Completion<Value> {
+        if self.forward {
+            vm.pop_ns();
+        }
+        if !self.replaced {
+            vm.oo.call_stack.pop();
+        }
+        self.after
+            .into_iter()
+            .fold(c, |c, after| after.settle(vm, c))
+    }
+}
+
+/// Do `after` once the method call that returned `c` completes: now, unless
+/// it left an activation to run.
+fn after_method(vm: &mut Vm, c: Completion<Value>, after: AfterMethod) -> Completion<Value> {
+    match vm.pending_method_exit() {
+        Some(exit) => {
+            exit.after.push(after);
+            c
+        }
+        None => after.settle(vm, c),
+    }
 }
 
 // Method resolution + execution.
@@ -1674,12 +1778,11 @@ fn unknown_method(vm: &Vm, obj_key: OoId, method: &str, external: bool) -> Compl
 /// (empty = constructor, `<destructor>` = destructor). Pushes an [`OoFrame`] so
 /// `self`/`next` see the chain.
 ///
-/// Native-stack safety net — see `interp::OO_DISPATCH_DEPTH_LIMIT`'s doc
-/// comment. This is the single choke point every method-body
-/// execution funnels through — `$obj method` (via [`oo_dispatch`] →
-/// [`oo_invoke`]), `my method` (via `cmd_my` → [`oo_invoke`]), and
-/// `next`/`nextto` (directly) — so guarding here covers every recursive
-/// path, not just the `Command::Object` engine dispatch.
+/// A method or forward is left prepared for the caller to push
+/// ([`Vm::oo_enter_method`]): the command that called it hands it to the
+/// trampoline, and a caller that needs its result runs it
+/// ([`Vm::settle_native_invoke`]). Work to do on its completion goes through
+/// [`after_method`].
 #[allow(clippy::too_many_arguments)] // A method activation genuinely carries this context.
 fn run_step(
     vm: &mut Vm,
@@ -1693,8 +1796,8 @@ fn run_step(
     usage_prefix: String,
     call_identity: Vec<Value>,
 ) -> Completion<Value> {
-    if let Err(c) = vm.enter_oo_dispatch() {
-        return c;
+    if vm.oo.call_stack.len() >= vm.recursion_limit() {
+        return err("too many nested evaluations (infinite loop?)");
     }
     let filtering = chain[index].filter.is_some() || chain[index].under_filter;
     let was_filtering = vm
@@ -1714,11 +1817,10 @@ fn run_step(
         usage_prefix,
         call_identity,
     );
-    if let (Some(was), Some(o)) = (was_filtering, vm.oo.objects.get_mut(&obj_key)) {
-        o.filter_handling = was;
+    match was_filtering {
+        Some(was) => after_method(vm, result, AfterMethod::Filtering(obj_key, was)),
+        None => result,
     }
-    vm.exit_oo_dispatch();
-    result
 }
 
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)] // A method activation genuinely carries this context and persistence seam.
@@ -1781,11 +1883,13 @@ fn run_step_inner(
         };
         vm.oo.call_stack.push(frame);
         vm.push_ns(ns.unwrap_or_default());
-        let name = words[0].to_str().to_string();
-        let res = vm.invoke_command(&name, &words[1..]);
-        vm.pop_ns();
-        vm.oo.call_stack.pop();
-        return res;
+        let source = usage_prefix.split(' ').map(str::to_owned).collect();
+        vm.oo_enter_forward(words);
+        return after_method(
+            vm,
+            ok(Value::empty()),
+            AfterMethod::Forwarded(source, prefix.len()),
+        );
     }
 
     let obj_ns = vm.oo.objects.get(&obj_key).map_or_default(|o| o.ns.clone());
@@ -1901,7 +2005,7 @@ fn run_step_inner(
         invoked,
         usage_prefix,
     };
-    vm.oo_run_method(&proc, args, &link_vars, frame)
+    vm.oo_enter_method(&proc, args, &link_vars, frame)
 }
 
 /// A built-in method of `oo::object` or `oo::class`, reached at the end of
@@ -2023,12 +2127,42 @@ fn cmd_my(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return err("invalid command name \"my\"");
     };
     let obj = fr.object;
-    let invoked = fr.invoked.clone();
+    call_my(vm, obj, args)
+}
+
+/// The `my` of one object, for a `tailcall` that outlives its method.
+struct ObjectMy(OoId);
+
+impl crate::command::NativeCommand for ObjectMy {
+    fn invoke(&self, vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+        call_my(vm, self.0, args)
+    }
+}
+
+/// `command` as the object whose namespace is `namespace` sees it, when it is
+/// `my`.
+pub(crate) fn my_in_namespace(
+    vm: &Vm,
+    namespace: &str,
+    command: &Command,
+) -> Option<Rc<dyn crate::command::NativeCommand>> {
+    if !matches!(command, Command::Builtin(builtin) if std::ptr::fn_addr_eq(*builtin, cmd_my as crate::command::BuiltinFn))
+    {
+        return None;
+    }
+    vm.oo
+        .objects
+        .iter()
+        .find(|(_, object)| object.ns == namespace)
+        .map(|(id, _)| Rc::new(ObjectMy(*id)) as Rc<dyn crate::command::NativeCommand>)
+}
+
+fn call_my(vm: &mut Vm, obj: OoId, args: &[Value]) -> Completion<Value> {
     let Some((method, rest)) = args.split_first() else {
-        return err("wrong # args: should be \"my methodName ?arg ...?\"");
+        return err("wrong # args: should be \"my method ?arg ...?\"");
     };
     let method = method.to_str().to_string();
-    oo_invoke(vm, obj, &method, rest, false, &invoked)
+    oo_invoke(vm, obj, &method, rest, false, "my")
 }
 
 /// The object a method frame reports as `self` — its command name (C's
@@ -2050,6 +2184,27 @@ pub(crate) fn current_object_name(vm: &Vm) -> Option<Value> {
 /// (and their opcodes) need.
 pub(crate) fn in_method(vm: &Vm) -> bool {
     !vm.oo.call_stack.is_empty()
+}
+
+/// The running method as `errorInfo` names it (C's `CommonMethErrorHandler`):
+/// the object or class that declares it, and what it is.
+pub(crate) fn method_frame_text(vm: &Vm) -> String {
+    let Some(frame) = vm.oo.call_stack.last() else {
+        return String::new();
+    };
+    let step = &frame.chain[frame.index];
+    let kind = if step.is_object { "object" } else { "class" };
+    let declarer = if vm.oo.objects.contains_key(&step.provider) {
+        Vm::frame_name(&display_oo(vm, step.provider))
+    } else {
+        "unknown or deleted".to_owned()
+    };
+    let method = match step.method_name(&frame.method) {
+        "" => "constructor".to_owned(),
+        "<destructor>" => "destructor".to_owned(),
+        name => format!("method \"{}\"", Vm::frame_name(name)),
+    };
+    format!("{kind} \"{declarer}\" {method}")
 }
 
 fn cmd_self(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
@@ -2235,11 +2390,11 @@ fn oo_destroy(vm: &mut Vm, obj_key: OoId) -> Completion<Value> {
             .map(|(k, _)| *k)
             .collect();
         for d in derived {
-            let _ = oo_destroy(vm, d);
+            let destroyed = oo_destroy(vm, d);
+            let _ = vm.settle_native_invoke(destroyed);
         }
     }
     let class = vm.oo.objects.get(&obj_key).map(|o| o.class);
-    let mut result = ok(Value::empty());
     if let Some(class) = class {
         let chain: Vec<Step> = vm
             .oo
@@ -2267,13 +2422,11 @@ fn oo_destroy(vm: &mut Vm, obj_key: OoId) -> Completion<Value> {
                 d,
                 call_identity,
             );
-            if !res.code.is_ok() && res.code != Code::Return {
-                result = res;
-            }
+            return after_method(vm, res, AfterMethod::Destroyed(obj_key));
         }
     }
     teardown(vm, obj_key);
-    result
+    ok(Value::empty())
 }
 
 /// Remove an object's command and records (no destructor run).
@@ -2315,7 +2468,8 @@ pub(crate) fn oo_command_exposed(vm: &mut Vm, object: OoId, new_key: String) {
 /// [`Vm::remove_command_exact`]; [`teardown`] reaches that same exact-key seam.
 pub(crate) fn oo_command_deleted(vm: &mut Vm, object: OoId) {
     vm.oo.command_keys.remove(&object);
-    let completion = oo_destroy(vm, object);
+    let destroyed = oo_destroy(vm, object);
+    let completion = vm.settle_native_invoke(destroyed);
     if completion.code == Code::Error {
         crate::cmd_event::queue_bg_error(vm, completion, None);
     }
@@ -2882,7 +3036,7 @@ pub(crate) fn object_namespace_name(vm: &Vm, key: OoId) -> Value {
 /// `info object subcommand object ?arg…?`.
 pub(crate) fn info_object(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
-        return err("wrong # args: should be \"info object subcommand object ?arg ...?\"");
+        return err("wrong # args: should be \"info object subcommand ?arg ...?\"");
     };
     let sub = sub.to_str();
     let subcommands = info_oo_subcommands(InfoOoEnsembleKind::Object, vm.runtime_version());
@@ -3069,7 +3223,7 @@ fn info_object_isa(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 /// `info class subcommand class ?arg…?`.
 pub(crate) fn info_class(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
-        return err("wrong # args: should be \"info class subcommand class ?arg ...?\"");
+        return err("wrong # args: should be \"info class subcommand ?arg ...?\"");
     };
     let sub = sub.to_str();
     let subcommands = info_oo_subcommands(InfoOoEnsembleKind::Class, vm.runtime_version());

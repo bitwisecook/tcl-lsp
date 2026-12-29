@@ -154,7 +154,7 @@ fn parse_level(interp: &mut Interp, arg: Option<*mut TclObj>) -> Result<Compress
 
 // the ensemble
 
-fn zlib_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn zlib_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     const SUBS: &[&[u8]] = &[
         b"adler32",
         b"compress",

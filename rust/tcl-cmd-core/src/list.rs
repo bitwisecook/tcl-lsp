@@ -30,7 +30,7 @@
 
 use tcl_dialect::TclVersion;
 use tcl_syntax::text::TclText;
-use tcl_syntax::value::ValueOps;
+use tcl_syntax::value::{ValueError, ValueOps};
 
 use crate::error::CmdError;
 use crate::index::{self, IndexReading};
@@ -176,13 +176,56 @@ pub fn lreverse<O: ValueOps>(ops: &mut O, value: &O::Value) -> Result<O::Value, 
     Ok(ops.new_list(elems))
 }
 
+/// `lremove list ?index ...?`: the list without the elements the indices name.
+/// One outside the list names none.
+///
+/// # Errors
+/// The list-parse error, or the first word that is no index.
+pub fn lremove<O: ValueOps>(
+    ops: &mut O,
+    value: &O::Value,
+    indices: &[O::Value],
+) -> Result<O::Value, CmdError> {
+    let elems = ops.list_elements(value)?;
+    let mut kept = vec![true; elems.len()];
+    for index in indices {
+        let spec = ops.as_str(index);
+        let at = index::resolve_opt(&spec, elems.len()).ok_or_else(|| index::bad_index(&spec))?;
+        if let Some(kept) = usize::try_from(at).ok().and_then(|at| kept.get_mut(at)) {
+            *kept = false;
+        }
+    }
+    if indices.is_empty() {
+        return Ok(value.clone());
+    }
+    let left = elems
+        .into_iter()
+        .zip(kept)
+        .filter_map(|(elem, kept)| kept.then_some(elem))
+        .collect();
+    Ok(ops.new_list(left))
+}
+
+/// The usage text for an `lrepeat` of `args` operands when they are too few.
+#[must_use]
+pub fn lrepeat_usage(args: usize, release: TclVersion) -> Option<&'static str> {
+    if release < TclVersion::V8_6 {
+        return (args < 2).then_some("lrepeat positiveCount value ?value ...?");
+    }
+    (args < 1).then_some("lrepeat count ?value ...?")
+}
+
 /// `lrepeat count ?value ...?` — `count` copies of the value sequence.
 pub fn lrepeat<O: ValueOps>(
     ops: &mut O,
     count: &O::Value,
     values: &[O::Value],
+    release: TclVersion,
 ) -> Result<O::Value, CmdError> {
-    let n = ops.as_int(count)?;
+    let n = ops.as_int(count).map_err(ValueError::of_int_read)?;
+    if release < TclVersion::V8_6 && n < 1 {
+        return Err(CmdError::new("must have a count of at least 1"));
+    }
     if n < 0 {
         return Err(CmdError::with_error_code(
             format!("bad count \"{n}\": must be integer >= 0"),
@@ -547,7 +590,7 @@ pub fn join<O: ValueOps>(
         }
         bytes.extend_from_slice(ops.as_text(element).as_bytes());
     }
-    Ok(ops.new_text(TclText::from_bytes(bytes)))
+    Ok(ops.new_characters(TclText::from_bytes(bytes)))
 }
 
 /// The characters `split` splits on by default: space, newline, tab and

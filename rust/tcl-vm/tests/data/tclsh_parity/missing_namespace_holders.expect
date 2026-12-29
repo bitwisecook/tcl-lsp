@@ -1,0 +1,534 @@
+==== 8.4 file ====
+{coroutine ::mis::c body} 1 {invalid command name "coroutine"} NONE
+{namespace exists ::mis} 0 0 NONE
+{coroutine ::ok::c body} 1 {invalid command name "coroutine"} NONE
+::ok::c 1 {invalid command name "::ok::c"} NONE
+{coroutine ok::d body} 1 {invalid command name "coroutine"} NONE
+{coroutine {} body} 1 {invalid command name "coroutine"} NONE
+{coroutine ::ok:: body} 1 {invalid command name "coroutine"} NONE
+{rename nosuch ::newns::x} 1 {can't rename "nosuch": command doesn't exist} NONE
+{namespace exists ::newns} 0 0 NONE
+{rename p1 ::newns2::x} 0 {} NONE
+{namespace exists ::newns2} 0 1 NONE
+{rename p1 ::newns3::} 1 {can't rename "p1": command doesn't exist} NONE
+{namespace exists ::newns3} 0 0 NONE
+{interp alias {} ::newns4::a {} list} 0 ::newns4::a NONE
+{namespace exists ::newns4} 0 1 NONE
+{interp alias {} ::newns5::a} 0 {} NONE
+{namespace exists ::newns5} 0 0 NONE
+{interp alias {} ::newns6::a {}} 1 {alias "::newns6::a" not found} NONE
+{namespace exists ::newns6} 0 0 NONE
+{interp create a} 0 a NONE
+{interp create {a x2}} 0 {a x2} NONE
+{interp create {a x2}} 1 {interpreter named "x2" already exists, cannot create} NONE
+{interp issafe {a z}} 1 {could not find interpreter "a z"} NONE
+{interp slaves {a z}} 1 {could not find interpreter "a z"} NONE
+{interp slaves {a x2}} 0 {} NONE
+{interp hidden {a z}} 1 {could not find interpreter "a z"} NONE
+{interp exists {a z}} 0 0 NONE
+{interp eval {a z} {set x}} 1 {could not find interpreter "a z"} NONE
+{interp recursionlimit {a z}} 1 {could not find interpreter "a z"} NONE
+{interp marktrusted {a z}} 1 {could not find interpreter "a z"} NONE
+{interp hide {a z} foo} 1 {could not find interpreter "a z"} NONE
+{interp expose {a z} foo} 1 {could not find interpreter "a z"} NONE
+{interp delete {a z}} 1 {could not find interpreter "a z"} NONE
+{interp aliases {a z}} 1 {could not find interpreter "a z"} NONE
+{interp alias {a z} foo} 1 {could not find interpreter "a z"} NONE
+{interp invokehidden {a z} foo} 1 {could not find interpreter "a z"} NONE
+{interp share {a z} stdout a} 1 {could not find interpreter "a z"} NONE
+{interp target {a z} foo} 1 {could not find interpreter "a z"} NONE
+{interp create [list {a b}]} 0 {{a b}} NONE
+{lsort [interp slaves]} 0 {a {{a b}}} NONE
+{interp create {{a}}} 0 {{a}} NONE
+{interp create "a \{"} 1 {unmatched open brace in list} NONE
+{interp create {{}}} 0 {{}} NONE
+{interp create {a {}}} 0 {a {}} NONE
+{interp create {q z}} 1 {could not find interpreter "q"} NONE
+{lsort [interp slaves]} 0 {a {{a b}} {{a}} {{}}} NONE
+{lsort [interp slaves a]} 0 {{} x2} NONE
+{interp create -safe {a s}} 0 {a s} NONE
+{interp issafe {a s}} 0 1 NONE
+{interp eval a {s eval {set y 3}}} 0 3 NONE
+==== 8.4 stdin ====
+{coroutine ::mis::c body} 1 {invalid command name "coroutine"} NONE
+{namespace exists ::mis} 0 0 NONE
+{coroutine ::ok::c body} 1 {invalid command name "coroutine"} NONE
+::ok::c 1 {invalid command name "::ok::c"} NONE
+{coroutine ok::d body} 1 {invalid command name "coroutine"} NONE
+{coroutine {} body} 1 {invalid command name "coroutine"} NONE
+{coroutine ::ok:: body} 1 {invalid command name "coroutine"} NONE
+{rename nosuch ::newns::x} 1 {can't rename "nosuch": command doesn't exist} NONE
+{namespace exists ::newns} 0 0 NONE
+{rename p1 ::newns2::x} 0 {} NONE
+{namespace exists ::newns2} 0 1 NONE
+{rename p1 ::newns3::} 1 {can't rename "p1": command doesn't exist} NONE
+{namespace exists ::newns3} 0 0 NONE
+{interp alias {} ::newns4::a {} list} 0 ::newns4::a NONE
+{namespace exists ::newns4} 0 1 NONE
+{interp alias {} ::newns5::a} 0 {} NONE
+{namespace exists ::newns5} 0 0 NONE
+{interp alias {} ::newns6::a {}} 1 {alias "::newns6::a" not found} NONE
+{namespace exists ::newns6} 0 0 NONE
+{interp create a} 0 a NONE
+{interp create {a x2}} 0 {a x2} NONE
+{interp create {a x2}} 1 {interpreter named "x2" already exists, cannot create} NONE
+{interp issafe {a z}} 1 {could not find interpreter "a z"} NONE
+{interp slaves {a z}} 1 {could not find interpreter "a z"} NONE
+{interp slaves {a x2}} 0 {} NONE
+{interp hidden {a z}} 1 {could not find interpreter "a z"} NONE
+{interp exists {a z}} 0 0 NONE
+{interp eval {a z} {set x}} 1 {could not find interpreter "a z"} NONE
+{interp recursionlimit {a z}} 1 {could not find interpreter "a z"} NONE
+{interp marktrusted {a z}} 1 {could not find interpreter "a z"} NONE
+{interp hide {a z} foo} 1 {could not find interpreter "a z"} NONE
+{interp expose {a z} foo} 1 {could not find interpreter "a z"} NONE
+{interp delete {a z}} 1 {could not find interpreter "a z"} NONE
+{interp aliases {a z}} 1 {could not find interpreter "a z"} NONE
+{interp alias {a z} foo} 1 {could not find interpreter "a z"} NONE
+{interp invokehidden {a z} foo} 1 {could not find interpreter "a z"} NONE
+{interp share {a z} stdout a} 1 {could not find interpreter "a z"} NONE
+{interp target {a z} foo} 1 {could not find interpreter "a z"} NONE
+{interp create [list {a b}]} 0 {{a b}} NONE
+{lsort [interp slaves]} 0 {a {{a b}}} NONE
+{interp create {{a}}} 0 {{a}} NONE
+{interp create "a \{"} 1 {unmatched open brace in list} NONE
+{interp create {{}}} 0 {{}} NONE
+{interp create {a {}}} 0 {a {}} NONE
+{interp create {q z}} 1 {could not find interpreter "q"} NONE
+{lsort [interp slaves]} 0 {a {{a b}} {{a}} {{}}} NONE
+{lsort [interp slaves a]} 0 {{} x2} NONE
+{interp create -safe {a s}} 0 {a s} NONE
+{interp issafe {a s}} 0 1 NONE
+{interp eval a {s eval {set y 3}}} 0 3 NONE
+==== 8.5 file ====
+{coroutine ::mis::c body} 1 {invalid command name "coroutine"} NONE
+{namespace exists ::mis} 0 0 NONE
+{coroutine ::ok::c body} 1 {invalid command name "coroutine"} NONE
+::ok::c 1 {invalid command name "::ok::c"} NONE
+{coroutine ok::d body} 1 {invalid command name "coroutine"} NONE
+{coroutine {} body} 1 {invalid command name "coroutine"} NONE
+{coroutine ::ok:: body} 1 {invalid command name "coroutine"} NONE
+{rename nosuch ::newns::x} 1 {can't rename "nosuch": command doesn't exist} NONE
+{namespace exists ::newns} 0 0 NONE
+{rename p1 ::newns2::x} 0 {} NONE
+{namespace exists ::newns2} 0 1 NONE
+{rename p1 ::newns3::} 1 {can't rename "p1": command doesn't exist} NONE
+{namespace exists ::newns3} 0 0 NONE
+{interp alias {} ::newns4::a {} list} 0 ::newns4::a NONE
+{namespace exists ::newns4} 0 1 NONE
+{interp alias {} ::newns5::a} 0 {} NONE
+{namespace exists ::newns5} 0 0 NONE
+{interp alias {} ::newns6::a {}} 1 {alias "::newns6::a" not found} {TCL LOOKUP ALIAS ::newns6::a}
+{namespace exists ::newns6} 0 0 NONE
+{interp create a} 0 a NONE
+{interp create {a x2}} 0 {a x2} NONE
+{interp create {a x2}} 1 {interpreter named "x2" already exists, cannot create} NONE
+{interp issafe {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp slaves {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp slaves {a x2}} 0 {} NONE
+{interp hidden {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp exists {a z}} 0 0 NONE
+{interp eval {a z} {set x}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp recursionlimit {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp marktrusted {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp hide {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp expose {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp delete {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp aliases {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp alias {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp invokehidden {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp share {a z} stdout a} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp target {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp create [list {a b}]} 0 {{a b}} NONE
+{lsort [interp slaves]} 0 {a {{a b}}} NONE
+{interp create {{a}}} 0 {{a}} NONE
+{interp create "a \{"} 1 {unmatched open brace in list} NONE
+{interp create {{}}} 0 {{}} NONE
+{interp create {a {}}} 0 {a {}} NONE
+{interp create {q z}} 1 {could not find interpreter "q"} {TCL LOOKUP INTERP q}
+{lsort [interp slaves]} 0 {a {{a b}} {{a}} {{}}} NONE
+{lsort [interp slaves a]} 0 {{} x2} NONE
+{interp create -safe {a s}} 0 {a s} NONE
+{interp issafe {a s}} 0 1 NONE
+{interp eval a {s eval {set y 3}}} 0 3 NONE
+==== 8.5 stdin ====
+{coroutine ::mis::c body} 1 {invalid command name "coroutine"} NONE
+{namespace exists ::mis} 0 0 NONE
+{coroutine ::ok::c body} 1 {invalid command name "coroutine"} NONE
+::ok::c 1 {invalid command name "::ok::c"} NONE
+{coroutine ok::d body} 1 {invalid command name "coroutine"} NONE
+{coroutine {} body} 1 {invalid command name "coroutine"} NONE
+{coroutine ::ok:: body} 1 {invalid command name "coroutine"} NONE
+{rename nosuch ::newns::x} 1 {can't rename "nosuch": command doesn't exist} NONE
+{namespace exists ::newns} 0 0 NONE
+{rename p1 ::newns2::x} 0 {} NONE
+{namespace exists ::newns2} 0 1 NONE
+{rename p1 ::newns3::} 1 {can't rename "p1": command doesn't exist} NONE
+{namespace exists ::newns3} 0 0 NONE
+{interp alias {} ::newns4::a {} list} 0 ::newns4::a NONE
+{namespace exists ::newns4} 0 1 NONE
+{interp alias {} ::newns5::a} 0 {} NONE
+{namespace exists ::newns5} 0 0 NONE
+{interp alias {} ::newns6::a {}} 1 {alias "::newns6::a" not found} {TCL LOOKUP ALIAS ::newns6::a}
+{namespace exists ::newns6} 0 0 NONE
+{interp create a} 0 a NONE
+{interp create {a x2}} 0 {a x2} NONE
+{interp create {a x2}} 1 {interpreter named "x2" already exists, cannot create} NONE
+{interp issafe {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp slaves {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp slaves {a x2}} 0 {} NONE
+{interp hidden {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp exists {a z}} 0 0 NONE
+{interp eval {a z} {set x}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp recursionlimit {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp marktrusted {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp hide {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp expose {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp delete {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp aliases {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp alias {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp invokehidden {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp share {a z} stdout a} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp target {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp create [list {a b}]} 0 {{a b}} NONE
+{lsort [interp slaves]} 0 {a {{a b}}} NONE
+{interp create {{a}}} 0 {{a}} NONE
+{interp create "a \{"} 1 {unmatched open brace in list} NONE
+{interp create {{}}} 0 {{}} NONE
+{interp create {a {}}} 0 {a {}} NONE
+{interp create {q z}} 1 {could not find interpreter "q"} {TCL LOOKUP INTERP q}
+{lsort [interp slaves]} 0 {a {{a b}} {{a}} {{}}} NONE
+{lsort [interp slaves a]} 0 {{} x2} NONE
+{interp create -safe {a s}} 0 {a s} NONE
+{interp issafe {a s}} 0 1 NONE
+{interp eval a {s eval {set y 3}}} 0 3 NONE
+==== 8.6 file ====
+{coroutine ::mis::c body} 1 {can't create procedure "::mis::c": unknown namespace} {TCL LOOKUP NAMESPACE}
+{namespace exists ::mis} 0 0 NONE
+ran
+{coroutine ::ok::c body} 0 1 NONE
+::ok::c 0 2 NONE
+ran
+{coroutine ok::d body} 0 1 NONE
+ran
+{coroutine {} body} 0 1 NONE
+ran
+{coroutine ::ok:: body} 0 1 NONE
+{rename nosuch ::newns::x} 1 {can't rename "nosuch": command doesn't exist} {TCL LOOKUP COMMAND nosuch}
+{namespace exists ::newns} 0 0 NONE
+{rename p1 ::newns2::x} 0 {} NONE
+{namespace exists ::newns2} 0 1 NONE
+{rename p1 ::newns3::} 1 {can't rename "p1": command doesn't exist} {TCL LOOKUP COMMAND p1}
+{namespace exists ::newns3} 0 0 NONE
+{interp alias {} ::newns4::a {} list} 0 ::newns4::a NONE
+{namespace exists ::newns4} 0 1 NONE
+{interp alias {} ::newns5::a} 0 {} NONE
+{namespace exists ::newns5} 0 0 NONE
+{interp alias {} ::newns6::a {}} 1 {alias "::newns6::a" not found} {TCL LOOKUP ALIAS ::newns6::a}
+{namespace exists ::newns6} 0 0 NONE
+{interp create a} 0 a NONE
+{interp create {a x2}} 0 {a x2} NONE
+{interp create {a x2}} 1 {interpreter named "x2" already exists, cannot create} NONE
+{interp issafe {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp slaves {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp slaves {a x2}} 0 {} NONE
+{interp hidden {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp exists {a z}} 0 0 NONE
+{interp eval {a z} {set x}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp recursionlimit {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp marktrusted {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp hide {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp expose {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp delete {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp aliases {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp alias {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp invokehidden {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp share {a z} stdout a} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp target {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp create [list {a b}]} 0 {{a b}} NONE
+{lsort [interp slaves]} 0 {a {{a b}}} NONE
+{interp create {{a}}} 0 {{a}} NONE
+{interp create "a \{"} 1 {unmatched open brace in list} {TCL VALUE LIST BRACE}
+{interp create {{}}} 0 {{}} NONE
+{interp create {a {}}} 0 {a {}} NONE
+{interp create {q z}} 1 {could not find interpreter "q"} {TCL LOOKUP INTERP q}
+{lsort [interp slaves]} 0 {a {{a b}} {{a}} {{}}} NONE
+{lsort [interp slaves a]} 0 {{} x2} NONE
+{interp create -safe {a s}} 0 {a s} NONE
+{interp issafe {a s}} 0 1 NONE
+{interp eval a {s eval {set y 3}}} 0 3 NONE
+==== 8.6 stdin ====
+{coroutine ::mis::c body} 1 {can't create procedure "::mis::c": unknown namespace} {TCL LOOKUP NAMESPACE}
+{namespace exists ::mis} 0 0 NONE
+ran
+{coroutine ::ok::c body} 0 1 NONE
+::ok::c 0 2 NONE
+ran
+{coroutine ok::d body} 0 1 NONE
+ran
+{coroutine {} body} 0 1 NONE
+ran
+{coroutine ::ok:: body} 0 1 NONE
+{rename nosuch ::newns::x} 1 {can't rename "nosuch": command doesn't exist} {TCL LOOKUP COMMAND nosuch}
+{namespace exists ::newns} 0 0 NONE
+{rename p1 ::newns2::x} 0 {} NONE
+{namespace exists ::newns2} 0 1 NONE
+{rename p1 ::newns3::} 1 {can't rename "p1": command doesn't exist} {TCL LOOKUP COMMAND p1}
+{namespace exists ::newns3} 0 0 NONE
+{interp alias {} ::newns4::a {} list} 0 ::newns4::a NONE
+{namespace exists ::newns4} 0 1 NONE
+{interp alias {} ::newns5::a} 0 {} NONE
+{namespace exists ::newns5} 0 0 NONE
+{interp alias {} ::newns6::a {}} 1 {alias "::newns6::a" not found} {TCL LOOKUP ALIAS ::newns6::a}
+{namespace exists ::newns6} 0 0 NONE
+{interp create a} 0 a NONE
+{interp create {a x2}} 0 {a x2} NONE
+{interp create {a x2}} 1 {interpreter named "x2" already exists, cannot create} NONE
+{interp issafe {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp slaves {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp slaves {a x2}} 0 {} NONE
+{interp hidden {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp exists {a z}} 0 0 NONE
+{interp eval {a z} {set x}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp recursionlimit {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp marktrusted {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp hide {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp expose {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp delete {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp aliases {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp alias {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp invokehidden {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp share {a z} stdout a} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp target {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp create [list {a b}]} 0 {{a b}} NONE
+{lsort [interp slaves]} 0 {a {{a b}}} NONE
+{interp create {{a}}} 0 {{a}} NONE
+{interp create "a \{"} 1 {unmatched open brace in list} {TCL VALUE LIST BRACE}
+{interp create {{}}} 0 {{}} NONE
+{interp create {a {}}} 0 {a {}} NONE
+{interp create {q z}} 1 {could not find interpreter "q"} {TCL LOOKUP INTERP q}
+{lsort [interp slaves]} 0 {a {{a b}} {{a}} {{}}} NONE
+{lsort [interp slaves a]} 0 {{} x2} NONE
+{interp create -safe {a s}} 0 {a s} NONE
+{interp issafe {a s}} 0 1 NONE
+{interp eval a {s eval {set y 3}}} 0 3 NONE
+==== 9.0 file ====
+{coroutine ::mis::c body} 1 {can't create procedure "::mis::c": unknown namespace} {TCL LOOKUP NAMESPACE}
+{namespace exists ::mis} 0 0 NONE
+ran
+{coroutine ::ok::c body} 0 1 NONE
+::ok::c 0 2 NONE
+ran
+{coroutine ok::d body} 0 1 NONE
+ran
+{coroutine {} body} 0 1 NONE
+ran
+{coroutine ::ok:: body} 0 1 NONE
+{rename nosuch ::newns::x} 1 {can't rename "nosuch": command doesn't exist} {TCL LOOKUP COMMAND nosuch}
+{namespace exists ::newns} 0 0 NONE
+{rename p1 ::newns2::x} 0 {} NONE
+{namespace exists ::newns2} 0 1 NONE
+{rename p1 ::newns3::} 1 {can't rename "p1": command doesn't exist} {TCL LOOKUP COMMAND p1}
+{namespace exists ::newns3} 0 0 NONE
+{interp alias {} ::newns4::a {} list} 0 ::newns4::a NONE
+{namespace exists ::newns4} 0 1 NONE
+{interp alias {} ::newns5::a} 0 {} NONE
+{namespace exists ::newns5} 0 0 NONE
+{interp alias {} ::newns6::a {}} 1 {alias "::newns6::a" not found} {TCL LOOKUP ALIAS ::newns6::a}
+{namespace exists ::newns6} 0 0 NONE
+{interp create a} 0 a NONE
+{interp create {a x2}} 0 {a x2} NONE
+{interp create {a x2}} 1 {interpreter named "x2" already exists, cannot create} NONE
+{interp issafe {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp slaves {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp slaves {a x2}} 0 {} NONE
+{interp hidden {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp exists {a z}} 0 0 NONE
+{interp eval {a z} {set x}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp recursionlimit {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp marktrusted {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp hide {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp expose {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp delete {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp aliases {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp alias {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp invokehidden {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp share {a z} stdout a} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp target {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp create [list {a b}]} 0 {{a b}} NONE
+{lsort [interp slaves]} 0 {a {{a b}}} NONE
+{interp create {{a}}} 0 {{a}} NONE
+{interp create "a \{"} 1 {unmatched open brace in list} {TCL VALUE LIST BRACE}
+{interp create {{}}} 0 {{}} NONE
+{interp create {a {}}} 0 {a {}} NONE
+{interp create {q z}} 1 {could not find interpreter "q"} {TCL LOOKUP INTERP q}
+{lsort [interp slaves]} 0 {a {{a b}} {{a}} {{}}} NONE
+{lsort [interp slaves a]} 0 {{} x2} NONE
+{interp create -safe {a s}} 0 {a s} NONE
+{interp issafe {a s}} 0 1 NONE
+{interp eval a {s eval {set y 3}}} 0 3 NONE
+==== 9.0 stdin ====
+{coroutine ::mis::c body} 1 {can't create procedure "::mis::c": unknown namespace} {TCL LOOKUP NAMESPACE}
+{namespace exists ::mis} 0 0 NONE
+ran
+{coroutine ::ok::c body} 0 1 NONE
+::ok::c 0 2 NONE
+ran
+{coroutine ok::d body} 0 1 NONE
+ran
+{coroutine {} body} 0 1 NONE
+ran
+{coroutine ::ok:: body} 0 1 NONE
+{rename nosuch ::newns::x} 1 {can't rename "nosuch": command doesn't exist} {TCL LOOKUP COMMAND nosuch}
+{namespace exists ::newns} 0 0 NONE
+{rename p1 ::newns2::x} 0 {} NONE
+{namespace exists ::newns2} 0 1 NONE
+{rename p1 ::newns3::} 1 {can't rename "p1": command doesn't exist} {TCL LOOKUP COMMAND p1}
+{namespace exists ::newns3} 0 0 NONE
+{interp alias {} ::newns4::a {} list} 0 ::newns4::a NONE
+{namespace exists ::newns4} 0 1 NONE
+{interp alias {} ::newns5::a} 0 {} NONE
+{namespace exists ::newns5} 0 0 NONE
+{interp alias {} ::newns6::a {}} 1 {alias "::newns6::a" not found} {TCL LOOKUP ALIAS ::newns6::a}
+{namespace exists ::newns6} 0 0 NONE
+{interp create a} 0 a NONE
+{interp create {a x2}} 0 {a x2} NONE
+{interp create {a x2}} 1 {interpreter named "x2" already exists, cannot create} NONE
+{interp issafe {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp slaves {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp slaves {a x2}} 0 {} NONE
+{interp hidden {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp exists {a z}} 0 0 NONE
+{interp eval {a z} {set x}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp recursionlimit {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp marktrusted {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp hide {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp expose {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp delete {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp aliases {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp alias {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp invokehidden {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp share {a z} stdout a} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp target {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp create [list {a b}]} 0 {{a b}} NONE
+{lsort [interp slaves]} 0 {a {{a b}}} NONE
+{interp create {{a}}} 0 {{a}} NONE
+{interp create "a \{"} 1 {unmatched open brace in list} {TCL VALUE LIST BRACE}
+{interp create {{}}} 0 {{}} NONE
+{interp create {a {}}} 0 {a {}} NONE
+{interp create {q z}} 1 {could not find interpreter "q"} {TCL LOOKUP INTERP q}
+{lsort [interp slaves]} 0 {a {{a b}} {{a}} {{}}} NONE
+{lsort [interp slaves a]} 0 {{} x2} NONE
+{interp create -safe {a s}} 0 {a s} NONE
+{interp issafe {a s}} 0 1 NONE
+{interp eval a {s eval {set y 3}}} 0 3 NONE
+==== 9.1 file ====
+{coroutine ::mis::c body} 1 {can't create procedure "::mis::c": unknown namespace} {TCL LOOKUP NAMESPACE}
+{namespace exists ::mis} 0 0 NONE
+ran
+{coroutine ::ok::c body} 0 1 NONE
+::ok::c 0 2 NONE
+ran
+{coroutine ok::d body} 0 1 NONE
+ran
+{coroutine {} body} 0 1 NONE
+ran
+{coroutine ::ok:: body} 0 1 NONE
+{rename nosuch ::newns::x} 1 {can't rename "nosuch": command doesn't exist} {TCL LOOKUP COMMAND nosuch}
+{namespace exists ::newns} 0 0 NONE
+{rename p1 ::newns2::x} 0 {} NONE
+{namespace exists ::newns2} 0 1 NONE
+{rename p1 ::newns3::} 1 {can't rename "p1": command doesn't exist} {TCL LOOKUP COMMAND p1}
+{namespace exists ::newns3} 0 0 NONE
+{interp alias {} ::newns4::a {} list} 0 ::newns4::a NONE
+{namespace exists ::newns4} 0 1 NONE
+{interp alias {} ::newns5::a} 0 {} NONE
+{namespace exists ::newns5} 0 0 NONE
+{interp alias {} ::newns6::a {}} 1 {alias "::newns6::a" not found} {TCL LOOKUP ALIAS ::newns6::a}
+{namespace exists ::newns6} 0 0 NONE
+{interp create a} 0 a NONE
+{interp create {a x2}} 0 {a x2} NONE
+{interp create {a x2}} 1 {interpreter named "x2" already exists, cannot create} NONE
+{interp issafe {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp slaves {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp slaves {a x2}} 0 {} NONE
+{interp hidden {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp exists {a z}} 0 0 NONE
+{interp eval {a z} {set x}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp recursionlimit {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp marktrusted {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp hide {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp expose {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp delete {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp aliases {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp alias {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp invokehidden {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp share {a z} stdout a} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp target {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp create [list {a b}]} 0 {{a b}} NONE
+{lsort [interp slaves]} 0 {a {{a b}}} NONE
+{interp create {{a}}} 0 {{a}} NONE
+{interp create "a \{"} 1 {unmatched open brace in list} {TCL VALUE LIST BRACE}
+{interp create {{}}} 0 {{}} NONE
+{interp create {a {}}} 0 {a {}} NONE
+{interp create {q z}} 1 {could not find interpreter "q"} {TCL LOOKUP INTERP q}
+{lsort [interp slaves]} 0 {a {{a b}} {{a}} {{}}} NONE
+{lsort [interp slaves a]} 0 {{} x2} NONE
+{interp create -safe {a s}} 0 {a s} NONE
+{interp issafe {a s}} 0 1 NONE
+{interp eval a {s eval {set y 3}}} 0 3 NONE
+==== 9.1 stdin ====
+{coroutine ::mis::c body} 1 {can't create procedure "::mis::c": unknown namespace} {TCL LOOKUP NAMESPACE}
+{namespace exists ::mis} 0 0 NONE
+ran
+{coroutine ::ok::c body} 0 1 NONE
+::ok::c 0 2 NONE
+ran
+{coroutine ok::d body} 0 1 NONE
+ran
+{coroutine {} body} 0 1 NONE
+ran
+{coroutine ::ok:: body} 0 1 NONE
+{rename nosuch ::newns::x} 1 {can't rename "nosuch": command doesn't exist} {TCL LOOKUP COMMAND nosuch}
+{namespace exists ::newns} 0 0 NONE
+{rename p1 ::newns2::x} 0 {} NONE
+{namespace exists ::newns2} 0 1 NONE
+{rename p1 ::newns3::} 1 {can't rename "p1": command doesn't exist} {TCL LOOKUP COMMAND p1}
+{namespace exists ::newns3} 0 0 NONE
+{interp alias {} ::newns4::a {} list} 0 ::newns4::a NONE
+{namespace exists ::newns4} 0 1 NONE
+{interp alias {} ::newns5::a} 0 {} NONE
+{namespace exists ::newns5} 0 0 NONE
+{interp alias {} ::newns6::a {}} 1 {alias "::newns6::a" not found} {TCL LOOKUP ALIAS ::newns6::a}
+{namespace exists ::newns6} 0 0 NONE
+{interp create a} 0 a NONE
+{interp create {a x2}} 0 {a x2} NONE
+{interp create {a x2}} 1 {interpreter named "x2" already exists, cannot create} NONE
+{interp issafe {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp slaves {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp slaves {a x2}} 0 {} NONE
+{interp hidden {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp exists {a z}} 0 0 NONE
+{interp eval {a z} {set x}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp recursionlimit {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp marktrusted {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp hide {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp expose {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp delete {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp aliases {a z}} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp alias {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp invokehidden {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp share {a z} stdout a} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp target {a z} foo} 1 {could not find interpreter "a z"} {TCL LOOKUP INTERP {a z}}
+{interp create [list {a b}]} 0 {{a b}} NONE
+{lsort [interp slaves]} 0 {a {{a b}}} NONE
+{interp create {{a}}} 0 {{a}} NONE
+{interp create "a \{"} 1 {unmatched open brace in list} {TCL VALUE LIST BRACE}
+{interp create {{}}} 0 {{}} NONE
+{interp create {a {}}} 0 {a {}} NONE
+{interp create {q z}} 1 {could not find interpreter "q"} {TCL LOOKUP INTERP q}
+{lsort [interp slaves]} 0 {a {{a b}} {{a}} {{}}} NONE
+{lsort [interp slaves a]} 0 {{} x2} NONE
+{interp create -safe {a s}} 0 {a s} NONE
+{interp issafe {a s}} 0 1 NONE
+{interp eval a {s eval {set y 3}}} 0 3 NONE

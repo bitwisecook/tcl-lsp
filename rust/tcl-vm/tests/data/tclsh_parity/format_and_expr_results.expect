@@ -1,0 +1,140 @@
+==== 8.4 file ====
+{% b} 1 {bad field specifier "b"}
+%b 1 {bad field specifier "b"}
+%#.30llb 1 {bad field specifier "l"}
+{% d} 0 { 5}
+%#x 0 0x5
+1e300 0 1e+300 0 1e+300
+1e400 0 1e400 0 1e400
+1e-400 0 1e-400 0 1e-400
+01 0 1 0 1
+09 0 09 0 09
+2.0 0 2.0 0 2.0
+NaN 1 {domain error: argument not in valid range} 1 {domain error: argument not in valid range}
+abc 0 abc 0 abc
+==== 8.4 stdin ====
+{% b} 1 {bad field specifier "b"}
+%b 1 {bad field specifier "b"}
+%#.30llb 1 {bad field specifier "l"}
+{% d} 0 { 5}
+%#x 0 0x5
+1e300 0 1e+300 0 1e+300
+1e400 0 1e400 0 1e400
+1e-400 0 1e-400 0 1e-400
+01 0 1 0 1
+09 0 09 0 09
+2.0 0 2.0 0 2.0
+NaN 1 {domain error: argument not in valid range} 1 {domain error: argument not in valid range}
+abc 0 abc 0 abc
+==== 8.5 file ====
+{% b} 1 {bad field specifier "b"}
+%b 1 {bad field specifier "b"}
+%#.30llb 1 {bad field specifier "b"}
+{% d} 0 { 5}
+%#x 0 0x5
+1e300 0 1e+300 0 1e+300
+1e400 0 Inf 0 Inf
+1e-400 0 0.0 0 0.0
+01 0 1 0 1
+09 0 09 0 09
+2.0 0 2.0 0 2.0
+NaN 1 {domain error: argument not in valid range} 1 {domain error: argument not in valid range}
+abc 0 abc 0 abc
+==== 8.5 stdin ====
+{% b} 1 {bad field specifier "b"}
+%b 1 {bad field specifier "b"}
+%#.30llb 1 {bad field specifier "b"}
+{% d} 0 { 5}
+%#x 0 0x5
+1e300 0 1e+300 0 1e+300
+1e400 0 Inf 0 Inf
+1e-400 0 0.0 0 0.0
+01 0 1 0 1
+09 0 09 0 09
+2.0 0 2.0 0 2.0
+NaN 1 {domain error: argument not in valid range} 1 {domain error: argument not in valid range}
+abc 0 abc 0 abc
+==== 8.6 file ====
+{% b} 0 101
+%b 0 101
+%#.30llb 0 0b000000000000000000000000000101
+{% d} 0 { 5}
+%#x 0 0x5
+1e300 0 1e+300 0 1e+300
+1e400 0 Inf 0 Inf
+1e-400 0 0.0 0 0.0
+01 0 1 0 1
+09 0 09 0 09
+2.0 0 2.0 0 2.0
+NaN 1 {domain error: argument not in valid range} 1 {domain error: argument not in valid range}
+abc 0 abc 0 abc
+==== 8.6 stdin ====
+{% b} 0 101
+%b 0 101
+%#.30llb 0 0b000000000000000000000000000101
+{% d} 0 { 5}
+%#x 0 0x5
+1e300 0 1e+300 0 1e+300
+1e400 0 Inf 0 Inf
+1e-400 0 0.0 0 0.0
+01 0 1 0 1
+09 0 09 0 09
+2.0 0 2.0 0 2.0
+NaN 1 {domain error: argument not in valid range} 1 {domain error: argument not in valid range}
+abc 0 abc 0 abc
+==== 9.0 file ====
+{% b} 0 101
+%b 0 101
+%#.30llb 0 0b000000000000000000000000000101
+{% d} 0 { 5}
+%#x 0 0x5
+1e300 0 1e+300 0 1e+300
+1e400 0 Inf 0 Inf
+1e-400 0 0.0 0 0.0
+01 0 1 0 1
+09 0 9 0 9
+2.0 0 2.0 0 2.0
+NaN 1 {domain error: argument not in valid range} 1 {domain error: argument not in valid range}
+abc 0 abc 0 abc
+==== 9.0 stdin ====
+{% b} 0 101
+%b 0 101
+%#.30llb 0 0b000000000000000000000000000101
+{% d} 0 { 5}
+%#x 0 0x5
+1e300 0 1e+300 0 1e+300
+1e400 0 Inf 0 Inf
+1e-400 0 0.0 0 0.0
+01 0 1 0 1
+09 0 9 0 9
+2.0 0 2.0 0 2.0
+NaN 1 {domain error: argument not in valid range} 1 {domain error: argument not in valid range}
+abc 0 abc 0 abc
+==== 9.1 file ====
+{% b} 0 101
+%b 0 101
+%#.30llb 0 0b000000000000000000000000000101
+{% d} 0 { 5}
+%#x 0 0x5
+1e300 0 1e+300 0 1e+300
+1e400 0 Inf 0 Inf
+1e-400 0 0.0 0 0.0
+01 0 1 0 1
+09 0 9 0 9
+2.0 0 2.0 0 2.0
+NaN 1 {domain error: argument not in valid range} 1 {domain error: argument not in valid range}
+abc 0 abc 0 abc
+==== 9.1 stdin ====
+{% b} 0 101
+%b 0 101
+%#.30llb 0 0b000000000000000000000000000101
+{% d} 0 { 5}
+%#x 0 0x5
+1e300 0 1e+300 0 1e+300
+1e400 0 Inf 0 Inf
+1e-400 0 0.0 0 0.0
+01 0 1 0 1
+09 0 9 0 9
+2.0 0 2.0 0 2.0
+NaN 1 {domain error: argument not in valid range} 1 {domain error: argument not in valid range}
+abc 0 abc 0 abc

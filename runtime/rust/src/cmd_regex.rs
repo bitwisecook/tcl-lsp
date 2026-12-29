@@ -36,7 +36,7 @@
 
 use crate::frame::VarError;
 use crate::interp::{drop_fresh, new_string, obj_bytes, Code, Interp};
-use crate::obj::{self, new_string_bytes, new_wide_int_obj, TclObj};
+use crate::obj::{self, new_string_typed, new_wide_int_obj, TclObj};
 use tcl_cmd_core::regex::{self as core_re, RegexpResult, RegsubError, RegsubResult};
 
 /// The `errorInfo` frame C appends when a `regsub -command` prefix fails
@@ -264,7 +264,7 @@ fn regsub_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             // match-var loop use, so this doesn't hand-roll a second name
             // parser.
             let (base, elem) = crate::frame::split_array_ref(&name);
-            let o = new_string_bytes(&text);
+            let o = new_string_typed(&text);
             let stored = match &elem {
                 Some(k) => interp.var_set_elem(&base, k, o),
                 None => interp.var_set(&base, o),
@@ -281,7 +281,7 @@ fn regsub_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             }
         }
         None => {
-            interp.set_result(new_string_bytes(&text));
+            interp.set_result(new_string_typed(&text));
             Code::Ok
         }
     }
@@ -298,8 +298,11 @@ fn regsub_command_call(interp: &mut Interp, words: &[Vec<u8>]) -> Result<Vec<u8>
     for &o in &call {
         unsafe { obj::incr_ref_count(o) };
     }
-    let code = interp.dispatch(&call);
+    let code = crate::cmd_coro::without_yield(|| interp.dispatch(&call));
     let result = interp.result_bytes();
+    if code == Code::Error {
+        interp.log_body_command(&call);
+    }
     for &o in &call {
         unsafe { obj::decr_ref_count(o) };
     }
@@ -507,13 +510,6 @@ mod tests {
     ///     invoked from within
     /// "regsub -command {.x.} abcxdef boomp"
     /// ```
-    ///
-    /// The trace omits the `invoked from within "boomp cxd"` frame because the
-    /// prefix is invoked argv-wise (`Interp::dispatch`), which carries no
-    /// source text to quote — the same pre-existing shape `lsort -command`
-    /// has. The message, the `(-command substitution computation script)`
-    /// frame and its position before the enclosing command's frame all match
-    /// C.
     #[test]
     fn regsub_command_error_appends_the_c_error_info_trailer() {
         leak_free(|i| {
@@ -527,6 +523,7 @@ mod tests {
                 String::from_utf8_lossy(&got),
                 "boom {boom\n    while executing\n\"error boom \"\n    \
                  (procedure \"boomp\" line 1)\n    \
+                 invoked from within\n\"boomp cxd\"\n    \
                  (-command substitution computation script)\n    \
                  invoked from within\n\"regsub -command {.x.} abcxdef boomp\"}"
             );

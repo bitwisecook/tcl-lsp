@@ -485,6 +485,18 @@ pub enum SyntheticMarker {
     /// The names are *may*-definitions of the statement, as the writes the arms
     /// of a `switch` make themselves are ([`crate::ssa::switch_may_defs`]).
     ArmWrites,
+    /// The names a call passes to a package's command whose registry entry
+    /// does not say what it does with them
+    /// ([`tcl_registry::ResolvedInvocation::undescribed_operands`]). The
+    /// command may read or write each with `upvar`, so they are
+    /// may-definitions, as [`Self::ArmWrites`]'s are, and read-before-set
+    /// takes them as set.
+    PassedNames,
+    /// The links and variable traces the scripts of an opaque `catch` or `try`
+    /// make, which outlast the statement and are lowered nowhere else: each
+    /// name with the kinds of access that see it
+    /// ([`crate::var_observability::EscapeFlag`]).
+    ScriptLinks,
 }
 
 /// Where the statement whose words a [`SyntheticMarker::WordEffects`]
@@ -2072,6 +2084,18 @@ pub static NO_DEFERRED_WRITES: DeferredWrites = DeferredWrites {
     reads_any: false,
 };
 
+/// What a definition whose name is computed (`proc $name …`) is taken to
+/// define (#3385, #3568).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum ComputedDefinitions {
+    /// It may take over any command, so every later call may run code no
+    /// analysis sees. Rewrites and code generation have to allow for that.
+    #[default]
+    MayReplaceAny,
+    /// It has a name of its own, as reports take it to have.
+    HaveNewNames,
+}
+
 /// A top-level module: procedures + top-level script.
 ///
 /// This is the only mutable IR type — it accumulates procedures and
@@ -2102,6 +2126,8 @@ pub struct Module {
     /// Whether lowering deliberately preserved ordinary command dispatch for
     /// every invocation (trace/invalidation recovery compilation).
     pub plain_command_dispatch: bool,
+    /// What a definition whose name is computed (`proc $name …`) defines.
+    pub computed_definitions: ComputedDefinitions,
     /// How the emulated release evaluates the commands of [`Self::top_level`]
     /// itself; the bodies those commands evaluate it compiles all the same.
     pub top_level_evaluation: CommandEvaluation,

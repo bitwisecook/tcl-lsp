@@ -397,16 +397,25 @@ impl LexerConfig {
 
     /// This config reading source as `profile`'s target does
     /// ([`Self::source`], [`tcl_dialect::SourceReading::of`]: with no profile,
-    /// as the permissive `tcl` sink does); unchanged when that reading's
-    /// grammar is not the one this config lexes with.
+    /// as the permissive `tcl` sink does), in the encoding this config
+    /// declares; unchanged when that reading's grammar is not the one this
+    /// config lexes with.
     #[must_use]
     pub fn reading_as(self, profile: Option<&tcl_dialect::DialectProfile>) -> Self {
-        let source = tcl_dialect::SourceReading::of(profile);
+        let source = tcl_dialect::SourceReading::of(profile).declaring(self.source.declared());
         if source.escapes() == self.escapes {
             Self { source, ..self }
         } else {
             self
         }
+    }
+
+    /// This config for a file whose encoding the user declared
+    /// ([`tcl_dialect::SourceReading::declaring`]).
+    #[must_use]
+    pub const fn declaring(mut self, declared: Option<tcl_dialect::DeclaredEncoding>) -> Self {
+        self.source = self.source.declaring(declared);
+        self
     }
 
     /// [`Self::from_grammar`] for the entry point that lexes a **whole file**:
@@ -1627,7 +1636,7 @@ fn is_eol_byte(byte: u8) -> bool {
 /// Union of `is_horizontal_whitespace_byte` and `is_eol_byte`.
 /// Used by the `{*}` expansion-prefix guard to test the byte after `}`.
 #[inline]
-fn is_separator_byte(byte: u8, seps: tcl_dialect::WordSeparators) -> bool {
+pub(crate) fn is_separator_byte(byte: u8, seps: tcl_dialect::WordSeparators) -> bool {
     is_horizontal_whitespace_byte(byte, seps) || is_eol_byte(byte)
 }
 

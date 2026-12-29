@@ -225,6 +225,9 @@ pub struct EnsembleSubcommandTarget {
     pub target: String,
     /// Which option declared the mapping.
     pub provenance: crate::signature_scan::types::EnsembleSubcommandProvenance,
+    /// The `-map` target has words after the command, which come before those
+    /// of the call.
+    pub baked: bool,
 }
 
 /// One same-file user-call arity candidate, buffered during the command
@@ -2427,6 +2430,14 @@ pub struct AnalysisResult {
     /// *spans* (enough to recognise a shadowed declaration's own name token)
     /// and so cannot answer what the displaced definition's parameters were.
     pub superseded_procs: HashMap<String, Vec<ProcDef>>,
+    /// The procedures that load-time calls of a factory create (#2143), in
+    /// source order: `proc Make {name} {proc $name {x} {return $x}}` and then
+    /// `Make port` create `::port`. Each [`ProcDef::name_span`] is the factory
+    /// call, since the name is written nowhere as a declaration.
+    ///
+    /// Kept out of [`Self::all_procs`]: a rename or an outline must not take
+    /// the call for a declaration it can edit.
+    pub materialised_procs: Vec<ProcDef>,
     /// Classes keyed by qualified name.
     pub all_classes: HashMap<String, ClassDef>,
     /// Every class-body span contributing member declarations to a
@@ -2509,6 +2520,9 @@ pub struct AnalysisResult {
     /// enclosing definition is running) apart from a top-level one
     /// (unconditional).
     pub alias_offsets: HashMap<String, u32>,
+    /// Every `interp alias` that made each name, in source order;
+    /// [`Self::alias_offsets`] has only the last (#3196).
+    pub alias_history: HashMap<String, Vec<u32>>,
     /// Static `rename OLD NEW` records: `new_qname → old_qname`. `NEW`
     /// resolves to whatever `OLD` denoted (unchanged) — see
     /// [`super::state::Analyser::renamed_commands`] for why a dynamic
@@ -2572,6 +2586,9 @@ pub struct AnalysisResult {
     /// [`Self::resolve_ensemble_subcommand`] so navigation does not follow
     /// an abbreviation the ensemble would refuse.
     pub prefixless_ensembles: std::collections::HashSet<String>,
+    /// How many `-parameters` each ensemble this file creates or configures
+    /// takes before its subcommand word. `None` when that cannot be told.
+    pub ensemble_parameters: HashMap<String, Option<u32>>,
     /// Namespace import records.
     pub namespace_imports: Vec<SignatureNamespaceImport>,
     /// Namespace `forget` records — the removal half of the import edge's
@@ -3082,6 +3099,25 @@ impl AnalysisResult {
                 .contains(&format!("::{}", ensemble.trim_start_matches(':')))
     }
 
+    /// The number of words `ensemble` takes before its subcommand, when it is
+    /// known.
+    #[must_use]
+    pub fn parameters_of_ensemble(&self, ensemble: &str) -> Option<u32> {
+        self.ensemble_parameters
+            .get(ensemble)
+            .copied()
+            .unwrap_or(Some(0))
+    }
+
+    /// Record that `ensemble` takes `count` words before its subcommand. Two
+    /// different counts leave it unknown.
+    pub(super) fn record_ensemble_parameters(&mut self, ensemble: String, count: Option<u32>) {
+        self.ensemble_parameters
+            .entry(ensemble)
+            .and_modify(|known| *known = known.filter(|_| *known == count))
+            .or_insert(count);
+    }
+
     /// Resolve `sub` against the subcommands recorded for the ensemble
     /// command `ensemble`, the way the ensemble itself would
     /// (`NsEnsembleImplementationCmd`): an exact name first, then — unless
@@ -3102,6 +3138,9 @@ impl AnalysisResult {
         ensemble: &str,
         sub: &str,
     ) -> Option<&EnsembleSubcommandTarget> {
+        if self.parameters_of_ensemble(ensemble) != Some(0) {
+            return None;
+        }
         let subs = self.ensemble_subcommand_targets.get(ensemble)?;
         if let Some(entry) = subs.get(sub) {
             return Some(entry); // the exact-name probe C does first
@@ -3247,6 +3286,18 @@ impl AnalysisResult {
             .rfind(|def| in_this_body(def) && def.name_span.start() < call_off)
             .or_else(|| declarations().rfind(|def| !in_this_body(def)))
             .or(Some(winner))
+    }
+
+    /// The factory-made procedure ([`Self::materialised_procs`]) that a call to
+    /// `qualified` at `call_off` reaches: at load time the last one made before
+    /// the call, in a procedure body the last one made.
+    #[must_use]
+    pub fn materialised_proc_at(&self, qualified: &str, call_off: u32) -> Option<&ProcDef> {
+        let deferred = self.offset_is_inside_any_definition_body(call_off);
+        self.materialised_procs
+            .iter()
+            .filter(|made| made.qualified_name == qualified)
+            .rfind(|made| deferred || made.name_span.end() <= call_off)
     }
 
     /// The body span of the *innermost* recorded proc or class definition

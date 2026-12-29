@@ -33,7 +33,8 @@
 //! are handled here directly rather than via the pure shared dispatch.
 
 use tcl_syntax::expr::mathfunc::{
-    integer_conversion, try_dispatch_for_release, IntWidth, IntegerConversion, NumValue,
+    abs_returns_operand, integer_conversion, try_dispatch_for_release, IntWidth, IntegerConversion,
+    NumValue,
 };
 use tcl_syntax::naming::qualifier_segments;
 
@@ -85,7 +86,13 @@ pub(crate) fn mathfunc(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let (amin, amax) = arity(&lname);
     let n = argv.len() - 1;
     if n < amin {
-        return wrong_func_args(interp, b"not enough arguments for math function \"", fname);
+        let release = interp.runtime_version();
+        let shortfall = release.math_arity_shortfall();
+        if release == tcl_dialect::TclVersion::V8_4 {
+            return interp.set_error(format!("{shortfall} for math function").as_bytes());
+        }
+        let prefix = format!("{shortfall} for math function \"");
+        return wrong_func_args(interp, prefix.as_bytes(), fname);
     }
     if amax.is_some_and(|m| n > m) {
         return wrong_func_args(interp, b"too many arguments for math function \"", fname);
@@ -184,6 +191,14 @@ pub(crate) fn mathfunc(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         );
         return interp.error_with_code(message.as_bytes(), code.as_bytes());
     };
+
+    if lname == "abs"
+        && interp.runtime_version() >= tcl_dialect::TclVersion::V8_5
+        && abs_returns_operand(&nums[0], &String::from_utf8_lossy(&obj_bytes(argv[1])))
+    {
+        interp.set_result(argv[1]);
+        return Code::Ok;
+    }
 
     // `set_result` adopts a fresh rc-0 obj (retains it; no extra drop needed).
     // The shared dispatch's *typed* refusals: C reports an infinity in
