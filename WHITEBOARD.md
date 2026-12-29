@@ -1375,7 +1375,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-29T23:12Z, 283 open, 32 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-29T23:25Z, 284 open, 33 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1390,7 +1390,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 09 | #2955 | #2324 #2453 #3555 #3609 #3610 #3611 #3612 #3613 #3614 #3623 |
 | 10 | — | #2189 #3002 #3005 #3074 #3259 #3260 #3504 |
 | 11 | #3529 | #3008 #3071 #3076 #3077 #3186 #3247 #3257 #3258 #3261 #3363 #3364 #3366 #3502 #3512 #3518 #3519 #3267 #3268 #3276 #3321 #3530 #3536 #3537 #3560 #3561 #3562 #3573 #3634 #3635 |
-| 12 | #3645 #3647 | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 |
+| 12 | #3645 #3647 #3650 | #2129 #2933 #2997 #2998 #2999 #3000 #3004 #3011 #3016 |
 | 13 | #3411 | #2544 #3283 #3343 #3346 #3371 #2545 #3014 #3322 #3323 #3395 #3396 #3443 #3461 #3482 #3483 #3484 #3485 #3486 #3487 #3415 #3416 #3523 #3524 #3532 #3565 #3626 #3639 |
 | 14 | #3631 | #3089 #2551 #3010 #3171 |
 | 15 | — | #3628 |
@@ -1442,7 +1442,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-29T23:12Z on `rust` `9587b250c2` (#3442). 30 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool). Numbers 1 to 10 are the pull requests in the newest order, at the end of Decisions.
+Checked 2026-12-29T23:25Z on `rust` `9587b250c2` (#3442). 30 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool). Numbers 1 to 10 are the pull requests in the newest order, at the end of Decisions.
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
