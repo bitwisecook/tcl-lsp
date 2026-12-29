@@ -145,8 +145,10 @@ pub(crate) fn compute(
     func: &CfgFunction,
     ssa: &SsaFunction,
     registry: &CommandRegistry,
-) -> CellReads {
-    compute_on(func, ssa, registry, None)
+) -> (CellReads, Vec<FrameLink>) {
+    let sites = link_sites(ssa, registry, None, func.variable_namespace.as_deref());
+    let links = sites.frame_links();
+    (compute_on(func, ssa, None, sites), links)
 }
 
 /// Recompute `ssa`'s per-cell reads over the `executable` CFG edges only
@@ -161,16 +163,23 @@ pub(crate) fn restrict_to_edges(
     if ssa.cell_reads.is_empty() {
         return;
     }
-    ssa.cell_reads = compute_on(func, ssa, registry, Some(executable));
+    let reached: HashSet<BlockId> = executable
+        .iter()
+        .map(|&(_, to)| to)
+        .chain(std::iter::once(func.entry))
+        .collect();
+    let namespace = func.variable_namespace.as_deref();
+    let sites = link_sites(ssa, registry, Some(&reached), namespace);
+    ssa.cell_reads = compute_on(func, ssa, Some(executable), sites);
 }
 
 fn compute_on(
     func: &CfgFunction,
     ssa: &SsaFunction,
-    registry: &CommandRegistry,
     executable: Option<&HashSet<(BlockId, BlockId)>>,
+    sites: LinkSites,
 ) -> CellReads {
-    let Some(model) = model(func, ssa, registry, executable) else {
+    let Some(model) = model(func, ssa, sites) else {
         return CellReads::new();
     };
     let preds = func.predecessors_fx();
@@ -543,25 +552,13 @@ fn read_of(model: &Model, state: &State, symbol: Symbol, version: Version) -> Op
 
 /// The spellings `ssa` ties to other cells, with the links each statement
 /// makes, or `None` when no link or root-frame pair ties any.
-fn model(
-    func: &CfgFunction,
-    ssa: &SsaFunction,
-    registry: &CommandRegistry,
-    executable: Option<&HashSet<(BlockId, BlockId)>>,
-) -> Option<Model> {
-    let reached: Option<HashSet<BlockId>> = executable.map(|edges| {
-        edges
-            .iter()
-            .map(|&(_, to)| to)
-            .chain(std::iter::once(func.entry))
-            .collect()
-    });
-    let (mut sites, writes, weak) = link_sites(
-        ssa,
-        registry,
-        reached.as_ref(),
-        func.variable_namespace.as_deref(),
-    );
+fn model(func: &CfgFunction, ssa: &SsaFunction, found: LinkSites) -> Option<Model> {
+    let LinkSites {
+        mut sites,
+        writes,
+        unresolved: weak,
+        ..
+    } = found;
     let pairs = if func.root_frame {
         root_frame_pairs(ssa)
     } else {
@@ -753,16 +750,65 @@ struct WriteSite {
     last: bool,
 }
 
-/// Each literal local a statement in a `reached` block links, in statement
-/// order, with the names its substituted commands write between them. The flag is set when some link's local or target is not literal, or
-/// the registry widens the variable cells (an expanded word): such a link may
-/// retarget any name, so no write may replace a cell.
+/// A local name tied to a variable that other functions may share.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct FrameLink {
+    /// The statement that links it.
+    pub(crate) at: (BlockId, usize),
+    pub(crate) local: String,
+    /// The variable's qualified name; `None` for one named at run time
+    /// (`upvar #0 $token state`).
+    pub(crate) key: Option<String>,
+    /// The link also writes a value (`variable x v`).
+    pub(crate) writes_value: bool,
+}
+
+/// The links a function makes.
+struct LinkSites {
+    /// Each literal local a statement links, in statement order.
+    sites: Vec<LinkSite>,
+    /// The names the commands a statement substitutes write between them.
+    writes: Vec<WriteSite>,
+    /// Some link's local or target is not literal, or the registry widens the
+    /// variable cells (an expanded word): such a link may retarget any name, so
+    /// no write may replace a cell.
+    unresolved: bool,
+    /// The links to a global or namespace variable named at run time.
+    dynamic: Vec<FrameLink>,
+}
+
+impl LinkSites {
+    fn frame_links(&self) -> Vec<FrameLink> {
+        let known = self.sites.iter().filter(|site| site.key.starts_with("::"));
+        let known = known.map(|site| FrameLink {
+            at: (site.block, site.index),
+            local: site.local.clone(),
+            key: Some(site.key.clone()),
+            writes_value: site.writes_value,
+        });
+        known.chain(self.dynamic.iter().cloned()).collect()
+    }
+}
+
+/// Whether `target` is a variable outside the frames of procedures.
+fn is_shared(target: &VariableAliasTarget, registry: &CommandRegistry) -> bool {
+    match target {
+        VariableAliasTarget::CallerSelectedFrame { frame, .. } => frame
+            .frame_level(registry)
+            .is_some_and(|level| level.is_current_frame() || level.is_global_frame()),
+        VariableAliasTarget::CurrentNamespace { .. } => false,
+        _ => true,
+    }
+}
+
+/// The links the statements in the `reached` blocks make.
 fn link_sites(
     ssa: &SsaFunction,
     registry: &CommandRegistry,
     reached: Option<&HashSet<BlockId>>,
     namespace: Option<&str>,
-) -> (Vec<LinkSite>, Vec<WriteSite>, bool) {
+) -> LinkSites {
+    let mut dynamic = Vec::new();
     let mut sites = Vec::new();
     let mut writes = Vec::new();
     let mut unresolved = false;
@@ -785,6 +831,16 @@ fn link_sites(
                         cell_key(&alias.target, registry, namespace),
                     ) else {
                         unresolved = true;
+                        if let Some(local) = alias.local.literal()
+                            && is_shared(&alias.target, registry)
+                        {
+                            dynamic.push(FrameLink {
+                                at: (block, index),
+                                local: local.to_owned(),
+                                key: None,
+                                writes_value: false,
+                            });
+                        }
                         continue;
                     };
                     sites.push(LinkSite {
@@ -810,7 +866,12 @@ fn link_sites(
             }
         }
     }
-    (sites, writes, unresolved)
+    LinkSites {
+        sites,
+        writes,
+        unresolved,
+        dynamic,
+    }
 }
 
 /// The names `statement`'s own command writes, apart from the commands it
@@ -868,7 +929,7 @@ pub(crate) fn linked_names(
 /// (`set ignored [upvar 0 y a]` links `a` too), flagged as embedded and, for
 /// one in an expression or protected script, as one that may not run; then of
 /// `statement` itself: Tcl runs the substitutions before the command.
-fn link_transitions(
+pub(crate) fn link_transitions(
     statement: &crate::ir::Statement,
     registry: &CommandRegistry,
 ) -> Vec<(tcl_registry::StateTransitions, bool, bool, Vec<String>)> {
@@ -971,7 +1032,7 @@ fn current_namespace_key(namespace: Option<&str>, variable: &str) -> String {
 /// one resolves under an absolute `namespace` only (no global fallback).
 /// Anything else, or a name whose parts hold a colon run, gets a cell no
 /// spelling of the frame names.
-fn namespace_cell_key(namespace: &str, variable: &str) -> String {
+pub(crate) fn namespace_cell_key(namespace: &str, variable: &str) -> String {
     use tcl_cmd_core::namespace::{Qualifier, qualifier, tail};
     let opaque = || format!("\0namespace {namespace} {variable}");
     let simple = std::str::from_utf8(tail(variable.as_bytes())).unwrap_or_default();
@@ -998,7 +1059,7 @@ fn namespace_cell_key(namespace: &str, variable: &str) -> String {
 /// The key of the global `variable` names. A name that starts with a lone
 /// colon (`global :x`) is a global of its own, which no `::` spelling names
 /// (`:::x` is `::x`); in the root frame it is the local `:x`.
-fn global_key(variable: &str) -> String {
+pub(crate) fn global_key(variable: &str) -> String {
     if variable.starts_with(':')
         && matches!(
             tcl_cmd_core::namespace::qualifier(variable.as_bytes()),

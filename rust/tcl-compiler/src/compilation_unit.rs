@@ -1086,6 +1086,7 @@ impl FunctionUnit {
             None,
             None,
             &instance_classes,
+            None,
         )
     }
 
@@ -1324,6 +1325,7 @@ impl FunctionUnit {
             None,
             None,
             &instance_classes,
+            None,
         )
     }
 }
@@ -1337,8 +1339,8 @@ pub enum FunctionUnitIdentity<'a> {
     TopLevel,
     /// A named procedure in the interprocedural solve.
     Procedure(&'a str),
-    /// A method or synthetic body outside the procedure solve.
-    Other,
+    /// A method or synthetic body, by the name of its unit.
+    Other(&'a str),
 }
 
 /// Complete compilation artefacts for a source document.
@@ -2519,6 +2521,7 @@ impl CompilationUnit {
             None,
             None,
             &top_instance_classes,
+            None,
         ));
         for fu in self.procedures.values_mut() {
             let instance_classes =
@@ -2532,6 +2535,7 @@ impl CompilationUnit {
                 None,
                 None,
                 &instance_classes,
+                None,
             ));
         }
 
@@ -2831,7 +2835,7 @@ impl CompilationUnit {
             .map(|unit| (FunctionUnitIdentity::Procedure(unit.name.as_str()), unit));
         let extra = self
             .sorted_methods_and_body_units()
-            .map(|unit| (FunctionUnitIdentity::Other, unit));
+            .map(|unit| (FunctionUnitIdentity::Other(unit.name.as_str()), unit));
         std::iter::once((FunctionUnitIdentity::TopLevel, &self.top_level))
             .chain(procedures)
             .chain(extra)

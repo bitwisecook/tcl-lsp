@@ -30,7 +30,7 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::Span;
-use tcl_registry::value_transfer::Existence;
+use tcl_registry::value_transfer::{Existence, HandlerMatch};
 use tcl_registry::{ArgRole, CommandRegistry};
 
 use super::{
@@ -41,15 +41,15 @@ use crate::analyses::LatticeValue;
 use crate::cell_reads::CellRead;
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
-use crate::ir::Statement;
+use crate::ir::{Script, Statement, TryHandler};
 use crate::ir_helpers::{WordStep, script_word_steps, statement_word_steps};
 use crate::naming::normalise_var_name;
 use crate::rendered_properties::RenderedValueProps;
 use crate::sccp::SccpResult;
 use crate::script_mentions::ScriptMentions;
 use crate::ssa::{
-    SsaBlock, SsaFunction, SsaStatement, Symbol, ValueKey, Version, is_synthetic_statement,
-    word_effects_host,
+    SsaBlock, SsaFunction, SsaStatement, Symbol, ValueKey, Version, arm_writes_host,
+    is_synthetic_statement, word_effects_host,
 };
 
 /// The [`NestedScripts`] of each statement of a function that an analysis has
@@ -80,6 +80,11 @@ impl NestedCache {
             markers
         });
         markers.get(&span).copied()
+    }
+
+    /// Whether another spelling writes to `var` too.
+    pub(super) fn shares_a_place(&self, ssa: &SsaFunction, var: Symbol) -> bool {
+        self.shared_names(ssa).contains(&var)
     }
 
     fn shared_names(&self, ssa: &SsaFunction) -> &FxHashSet<Symbol> {
@@ -213,6 +218,8 @@ pub(super) struct Placed<'a> {
     /// The statements that record the versions the names have where the scripts
     /// start.
     before: Vec<&'a SsaStatement>,
+    /// The block and the place in it where the scripts start.
+    start: (&'a SsaBlock, usize),
     /// The writes through another spelling that may reach them there.
     cells: Vec<&'a CellRead>,
     /// No script runs around these.
@@ -315,7 +322,7 @@ fn version_of(var: Symbol, places: &[&SsaStatement]) -> Option<Version> {
 
 impl<'a> Placed<'a> {
     /// The scripts statement `index` of `block` runs, or states the effects
-    /// of; `None` where no body among them writes.
+    /// of; `None` where none writes.
     pub(super) fn of(
         host: Host<'a>,
         (id, block): (BlockId, &'a SsaBlock),
@@ -323,6 +330,9 @@ impl<'a> Placed<'a> {
         ctx: TaintCtx<'_>,
     ) -> Option<Self> {
         let statements = &block.statements;
+        if let Some(caught) = arm_writes_host(statements, index) {
+            return Self::of_caught(host, (id, block), (index, caught), ctx);
+        }
         let stmt = &statements[index].statement;
         let paired = word_effects_host(statements, index);
         let marker = stmt.synthetic_marker().is_some() && paired.is_none();
@@ -343,9 +353,10 @@ impl<'a> Placed<'a> {
             .flat_map(|&at| host.ssa.cell_reads_at(id, at))
             .collect();
         let before: Vec<&'a SsaStatement> = before.into_iter().map(|at| &statements[at]).collect();
+        let start = effects.unwrap_or(index);
         let known = Known {
             host,
-            at: (id, effects.unwrap_or(index)),
+            at: (id, start),
             before: &before,
             moved: HashMap::new(),
         };
@@ -364,7 +375,59 @@ impl<'a> Placed<'a> {
             scripts,
             part: if marker { Part::Effects } else { part },
             before,
+            start: (block, start),
             cells,
+            outermost: ctx.depth == 0,
+        })
+    }
+
+    /// The body of the opaque `catch` at `catch`, whose writes the marker at
+    /// `marker` states.
+    fn of_caught(
+        host: Host<'a>,
+        (id, block): (BlockId, &'a SsaBlock),
+        (marker, catch): (usize, usize),
+        ctx: TaintCtx<'_>,
+    ) -> Option<Self> {
+        let Statement::Call {
+            span, args, tokens, ..
+        } = &block.statements[catch].statement
+        else {
+            return None;
+        };
+        let kinds = &tokens.as_ref()?.argv_kinds;
+        let is_braced = kinds.get(1) == Some(&tcl_lexer::TokenType::Str);
+        if !is_braced || !host.cfg.opaque_catch_bodies.contains_key(span) {
+            return None;
+        }
+        let before = vec![&block.statements[marker], &block.statements[catch]];
+        let known = Known {
+            host,
+            at: (id, marker),
+            before: &before,
+            moved: HashMap::new(),
+        };
+        let scripts = NestedScripts::of((id, marker), known, ctx, || {
+            Some(Words {
+                steps: vec![WordStep::Script {
+                    text: args.first()?.clone(),
+                    may_skip: false,
+                }],
+                own: BTreeSet::new(),
+                own_replaces: false,
+                branches: false,
+                caught: true,
+            })
+        })?;
+        Some(Self {
+            scripts,
+            part: Part::Effects,
+            before,
+            start: (block, marker),
+            cells: [marker, catch]
+                .into_iter()
+                .flat_map(|at| host.ssa.cell_reads_at(id, at))
+                .collect(),
             outermost: ctx.depth == 0,
         })
     }
@@ -383,7 +446,8 @@ impl<'a> Placed<'a> {
             .ssa
             .nested
             .marker(host.ssa, statement.statement.span())?;
-        let marker = &host.ssa.blocks.get(&at.0)?.statements[at.1];
+        let dispatch = host.ssa.blocks.get(&at.0)?;
+        let marker = &dispatch.statements[at.1];
         let before = vec![marker];
         let known = Known {
             host,
@@ -398,6 +462,7 @@ impl<'a> Placed<'a> {
             scripts,
             part: Part::Command,
             before: vec![marker, statement],
+            start: (dispatch, at.1),
             cells: host
                 .ssa
                 .cell_reads_at(at.0, at.1)
@@ -501,7 +566,7 @@ impl<'a> Placed<'a> {
     ) -> TaintLattice {
         let var = ssa.var_symbol(name);
         let version = var
-            .and_then(|var| version_of(var, &self.before))
+            .and_then(|var| version_of(var, &self.before).or_else(|| self.reaching(var)))
             .unwrap_or(0);
         // An element nothing here wrote has the taint its array came with
         // (`$env(HOME)`).
@@ -524,6 +589,16 @@ impl<'a> Placed<'a> {
         .chain(array)
         .reduce(TaintLattice::join)
         .unwrap_or(TaintLattice::clean())
+    }
+
+    /// The version of `var` that the block leaves where the scripts start.
+    fn reaching(&self, var: Symbol) -> Option<Version> {
+        let (block, start) = self.start;
+        let mut earlier = block.statements[..start].iter().rev();
+        earlier
+            .find_map(|stmt| stmt.defs.get(&var))
+            .or_else(|| block.entry_versions.get(&var))
+            .copied()
     }
 
     /// Whether a value of `name` is tainted and its version here is not known.
@@ -656,7 +731,7 @@ impl NestedScripts {
 
     fn from_statement(stmt: &Statement, registry: &CommandRegistry) -> Option<Words> {
         let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
-        if !embedded.writes_in_body(registry) {
+        if !embedded.writes(registry) {
             return None;
         }
         let (own, own_replaces) = own_writes(stmt, registry);
@@ -688,6 +763,7 @@ impl NestedScripts {
                 own: BTreeSet::new(),
                 own_replaces: false,
                 branches,
+                caught: false,
             })
     }
 
@@ -720,7 +796,8 @@ impl NestedScripts {
                     if !solved {
                         continue;
                     }
-                    let Some(script) = NestedScript::new(&text, (may_skip, tested), &known, ctx)
+                    let Some(script) =
+                        NestedScript::new(&text, (may_skip, tested, words.caught), &known, ctx)
                     else {
                         solved = false;
                         continue;
@@ -828,11 +905,13 @@ struct Words {
     own_replaces: bool,
     /// The words are those of a branch.
     branches: bool,
+    /// The script is the body of a `catch`.
+    caught: bool,
 }
 
 /// The names `stmt` writes itself, or passes by name to a command nothing
 /// describes, and whether the write replaces what the name held.
-fn own_writes(stmt: &Statement, registry: &CommandRegistry) -> (BTreeSet<String>, bool) {
+pub(super) fn own_writes(stmt: &Statement, registry: &CommandRegistry) -> (BTreeSet<String>, bool) {
     let (command, args) = match stmt {
         Statement::AssignConst { name, .. }
         | Statement::AssignValue { name, .. }
@@ -1017,10 +1096,11 @@ fn written_with_arrays(text: &str, registry: &CommandRegistry) -> Option<Vec<Str
 }
 
 impl NestedScript {
-    /// `tested` for a script in a branch's condition.
+    /// `tested` for a script in a branch's condition, `caught` for the body of
+    /// a `catch`.
     fn new(
         text: &str,
-        (may_skip, tested): (bool, bool),
+        (may_skip, tested, caught): (bool, bool, bool),
         known: &Known<'_>,
         ctx: TaintCtx<'_>,
     ) -> Option<Self> {
@@ -1043,7 +1123,11 @@ impl NestedScript {
             source.push_str(name);
             source.push('}');
         }
-        let module = crate::lowering::lower_to_ir_with_dialect(&source, registry, config, dialect);
+        let mut module =
+            crate::lowering::lower_to_ir_with_dialect(&source, registry, config, dialect);
+        if caught {
+            catch_before_last(&mut module.top_level);
+        }
         let mut cfg = crate::cfg_builder::build_cfg_with_registry_and_config(
             &module, false, registry, config,
         )
@@ -1159,6 +1243,7 @@ impl NestedScript {
             TaintCtx {
                 ssa: &self.ssa,
                 depth: ctx.depth + 1,
+                shared: None,
                 ..ctx
             },
             Some(&self.rendered),
@@ -1175,6 +1260,7 @@ impl NestedScript {
         let ctx = TaintCtx {
             ssa: &self.ssa,
             depth: ctx.depth + 1,
+            shared: None,
             ..ctx
         };
         let result = self.last.iter().any(|&at| self.gives(at, &taints, ctx));
@@ -1242,13 +1328,46 @@ impl NestedScript {
             }
             Statement::ExprEval { expr, .. } => {
                 !expr_yields_boolean(expr)
-                    && join_uses(uses, seen, ssa)
+                    && join_uses(uses, seen)
                         .join(expr_command_taint(expr, uses, seen, ctx, 0))
                         .is_tainted()
             }
             _ => stored(),
         }
     }
+}
+
+/// Put every statement of `script` but the last in a `try` that catches what a
+/// `catch` does, so that any of them may be the one that ends the body.
+fn catch_before_last(script: &mut Script) {
+    let Some(last) = script.statements.pop() else {
+        return;
+    };
+    let body = std::mem::take(script);
+    let start = body.statements.first().map_or(last.span(), Statement::span);
+    let span = Span::new(start.start(), last.span().start());
+    let handler = |code: &str| TryHandler {
+        kind: HandlerMatch::CompletionCode,
+        match_arg: code.to_owned(),
+        trap_pattern: None,
+        var_name: None,
+        options_var: None,
+        body: Script::default(),
+        body_span: span,
+        fallthrough: false,
+    };
+    script.statements = vec![
+        Statement::Try {
+            span,
+            body,
+            body_span: span,
+            handlers: ["error", "return", "break", "continue"].map(handler).into(),
+            finally_body: None,
+            finally_span: None,
+            raw_args: Vec::new(),
+        },
+        last,
+    ];
 }
 
 /// Give the script of `cfg` the frame and the namespace of `function`.

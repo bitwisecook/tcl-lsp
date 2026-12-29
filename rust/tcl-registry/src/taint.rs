@@ -33,6 +33,10 @@ use bitflags::bitflags;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 
+mod stored_text;
+
+pub use stored_text::{StoredText, stored_text};
+
 bitflags! {
     /// Properties carried by a tainted value — the taint *colour* lattice.
     ///

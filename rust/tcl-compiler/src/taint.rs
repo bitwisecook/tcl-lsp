@@ -109,11 +109,14 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::{Lexer, SourceMap, Span, TokenType, backslash_subst};
 use tcl_registry::{ArgRole, CommandRegistry, TaintColourAtom, Traits};
 
+pub(crate) mod by_name;
 mod nested;
+mod shared;
 
 pub(crate) use nested::NestedCache;
 use nested::Placed;
 pub(crate) use nested::{run_in_frame_of, solve_constants};
+pub(crate) use shared::{Frame, SharedNames, SharedStores, SharedTaints};
 
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::depth_guard::{MAX_BRACKET_TEXT_DEPTH, MAX_EXPR_NODE_DEPTH};
@@ -177,6 +180,10 @@ bitflags! {
         const PATH_JOINED        = 1 << 15;
         /// Value is an I/O channel handle.
         const CHANNEL            = 1 << 16;
+        /// The taint is that of some element of an array, not known to be this
+        /// one: `state(size)` where `state($key)` is tainted. Too little for a
+        /// coercion warning.
+        const OTHER_ELEMENT       = 1 << 17;
     }
 }
 
@@ -249,6 +256,12 @@ impl TaintColour {
 pub struct TaintLattice {
     /// Bag of colours. `TAINTED` membership means "may be tainted".
     pub colours: TaintColour,
+}
+
+impl Default for TaintLattice {
+    fn default() -> Self {
+        Self::clean()
+    }
 }
 
 impl TaintLattice {
@@ -329,8 +342,14 @@ impl TaintLattice {
     #[must_use]
     pub fn shape_unproven(self) -> Self {
         Self {
-            colours: self.colours & TaintColour::TAINTED,
+            colours: self.colours & (TaintColour::TAINTED | TaintColour::OTHER_ELEMENT),
         }
+    }
+
+    /// Whether a value's number may be the input's: the taint is not only that
+    /// of some other element of its array.
+    fn may_be_misread(self) -> bool {
+        self.is_tainted() && !self.colours.contains(TaintColour::OTHER_ELEMENT)
     }
 }
 
@@ -954,6 +973,8 @@ pub(crate) struct TaintCtx<'a> {
     pub(crate) depth: u32,
     /// Which solve of the function this is.
     pub(crate) pass: u64,
+    /// What other functions leave in the shared variables it names.
+    pub(crate) shared: Option<SharedTaints<'a>>,
 }
 
 impl TaintCtx<'_> {
@@ -1334,9 +1355,9 @@ fn writes_other_elements(
     others
 }
 
-/// The taint of the variable a word spells. In a nested script an element
-/// (`$x(1)`) has its own: the script enters with its array's taint too, which
-/// another element may have given it.
+/// The taint of the variable a word spells. An element (`$x(1)`) has its own,
+/// and its array's, which may be that of another element: a nested script, which
+/// enters with both, reads the first alone.
 fn read_taint<S: std::hash::BuildHasher>(
     spelled: &str,
     uses: &HashMap<Symbol, u32>,
@@ -1344,17 +1365,22 @@ fn read_taint<S: std::hash::BuildHasher>(
     ctx: TaintCtx<'_>,
 ) -> TaintLattice {
     let element = element_var_name(spelled);
-    let recorded = ctx.depth > 0
-        && ctx
-            .ssa
-            .var_symbol(element)
-            .is_some_and(|symbol| uses.contains_key(&symbol));
-    let name = if recorded {
-        element
+    let array = normalise_var_name(spelled);
+    let symbol = ctx.ssa.var_symbol(element);
+    let recorded = symbol.is_some_and(|symbol| uses.contains_key(&symbol));
+    if !recorded || element == array {
+        return var_taint(array, uses, taints, ctx.ssa);
+    }
+    let own = var_taint(element, uses, taints, ctx.ssa);
+    if ctx.depth > 0 {
+        return own;
+    }
+    let of_array = var_taint(array, uses, taints, ctx.ssa);
+    if of_array.is_tainted() {
+        own.join(of_array.with(TaintColour::OTHER_ELEMENT))
     } else {
-        normalise_var_name(spelled)
-    };
-    var_taint(name, uses, taints, ctx.ssa)
+        own
+    }
 }
 
 /// Look up taint for a named variable at its current SSA version. A name not
@@ -1509,7 +1535,7 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
         // launder the taint — a false-negative security diagnostic.
         Statement::AssignExpr { expr, .. } if expr_yields_boolean(expr) => TaintLattice::clean(),
         Statement::AssignExpr { expr, .. } => {
-            join_uses(uses, taints, ssa).join(expr_command_taint(expr, uses, taints, ctx, 0))
+            join_uses(uses, taints).join(expr_command_taint(expr, uses, taints, ctx, 0))
         }
 
         // Value assignment: evaluate the RHS word.
@@ -1547,6 +1573,11 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
             if interproc_call_taints_global(command, defined_name, ctx) {
                 return TaintLattice::tainted();
             }
+            if let Some(text) =
+                tcl_registry::taint::stored_text(ctx.registry, command, &arg_refs, defined_name)
+            {
+                return stored_text_taint(&text, args, uses, taints, ctx);
+            }
             if writes_other_elements(ctx.registry, command, &arg_refs, defined_name)
                 && call_own_taint((command, args, &arg_refs), uses, taints, ctx).is_none()
             {
@@ -1578,6 +1609,33 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
         // propagate taint through.
         _ => TaintLattice::clean(),
     }
+}
+
+/// The taint of the piece of its input that a call stores
+/// ([`tcl_registry::taint::stored_text`]).
+fn stored_text_taint<S: std::hash::BuildHasher>(
+    text: &tcl_registry::taint::StoredText,
+    args: &[String],
+    uses: &HashMap<Symbol, u32>,
+    taints: &HashMap<ValueKey, TaintLattice, S>,
+    ctx: TaintCtx<'_>,
+) -> TaintLattice {
+    let words = text.words.iter().filter_map(|&index| args.get(index));
+    let input = words.fold(TaintLattice::clean(), |t, word| {
+        t.join(word_taint(word, uses, taints, ctx))
+    });
+    if !input.is_tainted() {
+        return TaintLattice::clean();
+    }
+    // A piece of a text has the characters of the whole, but may start
+    // anywhere in it; a second word may add others.
+    let kept = if text.words.len() == 1 {
+        input.colours
+            & (TaintColour::CRLF_FREE | TaintColour::SHELL_ATOM | TaintColour::OTHER_ELEMENT)
+    } else {
+        TaintColour::empty()
+    };
+    TaintLattice::tainted().with(kept | reg_colour(text.colours))
 }
 
 /// The taint a call gives each place it writes that its own facts say nothing
@@ -1636,138 +1694,16 @@ fn colour_from_rendered(lat: TaintLattice, props: RenderedValueProps) -> TaintLa
     out
 }
 
-/// True when a version-0 SSA use should be skipped by the *reporting*
-/// passes as the conservative global-write taint seeding rather
-/// than a genuine taint.
-///
-/// Version-0 (`(name, 0)`) taints arise from two sources: the
-/// interprocedural solve's parameter entry-taint (a genuine cross-proc
-/// flow) and the conservative cross-procedure global-write seeding
-/// ([`collect_global_reads`], which only ever seeds `::`-prefixed global
-/// / namespace names). The latter is not a genuine taint, so a version-0
-/// use is suppressed only when its name is global/namespace-scoped; a
-/// non-`::` version-0 use is a real parameter entry-taint and is
-/// reported.
-fn is_seeded_global_v0(name: &str, ver: u32) -> bool {
-    ver == 0 && name.starts_with("::")
-}
-
 /// Join taint from all SSA uses in a statement.
 ///
-/// Version-0 uses contribute when they carry a genuine parameter
-/// entry-taint (non-`::` name): the join takes `(name, 0)` when
-/// present in the taint map. The conservative
-/// global-write seeding (`::` names at version 0) is excluded so it does
-/// not over-propagate into expression results.
+/// A version-0 use has the taint the function was entered with.
 fn join_uses<S: std::hash::BuildHasher>(
     uses: &HashMap<Symbol, u32>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
-    ssa: &SsaFunction,
 ) -> TaintLattice {
-    let mut t = TaintLattice::clean();
-    for (&sym, &ver) in uses {
-        if ver > 0 {
-            t = t.join(
-                taints
-                    .get(&(sym, ver))
-                    .copied()
-                    .unwrap_or(TaintLattice::clean()),
-            );
-        } else if !ssa.var_name(sym).starts_with("::")
-            && let Some(&v0) = taints.get(&(sym, 0))
-        {
-            t = t.join(v0);
-        }
-    }
-    t
-}
-
-/// True when any procedure reachable from the current function (the
-/// caller named `ssa.name`) has `writes_global = true`.
-///
-/// For a known proc, uses its summary's transitive `calls` list. For
-/// `::top` or an unknown caller, enumerates direct callees from the
-/// function's IR via `Statement::Call` commands that resolve to an
-/// internal proc, then unions their transitive closures.
-fn reachable_writes_global(
-    ssa: &SsaFunction,
-    cfg: &CfgFunction,
-    ia: &InterproceduralAnalysis,
-) -> bool {
-    // If the function itself is in the summary, use its transitive
-    // closure directly.
-    if let Some(self_summary) = ia.procedures.get(cfg.scope_key()) {
-        if self_summary.writes_global {
-            return true;
-        }
-        return self_summary
-            .calls
-            .iter()
-            .any(|c| ia.procedures.get(c).is_some_and(|s| s.writes_global));
-    }
-
-    // Unknown / top-level caller: walk the CFG for direct Call
-    // targets, resolve them, and union the transitive closures.
-    let known: HashSet<String> = ia.procedures.keys().cloned().collect();
-    let mut visited: FxHashSet<String> = FxHashSet::default();
-    for block in cfg.blocks.values() {
-        for stmt in &block.statements {
-            if let Statement::Call { command, .. } = stmt
-                && let Some(target) = crate::interprocedural::resolve_internal_call(
-                    command,
-                    ssa.name.as_str(),
-                    &known,
-                )
-                && let Some(summary) = ia.procedures.get(&target)
-            {
-                if summary.writes_global {
-                    return true;
-                }
-                if visited.insert(target) {
-                    for c in &summary.calls {
-                        if ia.procedures.get(c).is_some_and(|s| s.writes_global) {
-                            return true;
-                        }
-                    }
-                }
-            }
-        }
-    }
-    false
-}
-
-/// Collect the set of `::`-prefixed (global / namespace-scoped)
-/// variable names that the function reads at SSA version 0.
-///
-/// Scans every block's `entry_versions`, every statement's `uses`
-/// map, and every phi's incoming edges so we catch globals reached
-/// from any predecessor — the entry block alone typically has no
-/// seeded versions for globals.
-fn collect_global_reads(ssa: &SsaFunction) -> FxHashSet<String> {
-    let mut out: FxHashSet<String> = FxHashSet::default();
-    let mut consider = |name: &str| {
-        if name.starts_with("::") {
-            out.insert(name.to_owned());
-        }
-    };
-    for block in ssa.blocks.values() {
-        for &sym in block.entry_versions.keys() {
-            consider(ssa.var_name(sym));
-        }
-        for phi in &block.phis {
-            if phi.incoming.values().any(|&v| v == 0) {
-                consider(ssa.var_name(phi.name));
-            }
-        }
-        for stmt in &block.statements {
-            for (&sym, &ver) in &stmt.uses {
-                if ver == 0 {
-                    consider(ssa.var_name(sym));
-                }
-            }
-        }
-    }
-    out
+    uses.iter()
+        .filter_map(|(&sym, &ver)| taints.get(&(sym, ver)))
+        .fold(TaintLattice::clean(), |t, taint| t.join(*taint))
 }
 
 /// One function's CFG/SSA analyses plus the CFG-derived indices
@@ -1919,9 +1855,7 @@ impl<'a> TaintGraph<'a> {
 ///   rendered-string properties (`PATH_PREFIXED`, `NON_DASH_PREFIXED`,
 ///   `CRLF_FREE`).
 /// * `interproc` — when present, calls to known user procs apply the
-///   proc summary's passthrough-parameter rule, and procs marked
-///   `writes_global` taint the version-0 entry of every global in the
-///   map (conservative).
+///   proc summary's passthrough-parameter rule.
 /// * `dialect` — when `"f5-irules"` / `"irules"`, iRules-specific
 ///   namespace-prefixed commands (`HTTP::`, `URI::`, …) are treated
 ///   as taint sources.
@@ -1935,6 +1869,8 @@ impl<'a> TaintGraph<'a> {
 /// * `instance_classes` — precomputed function-local receiver facts. The
 ///   summary solver reuses this across its clean run and every parameter ×
 ///   colour scenario instead of repeating the same receiver CFG fixpoint.
+/// * `shared` — what other functions leave in global and namespace variables,
+///   from the interprocedural solve.
 #[must_use]
 // These inputs are the independently reusable analysis products; wrapping
 // them in an options bag would hide, rather than reduce, the dependency set.
@@ -1948,6 +1884,7 @@ pub(crate) fn propagate_taints(
     param_taints: Option<&HashMap<String, TaintLattice>>,
     taint_summaries: Option<&HashMap<String, crate::taint_interproc::ProcTaintSummary>>,
     instance_classes: &LocalInstanceClasses,
+    shared: Option<SharedTaints<'_>>,
 ) -> HashMap<ValueKey, TaintLattice> {
     let TaintGraph {
         cfg,
@@ -1977,17 +1914,11 @@ pub(crate) fn propagate_taints(
         source_position: None,
         depth: 0,
         pass: nested::next_pass(),
+        shared,
     };
 
     let mut taints: HashMap<ValueKey, TaintLattice> = HashMap::new();
-    seed_entry_taints(
-        &mut taints,
-        ssa,
-        cfg,
-        interproc,
-        param_taints,
-        (registry, dialect),
-    );
+    seed_entry_taints(&mut taints, ssa, param_taints, shared, (registry, dialect));
 
     solve_taints((cfg, ssa, sccp), index, ctx, rendered_props, &mut taints);
     taints
@@ -2029,20 +1960,23 @@ fn solve_taints(
                     if let Some(&old) = solve.taints.get(&(symbol, prior)) {
                         solve.join((symbol, fresh), old);
                     }
+                    let others = ctx.shared.map(|shared| shared.of(symbol));
+                    if let Some(taint) = others.filter(|taint| taint.is_tainted()) {
+                        solve.join((symbol, fresh), taint);
+                    }
                 }
             }
         }
     }
 }
 
-/// Seed the initial taint map: tainted interprocedural parameters, plus
-/// version-0 global reads when a reachable callee writes globals.
+/// Seed the initial taint map: tainted interprocedural parameters, shared
+/// variables, and those the interpreter fills.
 fn seed_entry_taints(
     taints: &mut HashMap<ValueKey, TaintLattice>,
     ssa: &SsaFunction,
-    cfg: &CfgFunction,
-    interproc: Option<&InterproceduralAnalysis>,
     param_taints: Option<&HashMap<String, TaintLattice>>,
+    shared: Option<SharedTaints<'_>>,
     (registry, dialect): (
         &CommandRegistry,
         Option<&'static tcl_dialect::DialectProfile>,
@@ -2056,7 +1990,8 @@ fn seed_entry_taints(
             // A tainted param only matters if the body reads it, and any read
             // interns the name; a never-read param's seed slot would never be
             // consulted, so skipping an un-interned name is behaviour-neutral.
-            if t.is_tainted()
+            // One with a proof but no taint holds off the sources below.
+            if *t != TaintLattice::clean()
                 && let Some(sym) = ssa.var_symbol(name)
             {
                 taints.insert((sym, 0), *t);
@@ -2064,25 +1999,10 @@ fn seed_entry_taints(
         }
     }
 
-    // Seed: when a callee reachable from the current function writes
-    // to global scope, taint version-0 reads of global/namespace
-    // variables that this function actually touches. Scoping to
-    // reachable callees prevents an unrelated helper proc's global
-    // writes from polluting functions that never invoke it; scanning
-    // *every* block's entry_versions (plus statement uses / phi
-    // incomings) ensures we discover globals even when the entry
-    // block has no seeded versions.
-    if let Some(ia) = interproc
-        && reachable_writes_global(ssa, cfg, ia)
-    {
-        let globals = collect_global_reads(ssa);
-        for name in globals {
-            // `collect_global_reads` only returns names that appear in the SSA
-            // (entry versions / phi names / statement uses), so each is interned.
-            if let Some(sym) = ssa.var_symbol(&name) {
-                taints.entry((sym, 0)).or_insert(TaintLattice::tainted());
-            }
-        }
+    // What other functions leave in the shared variables this one names.
+    for (sym, taint) in shared.into_iter().flat_map(SharedTaints::tainted) {
+        let slot = taints.entry((sym, 0)).or_default();
+        *slot = slot.join(taint);
     }
 
     // Interpreter-provided external-input globals (`env`, `argv`, `argv0`) are
@@ -2203,6 +2123,10 @@ fn propagate_statement_taints(
             placed.run(ssa, solve.taints, ctx.at(stmt.span().start()))
         });
         let placed = placed.as_ref().zip(run.as_ref());
+        let calls = by_name::Site::of(cfg, ssa_block, index, ctx);
+        if calls.is_some() {
+            solve.keep_stale(bn, index);
+        }
         // `incr` adds to what its scripts leave in the name.
         let view = placed
             .filter(|_| !matches!(stmt, Statement::Incr { .. }))
@@ -2210,8 +2134,20 @@ fn propagate_statement_taints(
         let seen = view.as_ref().unwrap_or(solve.taints);
         let mut inferences = Vec::with_capacity(ssa_stmt.defs.len());
         for (&var, &ver) in &ssa_stmt.defs {
-            let mut own =
-                || evaluate_taint_def(stmt, var, &ssa_stmt.uses, seen, ctx, ssa, &mut shared);
+            if ctx
+                .shared
+                .is_some_and(|shared| shared.leaves_out(&(var, ver)))
+            {
+                continue;
+            }
+            let mut own = || {
+                let mut evaluate =
+                    || evaluate_taint_def(stmt, var, &ssa_stmt.uses, seen, ctx, ssa, &mut shared);
+                let called = calls
+                    .as_ref()
+                    .and_then(|calls| calls.left(var, solve.taints, ctx, &mut evaluate));
+                called.unwrap_or_else(evaluate)
+            };
             let left = placed
                 .filter(|(placed, _)| placed.states(var))
                 .and_then(|(placed, run)| {
@@ -2235,6 +2171,9 @@ fn propagate_statement_taints(
             {
                 inferred = inferred.join(*before);
             }
+            if let Some(shared) = ctx.shared {
+                inferred = inferred.join(shared.after((bn, index), var));
+            }
             // Enrich the inferred taint with rendered-property
             // colours when available.
             if let Some(rp) = rendered_props
@@ -2252,8 +2191,7 @@ fn propagate_statement_taints(
 
 /// Give each read at statement `index` of `bn` of a cell another spelling
 /// may have written ([`crate::cell_reads`]) the join of its own SSA value
-/// (bar the synthetic global seed) and the writes that may supply it, under
-/// the read's view version.
+/// and the writes that may supply it, under the read's view version.
 fn propagate_cell_read_taints(
     solve: &mut TaintSolve<'_>,
     ssa: &SsaFunction,
@@ -2271,17 +2209,13 @@ fn propagate_cell_read_taints(
                     .unwrap_or(TaintLattice::clean()),
             );
         }
-        // The conservative global-write seed is no taint of its own: a sink
-        // never reports it ([`is_seeded_global_v0`]), so a view must not either.
-        if !is_seeded_global_v0(ssa.var_name(read.symbol), read.version) {
-            taint = taint.join(
-                solve
-                    .taints
-                    .get(&(read.symbol, read.version))
-                    .copied()
-                    .unwrap_or(TaintLattice::clean()),
-            );
-        }
+        taint = taint.join(
+            solve
+                .taints
+                .get(&(read.symbol, read.version))
+                .copied()
+                .unwrap_or(TaintLattice::clean()),
+        );
         solve.join((read.symbol, read.view), taint);
     }
 }
@@ -2837,7 +2771,7 @@ fn emit_double_encode_warnings<S: std::hash::BuildHasher>(
     // Named-variable double-encode: `set e [enc $x]; enc $e`.
     for (&sym, &ver) in uses {
         let name = ctx.ssa.var_name(sym);
-        if is_seeded_global_v0(name, ver) || emitted.contains(&sym) || quoted_uses.contains(&sym) {
+        if emitted.contains(&sym) || quoted_uses.contains(&sym) {
             continue;
         }
         let t = taints
@@ -2991,11 +2925,8 @@ fn irule3002_name_position_safe(
 ///    forced to [`TaintLattice::tainted()`] — this is every non-zero SSA
 ///    version, since [`propagate_statement_taints`] always inserts an entry
 ///    for a def, tainted or not.
-/// 2. A traced global/namespace name read at version 0 with **no** local
-///    def in this function at all (a pure cross-proc read reusing
-///    [`collect_global_reads`]) is seeded tainted too, so a function that
-///    only reads a traced global still sees it as tainted even without the
-///    interprocedural global-write seeding this mirrors.
+/// 2. A traced global/namespace name is seeded tainted at version 0 too, so a
+///    function that only reads it still sees it as tainted.
 #[must_use]
 #[allow(clippy::implicit_hasher)]
 pub fn apply_module_variable_traces(
@@ -3008,9 +2939,10 @@ pub fn apply_module_variable_traces(
             *lattice = TaintLattice::tainted();
         }
     }
-    for name in collect_global_reads(ssa) {
-        if traces.may_watch(&name)
-            && let Some(sym) = ssa.var_symbol(&name)
+    for name in ssa.var_names() {
+        if name.starts_with("::")
+            && traces.may_watch(name)
+            && let Some(sym) = ssa.var_symbol(name)
         {
             taints
                 .entry((sym, 0))
@@ -4071,6 +4003,7 @@ fn sink_ctx<'a, H>(ssa: &'a SsaFunction, context: &SinkWarningContext<'a, H>) ->
         source_position: None,
         depth: 0,
         pass: nested::next_pass(),
+        shared: None,
     }
 }
 
@@ -5087,6 +5020,7 @@ fn emit_resolved_statement_warnings<S: std::hash::BuildHasher, H: std::hash::Bui
         source_position: None,
         depth: 0,
         pass: 0,
+        shared: None,
     };
     emit_double_encode_warnings(
         command,
@@ -5187,9 +5121,6 @@ fn emit_regexp_pattern_warnings<S: std::hash::BuildHasher>(
             continue;
         }
         let Some(&ver) = uses.get(&sym) else { continue };
-        if is_seeded_global_v0(&var, ver) {
-            continue;
-        }
         let t = taints
             .get(&(sym, ver))
             .copied()
@@ -5427,14 +5358,14 @@ fn emit_expr_coercion_warnings<S: std::hash::BuildHasher>(
         let Some((sym, ver)) = resolve(&hit.place) else {
             continue;
         };
-        if is_seeded_global_v0(&hit.name, ver) || emitted.contains(&hit.name) {
+        if emitted.contains(&hit.name) {
             continue;
         }
         let t = taints
             .get(&(sym, ver))
             .copied()
             .unwrap_or(TaintLattice::clean());
-        if !t.is_tainted() {
+        if !t.may_be_misread() {
             continue;
         }
         emitted.insert(hit.name.clone());
@@ -5503,14 +5434,11 @@ fn emit_numeric_coercion_warnings<S: std::hash::BuildHasher>(
             let Some(&ver) = env.uses.get(&sym) else {
                 continue;
             };
-            if is_seeded_global_v0(&name, ver) {
-                continue;
-            }
             let tainted = env
                 .taints
                 .get(&(sym, ver))
                 .copied()
-                .is_some_and(TaintLattice::is_tainted);
+                .is_some_and(TaintLattice::may_be_misread);
             if !tainted || var_consumed_by_sanitiser(&slot_call, &name) {
                 continue;
             }
@@ -5840,6 +5768,41 @@ fn sink_var_position_safe(call: &SinkCall<'_>, code: DiagCode, name: &str) -> bo
     }
 }
 
+/// Whether every reference to the array `name` in the call's arguments is to an
+/// element with a constant key: each has a taint of its own (`eval $s(a)` runs
+/// none of `s(b)`).
+fn reads_elements_only(call: &SinkCall<'_>, name: &str) -> bool {
+    let mut elements = 0;
+    for arg in call.args {
+        let bytes = arg.as_bytes();
+        for (at, _) in arg.match_indices('$') {
+            let Some(extent) = tcl_lexer::var_ref_extent(bytes, at, call.lexer) else {
+                continue;
+            };
+            let end = extent
+                .index
+                .as_ref()
+                .map_or(extent.name.end, |_| extent.end);
+            let spelled = &arg[extent.name.start..end];
+            if normalise_var_name(spelled) != name {
+                continue;
+            }
+            if element_var_name(spelled) == name {
+                return false;
+            }
+            elements += 1;
+        }
+    }
+    elements > 0
+}
+
+fn has_element(uses: &HashMap<Symbol, u32>, ssa: &SsaFunction, array: &str) -> bool {
+    uses.keys().any(|&var| {
+        let element = ssa.var_name(var).strip_prefix(array);
+        element.is_some_and(|key| key.starts_with('('))
+    })
+}
+
 /// `true` when `name` appears in `args` only *outside* the dangerous
 /// positional slots named by `positions` (option flags skipped) — i.e. the
 /// value never reaches a dangerous slot, so the sink must not fire.
@@ -6095,7 +6058,7 @@ fn emit_sink_warnings<S: std::hash::BuildHasher>(
     let mut emitted: FxHashSet<Symbol> = FxHashSet::default();
     for (&sym, &ver) in uses {
         let name = ssa.var_name(sym);
-        if is_seeded_global_v0(name, ver) || emitted.contains(&sym) {
+        if emitted.contains(&sym) {
             continue;
         }
         let t = taints
@@ -6107,6 +6070,12 @@ fn emit_sink_warnings<S: std::hash::BuildHasher>(
         }
         if env.quoted_uses.is_some_and(|quoted| quoted.contains(&sym))
             && !quoted_sink_use_is_evaluated(call, name)
+        {
+            continue;
+        }
+        if reads_elements_only(call, name)
+            && has_element(uses, ssa, name)
+            && !ssa.nested.shares_a_place(ssa, sym)
         {
             continue;
         }
@@ -6304,6 +6273,7 @@ fn option_scan_region(
     scan_start: usize,
     options: &[tcl_registry::hover::OptionSpec],
     reserved_trailing_words: usize,
+    is_braced: impl Fn(usize) -> bool,
 ) -> HashSet<usize> {
     let mut region: HashSet<usize> = HashSet::new();
     let mut i = scan_start;
@@ -6314,7 +6284,8 @@ fn option_scan_region(
             region.insert(i);
             break;
         }
-        if !arg_can_be_option(arg) {
+        // A word in braces is its own text: `{[a-z]+}` is no substitution.
+        if !arg_can_be_option(arg) || (is_braced(i) && !arg.starts_with('-')) {
             // Definite positional literal → option scanning ends here.
             break;
         }
@@ -6404,17 +6375,17 @@ fn emit_option_injection<S: std::hash::BuildHasher>(
     warnings: &mut Vec<TaintWarning>,
     stmt: &Statement,
 ) {
-    // `tokens` is unused here: T102's own `arg_index_span(stmt, arg_index)`
-    // re-derives the tight per-argument span directly from `stmt` (it
-    // already knows the exact `arg_index` from `option_scan_region`'s
-    // iteration, so an index-based lookup is more precise than
-    // `sink_arg_span`'s name-based scan, which could mismatch when the
-    // same variable name occurs in more than one scanned position).
+    // `tokens` only tells which words are in braces: T102's own
+    // `arg_index_span(stmt, arg_index)` re-derives the tight per-argument span
+    // directly from `stmt` (it already knows the exact `arg_index` from
+    // `option_scan_region`'s iteration, so an index-based lookup is more
+    // precise than `sink_arg_span`'s name-based scan, which could mismatch when
+    // the same variable name occurs in more than one scanned position).
     let &SinkCall {
         command,
         args,
         registry,
-        tokens: _,
+        tokens,
         lexer: _,
         nested_heads: _,
     } = sink_call;
@@ -6439,6 +6410,10 @@ fn emit_option_injection<S: std::hash::BuildHasher>(
         profile.scan_start,
         profile.options,
         profile.reserved_trailing_words,
+        |index| {
+            let kinds = tokens.map(|tokens| &tokens.argv_kinds);
+            kinds.and_then(|kinds| kinds.get(index + 1)) == Some(&tcl_lexer::TokenType::Str)
+        },
     );
     if region.is_empty() {
         return;
@@ -6465,9 +6440,6 @@ fn emit_option_injection<S: std::hash::BuildHasher>(
                 continue;
             }
             let Some(&ver) = uses.get(&sym) else { continue };
-            if is_seeded_global_v0(&var, ver) {
-                continue;
-            }
             let t = taints
                 .get(&(sym, ver))
                 .copied()
@@ -6698,6 +6670,7 @@ mod tests {
             None,
             None,
             &instance_classes,
+            None,
         )
     }
 
@@ -6817,6 +6790,7 @@ mod tests {
             source_position: None,
             depth: 0,
             pass: 0,
+            shared: None,
         };
 
         // Tier 1B: nested `[a [a [a … x]]]` command-substitution text.

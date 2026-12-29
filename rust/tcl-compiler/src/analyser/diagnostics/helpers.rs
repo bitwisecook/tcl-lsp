@@ -848,7 +848,11 @@ fn add_nested_skipped_writes(
         module: caught.module,
         caller: &fu.cfg,
     };
-    let recorded = || fu.cfg.script_words.get(&s.statement.span()).cloned();
+    let recorded = || {
+        let span = s.statement.span();
+        let in_body = fu.cfg.body_script_words.contains(&span);
+        in_body.then(|| fu.cfg.script_words.get(&span).cloned())?
+    };
     let steps = match s.statement.synthetic_marker() {
         Some(SyntheticMarker::WordEffects(WordEffectsHost::Statement)) => {
             crate::ssa::word_effects_host(&sblock.statements, index).and_then(|host| {

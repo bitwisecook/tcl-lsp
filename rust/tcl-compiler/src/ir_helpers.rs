@@ -1719,6 +1719,13 @@ impl EvaluatedCommandSubstitutions {
         .is_empty()
     }
 
+    /// Whether any of the commands writes a name.
+    pub(crate) fn writes(&self, registry: &CommandRegistry) -> bool {
+        !variable_write_effects_from_commands(self.all_commands(), registry)
+            .names
+            .is_empty()
+    }
+
     /// [`Self::all_commands`], each flagged when it is reached only through a
     /// brace-quoted word the callee evaluates in this frame (an expression or
     /// a protected script), where an earlier operand or command may stop it.
