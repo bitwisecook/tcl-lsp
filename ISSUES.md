@@ -13,13 +13,13 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | A | 0 | 2 | 0 | 130 | 52 | 184 |
 | B | 9 | 15 | 12 | 60 | 24 | 120 |
 | C | 1 | 1 | 5 | 11 | 4 | 22 |
-| D | 6 | 0 | 4 | 3 | 122 | 135 |
+| D | 0 | 0 | 4 | 0 | 131 | 135 |
 | E | 4 | 2 | 7 | 4 | 74 | 91 |
 | F | 1 | 4 | 15 | 1 | 160 | 181 |
 | G | 0 | 0 | 18 | 1 | 0 | 19 |
 | H | 0 | 1 | 12 | 3 | 0 | 16 |
 | J | 2 | 0 | 0 | 1 | 0 | 3 |
-| all | 23 | 25 | 73 | 214 | 436 | 771 |
+| all | 17 | 25 | 73 | 211 | 445 | 771 |
 
 ## Lane A
 
@@ -366,16 +366,16 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
-| [#3573](https://github.com/bitwisecook/tcl-lsp/issues/3573) TclVM: `array set` on a scalar names the element when its `catch` is inside another command's word (8.6+) | open | passes | gives `can't array set "a"`, as tclsh 8.6 does. Needs a named test |
-| [#3560](https://github.com/bitwisecook/tcl-lsp/issues/3560) TclVM: an array trace fires again from its own callback when the element does not exist yet | open | passes | the trace fires once. Needs a named test |
-| [#3561](https://github.com/bitwisecook/tcl-lsp/issues/3561) Both runtimes: `glob` order, plain paths and `-types` differ from C Tcl | open | passes | the four `glob` rows match tclsh 8.6; the `file delete` message was not run. Needs a named test |
-| [#3562](https://github.com/bitwisecook/tcl-lsp/issues/3562) TclVM: `pid`, `info hostname` and `info nameofexecutable` are missing or empty, so `tcltest` files cannot run | open | fails | `pid` and `info hostname` do not exist and `tcl_platform(user)` is empty; `info nameofexecutable`, `info library` and `info body parray` are right (run before PR 3553) |
-| [#3542](https://github.com/bitwisecook/tcl-lsp/issues/3542) tclvm: `file copy`, `rename`, `attributes`, `stat` and ten more subcommands are missing | open | fails | `tclvm` on `63b75378f7` with PR 3534: `file copy` and twelve more report themselves as unknown; `file channels` works |
-| [#3536](https://github.com/bitwisecook/tcl-lsp/issues/3536) tclvm has no timerate command, and the standalone runtime defines it before 9.0 | open | fails | `tclvm --tcl-version 9.0` has no `timerate`; `runtime/rust/src/cmd_control.rs` registers it for every release |
-| [#3530](https://github.com/bitwisecook/tcl-lsp/issues/3530) Standalone runtime: coroutine error traces, `tailcall` in methods and recursive methods differ from C Tcl | open | fails | by reading `runtime/rust/src/cmd_oo/method_context.rs`: `self` outside a method gives the wrong message. The other rows were not run |
-| [#3519](https://github.com/bitwisecook/tcl-lsp/issues/3519) Standalone runtime: `dict map`, `dict with`, `dict update`, `dict filter` and alias calls differ from C Tcl | open | fails | by reading `map` in `runtime/rust/src/cmd_dict.rs`: it stores the original key, and `break` returns what was collected. The other rows were not checked |
+| [#3573](https://github.com/bitwisecook/tcl-lsp/issues/3573) TclVM: `array set` on a scalar names the element when its `catch` is inside another command's word (8.6+) | open | covered | PR 3589, scripts in `rust/tcl-vm/tests/data/tclsh_parity`: `array_set_scalar` |
+| [#3560](https://github.com/bitwisecook/tcl-lsp/issues/3560) TclVM: an array trace fires again from its own callback when the element does not exist yet | open | covered | PR 3589, scripts in `rust/tcl-vm/tests/data/tclsh_parity`: `array_trace_missing_element` |
+| [#3561](https://github.com/bitwisecook/tcl-lsp/issues/3561) Both runtimes: `glob` order, plain paths and `-types` differ from C Tcl | open | covered | PR 3589, scripts in `rust/tcl-vm/tests/data/tclsh_parity`: `glob_order_and_types` |
+| [#3562](https://github.com/bitwisecook/tcl-lsp/issues/3562) TclVM: `pid`, `info hostname` and `info nameofexecutable` are missing or empty, so `tcltest` files cannot run | open | covered | PR 3589, scripts in `rust/tcl-vm/tests/data/tclsh_parity`: `process_identity`, `process_pipeline_pid` (the runtime starts no programs, so it skips the second) |
+| [#3542](https://github.com/bitwisecook/tcl-lsp/issues/3542) tclvm: `file copy`, `rename`, `attributes`, `stat` and ten more subcommands are missing | open | covered | PR 3589, scripts in `rust/tcl-vm/tests/data/tclsh_parity`: `file_commands` |
+| [#3536](https://github.com/bitwisecook/tcl-lsp/issues/3536) tclvm has no timerate command, and the standalone runtime defines it before 9.0 | open | covered | PR 3589, scripts in `rust/tcl-vm/tests/data/tclsh_parity`: `timerate` |
+| [#3530](https://github.com/bitwisecook/tcl-lsp/issues/3530) Standalone runtime: coroutine error traces, `tailcall` in methods and recursive methods differ from C Tcl | open | covered | PR 3589, scripts in `rust/tcl-vm/tests/data/tclsh_parity`: `computed_control`, `coroutine_methods`, `method_errors` |
+| [#3519](https://github.com/bitwisecook/tcl-lsp/issues/3519) Standalone runtime: `dict map`, `dict with`, `dict update`, `dict filter` and alias calls differ from C Tcl | open | covered | PR 3589, scripts in `rust/tcl-vm/tests/data/tclsh_parity`: `dict_body_and_alias_frames` |
 | [#3518](https://github.com/bitwisecook/tcl-lsp/issues/3518) tclvm: `file delete` removes a directory that is not empty without `-force` | open | covered | `tclsh_parity`, [PR 3553](https://github.com/bitwisecook/tcl-lsp/pull/3553) |
-| [#3512](https://github.com/bitwisecook/tcl-lsp/issues/3512) TclVM: `yield` in a TclOO method, `namespace eval` or `source` fails with "C stack busy" | open | fails | `yield` in a TclOO method, `namespace eval`, `namespace inscope` and an ensemble gives `C stack busy` in `tclvm`; `while` and `expr` in an `apply` body are right. `source` was not run |
+| [#3512](https://github.com/bitwisecook/tcl-lsp/issues/3512) TclVM: `yield` in a TclOO method, `namespace eval` or `source` fails with "C stack busy" | open | covered | PR 3589, scripts in `rust/tcl-vm/tests/data/tclsh_parity`: `coroutine_methods`, `coroutine_words`, `coroutine_source`, `method_errors`, `condition_substitution_errors` |
 | [#3504](https://github.com/bitwisecook/tcl-lsp/issues/3504) TclVM: `-errorline`, the procedure line of a stray `break`, and the order of the return options differ from Tcl | open | covered | `issue_3504.tcl`, [PR 3553](https://github.com/bitwisecook/tcl-lsp/pull/3553) |
 | [#3502](https://github.com/bitwisecook/tcl-lsp/issues/3502) Runtimes: three regular-expression error messages use the Tcl 9 wording under Tcl 8 | open | covered | `issue_3502.tcl`, [PR 3553](https://github.com/bitwisecook/tcl-lsp/pull/3553) |
 | [#3485](https://github.com/bitwisecook/tcl-lsp/issues/3485) TclVM on Tcl 8.4: `NaN` is not read as a number in expressions | open | covered | `issue_3485.tcl`, [PR 3553](https://github.com/bitwisecook/tcl-lsp/pull/3553) |
