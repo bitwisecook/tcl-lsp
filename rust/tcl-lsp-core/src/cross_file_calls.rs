@@ -679,7 +679,7 @@ mod tests {
     fn cross_file_codes(docs: &[(&str, &str)], uri: &str) -> Vec<DiagCode> {
         let analyses: Vec<_> = docs.iter().map(|&(doc, src)| (doc, analyse(src))).collect();
         let index = crate::workspace_index::WorkspaceIndex::from_documents(
-            analyses.iter().map(|(doc, analysis)| (*doc, analysis)),
+            analyses.iter().map(|(doc, checked)| (*doc, checked)),
         );
         let view = WorkspaceView {
             index: &index,
@@ -687,13 +687,13 @@ mod tests {
             source_binding_files: None,
         };
         let source = docs.iter().find(|(doc, _)| *doc == uri).unwrap().1;
-        let analysis = tcl_compiler::analyser::Analyser::new()
+        let checked = tcl_compiler::analyser::Analyser::new()
             .with_workspace_class_defs(view.class_defs())
             .analyse(source, "tcl8.6")
             .clone();
         view.refine_diagnostics(
-            analysis.diagnostics.clone(),
-            &analysis,
+            checked.diagnostics.clone(),
+            &checked,
             crate::registry_for_dialect("tcl8.6"),
             |_| false,
         )
