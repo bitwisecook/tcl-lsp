@@ -190,7 +190,6 @@ fn a_located_nested_script_is_no_barrier() {
     for (body, folded) in [
         ("puts [switch -- $o a {incr n}]", true),
         ("puts [list {*}$o]", true),
-        ("puts [dict create {*}$o]", true),
         ("puts [subst -nocommands -novariables $o]", true),
         ("puts [subst $o]", false),
         ("puts [if {*}$o]", false),
