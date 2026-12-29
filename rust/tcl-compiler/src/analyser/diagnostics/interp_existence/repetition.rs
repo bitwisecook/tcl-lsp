@@ -116,7 +116,9 @@ impl Path<'_> {
                 ..
             } => {
                 self.climb(body);
-                finally_body.iter().for_each(|body| self.climb(body));
+                if let Some(body) = finally_body {
+                    self.climb(body);
+                }
                 for handler in handlers {
                     if self.holds_it(&handler.body) {
                         self.climb(&handler.body);
