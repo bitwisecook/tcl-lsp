@@ -1375,7 +1375,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-29T22:10Z, 276 open, 30 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-29T22:34Z, 278 open, 30 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1394,7 +1394,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 13 | #3411 | #2544 #3283 #3343 #3346 #3371 #2545 #3014 #3322 #3323 #3395 #3396 #3443 #3461 #3482 #3483 #3484 #3485 #3486 #3487 #3415 #3416 #3523 #3524 #3532 #3565 #3626 #3639 |
 | 14 | #3631 | #3089 #2551 #3010 #3171 |
 | 15 | — | #3628 |
-| 16 | — | #2948 #2951 #2973 #2974 #2978 #2980 #3500 #3571 #3620 #3621 #3622 #3625 |
+| 16 | — | #2948 #2951 #2973 #2974 #2978 #2980 #3500 #3571 #3620 #3621 #3622 #3625 #3641 |
 | 17 | #3552 | #2543 #2546 #2940 #2950 #2961 #2963 #2964 #2965 #2967 #2968 #2969 #2971 #2975 #2979 #2982 #3179 #3180 #3181 #3462 #3550 #3556 #3586 |
 | 18 | — | #3231 |
 | TclOO | #3605 #3615 #3616 #3617 #3618 #3619 | — |
@@ -1442,7 +1442,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-29T22:10Z on `rust` `9587b250c2` (#3442). 30 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool). Numbers 1 to 10 are the pull requests in the newest order, at the end of Decisions.
+Checked 2026-12-29T22:34Z on `rust` `9587b250c2` (#3442). 30 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool). Numbers 1 to 10 are the pull requests in the newest order, at the end of Decisions.
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
