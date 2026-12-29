@@ -20,11 +20,11 @@
 
 use tcl_lexer::{Span, Token, TokenType, word_span_at};
 use tcl_registry::test_call::{TestPart, constraint_names};
-use tcl_registry::{InvocationArguments, InvocationWord};
+use tcl_registry::{DefinedSymbolKind, InvocationArguments, InvocationWord};
 
 use super::commands::WordFacts;
 use super::state::Analyser;
-use super::types::{TestCase, TestWord};
+use super::types::{TestCase, TestNameUse, TestWord};
 
 impl Analyser {
     /// Record the call when `cmd_name` is a test-definition command.
@@ -93,6 +93,9 @@ impl Analyser {
         {
             let (form, names) = constraint_names(value);
             case.constraint_form = Some(form);
+            for name in names.clone() {
+                self.record_test_name(DefinedSymbolKind::Constraint, value, name, token, false);
+            }
             case.constraints = names
                 .into_iter()
                 .map(|name| {
@@ -102,6 +105,13 @@ impl Analyser {
                     )
                 })
                 .collect();
+        }
+        if let Some(index) = call.and_then(|call| call.part(TestPart::Match))
+            && let (Some(value), Some(&token)) = (&values[index], tokens.get(index))
+        {
+            let start = value.len() - value.trim_start().len();
+            let range = start..start + value.trim().len();
+            self.record_test_name(DefinedSymbolKind::Matcher, value, range, token, false);
         }
         case.words = values
             .into_iter()
@@ -115,6 +125,30 @@ impl Analyser {
             })
             .collect();
         self.result.test_cases.push(case);
+    }
+
+    /// Record that `range` of `value`, the value of the word `token`, names a
+    /// test, a constraint or a match mode. An event is none of them.
+    pub(super) fn record_test_name(
+        &mut self,
+        kind: DefinedSymbolKind,
+        value: &str,
+        range: std::ops::Range<usize>,
+        token: Token,
+        defines: bool,
+    ) {
+        let name = &value[range.clone()];
+        if name.is_empty() || kind == DefinedSymbolKind::Event {
+            return;
+        }
+        let span = self.part_of_word(token, value, range);
+        self.result.test_names.push(TestNameUse {
+            kind,
+            name: name.to_owned(),
+            spelled: self.source.get(span.start() as usize..span.end() as usize) == Some(name),
+            span,
+            defines,
+        });
     }
 
     /// Where `range` of a word's value is written: that part of the word, or
@@ -260,6 +294,56 @@ mod tests {
         assert_eq!(whole.test_cases.len(), 2);
         assert_eq!(whole.test_cases, parts.test_cases);
         assert_eq!(whole.all_defined_symbols, parts.all_defined_symbols);
+        assert_eq!(whole.test_names.len(), 3);
+        assert_eq!(whole.test_names, parts.test_names);
         assert_eq!(whole.global_scope, parts.global_scope);
+    }
+
+    #[test]
+    fn every_word_that_names_a_test_a_constraint_or_a_match_mode_is_recorded() {
+        let source = format!(
+            "{IMPORT}{}",
+            concat!(
+                "testConstraint {net} [catch {exit}]\n",
+                "tcltest::customMatch near ::close\n",
+                "if {[testConstraint net]} {puts up}\n",
+                "test a-1 d -constraints {net && !slow} -match near -body {} -result 1\n",
+                "test b-1 d {-match  near -constraints {net}}\n",
+                "test c-1 d net {} 1\n",
+                "set c net; testConstraint $c 1\n",
+                "testConstraint $unknown 1\n",
+            )
+        );
+        let found = Analyser::new().analyse(&source, "tcl").test_names;
+        let read: Vec<_> = found
+            .iter()
+            .map(|name| {
+                let span = name.span.start() as usize..name.span.end() as usize;
+                (name.name.as_str(), &source[span], name.defines)
+            })
+            .collect();
+        assert_eq!(
+            read,
+            [
+                ("net", "net", true),
+                ("near", "near", true),
+                ("net", "net", false),
+                ("a-1", "a-1", true),
+                ("net", "net", false),
+                ("slow", "slow", false),
+                ("near", "near", false),
+                ("b-1", "b-1", true),
+                ("near", "near", false),
+                ("net", "net", false),
+                ("c-1", "c-1", true),
+                ("net", "net", false),
+                ("net", "$c", true),
+            ]
+        );
+        assert!(
+            found
+                .iter()
+                .all(|name| name.spelled == (name.span.end() - name.span.start() != 2))
+        );
     }
 }

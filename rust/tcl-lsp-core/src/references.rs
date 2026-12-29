@@ -815,7 +815,7 @@ pub fn references_in_program(
     // inside a namespace-name argument, so a class or proc that happens to
     // share the spelling must not claim it.  Namespaces are their own symbol
     // space in Tcl, disjoint from commands and variables.
-    if let Some(out) = namespace_references(&ctx) {
+    if let Some(out) = namespace_references(&ctx).or_else(|| test_name_references(&ctx)) {
         return out;
     }
 
@@ -943,6 +943,22 @@ fn namespace_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
         crate::namespace_symbol::namespace_all_spans(analysis, &cell, include_declaration)
             .into_iter()
             .map(|span| crate::definition::span_to_range(source, line_index, span))
+            .collect(),
+    )
+}
+
+/// References for the test, constraint or match mode the cursor names.
+fn test_name_references(ctx: &RefCtx<'_>) -> Option<Vec<LspRange>> {
+    let name = crate::test_symbol::test_name_at_position(
+        ctx.source,
+        ctx.analysis,
+        ctx.line,
+        ctx.character,
+    )?;
+    Some(
+        crate::test_symbol::occurrences(ctx.analysis, name, ctx.include_declaration)
+            .into_iter()
+            .map(|(span, _)| span_to_range(ctx.source, ctx.line_index, span))
             .collect(),
     )
 }
@@ -5710,6 +5726,19 @@ pub fn document_highlights_in_program(
             out.push((span_to_range(source, &line_index, r), HighlightKind::Read));
         }
         return dedup_kinded(out);
+    }
+    if let Some(name) = crate::test_symbol::test_name_at(analysis, byte_offset) {
+        return crate::test_symbol::occurrences(analysis, name, true)
+            .into_iter()
+            .map(|(span, defines)| {
+                let kind = if defines {
+                    HighlightKind::Write
+                } else {
+                    HighlightKind::Read
+                };
+                (span_to_range(source, &line_index, span), kind)
+            })
+            .collect();
     }
 
     let Some((word, _start, _end)) = find_word_span_at_position(source, line, character) else {

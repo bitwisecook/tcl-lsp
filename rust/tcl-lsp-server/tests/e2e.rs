@@ -192,6 +192,8 @@ mod tcloo_class_references;
 mod tcloo_dispatch_references;
 #[path = "e2e/tcloo_navigation.rs"]
 mod tcloo_navigation;
+#[path = "e2e/test_names.rs"]
+mod test_names;
 #[path = "e2e/tk_dialect.rs"]
 mod tk_dialect;
 #[path = "e2e/unicode_positions.rs"]

@@ -3906,6 +3906,9 @@ impl Analyser {
             .test_cases
             .sort_by_key(|case| (case.span.start(), case.span.end()));
         self.result
+            .test_names
+            .sort_by_key(|name| (name.span.start(), name.span.end()));
+        self.result
             .all_defined_symbols
             .sort_by_key(|symbol| (symbol.name_span.start(), symbol.name_span.end()));
         self.result

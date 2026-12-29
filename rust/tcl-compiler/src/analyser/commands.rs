@@ -5621,6 +5621,16 @@ impl Analyser {
         // go-to-definition / hover / find-references exactly where it matters
         // most.
         self.record_namespace_name_references(&cmd_name, args, arg_tokens, scope_path);
+        // `if {[testConstraint net]} {…}`. An iRules event is only one at the
+        // top level.
+        if !self.profile.is_irules() {
+            let resolved = self
+                .head_identities
+                .head_words(&cmd_name, cmd_tok.span.start())
+                .resolved
+                .to_owned();
+            self.handle_defines_symbol(&resolved, args, arg_tokens, arg_single, scope_path);
+        }
         let hook = self.resolve_analyser_hook(&cmd_name, args);
         self.dispatch_nested_effects(&site, hook, *region, *execution);
 

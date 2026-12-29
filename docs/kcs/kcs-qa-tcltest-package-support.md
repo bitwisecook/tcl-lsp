@@ -67,6 +67,25 @@ test math-1.2 "addition" {
 The list is read when it is written literally in braces. Checks that follow a
 variable's value, such as W210, do not look into it.
 
+### Constraints, match modes and test names
+
+A constraint (`testConstraint net …`), a match mode (`customMatch near …`) and
+the name of a test are symbols. Go to definition, find references, highlights,
+hover and rename work on every word that names one: in `-constraints {net &&
+!slow}`, in `-match near`, in `[testConstraint net]`, in the older form without
+option names, and where all options are one word. Completion offers the
+constraints and match modes that are defined, tcltest's own included.
+
+Constraints and match modes are followed through the files a suite is linked to
+by `source`, such as a helper that defines them for every test file. Files
+without such a link do not share them. A test belongs to its own file.
+
+Rename refuses, and says why, when it would change what the suite does: the name
+is tcltest's own (`unix`, `glob`), the new name exists already, no definition is
+known, or a word names it without spelling it (`testConstraint $c 1`). A new
+name for a constraint can have letters, digits, `_` and `.`. If two tests in a
+file have the same name, only the one at the cursor is renamed.
+
 ### A test that expects an error
 
 Many tests exist to prove a command fails. When a test's `-returnCodes` is a

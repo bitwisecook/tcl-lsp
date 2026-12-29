@@ -1639,14 +1639,6 @@ impl Analyser {
                 return;
             }
         }
-        // A command that defines only in one form (the `testConstraint NAME
-        // value` setter, not the `testConstraint NAME` getter) records a symbol
-        // only when its defining argument is present.
-        if let Some(req) = sym.requires_arg
-            && args.get(req as usize).is_none()
-        {
-            return;
-        }
         let name_idx = sym.name_arg as usize;
         let (Some(name_tok), Some(name_text), Some(name_single)) = (
             arg_tokens.get(name_idx).copied(),
@@ -1661,6 +1653,16 @@ impl Analyser {
             return;
         };
         if name.is_empty() {
+            return;
+        }
+        // A command that defines only in one form (the `testConstraint NAME
+        // value` setter, not the `testConstraint NAME` getter) records a symbol
+        // only when its defining argument is present.
+        let defines = sym
+            .requires_arg
+            .is_none_or(|required| args.get(required as usize).is_some());
+        self.record_test_name(sym.kind, &name, 0..name.len(), name_tok, defines);
+        if !defines {
             return;
         }
 

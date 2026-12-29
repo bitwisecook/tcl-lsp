@@ -89,7 +89,7 @@ use crate::workspace_symbols::{
 use tcl_compiler::analyser::class_hierarchy::{build_tail_index, resolve_class_name};
 use tcl_compiler::analyser::namespace_exports::{self, ExportEvent, ExportSet};
 use tcl_compiler::analyser::{
-    AnalysisResult, ClassDef, MemberRetractionRecord, MemberSide, WorkspaceClassDefs,
+    AnalysisResult, ClassDef, MemberRetractionRecord, MemberSide, TestNameUse, WorkspaceClassDefs,
 };
 use tcl_compiler::ir::MethodKind;
 use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
@@ -654,6 +654,15 @@ pub struct WorkspaceNamespaceRef {
     pub declares: bool,
 }
 
+/// A word that names a test, a constraint or a match mode, in one document.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkspaceTestName {
+    /// Document the word is in.
+    pub uri: String,
+    /// What it names, and where.
+    pub name: TestNameUse,
+}
+
 /// Whether a word carries a substitution marker, so its run-time text is not
 /// the text as written.
 fn is_computed_word(word: &str) -> bool {
@@ -1152,6 +1161,7 @@ struct DocumentRecords {
     variable_refs: Vec<WorkspaceVariableRef>,
     variable_aliases: Vec<WorkspaceVariableAlias>,
     namespace_refs: Vec<WorkspaceNamespaceRef>,
+    test_names: Vec<WorkspaceTestName>,
     invocations: Vec<WorkspaceInvocation>,
     sources: Vec<WorkspaceSource>,
     /// Raw path-constant facts, straight from
@@ -1389,6 +1399,7 @@ impl DocumentRecords {
             variable_refs,
             variable_aliases,
             namespace_refs,
+            test_names,
             invocations,
             sources,
             contributes_auto_path,
@@ -1416,6 +1427,7 @@ impl DocumentRecords {
         variable_refs.clear();
         variable_aliases.clear();
         namespace_refs.clear();
+        test_names.clear();
         invocations.clear();
         sources.clear();
         package_requires.clear();
@@ -1609,6 +1621,11 @@ impl DocumentRecords {
         }
         self.index_variables(uri, analysis);
         self.index_namespace_refs(uri, analysis);
+        self.test_names
+            .extend(analysis.test_names.iter().map(|name| WorkspaceTestName {
+                uri: uri.to_owned(),
+                name: name.clone(),
+            }));
         self.index_invocations(uri, analysis);
         self.index_ensembles(uri, analysis);
         self.contributes_auto_path |= !analysis.auto_path_entries.is_empty();
@@ -3474,6 +3491,7 @@ impl WorkspaceIndex {
             variable_refs,
             variable_aliases,
             namespace_refs,
+            test_names,
             invocations,
             sources,
             contributes_auto_path,
@@ -3501,6 +3519,7 @@ impl WorkspaceIndex {
         current.variable_refs.extend(variable_refs);
         current.variable_aliases.extend(variable_aliases);
         current.namespace_refs.extend(namespace_refs);
+        current.test_names.extend(test_names);
         current.invocations.extend(invocations);
         current.sources.extend(sources);
         current
@@ -5246,6 +5265,21 @@ impl WorkspaceIndex {
                     &n.qualified_name,
                 )
             })
+            .collect()
+    }
+
+    /// The words that name a constraint or a match mode in the files linked to
+    /// `uri` by `source`, without those of `uri` itself.
+    #[must_use]
+    pub fn linked_test_names(&self, uri: &str) -> Vec<crate::test_symbol::NameInFile<'_>> {
+        let order = self.source_order();
+        let linked = order.component(uri).unwrap_or_default();
+        self.docs
+            .iter()
+            .flat_map(|doc| doc.test_names.iter())
+            .filter(|row| crate::test_symbol::is_shared(row.name.kind))
+            .filter(|row| row.uri != uri && linked.contains(&row.uri))
+            .map(|row| (row.uri.as_str(), &row.name))
             .collect()
     }
 

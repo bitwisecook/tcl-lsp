@@ -612,6 +612,25 @@ pub struct DefinedSymbol {
     pub detail: Option<String>,
 }
 
+/// A word that names a test, a test constraint or a match mode. These names
+/// belong to no namespace.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TestNameUse {
+    /// What the word names.
+    pub kind: tcl_registry::DefinedSymbolKind,
+    /// The name it stands for.
+    pub name: String,
+    /// The name as written, or the whole word where the source does not spell
+    /// the name there ([`Self::spelled`]).
+    pub span: Span,
+    /// Whether [`Self::span`] is the name letter by letter, not a `$name` or
+    /// an escape that gives it.
+    pub spelled: bool,
+    /// Whether the word creates the name: `testConstraint NAME value`,
+    /// `customMatch MODE command`, `test NAME …`.
+    pub defines: bool,
+}
+
 /// One call of a test-definition command (`tcltest::test`), in any of its
 /// forms, as [`tcl_registry::test_call::TestCallSpec`] reads it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2512,6 +2531,9 @@ pub struct AnalysisResult {
     pub all_defined_symbols: Vec<DefinedSymbol>,
     /// Every call of a test-definition command, in source order.
     pub test_cases: Vec<TestCase>,
+    /// Every word that names a test, a constraint or a match mode, in source
+    /// order.
+    pub test_names: Vec<TestNameUse>,
     /// Diagnostics emitted during analysis, in source order.
     pub diagnostics: Vec<Diagnostic>,
     /// Command invocations (lightweight `name + span` records,
