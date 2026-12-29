@@ -214,8 +214,8 @@ match installs.
 
 What differs from the desktop:
 
-- **Desktop-only features.** Runtime validation (it runs `tclsh`), the compiler
-  explorer, the spec studio, the Tk preview, "Copy file as base64", the package
+- **Desktop-only features.** Runtime validation and the test panel (they run
+  `tclsh`), the compiler explorer, the spec studio, the Tk preview, "Copy file as base64", the package
   scaffolder, and the `@irule` / `@tcl` / `@tk` chat participants need a process
   or a filesystem. Invoking one on the web reports which, rather than failing
   obscurely — the commands show a message naming the reason, and the chat
@@ -241,7 +241,7 @@ What differs from the desktop:
 - **Trust.** The extension declares `untrustedWorkspaces: limited`: analysis
   itself is safe, but the settings that choose *which program* the desktop side
   launches (`tclLsp.serverPath`, `tclLsp.rustServerPath`,
-  `tclLsp.runtimeValidation.*`) and where it reads from (`tclLsp.libraryPaths`,
+  `tclLsp.runtimeValidation.*`, `tclLsp.testing.shellPath`) and where it reads from (`tclLsp.libraryPaths`,
   `tclLsp.specPacks`, `tclLsp.packageManager.*`) are ignored until you trust
   the workspace. A spec pack the workspace carries still loads its
   declarations, but its hook bodies stay dormant until then
