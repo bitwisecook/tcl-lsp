@@ -67,6 +67,18 @@ oo::define C mixin C
    => 1 {may not mix a class into itself} TCL OO SELF_MIXIN
 oo::define C export
    => 1 {wrong # args: should be "export name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod zz
+   => 1 {method zz does not exist} TCL LOOKUP METHOD zz
+oo::define C renamemethod a b
+   => 1 {method a does not exist} TCL LOOKUP METHOD a
+oo::define C renamemethod a
+   => 1 {wrong # args: should be "oo::define C renamemethod oldName newName"} TCL WRONGARGS
+oo::objdefine C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::objdefine C {renamemethod a b c}
+   => 1 {wrong # args: should be "renamemethod oldName newName"} TCL WRONGARGS
 oo::define C filter -foo
    => 1 {unknown method "-foo": must be -append, -clear or -set} TCL LOOKUP METHOD -foo
 oo::define C filter -clear a
@@ -245,6 +257,18 @@ oo::define C mixin C
    => 1 {may not mix a class into itself} TCL OO SELF_MIXIN
 oo::define C export
    => 1 {wrong # args: should be "export name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod zz
+   => 1 {method zz does not exist} TCL LOOKUP METHOD zz
+oo::define C renamemethod a b
+   => 1 {method a does not exist} TCL LOOKUP METHOD a
+oo::define C renamemethod a
+   => 1 {wrong # args: should be "oo::define C renamemethod oldName newName"} TCL WRONGARGS
+oo::objdefine C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::objdefine C {renamemethod a b c}
+   => 1 {wrong # args: should be "renamemethod oldName newName"} TCL WRONGARGS
 oo::define C filter -foo
    => 1 {unknown method "-foo": must be -append, -clear or -set} TCL LOOKUP METHOD -foo
 oo::define C filter -clear a
@@ -423,6 +447,18 @@ oo::define C mixin C
    => 1 {may not mix a class into itself} TCL OO SELF_MIXIN
 oo::define C export
    => 1 {wrong # args: should be "export name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod zz
+   => 1 {method zz does not exist} TCL LOOKUP METHOD zz
+oo::define C renamemethod a b
+   => 1 {method a does not exist} TCL LOOKUP METHOD a
+oo::define C renamemethod a
+   => 1 {wrong # args: should be "oo::define C renamemethod oldName newName"} TCL WRONGARGS
+oo::objdefine C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::objdefine C {renamemethod a b c}
+   => 1 {wrong # args: should be "renamemethod oldName newName"} TCL WRONGARGS
 oo::define C filter -foo
    => 1 {unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set} TCL LOOKUP METHOD -foo
 oo::define C filter -clear a
@@ -601,6 +637,18 @@ oo::define C mixin C
    => 1 {may not mix a class into itself} TCL OO SELF_MIXIN
 oo::define C export
    => 1 {wrong # args: should be "export name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod zz
+   => 1 {method zz does not exist} TCL LOOKUP METHOD zz
+oo::define C renamemethod a b
+   => 1 {method a does not exist} TCL LOOKUP METHOD a
+oo::define C renamemethod a
+   => 1 {wrong # args: should be "oo::define C renamemethod oldName newName"} TCL WRONGARGS
+oo::objdefine C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::objdefine C {renamemethod a b c}
+   => 1 {wrong # args: should be "renamemethod oldName newName"} TCL WRONGARGS
 oo::define C filter -foo
    => 1 {unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set} TCL LOOKUP METHOD -foo
 oo::define C filter -clear a
@@ -779,6 +827,18 @@ oo::define C mixin C
    => 1 {may not mix a class into itself} TCL OO SELF_MIXIN
 oo::define C export
    => 1 {wrong # args: should be "export name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod zz
+   => 1 {method zz does not exist} TCL LOOKUP METHOD zz
+oo::define C renamemethod a b
+   => 1 {method a does not exist} TCL LOOKUP METHOD a
+oo::define C renamemethod a
+   => 1 {wrong # args: should be "oo::define C renamemethod oldName newName"} TCL WRONGARGS
+oo::objdefine C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::objdefine C {renamemethod a b c}
+   => 1 {wrong # args: should be "renamemethod oldName newName"} TCL WRONGARGS
 oo::define C filter -foo
    => 1 {unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set} TCL LOOKUP METHOD -foo
 oo::define C filter -clear a
@@ -957,6 +1017,18 @@ oo::define C mixin C
    => 1 {may not mix a class into itself} TCL OO SELF_MIXIN
 oo::define C export
    => 1 {wrong # args: should be "export name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::define C deletemethod zz
+   => 1 {method zz does not exist} TCL LOOKUP METHOD zz
+oo::define C renamemethod a b
+   => 1 {method a does not exist} TCL LOOKUP METHOD a
+oo::define C renamemethod a
+   => 1 {wrong # args: should be "oo::define C renamemethod oldName newName"} TCL WRONGARGS
+oo::objdefine C deletemethod
+   => 1 {wrong # args: should be "deletemethod name ?name ...?"} TCL WRONGARGS
+oo::objdefine C {renamemethod a b c}
+   => 1 {wrong # args: should be "renamemethod oldName newName"} TCL WRONGARGS
 oo::define C filter -foo
    => 1 {unknown method "-foo": must be -append, -appendifnew, -clear, -prepend, -remove or -set} TCL LOOKUP METHOD -foo
 oo::define C filter -clear a

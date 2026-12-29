@@ -41,6 +41,7 @@
 //! See `list.rs` for the module-level `not_unsafe_ptr_arg_deref` rationale.
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
+mod edit_methods;
 mod precedence;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -190,8 +191,11 @@ struct Object {
     /// `rename obj {}` and `namespace delete` does not re-run it (C's
     /// `DESTRUCTOR_CALLED`).
     destroyed: bool,
-    /// Its descendants are being destroyed ahead of it.
+    /// Set once its command or namespace goes: nothing starts that again.
     deleting: bool,
+    /// Set where its namespace went first: the command then goes ahead of the
+    /// namespace's variables, not after them.
+    namespace_first: bool,
     /// Set once the destructor has finished and the object's method/class
     /// structures are being dismantled, but the command is still resolvable
     /// (C's `OBJECT_DESTRUCTING` after `ObjectNamespaceDeleted` guts the object).
@@ -219,6 +223,7 @@ impl Object {
             writable_properties: Vec::new(),
             destroyed: false,
             deleting: false,
+            namespace_first: false,
             torn_down: false,
         }
     }
@@ -525,10 +530,8 @@ pub fn install(interp: &mut Interp) {
         }
     }
     // Bootstrap needs the namespace frames before scripts use release tables.
-    let _ = interp.ns_eval(
-        b"::oo",
-        b"variable version 1.3.1; variable patchlevel 1.3.1",
-    );
+    let _ = interp.ns_eval(b"::oo", b"");
+    interp.write_tcloo_versions();
     // The definition namespaces exist as real namespaces (TIP 524 lets user
     // code put them on a `namespace path`); the actual definition subcommands
     // are resolved by the global builtins + the define-context fallback.
@@ -676,25 +679,28 @@ fn install_configurable(interp: &mut Interp) {
     let configurable_root = interp.oo_resolve_object(b"::oo::configurable");
     interp.oo.borrow_mut().configurable_root = Some(configurable_root);
     install_abstract_singleton(interp);
-    // The 9.0 metaclasses are engine-installed on the registry's behalf too,
-    // so the release gate hides them below their introducing release the way
-    // it hides a builtin — real tclsh 8.6.16 has no `oo::configurable`.
-    for root in [
-        b"::oo::configurable".as_slice(),
-        b"::oo::singleton",
-        b"::oo::abstract",
-    ] {
-        let owner = interp.oo_resolve_object(root);
-        interp.declare_registry_object_root(owner, root);
+    date_installed_objects(interp);
+}
+
+/// Give each object installed above the registry command that arrived in the
+/// same release, so that the release gate hides them together: a real 8.6 has
+/// no `oo::configurable`, and nothing of its support.
+fn date_installed_objects(interp: &mut Interp) {
+    let names: Vec<(OoId, Vec<u8>)> = {
+        let oo = interp.oo.borrow();
+        let installed = oo.objects.keys();
+        installed.map(|&id| (id, oo.name(id).to_vec())).collect()
+    };
+    for (id, name) in names {
+        let arrived_with: &[u8] = match name.as_slice() {
+            b"::oo::singleton" | b"::oo::SingletonInstance" => b"::oo::singleton",
+            b"::oo::abstract" => b"::oo::abstract",
+            b"::oo::configurable" => b"::oo::configurable",
+            support if support.starts_with(b"::oo::configuresupport::") => b"::oo::configurable",
+            _ => b"::oo::class",
+        };
+        interp.declare_registry_object_root(id, arrived_with);
     }
-    // NOTE: `::oo::Slot` and `::oo::SingletonInstance` are engine-installed
-    // too, but marking them roots here would be inert — the release gate dates
-    // a root through the registry, and the registry has no spec for either
-    // name, so `profile_admits_registry_builtin` admits them on every surface.
-    // They are therefore still present (and consistently callable) on an 8.4
-    // surface that should have no TclOO at all. That is a registry-content
-    // gap, not a gate gap; the release gate itself is mirrored correctly
-    // without them.
 }
 
 /// TIP-less foundation metaclasses created by `InitFoundation` in C
@@ -1634,6 +1640,7 @@ fn oo_copy_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             writable_properties: src_obj.writable_properties,
             destroyed: false,
             deleting: false,
+            namespace_first: false,
             torn_down: false,
         },
     );
@@ -1648,8 +1655,10 @@ fn oo_copy_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // and variables from the source (oo-15.6, oo-15.8).
     let src_obj = obj::new_string_bytes(&interp.oo_name(src));
     unsafe { obj::incr_ref_count(src_obj) };
-    // A `wrong # args` from a user `<cloned>` names the new object (oo-15.9).
+    // A `wrong # args` from a user `<cloned>` names the new object, whatever
+    // command `oo::copy` was called through.
     let code = interp.oo_invoke(dst_id, b"<cloned>", &[src_obj], false, Some(&dst));
+    interp.take_arity_error();
     unsafe { obj::decr_ref_count(src_obj) };
     if code == Code::Error {
         interp.append_frame_noline(b"while performing post-copy callback");
@@ -1670,6 +1679,10 @@ fn oo_copy_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 fn def_target(interp: &mut Interp) -> Result<DefTarget, Code> {
     let target = interp.active_def_target();
     match target {
+        // `self class` has made it a plain object.
+        Some(DefTarget::Class(c)) if !interp.oo.borrow().classes.contains_key(&c) => {
+            Err(interp.error_with_code(b"attempt to misuse API", b"TCL OO MONKEY_BUSINESS"))
+        }
         Some(t) => Ok(t),
         None => Err(interp
             .set_error(b"this command can only be called from within the body of a definition")),
@@ -1764,89 +1777,6 @@ fn def_private(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     };
     interp.oo.borrow_mut().private_depth -= 1;
     code
-}
-
-/// `deletemethod name ?name ...?` — remove method(s) from the current target.
-fn def_deletemethod(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    if argv.len() < 2 {
-        return wrong_args(interp, b"deletemethod name ?name ...?");
-    }
-    let target = match def_target(interp) {
-        Ok(t) => t,
-        Err(c) => return c,
-    };
-    for &a in &argv[1..] {
-        let name = obj_bytes(a);
-        let removed = {
-            let mut oo = interp.oo.borrow_mut();
-            match &target {
-                DefTarget::Class(c) => oo.classes.get_mut(c).is_some_and(|cl| {
-                    cl.unexported.remove(&name);
-                    cl.methods.remove(&name).is_some()
-                }),
-                DefTarget::Object(o) => oo.objects.get_mut(o).is_some_and(|ob| {
-                    ob.unexported.remove(&name);
-                    ob.methods.remove(&name).is_some()
-                }),
-            }
-        };
-        if !removed {
-            let mut m = b"method ".to_vec();
-            m.extend_from_slice(&name);
-            m.extend_from_slice(b" does not exist");
-            return err(interp, &m);
-        }
-    }
-    interp.set_result_bytes(b"");
-    Code::Ok
-}
-
-/// `renamemethod oldName newName` — rename a method on the current target.
-fn def_renamemethod(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    if argv.len() != 3 {
-        return wrong_args(interp, b"renamemethod oldName newName");
-    }
-    let from = obj_bytes(argv[1]);
-    let to = obj_bytes(argv[2]);
-    let target = match def_target(interp) {
-        Ok(t) => t,
-        Err(c) => return c,
-    };
-    let renamed = {
-        let mut oo = interp.oo.borrow_mut();
-        match &target {
-            DefTarget::Class(c) => oo.classes.get_mut(c).is_some_and(|cl| {
-                if let Some(m) = cl.methods.remove(&from) {
-                    cl.methods.insert(to.clone(), m);
-                    if cl.unexported.remove(&from) {
-                        cl.unexported.insert(to.clone());
-                    }
-                    true
-                } else {
-                    false
-                }
-            }),
-            DefTarget::Object(o) => oo.objects.get_mut(o).is_some_and(|ob| {
-                if let Some(m) = ob.methods.remove(&from) {
-                    ob.methods.insert(to.clone(), m);
-                    if ob.unexported.remove(&from) {
-                        ob.unexported.insert(to.clone());
-                    }
-                    true
-                } else {
-                    false
-                }
-            }),
-        }
-    };
-    if !renamed {
-        let mut m = b"method ".to_vec();
-        m.extend_from_slice(&from);
-        m.extend_from_slice(b" does not exist");
-        return err(interp, &m);
-    }
-    interp.set_result_bytes(b"");
-    Code::Ok
 }
 
 /// `class className` (objdefine only) — change the object's class.
@@ -2349,6 +2279,12 @@ fn oo_object_destroy(interp: &mut Interp, obj: OoId, args: &[*mut TclObj]) -> Co
         let (head, _) = interp.native_call();
         return wrong_call_args(interp, &head, b"");
     }
+    let deleting = |o: &Object| o.deleting;
+    if interp.oo.borrow().objects.get(&obj).is_some_and(deleting) {
+        // Its command or namespace is being deleted, which takes it down.
+        interp.set_result_bytes(b"");
+        return Code::Ok;
+    }
     interp.oo_destroy(obj)
 }
 
@@ -2468,6 +2404,11 @@ fn oo_class_create_with_namespace(interp: &mut Interp, class: OoId, args: &[*mut
 /// `filter ?methodName ...?` — set the filter methods on the def target (class
 /// or object). Filters wrap every public method call on instances.
 fn def_filter(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    if argv.len() == 1 {
+        // Appending nothing doesn't reach the target.
+        interp.set_result_bytes(b"");
+        return Code::Ok;
+    }
     let raw: Vec<Vec<u8>> = argv[1..].iter().map(|&a| obj_bytes(a)).collect();
     // The `filter` slot's default operation is `-append` (its DeclaredSlot
     // defOp is NULL, so it inherits the base Slot default).
@@ -2586,6 +2527,11 @@ fn def_variable(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // is the ordinary `variable` command.
     if interp.active_def_target().is_none() {
         return crate::cmd_var::variable(interp, argv);
+    }
+    if argv.len() == 1 {
+        // Appending nothing doesn't reach the target.
+        interp.set_result_bytes(b"");
+        return Code::Ok;
     }
     // The `variable` slot's default operation is `-append` (its DeclaredSlot
     // defOp is NULL, so it inherits the base Slot default).
@@ -3067,8 +3013,8 @@ impl Interp {
             b"filter" => def_filter(self, argv),
             b"private" => def_private(self, argv),
             b"self" => self_cmd(self, argv),
-            b"deletemethod" => def_deletemethod(self, argv),
-            b"renamemethod" => def_renamemethod(self, argv),
+            b"deletemethod" => edit_methods::delete_methods(self, argv),
+            b"renamemethod" => edit_methods::rename_method(self, argv),
             b"class" => def_class(self, argv),
             b"definitionnamespace" => def_definitionnamespace(self, argv),
             _ => return None,
@@ -3895,7 +3841,10 @@ pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 let objects = &interp.oo.borrow().objects;
                 let own = objects.iter().filter(|(_, o)| o.class == cls);
                 let mixing = objects.iter().filter(|(_, o)| o.mixins.contains(&cls));
-                own.chain(mixing).map(|(id, _)| *id).collect()
+                own.chain(mixing)
+                    .map(|(id, _)| *id)
+                    .filter(|id| interp.release_has_object(*id))
+                    .collect()
             };
             set_names_matching(interp, &ids, argv.get(4).copied())
         }
@@ -3905,7 +3854,11 @@ pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 let derived = classes.iter().filter(|(_, c)| c.supers.contains(&cls));
                 let derived = derived.filter(|(id, _)| **id != cls);
                 let mixing = classes.iter().filter(|(_, c)| c.mixins.contains(&cls));
-                derived.chain(mixing).map(|(id, _)| *id).collect()
+                derived
+                    .chain(mixing)
+                    .map(|(id, _)| *id)
+                    .filter(|id| interp.release_has_object(*id))
+                    .collect()
             };
             set_names_matching(interp, &ids, argv.get(4).copied())
         }
@@ -4076,9 +4029,7 @@ impl Interp {
     }
 
     /// Destroy every OO object whose instance-variable namespace is the exact
-    /// namespace token `ns`. Namespace recursion invokes this only after that
-    /// token's own activation check, so an active child retains its OO state
-    /// while an inactive parent generation tears down around it.
+    /// namespace token `ns`.
     pub(crate) fn oo_namespace_deleted(&mut self, ns: NsId) {
         if self.oo_is_empty() {
             return;
@@ -4088,13 +4039,14 @@ impl Interp {
             .borrow()
             .objects
             .iter()
-            // Skip objects already being torn down (e.g. the object whose own
-            // namespace deletion triggered this cascade) — only the not-yet-
-            // destroyed descendants are destroyed here.
-            .filter(|(_, o)| o.var_ns == ns && !o.destroyed)
+            // An object whose own teardown deletes its namespace is skipped.
+            .filter(|(_, o)| o.var_ns == ns && !o.deleting)
             .map(|(k, _)| *k)
             .collect();
         for v in victims {
+            if let Some(object) = self.oo.borrow_mut().objects.get_mut(&v) {
+                object.namespace_first = true;
+            }
             self.oo_destroy_bg(v);
         }
     }
@@ -5245,6 +5197,7 @@ impl Interp {
         // its command resolvable — until cleanup below.
         if let Some(o) = self.oo.borrow_mut().objects.get_mut(&obj) {
             o.torn_down = true;
+            o.deleting = true;
         }
         // If the object is also a class, its subclasses and instances are
         // descendants too (C's `TclOODeleteDescendants`): destroy them, so e.g.
@@ -5253,7 +5206,8 @@ impl Interp {
         if self.oo.borrow().classes.contains_key(&obj) {
             self.oo_destroy_class_descendants(obj);
         }
-        let var_ns = self.oo.borrow().objects.get(&obj).map(|o| o.var_ns);
+        let goes = |o: &Object| (o.var_ns, o.namespace_first);
+        let (var_ns, namespace_first) = self.oo.borrow().objects.get(&obj).map(goes).unzip();
         // Tcl retires all three command roles before tearing down the instance
         // namespace: public object, `myclass`, then `my`. An earlier callback
         // may relocate a later dispatcher, so the centralized role walk
@@ -5263,6 +5217,9 @@ impl Interp {
         // callbacks. The public object command deliberately remains visible
         // through that namespace phase, matching Tcl's `FreeObject` boundary.
         self.remove_prefired_oo_private_commands(obj);
+        if namespace_first == Some(true) {
+            self.retire_prefired_oo_command_identity(obj);
+        }
         // Then delete the instance namespace — this unsets its variables and
         // fires their unset traces while the object is still registered and
         // torn-down, so a trace callback sees `info object isa object` true, the

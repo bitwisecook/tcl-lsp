@@ -81,6 +81,8 @@ oo::define A method pp -private {} {return 1}; a pp
    => 1 {unknown method "pp": must be destroy, m, o, p, pub or y} TCL LOOKUP METHOD pp
 oo::define A method pp2 -priv {} {return 1}; a pp2
    => 1 {unknown method "pp2": must be destroy, m, o, p, pub or y} TCL LOOKUP METHOD pp2
+oo::define A renamemethod pp pq; lsort [info class methods A -scope private]
+   => 0 {pp2 pq q r} 
 oo::class create M {superclass oo::class; definitionnamespace -class ::dn}; M create N {foo}
    => 0 ::N 
 oo::define N foo
@@ -182,6 +184,8 @@ oo::define A method pp -private {} {return 1}; a pp
    => 1 {unknown method "pp": must be destroy, m, o, p, pub or y} TCL LOOKUP METHOD pp
 oo::define A method pp2 -priv {} {return 1}; a pp2
    => 1 {unknown method "pp2": must be destroy, m, o, p, pub or y} TCL LOOKUP METHOD pp2
+oo::define A renamemethod pp pq; lsort [info class methods A -scope private]
+   => 0 {pp2 pq q r} 
 oo::class create M {superclass oo::class; definitionnamespace -class ::dn}; M create N {foo}
    => 0 ::N 
 oo::define N foo
@@ -283,6 +287,8 @@ oo::define A method pp -private {} {return 1}; a pp
    => 1 {unknown method "pp": must be destroy, m, o, p, pub or y} TCL LOOKUP METHOD pp
 oo::define A method pp2 -priv {} {return 1}; a pp2
    => 1 {unknown method "pp2": must be destroy, m, o, p, pub or y} TCL LOOKUP METHOD pp2
+oo::define A renamemethod pp pq; lsort [info class methods A -scope private]
+   => 0 {pp2 pq q r} 
 oo::class create M {superclass oo::class; definitionnamespace -class ::dn}; M create N {foo}
    => 0 ::N 
 oo::define N foo
@@ -384,6 +390,8 @@ oo::define A method pp -private {} {return 1}; a pp
    => 1 {unknown method "pp": must be destroy, m, o, p, pub or y} TCL LOOKUP METHOD pp
 oo::define A method pp2 -priv {} {return 1}; a pp2
    => 1 {unknown method "pp2": must be destroy, m, o, p, pub or y} TCL LOOKUP METHOD pp2
+oo::define A renamemethod pp pq; lsort [info class methods A -scope private]
+   => 0 {pp2 pq q r} 
 oo::class create M {superclass oo::class; definitionnamespace -class ::dn}; M create N {foo}
    => 0 ::N 
 oo::define N foo

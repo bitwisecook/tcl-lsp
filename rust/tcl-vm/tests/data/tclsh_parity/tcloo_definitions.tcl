@@ -39,6 +39,12 @@ t {info class superclass C}
 t {oo::define oo::object superclass C}
 t {oo::define C mixin C}
 t {oo::define C export}
+t {oo::define C deletemethod}
+t {oo::define C deletemethod zz}
+t {oo::define C renamemethod a b}
+t {oo::define C renamemethod a}
+t {oo::objdefine C deletemethod}
+t {oo::objdefine C {renamemethod a b c}}
 t {oo::define C filter -foo}
 t {oo::define C filter -clear a}
 t {oo::define C variable a(1)}

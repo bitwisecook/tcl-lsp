@@ -1,0 +1,584 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+=== none
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj12 1 ::oo::Obj12::my
+var 0 5
+self 0 ::c 0 ::oo::Obj12 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj13 1 ::oo::Obj13::my
+var 0 5
+self 0 ::d 0 ::oo::Obj13 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+==== 8.6 stdin ====
+=== none
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj12 1 ::oo::Obj12::my
+var 0 5
+self 0 ::c 0 ::oo::Obj12 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj13 1 ::oo::Obj13::my
+var 0 5
+self 0 ::d 0 ::oo::Obj13 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+==== 9.0 file ====
+=== none
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj22 1 ::oo::Obj22::my ::oo::Obj22::myclass
+var 0 5
+self 0 ::c 0 ::oo::Obj22 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj23 1 ::oo::Obj23::my ::oo::Obj23::myclass
+var 0 5
+self 0 ::d 0 ::oo::Obj23 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+=== byname
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 1 invalid command name "my"
+ns ::oo::Obj24 0 
+var 0 5
+self 0  0 ::oo::Obj24 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj25 1 ::oo::Obj25::my ::oo::Obj25::myclass
+var 0 5
+self 0 ::d 0 ::oo::Obj25 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+--- method
+dtor
+compiled 0 something
+eval 0 something
+other 1 invalid command name "my"
+ns ::oo::Obj26 0
+self 0  0 ::oo::Obj26 0 ::C
+next 1 no next method implementation
+0|done
+0|
+=== byns
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 1 invalid command name "my"
+ns ::oo::Obj27 0 
+var 0 5
+self 0  0 ::oo::Obj27 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj28 0 
+var 0 5
+self 0 ::d 0 ::oo::Obj28 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+--- method
+dtor
+compiled 0 something
+eval 0 something
+other 1 invalid command name "my"
+ns ::oo::Obj29 0
+self 0  0 ::oo::Obj29 0 ::C
+next 1 no next method implementation
+0|done
+0|
+=== bydestroy
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 1 invalid command name "my"
+ns ::oo::Obj30 0 
+var 0 5
+self 0  0 ::oo::Obj30 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj31 1 ::oo::Obj31::my ::oo::Obj31::myclass
+var 0 5
+self 0 ::d 0 ::oo::Obj31 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+--- method
+dtor
+compiled 0 something
+eval 0 something
+other 1 invalid command name "my"
+ns ::oo::Obj32 0
+self 0  0 ::oo::Obj32 0 ::C
+next 1 no next method implementation
+0|done
+0|
+==== 9.0 stdin ====
+=== none
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj22 1 ::oo::Obj22::my ::oo::Obj22::myclass
+var 0 5
+self 0 ::c 0 ::oo::Obj22 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj23 1 ::oo::Obj23::my ::oo::Obj23::myclass
+var 0 5
+self 0 ::d 0 ::oo::Obj23 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+=== byname
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 1 invalid command name "my"
+ns ::oo::Obj24 0 
+var 0 5
+self 0  0 ::oo::Obj24 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj25 1 ::oo::Obj25::my ::oo::Obj25::myclass
+var 0 5
+self 0 ::d 0 ::oo::Obj25 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+--- method
+dtor
+compiled 0 something
+eval 0 something
+other 1 invalid command name "my"
+ns ::oo::Obj26 0
+self 0  0 ::oo::Obj26 0 ::C
+next 1 no next method implementation
+0|done
+0|
+=== byns
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 1 invalid command name "my"
+ns ::oo::Obj27 0 
+var 0 5
+self 0  0 ::oo::Obj27 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj28 0 
+var 0 5
+self 0 ::d 0 ::oo::Obj28 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+--- method
+dtor
+compiled 0 something
+eval 0 something
+other 1 invalid command name "my"
+ns ::oo::Obj29 0
+self 0  0 ::oo::Obj29 0 ::C
+next 1 no next method implementation
+0|done
+0|
+=== bydestroy
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 1 invalid command name "my"
+ns ::oo::Obj30 0 
+var 0 5
+self 0  0 ::oo::Obj30 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj31 1 ::oo::Obj31::my ::oo::Obj31::myclass
+var 0 5
+self 0 ::d 0 ::oo::Obj31 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+--- method
+dtor
+compiled 0 something
+eval 0 something
+other 1 invalid command name "my"
+ns ::oo::Obj32 0
+self 0  0 ::oo::Obj32 0 ::C
+next 1 no next method implementation
+0|done
+0|
+==== 9.1 file ====
+=== none
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj22 1 ::oo::Obj22::my ::oo::Obj22::myclass
+var 0 5
+self 0 ::c 0 ::oo::Obj22 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj23 1 ::oo::Obj23::my ::oo::Obj23::myclass
+var 0 5
+self 0 ::d 0 ::oo::Obj23 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+=== byname
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 1 invalid command name "my"
+ns ::oo::Obj24 0 
+var 0 5
+self 0  0 ::oo::Obj24 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj25 1 ::oo::Obj25::my ::oo::Obj25::myclass
+var 0 5
+self 0 ::d 0 ::oo::Obj25 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+--- method
+dtor
+compiled 0 something
+eval 0 something
+other 1 invalid command name "my"
+ns ::oo::Obj26 0
+self 0  0 ::oo::Obj26 0 ::C
+next 1 no next method implementation
+0|done
+0|
+=== byns
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 1 invalid command name "my"
+ns ::oo::Obj27 0 
+var 0 5
+self 0  0 ::oo::Obj27 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj28 0 
+var 0 5
+self 0 ::d 0 ::oo::Obj28 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+--- method
+dtor
+compiled 0 something
+eval 0 something
+other 1 invalid command name "my"
+ns ::oo::Obj29 0
+self 0  0 ::oo::Obj29 0 ::C
+next 1 no next method implementation
+0|done
+0|
+=== bydestroy
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 1 invalid command name "my"
+ns ::oo::Obj30 0 
+var 0 5
+self 0  0 ::oo::Obj30 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj31 1 ::oo::Obj31::my ::oo::Obj31::myclass
+var 0 5
+self 0 ::d 0 ::oo::Obj31 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+--- method
+dtor
+compiled 0 something
+eval 0 something
+other 1 invalid command name "my"
+ns ::oo::Obj32 0
+self 0  0 ::oo::Obj32 0 ::C
+next 1 no next method implementation
+0|done
+0|
+==== 9.1 stdin ====
+=== none
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj22 1 ::oo::Obj22::my ::oo::Obj22::myclass
+var 0 5
+self 0 ::c 0 ::oo::Obj22 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj23 1 ::oo::Obj23::my ::oo::Obj23::myclass
+var 0 5
+self 0 ::d 0 ::oo::Obj23 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+=== byname
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 1 invalid command name "my"
+ns ::oo::Obj24 0 
+var 0 5
+self 0  0 ::oo::Obj24 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj25 1 ::oo::Obj25::my ::oo::Obj25::myclass
+var 0 5
+self 0 ::d 0 ::oo::Obj25 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+--- method
+dtor
+compiled 0 something
+eval 0 something
+other 1 invalid command name "my"
+ns ::oo::Obj26 0
+self 0  0 ::oo::Obj26 0 ::C
+next 1 no next method implementation
+0|done
+0|
+=== byns
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 1 invalid command name "my"
+ns ::oo::Obj27 0 
+var 0 5
+self 0  0 ::oo::Obj27 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj28 0 
+var 0 5
+self 0 ::d 0 ::oo::Obj28 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+--- method
+dtor
+compiled 0 something
+eval 0 something
+other 1 invalid command name "my"
+ns ::oo::Obj29 0
+self 0  0 ::oo::Obj29 0 ::C
+next 1 no next method implementation
+0|done
+0|
+=== bydestroy
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 1 invalid command name "my"
+ns ::oo::Obj30 0 
+var 0 5
+self 0  0 ::oo::Obj30 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+compiled 0 something
+eval 0 something
+exists 1 0 1
+set 0 4 / 0 4
+locals m vars m thing
+other 0 5
+ns ::oo::Obj31 1 ::oo::Obj31::my ::oo::Obj31::myclass
+var 0 5
+self 0 ::d 0 ::oo::Obj31 0 ::C 0 <destructor>.
+proc 0 1
+0|
+0|
+--- method
+dtor
+compiled 0 something
+eval 0 something
+other 1 invalid command name "my"
+ns ::oo::Obj32 0
+self 0  0 ::oo::Obj32 0 ::C
+next 1 no next method implementation
+0|done
+0|

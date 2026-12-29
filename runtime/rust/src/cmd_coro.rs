@@ -557,7 +557,12 @@ mod imp {
                 let _ = j.join();
             }
         }
-        interp.delete_command(name);
+        let token = interp.resolve_cmd_token(name);
+        interp.on_command_replaced(name);
+        // Its delete trace can have put another command there.
+        if interp.resolve_cmd_token(name) == token {
+            interp.delete_command(name);
+        }
     }
 
     /// `coroprobe coroName cmd ?arg ...?` — run `cmd args` in the *suspended*

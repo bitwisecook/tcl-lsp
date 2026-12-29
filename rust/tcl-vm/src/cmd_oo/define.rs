@@ -28,6 +28,7 @@ use tcl_dialect::TclVersion;
 use tcl_registry::usage::ArityError;
 use tcl_runtime_api::{Code, CommandEvaluation, Completion, NsId, OoId};
 
+use super::edit_methods::{delete_methods, rename_method};
 use super::{
     Class, DefTarget, Method, MethodExit, define_properties, destroy_descendants, display,
     display_oo, err_code, exported_by_default, lookup_error, method_location, resolve_object,
@@ -794,6 +795,28 @@ fn define_property(vm: &mut Vm, side: Side, args: &[Value]) -> Completion<Value>
     }
 }
 
+/// `deletemethod name ?name ...?`.
+fn define_deletion(vm: &mut Vm, side: Side, args: &[Value]) -> Completion<Value> {
+    if args.is_empty() {
+        return usage(vm, "deletemethod", "name ?name ...?");
+    }
+    match target(vm, side) {
+        Ok(target) => delete_methods(vm, &target, args),
+        Err(error) => error,
+    }
+}
+
+/// `renamemethod oldName newName`.
+fn define_renaming(vm: &mut Vm, side: Side, args: &[Value]) -> Completion<Value> {
+    let [from, to] = args else {
+        return usage(vm, "renamemethod", "oldName newName");
+    };
+    match target(vm, side) {
+        Ok(target) => rename_method(vm, &target, from, to),
+        Err(error) => error,
+    }
+}
+
 /// Register the definition commands. Those of a later release than the
 /// interpreter's are hidden by [`exists_in`].
 pub(super) fn register(vm: &mut Vm) {
@@ -805,6 +828,9 @@ pub(super) fn register(vm: &mut Vm) {
 
     vm.register("oo::define::constructor", define_constructor);
     vm.register("oo::define::definitionnamespace", define_namespace);
+    vm.register("oo::define::deletemethod", |vm, args| {
+        define_deletion(vm, Side::Class, args)
+    });
     vm.register("oo::define::destructor", define_destructor);
     vm.register("oo::define::export", |vm, args| {
         define_export(vm, Side::Class, args, true)
@@ -818,6 +844,9 @@ pub(super) fn register(vm: &mut Vm) {
     vm.register("oo::define::private", |vm, args| {
         define_private(vm, Side::Class, args)
     });
+    vm.register("oo::define::renamemethod", |vm, args| {
+        define_renaming(vm, Side::Class, args)
+    });
     vm.register("oo::define::self", |vm, args| {
         define_self(vm, Side::Class, args)
     });
@@ -826,6 +855,9 @@ pub(super) fn register(vm: &mut Vm) {
     });
 
     vm.register("oo::objdefine::class", define_class);
+    vm.register("oo::objdefine::deletemethod", |vm, args| {
+        define_deletion(vm, Side::Object, args)
+    });
     vm.register("oo::objdefine::export", |vm, args| {
         define_export(vm, Side::Object, args, true)
     });
@@ -837,6 +869,9 @@ pub(super) fn register(vm: &mut Vm) {
     });
     vm.register("oo::objdefine::private", |vm, args| {
         define_private(vm, Side::Object, args)
+    });
+    vm.register("oo::objdefine::renamemethod", |vm, args| {
+        define_renaming(vm, Side::Object, args)
     });
     vm.register("oo::objdefine::self", |vm, args| {
         define_self(vm, Side::Object, args)

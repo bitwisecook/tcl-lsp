@@ -40,6 +40,7 @@ t {oo::define A {private self method zz {} {return 1}}; A zz}
 t {oo::define A {self {private method zy {} {return 1}}}; A zy}
 t {oo::define A method pp -private {} {return 1}; a pp}
 t {oo::define A method pp2 -priv {} {return 1}; a pp2}
+t {oo::define A renamemethod pp pq; lsort [info class methods A -scope private]}
 namespace eval ::dn { proc foo {} {return "foo in [uplevel 1 namespace current]"} ; proc method args {uplevel 1 [list ::oo::define::method {*}$args]} }
 t {oo::class create M {superclass oo::class; definitionnamespace -class ::dn}; M create N {foo}}
 t {oo::define N foo}

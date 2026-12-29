@@ -13,6 +13,8 @@ E create e
 t {e Foo}
 t {e bar}
 t {e Foo}
+t {oo::define E deletemethod Foo}
+t {e Foo}
 t {oo::class new}
 t {oo::class create X {self unexport new}; X new}
 t {X create}

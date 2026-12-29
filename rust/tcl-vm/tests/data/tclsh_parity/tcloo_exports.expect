@@ -17,6 +17,10 @@ e bar
    => 0 2 
 e Foo
    => 0 1 
+oo::define E deletemethod Foo
+   => 0 {} 
+e Foo
+   => 1 {unknown method "Foo": must be bar or destroy} TCL LOOKUP METHOD Foo
 oo::class new
    => 1 {unknown method "new": must be create or destroy} TCL LOOKUP METHOD new
 oo::class create X {self unexport new}; X new
@@ -52,6 +56,10 @@ e bar
    => 0 2 
 e Foo
    => 0 1 
+oo::define E deletemethod Foo
+   => 0 {} 
+e Foo
+   => 1 {unknown method "Foo": must be bar or destroy} TCL LOOKUP METHOD Foo
 oo::class new
    => 1 {unknown method "new": must be create or destroy} TCL LOOKUP METHOD new
 oo::class create X {self unexport new}; X new
@@ -87,6 +95,10 @@ e bar
    => 0 2 
 e Foo
    => 0 1 
+oo::define E deletemethod Foo
+   => 0 {} 
+e Foo
+   => 1 {unknown method "Foo": must be bar or destroy} TCL LOOKUP METHOD Foo
 oo::class new
    => 1 {unknown method "new": must be create or destroy} TCL LOOKUP METHOD new
 oo::class create X {self unexport new}; X new
@@ -122,6 +134,10 @@ e bar
    => 0 2 
 e Foo
    => 0 1 
+oo::define E deletemethod Foo
+   => 0 {} 
+e Foo
+   => 1 {unknown method "Foo": must be bar or destroy} TCL LOOKUP METHOD Foo
 oo::class new
    => 1 {unknown method "new": must be create or destroy} TCL LOOKUP METHOD new
 oo::class create X {self unexport new}; X new
@@ -157,6 +173,10 @@ e bar
    => 0 2 
 e Foo
    => 0 1 
+oo::define E deletemethod Foo
+   => 0 {} 
+e Foo
+   => 1 {unknown method "Foo": must be bar or destroy} TCL LOOKUP METHOD Foo
 oo::class new
    => 1 {unknown method "new": must be create or destroy} TCL LOOKUP METHOD new
 oo::class create X {self unexport new}; X new
@@ -192,6 +212,10 @@ e bar
    => 0 2 
 e Foo
    => 0 1 
+oo::define E deletemethod Foo
+   => 0 {} 
+e Foo
+   => 1 {unknown method "Foo": must be bar or destroy} TCL LOOKUP METHOD Foo
 oo::class new
    => 1 {unknown method "new": must be create or destroy} TCL LOOKUP METHOD new
 oo::class create X {self unexport new}; X new
