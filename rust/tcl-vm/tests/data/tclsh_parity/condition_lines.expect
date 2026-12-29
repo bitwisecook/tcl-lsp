@@ -1,0 +1,2980 @@
+==== 8.4 file ====
+a: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "a" line 3)
+    invoked from within
+"a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+b: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "b" line 4)
+    invoked from within
+"b"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+c: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "c" line 4)
+    invoked from within
+"c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+d: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "d" line 5)
+    invoked from within
+"d"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+e: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "e" line 5)
+    invoked from within
+"e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+f: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "f" line 3)
+    invoked from within
+"f"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+g: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "g" line 4)
+    invoked from within
+"g"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+h: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "h" line 4)
+    invoked from within
+"h"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+i: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "i" line 4)
+    invoked from within
+"i"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+j: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "j" line 5)
+    invoked from within
+"j"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+k: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "k" line 4)
+    invoked from within
+"k"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+l: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "l" line 4)
+    invoked from within
+"l"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+m: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "m" line 4)
+    invoked from within
+"m"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+n: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "n" line 5)
+    invoked from within
+"n"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+o: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "o" line 4)
+    invoked from within
+"o"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+
+
+if {[foo]} {}: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    ("uplevel" body line 1)
+--
+if {1} {
+
+
+ if {[foo]} {}}: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    invoked from within
+"if {1} {
+
+
+ if {[foo]} {}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+== a
+== d
+== e
+== f
+== g
+== i
+== k
+== k2
+== l
+== n
+== p
+== q
+== r
+== s
+== v
+== w
+== v2
+== x
+== y
+== z
+== x
+== y
+== z
+==== 8.4 stdin ====
+a: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "a" line 3)
+    invoked from within
+"a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+b: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "b" line 4)
+    invoked from within
+"b"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+c: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "c" line 4)
+    invoked from within
+"c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+d: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "d" line 5)
+    invoked from within
+"d"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+e: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "e" line 5)
+    invoked from within
+"e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+f: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "f" line 3)
+    invoked from within
+"f"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+g: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "g" line 4)
+    invoked from within
+"g"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+h: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "h" line 4)
+    invoked from within
+"h"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+i: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "i" line 4)
+    invoked from within
+"i"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+j: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "j" line 5)
+    invoked from within
+"j"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+k: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "k" line 4)
+    invoked from within
+"k"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+l: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "l" line 4)
+    invoked from within
+"l"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+m: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "m" line 4)
+    invoked from within
+"m"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+n: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "n" line 5)
+    invoked from within
+"n"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+o: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "o" line 4)
+    invoked from within
+"o"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+
+
+if {[foo]} {}: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    ("uplevel" body line 1)
+--
+if {1} {
+
+
+ if {[foo]} {}}: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    invoked from within
+"if {1} {
+
+
+ if {[foo]} {}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+== a
+== d
+== e
+== f
+== g
+== i
+== k
+== k2
+== l
+== n
+== p
+== q
+== r
+== s
+== v
+== w
+== v2
+== x
+== y
+== z
+== x
+== y
+== z
+==== 8.5 file ====
+a: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "a" line 3)
+    invoked from within
+"a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+b: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "b" line 4)
+    invoked from within
+"b"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+c: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "c" line 4)
+    invoked from within
+"c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+d: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "d" line 5)
+    invoked from within
+"d"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+e: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "e" line 5)
+    invoked from within
+"e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+f: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "f" line 3)
+    invoked from within
+"f"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+g: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "g" line 4)
+    invoked from within
+"g"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+h: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "h" line 4)
+    invoked from within
+"h"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+i: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "i" line 4)
+    invoked from within
+"i"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+j: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "j" line 5)
+    invoked from within
+"j"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+k: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "k" line 4)
+    invoked from within
+"k"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+l: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "l" line 4)
+    invoked from within
+"l"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+m: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "m" line 4)
+    invoked from within
+"m"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+n: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "n" line 5)
+    invoked from within
+"n"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+o: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "o" line 4)
+    invoked from within
+"o"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+
+
+if {[foo]} {}: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    ("uplevel" body line 3)
+    invoked from within
+"uplevel #0 $n"
+--
+if {1} {
+
+
+ if {[foo]} {}}: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    ("uplevel" body line 4)
+    invoked from within
+"uplevel #0 $n"
+--
+== a 3
+  1 type={source} line={114} cmd={if {[all a]} {}} level={1}
+  2 type={eval} line={1} cmd={all a} level={1}
+== d 3
+  1 type={source} line={115} cmd={while {[all d] > 1} {}} level={1}
+  2 type={eval} line={1} cmd={all d} level={1}
+== e 3
+  1 type={source} line={116} cmd={for {} {[all e] > 1} {} {}} level={1}
+  2 type={eval} line={1} cmd={all e} level={1}
+== f 3
+  1 type={source} line={117} cmd={expr {[all f]}} level={1}
+  2 type={eval} line={1} cmd={all f} level={1}
+== g 2
+  1 type={source} line={118} cmd={all g} level={1}
+== i 2
+  1 type={source} line={119} cmd={all i} level={1}
+== k 3
+  1 type={source} line={120} cmd={if {[all k] && [all k2]} {}} level={1}
+  2 type={eval} line={1} cmd={all k} level={1}
+== k2 3
+  1 type={source} line={120} cmd={if {[all k] && [all k2]} {}} level={1}
+  2 type={eval} line={1} cmd={all k2} level={1}
+== l 3
+  1 type={source} line={121} cmd={if {0} {} elseif {[all l]} {}} level={1}
+  2 type={eval} line={1} cmd={all l} level={1}
+== n 3
+  1 type={source} line={122} cmd={if 1 {if {[all n]} {}}} level={1}
+  2 type={source} line={122} cmd={all n} level={1}
+== p 4
+  1 type={source} line={123} cmd={eval {if {[all p]} {}}} level={1}
+  2 type={source} line={123} cmd={if {[all p]} {}} level={1}
+  3 type={eval} line={1} cmd={all p} level={1}
+== q 4
+  1 type={source} line={125} cmd={eval $b} level={1}
+  2 type={eval} line={1} cmd={if {[all q]} {}} level={1}
+  3 type={eval} line={1} cmd={all q} level={1}
+== r 3
+  1 type={source} line={126} cmd={namespace eval Z {if {[all r]} {}}} level={2}
+  2 type={source} line={126} cmd={all r} level={1}
+== s 3
+  1 type={source} line={127} cmd={while 1 {if {[all s]} break}} level={1}
+  2 type={source} line={127} cmd={all s} level={1}
+== v 3
+  1 type={source} line={128} cmd={if {
+  [all v]
+} {
+  all w
+}} level={1}
+  2 type={eval} line={2} cmd={all v} level={1}
+== w 3
+  1 type={source} line={128} cmd={if {
+  [all v]
+} {
+  all w
+}} level={1}
+  2 type={source} line={131} cmd={all w} level={1}
+== v2 3
+  1 type={source} line={133} cmd={if {0} {
+} elseif {
+  [all v2]} {
+}} level={1}
+  2 type={eval} line={2} cmd={all v2} level={1}
+== x 3
+  1 type={source} line={142} cmd={pp} level={2}
+  2 type={source} line={138} cmd={all x} proc={::pp} level={1}
+== y 3
+  1 type={source} line={142} cmd={pp} level={2}
+  2 type={source} line={139} cmd={all y} proc={::pp} level={1}
+== z 3
+  1 type={source} line={142} cmd={pp} level={2}
+  2 type={source} line={140} cmd={all z} proc={::pp} level={1}
+== x 4
+  1 type={source} line={143} cmd={if {[pp] == 2} {}} level={2}
+  2 type={eval} line={1} cmd={pp} level={2}
+  3 type={source} line={138} cmd={all x} proc={::pp} level={1}
+== y 4
+  1 type={source} line={143} cmd={if {[pp] == 2} {}} level={2}
+  2 type={eval} line={1} cmd={pp} level={2}
+  3 type={source} line={139} cmd={all y} proc={::pp} level={1}
+== z 4
+  1 type={source} line={143} cmd={if {[pp] == 2} {}} level={2}
+  2 type={eval} line={1} cmd={pp} level={2}
+  3 type={source} line={140} cmd={all z} proc={::pp} level={1}
+==== 8.5 stdin ====
+a: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "a" line 3)
+    invoked from within
+"a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+b: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "b" line 4)
+    invoked from within
+"b"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+c: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "c" line 4)
+    invoked from within
+"c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+d: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "d" line 5)
+    invoked from within
+"d"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+e: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "e" line 5)
+    invoked from within
+"e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+f: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "f" line 3)
+    invoked from within
+"f"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+g: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "g" line 4)
+    invoked from within
+"g"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+h: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "h" line 4)
+    invoked from within
+"h"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+i: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "i" line 4)
+    invoked from within
+"i"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+j: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "j" line 5)
+    invoked from within
+"j"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+k: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "k" line 4)
+    invoked from within
+"k"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+l: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "l" line 4)
+    invoked from within
+"l"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+m: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "m" line 4)
+    invoked from within
+"m"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+n: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "n" line 5)
+    invoked from within
+"n"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+o: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "o" line 4)
+    invoked from within
+"o"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+
+
+if {[foo]} {}: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    ("uplevel" body line 3)
+    invoked from within
+"uplevel #0 $n"
+--
+if {1} {
+
+
+ if {[foo]} {}}: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    ("uplevel" body line 4)
+    invoked from within
+"uplevel #0 $n"
+--
+== a 2
+  1 type={eval} line={1} cmd={all a} level={1}
+== d 2
+  1 type={eval} line={1} cmd={all d} level={1}
+== e 2
+  1 type={eval} line={1} cmd={all e} level={1}
+== f 2
+  1 type={eval} line={1} cmd={all f} level={1}
+== g 2
+  1 type={eval} line={1} cmd={all g} level={1}
+== i 2
+  1 type={eval} line={1} cmd={all i} level={1}
+== k 2
+  1 type={eval} line={1} cmd={all k} level={1}
+== k2 2
+  1 type={eval} line={1} cmd={all k2} level={1}
+== l 2
+  1 type={eval} line={1} cmd={all l} level={1}
+== n 2
+  1 type={eval} line={1} cmd={all n} level={1}
+== p 4
+  1 type={eval} line={1} cmd={eval {if {[all p]} {}}} level={1}
+  2 type={eval} line={1} cmd={if {[all p]} {}} level={1}
+  3 type={eval} line={1} cmd={all p} level={1}
+== q 4
+  1 type={eval} line={1} cmd={eval $b} level={1}
+  2 type={eval} line={1} cmd={if {[all q]} {}} level={1}
+  3 type={eval} line={1} cmd={all q} level={1}
+== r 3
+  1 type={eval} line={1} cmd={namespace eval Z {if {[all r]} {}}} level={2}
+  2 type={eval} line={1} cmd={all r} level={1}
+== s 2
+  1 type={eval} line={1} cmd={all s} level={1}
+== v 2
+  1 type={eval} line={2} cmd={all v} level={1}
+== w 2
+  1 type={eval} line={4} cmd={all w} level={1}
+== v2 2
+  1 type={eval} line={3} cmd={all v2} level={1}
+== x 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={2} cmd={all x} proc={::pp} level={1}
+== y 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={3} cmd={all y} proc={::pp} level={1}
+== z 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={4} cmd={all z} proc={::pp} level={1}
+== x 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={2} cmd={all x} proc={::pp} level={1}
+== y 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={3} cmd={all y} proc={::pp} level={1}
+== z 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={4} cmd={all z} proc={::pp} level={1}
+==== 8.6 file ====
+a: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "a" line 3)
+    invoked from within
+"a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+b: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "b" line 4)
+    invoked from within
+"b"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+c: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "c" line 4)
+    invoked from within
+"c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+d: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "d" line 5)
+    invoked from within
+"d"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+e: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "e" line 5)
+    invoked from within
+"e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+f: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "f" line 3)
+    invoked from within
+"f"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+g: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "g" line 4)
+    invoked from within
+"g"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+h: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "h" line 4)
+    invoked from within
+"h"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+i: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "i" line 4)
+    invoked from within
+"i"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+j: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "j" line 5)
+    invoked from within
+"j"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+k: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "k" line 4)
+    invoked from within
+"k"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+l: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "l" line 4)
+    invoked from within
+"l"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+m: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "m" line 4)
+    invoked from within
+"m"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+n: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "n" line 5)
+    invoked from within
+"n"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+o: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "o" line 4)
+    invoked from within
+"o"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+
+
+if {[foo]} {}: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    ("uplevel" body line 3)
+    invoked from within
+"uplevel #0 $n"
+--
+if {1} {
+
+
+ if {[foo]} {}}: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    ("uplevel" body line 4)
+    invoked from within
+"uplevel #0 $n"
+--
+== a 3
+  1 type={source} line={114} cmd={if {[all a]} {}} level={1}
+  2 type={eval} line={1} cmd={all a} level={1}
+== d 3
+  1 type={source} line={115} cmd={while {[all d] > 1} {}} level={1}
+  2 type={eval} line={1} cmd={all d} level={1}
+== e 3
+  1 type={source} line={116} cmd={for {} {[all e] > 1} {} {}} level={1}
+  2 type={eval} line={1} cmd={all e} level={1}
+== f 3
+  1 type={source} line={117} cmd={expr {[all f]}} level={1}
+  2 type={eval} line={1} cmd={all f} level={1}
+== g 2
+  1 type={source} line={118} cmd={all g} level={1}
+== i 2
+  1 type={source} line={119} cmd={all i} level={1}
+== k 3
+  1 type={source} line={120} cmd={if {[all k] && [all k2]} {}} level={1}
+  2 type={eval} line={1} cmd={all k} level={1}
+== k2 3
+  1 type={source} line={120} cmd={if {[all k] && [all k2]} {}} level={1}
+  2 type={eval} line={1} cmd={all k2} level={1}
+== l 3
+  1 type={source} line={121} cmd={if {0} {} elseif {[all l]} {}} level={1}
+  2 type={eval} line={1} cmd={all l} level={1}
+== n 3
+  1 type={source} line={122} cmd={if 1 {if {[all n]} {}}} level={1}
+  2 type={source} line={122} cmd={all n} level={1}
+== p 3
+  1 type={source} line={123} cmd={eval {if {[all p]} {}}} level={1}
+  2 type={source} line={123} cmd={all p} level={1}
+== q 3
+  1 type={source} line={125} cmd={eval $b} level={1}
+  2 type={eval} line={1} cmd={all q} level={1}
+== r 3
+  1 type={source} line={126} cmd={namespace eval Z {if {[all r]} {}}} level={2}
+  2 type={source} line={126} cmd={all r} level={1}
+== s 3
+  1 type={source} line={127} cmd={while 1 {if {[all s]} break}} level={1}
+  2 type={source} line={127} cmd={all s} level={1}
+== v 3
+  1 type={source} line={128} cmd={if {
+  [all v]
+} {
+  all w
+}} level={1}
+  2 type={eval} line={2} cmd={all v} level={1}
+== w 3
+  1 type={source} line={128} cmd={if {
+  [all v]
+} {
+  all w
+}} level={1}
+  2 type={source} line={131} cmd={all w} level={1}
+== v2 3
+  1 type={source} line={133} cmd={if {0} {
+} elseif {
+  [all v2]} {
+}} level={1}
+  2 type={eval} line={2} cmd={all v2} level={1}
+== x 3
+  1 type={source} line={142} cmd={pp} level={2}
+  2 type={source} line={138} cmd={all x} proc={::pp} level={1}
+== y 3
+  1 type={source} line={142} cmd={pp} level={2}
+  2 type={source} line={139} cmd={all y} proc={::pp} level={1}
+== z 3
+  1 type={source} line={142} cmd={pp} level={2}
+  2 type={source} line={140} cmd={all z} proc={::pp} level={1}
+== x 4
+  1 type={source} line={143} cmd={if {[pp] == 2} {}} level={2}
+  2 type={eval} line={1} cmd={pp} level={2}
+  3 type={source} line={138} cmd={all x} proc={::pp} level={1}
+== y 4
+  1 type={source} line={143} cmd={if {[pp] == 2} {}} level={2}
+  2 type={eval} line={1} cmd={pp} level={2}
+  3 type={source} line={139} cmd={all y} proc={::pp} level={1}
+== z 4
+  1 type={source} line={143} cmd={if {[pp] == 2} {}} level={2}
+  2 type={eval} line={1} cmd={pp} level={2}
+  3 type={source} line={140} cmd={all z} proc={::pp} level={1}
+==== 8.6 stdin ====
+a: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "a" line 3)
+    invoked from within
+"a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+b: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "b" line 4)
+    invoked from within
+"b"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+c: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "c" line 4)
+    invoked from within
+"c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+d: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "d" line 5)
+    invoked from within
+"d"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+e: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "e" line 5)
+    invoked from within
+"e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+f: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "f" line 3)
+    invoked from within
+"f"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+g: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "g" line 4)
+    invoked from within
+"g"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+h: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "h" line 4)
+    invoked from within
+"h"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+i: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "i" line 4)
+    invoked from within
+"i"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+j: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "j" line 5)
+    invoked from within
+"j"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+k: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "k" line 4)
+    invoked from within
+"k"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+l: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "l" line 4)
+    invoked from within
+"l"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+m: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "m" line 4)
+    invoked from within
+"m"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+n: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "n" line 5)
+    invoked from within
+"n"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+o: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "o" line 4)
+    invoked from within
+"o"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+
+
+if {[foo]} {}: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    ("uplevel" body line 3)
+    invoked from within
+"uplevel #0 $n"
+--
+if {1} {
+
+
+ if {[foo]} {}}: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    ("uplevel" body line 4)
+    invoked from within
+"uplevel #0 $n"
+--
+== a 2
+  1 type={eval} line={1} cmd={all a} level={1}
+== d 2
+  1 type={eval} line={1} cmd={all d} level={1}
+== e 2
+  1 type={eval} line={1} cmd={all e} level={1}
+== f 2
+  1 type={eval} line={1} cmd={all f} level={1}
+== g 2
+  1 type={eval} line={1} cmd={all g} level={1}
+== i 2
+  1 type={eval} line={1} cmd={all i} level={1}
+== k 2
+  1 type={eval} line={1} cmd={all k} level={1}
+== k2 2
+  1 type={eval} line={1} cmd={all k2} level={1}
+== l 2
+  1 type={eval} line={1} cmd={all l} level={1}
+== n 2
+  1 type={eval} line={1} cmd={all n} level={1}
+== p 3
+  1 type={eval} line={1} cmd={eval {if {[all p]} {}}} level={1}
+  2 type={eval} line={1} cmd={all p} level={1}
+== q 3
+  1 type={eval} line={1} cmd={eval $b} level={1}
+  2 type={eval} line={1} cmd={all q} level={1}
+== r 3
+  1 type={eval} line={1} cmd={namespace eval Z {if {[all r]} {}}} level={2}
+  2 type={eval} line={1} cmd={all r} level={1}
+== s 2
+  1 type={eval} line={1} cmd={all s} level={1}
+== v 2
+  1 type={eval} line={2} cmd={all v} level={1}
+== w 2
+  1 type={eval} line={4} cmd={all w} level={1}
+== v2 2
+  1 type={eval} line={3} cmd={all v2} level={1}
+== x 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={2} cmd={all x} proc={::pp} level={1}
+== y 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={3} cmd={all y} proc={::pp} level={1}
+== z 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={4} cmd={all z} proc={::pp} level={1}
+== x 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={2} cmd={all x} proc={::pp} level={1}
+== y 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={3} cmd={all y} proc={::pp} level={1}
+== z 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={4} cmd={all z} proc={::pp} level={1}
+==== 9.0 file ====
+a: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "a" line 3)
+    invoked from within
+"a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+b: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "b" line 4)
+    invoked from within
+"b"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+c: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "c" line 4)
+    invoked from within
+"c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+d: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "d" line 5)
+    invoked from within
+"d"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+e: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "e" line 5)
+    invoked from within
+"e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+f: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "f" line 3)
+    invoked from within
+"f"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+g: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "g" line 4)
+    invoked from within
+"g"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+h: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "h" line 4)
+    invoked from within
+"h"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+i: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "i" line 4)
+    invoked from within
+"i"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+j: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "j" line 5)
+    invoked from within
+"j"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+k: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "k" line 4)
+    invoked from within
+"k"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+l: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "l" line 4)
+    invoked from within
+"l"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+m: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "m" line 4)
+    invoked from within
+"m"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+n: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "n" line 5)
+    invoked from within
+"n"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+o: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "o" line 4)
+    invoked from within
+"o"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+
+
+if {[foo]} {}: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    ("uplevel" body line 3)
+    invoked from within
+"uplevel #0 $n"
+--
+if {1} {
+
+
+ if {[foo]} {}}: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    ("uplevel" body line 4)
+    invoked from within
+"uplevel #0 $n"
+--
+== a 3
+  1 type={source} line={114} cmd={if {[all a]} {}} level={1}
+  2 type={eval} line={1} cmd={all a} level={1}
+== d 3
+  1 type={source} line={115} cmd={while {[all d] > 1} {}} level={1}
+  2 type={eval} line={1} cmd={all d} level={1}
+== e 3
+  1 type={source} line={116} cmd={for {} {[all e] > 1} {} {}} level={1}
+  2 type={eval} line={1} cmd={all e} level={1}
+== f 3
+  1 type={source} line={117} cmd={expr {[all f]}} level={1}
+  2 type={eval} line={1} cmd={all f} level={1}
+== g 2
+  1 type={source} line={118} cmd={all g} level={1}
+== i 2
+  1 type={source} line={119} cmd={all i} level={1}
+== k 3
+  1 type={source} line={120} cmd={if {[all k] && [all k2]} {}} level={1}
+  2 type={eval} line={1} cmd={all k} level={1}
+== k2 3
+  1 type={source} line={120} cmd={if {[all k] && [all k2]} {}} level={1}
+  2 type={eval} line={1} cmd={all k2} level={1}
+== l 3
+  1 type={source} line={121} cmd={if {0} {} elseif {[all l]} {}} level={1}
+  2 type={eval} line={1} cmd={all l} level={1}
+== n 3
+  1 type={source} line={122} cmd={if 1 {if {[all n]} {}}} level={1}
+  2 type={source} line={122} cmd={all n} level={1}
+== p 3
+  1 type={source} line={123} cmd={eval {if {[all p]} {}}} level={1}
+  2 type={source} line={123} cmd={all p} level={1}
+== q 3
+  1 type={source} line={125} cmd={eval $b} level={1}
+  2 type={eval} line={1} cmd={all q} level={1}
+== r 3
+  1 type={source} line={126} cmd={namespace eval Z {if {[all r]} {}}} level={2}
+  2 type={source} line={126} cmd={all r} level={1}
+== s 3
+  1 type={source} line={127} cmd={while 1 {if {[all s]} break}} level={1}
+  2 type={source} line={127} cmd={all s} level={1}
+== v 3
+  1 type={source} line={128} cmd={if {
+  [all v]
+} {
+  all w
+}} level={1}
+  2 type={eval} line={2} cmd={all v} level={1}
+== w 3
+  1 type={source} line={128} cmd={if {
+  [all v]
+} {
+  all w
+}} level={1}
+  2 type={source} line={131} cmd={all w} level={1}
+== v2 3
+  1 type={source} line={133} cmd={if {0} {
+} elseif {
+  [all v2]} {
+}} level={1}
+  2 type={eval} line={2} cmd={all v2} level={1}
+== x 3
+  1 type={source} line={142} cmd={pp} level={2}
+  2 type={source} line={138} cmd={all x} proc={::pp} level={1}
+== y 3
+  1 type={source} line={142} cmd={pp} level={2}
+  2 type={source} line={139} cmd={all y} proc={::pp} level={1}
+== z 3
+  1 type={source} line={142} cmd={pp} level={2}
+  2 type={source} line={140} cmd={all z} proc={::pp} level={1}
+== x 4
+  1 type={source} line={143} cmd={if {[pp] == 2} {}} level={2}
+  2 type={eval} line={1} cmd={pp} level={2}
+  3 type={source} line={138} cmd={all x} proc={::pp} level={1}
+== y 4
+  1 type={source} line={143} cmd={if {[pp] == 2} {}} level={2}
+  2 type={eval} line={1} cmd={pp} level={2}
+  3 type={source} line={139} cmd={all y} proc={::pp} level={1}
+== z 4
+  1 type={source} line={143} cmd={if {[pp] == 2} {}} level={2}
+  2 type={eval} line={1} cmd={pp} level={2}
+  3 type={source} line={140} cmd={all z} proc={::pp} level={1}
+==== 9.0 stdin ====
+a: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "a" line 3)
+    invoked from within
+"a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+b: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "b" line 4)
+    invoked from within
+"b"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+c: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "c" line 4)
+    invoked from within
+"c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+d: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "d" line 5)
+    invoked from within
+"d"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+e: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "e" line 5)
+    invoked from within
+"e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+f: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "f" line 3)
+    invoked from within
+"f"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+g: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "g" line 4)
+    invoked from within
+"g"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+h: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "h" line 4)
+    invoked from within
+"h"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+i: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "i" line 4)
+    invoked from within
+"i"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+j: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "j" line 5)
+    invoked from within
+"j"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+k: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "k" line 4)
+    invoked from within
+"k"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+l: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "l" line 4)
+    invoked from within
+"l"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+m: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "m" line 4)
+    invoked from within
+"m"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+n: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "n" line 5)
+    invoked from within
+"n"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+o: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "o" line 4)
+    invoked from within
+"o"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+
+
+if {[foo]} {}: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    ("uplevel" body line 3)
+    invoked from within
+"uplevel #0 $n"
+--
+if {1} {
+
+
+ if {[foo]} {}}: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    ("uplevel" body line 4)
+    invoked from within
+"uplevel #0 $n"
+--
+== a 2
+  1 type={eval} line={1} cmd={all a} level={1}
+== d 2
+  1 type={eval} line={1} cmd={all d} level={1}
+== e 2
+  1 type={eval} line={1} cmd={all e} level={1}
+== f 2
+  1 type={eval} line={1} cmd={all f} level={1}
+== g 2
+  1 type={eval} line={1} cmd={all g} level={1}
+== i 2
+  1 type={eval} line={1} cmd={all i} level={1}
+== k 2
+  1 type={eval} line={1} cmd={all k} level={1}
+== k2 2
+  1 type={eval} line={1} cmd={all k2} level={1}
+== l 2
+  1 type={eval} line={1} cmd={all l} level={1}
+== n 2
+  1 type={eval} line={1} cmd={all n} level={1}
+== p 3
+  1 type={eval} line={1} cmd={eval {if {[all p]} {}}} level={1}
+  2 type={eval} line={1} cmd={all p} level={1}
+== q 3
+  1 type={eval} line={1} cmd={eval $b} level={1}
+  2 type={eval} line={1} cmd={all q} level={1}
+== r 3
+  1 type={eval} line={1} cmd={namespace eval Z {if {[all r]} {}}} level={2}
+  2 type={eval} line={1} cmd={all r} level={1}
+== s 2
+  1 type={eval} line={1} cmd={all s} level={1}
+== v 2
+  1 type={eval} line={2} cmd={all v} level={1}
+== w 2
+  1 type={eval} line={4} cmd={all w} level={1}
+== v2 2
+  1 type={eval} line={3} cmd={all v2} level={1}
+== x 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={2} cmd={all x} proc={::pp} level={1}
+== y 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={3} cmd={all y} proc={::pp} level={1}
+== z 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={4} cmd={all z} proc={::pp} level={1}
+== x 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={2} cmd={all x} proc={::pp} level={1}
+== y 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={3} cmd={all y} proc={::pp} level={1}
+== z 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={4} cmd={all z} proc={::pp} level={1}
+==== 9.1 file ====
+a: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "a" line 3)
+    invoked from within
+"a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+b: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "b" line 4)
+    invoked from within
+"b"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+c: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "c" line 4)
+    invoked from within
+"c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+d: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "d" line 5)
+    invoked from within
+"d"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+e: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "e" line 5)
+    invoked from within
+"e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+f: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "f" line 3)
+    invoked from within
+"f"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+g: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "g" line 4)
+    invoked from within
+"g"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+h: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "h" line 4)
+    invoked from within
+"h"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+i: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "i" line 4)
+    invoked from within
+"i"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+j: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "j" line 5)
+    invoked from within
+"j"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+k: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "k" line 4)
+    invoked from within
+"k"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+l: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "l" line 4)
+    invoked from within
+"l"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+m: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "m" line 4)
+    invoked from within
+"m"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+n: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "n" line 5)
+    invoked from within
+"n"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+o: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "o" line 4)
+    invoked from within
+"o"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+
+
+if {[foo]} {}: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    ("uplevel" body line 3)
+    invoked from within
+"uplevel #0 $n"
+--
+if {1} {
+
+
+ if {[foo]} {}}: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    ("uplevel" body line 4)
+    invoked from within
+"uplevel #0 $n"
+--
+== a 3
+  1 type={source} line={114} cmd={if {[all a]} {}} level={1}
+  2 type={eval} line={1} cmd={all a} level={1}
+== d 3
+  1 type={source} line={115} cmd={while {[all d] > 1} {}} level={1}
+  2 type={eval} line={1} cmd={all d} level={1}
+== e 3
+  1 type={source} line={116} cmd={for {} {[all e] > 1} {} {}} level={1}
+  2 type={eval} line={1} cmd={all e} level={1}
+== f 3
+  1 type={source} line={117} cmd={expr {[all f]}} level={1}
+  2 type={eval} line={1} cmd={all f} level={1}
+== g 2
+  1 type={source} line={118} cmd={all g} level={1}
+== i 2
+  1 type={source} line={119} cmd={all i} level={1}
+== k 3
+  1 type={source} line={120} cmd={if {[all k] && [all k2]} {}} level={1}
+  2 type={eval} line={1} cmd={all k} level={1}
+== k2 3
+  1 type={source} line={120} cmd={if {[all k] && [all k2]} {}} level={1}
+  2 type={eval} line={1} cmd={all k2} level={1}
+== l 3
+  1 type={source} line={121} cmd={if {0} {} elseif {[all l]} {}} level={1}
+  2 type={eval} line={1} cmd={all l} level={1}
+== n 3
+  1 type={source} line={122} cmd={if 1 {if {[all n]} {}}} level={1}
+  2 type={source} line={122} cmd={all n} level={1}
+== p 3
+  1 type={source} line={123} cmd={eval {if {[all p]} {}}} level={1}
+  2 type={source} line={123} cmd={all p} level={1}
+== q 3
+  1 type={source} line={125} cmd={eval $b} level={1}
+  2 type={eval} line={1} cmd={all q} level={1}
+== r 3
+  1 type={source} line={126} cmd={namespace eval Z {if {[all r]} {}}} level={2}
+  2 type={source} line={126} cmd={all r} level={1}
+== s 3
+  1 type={source} line={127} cmd={while 1 {if {[all s]} break}} level={1}
+  2 type={source} line={127} cmd={all s} level={1}
+== v 3
+  1 type={source} line={128} cmd={if {
+  [all v]
+} {
+  all w
+}} level={1}
+  2 type={eval} line={2} cmd={all v} level={1}
+== w 3
+  1 type={source} line={128} cmd={if {
+  [all v]
+} {
+  all w
+}} level={1}
+  2 type={source} line={131} cmd={all w} level={1}
+== v2 3
+  1 type={source} line={133} cmd={if {0} {
+} elseif {
+  [all v2]} {
+}} level={1}
+  2 type={eval} line={2} cmd={all v2} level={1}
+== x 3
+  1 type={source} line={142} cmd={pp} level={2}
+  2 type={source} line={138} cmd={all x} proc={::pp} level={1}
+== y 3
+  1 type={source} line={142} cmd={pp} level={2}
+  2 type={source} line={139} cmd={all y} proc={::pp} level={1}
+== z 3
+  1 type={source} line={142} cmd={pp} level={2}
+  2 type={source} line={140} cmd={all z} proc={::pp} level={1}
+== x 4
+  1 type={source} line={143} cmd={if {[pp] == 2} {}} level={2}
+  2 type={eval} line={1} cmd={pp} level={2}
+  3 type={source} line={138} cmd={all x} proc={::pp} level={1}
+== y 4
+  1 type={source} line={143} cmd={if {[pp] == 2} {}} level={2}
+  2 type={eval} line={1} cmd={pp} level={2}
+  3 type={source} line={139} cmd={all y} proc={::pp} level={1}
+== z 4
+  1 type={source} line={143} cmd={if {[pp] == 2} {}} level={2}
+  2 type={eval} line={1} cmd={pp} level={2}
+  3 type={source} line={140} cmd={all z} proc={::pp} level={1}
+==== 9.1 stdin ====
+a: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "a" line 3)
+    invoked from within
+"a"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+b: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "b" line 4)
+    invoked from within
+"b"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+c: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "c" line 4)
+    invoked from within
+"c"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+d: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "d" line 5)
+    invoked from within
+"d"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+e: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "e" line 5)
+    invoked from within
+"e"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+f: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "f" line 3)
+    invoked from within
+"f"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+g: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "g" line 4)
+    invoked from within
+"g"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+h: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "h" line 4)
+    invoked from within
+"h"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+i: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "i" line 4)
+    invoked from within
+"i"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+j: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "j" line 5)
+    invoked from within
+"j"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+k: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "k" line 4)
+    invoked from within
+"k"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+l: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "l" line 4)
+    invoked from within
+"l"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+m: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "m" line 4)
+    invoked from within
+"m"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+n: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "n" line 5)
+    invoked from within
+"n"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+o: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    (procedure "o" line 4)
+    invoked from within
+"o"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $n"
+--
+
+
+if {[foo]} {}: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    ("uplevel" body line 3)
+    invoked from within
+"uplevel #0 $n"
+--
+if {1} {
+
+
+ if {[foo]} {}}: x
+x
+    while executing
+"error x"
+    (procedure "foo" line 1)
+    invoked from within
+"foo"
+    ("uplevel" body line 4)
+    invoked from within
+"uplevel #0 $n"
+--
+== a 2
+  1 type={eval} line={1} cmd={all a} level={1}
+== d 2
+  1 type={eval} line={1} cmd={all d} level={1}
+== e 2
+  1 type={eval} line={1} cmd={all e} level={1}
+== f 2
+  1 type={eval} line={1} cmd={all f} level={1}
+== g 2
+  1 type={eval} line={1} cmd={all g} level={1}
+== i 2
+  1 type={eval} line={1} cmd={all i} level={1}
+== k 2
+  1 type={eval} line={1} cmd={all k} level={1}
+== k2 2
+  1 type={eval} line={1} cmd={all k2} level={1}
+== l 2
+  1 type={eval} line={1} cmd={all l} level={1}
+== n 2
+  1 type={eval} line={1} cmd={all n} level={1}
+== p 3
+  1 type={eval} line={1} cmd={eval {if {[all p]} {}}} level={1}
+  2 type={eval} line={1} cmd={all p} level={1}
+== q 3
+  1 type={eval} line={1} cmd={eval $b} level={1}
+  2 type={eval} line={1} cmd={all q} level={1}
+== r 3
+  1 type={eval} line={1} cmd={namespace eval Z {if {[all r]} {}}} level={2}
+  2 type={eval} line={1} cmd={all r} level={1}
+== s 2
+  1 type={eval} line={1} cmd={all s} level={1}
+== v 2
+  1 type={eval} line={2} cmd={all v} level={1}
+== w 2
+  1 type={eval} line={4} cmd={all w} level={1}
+== v2 2
+  1 type={eval} line={3} cmd={all v2} level={1}
+== x 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={2} cmd={all x} proc={::pp} level={1}
+== y 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={3} cmd={all y} proc={::pp} level={1}
+== z 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={4} cmd={all z} proc={::pp} level={1}
+== x 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={2} cmd={all x} proc={::pp} level={1}
+== y 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={3} cmd={all y} proc={::pp} level={1}
+== z 3
+  1 type={eval} line={1} cmd={pp} level={2}
+  2 type={proc} line={4} cmd={all z} proc={::pp} level={1}
