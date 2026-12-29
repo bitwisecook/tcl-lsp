@@ -1,0 +1,15 @@
+$ (cd run/own; python3 rt.py 9.0 p4 b3442)
+9.0 522
+tclvm p4 wrong 22 {'F.': 3, 'T.try': 12, 'T.aft': 2, 'T.cat': 2, 'T.ap': 1, 'S.': 2}
+tclvm b3442 wrong 171 {'F.': 44, 'Y.cond': 3, 'Y.sub': 3, 'Y.ns': 3, 'Y.ex': 3, 'Y.wh': 3, 'Y.oo': 1, 'T.al': 14, 'T.ch': 13, 'T.dw': 12, 'T.try': 12, 'T.oo': 13, 'T.aft': 5, 'T.cat': 2, 'T.ap': 4, 'T.proc': 3, 'T.if': 3, 'T.top': 2, 'T.fe': 2, 'T.ev': 2, 'T.ul': 2, 'T.sub': 2, 'T.wh': 2, 'T.sw': 2, 'T.tm': 2, 'T.ns': 2, 'S.': 12}
+  tclvm WORSE than b3442 1 ['T.aft.deep']
+     T.aft.deep 'proc inner {} {error deep}\nputs [catch {\nafter 0 {inner}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\ndeep\n    while executing\n"error deep"\n    (procedure "inner" line 1)\n    invoked from within\n"inner"\n    ("after" script)\nNONE\n' 
+        got  '0:\n'
+run_script p4 wrong 68 {'F.': 3, 'Y.plain': 1, 'Y.loop': 1, 'Y.cond': 1, 'Y.sub': 1, 'Y.ns': 1, 'Y.ev': 1, 'Y.cat': 1, 'Y.try': 1, 'Y.dict': 1, 'Y.dw': 1, 'Y.lm': 1, 'Y.apl': 1, 'Y.tc': 1, 'Y.ytc': 3, 'Y.up': 1, 'Y.call': 1, 'Y.ex': 1, 'Y.sw': 1, 'Y.err': 1, 'Y.errc': 1, 'Y.wh': 1, 'Y.info': 1, 'Y.src': 1, 'T.try': 12, 'T.proc': 2, 'T.if': 2, 'T.fe': 2, 'T.al': 2, 'T.ap': 2, 'T.oo': 2, 'T.aft': 2, 'T.cat': 2, 'T.top': 1, 'T.ev': 1, 'T.ul': 1, 'T.sub': 1, 'T.wh': 1, 'T.sw': 1, 'T.tm': 1, 'T.ns': 1, 'T.ch': 1, 'T.dw': 1, 'S.': 2}
+run_script b3442 wrong 177 {'F.': 35, 'Y.plain': 1, 'Y.loop': 1, 'Y.cond': 1, 'Y.sub': 1, 'Y.ns': 1, 'Y.ev': 1, 'Y.cat': 1, 'Y.try': 1, 'Y.dict': 1, 'Y.dw': 1, 'Y.lm': 1, 'Y.apl': 1, 'Y.tc': 1, 'Y.ytc': 3, 'Y.up': 1, 'Y.call': 1, 'Y.ex': 1, 'Y.sw': 1, 'Y.err': 1, 'Y.errc': 1, 'Y.wh': 1, 'Y.info': 1, 'Y.src': 1, 'T.tm': 12, 'T.ch': 13, 'T.dw': 12, 'T.try': 12, 'T.proc': 5, 'T.if': 5, 'T.fe': 4, 'T.al': 5, 'T.ap': 5, 'T.oo': 5, 'T.cat': 3, 'T.aft': 5, 'T.ul': 4, 'T.top': 3, 'T.ev': 3, 'T.sub': 3, 'T.wh': 3, 'T.sw': 3, 'T.ns': 3, 'S.': 9}
+  run_script WORSE than b3442 1 ['T.aft.arg']
+     T.aft.arg 'proc inner {} {error deep}\nputs [catch {\nafter 0 {string length}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\nwrong # args: should be "string length string"\n    while executing\n"string length"\n    ("after" script)\nTCL WRONGARGS\n' 
+        got  '0:\n'
+[exit 0, 59 s]

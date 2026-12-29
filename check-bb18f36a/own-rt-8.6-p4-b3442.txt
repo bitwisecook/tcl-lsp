@@ -1,0 +1,15 @@
+$ (cd run/own; python3 rt.py 8.6 p4 b3442)
+8.6 522
+tclvm p4 wrong 24 {'F.': 2, 'T.try': 12, 'T.aft': 4, 'T.cat': 2, 'T.ap': 1, 'S.': 3}
+tclvm b3442 wrong 192 {'F.': 49, 'Y.cond': 3, 'Y.sub': 3, 'Y.ns': 3, 'Y.ex': 3, 'Y.wh': 3, 'Y.oo': 1, 'T.al': 14, 'T.ch': 13, 'T.dw': 12, 'T.try': 12, 'T.oo': 13, 'T.aft': 8, 'T.cat': 2, 'T.ap': 5, 'T.proc': 4, 'T.if': 4, 'T.top': 3, 'T.fe': 3, 'T.ev': 3, 'T.ul': 3, 'T.sub': 3, 'T.wh': 3, 'T.sw': 3, 'T.tm': 3, 'T.ns': 3, 'S.': 13}
+  tclvm WORSE than b3442 0 []
+run_script p4 wrong 70 {'F.': 2, 'Y.plain': 1, 'Y.loop': 1, 'Y.cond': 1, 'Y.sub': 1, 'Y.ns': 1, 'Y.ev': 1, 'Y.cat': 1, 'Y.try': 1, 'Y.dict': 1, 'Y.dw': 1, 'Y.lm': 1, 'Y.apl': 1, 'Y.tc': 1, 'Y.ytc': 3, 'Y.up': 1, 'Y.call': 1, 'Y.ex': 1, 'Y.sw': 1, 'Y.err': 1, 'Y.errc': 1, 'Y.wh': 1, 'Y.info': 1, 'Y.src': 1, 'T.try': 12, 'T.proc': 2, 'T.if': 2, 'T.fe': 2, 'T.al': 2, 'T.ap': 2, 'T.oo': 2, 'T.aft': 4, 'T.cat': 2, 'T.top': 1, 'T.ev': 1, 'T.ul': 1, 'T.sub': 1, 'T.wh': 1, 'T.sw': 1, 'T.tm': 1, 'T.ns': 1, 'T.ch': 1, 'T.dw': 1, 'S.': 3}
+run_script b3442 wrong 180 {'F.': 35, 'Y.plain': 1, 'Y.loop': 1, 'Y.cond': 1, 'Y.sub': 1, 'Y.ns': 1, 'Y.ev': 1, 'Y.cat': 1, 'Y.try': 1, 'Y.dict': 1, 'Y.dw': 1, 'Y.lm': 1, 'Y.apl': 1, 'Y.tc': 1, 'Y.ytc': 3, 'Y.up': 1, 'Y.call': 1, 'Y.ex': 3, 'Y.sw': 1, 'Y.err': 1, 'Y.errc': 1, 'Y.wh': 1, 'Y.info': 1, 'Y.src': 1, 'T.tm': 12, 'T.ch': 13, 'T.dw': 12, 'T.try': 12, 'T.proc': 5, 'T.if': 5, 'T.fe': 4, 'T.al': 5, 'T.ap': 5, 'T.oo': 5, 'T.cat': 3, 'T.aft': 5, 'T.ul': 4, 'T.top': 3, 'T.ev': 3, 'T.sub': 3, 'T.wh': 3, 'T.sw': 3, 'T.ns': 3, 'S.': 10}
+  run_script WORSE than b3442 2 ['T.aft.arg', 'S.85']
+     T.aft.arg 'proc inner {} {error deep}\nputs [catch {\nafter 0 {string length}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\nwrong # args: should be "string length string"\n    while executing\n"string length"\n    ("after" script)\nTCL WRONGARGS\n' 
+        got  '0:\n'
+     S.85 'proc t {} {timerate {set x 1} 1 1; list ok}\nputs [catch {t} m]:$m\nputs $errorInfo\nputs $errorCode\nputs [catch {timerate {set x 1} 1 1; list ok} m]:$m\n' 
+        want '0:ok\n' 
+        got  '1:invalid command name "timerate"\ninvalid command name "timerate"\n    while executing\n"timerate {set x 1} 1 1"\n    (procedure "t" line 1)\n    invoked from within\n"t"\nTCL LOOKUP COMMAND timerate\n1:invalid command name "timerate"\n'
+[exit 0, 91 s]

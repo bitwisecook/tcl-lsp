@@ -1,0 +1,11 @@
+$ (cd run/own; python3 ns.py 8.4 p4 b3442)
+checked: opt 1350 minify 676
+8.4 675 fail in tclsh 167
+p4 full wrong 0 {} []
+p4 minify wrong 0 {} []
+p4 --aggressive wrong 0 {} []
+b3442 full wrong 0 {} []
+b3442 minify wrong 0 {} []
+b3442 --aggressive wrong 0 {} []
+vs b3442 WORSE 0 []
+[exit 0, 223 s]

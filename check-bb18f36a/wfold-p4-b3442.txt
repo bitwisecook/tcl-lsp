@@ -1,0 +1,160 @@
+seed 2
+8.6 600 programs, tclsh errors 182
+p4 opt changed 355 wrong 4 ['00115', '00254', '00325', '00490']
+p4 opt --profile full changed 355 wrong 4 ['00115', '00254', '00325', '00490']
+b3442 opt changed 355 wrong 4 ['00115', '00254', '00325', '00490']
+b3442 opt --profile full changed 355 wrong 4 ['00115', '00254', '00325', '00490']
+vs b3442 opt WORSE 0 [] better 0
+vs b3442 opt --profile full WORSE 0 [] better 0
+seed 2
+9.0 600 programs, tclsh errors 163
+p4 opt changed 377 wrong 4 ['00101', '00328', '00545', '00551']
+p4 opt --profile full changed 377 wrong 4 ['00101', '00328', '00545', '00551']
+b3442 opt changed 377 wrong 4 ['00101', '00328', '00545', '00551']
+b3442 opt --profile full changed 377 wrong 4 ['00101', '00328', '00545', '00551']
+vs b3442 opt WORSE 0 [] better 0
+vs b3442 opt --profile full WORSE 0 [] better 0
+seed 2
+8.4 600 programs, tclsh errors 193
+p4 opt changed 371 wrong 3 ['00268', '00498', '00597']
+p4 opt --profile full changed 371 wrong 3 ['00268', '00498', '00597']
+b3442 opt changed 371 wrong 3 ['00268', '00498', '00597']
+b3442 opt --profile full changed 371 wrong 3 ['00268', '00498', '00597']
+vs b3442 opt WORSE 0 [] better 0
+vs b3442 opt --profile full WORSE 0 [] better 0
+seed 2
+9.1 600 programs, tclsh errors 163
+p4 opt changed 377 wrong 4 ['00101', '00328', '00545', '00551']
+p4 opt --profile full changed 377 wrong 4 ['00101', '00328', '00545', '00551']
+b3442 opt changed 377 wrong 4 ['00101', '00328', '00545', '00551']
+b3442 opt --profile full changed 377 wrong 4 ['00101', '00328', '00545', '00551']
+vs b3442 opt WORSE 0 [] better 0
+vs b3442 opt --profile full WORSE 0 [] better 0
+seed 2
+8.5 600 programs, tclsh errors 180
+p4 opt changed 354 wrong 5 ['00034', '00115', '00254', '00325', '00490']
+p4 opt --profile full changed 354 wrong 5 ['00034', '00115', '00254', '00325', '00490']
+b3442 opt changed 354 wrong 5 ['00034', '00115', '00254', '00325', '00490']
+b3442 opt --profile full changed 354 wrong 5 ['00034', '00115', '00254', '00325', '00490']
+vs b3442 opt WORSE 0 [] better 0
+vs b3442 opt --profile full WORSE 0 [] better 0
+seed 3
+8.6 600 programs, tclsh errors 195
+p4 opt changed 344 wrong 1 ['00189']
+p4 opt --profile full changed 344 wrong 1 ['00189']
+b3442 opt changed 344 wrong 1 ['00189']
+b3442 opt --profile full changed 344 wrong 1 ['00189']
+vs b3442 opt WORSE 0 [] better 0
+vs b3442 opt --profile full WORSE 0 [] better 0
+seed 3
+9.0 600 programs, tclsh errors 182
+p4 opt changed 350 wrong 0 []
+p4 opt --profile full changed 350 wrong 0 []
+b3442 opt changed 350 wrong 0 []
+b3442 opt --profile full changed 350 wrong 0 []
+vs b3442 opt WORSE 0 [] better 0
+vs b3442 opt --profile full WORSE 0 [] better 0
+seed 3
+8.4 600 programs, tclsh errors 212
+p4 opt changed 350 wrong 3 ['00213', '00325', '00462']
+p4 opt --profile full changed 350 wrong 3 ['00213', '00325', '00462']
+b3442 opt changed 350 wrong 3 ['00213', '00325', '00462']
+b3442 opt --profile full changed 350 wrong 3 ['00213', '00325', '00462']
+vs b3442 opt WORSE 0 [] better 0
+vs b3442 opt --profile full WORSE 0 [] better 0
+seed 3
+9.1 600 programs, tclsh errors 182
+p4 opt changed 350 wrong 0 []
+p4 opt --profile full changed 350 wrong 0 []
+b3442 opt changed 350 wrong 0 []
+b3442 opt --profile full changed 350 wrong 0 []
+vs b3442 opt WORSE 0 [] better 0
+vs b3442 opt --profile full WORSE 0 [] better 0
+seed 3
+8.5 600 programs, tclsh errors 195
+p4 opt changed 344 wrong 0 []
+p4 opt --profile full changed 344 wrong 0 []
+b3442 opt changed 344 wrong 0 []
+b3442 opt --profile full changed 344 wrong 0 []
+vs b3442 opt WORSE 0 [] better 0
+vs b3442 opt --profile full WORSE 0 [] better 0
+seed 4
+8.6 600 programs, tclsh errors 194
+p4 opt changed 361 wrong 2 ['00063', '00488']
+p4 opt --profile full changed 361 wrong 2 ['00063', '00488']
+b3442 opt changed 361 wrong 2 ['00063', '00488']
+b3442 opt --profile full changed 361 wrong 2 ['00063', '00488']
+vs b3442 opt WORSE 0 [] better 0
+vs b3442 opt --profile full WORSE 0 [] better 0
+seed 4
+9.0 600 programs, tclsh errors 184
+p4 opt changed 350 wrong 4 ['00063', '00148', '00478', '00508']
+p4 opt --profile full changed 350 wrong 4 ['00063', '00148', '00478', '00508']
+b3442 opt changed 350 wrong 4 ['00063', '00148', '00478', '00508']
+b3442 opt --profile full changed 350 wrong 4 ['00063', '00148', '00478', '00508']
+vs b3442 opt WORSE 0 [] better 0
+vs b3442 opt --profile full WORSE 0 [] better 0
+seed 4
+8.4 600 programs, tclsh errors 215
+p4 opt changed 358 wrong 3 ['00213', '00384', '00568']
+p4 opt --profile full changed 358 wrong 3 ['00213', '00384', '00568']
+b3442 opt changed 358 wrong 3 ['00213', '00384', '00568']
+b3442 opt --profile full changed 358 wrong 3 ['00213', '00384', '00568']
+vs b3442 opt WORSE 0 [] better 0
+vs b3442 opt --profile full WORSE 0 [] better 0
+seed 4
+9.1 600 programs, tclsh errors 183
+p4 opt changed 350 wrong 4 ['00063', '00148', '00478', '00508']
+p4 opt --profile full changed 350 wrong 4 ['00063', '00148', '00478', '00508']
+b3442 opt changed 350 wrong 4 ['00063', '00148', '00478', '00508']
+b3442 opt --profile full changed 350 wrong 4 ['00063', '00148', '00478', '00508']
+vs b3442 opt WORSE 0 [] better 0
+vs b3442 opt --profile full WORSE 0 [] better 0
+seed 4
+8.5 600 programs, tclsh errors 194
+p4 opt changed 361 wrong 2 ['00063', '00488']
+p4 opt --profile full changed 361 wrong 2 ['00063', '00488']
+b3442 opt changed 361 wrong 2 ['00063', '00488']
+b3442 opt --profile full changed 361 wrong 2 ['00063', '00488']
+vs b3442 opt WORSE 0 [] better 0
+vs b3442 opt --profile full WORSE 0 [] better 0
+seed 5
+8.6 600 programs, tclsh errors 179
+p4 opt changed 366 wrong 2 ['00229', '00265']
+p4 opt --profile full changed 366 wrong 2 ['00229', '00265']
+b3442 opt changed 366 wrong 2 ['00229', '00265']
+b3442 opt --profile full changed 366 wrong 2 ['00229', '00265']
+vs b3442 opt WORSE 0 [] better 0
+vs b3442 opt --profile full WORSE 0 [] better 0
+seed 5
+9.0 600 programs, tclsh errors 159
+p4 opt changed 373 wrong 1 ['00474']
+p4 opt --profile full changed 373 wrong 1 ['00474']
+b3442 opt changed 373 wrong 1 ['00474']
+b3442 opt --profile full changed 373 wrong 1 ['00474']
+vs b3442 opt WORSE 0 [] better 0
+vs b3442 opt --profile full WORSE 0 [] better 0
+seed 5
+8.4 600 programs, tclsh errors 203
+p4 opt changed 375 wrong 5 ['00070', '00097', '00117', '00291', '00544']
+p4 opt --profile full changed 375 wrong 5 ['00070', '00097', '00117', '00291', '00544']
+b3442 opt changed 375 wrong 5 ['00070', '00097', '00117', '00291', '00544']
+b3442 opt --profile full changed 375 wrong 5 ['00070', '00097', '00117', '00291', '00544']
+vs b3442 opt WORSE 0 [] better 0
+vs b3442 opt --profile full WORSE 0 [] better 0
+seed 5
+9.1 600 programs, tclsh errors 158
+p4 opt changed 373 wrong 1 ['00474']
+p4 opt --profile full changed 373 wrong 1 ['00474']
+b3442 opt changed 373 wrong 1 ['00474']
+b3442 opt --profile full changed 373 wrong 1 ['00474']
+vs b3442 opt WORSE 0 [] better 0
+vs b3442 opt --profile full WORSE 0 [] better 0
+seed 5
+8.5 600 programs, tclsh errors 179
+p4 opt changed 366 wrong 2 ['00229', '00265']
+p4 opt --profile full changed 366 wrong 2 ['00229', '00265']
+b3442 opt changed 366 wrong 2 ['00229', '00265']
+b3442 opt --profile full changed 366 wrong 2 ['00229', '00265']
+vs b3442 opt WORSE 0 [] better 0
+vs b3442 opt --profile full WORSE 0 [] better 0

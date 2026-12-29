@@ -1,0 +1,8 @@
+$ (cd run/wnest; python3 p.py 8.6 p4 b3442)
+8.6 6162 {'runs': 1560, 'raises': 4602}
+p4 false 863 silent 1336
+b3442 false 863 silent 1336
+vs b3442 raises LOST 0 {} [] NEW 0 {} []
+vs b3442 runs LOST 0 {} [] NEW 0 {} []
+vs b3442 other LOST 0 {} [] NEW 0 {} []
+[exit 0, 262 s]

@@ -1,0 +1,11 @@
+$ (cd run/own; python3 ns.py 8.6 p4 b3442)
+checked: opt 1560 minify 780
+8.6 780 fail in tclsh 136
+p4 full wrong 3 {'E.imp': 3} ['E.imp.pack.after', 'E.imp.pack.in', 'E.imp.pack.out']
+p4 minify wrong 0 {} []
+p4 --aggressive wrong 1 {'E.imp': 1} ['E.imp.pack.in']
+b3442 full wrong 3 {'E.imp': 3} ['E.imp.pack.after', 'E.imp.pack.in', 'E.imp.pack.out']
+b3442 minify wrong 0 {} []
+b3442 --aggressive wrong 1 {'E.imp': 1} ['E.imp.pack.in']
+vs b3442 WORSE 0 []
+[exit 0, 290 s]

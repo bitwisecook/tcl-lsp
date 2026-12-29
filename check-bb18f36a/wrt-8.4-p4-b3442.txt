@@ -1,0 +1,8 @@
+$ (cd run/wrt; python3 p.py 7/24 vm-p4 vm-b3442 rs-p4 rs-b3442)
+8.4 7199 300 skip 0
+  vm-p4 wrong 6 [('C.lsort -real', 1), ('C.namespace children', 1), ('C.namespace parent', 1), ('C.linsert {a b c}', 1), ('E.13', 1), ('T.te', 1)]
+  vm-b3442 wrong 34 [('C.info', 2), ('C.namespace current', 2), ('C.clock foo', 2), ('C.file foo', 2), ('C.lreplace {a b c}', 2), ('C.lsort -real', 1), ('C.format %b', 1), ('C.scan', 1), ('C.binary format i', 1), ('C.info foo', 1), ('C.namespace children', 1), ('C.namespace parent', 1), ('C.namespace foo', 1), ('C.namespace', 1), ('C.regsub -all a', 1), ('C.encoding foo', 1), ('C.interp foo', 1), ('C.after foo', 1), ('C.linsert {a b c}', 1), ('E.3', 1), ('E.4', 1), ('E.5', 1), ('E.13', 1), ('T.ali', 1), ('T.ch', 1), ('T.te', 1), ('T.bg', 1), ('A.ren', 1), ('A.q', 1)]
+  rs-p4 wrong 9 [('C.lsort -real', 1), ('C.namespace children', 1), ('C.namespace parent', 1), ('C.linsert {a b c}', 1), ('E.3', 1), ('E.4', 1), ('E.5', 1), ('E.6', 1), ('E.13', 1)]
+  rs-b3442 wrong 29 [('C.info', 2), ('C.clock foo', 2), ('C.file foo', 2), ('C.lreplace {a b c}', 2), ('C.lsort -real', 1), ('C.format %b', 1), ('C.scan', 1), ('C.binary format i', 1), ('C.info foo', 1), ('C.namespace children', 1), ('C.namespace parent', 1), ('C.regsub -all a', 1), ('C.encoding foo', 1), ('C.interp foo', 1), ('C.after foo', 1), ('C.linsert {a b c}', 1), ('C.time', 1), ('E.3', 1), ('E.4', 1), ('E.5', 1), ('E.6', 1), ('E.13', 1), ('A.ren', 1), ('A.al1', 1), ('A.q', 1)]
+  worse than rs-b3442 1 ['T.te.ar']
+[exit 0, 49 s]
