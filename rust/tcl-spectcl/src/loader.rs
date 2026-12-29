@@ -10164,7 +10164,7 @@ mod tests {
                 .map(|notice| notice.message.as_str())
                 .collect::<Vec<_>>(),
             vec![
-                "pack declares SpecTcl vocabulary 2.9; this loader knows 2.3 — \
+                "pack declares SpecTcl vocabulary 2.9; this loader knows 2.4 — \
                  newer words may be dropped"
             ]
         );
@@ -10181,7 +10181,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![
                 "`0.15` is not a SpecTcl vocabulary version (this loader knows \
-                 2.3); if it is the library's own version, it belongs in \
+                 2.4); if it is the library's own version, it belongs in \
                  `introduced_version`, not the `speclib` slot"
             ]
         );
