@@ -1256,8 +1256,8 @@ fn a_release_less_rewrite_keeps_what_the_releases_answer_apart() {
 /// are ordered or read. `tcl diag` reports no W211 or W220 for `mode`, and
 /// `tcl opt --profile full` keeps both `set mode` lines, in the issue's
 /// order, the reversed order and with a third event reading the cell. The
-/// handler's ordinary `set scratch 1`, which nothing reads, still draws W211
-/// and is still removed.
+/// handler's ordinary `set scratch 1`, which nothing here reads, still draws
+/// W211, and stays under a comment because another iRule may read it.
 #[test]
 fn sharedvar_writes_survive_diag_and_opt() {
     const ACCEPTED: &str = "when CLIENT_ACCEPTED {\n    sharedvar mode\n    set mode 1\n    \
@@ -1300,7 +1300,12 @@ fn sharedvar_writes_survive_diag_and_opt() {
         let statements = statements_of(&optimised);
         assert!(statements.contains("set mode 1"), "{label}: {optimised}");
         assert!(statements.contains("set mode 2"), "{label}: {optimised}");
-        assert!(!statements.contains("set scratch"), "{label}: {optimised}");
+        assert!(statements.contains("set scratch 1"), "{label}: {optimised}");
+        assert!(
+            optimised.contains("# O126: 'scratch' may be unused"),
+            "{label}: {optimised}"
+        );
+        assert!(!optimised.contains("'mode'"), "{label}: {optimised}");
         assert!(!optimised.contains("O109"), "{label}: {optimised}");
     }
 }

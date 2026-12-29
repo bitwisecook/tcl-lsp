@@ -533,32 +533,35 @@ impl Analyser {
             .chain(cu.methods.values())
             .chain(cu.body_units.values());
         let index = WordIndex::build(units, &wanted, (&self.source, config), &surface);
-        // A callback of unknown effect cannot have run before it is stored.
-        let early = cu.top_level_before_unread_callback(registry, config);
-        let early = early.as_ref().map(|(unit, until)| {
-            let wanted = &wanted[..wanted.partition_point(|start| start < until)];
-            let units = std::iter::once(unit);
-            WordIndex::build(units, wanted, (&self.source, config), &surface)
-        });
-        let proven: Vec<(&ProvenSite, ProvenWords<'_>)> = {
-            let reader = SubstitutionReader::new(surface, &cu.command_mutations, config);
-            sites
-                .iter()
-                .filter_map(|site| {
-                    std::iter::once(&index)
-                        .chain(&early)
-                        .filter_map(|index| site.proven(index, (config, &reader)))
-                        .reduce(|all, early| {
-                            if early.at.len() > all.at.len() {
-                                early
-                            } else {
-                                all
-                            }
-                        })
-                        .map(|words| (site, words))
-                })
-                .collect()
-        };
+        let reader = SubstitutionReader::new(surface, &cu.command_mutations, config);
+        let reading = (config, &reader);
+        let mut proven: Vec<Option<ProvenWords<'_>>> = sites
+            .iter()
+            .map(|site| site.proven(&index, reading))
+            .collect();
+        // A callback of unknown effect runs only while some command does.
+        let mut unread: Vec<u32> = (sites.iter().zip(&proven))
+            .filter(|(site, words)| {
+                words.as_ref().map_or(0, |words| words.at.len()) < site.candidates().count()
+            })
+            .flat_map(|(site, _)| site.candidates())
+            .collect();
+        unread.sort_unstable();
+        let between = cu.units_between_callbacks(registry, config, &unread);
+        if !between.is_empty() {
+            let index = WordIndex::build(between.iter(), &unread, (&self.source, config), &surface);
+            for (site, words) in sites.iter().zip(&mut proven) {
+                let known = words.as_ref().map_or(0, |words| words.at.len());
+                if let Some(more) = site.proven(&index, reading)
+                    && more.at.len() > known
+                {
+                    *words = Some(more);
+                }
+            }
+        }
+        let proven: Vec<(&ProvenSite, ProvenWords<'_>)> = (sites.iter().zip(proven))
+            .filter_map(|(site, words)| words.map(|words| (site, words)))
+            .collect();
         if proven.is_empty() {
             return;
         }

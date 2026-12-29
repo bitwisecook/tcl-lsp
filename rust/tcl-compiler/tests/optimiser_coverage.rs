@@ -2385,7 +2385,8 @@ fn o124_unused_irule_procs() {
     // Unused proc commented out.
     let unused = "proc helper {} { return 1 }\nwhen HTTP_REQUEST { pool p1 }";
     assert!(opt_fires(unused, IR, "O124"));
-    let uo = optimised(unused, IR);
+    assert!(optimised(unused, IR).contains("\nproc helper"), "it stays");
+    let uo = apply_optimisations(unused, &whole_program_optimisations(unused, IR));
     assert!(uo.contains("# proc helper"));
     assert!(uo.contains("# [O124]"));
 
@@ -2410,10 +2411,12 @@ fn o124_unused_irule_procs() {
 
     // O124 supersedes tail-call rewrites for an unused tail-recursive proc.
     let supersede = "proc fact {n acc} {\n    if {$n <= 1} { return $acc }\n    return [fact [expr {$n - 1}] [expr {$n * $acc}]]\n}\nwhen HTTP_REQUEST { pool p1 }";
-    let codes = opt_codes(supersede, IR);
-    assert!(codes.iter().any(|c| c == "O124"));
-    assert!(!codes.iter().any(|c| c == "O121"));
-    assert!(!codes.iter().any(|c| c == "O122"));
+    let codes: Vec<&str> = whole_program_optimisations(supersede, IR)
+        .iter()
+        .map(|o| o.code.as_str())
+        .collect();
+    assert!(codes.contains(&"O124"));
+    assert!(!codes.contains(&"O121") && !codes.contains(&"O122"));
 
     // A used proc allows other rewrites inside it; not commented out.
     //

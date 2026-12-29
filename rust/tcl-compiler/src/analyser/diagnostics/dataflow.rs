@@ -46,6 +46,7 @@ use crate::expr_ast::ExprNode;
 use crate::unseen_effects::Policy;
 
 mod ordered_guards;
+mod ordered_links;
 mod ordered_scripts;
 mod read_verdict;
 mod same_frame_links;
@@ -682,6 +683,7 @@ file; this call falls through to the 'unknown' handler."
             // command-start column.
             let span = self.narrow_to_assigned_name(cmd_span).unwrap_or(cmd_span);
             let mut message = format!("Assignment to '{var}' is never read");
+            message.push_str(beside(fu));
             if let Some(similar) = find_case_mismatch(var, defined_vars) {
                 let _ = write!(message, "; did you mean '{similar}'?");
             }
@@ -974,6 +976,7 @@ file; this call falls through to the 'unknown' handler."
             .retain(|d| !(d.code == DiagCode::W220 && w211_spans.contains(&d.span)));
         for (var, span) in entries {
             let mut message = format!("Variable '{var}' is set but never used");
+            message.push_str(beside(fu));
             if let Some(similar) = find_case_mismatch(&var, defined_vars) {
                 let _ = write!(message, "; did you mean '{similar}'?");
             }
@@ -1331,7 +1334,7 @@ file; this call falls through to the 'unknown' handler."
         let mut state = self.read_state(fu, frame);
         let mut first: std::collections::HashMap<String, tcl_lexer::Span> =
             std::collections::HashMap::new();
-        let projected = ordered_scripts::collect(self, fu, frame, &mut first);
+        let replays = ordered_scripts::collect(self, fu, frame, &state.links, &mut first);
         for chain in fu.def_use.chains.values() {
             for site in &chain.uses {
                 let Some(read) = chain_read(fu, chain, site) else {
@@ -1340,7 +1343,19 @@ file; this call falls through to the 'unknown' handler."
                 match self.read_verdict(fu, frame, &mut state, &read) {
                     Verdict::Silent => {}
                     Verdict::ReadBeforeSet(_) => {
-                        if projected.contains(&(read.block, read.index)) {
+                        let at = (read.block, read.index);
+                        if replays.projected.contains(&at)
+                            || (read.index < 0 && replays.reported_return(fu, read.block))
+                            || self.registry.as_deref().is_some_and(|registry| {
+                                replays.may_have_bound(
+                                    fu,
+                                    registry,
+                                    &frame.supp.killed,
+                                    at,
+                                    (read.name, read.version),
+                                )
+                            })
+                        {
                             continue;
                         }
                         // Anchor at the `$var` read token; fall back to the
@@ -1362,7 +1377,7 @@ file; this call falls through to the 'unknown' handler."
                 }
             }
         }
-        self.first_return_reads(fu, frame, &mut state, &mut first);
+        self.first_return_reads(fu, frame, &mut state, &replays, &mut first);
 
         let mut entries: Vec<(String, tcl_lexer::Span)> = first.into_iter().collect();
         entries.sort_by_key(|(_, span)| span.start());
@@ -1391,6 +1406,7 @@ file; this call falls through to the 'unknown' handler."
         fu: &crate::compilation_unit::FunctionUnit,
         frame: &ReadFrame<'_>,
         state: &mut read_verdict::ReadState<'_>,
+        replays: &ordered_scripts::Replays,
         first: &mut std::collections::HashMap<String, tcl_lexer::Span>,
     ) {
         use crate::var_refs::{VarReferenceScanner, VarScanOptions};
@@ -1409,6 +1425,7 @@ file; this call falls through to the 'unknown' handler."
         );
         let mut blocks: Vec<crate::cfg::BlockId> = frame.considered.iter().copied().collect();
         blocks.sort_unstable();
+        blocks.retain(|&block| !replays.reported_return(fu, block));
         for block in blocks {
             let Some(cfg_block) = fu.cfg.blocks.get(&block) else {
                 continue;
@@ -1518,10 +1535,13 @@ file; this call falls through to the 'unknown' handler."
     fn tolerates_absent_read(
         &self,
         stmt: Option<&crate::ir::Statement>,
+        terminator: Option<&crate::cfg::Terminator>,
         name: &str,
         span: tcl_lexer::Span,
     ) -> bool {
-        let (Some(stmt), Some(registry)) = (stmt, self.registry.as_deref()) else {
+        let condition = terminator_expression_statement(terminator, span);
+        let (Some(stmt), Some(registry)) = (stmt.or(condition.as_ref()), self.registry.as_deref())
+        else {
             return false;
         };
         let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
@@ -1543,12 +1563,22 @@ file; this call falls through to the 'unknown' handler."
             });
         let config = self.lexer_config();
         let direct = statement_invocation_words(stmt, config);
-        let direct_head = self
-            .head_identities
-            .resolve(stmt.canonical_command_or_source(), span.start());
+        // Lowering already followed a rename to the command it names, whose
+        // own spelling may no longer reach it (#3274).
+        let direct_head = match stmt {
+            crate::ir::Statement::Call {
+                canonical_command: Some(canonical),
+                ..
+            } if !canonical.is_empty() => canonical.clone(),
+            _ => self
+                .head_identities
+                .resolve(stmt.canonical_command_or_source(), span.start())
+                .spec_name()
+                .to_owned(),
+        };
         let reads = nested.chain(direct.as_ref().map(|args| {
             (
-                direct_head.spec_name(),
+                direct_head.as_str(),
                 args.iter()
                     .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
                     .collect(),
@@ -2602,6 +2632,19 @@ fn undefined_var_suggestion<'a>(
     .copied()
 }
 
+/// What a verdict on an unread variable adds in an event handler, whose
+/// variables the other iRules of the virtual server can read (#3453).
+fn beside(fu: &crate::compilation_unit::FunctionUnit) -> &'static str {
+    if fu
+        .name
+        .starts_with(crate::compilation_unit::WHEN_HANDLER_PREFIX)
+    {
+        " in this iRule; another iRule on the virtual server may read it"
+    } else {
+        ""
+    }
+}
+
 /// Find a defined variable that differs from `variable` only in case.
 /// Returns the lexicographically smallest other-cased variant —
 /// deterministic across runs.
@@ -3036,6 +3079,29 @@ fn reads_only_array_base(
     reads.iter().any(|(name, _)| name == base) && !reads.iter().any(|(name, _)| name == element)
 }
 
+/// The expression a terminator evaluates, as the `expr` it is.
+fn terminator_expression_statement(
+    terminator: Option<&crate::cfg::Terminator>,
+    span: tcl_lexer::Span,
+) -> Option<crate::ir::Statement> {
+    use crate::cfg::Terminator;
+    let (Terminator::Branch {
+        condition: expr, ..
+    }
+    | Terminator::Return {
+        expr: Some(expr), ..
+    }) = terminator?
+    else {
+        return None;
+    };
+    Some(crate::ir::Statement::ExprEval {
+        span,
+        command_binding: tcl_runtime_api::CommandBindingIdentity::new("expr", "expr"),
+        expr: expr.clone(),
+        expr_base: None,
+    })
+}
+
 /// The commands in the braced scripts that a command kept whole runs in this
 /// frame: `info exists x` in a top-level `catch {info exists x}`.
 fn plain_body_commands(
@@ -3163,46 +3229,64 @@ fn use_site_safe_initialises(stmt: Option<&crate::ir::Statement>, var: &str) -> 
     }
 }
 
-/// Whether a command known only by a value (`$tree walk root n {… $n …}`) is
-/// given `var` by name and reads it nowhere but in a braced word. The command
-/// may bind the name before it runs that word.
+/// The words after the head of a command known only by a value
+/// (`$tree walk root n {… $n …}`).
+fn computed_command_args(stmt: &crate::ir::Statement) -> Option<&[crate::ir::WordExpr]> {
+    use crate::ir::{Statement, WordExpr};
+    let (Statement::Call {
+        tokens: Some(tokens),
+        ..
+    }
+    | Statement::Barrier {
+        tokens: Some(tokens),
+        ..
+    }) = stmt
+    else {
+        return None;
+    };
+    let (head, args) = tokens.word_exprs.split_first()?;
+    let literal = matches!(
+        head,
+        WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. }
+    );
+    (!literal).then_some(args)
+}
+
+/// Whether one of `words` gives a command the name `var`, or a list of plain
+/// names with `var` in it.
+fn words_name(words: &[crate::ir::WordExpr], var: &str) -> bool {
+    use crate::ir::WordExpr;
+    let base = crate::naming::split_element_ref(var).map_or(var, |(array, _)| array);
+    words.iter().any(|word| match word {
+        WordExpr::Literal { text, .. } | WordExpr::BracedLiteral { text, .. } => {
+            !text.contains(['$', '[']) && text.split_ascii_whitespace().any(|name| name == base)
+        }
+        _ => false,
+    })
+}
+
+/// Whether a computed command is given `var` by name and reads it nowhere but
+/// in a braced word. The command may bind the name before it runs that word.
 fn computed_command_is_given_the_name(
     stmt: Option<&crate::ir::Statement>,
     var: &str,
     registry: Option<&tcl_registry::CommandRegistry>,
     config: tcl_lexer::LexerConfig,
 ) -> bool {
-    use crate::ir::{Statement, WordExpr};
-    let (
-        Some(
-            Statement::Call {
-                tokens: Some(tokens),
-                ..
-            }
-            | Statement::Barrier {
-                tokens: Some(tokens),
-                ..
-            },
-        ),
-        Some(registry),
-    ) = (stmt, registry)
+    let (Some(stmt), Some(registry)) = (stmt, registry) else {
+        return false;
+    };
+    let Some(args) = computed_command_args(stmt) else {
+        return false;
+    };
+    if !words_name(args, var) {
+        return false;
+    }
+    let (crate::ir::Statement::Call { command, .. }
+    | crate::ir::Statement::Barrier { command, .. }) = stmt
     else {
         return false;
     };
-    let Some((head, args)) = tokens.word_exprs.split_first() else {
-        return false;
-    };
-    let base = crate::naming::split_element_ref(var).map_or(var, |(array, _)| array);
-    let names = |word: &WordExpr| match word {
-        WordExpr::Literal { text, .. } | WordExpr::BracedLiteral { text, .. } => {
-            !text.contains(['$', '[']) && text.split_ascii_whitespace().any(|name| name == base)
-        }
-        _ => false,
-    };
-    let computed = !matches!(
-        head,
-        WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. }
-    );
     let mut scanner = crate::var_refs::VarReferenceScanner::with_config(
         crate::var_refs::VarScanOptions {
             element_qualified: true,
@@ -3210,17 +3294,52 @@ fn computed_command_is_given_the_name(
         },
         config,
     );
-    computed
-        && args.iter().any(names)
-        && !tokens
-            .word_exprs
+    !scanner.scan_word(command, registry).contains(var)
+        && !args
             .iter()
-            .filter(|word| !matches!(word, WordExpr::BracedLiteral { .. }))
+            .filter(|word| !matches!(word, crate::ir::WordExpr::BracedLiteral { .. }))
             .any(|word| {
                 scanner
                     .scan_word(&word.legacy_text(), registry)
                     .contains(var)
             })
+}
+
+/// Whether a computed command that some path runs before the read was given
+/// `var` by name, and so may have bound it: `$cmd absent 1; puts $absent`.
+fn computed_command_may_have_bound(
+    fu: &crate::compilation_unit::FunctionUnit,
+    (block, index): (crate::cfg::BlockId, i32),
+    var: &str,
+) -> bool {
+    let binds = |block: crate::cfg::BlockId, before: Option<i32>| {
+        let end = before.map_or(usize::MAX, |before| {
+            usize::try_from(before).unwrap_or(usize::MAX)
+        });
+        fu.cfg.blocks.get(&block).is_some_and(|body| {
+            body.statements
+                .iter()
+                .take(end)
+                .filter_map(computed_command_args)
+                .any(|args| words_name(args, var))
+        })
+    };
+    if binds(block, Some(index)) {
+        return true;
+    }
+    let mut seen = rustc_hash::FxHashSet::default();
+    let mut work = vec![block];
+    while let Some(at) = work.pop() {
+        for &(from, to) in &fu.sccp.executable_edges {
+            if to == at && seen.insert(from) {
+                if binds(from, None) {
+                    return true;
+                }
+                work.push(from);
+            }
+        }
+    }
+    false
 }
 
 /// Whether a word of `stmt` substitutes `var` before the command, or any

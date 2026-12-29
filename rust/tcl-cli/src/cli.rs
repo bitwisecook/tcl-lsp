@@ -576,6 +576,13 @@ pub enum Command {
         /// repeatable).
         #[arg(long = "enable", value_name = "CODE")]
         enable: Vec<String>,
+        /// State that PATH and the inputs are all the iRules that can run
+        /// together (repeatable). PATH is an iRule, a directory, a BIG-IP
+        /// configuration, or @FILE, a list with one path per line. Without
+        /// it, a variable or proc that another iRule may use is kept, with a
+        /// comment.
+        #[arg(long = "all-irules", value_name = "PATH")]
+        all_irules: Vec<String>,
         #[command(flatten)]
         colour: ColourArgs,
     },

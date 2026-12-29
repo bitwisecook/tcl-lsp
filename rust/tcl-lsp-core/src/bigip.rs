@@ -63,6 +63,19 @@ pub fn configuration_file_dialect(filename: &str) -> Option<&'static tcl_dialect
     is_bigip_dialect(dialect).then(|| crate::profile_for_dialect(dialect))
 }
 
+/// The bodies of the iRules in a BIG-IP configuration, or `None` where
+/// `source` holds no `ltm rule` or `gtm rule` stanza.
+#[must_use]
+pub fn irules_in(source: &str) -> Option<Vec<String>> {
+    use tcl_bigip::rule_extract::{find_embedded_rules, is_conf_wrapped_irules};
+    is_conf_wrapped_irules(source).then(|| {
+        find_embedded_rules(source)
+            .into_iter()
+            .map(|rule| rule.body)
+            .collect()
+    })
+}
+
 /// Return `true` when `uri`'s basename is a canonical BIG-IP config
 /// name (`bigip.conf`, `bigip_base.conf`, …).
 ///

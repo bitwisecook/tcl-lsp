@@ -704,6 +704,7 @@ fn optimize_with(args: &Value, inputs: &PolicyInputs) -> Value {
         &[],
         &registry(&dialect),
         Some(dialect_profile),
+        &tcl_compiler::other_irules::OtherIrules::Unknown,
         profile.max_iterations(),
         &policy,
     );

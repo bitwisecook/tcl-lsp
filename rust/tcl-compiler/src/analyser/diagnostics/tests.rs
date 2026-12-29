@@ -6023,6 +6023,7 @@ fn memoized_compilation_unit_diagnostics_match_whole_file() {
     use crate::compilation_unit::{CompilationUnit, FunctionUnit};
     use std::collections::HashMap;
     use std::sync::Arc;
+    let profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
     for src in MEMOIZED_DIAGNOSTIC_SNIPPETS {
         // The permissive `tcl` profile loads no pack of its own.
         let registry = tcl_registry::CommandRegistry::build_default();
@@ -6041,12 +6042,11 @@ fn memoized_compilation_unit_diagnostics_match_whole_file() {
                     registry: &registry,
                     defer_top_level: false,
                     config: tcl_lexer::LexerConfig::default(),
-                    dialect: Some(
-                        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-                    ),
+                    dialect: Some(profile),
                     external_call_sites: None,
                     source_binding_files: None,
                     declared_commands: None,
+                    other_irules: None,
                 },
                 &mut |req: &crate::compilation_unit::LatticeRequest<'_>| -> FunctionUnit {
                     // Key + build mirror the db's `function_lattice` query,
@@ -6106,10 +6106,7 @@ fn memoized_compilation_unit_diagnostics_match_whole_file() {
                     fu
                 },
             )
-            .with_interprocedural(
-                &registry,
-                Some(tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile()),
-            )
+            .with_interprocedural(&registry, Some(profile))
         };
 
         let cold = build_cu(&mut cache);
@@ -6174,6 +6171,7 @@ fn memoized_compilation_unit_shift_correctness() {
                 external_call_sites: None,
                 source_binding_files: None,
                 declared_commands: None,
+                other_irules: None,
             },
             // Position-independent key: the body is normalised to offset 0
             // before the callback sees it, so a shifted-but-unedited proc
@@ -8280,10 +8278,8 @@ fn the_existence_branch_fact_is_stored_once() {
         .filter(|d| d.code == DiagCode::I230)
         .map(|d| d.message.as_str())
         .collect();
-    assert!(
-        reported.len() == 1 && reported[0].contains("never_set"),
-        "{reported:?}"
-    );
+    // Another iRule on the connection may set either (#3453).
+    assert!(reported.is_empty(), "{reported:?}");
 }
 
 /// I231 on an opaque `switch` reports each arm whose body no member of the

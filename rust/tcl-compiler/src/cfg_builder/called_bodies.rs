@@ -164,7 +164,7 @@ fn held_values(script: &Script) -> BTreeMap<String, Vec<HeldValue>> {
 }
 
 /// `name` when `word` is `$name` or `${name}`.
-fn scalar_read(word: &str) -> Option<&str> {
+pub(super) fn scalar_read(word: &str) -> Option<&str> {
     let name = word.strip_prefix('$')?;
     Some(
         name.strip_prefix('{')

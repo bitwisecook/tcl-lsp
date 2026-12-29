@@ -20,14 +20,17 @@
 //!
 //! Drive the formatter / minifier engines in `tcl-lsp-core`.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::Context;
 use tcl_cli_support::{
-    OutputTarget, combine_sources, combine_texts, combined_effective_dialect,
-    combined_rewrite_dialect, read_input_documents, registry_for_dialect, write_highlighted_output,
-    write_text_output,
+    InputDocument, OutputTarget, combine_sources, combine_texts, combined_effective_dialect,
+    combined_rewrite_dialect, read_diagnostic_documents, read_input_documents,
+    registry_for_dialect, write_highlighted_output, write_text_output,
 };
+use tcl_compiler::other_irules::OtherIrules;
+use tcl_dialect::DialectProfile;
+use tcl_lsp_core::bigip::{irules_in, is_bigip_dialect};
 use tcl_lsp_core::formatting::{FormatterConfig, IndentStyle, formatting_with};
 use tcl_lsp_core::minify::{
     SymbolMap, minify_tcl, minify_tcl_aggressive_with, minify_tcl_compact, remap_line_references,
@@ -113,6 +116,76 @@ pub fn run_format(
     Ok(0)
 }
 
+/// The iRules that `--all-irules` names, or `None` without the option.
+fn read_all_irules(paths: &[String], recursive: bool) -> anyhow::Result<Option<Vec<String>>> {
+    if paths.is_empty() {
+        return Ok(None);
+    }
+    let mut files: Vec<PathBuf> = Vec::new();
+    for path in paths {
+        let Some(list) = path.strip_prefix('@') else {
+            files.push(path.into());
+            continue;
+        };
+        let text = std::fs::read_to_string(list)
+            .with_context(|| format!("failed to read the iRule list {list}"))?;
+        let base = Path::new(list).parent().unwrap_or(Path::new(""));
+        files.extend(
+            text.lines()
+                .map(str::trim)
+                .filter(|line| !line.is_empty() && !line.starts_with('#'))
+                .map(|line| base.join(line)),
+        );
+    }
+    // The reader takes standard input for an empty list.
+    anyhow::ensure!(!files.is_empty(), "--all-irules names no iRules");
+    if let Some(missing) = files.iter().find(|file| !file.exists()) {
+        anyhow::bail!(
+            "--all-irules: no such file or directory: {}",
+            missing.display()
+        );
+    }
+    // A configuration may have any name.
+    let bigip = Some(tcl_lsp_core::profile_for_dialect("f5-bigip"));
+    let mut irules = Vec::new();
+    for document in read_diagnostic_documents(&files, &[], recursive, &[], bigip)? {
+        let source = document.analysis_source();
+        if let Some(rules) = irules_in(&source) {
+            irules.extend(rules);
+        } else if !is_bigip_dialect(document.effective_dialect(None).name) {
+            irules.push(source.into_owned());
+        }
+    }
+    Ok(Some(irules))
+}
+
+/// The iRules beside the input at `index`: the other inputs and the `listed`
+/// ones, less the one copy of the input itself that the list may hold.
+fn irules_beside(
+    index: usize,
+    inputs: &[InputDocument],
+    listed: Option<&[String]>,
+    registry: &tcl_registry::CommandRegistry,
+    dialect: &'static DialectProfile,
+) -> OtherIrules {
+    let Some(listed) = listed else {
+        return OtherIrules::Unknown;
+    };
+    let mut listed: Vec<&str> = listed.iter().map(String::as_str).collect();
+    let mut beside = Vec::new();
+    for (at, input) in inputs.iter().enumerate() {
+        let source = input.analysis_source();
+        if let Some(copy) = listed.iter().position(|text| text.trim() == source.trim()) {
+            listed.swap_remove(copy);
+        }
+        if at != index {
+            beside.push(source.into_owned());
+        }
+    }
+    beside.extend(listed.into_iter().map(str::to_owned));
+    OtherIrules::all(beside, registry, dialect)
+}
+
 /// `tcl opt` — run the optimiser and emit rewritten Tcl.
 ///
 /// Profile semantics: `full` (the default when nothing names a profile) is a
@@ -151,9 +224,11 @@ pub fn run_opt(
     profile: Option<&str>,
     disable: &[String],
     enable: &[String],
+    all_irules: &[String],
     colour: &ColourArgs,
 ) -> anyhow::Result<u8> {
     let documents = read_input_documents(&input.inputs, &input.source, !input.no_recursive)?;
+    let listed = read_all_irules(all_irules, !input.no_recursive)?;
     let explicit_dialect = input.dialect_profile()?;
 
     let requested = profile.map(OptimisationProfile::parse);
@@ -178,7 +253,7 @@ pub fn run_opt(
     let mut per_file: Vec<(String, Vec<String>)> = Vec::with_capacity(documents.len());
     let mut total_rewrites = 0usize;
 
-    for document in &documents {
+    for (index, document) in documents.iter().enumerate() {
         let dialect = document.rewrite_dialect(explicit_dialect);
         let registry = registry_for_dialect(dialect.name);
         let source = document.analysis_source();
@@ -200,6 +275,7 @@ pub fn run_opt(
             &sidecar,
             &registry,
             Some(dialect),
+            &irules_beside(index, &documents, listed.as_deref(), &registry, dialect),
             policy.optimiser.profile.max_iterations(),
             &policy,
         );

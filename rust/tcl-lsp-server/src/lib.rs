@@ -19133,6 +19133,7 @@ impl Backend {
                 &sidecar,
                 &registry,
                 dialect_opt,
+                &tcl_compiler::other_irules::OtherIrules::Unknown,
                 passes,
                 &policy,
             );

@@ -84,6 +84,7 @@ pub fn closed_world_unit(
             external_call_sites: Some(&CallSiteEvidence::default()),
             source_binding_files: None,
             declared_commands: None,
+            other_irules: Some(&tcl_compiler::other_irules::OtherIrules::none()),
         },
     )
 }
@@ -288,6 +289,7 @@ pub fn describe_analysis_divergence(
     map_field!(parts, got, want, all_procs);
     vec_field!(parts, got, want, proc_declaration_sites);
     map_field!(parts, got, want, superseded_procs);
+    vec_field!(parts, got, want, materialised_procs);
     map_field!(parts, got, want, all_classes);
     vec_field!(parts, got, want, class_body_spans);
     map_field!(parts, got, want, all_variables);

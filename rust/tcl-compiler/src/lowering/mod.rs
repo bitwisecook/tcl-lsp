@@ -1066,6 +1066,10 @@ pub struct Lowerer<'r> {
     /// `oo::`, `when`, or nested `proc`) where isolated lowering is byte-identical;
     /// `None` ⇒ the normal whole-file lowering.  See [`lower_to_ir_with_body_cache`].
     body_cache: Option<&'r BodyCacheFn<'r>>,
+    /// The last segment of each registered command that defines a procedure,
+    /// a pack's included: the isolated lowering of a body that names one would
+    /// drop the procedure it defines. Filled with [`Self::body_cache`].
+    procedure_definers: Vec<&'r str>,
     /// Current `lower_script` / `lower_body` recursion depth, bounded by
     /// [`MAX_LOWER_NEST_DEPTH`] so deeply-nested bodies cannot overflow the
     /// stack. Mirrors [`crate::cfg_builder::CfgBuilder`]'s `depth` field —
@@ -1212,6 +1216,7 @@ impl<'r> Lowerer<'r> {
             dialect_context: None,
             target: CompileTarget::Analysis,
             body_cache: None,
+            procedure_definers: Vec::new(),
             nest_depth: 0,
             source: String::new(),
             source_base: 0,
@@ -1263,6 +1268,12 @@ impl<'r> Lowerer<'r> {
     #[must_use]
     pub fn with_body_cache(mut self, cache: &'r BodyCacheFn<'r>) -> Self {
         self.body_cache = Some(cache);
+        self.procedure_definers = self
+            .registry
+            .commands_with_trait(tcl_registry::prelude::Traits::DEFINES_PROCEDURE)
+            .into_iter()
+            .map(|name| name.rsplit("::").next().unwrap_or(name))
+            .collect();
         self
     }
 
@@ -2780,6 +2791,10 @@ impl<'r> Lowerer<'r> {
                         .profile()
                         .is_some_and(tcl_dialect::DialectProfile::is_irules)
                     && body_cache_eligible(body_text)
+                    && !lowerer
+                        .procedure_definers
+                        .iter()
+                        .any(|name| contains_word_followed_by_ws(body_text, name))
             }) {
                 // Only context-free Tcl bodies can use the offset-zero body cache.
                 let mut script = cache(body_text, body_namespace);
@@ -3075,8 +3090,11 @@ impl<'r> Lowerer<'r> {
             // in and lower as a static UpFrame.
             let literal = self.const_map_lookup(&args[body_tok_idx])?;
             self.lower_carried_script(&literal, body_namespace)
-        } else {
+        } else if args.len() == 1 && parse_uplevel_level(&args[0]).is_some() {
+            // A level and no script.
             return None;
+        } else {
+            self.lower_constant_word_script(seg, body_tok_idx, body_namespace)?
         };
         Some(Statement::UpFrame {
             span: seg.span,
@@ -3247,7 +3265,7 @@ impl<'r> Lowerer<'r> {
             }
             self.lower_carried_script(&synthesised, namespace)
         } else {
-            return None;
+            self.lower_constant_word_script(seg, start, namespace)?
         };
         Some(Statement::Block {
             span: seg.span,
@@ -3256,6 +3274,28 @@ impl<'r> Lowerer<'r> {
             tokens: Some(self.cmd_tokens(seg)),
             error_context,
         })
+    }
+
+    /// The script in argument `index`, a quoted or bare word that substitutes
+    /// nothing, for analysis: the bytecode still hands the word to the command
+    /// (#3148).
+    fn lower_constant_word_script(
+        &mut self,
+        seg: &SegmentedCommand,
+        index: usize,
+        namespace: &str,
+    ) -> Option<Script> {
+        let text = seg.args().get(index)?;
+        if self.target.is_bytecode()
+            || seg.arg_tokens().get(index)?.kind != tcl_lexer::TokenType::Esc
+            || seg.arg_single_token().get(index) != Some(&true)
+            || text.contains(['$', '[', '\\'])
+            || body_has_dynamic_barrier(text, self.registry, self.config)
+            || tcl_lexer::first_parse_cut(text, self.config).is_some()
+        {
+            return None;
+        }
+        Some(self.lower_carried_script(text, namespace))
     }
 
     /// Register a lowered script body with its execution namespace.
