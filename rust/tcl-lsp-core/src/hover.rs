@@ -2832,7 +2832,7 @@ fn signature_with_doc(sig: &str, heading: &str, doc: &str) -> String {
 }
 
 /// A parameter list as Tcl writes it, without the outer braces.
-fn params_text(params: &[tcl_compiler::signature_scan::types::ParamDef]) -> String {
+pub(crate) fn params_text(params: &[tcl_compiler::signature_scan::types::ParamDef]) -> String {
     let params: Vec<String> = params
         .iter()
         .map(|p| {

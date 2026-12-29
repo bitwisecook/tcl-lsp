@@ -398,7 +398,7 @@ fn subcommand_arg_value_completion(
 /// method-completion gate: a `$var` or `$arr(key)` holding an object, a
 /// bracketed call that returns one, or a plain bareword instance-command name
 /// (a Tk widget path, or `CLASS create NAME`).
-fn dispatch_receiver_of(
+pub(crate) fn dispatch_receiver_of(
     cmd: &str,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Option<(String, bool)> {
@@ -436,6 +436,11 @@ fn context_aware_completions(
     partial: &str,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Option<Vec<CompletionItem>> {
+    if let Some(items) =
+        property_option_completions(source, (line, character), analysis, registry, profile)
+    {
+        return Some(items);
+    }
     let (cmd, word_idx) = command_context_on_line(source, line, character)?;
 
     // `$obj <method>` / `.w <subcommand>` — when the command head is an
@@ -1710,11 +1715,121 @@ pub(crate) fn method_items_reaching(
             }
         }
     }
+    if bucket == MethodBucket::Class
+        && let Some(registry) = registry
+    {
+        push_manufacturer_methods(analysis, registry, class_q, &mut seen, &mut items);
+    }
     if bucket == MethodBucket::Instance {
         push_builtin_object_methods(analysis, registry, class_q, reach, &mut seen, &mut items);
     }
     items.sort_by(|a, b| a.label.cmp(&b.label));
     Some(items)
+}
+
+/// The words that make an object of `class_q` (`new`, `create`), with the
+/// arguments of its constructor.
+fn push_manufacturer_methods(
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    class_q: &str,
+    seen: &mut FxHashSet<String>,
+    items: &mut Vec<CompletionItem>,
+) {
+    let Some(grammar) = analysis.class_definer_grammar(registry, class_q) else {
+        return;
+    };
+    let hierarchy = analysis.class_hierarchy();
+    let constructor = hierarchy
+        .mro_or_self(class_q)
+        .iter()
+        .find_map(|class| analysis.all_classes.get(class)?.constructors.last());
+    let params = constructor
+        .filter(|def| !def.params.is_empty())
+        .map_or_else(String::new, |def| {
+            format!(" {}", crate::hover::params_text(&def.params))
+        });
+    for method in grammar.manufacturers {
+        if analysis
+            .class_manufacturer_method(registry, class_q, method.keyword)
+            .is_some()
+            && seen.insert(method.keyword.to_owned())
+        {
+            let name = method.names_instance_at.map_or("", |_| " name");
+            items.push(method_item(
+                method.keyword,
+                format!("{}{name}{params}", method.keyword),
+            ));
+        }
+    }
+}
+
+/// The `-name` options of a generated property accessor (`$o configure -…`).
+fn property_option_completions(
+    source: &str,
+    (line, character): (u32, u32),
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> Option<Vec<CompletionItem>> {
+    let (head, args, argument) = crate::signature_help::command_context_with_args(
+        source, line, character, profile, registry,
+    )?;
+    // `configure -a 1 -b 2`: an option stands at every odd argument.
+    if argument % 2 == 0 {
+        return None;
+    }
+    let offset = crate::definition::byte_offset_at(
+        &tcl_lexer::LineIndex::new(source),
+        source,
+        line,
+        character,
+    );
+    let class = if crate::definition::is_self_dispatch_keyword(&head) {
+        crate::definition::enclosing_class_at(analysis, offset)?
+    } else {
+        let (receiver, is_dollar) = dispatch_receiver_of(&head, profile)?;
+        crate::definition::receiver_instance_class_at(analysis, &receiver, is_dollar, offset)?
+    };
+    let hierarchy = analysis.class_hierarchy();
+    hierarchy
+        .property_accessor_methods(Some(registry), class)
+        .contains(&args.first()?.as_str())
+        .then_some(())?;
+    let line_text = source.split('\n').nth(line as usize)?;
+    let end = utf16_col_to_char_col(line_text, character);
+    let typed: String = line_text.chars().take(end).collect();
+    let typed = &typed[typed.rfind([' ', '\t']).map_or(0, |at| at + 1)..];
+    let edit = CompletionEdit {
+        new_text: String::new(),
+        start_char: char_col_to_utf16(line_text, end - typed.chars().count()),
+        end_char: character,
+    };
+    let mut seen = FxHashSet::default();
+    let mut items = Vec::new();
+    for ancestor in hierarchy.mro_or_self(class) {
+        let Some(def) = analysis.all_classes.get(&ancestor) else {
+            continue;
+        };
+        for property in def.properties.values() {
+            let label = format!("-{}", property.name);
+            if label.starts_with(typed) && seen.insert(label.clone()) {
+                items.push(CompletionItem {
+                    insert_text: label.clone(),
+                    kind: CompletionKind::EnumValue,
+                    detail: Some(format!("{} property — {ancestor}", property.kind)),
+                    text_edit: Some(CompletionEdit {
+                        new_text: label.clone(),
+                        ..edit.clone()
+                    }),
+                    label,
+                    ..CompletionItem::default()
+                });
+            }
+        }
+    }
+    items.sort_by(|a, b| a.label.cmp(&b.label));
+    (!items.is_empty()).then_some(items)
 }
 
 /// The methods every instance has without the class declaring them —

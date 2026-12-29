@@ -45,9 +45,9 @@ pub(crate) struct DefinitionPosition<'a> {
 }
 
 impl DefinitionPosition<'_> {
-    /// The grammar of the definition body at the cursor.
-    fn body_grammar(&self) -> Option<&'static DefinitionBodyGrammar> {
-        crate::oo_body::definition_grammar_at(
+    /// The definition body at the cursor.
+    fn body(&self) -> Option<crate::oo_body::DefinitionBody> {
+        crate::oo_body::definition_body_at(
             self.source,
             self.offset,
             self.registry,
@@ -56,9 +56,53 @@ impl DefinitionPosition<'_> {
         )
     }
 
-    /// The class whose definition the cursor is in.
-    fn class(&self) -> Option<&str> {
-        crate::definition::enclosing_class_at(self.analysis, self.offset)
+    /// The statement that the definer call `definer` starts, before any of its
+    /// definition words.
+    fn definer_statement(
+        &self,
+        grammar: &'static DefinitionBodyGrammar,
+        definer: &[String],
+    ) -> Statement {
+        let hook = definer
+            .first()
+            .and_then(|head| self.registry.get(head))
+            .and_then(|spec| spec.analyser_hook)
+            .and_then(TclOoDefinitionSide::for_hook);
+        let resolve = |word: &String| {
+            tcl_compiler::analyser::class_hierarchy::resolve_written_class_name(
+                word,
+                &self.analysis.all_classes,
+            )
+        };
+        let target = match hook {
+            Some(TclOoDefinitionSide::Object) => definer
+                .get(1)
+                .and_then(|word| crate::completion::dispatch_receiver_of(word, self.profile))
+                .and_then(|(receiver, is_dollar)| {
+                    crate::definition::receiver_class_and_bucket_at(
+                        self.analysis,
+                        &receiver,
+                        is_dollar,
+                        self.offset,
+                    )
+                })
+                .map(|(class, bucket)| (class.clone(), bucket)),
+            Some(TclOoDefinitionSide::Class) => definer
+                .get(1)
+                .and_then(resolve)
+                .map(|class| (class, MethodBucket::Instance)),
+            // `oo::class create NAME { … }`.
+            None => crate::definition::enclosing_class_at(self.analysis, self.offset)
+                .map(str::to_owned)
+                .or_else(|| definer.iter().skip(1).find_map(resolve))
+                .map(|class| (class, MethodBucket::Instance)),
+        };
+        Statement {
+            grammar,
+            side: hook.unwrap_or(TclOoDefinitionSide::Class),
+            target,
+            words: Vec::new(),
+        }
     }
 
     /// The words of the command at the cursor before the one being typed.
@@ -81,40 +125,32 @@ impl DefinitionPosition<'_> {
     /// `oo::define C`, past any wrapper (`self`, `private`).
     fn statement(&self) -> Option<Statement> {
         let mut words = self.words_before();
-        let class = self.class().map(str::to_owned);
-        let mut statement = if let Some(grammar) = self.body_grammar() {
-            Statement {
-                grammar,
-                side: if class.is_some() {
-                    TclOoDefinitionSide::Class
-                } else {
-                    TclOoDefinitionSide::Object
-                },
-                class,
-                words,
+        let mut statement = if let Some(body) = self.body() {
+            let mut statement = self.definer_statement(body.grammar, &body.definer);
+            for wrapper in &body.wrappers {
+                let member = self.member(&statement, wrapper)?;
+                statement.wrap(member);
             }
+            statement
         } else {
             let spec = self.registry.get(words.first()?)?;
-            let side = TclOoDefinitionSide::for_hook(spec.analyser_hook?)?;
-            let mut words = words.split_off(1).into_iter();
-            let class = tcl_compiler::analyser::class_hierarchy::resolve_written_class_name(
-                &words.next()?,
-                &self.analysis.all_classes,
-            );
-            Statement {
-                grammar: spec.definition_body?,
-                side,
-                class: class.filter(|_| side == TclOoDefinitionSide::Class),
-                words: words.collect(),
+            TclOoDefinitionSide::for_hook(spec.analyser_hook?)?;
+            if words.len() < 2 {
+                return None;
             }
+            let operands = words.split_off(2);
+            let statement = self.definer_statement(spec.definition_body?, &words);
+            words = operands;
+            statement
         };
+        statement.words = words;
         while let Some(member) = statement
             .words
             .first()
             .and_then(|word| self.member(&statement, word))
             .filter(|member| member.kind == MemberKind::Wrapper)
         {
-            statement.side = statement.side.wrapped_by(member);
+            statement.wrap(member);
             statement.words.remove(0);
         }
         Some(statement)
@@ -146,16 +182,32 @@ impl DefinitionPosition<'_> {
 struct Statement {
     grammar: &'static DefinitionBodyGrammar,
     side: TclOoDefinitionSide,
-    class: Option<String>,
+    /// The class whose members the statement defines, and which side of it.
+    target: Option<(String, MethodBucket)>,
     /// From the definition word on.
     words: Vec<String>,
+}
+
+impl Statement {
+    /// Step inside the wrapper `member`.
+    fn wrap(&mut self, member: &MemberSpec) {
+        let side = self.side.wrapped_by(member);
+        if side != self.side
+            && let Some((_, bucket)) = &mut self.target
+        {
+            *bucket = MethodBucket::Class;
+        }
+        self.side = side;
+    }
 }
 
 /// Hover for a definition word.
 pub(crate) fn definition_word_hover(at: DefinitionPosition<'_>, word: &str) -> Option<String> {
     let statement = at.statement().filter(|found| found.words.is_empty())?;
     let member = at.member(&statement, word)?;
-    let help = at.help(&statement, member)?;
+    let Some(help) = at.help(&statement, member) else {
+        return Some(format!("**`{}`** in a definition", member.keyword));
+    };
     let definer = statement.side.namespace().trim_start_matches("::");
     let keyword = member.keyword;
     Some(format!(
@@ -182,7 +234,11 @@ pub(crate) fn definition_word_items(
                 .surface
                 .is_none_or(|surface| tcl_dialect::model::surface_admits(surface, Some(&dialect)))
         })
-        .filter(|member| at.member(&statement, member.keyword).is_some())
+        // `class` on a class is a prefix of `classmethod`, not a word.
+        .filter(|member| {
+            at.member(&statement, member.keyword)
+                .is_some_and(|found| found.keyword == member.keyword)
+        })
         .map(|member| CompletionItem {
             label: member.keyword.to_owned(),
             insert_text: member.keyword.to_owned(),
@@ -211,23 +267,29 @@ pub(crate) fn definition_operand_items(
         return (!at.words_before().is_empty() && !items.is_empty()).then_some(items);
     };
     let member = at.member(&statement, word)?;
-    let class = statement.class.as_deref();
+    let target = statement
+        .target
+        .as_ref()
+        .map(|(class, bucket)| (class.as_str(), *bucket));
     let mut items = if let Some(retraction) = member.retraction {
         // Only a member of the class itself can be taken away, and a name the
         // member arrives under is new.
         let mut words = before.to_vec();
         words.push(partial.to_owned());
         if retraction.split(&words).retracted.len() < words.len() {
-            return None;
+            return Some(Vec::new());
         }
-        own_method_items(at.analysis.all_classes.get(class?)?)
+        let (class, bucket) = target?;
+        own_method_items(at.analysis.all_classes.get(class)?, bucket)
     } else {
         match member.all_args_ref? {
-            MemberRefKind::Class => class_items(at, statement.grammar.family, class),
+            MemberRefKind::Class => {
+                class_items(at, statement.grammar.family, target.map(|(class, _)| class))
+            }
             MemberRefKind::Method => crate::completion::method_items_reaching(
                 at.analysis,
                 Some(at.registry),
-                (class?, MethodBucket::Instance),
+                target?,
                 None,
                 MethodReach::SelfDispatch,
                 at.profile,
@@ -239,8 +301,12 @@ pub(crate) fn definition_operand_items(
 }
 
 /// The methods `class` itself defines.
-fn own_method_items(class: &ClassDef) -> Vec<CompletionItem> {
-    let mut names: Vec<&String> = class.methods.keys().collect();
+fn own_method_items(class: &ClassDef, bucket: MethodBucket) -> Vec<CompletionItem> {
+    let methods = match bucket {
+        MethodBucket::Instance => &class.methods,
+        MethodBucket::Class => &class.class_methods,
+    };
+    let mut names: Vec<&String> = methods.keys().collect();
     names.sort_unstable();
     names
         .into_iter()
