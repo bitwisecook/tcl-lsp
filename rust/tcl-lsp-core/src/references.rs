@@ -3816,30 +3816,52 @@ fn follows_a_substitution(source: &str, method: &str) -> bool {
 /// offset) is a **singleton** in this set is a call site of the method even
 /// when the analyser's `instance_classes` walk never bound `v` — a handle
 /// that flowed through an alias, a proc return, a proc/constructor parameter,
-/// or a `$var method` return.  Empty for a classmethod (never dispatched on
-/// an instance) and when the document has no lattice bindings at all.
+/// or a `$var method` return.  So is a `[call] method` site whose call returns
+/// an instance of one of them.  Empty for a classmethod (never dispatched on
+/// an instance) and when the document has no such object at all.
 fn lattice_dispatch_family(
     analysis: &AnalysisResult,
     class_q: &str,
     method: &str,
     is_classmethod: bool,
 ) -> FxHashSet<String> {
-    if is_classmethod || analysis.object_handle_facts.by_scope.is_empty() {
+    use tcl_compiler::object_types::ReturnedObject;
+    let facts = &analysis.object_handle_facts;
+    if is_classmethod {
+        return FxHashSet::default();
+    }
+    let returned = facts.method_returns.values().flatten();
+    // `[self]` and `[my new]` give an instance of whichever class was called.
+    let any_class = returned
+        .clone()
+        .any(|object| !matches!(object, ReturnedObject::Instance(_)));
+    let candidates: FxHashSet<&String> = facts
+        .by_scope
+        .values()
+        .flatten()
+        .chain(facts.returns_object.values())
+        .chain(returned.filter_map(|object| match object {
+            ReturnedObject::Instance(class) => Some(class),
+            _ => None,
+        }))
+        .chain(
+            any_class
+                .then(|| analysis.all_classes.keys())
+                .into_iter()
+                .flatten(),
+        )
+        .collect();
+    if candidates.is_empty() {
         return FxHashSet::default();
     }
     let hierarchy = analysis.class_hierarchy();
-    let mut family: FxHashSet<String> = FxHashSet::default();
-    for classes in analysis.object_handle_facts.by_scope.values() {
-        for c in classes {
-            if family.contains(c) {
-                continue;
-            }
-            if c == class_q || hierarchy.method_target(c, method) == Some(class_q) {
-                family.insert(c.clone());
-            }
-        }
-    }
-    family
+    candidates
+        .into_iter()
+        .filter(|class| {
+            *class == class_q || hierarchy.method_target(class, method) == Some(class_q)
+        })
+        .cloned()
+        .collect()
 }
 
 /// [`find_obj_method_call_sites`], plus `extra_cmd_names` — bare command
@@ -4523,6 +4545,8 @@ fn direct_object_method_span(
                     ctx.workspace,
                 )
                 .is_some_and(|class_q| ctx.receivers.constructed_classes.contains(&class_q))
+                || crate::definition::returned_object_class(ctx.analysis, receiver, offset)
+                    .is_some_and(|class_q| ctx.lattice_family.contains(class_q))
             {
                 None
             } else {

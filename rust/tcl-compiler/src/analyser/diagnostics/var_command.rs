@@ -1745,7 +1745,7 @@ impl Analyser {
         self.var_command_sites = sites;
 
         // ``[cmd] method`` sites — W307/W308 on command-substitution heads.
-        self.emit_cmd_command_diagnostics((cu, &all_object_types), registry, hierarchy.as_ref());
+        self.emit_cmd_command_diagnostics(&all_object_types, registry, hierarchy.as_ref());
         // ``Cls method`` sites — W308 on a class object.
         self.emit_class_command_diagnostics(hierarchy.as_ref());
         self.restore_local_classes(displaced);
@@ -1844,10 +1844,7 @@ impl Analyser {
     )]
     fn emit_cmd_command_diagnostics(
         &mut self,
-        (cu, all_object_types): (
-            &crate::compilation_unit::CompilationUnit,
-            &HashMap<String, HashSet<String>>,
-        ),
+        all_object_types: &HashMap<String, HashSet<String>>,
         registry: &tcl_registry::CommandRegistry,
         hierarchy: Option<&super::class_hierarchy::ClassHierarchy>,
     ) {
@@ -1944,7 +1941,7 @@ impl Analyser {
             {
                 match self.method_call_result(
                     (head, &arg_strs, site.cmd_span.start()),
-                    cu,
+                    registry,
                     all_object_types,
                     hierarchy,
                 ) {

@@ -1681,8 +1681,8 @@ fn receiver_binding_at<'a>(
 /// with the diagnostics (or with each other) about one document.
 /// A multi-class binding abstains: every consumer of this accessor edits or
 /// navigates, and a guess there is a wrong edit, not a missed one.
-/// A constructor substitution receiver resolves through
-/// [`constructed_instance_class`].
+/// A bracketed receiver resolves through [`constructed_instance_class`], or
+/// through what the call returns ([`returned_object_class`]).
 ///
 /// [`ObjectHandleFacts::by_scope`]: tcl_compiler::object_types::ObjectHandleFacts
 pub(crate) fn receiver_instance_class_at<'a>(
@@ -1708,8 +1708,63 @@ pub(crate) fn receiver_class_and_bucket_at<'a>(
         lattice_singleton_class(analysis, receiver, offset)
     } else {
         constructed_instance_class(analysis, receiver, offset)
+            .or_else(|| returned_object_class(analysis, receiver, offset))
     }?;
     Some((class, MethodBucket::Instance))
+}
+
+/// The class of the object that the call `[head word …]` returns at `offset`,
+/// when every value it can return is an instance of one class this document
+/// records: a procedure (`[make] m`), a class method (`[C make] m`), or a
+/// method of an object (`[$o next] m`, `[[C new] next] m`).
+pub(crate) fn returned_object_class<'a>(
+    analysis: &'a AnalysisResult,
+    receiver: &str,
+    offset: u32,
+) -> Option<&'a String> {
+    let config = dialect_config(analysis);
+    let (head, words) =
+        tcl_compiler::value_shapes::parse_command_substitution_with_config(receiver, config)?;
+    let facts = &analysis.object_handle_facts;
+    let recorded = |class: &str| {
+        analysis
+            .all_classes
+            .get_key_value(class)
+            .map(|(key, _)| key)
+    };
+    let binding = if let Some(var) = tcl_lexer::whole_var_ref(&head, config) {
+        let name = tcl_syntax::naming::var_reference(&head);
+        (!name.is_empty() && var.index.is_none())
+            .then(|| receiver_class_and_bucket_at(analysis, name, true, offset))?
+    } else {
+        let namespace = namespace_context_at(
+            &analysis.global_scope,
+            offset,
+            &analysis.namespace_overrides,
+        );
+        if let Some(proc) = proc_visible_from_namespace(analysis, &namespace, &head) {
+            let settled = matches!(
+                slot_retirement_at(analysis, &proc.qualified_name, offset),
+                SlotRetirement::None
+            ) && !rebinding_in_effect_at(analysis, &proc.qualified_name, offset);
+            return settled
+                .then(|| facts.returns_object.get(&proc.qualified_name))?
+                .and_then(|class| recorded(class));
+        }
+        receiver_class_and_bucket_at(analysis, &head, false, offset)
+    };
+    let (class, bucket) = binding?;
+    let classes = tcl_compiler::object_types::method_result_classes(
+        facts,
+        analysis.class_hierarchy(),
+        (class, bucket),
+        words.first()?,
+    );
+    let mut classes = classes.iter();
+    match (classes.next(), classes.next()) {
+        (Some(class), None) => recorded(class),
+        _ => None,
+    }
 }
 
 /// The class whose new instance the constructor substitution `receiver`

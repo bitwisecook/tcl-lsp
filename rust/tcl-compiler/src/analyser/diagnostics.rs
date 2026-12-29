@@ -459,10 +459,14 @@ impl Analyser {
         cu: &crate::compilation_unit::CompilationUnit,
         registry: &tcl_registry::CommandRegistry,
     ) {
+        let hierarchy = (!self.result.all_classes.is_empty()).then(|| {
+            super::class_hierarchy::build_class_hierarchy(self.result.all_classes.clone())
+        });
         let mut facts = crate::object_types::object_handle_facts_without(
             cu,
             registry,
             &self.result.classes_answering_construction(registry),
+            hierarchy.as_ref(),
         );
         facts.add_body_constructors(
             cu,
