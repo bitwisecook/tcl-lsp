@@ -2130,3 +2130,27 @@ fn a_grouped_number_keeps_its_spelling() {
         ],
     );
 }
+
+/// A body that Tcl compiles stays in its statement where its `expr` would
+/// print another spelling as a line of the program (#3639).
+#[test]
+fn a_compiled_spelling_stays_in_its_statement() {
+    assert_rewrites(
+        "8.5",
+        &[
+            ("if 1 {puts [expr {(1.50)}]}\n", "1.50\n", ""),
+            (
+                "if 0 {} else {set x [expr {(0x10)}]; puts $x}\n",
+                "0x10\n",
+                "",
+            ),
+            (
+                "switch a {a {puts [string length [expr {(1.50)}]]}}\n",
+                "4\n",
+                "",
+            ),
+            ("if 1 {if 1 {puts a[expr {(1.50)}]}}\n", "a1.50\n", ""),
+            ("if 1 {puts [expr {1.50}]}\n", "1.5\n", ""),
+        ],
+    );
+}
