@@ -2820,10 +2820,15 @@ STOPPED 2026-12-24T11:25Z: all work pushed
 ### 05 W140 child interpreters
 - Owner: Claude Code cloud / Opus 5.6 / session_017u5g3LbxKUeYJoZ1LtQAka (before: Codex Cloud / GPT-6 / 6b2288bb-ef6c-83eb-ab8b-fe2e249e404f)
 - State: active
-- Last check-in: 2026-12-25T03:15Z
+- Last check-in: 2026-12-29T20:00Z
 - Synced to rust at: `bbe237a204` (this session). Earlier: `113a5c631` (this session). Earlier: 3cc1251deedde14edd4d6719ba40f47940fcc28e (merged #2927 and verified from clean)
-- Claimed: #3165, #3108 and #2143 (from 01 through the steward), on `claude/project-thread-xek249`, no PR until the call. #2911 is replayed on merged `rust` and closed; follow-up #3551. #3542 is done and on 11's branch (`544610e68b`).
+- Claimed: #3165, #3108 and #2143 (from 01 through the steward), on `claude/project-thread-xek249`, no PR until the call. #2911 is replayed on merged `rust` and closed; follow-up #3551 is done on the same branch. #3542 is done and on 11's branch (`544610e68b`).
 - Branches & PRs:
+  - `claude/project-thread-xek249` at `98a020e2b3`, ready to join the warnings PR (01, 04, 05, 07), no PR of its own: #3551, on top of the W210 branch `8be7dc193b`.
+    - W140 now follows a deletion to an eval inside a constant `if`, `while` or `for`, `foreach` over a literal list, `catch`, `try` and `namespace eval`. `interp create` without a path no longer causes a false W140 for `interp0`. Takes over the tests of #3583 (`work`, untouched).
+    - 14,310 generated programs against Tcl 8.6: correct W140 rise from 246 to 1,023, none lost, no new false one. 13 false ones were there before (`foreach i {1 2} {if {$i==2} {interp eval c …}; catch {interp create c}}` after a direct `interp delete c`).
+    - Tcllib: 882 of 883 files give the same diagnostics as `c2e1c84ad4`. `fumagic/filetypes.tcl` was not run; it contains no `interp`.
+    - `tcl-compiler`, `tcl-lsp-core`, `tcl-cli` and `tcl-lsp-server` tests: 18,341 passed, 1 failed on an outdated expectation, corrected and re-run with the 343 W140 and interpreter tests. `make prep-pr` exit 0. Merges cleanly with the W210 branch at `5a72e7c3d3`.
   - `claude/project-thread-xek249` at `66b1f4fe12`, ready for the call, no PR: #3165, #3108, #2143, merged with `rust` `bbe237a204`.
     - On this head: `tcl-compiler`, `tcl-lsp-core`, `tcl-cli` and `tcl-lsp-server` tests 18,183 passed, none failed. Clippy (1.101.0) and fmt clean for the changed crates. The PR gates (`make prep-pr`) were not run here.
     - Full Tcllib source (883 files) against `rust`: the 14 files whose diagnostics differ from `df4f203608` give the same on `bbe237a204`. The call graph gains 10 real edges and drops 2 false ones (`switch` patterns in `mime.tcl`).
