@@ -40,6 +40,7 @@
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::hash::Hash;
+use std::rc::Rc;
 use std::sync::Arc;
 
 mod source_proof;
@@ -53,6 +54,7 @@ use crate::ir::{ComputedDefinitions, Module, Procedure, Script, Statement};
 use crate::ir_helpers::{evaluated_command_substitutions_with_replay, nested_bodies};
 use crate::naming::is_dynamic_word;
 use crate::naming::normalise_qualified_name as nqn;
+use crate::read_scripts::ReadScripts;
 use crate::sharded::{ShardedMap, ShardedSet};
 use crate::var_escape::helpers::invocation_facts;
 use tcl_registry::{
@@ -1338,7 +1340,7 @@ impl ModuleCommandBindings {
     /// Build the closed may-binding state for every retained executable root.
     #[must_use]
     pub(crate) fn analyse(module: &Module, registry: &CommandRegistry) -> Self {
-        Self::analyse_inner(module, registry, None)
+        Self::analyse_inner(module, registry, None, &ReadScripts::default())
     }
 
     /// Collect trace registrations across resolved paths for caller-alias writes.
@@ -1346,9 +1348,18 @@ impl ModuleCommandBindings {
         module: &Module,
         registry: &CommandRegistry,
     ) -> (Self, bool) {
+        Self::analyse_with_alias_trace_reading(module, registry, &ReadScripts::default())
+    }
+
+    /// [`Self::analyse_with_alias_trace`], reading only text `read` has not.
+    pub(crate) fn analyse_with_alias_trace_reading(
+        module: &Module,
+        registry: &CommandRegistry,
+        read: &ReadScripts,
+    ) -> (Self, bool) {
         let alias_trace =
             Cell::new(module.has_dynamic_variable_trace || !module.traced_variables.is_empty());
-        let bindings = Self::analyse_inner(module, registry, Some(&alias_trace));
+        let bindings = Self::analyse_inner(module, registry, Some(&alias_trace), read);
         let alias_trace_possible = alias_trace.get() || bindings.has_execution_trace();
         (bindings, alias_trace_possible)
     }
@@ -1362,6 +1373,7 @@ impl ModuleCommandBindings {
         module: &Module,
         registry: &CommandRegistry,
         alias_trace: Option<&Cell<bool>>,
+        read: &ReadScripts,
     ) -> Self {
         let discarded = discarded_procedure_history(module, registry);
         let opaque_binding_mutation = discarded.opaque
@@ -1402,7 +1414,7 @@ impl ModuleCommandBindings {
         let (top_level, top_namespace) = roots
             .next()
             .expect("a module always publishes its top-level script root");
-        let mut retained_roots = RetainedBindingRoots::default();
+        let mut retained_roots = RetainedBindingRoots::reading(read);
         retained_roots.extend_module_roots(module, true);
         for discarded_module in &discarded.modules {
             retained_roots.extend_module_roots(discarded_module, false);
@@ -1483,12 +1495,13 @@ impl ModuleCommandBindings {
         script: &Script,
         registry: &CommandRegistry,
         namespace: &crate::ir::ExecutionNamespace,
+        read: &ReadScripts,
     ) -> SourceBindingTimeline {
         let effects = self.source_order_call_boundary();
         let mut initial = effects.as_ref().clone();
         initial.source_order_user_call_effects = Some(effects);
         Self::source_binding_timeline_from_initial(
-            script, registry, namespace, &initial, None, false,
+            script, registry, namespace, &initial, None, false, read,
         )
     }
 
@@ -1504,6 +1517,7 @@ impl ModuleCommandBindings {
         namespace: &crate::ir::ExecutionNamespace,
         top_level_root: bool,
         retained_procedures: &HashMap<String, Procedure>,
+        read: &ReadScripts,
     ) -> SourceBindingTimeline {
         let mut initial = self.clone();
         if initial.source_order_user_call_effects.is_none() {
@@ -1531,6 +1545,7 @@ impl ModuleCommandBindings {
             &initial,
             Some(retained_procedures),
             top_level_root,
+            read,
         )
     }
 
@@ -1546,12 +1561,13 @@ impl ModuleCommandBindings {
         initial: &ModuleCommandBindings,
         retained_procedures: Option<&HashMap<String, Procedure>>,
         at_load_entry: bool,
+        read: &ReadScripts,
     ) -> SourceBindingTimeline {
         let mut timeline = SourceBindingTimeline {
             root_namespace: Some(namespace.clone()),
             ..SourceBindingTimeline::default()
         };
-        let mut retained_roots = RetainedBindingRoots::default();
+        let mut retained_roots = RetainedBindingRoots::reading(read);
         let mut context = BindingWalkContext {
             registry,
             retained_roots: &mut retained_roots,
@@ -2130,6 +2146,7 @@ impl ModuleCommandBindings {
         script: &Script,
         registry: &CommandRegistry,
         namespace: &str,
+        read: &ReadScripts,
     ) -> bool {
         let mut baseline = self.clone();
         baseline.opaque_domain = false;
@@ -2139,7 +2156,7 @@ impl ModuleCommandBindings {
         baseline.unnameable_rebinding_subject = false;
         baseline.unnameable_definition = false;
         baseline.bindings.clone_from(&self.root_boundary_bindings);
-        let mut retained_roots = RetainedBindingRoots::default();
+        let mut retained_roots = RetainedBindingRoots::reading(read);
         let execution_namespace = crate::ir::ExecutionNamespace::exact(namespace);
         let outcome = {
             let mut context = BindingWalkContext {
@@ -3202,6 +3219,7 @@ struct RetainedBindingRoots {
     roots: Vec<RetainedBindingRoot>,
     seen: HashSet<RetainedBindingRoot>,
     evaluated_bodies: HashMap<crate::ir::ExecutionNamespace, Vec<RetainedEvaluatedBody>>,
+    read: ReadScripts,
 }
 
 struct RetainedEvaluatedBody {
@@ -3211,6 +3229,13 @@ struct RetainedEvaluatedBody {
 }
 
 impl RetainedBindingRoots {
+    fn reading(read: &ReadScripts) -> Self {
+        Self {
+            read: read.clone(),
+            ..Self::default()
+        }
+    }
+
     /// Keep the recovered procedure and its executable roots. Return whether
     /// its procedure inventory was already complete.
     fn retain_recovered_procedure(
@@ -3377,15 +3402,7 @@ fn collect_binding_states(
                     context.registry,
                 )
                 .conditional;
-            if apply_embedded_transitions(
-                stmt,
-                context.registry,
-                current,
-                namespace,
-                context.source_order_mode,
-                context.timeline.as_deref_mut(),
-                context.alias_trace,
-            ) {
+            if apply_embedded_transitions(stmt, context, current, namespace) {
                 observe_binding_state(observed, current);
             }
             if conditional_substitutions && let Some(before) = &source_order_entry {
@@ -3660,15 +3677,15 @@ fn command_binding_site_target(
 /// incomplete parse or computed command head widens the command domain.
 fn apply_embedded_transitions(
     stmt: &Statement,
-    registry: &CommandRegistry,
+    context: &mut BindingWalkContext<'_>,
     bindings: &mut ModuleCommandBindings,
     namespace: &crate::ir_helpers::ExecutionNamespace,
-    source_order_mode: bool,
-    timeline: Option<&mut SourceBindingTimeline>,
-    alias_trace: Option<&Cell<bool>>,
 ) -> bool {
+    let (registry, alias_trace) = (context.registry, context.alias_trace);
+    let source_order_mode = context.source_order_mode;
+    let read = &context.retained_roots.read;
     let state = std::cell::RefCell::new(bindings);
-    let timeline = std::cell::RefCell::new(timeline);
+    let timeline = std::cell::RefCell::new(context.timeline.as_deref_mut());
     let resolve = |head: &str| state.borrow().resolved_embedded_head(head, namespace);
     let observe = |words: &[crate::ir_helpers::CommandWord],
                    reach: crate::ir_helpers::CommandReach| {
@@ -3692,8 +3709,13 @@ fn apply_embedded_transitions(
             state.borrow_mut().join(&skipped);
         }
     };
-    let embedded =
-        evaluated_command_substitutions_with_replay(stmt, registry, Some(&resolve), Some(&observe));
+    let embedded = evaluated_command_substitutions_with_replay(
+        stmt,
+        registry,
+        Some(read),
+        Some(&resolve),
+        Some(&observe),
+    );
     let observed = embedded.opaque || embedded.all_commands().next().is_some();
     if embedded.opaque {
         state.borrow_mut().mark_opaque_binding_mutation();
@@ -3809,12 +3831,8 @@ fn apply_may_invocation_transitions(
         };
         let non_binding_before =
             single_exact_invocation.then(|| alternative.non_binding_observation_stamp());
-        let procedure_body = recover_procedure_definition(
-            &invocation,
-            registry,
-            execution_namespace,
-            context.retained_procedures,
-        );
+        let procedure_body =
+            recover_procedure_definition(&invocation, registry, execution_namespace, context);
         let precise_procedure = match &procedure_body {
             ProcedureDefinitionReplay::Recovered {
                 qname,
@@ -4117,7 +4135,7 @@ enum ProcedureDefinitionReplay {
     Unavailable,
     Recovered {
         qname: String,
-        module: Box<Module>,
+        module: Rc<Module>,
         retained_definition: bool,
     },
 }
@@ -4131,7 +4149,7 @@ fn recover_procedure_definition(
     invocation: &ResolvedBindingInvocation,
     registry: &CommandRegistry,
     namespace: &crate::ir_helpers::ExecutionNamespace,
-    retained_procedures: Option<&HashMap<String, Procedure>>,
+    context: &InvocationBindingContext<'_>,
 ) -> ProcedureDefinitionReplay {
     use tcl_registry::SemanticOperationId;
     use tcl_registry::hooks::LoweringHookId;
@@ -4203,15 +4221,21 @@ fn recover_procedure_definition(
         return ProcedureDefinitionReplay::Unavailable;
     };
     let retained_definition = role_index(tcl_registry::ArgRole::StaticVarList).is_none()
-        && retained_procedures
+        && context
+            .retained_procedures
             .and_then(|procedures| procedures.get(&qname))
             .is_some_and(|proc| {
                 proc.params_raw == params && proc.body_source.as_deref() == Some(body)
             });
-    let module = lower_recovered_procedure_body(body, &qname, registry);
+    let module = context.retained_roots.read.procedure(
+        &qname,
+        body,
+        registry,
+        lower_recovered_procedure_body,
+    );
     ProcedureDefinitionReplay::Recovered {
         qname,
-        module: Box::new(module),
+        module,
         retained_definition,
     }
 }
@@ -9211,6 +9235,7 @@ mod head_verdict_tests {
             &root,
             true,
             &HashMap::new(),
+            &ReadScripts::default(),
         );
         let last = module
             .top_level

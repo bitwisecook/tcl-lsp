@@ -38,6 +38,7 @@ use crate::expr_ast::ExprNode;
 pub(crate) use crate::ir::ExecutionNamespace;
 use crate::ir::{CommandTokens, Script, Statement, TryHandler, WordExpr, WordPart};
 use crate::naming::normalise_var_name;
+use crate::read_scripts::ReadScripts;
 use crate::segmenter::SegmentedCommand;
 use crate::var_refs::VarReferenceScanner;
 
@@ -1886,7 +1887,17 @@ pub(crate) fn evaluated_command_substitutions(
     stmt: &Statement,
     registry: &CommandRegistry,
 ) -> EvaluatedCommandSubstitutions {
-    evaluated_command_substitutions_with_heads(stmt, registry, None)
+    evaluated_command_substitutions_with_replay(stmt, registry, None, None, None)
+}
+
+/// [`evaluated_command_substitutions`], splitting only text `read` has not.
+#[must_use]
+pub(crate) fn evaluated_command_substitutions_reading(
+    stmt: &Statement,
+    registry: &CommandRegistry,
+    read: Option<&ReadScripts>,
+) -> EvaluatedCommandSubstitutions {
+    evaluated_command_substitutions_with_replay(stmt, registry, read, None, None)
 }
 
 /// [`evaluated_command_substitutions`] with a caller-supplied head resolver.
@@ -1902,7 +1913,7 @@ pub(crate) fn evaluated_command_substitutions_with_heads(
     registry: &CommandRegistry,
     heads: Option<EmbeddedHeadResolver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
-    evaluated_command_substitutions_with_replay(stmt, registry, heads, None)
+    evaluated_command_substitutions_with_replay(stmt, registry, None, heads, None)
 }
 
 /// Recover invocations while replaying each completed command before the next
@@ -1912,11 +1923,12 @@ pub(crate) fn evaluated_command_substitutions_with_heads(
 pub(crate) fn evaluated_command_substitutions_with_replay(
     stmt: &Statement,
     registry: &CommandRegistry,
+    read: Option<&ReadScripts>,
     heads: Option<EmbeddedHeadResolver<'_>>,
     observe: Option<EmbeddedCommandObserver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
     let surfaces = evaluated_command_substitution_surfaces(stmt, registry);
-    walk_surfaces(&surfaces, registry, heads, observe)
+    walk_surfaces(&surfaces, registry, read, heads, observe)
 }
 
 /// The command a recovered substitution head reaches, and the words an alias
@@ -1949,6 +1961,7 @@ pub(crate) struct CommandReach {
 struct SubstitutionWalkContext<'a> {
     config: LexerConfig,
     registry: &'a CommandRegistry,
+    read: Option<&'a ReadScripts>,
     heads: Option<EmbeddedHeadResolver<'a>>,
     observe: Option<EmbeddedCommandObserver<'a>>,
     conditional: bool,
@@ -1970,11 +1983,19 @@ impl<'a> SubstitutionWalkContext<'a> {
                     LexerConfig::from_grammar(profile.grammar)
                 }),
             registry,
+            read: None,
             heads,
             observe: None,
             conditional: false,
             in_body: false,
             holds_jumps: false,
+        }
+    }
+
+    fn commands(&self, script: &str) -> Vec<Vec<CommandWord>> {
+        match self.read {
+            Some(read) => read.commands(script, self.config).to_vec(),
+            None => tokenise_command_words(script, self.config),
         }
     }
 
@@ -2048,7 +2069,7 @@ fn walk_text(
         if token.kind != TokenType::Cmd {
             continue;
         }
-        for words in tokenise_command_words(inner, context.config) {
+        for words in context.commands(inner) {
             walk_recovered_command(words, context, depth, reach, out);
         }
     }
@@ -2652,7 +2673,7 @@ fn walk_frame_script(
 ) {
     out.in_frame_texts.push(script.to_owned());
     let in_body = context.in_body || run != ScriptRun::Protected;
-    let commands = tokenise_command_words(script, context.config);
+    let commands = context.commands(script);
     let mut exit: Option<String> = None;
     for (position, inner) in commands.into_iter().enumerate() {
         let first = out.evaluation_order.len();
@@ -2884,6 +2905,7 @@ pub(crate) fn command_substitutions_in_surfaces_with_replay(
             target: false,
         },
         registry,
+        None,
         heads,
         observe,
     )
@@ -2919,6 +2941,7 @@ pub(crate) fn commands_of_script(
 fn walk_surfaces(
     surfaces: &EvaluatedCommandSubstitutionSurfaces<'_>,
     registry: &CommandRegistry,
+    read: Option<&ReadScripts>,
     heads: Option<EmbeddedHeadResolver<'_>>,
     observe: Option<EmbeddedCommandObserver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
@@ -2927,6 +2950,7 @@ fn walk_surfaces(
         ..EvaluatedCommandSubstitutions::default()
     };
     let context = SubstitutionWalkContext {
+        read,
         observe,
         conditional: surfaces.conditional,
         ..SubstitutionWalkContext::at_statement(registry, heads)
@@ -2997,13 +3021,14 @@ pub(crate) fn expression_command_substitutions(
     registry: &CommandRegistry,
     heads: Option<EmbeddedHeadResolver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
-    expression_command_substitutions_with_replay(expr, registry, heads, None)
+    expression_command_substitutions_with_replay(expr, registry, None, heads, None)
 }
 
 #[must_use]
 pub(crate) fn expression_command_substitutions_with_replay(
     expr: &ExprNode,
     registry: &CommandRegistry,
+    read: Option<&ReadScripts>,
     heads: Option<EmbeddedHeadResolver<'_>>,
     observe: Option<EmbeddedCommandObserver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
@@ -3020,6 +3045,7 @@ pub(crate) fn expression_command_substitutions_with_replay(
             target: false,
         },
         registry,
+        read,
         heads,
         observe,
     )
@@ -3058,6 +3084,7 @@ pub(crate) fn text_command_substitutions(
             target: false,
         },
         registry,
+        None,
         None,
         None,
     )

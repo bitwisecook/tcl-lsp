@@ -29,6 +29,7 @@ use tcl_registry::{CommandRegistry, Traits};
 use super::{CfgBuilder, CfgCommandClasses, CfgContext};
 use crate::ir::{Module, Script, Statement};
 use crate::ir_helpers::{CommandWord, evaluated_command_substitutions, statement_command_words};
+use crate::read_scripts::ReadScripts;
 
 /// Whether `stmt`, or a command its words substitute, runs event handlers.
 pub(super) fn runs_event_handlers(stmt: &Statement, registry: &CommandRegistry) -> bool {
@@ -58,6 +59,7 @@ pub(super) fn settle_event_handlers(
     module: &Module,
     registry: &CommandRegistry,
     command_classes: &CfgCommandClasses,
+    read: &ReadScripts,
 ) -> CfgContext {
     let roots = module.executable_script_roots();
     if !roots
@@ -77,6 +79,7 @@ pub(super) fn settle_event_handlers(
             &namespace,
             true,
             &module.procedures,
+            read,
         )
         .entry_after(u32::MAX, &command_bindings)
         .unwrap_or_else(|| command_bindings.clone());

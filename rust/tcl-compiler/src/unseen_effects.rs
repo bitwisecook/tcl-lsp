@@ -740,7 +740,7 @@ fn sources_a_file_beside(
                 ..
             }) if *at == span
                 && expression_command_substitutions_with_replay(
-                    condition, registry, None, None,
+                    condition, registry, None, None, None,
                 )
                 .all_commands()
                 .any(|words| words_source_a_file(words, registry))
