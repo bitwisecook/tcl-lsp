@@ -812,12 +812,14 @@ fn split_long_line(
         .into_iter()
         .filter(|(at, _)| (indent_len..line.len()).contains(at))
         .collect();
-    split_at_spaces(line, &spaces, config.max_line_length, cont_indent)
+    split_at_spaces(line, 0, &spaces, config.max_line_length, cont_indent)
 }
 
 /// [`split_long_line`] at `spaces`, each with the number of `[…]` around it.
+/// `depth` is that number at the start of `line`.
 fn split_at_spaces(
     line: &str,
+    depth: u32,
     spaces: &[(usize, u32)],
     max_len: usize,
     cont_indent: &str,
@@ -826,7 +828,7 @@ fn split_at_spaces(
         return None;
     }
     // A rest that starts inside `[…]` is laid out from there.
-    let mut outermost = u32::MAX;
+    let mut outermost = depth;
     let spaces: Vec<(usize, u32)> = spaces
         .iter()
         .map(|&(at, depth)| {
@@ -847,12 +849,13 @@ fn split_at_spaces(
     })?;
     let last = segments.pop()?;
     let rest = line.len() + cont_indent.len() - last.len();
+    let depth = spaces.iter().find(|space| space.0 + 1 == rest)?.1;
     let in_rest: Vec<(usize, u32)> = spaces
         .iter()
         .filter(|space| space.0 >= rest)
         .map(|&(at, depth)| (at - rest + cont_indent.len(), depth))
         .collect();
-    segments.push(split_at_spaces(&last, &in_rest, max_len, cont_indent).unwrap_or(last));
+    segments.push(split_at_spaces(&last, depth, &in_rest, max_len, cont_indent).unwrap_or(last));
     Some(segments.join("\n"))
 }
 

@@ -67,6 +67,7 @@ fn place(
             break;
         }
         word_quoted = match previous {
+            _ if matches!(token.kind, TokenType::Sep | TokenType::Eol) => false,
             TokenType::Sep | TokenType::Eol => opens_quoted(script, token),
             TokenType::Expand => word_quoted || opens_quoted(script, token),
             _ => word_quoted,
@@ -220,6 +221,10 @@ mod tests {
             ("a b [c d]", vec![(1, 0), (3, 0), (6, 1)]),
             (r#"a x"y "b c""#, vec![(1, 0), (5, 0)]),
             (r#"a "b [c "d e"] f""#, vec![(1, 0)]),
+            (
+                r#"a "b" "" [c "d" e]"#,
+                vec![(1, 0), (5, 0), (8, 0), (11, 1), (15, 1)],
+            ),
             (r"a $b(c d) {e f} g\ h", vec![(1, 0), (9, 0), (15, 0)]),
         ] {
             assert_eq!(separator_spaces(line, config()), spaces, "{line}");
