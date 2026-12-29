@@ -202,14 +202,20 @@ missed: after `puts [catch {set b $a; set a 1}]` where the file has its own
 `set`, or after a condition such as `if {[uplevel 0 {set a 1}] ne ""} {}` where
 it has its own `if`.
 
+Code a substituted command runs in another frame is read as well (#3347): a
+lambda, a `-command` prefix, the body of an `uplevel #N` or a `namespace eval`
+(`cfg_builder/nested_frame_effects.rs`). The names it spells may be written and
+read. Where it links a name (`upvar`, `global`), selects a frame, or is
+computed, the call is marked as unseen code, which may touch any name. So is a
+call of `apply` whose lambda is computed, links a computed name, or calls a
+procedure that reaches past its caller (#3297).
+
 Inside a substitution these writes are still missed, and a rewrite can be wrong:
 
 - a name the nested command binds itself: a loop variable, a handler variable,
   a key `dict with` unpacks (#3343);
 - the text an unbraced `expr $c` or `while $c` evaluates (#3345);
 - a variable a nested `global` or `upvar` links (#3346);
-- what a procedure, a lambda or a script in another frame writes when it is
-  called from a nested script (#3347);
 - a target spelled with a backslash escape, `[set \x6e 5]` (#3372);
 - the path a nested `break` or `continue` leaves a loop by (#3371).
 
@@ -472,6 +478,7 @@ tclsh from 8.4.20 to 9.1.0, whatever the locale, yet neither folds under
 `tcl8.6` or `tcl`. The answer is sound, and only precision is lost: a literal
 the source spells with the raw bytes of `é` really is two characters to 8.x
 under `iso8859-1`, and the operand carries no record of which spelling it had.
+Both fold once the user declares the encoding (`tclLsp.sourceEncoding`).
 
 Why it has not been done: the value lattice carries no provenance, so the
 evaluator cannot tell a decoded escape from a decoded byte run.

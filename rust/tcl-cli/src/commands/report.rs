@@ -96,6 +96,7 @@ fn request(args: &IssueReportArgs) -> anyhow::Result<local::LocalRequest> {
         position,
         minimize: args.minimize.clone(),
         include_libraries: args.include_libraries,
+        recorded_root: args.recorded_root.clone(),
     })
 }
 
@@ -177,6 +178,9 @@ fn replay(report: &Path, target: &OutputTarget) -> anyhow::Result<u8> {
     if replay.request.include_libraries {
         command.arg("--include-libraries");
     }
+    if let Some(root) = &replay.request.recorded_root {
+        command.arg("--recorded-root").arg(root);
+    }
     let run = command.output().context("cannot run the replay")?;
     if !run.status.success() {
         bail!(
@@ -187,10 +191,19 @@ fn replay(report: &Path, target: &OutputTarget) -> anyhow::Result<u8> {
     let replayed = issue_report::bundle_from_markdown(&std::fs::read_to_string(&replayed_path)?)
         .ok_or_else(|| anyhow!("the replay wrote no bundle"))?;
 
-    let before = pretty(&issue_report::replay_view(&recorded));
-    let after = pretty(&issue_report::replay_view(&replayed));
+    let views = issue_report::ReplayViews::new(&recorded, &replayed);
+    let before = pretty(&views.recorded);
+    let after = pretty(&views.replayed);
+    let skipped = if views.unreachable.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "not compared, outside the workspace and not found here: {}\n",
+            views.unreachable.join(", ")
+        )
+    };
     if before == after {
-        write_text_output(target, "no differences\n")?;
+        write_text_output(target, &format!("no differences\n{skipped}"))?;
         return Ok(0);
     }
     let before: Vec<&str> = before.lines().collect();
@@ -202,7 +215,7 @@ fn replay(report: &Path, target: &OutputTarget) -> anyhow::Result<u8> {
         "replay",
         3,
     );
-    let mut out = String::new();
+    let mut out = skipped;
     for line in diff {
         out.push_str(&line);
         if !line.ends_with('\n') {

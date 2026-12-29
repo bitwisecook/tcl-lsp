@@ -454,6 +454,12 @@ pub enum SyntheticMarker {
     /// site widens. It sits *beside* the call it widens for, which is why
     /// naming the callee on it would make codegen run the callee twice.
     CallerFrameOpaque,
+    /// A callee that may write any global: it writes a name the source does
+    /// not show (`set $target 1`) or runs an unreadable script at the global
+    /// frame. The site widens as it does for [`Self::CallerFrameOpaque`], but
+    /// the callee reads no local of its caller. A caught script that may write
+    /// any name (`catch {return {*}$opts}`) has the same marker.
+    GlobalFrameOpaque,
     /// A call to code the module cannot see — a head the module cannot name
     /// (a literal it neither defines nor the registry ships, an alias to the
     /// unresolved-command handler, a binding the source-order timeline cannot
@@ -479,6 +485,11 @@ pub enum SyntheticMarker {
     /// The names are *may*-definitions of the statement, as the writes the arms
     /// of a `switch` make themselves are ([`crate::ssa::switch_may_defs`]).
     ArmWrites,
+    /// A link (`global`, `variable`, `upvar`) or a variable trace a statement
+    /// makes in this frame through a substitution or under another name,
+    /// stated as the command that makes it, with that command's words. What
+    /// the statement writes is stated beside it.
+    FrameLink,
 }
 
 /// Where the statement whose words a [`SyntheticMarker::WordEffects`]
@@ -1997,6 +2008,9 @@ pub struct OoDefinitionEvidence {
     /// object's namespace current and create a command there that shadows a
     /// relative head in that object's method bodies (#2607).
     pub receiver_namespace_script_reachable: bool,
+    /// The loop jumps a command that a member forwards a method to may make:
+    /// that of `break` itself, or either for one the registry does not know.
+    pub forwarded_jumps: crate::cfg_builder::jumps::LoopJumps,
 }
 
 /// What a [`Module`]'s top level holds.
@@ -2082,6 +2096,18 @@ pub static NO_DEFERRED_WRITES: DeferredWrites = DeferredWrites {
     reads_any: false,
 };
 
+/// What a definition whose name is computed (`proc $name …`) is taken to
+/// define (#3385, #3568).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum ComputedDefinitions {
+    /// It may take over any command, so every later call may run code no
+    /// analysis sees. Rewrites and code generation have to allow for that.
+    #[default]
+    MayReplaceAny,
+    /// It has a name of its own, as reports take it to have.
+    HaveNewNames,
+}
+
 /// A top-level module: procedures + top-level script.
 ///
 /// This is the only mutable IR type — it accumulates procedures and
@@ -2112,6 +2138,8 @@ pub struct Module {
     /// Whether lowering deliberately preserved ordinary command dispatch for
     /// every invocation (trace/invalidation recovery compilation).
     pub plain_command_dispatch: bool,
+    /// What a definition whose name is computed (`proc $name …`) defines.
+    pub computed_definitions: ComputedDefinitions,
     /// How the emulated release evaluates the commands of [`Self::top_level`]
     /// itself; the bodies those commands evaluate it compiles all the same.
     pub top_level_evaluation: CommandEvaluation,
@@ -2245,7 +2273,8 @@ pub struct Module {
     /// `true` when a variable-trace install/remove call was seen with a
     /// non-literal variable-name target (`trace add variable $name ...`).
     /// Forces the propagation optimiser to treat *every* variable as
-    /// potentially traced.
+    /// potentially traced. Also set for a trace on a link to a variable of
+    /// another frame (`upvar 1 $n v; trace add variable v ...`).
     pub has_dynamic_variable_trace: bool,
     /// The part of [`Self::traced_variables`] and
     /// [`Self::has_dynamic_variable_trace`] that the module's own commands

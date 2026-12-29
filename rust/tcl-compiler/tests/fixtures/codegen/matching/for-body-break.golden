@@ -17,7 +17,7 @@ ByteCode ::top, 24 instructions, 42 bytes, 5 literals, 0 variables
     (13) gt
     (14) jumpFalse1 +9	# pc 23
     (16) jump4 +23	# pc 39
-    (21) jump1 +18	# pc 39
+    (21) jump1 +4	# pc 25
     (23) push1 3	# ""
     (25) pop
     (26) push1 0	# "i"

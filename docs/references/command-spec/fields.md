@@ -1645,6 +1645,7 @@ The registry's behavioural vocabulary — one flag per fact a consumer might nee
 | `IS_UNESCAPE` | performs unescaping or decoding |
 | `PRODUCES_CANONICAL_LIST` | produces a canonical list |
 | `BUILDS_COMMAND_PREFIX` | builds a command prefix |
+| `RUNS_EVENT_HANDLERS` | runs waiting event handlers |
 | `WRAPS_COMMAND_PREFIX` | wraps a script into a command prefix |
 | `UNSAFE` | unsafe in sandboxed dialects |
 | `IS_SIDE_SWITCH` | switches the iRules connection side |

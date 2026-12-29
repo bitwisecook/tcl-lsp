@@ -35,6 +35,7 @@ use crate::side_effects::EffectRegion;
 mod completion;
 mod eager;
 mod transfer;
+pub(crate) use transfer::alias_facts;
 
 pub(crate) use completion::CompletionWalk;
 pub(crate) use eager::{DefinitionReach, EagerInvocations, Reach, RunWindow};
@@ -491,7 +492,8 @@ fn is_literal_var_name(word: &str) -> bool {
 ///   the same where the flow graph marks the call as one to code the module
 ///   cannot see ([`crate::ir::SyntheticMarker::UnseenCall`]): an alias of
 ///   `upvar`, a rename's target, the unresolved-command handler reached by
-///   another name.
+///   another name. A call marked only for a script it hands on keeps its
+///   summary: the script is a word of the call, and is read there.
 ///
 /// `resolvable` answers "can this unit resolve that command head?", which
 /// the analyser supplies from the dialect profile plus its own definition
@@ -522,7 +524,9 @@ pub fn collect_opaque_callee_name_args(
                 .iter()
                 .take_while(|next| next.span() == stmt.span() && next.synthetic_marker().is_some())
                 .any(crate::ssa::is_unseen_call_marker);
-            if resolvable(command) && !marked_unseen {
+            if resolvable(command)
+                && (!marked_unseen || cfg.handed_script_calls.contains(&stmt.span()))
+            {
                 continue;
             }
             out.extend(args.iter().filter(|a| is_literal_var_name(a)).cloned());
@@ -2728,6 +2732,13 @@ fn scan_control_flow_statement(
 ) {
     use crate::ir::Statement;
     let ScanCtx { params, .. } = ctx;
+    // A name computed at run time may be a global, or a parameter the body
+    // returns as it was passed.
+    if crate::dynamic_names::binds_a_computed_list(stmt) {
+        facts.writes_global = true;
+        facts.mark_impure();
+        facts.effect_writes |= EffectRegion::UNKNOWN_STATE;
+    }
     match stmt {
         Statement::If {
             clauses, else_body, ..

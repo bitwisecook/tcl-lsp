@@ -1,0 +1,29 @@
+ByteCode ::top, 6 instructions, 11 bytes, 4 literals, 0 variables
+  Literals:
+    0: "proc"
+    1: "caught"
+    2: "x"
+    3: "catch {try {foo $x} on error {m} {bar..."
+  Instructions:
+    (0) push1 0	# "proc"
+    (2) push1 1	# "caught"
+    (4) push1 2	# "x"
+    (6) push1 3	# "catch {try {foo $x} on error {m} {bar..."
+    (8) invokeStk1 4	# proc
+    (10) done
+
+ByteCode ::caught, 5 instructions, 9 bytes, 3 literals, 3 variables
+  Literals:
+    0: "catch"
+    1: "try {foo $x} on error {m} {bar $m}"
+    2: "r"
+  Local variables:
+    %v0: "x"
+    %v1: "r"
+    %v2: "m"
+  Instructions:
+    (0) push1 0	# "catch"
+    (2) push1 1	# "try {foo $x} on error {m} {bar $m}"
+    (4) push1 2	# "r"
+    (6) invokeStk1 3	# catch
+    (8) done

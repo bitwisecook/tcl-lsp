@@ -92,6 +92,25 @@ pub struct LiftedCall {
     pub span: Span,
 }
 
+impl LiftedCall {
+    /// Whether a word of the call spells `name` without a `$`: as a name, or
+    /// in a script (`eval {set i 0}`) through which the call may write it.
+    pub(crate) fn spells(&self, name: &str) -> bool {
+        let Some(words) = &self.words else {
+            return true;
+        };
+        let part = |c: char| c.is_alphanumeric() || c == '_';
+        !name.is_empty()
+            && words.argv_texts.iter().any(|word| {
+                word.match_indices(name).any(|(at, _)| {
+                    !word[..at].ends_with(|c: char| part(c) || c == '$')
+                        && !word[..at].ends_with("${")
+                        && !word[at + name.len()..].starts_with(part)
+                })
+            })
+    }
+}
+
 /// Every command substitution nested in `tokens`' words, innermost-first.
 ///
 /// Returns an empty vector for a statement whose words hold no substitution —
@@ -274,11 +293,25 @@ fn collect_surface_text(
         }
     }
     let base = base.unwrap_or(0);
-    for token in tokens
-        .iter()
-        .filter(|token| token.kind == tcl_lexer::TokenType::Cmd)
-    {
+    for token in &tokens {
         let start = token.span.start() as usize;
+        if token.kind == tcl_lexer::TokenType::ExprSugar {
+            let body = start + usize::from(token.content_offset);
+            let Some(surface) = surface else {
+                continue;
+            };
+            if let Some(body_text) = text.get(body..token.span.end() as usize) {
+                let expr = crate::parse_expr_for_profile(body_text, surface.commands().profile());
+                let base = (provenance == Provenance::Source).then(|| {
+                    base.saturating_add(token.span.start()) + u32::from(token.content_offset)
+                });
+                collect_expr_node(&expr, base, config, surface, depth + 1, out);
+            }
+            continue;
+        }
+        if token.kind != tcl_lexer::TokenType::Cmd {
+            continue;
+        }
         // A `Cmd` token's span runs to the last byte *inside* the brackets;
         // `push_substitution` parses a whole `[…]`, so the closing bracket is
         // taken back. Without one the `[` never closed, which is a parse error
@@ -480,7 +513,15 @@ fn collect_word(
         // `word_exprs` rather than the argument text is the whole point of
         // knowing that. Whether the command it is an argument *to* re-parses
         // it as an expression is `collect_command_words`' question, not this
-        // one. `Literal` and `Opaque` carry no substitution.
+        // one. `Literal` and any other `Opaque` carry no substitution.
+        WordExpr::Opaque {
+            text,
+            source,
+            reason: crate::ir::WordOpacity::DialectSubstitution,
+        } => {
+            let base = (source.provenance == Provenance::Source).then(|| source.span.start());
+            collect_surface_text(text, base, config, surface, depth + 1, out);
+        }
         WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. } | WordExpr::Opaque { .. } => {}
     }
 }

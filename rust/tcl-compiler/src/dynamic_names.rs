@@ -138,7 +138,10 @@
 //!   over-broad fact kills real diagnostics just as surely as a wrong one
 //!   invents false positives.
 
-use tcl_lexer::LexerConfig;
+use tcl_lexer::{
+    LexerConfig, backslash_escape_end_in, backslash_subst_in, command_substitution_end,
+    var_ref_extent,
+};
 use tcl_registry::frame_effect::{FrameArgLayout, FrameEffectSpec, FrameLevel};
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 use tcl_syntax::naming::split_written_element_ref;
@@ -511,6 +514,24 @@ pub fn statement_barrier(
     scan_statement_barrier(stmt, commands, config, true)
 }
 
+/// [`statement_barrier`] of the statement's own words, without the scripts
+/// nested in it.
+pub(crate) fn own_statement_barrier(
+    stmt: &Statement,
+    registry: &CommandRegistry,
+    declared: &DeclaredFrameEffects,
+    config: LexerConfig,
+) -> DynamicNameBarrier {
+    let mut barrier = DynamicNameBarrier::default();
+    let commands = Commands {
+        registry,
+        declared,
+        global_frame: false,
+    };
+    scan_statement(stmt, commands, &mut barrier, config, true);
+    barrier
+}
+
 /// The statement's computed names, with the CFG's retained-procedure
 /// dispatch proof. The actual argument words still substitute normally.
 pub(crate) fn statement_barrier_in_cfg(
@@ -549,9 +570,9 @@ pub(crate) fn binder_words_barrier(
     barrier
 }
 
-/// Whether a word that lists the variables `stmt`, a loop or a `try`, binds
-/// substitutes.
-fn binds_a_computed_list(stmt: &Statement) -> bool {
+/// Whether a word that names the variables `stmt`, a loop, a `try` or a
+/// `catch`, binds substitutes.
+pub(crate) fn binds_a_computed_list(stmt: &Statement) -> bool {
     match stmt {
         Statement::Foreach { iterators, .. } => {
             iterators.iter().any(|group| group.vars_word.is_some())
@@ -559,6 +580,14 @@ fn binds_a_computed_list(stmt: &Statement) -> bool {
         Statement::Try { handlers, .. } => {
             handlers.iter().any(|handler| handler.vars_word.is_some())
         }
+        Statement::Catch {
+            raw_args, tokens, ..
+        } => raw_args.iter().enumerate().skip(1).any(|(index, word)| {
+            word.contains(['$', '['])
+                && !tokens
+                    .as_ref()
+                    .is_some_and(|tokens| tokens.arg_is_braced_literal(index))
+        }),
         _ => false,
     }
 }
@@ -998,21 +1027,38 @@ fn binds_a_computed_name(
     words: &CommandWords<'_>,
     registry: &CommandRegistry,
 ) -> bool {
-    let args: Vec<&str> = words.args.iter().map(String::as_str).collect();
-    registry
-        .arg_indices_for_role(command, &args, ArgRole::LoopVarList)
+    role_words(command, words, ArgRole::LoopVarList, registry)
         .into_iter()
-        .chain(
-            registry
-                .clause_plan(command, &args)
-                .into_iter()
-                .flat_map(|plan| plan.clauses)
-                .filter_map(|clause| clause.operand(ArgRole::LoopVarList)),
-        )
         .any(|index| {
-            args.get(index..=index)
-                .is_some_and(|word| script_words_are_opaque(word, words.braced, index))
+            words
+                .args
+                .get(index)
+                .is_some_and(|word| script_words_are_opaque(&[word], words.braced, index))
         })
+}
+
+/// The indices of the words of `command` in `role`, those of its clauses
+/// included.
+fn role_words(
+    command: &str,
+    words: &CommandWords<'_>,
+    role: ArgRole,
+    registry: &CommandRegistry,
+) -> Vec<usize> {
+    let args: Vec<&str> = words.args.iter().map(String::as_str).collect();
+    let mut indices = registry.arg_indices_for_role(command, &args, role);
+    for clause in registry
+        .clause_plan(command, &args)
+        .into_iter()
+        .flat_map(|plan| plan.clauses)
+    {
+        if let Some(index) = clause.operand(role)
+            && !indices.contains(&index)
+        {
+            indices.push(index);
+        }
+    }
+    indices
 }
 
 /// Apply the registry's name-role answers for one `command args…` call,
@@ -1132,6 +1178,45 @@ fn scan_command(
     }
     if spec.traits.contains(Traits::PERFORMS_SUBSTITUTION) {
         scan_template(command, &arg_strs, arg_braced, commands, barrier, at);
+    }
+    let expression = role_words(command, words, ArgRole::Expr, commands.registry)
+        .into_iter()
+        .filter(|&index| arg_braced.is_none_or(|braced| braced.get(index) != Some(&true)))
+        .filter_map(|index| arg_strs.get(index).copied())
+        .collect::<Vec<_>>()
+        .join(" ");
+    *barrier = barrier.union(built_expression_barrier(&expression, at.1));
+}
+
+/// What an expression built by substitution reads: the escaped `$` of
+/// `expr "\$$v + 1"` starts a reference, and an escaped `[` a script, whose
+/// text is known only at run time.
+fn built_expression_barrier(expression: &str, config: LexerConfig) -> DynamicNameBarrier {
+    let mut barrier = DynamicNameBarrier::default();
+    let mut substitutes = false;
+    let mut at = 0;
+    while let Some(offset) = expression[at..].find(['\\', '$', '[']) {
+        at += offset;
+        let end = match expression.as_bytes()[at] {
+            b'\\' => {
+                let end = backslash_escape_end_in(expression, at, config.escapes);
+                match backslash_subst_in(&expression[at..end], config.escapes).as_ref() {
+                    "$" => barrier.reads = true,
+                    "[" => barrier = DynamicNameBarrier::OPAQUE_SCRIPT,
+                    _ => {}
+                }
+                Some(end)
+            }
+            b'$' => var_ref_extent(expression.as_bytes(), at, config).map(|extent| extent.end),
+            _ => Some(command_substitution_end(expression, at).unwrap_or(expression.len())),
+        };
+        substitutes |= end.is_some() && expression.as_bytes()[at] != b'\\';
+        at = end.unwrap_or(at + 1);
+    }
+    if substitutes {
+        barrier
+    } else {
+        DynamicNameBarrier::default()
     }
 }
 
@@ -1459,6 +1544,31 @@ mod tests {
             barrier_for("proc f {n} { return [subst {x[set $n]}] }\n").reads,
             "the region's own dynamic read"
         );
+    }
+
+    #[test]
+    fn an_expression_built_by_substitution_reads_a_name_of_run_time() {
+        let read = |body: &str| barrier_for(&format!("proc f {{v}} {{ {body} }}\n"));
+        for body in [
+            r#"return [expr "\$$v + 1"]"#,
+            r"expr \$$v",
+            r#"set q [expr "\x24[set v]"]"#,
+            r#"if "\$$v" {puts y}"#,
+            r#"while "\$$v" {break}"#,
+            r#"puts [if "\$$v" {puts y}]"#,
+        ] {
+            assert!(read(body).reads && !read(body).writes, "{body}");
+        }
+        assert!(read(r#"expr "\[incr $v\]""#).writes);
+        for body in [
+            r#"expr "\$v + 1""#,
+            r#"expr "$v + 1""#,
+            r#"expr "\"$v\" eq {a}""#,
+            r#"expr {"\$$v" eq {a}}"#,
+            r#"expr "[string match "\$*" $v] + 1""#,
+        ] {
+            assert!(read(body).is_clear(), "{body}");
+        }
     }
 
     #[test]

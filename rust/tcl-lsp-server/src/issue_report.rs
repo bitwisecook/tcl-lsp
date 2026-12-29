@@ -46,9 +46,9 @@ use serde_json::{Value, json};
 use tower_lsp_server::LanguageServer;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{
-    CodeLensParams, GotoDefinitionParams, HoverParams, PartialResultParams, Position,
-    ReferenceContext, ReferenceParams, TextDocumentIdentifier, TextDocumentPositionParams, Uri,
-    WorkDoneProgressParams,
+    CodeLensParams, GotoDefinitionParams, GotoDefinitionResponse, HoverParams, PartialResultParams,
+    Position, ReferenceContext, ReferenceParams, TextDocumentIdentifier,
+    TextDocumentPositionParams, Uri, WorkDoneProgressParams,
 };
 
 pub use markdown::bundle_from_markdown;
@@ -56,6 +56,7 @@ pub use markdown::bundle_from_markdown;
 use crate::Backend;
 use crate::dialect_choice::SettingSources;
 use redact::{Redactor, canonical};
+use tcl_lsp_core::vfs::lexically_normalise;
 
 /// The workspace command every surface calls.
 pub const COMMAND: &str = "tcl-lsp.generateIssueReport";
@@ -171,7 +172,7 @@ impl Backend {
                 None => return Ok(None),
             };
 
-        let mut bundle = json!({
+        let mut bundle = canonical(json!({
             "schema": SCHEMA,
             "generatedAt": generated_at(),
             "tclLsp": {
@@ -196,9 +197,14 @@ impl Backend {
                 m
             }),
             "outputs": outputs,
-        });
-        Redactor::new(&root, redact::home_dir().as_deref()).apply(&mut bundle);
-        let bundle = canonical(bundle);
+        }));
+        let store = Arc::clone(&self.store);
+        let bundle = crate::rt::spawn_blocking(move || {
+            Redactor::new(&root, redact::home_dir().as_deref(), &*store).bundle(&mut bundle);
+            bundle
+        })
+        .await
+        .map_err(|_| jsonrpc::Error::internal_error())?;
         let markdown = markdown::render(&bundle);
         Ok(Some(
             json!({ "markdown": markdown, "bundle": bundle, "notice": PRIVACY_NOTICE }),
@@ -239,7 +245,7 @@ impl Backend {
             .walk(&request.uri, Arc::clone(&text), doc.dialect.clone())
             .await;
         let outputs = self
-            .report_outputs(request, doc, reduced.is_some(), text)
+            .report_outputs(request, doc, reduced.is_some(), text, root)
             .await;
         Ok((environment, load_tree, minimized, outputs))
     }
@@ -449,13 +455,16 @@ impl Backend {
 
     /// The raw LSP answers for the document: diagnostics and code lenses, and
     /// at the position references, definition and hover. A minimised report
-    /// has only the diagnostics of the minimised source.
+    /// has only the diagnostics of the minimised source. A hover that
+    /// describes a definition outside the workspace is left out, because it
+    /// quotes a file the report does not carry.
     async fn report_outputs(
         &self,
         request: &ReportRequest,
         doc: &crate::DocumentState,
         minimized: bool,
         text: Arc<str>,
+        root: &Path,
     ) -> Value {
         let uri = &request.uri;
         let mut diagnostics = self
@@ -539,10 +548,51 @@ impl Backend {
         .await
         .ok()
         .flatten();
+        let quotes_outside = match &definition {
+            Some(answer) if hover.is_some() => {
+                self.any_outside(definition_uris(answer), root).await
+            }
+            _ => false,
+        };
         outputs["references"] = json!(references);
         outputs["definition"] = json!(definition);
-        outputs["hover"] = json!(hover);
+        outputs["hover"] = if quotes_outside {
+            json!({ "omitted": "outsideWorkspace" })
+        } else {
+            json!(hover)
+        };
         outputs
+    }
+
+    /// Whether any of `uris` names a file outside the workspace at `root`,
+    /// links followed.
+    async fn any_outside(&self, uris: Vec<Uri>, root: &Path) -> bool {
+        let store = Arc::clone(&self.store);
+        let root = root.to_path_buf();
+        crate::rt::spawn_blocking(move || {
+            let root = lexically_normalise(&root);
+            let real_root = store.canonicalize(&root).unwrap_or_else(|_| root.clone());
+            uris.iter().filter_map(Uri::to_file_path).any(|path| {
+                store.canonicalize(&path).map_or_else(
+                    // An unsaved buffer.
+                    |_| !lexically_normalise(&path).starts_with(&root),
+                    |real| !real.starts_with(&real_root),
+                )
+            })
+        })
+        .await
+        .unwrap_or(true)
+    }
+}
+
+/// The files a definition answer names.
+fn definition_uris(answer: &GotoDefinitionResponse) -> Vec<Uri> {
+    match answer {
+        GotoDefinitionResponse::Scalar(location) => vec![location.uri.clone()],
+        GotoDefinitionResponse::Array(locations) => {
+            locations.iter().map(|l| l.uri.clone()).collect()
+        }
+        GotoDefinitionResponse::Link(links) => links.iter().map(|l| l.target_uri.clone()).collect(),
     }
 }
 
@@ -573,6 +623,103 @@ pub fn replay_view(bundle: &Value) -> Value {
         minimized.remove("originalLines");
     }
     view
+}
+
+/// The [`replay_view`]s of a report and of its replay, without what the
+/// replay cannot reach.
+///
+/// A report names a file outside the workspace but does not carry it, so the
+/// replay finds the file only where the script's path still leads to it.
+/// Where it does not, the edge, and the answers about a definition in such a
+/// file, say nothing about the server and are left out of both views.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReplayViews {
+    /// The report's view.
+    pub recorded: Value,
+    /// The replay's view.
+    pub replayed: Value,
+    /// The words that led outside in the report and nowhere in the replay.
+    pub unreachable: Vec<String>,
+}
+
+impl ReplayViews {
+    /// The views of `recorded` and of `replayed`.
+    #[must_use]
+    pub fn new(recorded: &Value, replayed: &Value) -> Self {
+        let mut views = Self {
+            recorded: replay_view(recorded),
+            replayed: replay_view(replayed),
+            unreachable: Vec::new(),
+        };
+        let same_site = |a: &Value, b: &Value| {
+            ["from", "cause", "written", "site"]
+                .iter()
+                .all(|key| a[key] == b[key])
+        };
+        let lost: Vec<Value> = {
+            let found = edges_of(&views.replayed);
+            edges_of(&views.recorded)
+                .iter()
+                .filter(|edge| edge["reason"] == "outsideWorkspace")
+                .filter(|edge| {
+                    found
+                        .iter()
+                        .find(|other| same_site(edge, other))
+                        .is_none_or(|other| other["reason"] == "fileNotFound")
+                })
+                .cloned()
+                .collect()
+        };
+        if lost.is_empty() {
+            return views;
+        }
+        for view in [&mut views.recorded, &mut views.replayed] {
+            if let Some(edges) = view["loadTree"]["edges"].as_array_mut() {
+                edges.retain(|edge| !lost.iter().any(|other| same_site(edge, other)));
+            }
+        }
+        if defined_in_uncarried_file(&views.recorded) {
+            for view in [&mut views.recorded, &mut views.replayed] {
+                if let Some(outputs) = view["outputs"].as_object_mut() {
+                    outputs.retain(|key, _| {
+                        !matches!(key.as_str(), "references" | "definition" | "hover")
+                    });
+                }
+            }
+        }
+        views.unreachable = lost
+            .iter()
+            .filter_map(|edge| edge["written"].as_str().map(str::to_owned))
+            .collect();
+        views.unreachable.dedup();
+        views
+    }
+}
+
+fn edges_of(bundle: &Value) -> &[Value] {
+    bundle["loadTree"]["edges"]
+        .as_array()
+        .map_or(&[], Vec::as_slice)
+}
+
+/// Whether the definition a report gives is in a file it does not carry. The
+/// references and the hover describe that definition too.
+fn defined_in_uncarried_file(bundle: &Value) -> bool {
+    let nodes = bundle["loadTree"]["nodes"].as_array();
+    let is_carried = |uri: &str| {
+        nodes
+            .into_iter()
+            .flatten()
+            .any(|node| node["path"] == uri && node["text"].is_string())
+    };
+    let definition = &bundle["outputs"]["definition"];
+    definition
+        .as_array()
+        .map_or(std::slice::from_ref(definition), Vec::as_slice)
+        .iter()
+        .flat_map(|location| [&location["uri"], &location["targetUri"]])
+        .filter_map(Value::as_str)
+        .any(|uri| !is_carried(uri))
 }
 
 /// Now, as an RFC 3339 UTC timestamp to the second; null where the host has

@@ -73,6 +73,30 @@ common patterns; the deep pass is intended for asynchronous use behind the
 call-graph / symbol-graph / dataflow-graph / semantic-graph builders. Either
 way the resulting map is stored on `ProcDef::param_traits`.
 
+## Scripts of the caller's frame
+
+`Eval` says that a parameter is run as a script, not where. `proc t {label
+script} {uplevel 1 $script}` runs it in the frame of the call, so a call's
+braced argument is a script written there. `analyser/caller_scripts.rs` finds
+those parameters once the walk has recorded the document's procedures, and
+walks the argument in the scope of the call, so an unknown command, a bad
+option or a variable in it is reported and indexed as anywhere else.
+
+A parameter counts when a command whose registry frame effect is
+`ScriptInSelectedFrame` runs it as its one script word at level 1, and the
+procedure neither writes it nor runs it another way. The pass leaves alone:
+
+- a script run in the procedure's own frame (`eval`), in the global one
+  (`uplevel #0`), further up, or later (`after`);
+- an argument that is not one braced word, or that follows a `{*}` word, and
+  one the `args` formal collects;
+- a call that does not reach a procedure of the document.
+
+The pass runs in the tail every analysis shares, after the per-item bodies are
+merged, so the order of the definitions does not matter. The compiler's
+lowering does not use it: to the optimiser such a call is still a call to a
+procedure that reaches its caller's frame.
+
 ## The interprocedural sibling
 
 `tcl_compiler::interprocedural` declares its **own** `ProcArgTrait` enum for a
@@ -108,5 +132,6 @@ observation fired at all, so a parameter's trait set is never empty.
 | File | Role |
 |---|---|
 | `rust/tcl-compiler/src/analyser/param_traits.rs` | shallow + deep inference |
+| `rust/tcl-compiler/src/analyser/caller_scripts.rs` | arguments run in the caller's frame |
 | `rust/tcl-compiler/src/analyser/types.rs` | `ProcArgTrait`, `ProcDef::param_traits` |
 | `rust/tcl-compiler/src/interprocedural.rs` | the dataflow-side trait enum and `ProcSummary::param_traits` |

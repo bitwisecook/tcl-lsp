@@ -569,10 +569,12 @@ impl<'ctx> ConstOps<'ctx> {
             }
         }
         budget.charge_work(ADMISSION_CHARGE)?;
+        let target = TargetSemantics::of(ctx.profile);
         Ok(Self {
             target: TargetSemantics {
                 precision_written: ctx.precision_written,
-                ..TargetSemantics::of(ctx.profile)
+                source: target.source.declaring(ctx.source_encoding),
+                ..target
             },
             admitted: needs,
             budget,
@@ -748,7 +750,10 @@ impl<'ctx> ConstOps<'ctx> {
                     "NONE"
                 };
                 (
-                    format!("bad index \"{text}\": must be {wording}"),
+                    format!(
+                        "bad index \"{text}\": must be {wording}{}",
+                        tcl_cmd_core::index::index_octal_note(&text, release)
+                    ),
                     code.to_owned(),
                 )
             });
@@ -787,6 +792,7 @@ impl<'ctx> ConstOps<'ctx> {
             | ValueError::DoubleNotInteger(_)
             | ValueError::NotDouble(_)
             | ValueError::InvalidOctalDouble(_)
+            | ValueError::NotLong(_)
             | ValueError::DoubleNaN(_)
             | ValueError::NotBoolean(_)
             | ValueError::FloatRange(..) => self.decline_raising(Raised::unproven()),

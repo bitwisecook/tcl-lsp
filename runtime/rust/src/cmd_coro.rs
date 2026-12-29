@@ -66,6 +66,9 @@ mod imp {
     use std::sync::mpsc::{Receiver, Sender};
     use std::sync::{Arc, Mutex, Once};
     use std::thread::JoinHandle;
+    use tcl_syntax::number::{
+        restore_runtime_numbers, runtime_numbers, runtime_release, RuntimeNumbers,
+    };
 
     /// The panic payload used to unwind a parked worker thread's native stack
     /// when its coroutine is deleted/renamed while suspended. Caught in
@@ -98,12 +101,12 @@ mod imp {
         Inject(Vec<Vec<u8>>),
     }
 
-    /// Worker → main: a `yield` (value), the body finished (code + result), a
-    /// probe's result (code + result + its error trace, to transplant into the
+    /// Worker → main: a `yield` (value), the body finished, or a
+    /// probe did (code + result + its error trace, to transplant into the
     /// caller), or an acknowledgement that an inject was queued.
     pub(super) enum FromCoro {
         Yield(Vec<u8>),
-        Done(Code, Vec<u8>),
+        Done(Code, Vec<u8>, crate::interp::ErrorSnapshot),
         ProbeDone(Code, Vec<u8>, crate::interp::ErrorSnapshot),
         InjectAck,
     }
@@ -115,8 +118,8 @@ mod imp {
         /// Shared with the worker thread, so [`rename`] moves the name both
         /// sides read (see [`CoroName`]).
         name: CoroName,
-        to_coro: Sender<ToCoro>,
-        from_coro: Option<Receiver<FromCoro>>,
+        to_coro: Sender<Handover<ToCoro>>,
+        from_coro: Option<Receiver<Handover<FromCoro>>>,
         join: Option<JoinHandle<()>>,
     }
 
@@ -150,8 +153,8 @@ mod imp {
     /// The worker thread's own handles + identity (its end of the channels).
     struct CoroTls {
         name: CoroName,
-        from_coro: Sender<FromCoro>,
-        to_coro: Receiver<ToCoro>,
+        from_coro: Sender<Handover<FromCoro>>,
+        to_coro: Receiver<Handover<ToCoro>>,
     }
 
     thread_local! {
@@ -180,8 +183,15 @@ mod imp {
             return interp.set_error(b"wrong # args: should be \"coroutine name cmd ?arg ...?\"");
         }
         let raw = obj_bytes(argv[1]);
+        if let Err(code) =
+            crate::cmd_proc::require_procedure_namespace(interp, &raw, "TCL LOOKUP NAMESPACE")
+        {
+            return code;
+        }
         let name = interp.fqn_for(&raw);
-        if interp.command_exists(&name) {
+        // C replaces whatever holds the name. A worker cannot tear another one
+        // down, so a coroutine cannot replace a suspended coroutine.
+        if in_coroutine() && interp.coros_mut().contains_key(&name) {
             let mut m = b"can't create procedure \"".to_vec();
             m.extend_from_slice(&raw);
             m.extend_from_slice(b"\": command already exists");
@@ -197,8 +207,8 @@ mod imp {
         let cmd_bytes: Vec<Vec<u8>> = argv[2..].iter().map(|&a| obj_bytes(a)).collect();
 
         ensure_quiet_terminate_hook();
-        let (to_tx, to_rx) = std::sync::mpsc::channel::<ToCoro>();
-        let (from_tx, from_rx) = std::sync::mpsc::channel::<FromCoro>();
+        let (to_tx, to_rx) = std::sync::mpsc::channel::<Handover<ToCoro>>();
+        let (from_tx, from_rx) = std::sync::mpsc::channel::<Handover<FromCoro>>();
 
         // Fresh execution context in the creating namespace.
         let context = CoroContext::fresh(interp.current_ns());
@@ -228,14 +238,35 @@ mod imp {
         resume(interp, &name, Vec::new())
     }
 
+    /// A message with the sending thread's numeric state, which the receiving
+    /// thread goes on with: a coroutine and its callers are one Tcl thread.
+    struct Handover<T> {
+        numbers: RuntimeNumbers,
+        message: T,
+    }
+
+    fn send<T>(to: &Sender<Handover<T>>, message: T) -> bool {
+        let numbers = runtime_numbers();
+        to.send(Handover { numbers, message }).is_ok()
+    }
+
+    fn recv<T>(from: &Receiver<Handover<T>>) -> Option<T> {
+        let handover = from.recv().ok()?;
+        restore_runtime_numbers(handover.numbers);
+        if let Some(release) = runtime_release() {
+            crate::regex_capi::set_runtime_release(release);
+        }
+        Some(handover.message)
+    }
+
     /// The worker thread entry: wait for the first resume, run the body in the
     /// (already swapped-in) coroutine context, then hand the result back.
     fn worker_main(
         si: SendPtr,
         cmd_bytes: Vec<Vec<u8>>,
         name: CoroName,
-        from_tx: Sender<FromCoro>,
-        to_rx: Receiver<ToCoro>,
+        from_tx: Sender<Handover<FromCoro>>,
+        to_rx: Receiver<Handover<ToCoro>>,
     ) {
         // Install this thread's identity + channel ends.
         TLS.with(|t| {
@@ -261,11 +292,15 @@ mod imp {
                 unsafe { obj::incr_ref_count(a) };
             }
             let code = ip.dispatch(&argv);
+            if code == Code::Error {
+                ip.log_body_command(&argv);
+            }
             let result = ip.result_bytes();
+            let trace = ip.snapshot_error();
             for &a in &argv {
                 unsafe { obj::decr_ref_count(a) };
             }
-            (code, result)
+            (code, result, trace)
         }));
         // Restore the caller's context, then acknowledge (Done on normal
         // completion, or in response to a terminate). The main thread is blocked
@@ -275,10 +310,10 @@ mod imp {
         // suspended moved the registry key this swap has to address.
         ip.coro_swap_named(&read_name(&name));
         let msg = match outcome {
-            Ok((code, result)) => FromCoro::Done(code, result),
-            Err(_) => FromCoro::Done(Code::Error, Vec::new()),
+            Ok((code, result, trace)) => FromCoro::Done(code, result, trace),
+            Err(_) => FromCoro::Done(Code::Error, Vec::new(), Default::default()),
         };
-        let _ = from_tx.send(msg);
+        let _ = send(&from_tx, msg);
         // TLS drops with the thread.
     }
 
@@ -288,10 +323,10 @@ mod imp {
         let msg = TLS.with(|t| {
             let b = t.borrow();
             let tls = b.as_ref().expect("coroutine TLS");
-            tls.to_coro.recv()
+            recv(&tls.to_coro)
         });
         match msg {
-            Ok(ToCoro::Resume(v)) => v,
+            Some(ToCoro::Resume(v)) => v,
             _ => std::panic::panic_any(CoroTerminate),
         }
     }
@@ -319,8 +354,12 @@ mod imp {
     /// `coroinject` (queue a command for the next resume) requests.
     pub(super) fn do_yield(interp: &mut Interp, value: Vec<u8>) -> Code {
         let name = current_name();
-        if name.is_empty() {
-            return interp.set_error(b"yield can only be called in a coroutine");
+        if name.is_empty() || !interp.coros_mut().contains_key(&name) {
+            return interp
+                .report_cmd_error(tcl_cmd_core::error::CmdError::not_in_coroutine("yield"));
+        }
+        if crate::interp::yield_is_barred() {
+            return interp.report_cmd_error(tcl_cmd_core::error::CmdError::cannot_yield());
         }
         // Restore the caller's context, hand back the yield value, then loop
         // servicing requests until an actual resume (or teardown) arrives.
@@ -332,10 +371,10 @@ mod imp {
             let msg = TLS.with(|t| {
                 let b = t.borrow();
                 let tls = b.as_ref().expect("coroutine TLS");
-                if tls.from_coro.send(to_send).is_err() {
+                if !send(&tls.from_coro, to_send) {
                     return None;
                 }
-                tls.to_coro.recv().ok()
+                recv(&tls.to_coro)
             });
             match msg {
                 Some(ToCoro::Resume(v)) => {
@@ -399,10 +438,10 @@ mod imp {
             return interp.set_error(&m);
         };
         interp.coro_swap_named(name);
-        if to_coro.send(ToCoro::Resume(value)).is_err() {
+        if !send(&to_coro, ToCoro::Resume(value)) {
             return interp.set_error(b"coroutine is dead");
         }
-        let msg = from_coro.recv();
+        let msg = recv(&from_coro);
         // The body may have renamed the coroutine — including itself, `rename
         // [info coroutine] new` — so address the registry by where it is *now*,
         // not by the name this resume was called through.
@@ -412,13 +451,17 @@ mod imp {
             entry.from_coro = Some(from_coro);
         }
         match msg {
-            Ok(FromCoro::Yield(v)) => {
+            Some(FromCoro::Yield(v)) => {
                 interp.set_result_bytes(&v);
                 Code::Ok
             }
-            Ok(FromCoro::Done(code, result)) => {
+            Some(FromCoro::Done(code, result, trace)) => {
                 finish(interp, name);
                 interp.set_result_bytes(&result);
+                if code == Code::Error {
+                    interp.restore_error(trace);
+                    interp.clear_error_logged();
+                }
                 code
             }
             // A resume only ever draws `Yield`/`Done`; a probe/inject reply or a
@@ -480,8 +523,8 @@ mod imp {
         // The swap is a symmetric toggle, so it is self-correcting regardless of
         // whether the caller is the main flow or another coroutine.
         interp.coro_swap_named(name);
-        let sent = to_coro.send(ToCoro::Probe(words)).is_ok();
-        let msg = if sent { from_coro.recv().ok() } else { None };
+        let sent = send(&to_coro, ToCoro::Probe(words));
+        let msg = if sent { recv(&from_coro) } else { None };
         // A probe command can rename the coroutine, so swap back and put the
         // receiver away under the name it answers to now (see `resume`).
         let name = &read_name(&shared_name);
@@ -526,8 +569,8 @@ mod imp {
         };
         // No context swap: the worker only records the command (it runs later, on
         // resume). Send + await the acknowledgement to keep the channel in step.
-        let sent = to_coro.send(ToCoro::Inject(words)).is_ok();
-        let msg = if sent { from_coro.recv().ok() } else { None };
+        let sent = send(&to_coro, ToCoro::Inject(words));
+        let msg = if sent { recv(&from_coro) } else { None };
         let name = &read_name(&shared_name);
         if let Some(entry) = interp.coros_mut().get_mut(name) {
             entry.from_coro = Some(from_coro);
@@ -570,8 +613,8 @@ mod imp {
             // Install the coroutine's context so its worker unwinds in its own
             // frames, then signal + await the acknowledgement.
             interp.coro_swap_named(&name);
-            if to_coro.send(ToCoro::Terminate).is_ok() {
-                let _ = from_coro.recv();
+            if send(&to_coro, ToCoro::Terminate) {
+                let _ = recv(&from_coro);
             }
             name = read_name(&shared_name);
         }
@@ -592,19 +635,42 @@ fn coroutine_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     imp::create(interp, argv)
 }
 
+thread_local! {
+    /// How many commands that cannot be suspended are running. Each coroutine
+    /// has a thread of its own, so this counts its own commands alone.
+    static UNSUSPENDABLE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Run a script that C evaluates natively, which no `yield` can leave.
+pub(crate) fn without_yield<T>(run: impl FnOnce() -> T) -> T {
+    UNSUSPENDABLE.with(|depth| depth.set(depth.get() + 1));
+    let result = run();
+    UNSUSPENDABLE.with(|depth| depth.set(depth.get() - 1));
+    result
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn yield_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() > 2 {
-        return interp.set_error(b"wrong # args: should be \"yield ?value?\"");
+        return interp.set_error(b"wrong # args: should be \"yield ?returnValue?\"");
+    }
+    if in_coroutine() && UNSUSPENDABLE.with(std::cell::Cell::get) > 0 {
+        return interp.error_with_code(b"cannot yield: C stack busy", b"TCL COROUTINE CANT_YIELD");
     }
     let value = argv.get(1).map(|&a| obj_bytes(a)).unwrap_or_default();
     imp::do_yield(interp, value)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn yieldto_cmd(interp: &mut Interp, _argv: &[*mut TclObj]) -> Code {
+fn yieldto_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    if argv.len() < 2 {
+        return interp.wrong_args(b"yieldto command ?arg ...?");
+    }
     // `yieldto cmd args` yields and arranges for `cmd args` to be invoked on the
     // next resume. Not yet needed by the OO suites; report rather than misbehave.
+    if !imp::in_coroutine() {
+        return interp.report_cmd_error(tcl_cmd_core::error::CmdError::not_in_coroutine("yieldto"));
+    }
     interp.set_error(b"yieldto is not yet implemented")
 }
 
@@ -709,7 +775,7 @@ fn coroutine_cmd(interp: &mut Interp, _argv: &[*mut TclObj]) -> Code {
 
 #[cfg(target_arch = "wasm32")]
 fn yield_cmd(interp: &mut Interp, _argv: &[*mut TclObj]) -> Code {
-    interp.set_error(b"yield can only be called in a coroutine")
+    interp.report_cmd_error(tcl_cmd_core::error::CmdError::not_in_coroutine("yield"))
 }
 
 #[cfg(target_arch = "wasm32")]

@@ -224,6 +224,7 @@ pub fn spec() -> CommandSpec {
         // BYTE_COMPILED-only baseline (`update.rs`, `after_.rs`).
         traits: Traits::BYTE_COMPILED
             | Traits::CREATES_DYNAMIC_BARRIER
+            | Traits::RUNS_EVENT_HANDLERS
             | Traits::FRAME_HASH_BUILTIN,
         // Tcl 8.4/8.5/8.6 accept exactly one argument (`vwait varName`);
         // Tcl 9.0+ accepts any number of leading options followed by any

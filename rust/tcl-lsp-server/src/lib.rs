@@ -88,6 +88,7 @@ use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
 use tcl_compiler::analyser::{
     Analyser, AnalysisResult, DiagnosticSubject, NonAsciiMode, namespace_exports,
 };
+use tcl_dialect::DeclaredEncoding;
 use tcl_lsp_core::bigip as core_bigip;
 use tcl_lsp_core::call_hierarchy as core_call_hierarchy;
 use tcl_lsp_core::code_actions as core_code_actions;
@@ -4738,9 +4739,12 @@ async fn compute_compiler_diags(
         let (c_text, c_dialect) = (text.to_owned(), dialect.to_owned());
         let c_registry = Arc::clone(registry);
         let c_generic = generic_variable_patterns.map(<[String]>::to_vec);
-        let c_bigip = {
+        let (c_bigip, c_encoding) = {
             let db = db.lock().await;
-            config.bigip_version(&*db).clone()
+            (
+                config.bigip_version(&*db).clone(),
+                tcl_lsp_db::session_source_encoding(&*db),
+            )
         };
         ControlFlow::Continue(
             crate::rt::spawn_blocking(move || {
@@ -4757,6 +4761,7 @@ async fn compute_compiler_diags(
                             // wiring.
                             None,
                             c_bigip.as_deref(),
+                            c_encoding,
                         ),
                     )
                 })
@@ -5933,14 +5938,16 @@ fn wanted_source_bindings(
     {
         return None;
     }
-    let text = store.read_to_string(Path::new(path)).ok()?;
-    (source.text(db) == &text).then(|| tcl_lsp_db::SourceBindingSnapshot {
-        project,
-        files: Arc::new(tcl_compiler::command_binding::SourceBindingFiles::from([(
-            path.to_owned(),
-            text,
-        )])),
-        disk_epoch: source.source_binding_disk_epoch(db),
+    let (text, decode) = store.read_source(Path::new(path)).ok()?;
+    (decode.first_error.is_none() && source.text(db) == &text).then(|| {
+        tcl_lsp_db::SourceBindingSnapshot {
+            project,
+            files: Arc::new(tcl_compiler::command_binding::SourceBindingFiles::from([(
+                path.to_owned(),
+                text,
+            )])),
+            disk_epoch: source.source_binding_disk_epoch(db),
+        }
     })
 }
 
@@ -9383,6 +9390,21 @@ struct ResourceAnalyserInputs {
     /// `tclLsp.targets` — declared version-target ranges as
     /// `(provider, range)`. Empty leaves range mode off.
     declared_targets: Vec<(String, String)>,
+    /// `tclLsp.sourceEncoding` — one for the session, carried here so every
+    /// analyser reads a document's text as the encoding it was decoded with.
+    #[serde(serialize_with = "serialise_encoding")]
+    source_encoding: Option<DeclaredEncoding>,
+}
+
+#[expect(
+    clippy::ref_option,
+    reason = "serde hands `serialize_with` a reference to the field"
+)]
+fn serialise_encoding<S: serde::Serializer>(
+    encoding: &Option<DeclaredEncoding>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    serde::Serialize::serialize(&encoding.map(DeclaredEncoding::name), serializer)
 }
 
 impl ResourceAnalyserInputs {
@@ -9398,6 +9420,7 @@ impl ResourceAnalyserInputs {
             package_provides: config.package_provides(db).clone(),
             bigip_version: config.bigip_version(db).clone(),
             declared_targets: config.targets(db).clone(),
+            source_encoding: tcl_lsp_db::session_source_encoding(db),
         }
     }
 
@@ -9408,6 +9431,7 @@ impl ResourceAnalyserInputs {
             .with_package_provides(self.package_provides)
             .with_bigip_version(self.bigip_version)
             .with_declared_targets(self.declared_targets)
+            .with_source_encoding(self.source_encoding)
     }
 }
 
@@ -10154,7 +10178,7 @@ impl Backend {
             live_publication_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
             live_publication_gate: Arc::new(Mutex::new(())),
-            store,
+            store: Arc::new(vfs::DeclaringStore::new(store)),
         }
     }
 
@@ -12141,6 +12165,7 @@ impl Backend {
         config.set_targets(&mut *db).to(targets);
         let provides = self.package_provides.lock().await.clone();
         config.set_package_provides(&mut *db).to(provides);
+        tcl_lsp_db::set_session_source_encoding(&mut db, self.store.source_encoding());
     }
 
     /// Run the salsa `document_symbols` query for `uri` on a worker thread,
@@ -15062,30 +15087,26 @@ impl Backend {
         cell: &str,
         include_declaration: bool,
     ) -> Vec<Location> {
-        let rehoming_guard = self.rehomed_index_guard().await;
+        let index = self.settled_workspace().await.index;
         let mut targets: Vec<(String, tcl_lexer::Span)> =
             core_namespace_symbol::namespace_all_spans(analysis, cell, include_declaration)
                 .into_iter()
                 .map(|span| (uri.as_str().to_owned(), span))
                 .collect();
-        {
-            let index = self.workspace_index.read().await;
+        targets.extend(
+            index
+                .namespace_refs_of(cell, "")
+                .into_iter()
+                .map(|n| (n.uri.clone(), n.span)),
+        );
+        if include_declaration {
             targets.extend(
                 index
-                    .namespace_refs_of(cell, "")
+                    .namespace_declarations_qualified(cell, "")
                     .into_iter()
                     .map(|n| (n.uri.clone(), n.span)),
             );
-            if include_declaration {
-                targets.extend(
-                    index
-                        .namespace_declarations_qualified(cell, "")
-                        .into_iter()
-                        .map(|n| (n.uri.clone(), n.span)),
-                );
-            }
         }
-        drop(rehoming_guard);
         dedup_span_targets(&mut targets);
         self.resolve_target_locations(targets).await
     }
@@ -15899,6 +15920,9 @@ impl Backend {
         let covers =
             |sp: tcl_lexer::Span| (sp.start() as usize) <= offset && offset < (sp.end() as usize);
         let offset_u32 = u32::try_from(offset).unwrap_or(u32::MAX);
+        if core_definition::call_decided_here(analysis, offset_u32) {
+            return Vec::new();
+        }
 
         // A declaration in a *sourced* document resolves standalone to its
         // global-rooted name; the index holds one source-site re-homed twin
@@ -16263,9 +16287,7 @@ impl Backend {
         exclude_uri: &str,
     ) -> Vec<Location> {
         let prefer = self.default_package_prefer().await;
-        let (rehoming_guard, symbols) = self
-            .resolved_symbol_index_snapshot(uri, source, analysis, pos)
-            .await;
+        let (settled, symbols) = self.settled_symbol_index(uri, source, analysis, pos).await;
         if symbols.is_empty() {
             return Vec::new();
         }
@@ -16275,8 +16297,8 @@ impl Backend {
         // caller both surface from the one physical declaration.
         let targets: Vec<(String, tcl_lexer::Span)> = {
             let resolver = self.package_resolver.read().await;
-            let index = self.workspace_index.read().await;
-            let navigation = package_navigation::Navigation::new(&index, &resolver, prefer);
+            let index = &settled.index;
+            let navigation = package_navigation::Navigation::new(index, &resolver, prefer);
             let origin = symbol_point(uri, source, analysis, pos);
             let own_calls = if exclude_uri == uri.as_str() {
                 index.own_ensemble_calls(exclude_uri, analysis)
@@ -16337,7 +16359,6 @@ impl Backend {
             t
         };
         let library = self.location_library_sources(&targets).await;
-        drop(rehoming_guard);
         self.resolve_target_locations_with_sources(targets, &library)
             .await
     }
@@ -16536,9 +16557,8 @@ impl Backend {
         ) else {
             return Vec::new();
         };
-        let rehoming_guard = self.rehomed_index_guard().await;
+        let index = self.settled_workspace().await.index;
         let targets: Vec<(String, tcl_lexer::Span)> = {
-            let index = self.workspace_index.read().await;
             let declarations: Vec<(String, tcl_lexer::Span)> = index
                 .variable_definitions_qualified(&cell, "")
                 .into_iter()
@@ -16557,7 +16577,6 @@ impl Backend {
             t.dedup();
             t
         };
-        drop(rehoming_guard);
         self.resolve_target_locations(targets).await
     }
 
@@ -19096,6 +19115,7 @@ impl Backend {
         let text = doc.text.clone();
         let dialect = doc.dialect.clone();
         let file_path = uri.to_file_path().map(|path| path.display().to_string());
+        let source_encoding = self.store.source_encoding();
         let value = crate::rt::spawn_blocking(move || {
             tcl_spectcl::hooks::ensure_thread_host();
             let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(&dialect);
@@ -19118,6 +19138,7 @@ impl Backend {
                 &sidecar,
                 &registry,
                 dialect_opt,
+                source_encoding,
                 passes,
                 &policy,
             );
@@ -19867,11 +19888,13 @@ impl Backend {
         let dialect = doc.dialect.clone();
         let code = code.to_owned();
         let pack_overlay = self.spec_packs().await.key;
+        let source_encoding = self.store.source_encoding();
         let value = crate::rt::spawn_blocking(move || {
             let request = tcl_compiler::minimize::Request {
                 code: &code,
                 dialect: &dialect,
                 pack_overlay,
+                source_encoding,
                 rename: false,
             };
             let reduced = tcl_compiler::minimize::minimize(&text, &request)?;
@@ -21247,6 +21270,14 @@ impl Backend {
                 rescan_workspace = true;
             }
         }
+        // `tclLsp.sourceEncoding` — closed files are decoded with it, so a
+        // change reads every one of them again. An unknown name is ignored.
+        if let Some(name) = cfg.get("sourceEncoding").and_then(|name| name.as_str()) {
+            let declared = tcl_lsp_core::source_decode::declare(name);
+            if declared.is_some() || name == "auto" {
+                rescan_workspace |= self.store.declare(declared);
+            }
+        }
         rescan_workspace
     }
 
@@ -22045,6 +22076,7 @@ impl Backend {
                 Some(v) => v,
                 None => self.declared_targets.lock().await.clone(),
             },
+            source_encoding: self.store.source_encoding(),
         }
     }
 
@@ -22753,6 +22785,7 @@ impl Backend {
             let db = self.db.lock().await;
             config.bigip_version(&*db).clone()
         };
+        let c_encoding = self.store.source_encoding();
         crate::rt::spawn_blocking(move || {
             tcl_lsp_db::compiler_check_diagnostics_uncached_with_version(
                 &c_text,
@@ -22761,6 +22794,7 @@ impl Backend {
                 c_generic.as_deref(),
                 c_evidence.as_deref(),
                 c_bigip.as_deref(),
+                c_encoding,
             )
         })
         .await
@@ -25703,7 +25737,7 @@ impl Backend {
             return None;
         }
         let bytes = store.read(path).ok()?;
-        let (raw, _) = tcl_lsp_core::source_decode::decode_source(&bytes);
+        let (raw, _) = store.decode_source(&bytes);
         let text = tcl_lexer::normalise_lone_cr(&raw).into_owned();
         let dialect = Self::dialect_for_closed_sync(
             &uri,
@@ -26279,6 +26313,7 @@ struct CodeActionReportInputs {
     layers: PolicyLayers,
     style_line_length: u32,
     xc_for_irules: bool,
+    source_encoding: Option<DeclaredEncoding>,
 }
 
 impl Backend {
@@ -26307,6 +26342,7 @@ impl Backend {
             layers,
             style_line_length: self.resolved_style_line_length(uri).await,
             xc_for_irules,
+            source_encoding: self.store.source_encoding(),
         }
     }
 }
@@ -26333,6 +26369,7 @@ fn code_action_report(
         inputs.generic_patterns.as_deref(),
         inputs.evidence.as_deref(),
         analysis.library_versions.bigip_version.as_deref(),
+        inputs.source_encoding,
     );
     let produced = published_findings(&inputs.published, &checks, inputs.xc_for_irules, &doc.text);
     // `doc.text` is already this snapshot's analysis form
@@ -31853,7 +31890,7 @@ async fn f5_dialect_diagnostics(
 ///
 /// 1. **Conservative.** If any required package is *unknowable* — neither the
 ///    command registry nor the scanned database can resolve it, and it isn't
-///    the core `Tcl` version pseudo-package — it may load anything, so every
+///    one the interpreter already provides (`Tcl`, `TclOO`) — it may load anything, so every
 ///    W120 is dropped. (A wrapper package not present in the workspace /
 ///    `auto_path` lands here, so the refinement holds even with an empty
 ///    database.)
@@ -31980,9 +32017,11 @@ impl W120Availability {
         store: &dyn vfs::SourceStore,
         registry: &CommandRegistry,
     ) -> Self {
-        let unknowable = package_requires
-            .iter()
-            .any(|p| p != "Tcl" && !registry.provides_package(p) && !resolver.provides(p));
+        let unknowable = package_requires.iter().any(|p| {
+            !registry.interpreter_provides_package(p)
+                && !registry.provides_package(p)
+                && !resolver.provides(p)
+        });
         if unknowable {
             return Self {
                 unknowable,
@@ -32776,6 +32815,10 @@ impl vfs::SourceStore for ScanDirectoryListings<'_> {
 
     fn read_to_string(&self, path: &Path) -> std::io::Result<String> {
         self.store.read_to_string(path)
+    }
+
+    fn source_encoding(&self) -> Option<tcl_dialect::DeclaredEncoding> {
+        self.store.source_encoding()
     }
 
     fn read_dir(&self, path: &Path) -> std::io::Result<Vec<vfs::DirEntry>> {
@@ -34155,6 +34198,30 @@ mod tests {
             !has_w120(&out),
             "unknowable require ⇒ W120 dropped: {out:?}"
         );
+    }
+
+    /// Requiring what the interpreter already provides loads nothing, so it
+    /// cannot hide a missing package (tclsh 8.6.18: `package require TclOO`
+    /// leaves `clay::define` an invalid command name). 8.5 has no `TclOO`, so
+    /// there it may load anything.
+    #[test]
+    fn refine_w120_kept_beside_an_interpreter_package_3178() {
+        for (dialect, package, kept) in [
+            ("tcl8.6", "TclOO", true),
+            ("tcl9.0", "tcl::oo", true),
+            ("tcl8.6", "zlib", true),
+            ("tcl9.0", "zlib", false),
+            ("tcl8.5", "TclOO", false),
+        ] {
+            let out = refine_w120_diagnostics(
+                vec![w120_diag("clay")],
+                &[package.to_owned()],
+                &PackageResolver::new(),
+                &vfs::NativeStore,
+                tcl_registry::model::ingress::static_context_for(dialect).commands(),
+            );
+            assert_eq!(has_w120(&out), kept, "{dialect} {package}");
+        }
     }
 
     #[test]
@@ -39521,7 +39588,7 @@ mod tests {
             live_publication_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
             live_publication_gate: Arc::new(Mutex::new(())),
-            store: Arc::new(vfs::NativeStore),
+            store: Arc::new(vfs::DeclaringStore::new(Arc::new(vfs::NativeStore))),
         }
     }
 
@@ -42513,6 +42580,29 @@ mod tests {
         );
     }
 
+    #[tokio::test]
+    async fn source_encoding_reaches_the_store_and_the_database_2129() {
+        let backend = test_backend();
+        let latin1 = tcl_lsp_core::source_decode::declare("iso8859-1");
+        for (setting, expected) in [
+            ("iso8859-1", latin1),
+            // An unknown name keeps what was declared.
+            ("no-such", latin1),
+            ("auto", None),
+        ] {
+            backend
+                .apply_global_config(&serde_json::json!({ "sourceEncoding": setting }))
+                .await;
+            assert_eq!(backend.store.source_encoding(), expected, "{setting}");
+            let db = backend.db.lock().await;
+            assert_eq!(
+                tcl_lsp_db::session_source_encoding(&*db),
+                expected,
+                "{setting}"
+            );
+        }
+    }
+
     /// The declared edge has to reach the *analyser*, not just
     /// the backend field. A binary extension loads Tk with nothing in any Tcl
     /// source to say so, and the Tk checks are gated on the document being Tk
@@ -42757,6 +42847,7 @@ proc p {} {
             package_provides: vec![("ext".to_owned(), vec!["Tk".to_owned()])],
             bigip_version: Some("17.1.0".to_owned()),
             declared_targets: vec![("tcl".to_owned(), "8.6-9.0".to_owned())],
+            source_encoding: tcl_lsp_core::source_decode::declare("cp1252"),
         };
         let analyser = inputs.apply(Analyser::new());
         // `package_provides` and `declared_targets` are public on the analyser
@@ -55464,6 +55555,79 @@ proc p {} {
         assert_eq!(result.len(), 3, "{result:?}");
         assert!(result.iter().any(|l| l.uri == consumer));
         assert_eq!(result.iter().filter(|l| l.uri == lib).count(), 2);
+    }
+
+    /// The packs of a workspace may load after its open documents were first
+    /// indexed. References inside the script a pack command takes are found
+    /// before the next publish indexes them again.
+    #[tokio::test]
+    async fn references_read_the_open_documents_under_packs_that_load_late_3567() {
+        let packs = tcl_spectcl::pack::load_in_memory(vec![(
+            tcl_spectcl::PackFile::new(
+                tcl_spectcl::Tier::Workspace,
+                std::path::PathBuf::from("/references-3567/.tcl-lsp/mylib.tclspec"),
+                tcl_spectcl::discovery::Origin::DotDir,
+                None,
+            ),
+            "speclib mylib 1.0 {\n    command custom {\n        arity 1\n        \
+             arg 0 -role Body\n    }\n}\n"
+                .to_owned(),
+        )]);
+        assert!(packs.notices.is_empty(), "{:#?}", packs.notices);
+        let backend = test_backend();
+        let declaring = Uri::from_str("file:///references-3567/a.tcl").unwrap();
+        let caller = Uri::from_str("file:///references-3567/b.tcl").unwrap();
+        register(
+            &backend,
+            &declaring,
+            "namespace eval ::pkg {\n    variable version 1\n    proc helper {} {}\n}\n",
+        )
+        .await;
+        register(
+            &backend,
+            &caller,
+            "custom {puts [::pkg::helper]$::pkg::version; namespace delete ::pkg}\n",
+        )
+        .await;
+
+        let _registry = tcl_spectcl::install::registry_for_dialect_with_packs("tcl8.6", &packs);
+        *backend.spec_packs.lock().await = PublishedPackSet {
+            seq: 1,
+            packs: Arc::new(packs),
+        };
+        backend.sync_db_config().await;
+        backend.invalidate_diag_inputs();
+        for doc in backend.documents.lock("test").await.values_mut() {
+            doc.indexed_revision = DocumentState::NOT_INDEXED;
+        }
+
+        for (name, position) in [
+            ("namespace", Position::new(0, 18)),
+            ("variable", Position::new(1, 15)),
+            ("procedure", Position::new(2, 11)),
+        ] {
+            let found = backend
+                .references(ReferenceParams {
+                    text_document_position: TextDocumentPositionParams {
+                        text_document: TextDocumentIdentifier {
+                            uri: declaring.clone(),
+                        },
+                        position,
+                    },
+                    work_done_progress_params: WorkDoneProgressParams::default(),
+                    partial_result_params: PartialResultParams::default(),
+                    context: ReferenceContext {
+                        include_declaration: true,
+                    },
+                })
+                .await
+                .expect("ok")
+                .unwrap_or_default();
+            assert!(
+                found.iter().any(|location| location.uri == caller),
+                "{name}: {found:?}"
+            );
+        }
     }
 
     #[tokio::test]

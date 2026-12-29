@@ -56,7 +56,9 @@ in the file prints C3 A9. A constant-folding rewrite that would write a
 non-ASCII character is therefore dropped, with the rewrites grouped with it,
 under an 8.x release and in a file that names no release. Under 9.0 and 9.1
 it is kept, and a command such as `string range "\u00e9x" 0 0` folds to
-`é`.
+`é`. Declare the encoding (`--source-encoding`, `tclLsp.sourceEncoding`) and
+it is kept under every release, for the characters that encoding holds. See
+[How do I tell tcl-lsp which encoding my Tcl reads scripts in?](../kcs-howto-declare-the-script-encoding.md)
 
 A file that names no release may run under any of Tcl 8.4 to 9.1, which do
 not all read backslash escapes alike: `"\x41424344"` is one character to 8.4
@@ -67,6 +69,7 @@ folds from it; under a named release it folds as that release reads it.
 
 - Optimisation produces semantically different code.
 - O-code suppression not respected.
+- A script that ends inside a brace, bracket or quote gets no rewrite, because Tcl stops there and a rewrite could balance it. `tcl opt` prints it unchanged and says so on stderr.
 
 ## Screenshots
 

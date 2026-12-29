@@ -898,6 +898,11 @@ fn saturating_exponent(eb: &Mp) -> i64 {
     }
 }
 
+/// Whether `a ** b` is an integer to the power 1.
+pub fn is_integer_to_the_first(a: *mut TclObj, b: *mut TclObj) -> bool {
+    matches!(num(b), Ok(NumVal::Wide(1))) && matches!(num(a), Ok(NumVal::Wide(_) | NumVal::Big(_)))
+}
+
 /// `a ** b` over the tower (TIP 123 integer rules + float `pow`).
 ///
 /// The integer tier is the shared owner's ([`tcl_syntax::number_tower::int_pow`]

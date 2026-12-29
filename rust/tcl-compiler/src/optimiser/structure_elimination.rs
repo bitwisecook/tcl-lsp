@@ -628,6 +628,7 @@ fn try_eliminate_switch(
         arms,
         default_body,
         default_span,
+        patterns_braced,
         ..
     } = stmt
     else {
@@ -636,6 +637,16 @@ fn try_eliminate_switch(
     let Some(decided) = decided(fu, stmt) else {
         return;
     };
+    // `switch` substitutes the words of every pattern before it compares one,
+    // and nothing decided those past the arm that matched.
+    if let Some(&last) = decided.selected.iter().flatten().min()
+        && arms
+            .iter()
+            .skip(last + 1)
+            .any(|arm| !patterns_braced && !arm.pattern_braced && arm.pattern.contains(['$', '[']))
+    {
+        return;
+    }
     let replacement = match decided.body {
         None if position.may_vanish() => String::new(),
         None => return,

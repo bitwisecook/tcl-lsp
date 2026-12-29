@@ -126,17 +126,7 @@ fn format_operand<S: BuildHasher>(
             let target = labels.get(label.as_str()).copied().unwrap_or(0);
             (format!("pc {target}"), String::new())
         }
-        Operand::Imm(val) if instr.op.is_lvt_op() && j == 0 => (format!("%v{val}"), String::new()),
-        Operand::Imm(val)
-            if matches!(
-                instr.op,
-                Op::DICT_SET
-                    | Op::DICT_UNSET
-                    | Op::DICT_INCR_IMM
-                    | Op::UNSET_SCALAR
-                    | Op::UNSET_ARRAY
-            ) && j == 1 =>
-        {
+        Operand::Imm(val) if instr.op.slot_operand() == Some(j) => {
             (format!("%v{val}"), String::new())
         }
         Operand::Imm(val)
@@ -316,7 +306,7 @@ pub fn format_function_asm(asm: &FunctionAsm) -> String {
             instr.op.encoded_mnemonic(asm.encoding)
         ));
 
-        if instr.op == Op::JUMP_TABLE
+        if matches!(instr.op, Op::JUMP_TABLE | Op::JUMP_TABLE_NUM)
             && let Some(ref jt) = instr.jump_table
         {
             // `jump_table` is a `HashMap`, so sort by pattern for deterministic
@@ -327,7 +317,11 @@ pub fn format_function_asm(asm: &FunctionAsm) -> String {
                 .into_iter()
                 .map(|(pattern, label)| {
                     let target_pc = asm.labels.get(label.as_str()).copied().unwrap_or(0);
-                    format!("\"{}\"->pc {target_pc}", esc(pattern, 40))
+                    if instr.op == Op::JUMP_TABLE_NUM {
+                        format!("{pattern}->pc {target_pc}")
+                    } else {
+                        format!("\"{}\"->pc {target_pc}", esc(pattern, 40))
+                    }
                 })
                 .collect();
             lines.push(format!("\t\t[{}]", entries.join(", ")));

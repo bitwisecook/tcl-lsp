@@ -352,7 +352,7 @@ fn read_corpus_documents(inputs: &[PathBuf]) -> Result<CorpusDocuments> {
 
     if !native_paths.is_empty() {
         let native_inputs: Vec<PathBuf> = native_paths.into_iter().collect();
-        let documents = read_input_documents(&native_inputs, &[], false)
+        let documents = read_input_documents(&native_inputs, &[], false, None)
             .map_err(|e| anyhow::anyhow!("{e}"))
             .with_context(|| format!("reading native corpus from {inputs:?}"))?;
         corpus

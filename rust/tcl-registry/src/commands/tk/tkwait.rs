@@ -62,7 +62,7 @@ pub fn spec() -> CommandSpec {
         // `tkwait variable` reads a global variable by name through the
         // frame hash bucket — hence the FRAME_HASH_BUILTIN trait the
         // var-escape slot resolver keys on.
-        traits: Traits::FRAME_HASH_BUILTIN,
+        traits: Traits::FRAME_HASH_BUILTIN.union(Traits::RUNS_EVENT_HANDLERS),
         surface: Some(SpecSurface::TK_AND_TCL),
         arity: Arity::exact(2),
         subcommands: SUBCOMMANDS,

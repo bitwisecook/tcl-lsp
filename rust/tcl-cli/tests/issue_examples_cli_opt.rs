@@ -1,0 +1,275 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The programs of the issues on what a command inside `[…]` does to the frame
+//! around it (#3343, #3345, #3346, #3347, #3371), as filed: `tcl opt` changes
+//! no output on the oldest or the newest `tclsh`.
+
+mod common;
+#[path = "common/reports.rs"]
+mod reports;
+#[path = "common/rewrite.rs"]
+mod rewrite;
+
+use common::tclshs_from;
+use rewrite::rewrite_behaves_alike;
+
+fn assert_alike(programs: &[&str]) {
+    let mut found = tclshs_from("8.4");
+    if found.len() > 2 {
+        found.drain(1..found.len() - 1);
+    }
+    for (series, tclsh) in found {
+        for program in programs {
+            rewrite_behaves_alike(program, series, &tclsh);
+        }
+    }
+}
+
+/// The variables a nested `foreach`, `try` or `dict with` binds itself are written.
+#[test]
+fn names_a_nested_command_binds_itself_are_written_3343() {
+    assert_alike(&[
+        r#"proc p {} {
+    set n 41
+    puts [foreach n {1 2} {}]
+    puts $n
+}
+p
+"#,
+        r#"proc p {} {
+    set k z
+    puts [dict for {k v} {a 1} {}]
+    puts $k
+}
+p
+"#,
+        r#"proc p {} {
+    set m 41
+    puts [try {error boo} on error {m} {string length q}]
+    puts $m
+}
+p
+"#,
+        r#"proc p {d} {
+    set n 41
+    puts [dict with d {string length x}]
+    puts $n
+}
+p {n 5}
+"#,
+        r#"proc p {} {
+    set n 41
+    puts [lmap n {1 2} {}]
+    puts $n
+}
+p
+"#,
+        r#"proc p {} {
+    set i 0
+    set z [lmap a($i) {1 2} {set i}]
+    puts $z[array exists a]
+}
+p
+"#,
+    ]);
+}
+
+/// The text of an unbraced expression may write.
+#[test]
+fn an_unbraced_expression_may_write_3345() {
+    assert_alike(&[
+        r#"proc p {} {
+    set n 0
+    set c {[incr n] < 3}
+    puts [while $c {}]
+    puts $n
+}
+p
+"#,
+        r#"proc p {} {
+    set n 0
+    set c {[incr n] < 3}
+    puts [expr $c]
+    puts $n
+}
+p
+"#,
+        r#"proc p {} {
+    set n 0
+    set c {[incr n] < 3}
+    if $c {}
+    puts $n
+}
+p
+"#,
+    ]);
+}
+
+/// `global` and `upvar` in the body of a nested command link the variable.
+#[test]
+fn a_link_in_a_nested_body_is_a_link_of_the_frame_3346() {
+    assert_alike(&[
+        r#"set g 1
+proc p {} {
+    puts [if 1 {global g}]
+    set g 7
+    return
+}
+p
+puts $g
+"#,
+        r#"proc p {} {
+    set m 1
+    puts [if 1 {upvar 0 m k}]
+    set k 8
+    puts $m
+}
+p
+"#,
+        r#"set g 0
+proc p {} {puts [if 1 {global g; set g 5}]}
+puts [catch {p} m]; puts $g
+"#,
+        r#"set g 0
+proc p {} {puts [catch {global g; set g 5}]}
+puts [catch {p} m]; puts $g
+"#,
+    ]);
+}
+
+/// A nested command writes through a procedure or another frame.
+#[test]
+fn a_nested_command_writes_through_procedures_and_frames_3347() {
+    assert_alike(&[
+        r#"proc setn {} {set ::n 5}
+set n 41
+puts [eval {setn}]
+puts $n
+"#,
+        r#"set n 41
+puts [namespace eval :: {set n 5}]
+puts $n
+"#,
+        r#"set n 41
+puts [uplevel #0 {set n 5}]
+puts $n
+"#,
+        r#"proc p {} {
+    set n 41
+    puts [apply {{} {upvar 1 n x; incr x}}]
+    puts $n
+}
+p
+"#,
+        r#"proc p {} {
+    set n 41
+    puts [uplevel #1 {incr n}]
+    puts $n
+}
+p
+"#,
+        r#"proc cmp {a b} {upvar 1 n n; incr n; string compare $a $b}
+proc p {} {
+    set n 0
+    puts [lsort -command cmp {b a}]
+    puts $n
+}
+p
+"#,
+        r#"set n 41
+set r [namespace inscope :: {set n 5}]
+puts $n
+"#,
+        r#"set n 41
+set r [coroutine co eval {set n 5}]
+puts $n
+"#,
+        r#"set n 41
+set r [regsub -command b abc {apply {x {incr ::n}}}]
+puts $n
+"#,
+        r#"proc p {} {set n 41; set r [uplevel #1 {set n 5}]; puts $n}
+p
+"#,
+    ]);
+}
+
+/// `[break]` and a procedure that jumps leave the pass of the loop.
+#[test]
+fn a_nested_jump_leaves_the_pass_3371() {
+    assert_alike(&[
+        r#"proc p {} {
+    foreach i {1 2 3} {set n $i; set r [break]; set n 9}
+    puts $n
+}
+p
+"#,
+        r#"proc p {} {
+    foreach i {1 2 3} {set n $i; my_next $i; set n 9}
+    puts $n
+}
+proc my_next {i} {if {$i == 2} {return -code break}}
+p
+"#,
+        r#"proc skip {} {return -code continue}
+proc p {} {
+    set last none
+    foreach i {1 2 3} {set last $i; if {$i>1} {skip}; set last x}
+    puts $last
+}
+p
+"#,
+        r#"proc p {} {
+    foreach i {1 2 3} {set n $i; set r [if 1 {break}]; set n 9}
+    puts $n
+}
+p
+"#,
+        r#"proc p {} {
+    foreach i {1 2 3} {set n $i; set r [continue]; set n 9}
+    puts $n
+}
+p
+"#,
+    ]);
+}
+
+/// The same through a callback, a coroutine and a script given in several
+/// words (#3347).
+#[test]
+fn a_nested_callback_or_joined_script_writes_a_global_3347() {
+    let programs: Vec<String> = [
+        "coroutine co apply {{} {set ::n 5}}",
+        "coroutine co if 1 {set n 5}",
+        "lsort -command {apply {{a b} {incr ::n; string compare $a $b}}} {b a}",
+        "namespace eval :: set n 5",
+        "namespace inscope :: set n 5",
+        "interp eval {} set n 5",
+    ]
+    .iter()
+    .flat_map(|command| {
+        [
+            format!("set n 41\nif {{[catch {{{command}}}]}} {{}}\nputs $n\n"),
+            format!("proc p {{}} {{set n 41; set r [{command}]; puts $n}}\nset n 3\np\nputs $n\n"),
+        ]
+    })
+    .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike(&programs);
+}

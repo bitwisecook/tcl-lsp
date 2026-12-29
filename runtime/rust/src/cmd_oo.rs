@@ -52,12 +52,14 @@ use tcl_registry::commands::tcl::{
 };
 use tcl_runtime_api::guard::NamespaceEvent;
 
+use crate::arity::UsageWords;
 use crate::interp::{
-    obj_bytes, CallMeta, Code, Command, Interp, MethodFrameWhat, Param, ProcFrame,
+    new_string, obj_bytes, CallMeta, Code, Command, Interp, MethodFrameWhat, Param, ProcFrame,
 };
 use crate::list;
 use crate::namespace::{NsId, GLOBAL};
-use crate::obj::{self, Owned, TclObj};
+use crate::obj::Owned;
+use crate::obj::{self, TclObj};
 
 /// Maximum superclass/mixin linearisation depth for [`Interp::linearize_class`]
 /// / [`Interp::gather_class_props`]. `tcl_syntax::mro::MAX_MRO_DEPTH` fixes
@@ -299,9 +301,8 @@ pub struct OoState {
     /// call. An internal (`my m`) miss lists the unexported methods and the
     /// `oo::object` built-ins too; an external one lists only public methods.
     unknown_external: bool,
-    /// The `wrong # args` command prefix a `forward` installs for the method it
-    /// forwards to (the original invocation, e.g. `foo test`), consumed by the
-    /// next method body's run_proc (C's ensemble-rewrite for `Tcl_WrongNumArgs`).
+    /// The `wrong # args` command prefix `oo::copy` installs for `<cloned>`,
+    /// consumed by the next method body's run_proc.
     fwd_usage: Option<Vec<u8>>,
     /// The full command words of the `create`/`new` invocation that is about to
     /// run a constructor (e.g. `oo::object create foo`), so the constructor's
@@ -362,12 +363,15 @@ impl<'a> MethodInvocation<'a> {
         }
     }
 
-    fn into_level_words(self) -> Option<Vec<Vec<u8>>> {
+    fn into_level_words(self) -> Option<Vec<Owned>> {
         let args = self.level_args?;
-        let mut words = self.level_prefix;
-        words.reserve(args.len());
-        words.extend(args.iter().map(|&arg| obj_bytes(arg)));
-        Some(words)
+        let prefix = self.level_prefix.iter();
+        let words = prefix.map(|word| Owned::fresh(new_string(word)));
+        Some(
+            words
+                .chain(args.iter().map(|&arg| Owned::share(arg)))
+                .collect(),
+        )
     }
 }
 
@@ -1507,7 +1511,8 @@ impl Interp {
         // TclOO's method-list style: no Oxford comma before the final `or`,
         // unlike the option tables. The rule lives in the shared owner.
         msg.extend_from_slice(&tcl_cmd_core::prefix::tcloo_choice_list_bytes(&names));
-        self.error(&msg)
+        let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"METHOD", requested]);
+        self.error_with_code(&msg, &code)
     }
 }
 
@@ -1988,6 +1993,9 @@ const EXPORT_FLAGS: tcl_cmd_core::prefix::OptionTable<'static, &[u8]> =
 
 fn def_method(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // `method name ?-export|-unexport|-private? args body` (TIP 500 flags).
+    if argv.len() < 4 {
+        return wrong_args(interp, b"method name ?option? args body");
+    }
     let name = obj_bytes(argv[1]);
     let (flag_vis, rest): (Option<MethodVis>, &[*mut TclObj]) =
         match argv.get(2).map(|&a| obj_bytes(a)) {
@@ -2313,7 +2321,7 @@ fn parse_list(s: &[u8]) -> Vec<Vec<u8>> {
 }
 
 /// Build a Tcl list string from elements.
-fn build_list(elems: &[Vec<u8>]) -> Vec<u8> {
+pub(crate) fn build_list(elems: &[Vec<u8>]) -> Vec<u8> {
     let objs: Vec<*mut TclObj> = elems.iter().map(|e| obj::new_string_bytes(e)).collect();
     let l = list::new_list_obj(&objs);
     let s = obj_bytes(l);
@@ -2734,7 +2742,7 @@ fn self_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             }
             return code;
         }
-        return err(interp, b"self may only be called from inside a method");
+        return outside_method(interp, "self");
     };
     match argv.get(1).map(|&a| obj_bytes(a)).as_deref() {
         None | Some(b"object") => interp.set_result(obj::new_string_bytes(&interp.oo_name(object))),
@@ -3051,6 +3059,19 @@ pub(crate) fn myclass_cmd(interp: &mut Interp, object: OoId, argv: &[*mut TclObj
     interp.oo_invoke(class, &method, &argv[2..], false, None)
 }
 
+/// The error for a method helper called with no method active. C defines the
+/// helpers where only an object's namespace finds them.
+fn outside_method(interp: &mut Interp, name: &str) -> Code {
+    let ns = interp.current_ns();
+    if interp.oo.borrow().objects.values().any(|o| o.var_ns == ns) {
+        return interp.error_with_code(
+            format!("{name} may only be called from inside a method").as_bytes(),
+            b"TCL OO CONTEXT_REQUIRED",
+        );
+    }
+    interp.invalid_command(name.as_bytes())
+}
+
 fn next_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let ctx = interp.oo.borrow().call_stack.last().map(|frame| {
         (
@@ -3062,7 +3083,7 @@ fn next_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         )
     });
     let Some((object, chain, index, target, external)) = ctx else {
-        return err(interp, b"next may only be called from inside a method");
+        return outside_method(interp, "next");
     };
     // The chain is pre-built (filters then the method steps), so `next` simply
     // advances to the following step. A `next` *from a filter step* clears
@@ -3118,7 +3139,7 @@ fn nextto_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         )
     });
     let Some((object, chain, index, target, external)) = ctx else {
-        return err(interp, b"nextto may only be called from inside a method");
+        return outside_method(interp, "nextto");
     };
     if argv.len() < 2 {
         return wrong_args(interp, b"nextto class ?arg...?");
@@ -3193,10 +3214,7 @@ fn classvariable_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         .last()
         .and_then(|f| f.chain.get(f.index).cloned());
     let Some(step) = step else {
-        return err(
-            interp,
-            b"classvariable may only be called from inside a method",
-        );
+        return outside_method(interp, "classvariable");
     };
     // The providing method must belong to a *class*: a per-object method (a plain
     // object's `objdefine` method, or a class-side `self method`) has no class
@@ -4703,7 +4721,7 @@ impl Interp {
             })
             .collect();
         if !chain.is_empty() {
-            let code = self.oo_run(object, chain, 0, b"", args, MethodInvocation::internal());
+            let code = self.oo_construct(object, chain, args);
             if code == Code::Error {
                 // A failed constructor tears the partially-built object down,
                 // running its destructor (C: the object is deleted, firing the
@@ -4733,6 +4751,23 @@ impl Interp {
         // no-op that does not validate its argument count).
         self.set_result(obj::new_string_bytes(&fqn));
         Code::Ok
+    }
+
+    /// Run the constructors of `object`. Deleting the coroutine they are
+    /// suspended in unwinds its thread, and then deletes `object`.
+    fn oo_construct(&mut self, object: OoId, chain: Vec<CallStep>, args: &[*mut TclObj]) -> Code {
+        let run = |interp: &mut Interp| {
+            let code = interp.oo_run(object, chain, 0, b"", args, MethodInvocation::internal());
+            interp.run_tailcalls(code)
+        };
+        if !crate::cmd_coro::in_coroutine() {
+            return run(self);
+        }
+        let body = std::panic::AssertUnwindSafe(|| run(self));
+        std::panic::catch_unwind(body).unwrap_or_else(|unwound| {
+            self.oo_destroy_bg(object);
+            std::panic::resume_unwind(unwound)
+        })
     }
 
     /// Invoke method `method` on `obj`. `external` enforces export visibility.
@@ -5690,33 +5725,11 @@ impl Interp {
                 unsafe { obj::incr_ref_count(a) };
                 new_argv.push(a);
             }
-            // The method this forward (possibly via a chain of forwards /
-            // ensembles) leads to reports `wrong # args` against the *original*
-            // invocation, not the forwarded command (C's ensemble rewrite). The
-            // first forward in the chain is the root: record the invocation words
-            // (`obj method ?args...?`); a downstream `wrong # args` rewrites
-            // against them. `fwd_usage` keeps the simple single-step prefix for
-            // the immediate next body's `info`-level naming.
             let head = if external {
                 oo_display(self, obj)
             } else {
                 b"my".to_vec()
             };
-            let mut fwd = head.clone();
-            fwd.push(b' ');
-            fwd.extend_from_slice(target);
-            self.oo.borrow_mut().fwd_usage = Some(fwd);
-            // `obj method` (2 words) is replaced by the forward `prefix`.
-            let is_root = self.begin_ensemble_rewrite(2, prefix.len(), || {
-                let mut source = Vec::with_capacity(2 + args.len());
-                source.push(Owned::fresh(obj::new_string_bytes(&head)));
-                source.push(Owned::fresh(obj::new_string_bytes(target)));
-                source.extend(args.iter().map(|&arg| {
-                    // SAFETY: the forwarding call holds a live reference to each argument.
-                    unsafe { Owned::retain_live(arg) }
-                }));
-                source
-            });
             self.oo.borrow_mut().call_stack.push(OoFrame {
                 object: obj,
                 chain,
@@ -5726,12 +5739,7 @@ impl Interp {
             });
             let code = self.dispatch(&new_argv);
             self.oo.borrow_mut().call_stack.pop();
-            if is_root {
-                self.clear_ensemble_rewrite();
-            }
-            // Clear the rewrite if the forwarded command was not a method body
-            // (which would have consumed it).
-            self.oo.borrow_mut().fwd_usage = None;
+            let code = self.redirected_answer(&[head, target.to_vec()], prefix.len(), code);
             for a in new_argv {
                 unsafe { obj::decr_ref_count(a) };
             }
@@ -5831,13 +5839,12 @@ impl Interp {
             Some((file, base)) => (Some(file.clone()), *base),
             None => (None, 0),
         };
-        // `wrong # args` prefix: a forward's rewritten original invocation, else
-        // the invoking `obj method` (external) / `my method` (internal). Only
+        // `wrong # args` prefix: the one `oo::copy` left, else the invoking `obj method` (external) / `my method` (internal). Only
         // regular methods (constructors/destructors keep their synthetic name).
-        let forwarded_usage = self.oo.borrow_mut().fwd_usage.take();
+        let cloned_usage = self.oo.borrow_mut().fwd_usage.take();
         let usage_prefix: Option<Vec<u8>> = if method.is_empty() || method == b"<destructor>" {
             None
-        } else if let Some(u) = forwarded_usage {
+        } else if let Some(u) = cloned_usage {
             Some(u)
         } else {
             let mut p = if external {
@@ -5857,7 +5864,12 @@ impl Interp {
         } else {
             None
         };
-        let level_words = ctor_words.or_else(|| invocation.into_level_words());
+        let level_words = ctor_words
+            .map(|words| {
+                let words = words.iter();
+                words.map(|word| Owned::fresh(new_string(word))).collect()
+            })
+            .or_else(|| invocation.into_level_words());
         // A filter step (its method differs from the invoked target) runs with
         // `filter_handling` set, so its own `my` calls — and everything they
         // call — are not re-wrapped by the same filters. A `next` from the filter
@@ -5893,7 +5905,7 @@ impl Interp {
                 same_level: index > 0,
                 usage_prefix,
                 level_words,
-                quote_name: false,
+                usage_words: UsageWords::Method,
                 // A method body is never compiled: only `proc` definitions
                 // carry a native entry.
                 native: None,
@@ -7240,8 +7252,14 @@ mod tests {
     #[test]
     fn classvariable_context_and_name_errors() {
         leak_free(|i| {
-            // Outside a method it is unusable (helpers are call-stack-gated).
+            // Only an object's namespace finds the helper.
             assert_eq!(i.eval_str(b"classvariable foo"), Code::Error);
+            assert_eq!(i.result_bytes(), b"invalid command name \"classvariable\"");
+            ok(i, b"oo::object create bare");
+            assert_eq!(
+                i.eval_str(b"namespace eval [info object namespace bare] {classvariable foo}"),
+                Code::Error
+            );
             assert!(contains(
                 &i.result_bytes(),
                 b"classvariable may only be called from inside a method"

@@ -122,6 +122,7 @@ impl UnseenSite {
 /// Code the module cannot see, for one function: each site where it may run
 /// and the function's own computed-name accesses. Built once with the
 /// [`crate::compilation_unit::FunctionUnit`]; read through [`Self::view`].
+#[allow(clippy::struct_excessive_bools)] // Independent facts of a body, not a state machine.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct UnseenEffects {
     /// Nothing was read: every query answers that unseen code may run and
@@ -141,6 +142,9 @@ pub struct UnseenEffects {
     /// in the caller's namespace
     /// ([`crate::cfg::Function::caller_frame_unspelled_writes`]).
     spelled_writes_only: bool,
+    /// Code run in another frame may read a global only a value spells
+    /// ([`crate::cfg::Function::callee_reads_by_value`]).
+    callee_reads_by_value: bool,
     /// Where a script that is run-time data is all that may write another
     /// name; none where something else may.
     scripts: Option<OpaqueScripts>,
@@ -253,6 +257,7 @@ impl UnseenEffects {
             sites,
             diagnostic_call_sites,
             by_name,
+            callee_reads_by_value: cfg.callee_reads_by_value,
             spelled_writes_only: by_name.writes && !unspelled.anywhere,
             scripts: (!unspelled.elsewhere)
                 .then(|| OpaqueScripts::of(cfg))
@@ -453,10 +458,13 @@ impl<'a> UnseenView<'a> {
 
     /// Whether the function itself may read a variable whose name it
     /// computes (`[set $n]`, `subst $t`, a callee's opaque caller-frame
-    /// read): such a read may observe any store.
+    /// read): such a read may observe any store. A callee that reads a global
+    /// its argument spells counts under [`Policy::Sound`] only: the value holds
+    /// code or a qualified name in few programs.
     #[must_use]
     pub const fn may_read_by_name(self) -> bool {
         self.effects.by_name.reads
+            || (matches!(self.policy, Policy::Sound) && self.effects.callee_reads_by_value)
     }
 
     /// Whether the function itself may write a variable whose name it

@@ -195,7 +195,7 @@ fn switch_subject_operand(subject: &str, braced: bool, config: &LexerConfig) -> 
     // it must not fire on a braced word whose value merely spells one:
     // `switch -- {${x}}` compares the literal text `${x}`, and taking `Raw`
     // there loaded `x` instead (or errored when it was unset).
-    if !braced && is_whole_var_ref(subject) {
+    if !braced && is_whole_var_ref(subject, config) {
         return ExprNode::Raw {
             text: subject.to_owned(),
         };
@@ -265,68 +265,19 @@ pub(super) fn subject_may_scan_as_option(
     }
     match recorded_word_value(subject, *subject_braced, config) {
         Some(value) => value.starts_with('-'),
-        None => is_whole_var_ref(subject),
+        None => is_whole_var_ref(subject, config),
     }
 }
 
-/// Whether `subject` is one whole `${…}` / `$name` variable reference under
-/// **either** release's close rule.
+/// Whether `subject` is one whole `${…}` reference as the release closes it.
 ///
-/// # This gate must accept under either rule — do not "simplify" it
-///
-/// The `${…}` close rule is release-dependent and CFG lowering
-/// has no dialect in hand: it runs before the target release reaches codegen.
-/// Every narrower gate is wrong, and each has its own distinguishing program.
-///
-/// Declining is not free. It sends the subject down the `String` path, where
-/// the whole word is re-substituted as ordinary text — and for a name carrying
-/// a backslash that is *not* the same operation as loading the variable, because
-/// the escape is processed instead of staying literal. So `Raw` is not merely an
-/// optimisation over `String`; it is the only arm that preserves the name. That
-/// makes an accepting gate the safe direction and abstention the risky one,
-/// which is the opposite of the usual intuition about optimisation gates.
-///
-/// **Pinning to [`BracedVarStyle::Tcl9Nesting`]** (the `default()`) loses a
-/// subject that is whole under the 8.x rule only:
-///
-/// ```tcl
-/// set "a\\" K
-/// switch -- ${a\} { K {puts hit} default {puts miss} }
-/// ```
-///
-/// `${a\}` closes at the first `}` under `FirstClose`, naming `a\`; under
-/// `Tcl9Nesting` the `\}` is inert so the name never closes. Real tclsh 8.6
-/// prints `hit`. Pinned to the 9.x rule this gate declines, the subject is
-/// re-substituted as text, the `\}` is processed, and the load becomes
-/// `can't read "a"` — an error, not a wrong branch. (At 9.x the same spelling
-/// is unterminated, so the script is a parse error and never reaches the gate.)
-///
-/// **Pinning to [`BracedVarStyle::FirstClose`], or requiring both rules to
-/// agree** (an earlier revision of this fix did the latter, believing
-/// abstention was safe) loses the mirror-image subject:
-///
-/// ```tcl
-/// set {a\}b} K
-/// switch -- ${a\}b} { K {puts hit} default {puts miss} }
-/// ```
-///
-/// Real tclsh: `can't read "a\"` at 8.6, `hit` at 9.0. Either narrowing yields
-/// `can't read "a"` at **both** releases — wrong twice over.
-///
-/// Accepting under either rule is what covers both, and it is sound because the
-/// gate only chooses a *representation*: dialect-aware codegen re-decides the
-/// reference under the real target style, and a spelling that is whole under
-/// only one rule is a parse error under the other, so it can never reach
-/// codegen wearing the wrong release's answer. Pinned by
+/// Release-dependent: `${a{b}c}` is whole in 9.x, and `${a{b}` with `c` after
+/// it before. Taken for whole there, it would reach codegen as text that is no
+/// reference, which `Raw` evaluates as an expression. Pinned by
 /// `compiled_interpolated_and_switch_paths_follow_the_emulated_release` and
 /// `switch_subject_whole_under_the_8x_rule_only_follows_the_emulated_release`.
-fn is_whole_var_ref(subject: &str) -> bool {
-    [
-        tcl_dialect::BracedVarStyle::Tcl9Nesting,
-        tcl_dialect::BracedVarStyle::FirstClose,
-    ]
-    .into_iter()
-    .any(|style| crate::codegen::values::parse_simple_var_ref(subject, style).is_some())
+fn is_whole_var_ref(subject: &str, config: &LexerConfig) -> bool {
+    crate::codegen::values::parse_simple_var_ref(subject, config.braced_var).is_some()
 }
 
 impl CfgBuilder<'_> {
@@ -363,7 +314,7 @@ impl CfgBuilder<'_> {
                 // the guarded body is not flagged read-before-set (W210), and
                 // its reads so the store feeding an `[incr n]` there is not
                 // taken for a dead one.
-                self.push_condition_effects(&clause.condition, *span, &dispatch);
+                dispatch = self.push_condition_effects(&clause.condition, *span, &dispatch);
             }
             let then_block = self.new_block("if_then");
             let next_dispatch = self.new_block("if_next");
@@ -433,6 +384,12 @@ impl CfgBuilder<'_> {
         });
     }
 
+    fn step_continues_outer_loop(&self) -> bool {
+        TargetSemantics::of(self.registry.profile())
+            .release
+            .is_none_or(TclVersion::for_step_continues_outer_loop)
+    }
+
     fn omits_blank_for_next(&self, next_word: Option<&str>) -> bool {
         // A Tcl 9.1 comment-only clause still compiles as an empty script.
         let profile = self.registry.profile();
@@ -445,6 +402,24 @@ impl CfgBuilder<'_> {
                     .bytes()
                     .all(tcl_syntax::list::is_list_space)
             })
+    }
+
+    /// Demote the header of a rotated `for` to a guard that always enters.
+    fn guard_rotated_entry(
+        &mut self,
+        condition: &ExprNode,
+        condition_span: Span,
+        header: &str,
+        [body, end]: [crate::cfg::BlockId; 2],
+    ) {
+        self.push_entry_condition_reads(condition, condition_span, header);
+        self.block_mut(header).terminator = Some(Terminator::Branch {
+            condition: literal_true_expr(),
+            true_target: body,
+            false_target: end,
+            span: None,
+            condition_base: None,
+        });
     }
 
     pub(super) fn lower_for(&mut self, stmt: &Statement, block_name: &str) -> Option<String> {
@@ -492,13 +467,14 @@ impl CfgBuilder<'_> {
         // had `set k 0` deleted as dead and the literal `0` forwarded into the
         // body: tclsh 9.0.4 prints `1` then `2`, the optimised program printed
         // `0` then `0` (#2132).
+        let mut test = header.clone();
         if expr_has_command(condition) {
-            self.push_condition_effects(condition, *condition_span, &header);
+            test = self.push_condition_effects(condition, *condition_span, &header);
         }
 
         let body_id = self.bid(&body_block);
         let end_id = self.bid(&end_block);
-        self.block_mut(&header).terminator = Some(Terminator::Branch {
+        self.block_mut(&test).terminator = Some(Terminator::Branch {
             condition: condition.clone(),
             true_target: body_id,
             false_target: end_id,
@@ -507,6 +483,7 @@ impl CfgBuilder<'_> {
         });
 
         // `break` exits to `end_block`; `continue` runs the step at `step_block`.
+        self.record_endless_loop(condition, body, &end_block);
         self.loop_stack
             .push((end_block.clone(), Some(step_block.clone())));
         let body_tail = self.lower_body(owner.as_ref(), body, &body_block);
@@ -543,21 +520,18 @@ impl CfgBuilder<'_> {
             },
         );
         if let Some(step_tail) = step_tail {
-            if rotate {
-                self.push_entry_condition_reads(condition, *condition_span, &header);
-                let test = self
-                    .block_mut(&header)
+            if rotated {
+                self.guard_rotated_entry(condition, *condition_span, &header, [body_id, end_id]);
+                // A step that always jumps never tests the condition again.
+                self.block_mut(&step_tail)
                     .terminator
-                    .replace(Terminator::Branch {
-                        condition: literal_true_expr(),
+                    .get_or_insert_with(|| Terminator::Branch {
+                        condition: condition.clone(),
                         true_target: body_id,
                         false_target: end_id,
-                        span: None,
-                        condition_base: None,
+                        span: Some(*condition_span),
+                        condition_base: *condition_base,
                     });
-                // A step that always jumps never tests the condition again.
-                let step_end = &mut self.block_mut(&step_tail).terminator;
-                *step_end = step_end.take().or(test);
             } else {
                 self.ensure_goto(&step_tail, &header, Some(*next_span));
             }
@@ -593,7 +567,7 @@ impl CfgBuilder<'_> {
         let outer_continue = self
             .loop_stack
             .last()
-            .filter(|_| self.faithful_exceptions)
+            .filter(|_| self.faithful_exceptions && self.step_continues_outer_loop())
             .and_then(|(_, continue_target)| continue_target.clone());
         self.loop_stack.push((end_block.to_owned(), outer_continue));
         let tail = self.lower_body(owner, next, step_block);
@@ -686,11 +660,12 @@ impl CfgBuilder<'_> {
         // result variables each iteration; record
         // them as defs in the header so a read in the body is not flagged
         // read-before-set (W210).
+        let mut test = header.clone();
         if expr_has_command(condition) {
             // As `lower_if`: the loop condition's substitutions write result
             // variables each iteration, and read the ones they
             // read-modify-write.
-            self.push_condition_effects(condition, *condition_span, &header);
+            test = self.push_condition_effects(condition, *condition_span, &header);
         }
         let body_id = self.bid(&body_block);
         let end_id = self.bid(&end_block);
@@ -702,7 +677,7 @@ impl CfgBuilder<'_> {
                 true_at_entry: false,
             },
         );
-        self.block_mut(&header).terminator = Some(Terminator::Branch {
+        self.block_mut(&test).terminator = Some(Terminator::Branch {
             condition: condition.clone(),
             true_target: body_id,
             false_target: end_id,
@@ -711,6 +686,7 @@ impl CfgBuilder<'_> {
         });
 
         // `break` exits to `end_block`; `continue` re-tests at `header`.
+        self.record_endless_loop(condition, body, &end_block);
         self.loop_stack
             .push((end_block.clone(), Some(header.clone())));
         let body_tail = self.lower_body(owner.as_ref(), body, &body_block);
@@ -972,6 +948,9 @@ impl CfgBuilder<'_> {
                 0,
                 &self.command_classes,
             );
+            let nested = self.nested_script_jumps(stmt, 0);
+            let (can_break, can_continue) =
+                (can_break || nested.breaks, can_continue || nested.continues);
             if can_break || can_continue {
                 let escape = SwitchEscape {
                     can_break,
@@ -1022,14 +1001,20 @@ impl CfgBuilder<'_> {
     /// One target → a `Goto`; more → a chain of opaque `Branch`es through
     /// synthetic dispatch blocks (the choice is non-deterministic — an opaque
     /// switch hides which arm runs).
-    fn branch_to_any(&mut self, block_name: &str, targets: &[String], span: Option<Span>) {
+    pub(super) fn branch_to_any(
+        &mut self,
+        block_name: &str,
+        targets: &[String],
+        span: Option<Span>,
+    ) -> Vec<(String, String)> {
+        let mut edges = Vec::new();
         if targets.is_empty() {
-            return;
+            return edges;
         }
         if targets.len() == 1 {
             let target = self.bid(&targets[0]);
             self.block_mut(block_name).terminator = Some(Terminator::Goto { target, span });
-            return;
+            return vec![(block_name.to_owned(), targets[0].clone())];
         }
         let opaque = ExprNode::Raw {
             text: "<switch_jump>".into(),
@@ -1050,8 +1035,11 @@ impl CfgBuilder<'_> {
                 span,
                 condition_base: None,
             });
+            edges.push((current.clone(), targets[i].clone()));
+            edges.push((current, false_target.clone()));
             current = false_target;
         }
+        edges
     }
 
     /// End `dispatch` with one test of a `switch`: `subject` against
@@ -1096,7 +1084,7 @@ impl CfgBuilder<'_> {
         // All unbraced subject and pattern words substitute before `switch`
         // dispatches. Preserve those writes and opaque effects even when the
         // switch itself is flattened into branch terminators.
-        self.push_embedded_control_effects(
+        let block_name = &self.push_embedded_control_effects(
             stmt,
             block_name,
             "switch word invokes an opaque embedded command",
@@ -1626,7 +1614,7 @@ impl CfgBuilder<'_> {
         first_body_id: usize,
         chain: &HandlerChain,
         handler_blocks: &[String],
-    ) -> (Vec<String>, bool) {
+    ) -> (Vec<(String, bool)>, bool) {
         if !self.faithful_exceptions {
             return (Vec::new(), false);
         }
@@ -1698,20 +1686,64 @@ impl CfgBuilder<'_> {
             }
         }
         drop(resolve_head);
+        jumps.sort();
+        let mut targets = self.reroute_jumps(&jumps, end_id, leaves);
+        // A jump a nested `try … finally` resumes after its own clause is
+        // still a jump out of this body, and must pass this clause too.
+        let (nested, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut self.finally_jump_edges)
+            .into_iter()
+            .partition(|(from, to)| {
+                self.block_ids.get(from).is_some_and(|id| in_body(*id))
+                    && self.block_ids.get(to).is_some_and(|id| leaves(*id))
+            });
+        self.finally_jump_edges = kept;
+        let unwinds = !sources.is_empty();
+        for edge in nested {
+            self.exception_edges.retain(|e| *e != edge);
+            let ids = (self.bid(&edge.0), self.bid(&edge.1));
+            let possible = self.possible_jumps.contains(&ids);
+            sources.push(edge.0);
+            targets.push((edge.1, possible));
+        }
+        sources.sort();
+        sources.dedup();
+        for src in sources {
+            self.exception_edges.push((src, end_block.to_owned()));
+        }
+        // One jump sure to be made to a target makes the resumption sure.
+        targets.sort();
+        targets.dedup_by(|next, kept| next.0 == kept.0);
+        (targets, unwinds)
+    }
+
+    /// Send each edge of the blocks `jumps` whose target `leaves` a `try` to
+    /// `end` instead, returning the targets with whether each was only a
+    /// possible jump.
+    fn reroute_jumps(
+        &mut self,
+        jumps: &[String],
+        end: crate::cfg::BlockId,
+        leaves: impl Fn(crate::cfg::BlockId) -> bool,
+    ) -> Vec<(String, bool)> {
         let names: rustc_hash::FxHashMap<crate::cfg::BlockId, String> = self
             .block_ids
             .iter()
             .map(|(name, id)| (*id, name.clone()))
             .collect();
-        let mut targets: Vec<String> = Vec::new();
-        let mut resume = |t: &mut crate::cfg::BlockId| {
-            if leaves(*t) {
-                targets.push(names[t].clone());
-                *t = end_id;
-            }
-        };
-        jumps.sort();
-        for name in &jumps {
+        let mut targets: Vec<(String, bool)> = Vec::new();
+        let mut possible_jumps = std::mem::take(&mut self.possible_jumps);
+        for name in jumps {
+            let from = self.bid(name);
+            let mut resume = |t: &mut crate::cfg::BlockId| {
+                if leaves(*t) {
+                    let possible = possible_jumps.contains(&(from, *t));
+                    targets.push((names[t].clone(), possible));
+                    *t = end;
+                    if possible {
+                        possible_jumps.insert((from, end));
+                    }
+                }
+            };
             match &mut self.block_mut(name).terminator {
                 Some(crate::cfg::Terminator::Goto { target, .. }) => resume(target),
                 Some(crate::cfg::Terminator::Branch {
@@ -1725,29 +1757,8 @@ impl CfgBuilder<'_> {
                 _ => {}
             }
         }
-        // A jump a nested `try … finally` resumes after its own clause is
-        // still a jump out of this body, and must pass this clause too.
-        let (nested, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut self.finally_jump_edges)
-            .into_iter()
-            .partition(|(from, to)| {
-                self.block_ids.get(from).is_some_and(|id| in_body(*id))
-                    && self.block_ids.get(to).is_some_and(|id| leaves(*id))
-            });
-        self.finally_jump_edges = kept;
-        let unwinds = !sources.is_empty();
-        for edge in nested {
-            self.exception_edges.retain(|e| *e != edge);
-            sources.push(edge.0);
-            targets.push(edge.1);
-        }
-        sources.sort();
-        sources.dedup();
-        for src in sources {
-            self.exception_edges.push((src, end_block.to_owned()));
-        }
-        targets.sort();
-        targets.dedup();
-        (targets, unwinds)
+        self.possible_jumps = possible_jumps;
+        targets
     }
 
     /// Lower the body of the `try` `stmt` from `body_block` and send a body that
@@ -1962,7 +1973,7 @@ impl CfgBuilder<'_> {
         fin_span: Option<tcl_lexer::Span>,
         end_block: &str,
         falls_through: Option<bool>,
-        jump_targets: Vec<String>,
+        jump_targets: Vec<(String, bool)>,
     ) -> String {
         let (after_finally, finally_tail) = self.lower_try_finally(
             body,
@@ -1977,7 +1988,11 @@ impl CfgBuilder<'_> {
                     blocks.push(tail.clone());
                 }
             }
-            for target in jump_targets {
+            for (target, possible) in jump_targets {
+                if possible {
+                    let edge = (self.bid(&tail), self.bid(&target));
+                    self.possible_jumps.insert(edge);
+                }
                 let edge = (tail.clone(), target);
                 self.exception_edges.push(edge.clone());
                 self.finally_jump_edges.push(edge);

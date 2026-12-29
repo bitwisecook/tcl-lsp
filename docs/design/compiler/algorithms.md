@@ -138,7 +138,9 @@ frontier over the def-sites of non-local names only, skipping any name no
 block reads before redefining it — a phi for a purely-local name has no
 reader, so dropping it removes only dead phis and leaves every
 use/value/liveness/diagnostic result unchanged, with a smaller
-SCCP/type/liveness/taint fixpoint.
+SCCP/type/liveness/taint fixpoint.  A call that may read any name of the frame
+is such a reader, so a function that holds one keeps every phi: a store in a
+branch is observed through the merge the call sees.
 Placing fewer phis is only safe once every read is tracked: a read the use
 tracker misses makes an omitted phi look like a dead store.  The structural read
 recovery in `rust/tcl-compiler/src/place_bridge.rs` closes that gap — reads

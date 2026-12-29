@@ -1184,22 +1184,22 @@ Commands and subcommands that declare no semantics, write no variable, and decla
 |---|---|
 | bpf | 2616 |
 | cadence-eda-tcl | 1125 |
-| expect | 2435 |
+| expect | 2437 |
 | f5-iapps | 951 |
 | f5-irules | 1047 |
 | f5-tmsh | 932 |
 | intel-quartus-eda-tcl | 2482 |
-| mentor-eda-tcl | 2732 |
+| mentor-eda-tcl | 2734 |
 | microchip-libero-eda-tcl | 2663 |
 | spectcl | 2709 |
 | sslictcl | 2654 |
-| synopsys-eda-tcl | 2637 |
+| synopsys-eda-tcl | 2639 |
 | tcl8.4 | 902 |
 | tcl8.5 | 2257 |
-| tcl8.6 | 2421 |
+| tcl8.6 | 2423 |
 | tcl9.0 | 2592 |
-| tcl9.1 | 2606 |
-| tk | 2636 |
+| tcl9.1 | 2607 |
+| tk | 2639 |
 | xilinx-eda-tcl | 3195 |
 
 ## Hand-written command knowledge outside the registry
@@ -1226,8 +1226,8 @@ Every reviewed site the source lint found, with the waiver that names the axis i
 | irreducible | `rust/tcl-compiler/src/uri_split.rs:879` | site | choose the message for the URI extractor and getter already resolved by the analysis. |
 | irreducible | `rust/tcl-lsp-core/src/document_links.rs:362` | site | the pack grammar's own statements |
 | irreducible | `rust/tcl-lsp-core/src/document_links.rs:377` | site | the pack grammar's own statements |
-| options | `rust/tcl-compiler/src/analyser/diagnostics/usage.rs:429` | site | W311 reads the encoding option's position, which `option_placement` on the registry will carry |
-| options | `rust/tcl-compiler/src/analyser/diagnostics/usage.rs:432` | site | W311 reads the encoding option's position, which `option_placement` on the registry will carry |
+| options | `rust/tcl-compiler/src/analyser/diagnostics/usage.rs:430` | site | W311 reads the encoding option's position, which `option_placement` on the registry will carry |
+| options | `rust/tcl-compiler/src/analyser/diagnostics/usage.rs:433` | site | W311 reads the encoding option's position, which `option_placement` on the registry will carry |
 
 ## The ratchet
 

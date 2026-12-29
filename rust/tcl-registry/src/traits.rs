@@ -478,6 +478,11 @@ declare_traits! {
     /// name appears in the consumer.
     BuildsCommandPrefix => BUILDS_COMMAND_PREFIX, Callbacks, "builds a command prefix";
 
+    /// Runs waiting event handlers before it returns (`update`, `vwait`,
+    /// `tkwait`): a script that `after`, `fileevent` or `bind` stored may run
+    /// inside the call.
+    RunsEventHandlers => RUNS_EVENT_HANDLERS, Callbacks, "runs waiting event handlers";
+
     /// Wraps a script/prefix argument into a value that is *itself* a
     /// command prefix: evaluating the result invokes whatever command
     /// the wrapped argument names, with the caller's own arguments
@@ -1385,7 +1390,8 @@ declare_trait_examples! {
     ReturnsPath => flow!("set base /srv/app\nset path [file join $base data.txt]\nputs $path"; (1, "file"); (0, "/srv/app", "supplies a path component"), (1, "file join", "returns a filesystem path"), (2, "$path", "carries that path to the caller"));
     IsUnescape => flow!("set encoded [gets stdin]\nset decoded [encoding convertfrom utf-8 $encoded]\nputs $decoded"; (1, "encoding"); (0, "[gets stdin]", "supplies encoded attacker-controlled data"), (1, "encoding convertfrom", "decodes and can reintroduce dangerous characters"), (2, "$decoded", "remains tainted at the output"));
     ProducesCanonicalList => flow!("set user [gets stdin]\nset command [list puts $user]\neval $command"; (1, "list"); (0, "[gets stdin]", "supplies one dynamic value"), (1, "list puts $user", "quotes it into canonical list form"), (2, "eval $command", "preserves it as one argument during evaluation"));
-    BuildsCommandPrefix => flow!("set user [gets stdin]\nset callback [list save $user]\nafter idle $callback"; (1, "list"); (0, "[gets stdin]", "supplies a dynamic argument"), (1, "list save $user", "builds a safely quoted command prefix"), (2, "after idle $callback", "invokes that prefix later"));
+    RunsEventHandlers => flow!("set done 0\nafter 10 {set done 1}\nvwait done\nputs $done"; (2, "vwait"); (1, "after 10", "stores a script to run later"), (2, "vwait done", "runs the waiting handler"), (3, "$done", "reads what the handler stored"));
+        BuildsCommandPrefix => flow!("set user [gets stdin]\nset callback [list save $user]\nafter idle $callback"; (1, "list"); (0, "[gets stdin]", "supplies a dynamic argument"), (1, "list save $user", "builds a safely quoted command prefix"), (2, "after idle $callback", "invokes that prefix later"));
     WrapsCommandPrefix => flow!("namespace eval app { proc save {v} { puts $v } }\nset callback [namespace eval app { namespace code [list save value] }]\nafter idle $callback"; (1, "namespace"); (0, "app", "defines the target namespace"), (1, "namespace code", "wraps the script with namespace context"), (2, "after idle $callback", "runs it later in that context"));
     InvokesTrailingWords => flow!("oo::class create Job {\n    method run {} { tailcall my Finish done }\n    method Finish {status} { return $status }\n}"; (1, "tailcall"); (1, "tailcall my Finish", "invokes its prefix word with the words after it"), (1, "Finish", "is the dispatched method"), (2, "method Finish", "receives the call"));
     BuildsSelfMethodPrefix => flow!("oo::class create Echo {\n    constructor {c} { fileevent $c readable [callback Readable $c] }\n    method Readable {c} { gets $c }\n}"; (1, "callback"); (1, "callback Readable", "builds a prefix calling a method of this object"), (1, "fileevent", "runs the prefix later"), (2, "method Readable", "receives the call"));

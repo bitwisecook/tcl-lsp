@@ -31,7 +31,7 @@ use crate::obj;
 /// Snapshot one completion as exact, owned Tcl string-representation bytes.
 pub(crate) fn capture_bytes(interp: &mut Interp, code: RuntimeCode) -> ScriptCompletion {
     let completion = crate::state_traits::capture_completion(interp, code);
-    let result = obj::bytes_of(completion.result);
+    let result = obj::peek_bytes(completion.result);
     let options = obj::bytes_of(completion.options);
     // SAFETY: `capture_completion` returned one owned reference to each object;
     // both byte projections are complete, so release those references now.

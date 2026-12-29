@@ -916,6 +916,9 @@ pub struct Analyser {
     /// `package require`s by [`Self::expand_implied_package_requires`].
     /// Empty — the default — leaves every answer as before.
     pub package_provides: Vec<(String, Vec<String>)>,
+    /// The encoding the user declared for the document
+    /// ([`Self::with_source_encoding`]).
+    pub source_encoding: Option<tcl_dialect::DeclaredEncoding>,
     /// The `# tcl-lsp: package NAME provides …` edges declared in this walk's
     /// source —
     /// the same `(package, packages it also loads)` edges
@@ -964,6 +967,9 @@ pub struct Analyser {
     /// — they run unconditionally, so a deletion inside one is still
     /// straight-line.
     pub control_flow_body_depth: u32,
+    /// A `rename` with a relative `OLD` ran in a named namespace, so which
+    /// command it took depends on the commands known there.
+    pub(super) rename_source_is_relative: bool,
     /// Depth of enclosing branch-selected bodies whose selector reads a debug
     /// flag — a `static::` variable, or a name assigned by an event that runs
     /// less often than once per request.
@@ -1786,7 +1792,9 @@ impl Analyser {
     /// grammar, never the default's. [`Self::file_lexer_config`] is the
     /// whole-file form.
     pub(super) fn lexer_config(&self) -> tcl_lexer::LexerConfig {
-        tcl_lexer::LexerConfig::from_grammar(self.grammar()).reading_as(Some(self.profile))
+        tcl_lexer::LexerConfig::from_grammar(self.grammar())
+            .reading_as(Some(self.profile))
+            .declaring(self.source_encoding)
     }
 
     /// This document dialect's word-value rules: how a braced word's
@@ -1845,7 +1853,9 @@ impl Analyser {
     /// business: Tcl 9's `source` strips a leading U+FEFF, Tcl 8.x's does not
     /// and genuinely fails on such a file.
     pub(super) fn file_lexer_config(&self) -> tcl_lexer::LexerConfig {
-        tcl_lexer::LexerConfig::for_file_grammar(self.grammar()).reading_as(Some(self.profile))
+        tcl_lexer::LexerConfig::for_file_grammar(self.grammar())
+            .reading_as(Some(self.profile))
+            .declaring(self.source_encoding)
     }
 
     pub(super) fn refresh_line_index(&mut self, source: &str) {
@@ -2052,6 +2062,7 @@ impl Analyser {
             library_versions: tcl_dialect::LibraryVersionOverrides::default(),
             declared_targets: Vec::new(),
             package_provides: Vec::new(),
+            source_encoding: None,
             directive_provides: Vec::new(),
             range_context: None,
             range_numeral_grammars: Vec::new(),
@@ -2060,6 +2071,7 @@ impl Analyser {
             builtin_dialect: None,
             conditional_depth: 0,
             control_flow_body_depth: 0,
+            rename_source_is_relative: false,
             irules_debug_gate_depth: 0,
             body_depth: 0,
             presubstituted_args: false,
@@ -2279,6 +2291,18 @@ impl Analyser {
     #[must_use]
     pub fn with_package_provides(mut self, provides: Vec<(String, Vec<String>)>) -> Self {
         self.package_provides = provides;
+        self
+    }
+
+    /// The encoding the user declared for this document, which `source` was
+    /// decoded with: a non-ASCII literal then holds the same value under
+    /// every release (#2129).
+    #[must_use]
+    pub const fn with_source_encoding(
+        mut self,
+        declared: Option<tcl_dialect::DeclaredEncoding>,
+    ) -> Self {
+        self.source_encoding = declared;
         self
     }
 
@@ -3373,6 +3397,7 @@ impl Analyser {
             .with_pack_overlay(self.pack_overlay)
             .with_shared_extra_commands(Arc::clone(&self.extra_commands))
             .with_package_provides(self.package_provides.clone())
+            .with_source_encoding(self.source_encoding)
             // The host's workspace views must survive the hand-off, or a
             // document whose per-item walk met an error code (#2613's `$s
             // put` E002) loses every cross-file class it was given.
@@ -3560,6 +3585,13 @@ impl Analyser {
                 offsets.retain(|&off| !self.result.offset_is_inside_any_definition_body(off));
                 (!offsets.is_empty()).then_some((name, offsets))
             })
+            .collect();
+        self.result.deleted_namespaces = self
+            .head_identities
+            .deleted_namespaces()
+            .iter()
+            .filter(|&&(_, off)| !self.result.offset_is_inside_any_definition_body(off))
+            .cloned()
             .collect();
     }
 
