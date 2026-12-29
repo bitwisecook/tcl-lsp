@@ -1,0 +1,176 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+info object vars a => 0:u v 
+info object vars a v* => 0:v 
+lsort [info vars ${n}::*] => 0:::oo::Obj12::u ::oo::Obj12::v ::oo::Obj12::z 
+namespace exists $n => 0:1 
+lsort [info commands ${n}::my] => 0:::oo::Obj12::my 
+bye ::oo::Obj12
+unset
+a destroy => 0: 
+namespace exists $n => 0:0 
+info exists ${n}::v => 0:0 
+bye ::oo::Obj13
+namespace delete $n => 0: 
+info commands a => 0: 
+${n}::my ns => 0:::oo::Obj14 
+bye ::oo::Obj14
+rename a {} => 0: 
+namespace exists $n => 0:0 
+bye ::oo::Obj16
+namespace delete q => 0: 
+A create a => 1:can't create object "a": command already exists with that name TCL OO OVERWRITE_OBJECT
+bye ::oo::Obj15
+A destroy => 0: 
+info commands a => 0: 
+info object vars o => 0: 
+namespace eval [info object namespace o] {variable j; variable l 2} => 0: 
+info object vars o => 0:l 
+o destroy => 0: 
+==== 8.6 stdin ====
+info object vars a => 0:u v 
+info object vars a v* => 0:v 
+lsort [info vars ${n}::*] => 0:::oo::Obj12::u ::oo::Obj12::v ::oo::Obj12::z 
+namespace exists $n => 0:1 
+lsort [info commands ${n}::my] => 0:::oo::Obj12::my 
+bye ::oo::Obj12
+unset
+a destroy => 0: 
+namespace exists $n => 0:0 
+info exists ${n}::v => 0:0 
+bye ::oo::Obj13
+namespace delete $n => 0: 
+info commands a => 0: 
+${n}::my ns => 0:::oo::Obj14 
+bye ::oo::Obj14
+rename a {} => 0: 
+namespace exists $n => 0:0 
+bye ::oo::Obj16
+namespace delete q => 0: 
+A create a => 1:can't create object "a": command already exists with that name TCL OO OVERWRITE_OBJECT
+bye ::oo::Obj15
+A destroy => 0: 
+info commands a => 0: 
+info object vars o => 0: 
+namespace eval [info object namespace o] {variable j; variable l 2} => 0: 
+info object vars o => 0:l 
+o destroy => 0: 
+==== 9.0 file ====
+info object vars a => 0:u v 
+info object vars a v* => 0:v 
+lsort [info vars ${n}::*] => 0:::oo::Obj22::u ::oo::Obj22::v ::oo::Obj22::z 
+namespace exists $n => 0:1 
+lsort [info commands ${n}::my] => 0:::oo::Obj22::my 
+bye ::oo::Obj22
+unset
+a destroy => 0: 
+namespace exists $n => 0:0 
+info exists ${n}::v => 0:0 
+bye ::oo::Obj23
+namespace delete $n => 0: 
+info commands a => 0: 
+${n}::my ns => 0:::oo::Obj24 
+bye ::oo::Obj24
+rename a {} => 0: 
+namespace exists $n => 0:0 
+bye ::oo::Obj26
+namespace delete q => 0: 
+A create a => 1:can't create object "a": command already exists with that name TCL OO OVERWRITE_OBJECT
+bye ::oo::Obj25
+A destroy => 0: 
+info commands a => 0: 
+info object vars o => 0: 
+namespace eval [info object namespace o] {variable j; variable l 2} => 0: 
+info object vars o => 0:l 
+o destroy => 0: 
+==== 9.0 stdin ====
+info object vars a => 0:u v 
+info object vars a v* => 0:v 
+lsort [info vars ${n}::*] => 0:::oo::Obj22::u ::oo::Obj22::v ::oo::Obj22::z 
+namespace exists $n => 0:1 
+lsort [info commands ${n}::my] => 0:::oo::Obj22::my 
+bye ::oo::Obj22
+unset
+a destroy => 0: 
+namespace exists $n => 0:0 
+info exists ${n}::v => 0:0 
+bye ::oo::Obj23
+namespace delete $n => 0: 
+info commands a => 0: 
+${n}::my ns => 0:::oo::Obj24 
+bye ::oo::Obj24
+rename a {} => 0: 
+namespace exists $n => 0:0 
+bye ::oo::Obj26
+namespace delete q => 0: 
+A create a => 1:can't create object "a": command already exists with that name TCL OO OVERWRITE_OBJECT
+bye ::oo::Obj25
+A destroy => 0: 
+info commands a => 0: 
+info object vars o => 0: 
+namespace eval [info object namespace o] {variable j; variable l 2} => 0: 
+info object vars o => 0:l 
+o destroy => 0: 
+==== 9.1 file ====
+info object vars a => 0:u v 
+info object vars a v* => 0:v 
+lsort [info vars ${n}::*] => 0:::oo::Obj22::u ::oo::Obj22::v ::oo::Obj22::z 
+namespace exists $n => 0:1 
+lsort [info commands ${n}::my] => 0:::oo::Obj22::my 
+bye ::oo::Obj22
+unset
+a destroy => 0: 
+namespace exists $n => 0:0 
+info exists ${n}::v => 0:0 
+bye ::oo::Obj23
+namespace delete $n => 0: 
+info commands a => 0: 
+${n}::my ns => 0:::oo::Obj24 
+bye ::oo::Obj24
+rename a {} => 0: 
+namespace exists $n => 0:0 
+bye ::oo::Obj26
+namespace delete q => 0: 
+A create a => 1:can't create object "a": command already exists with that name TCL OO OVERWRITE_OBJECT
+bye ::oo::Obj25
+A destroy => 0: 
+info commands a => 0: 
+info object vars o => 0: 
+namespace eval [info object namespace o] {variable j; variable l 2} => 0: 
+info object vars o => 0:l 
+o destroy => 0: 
+==== 9.1 stdin ====
+info object vars a => 0:u v 
+info object vars a v* => 0:v 
+lsort [info vars ${n}::*] => 0:::oo::Obj22::u ::oo::Obj22::v ::oo::Obj22::z 
+namespace exists $n => 0:1 
+lsort [info commands ${n}::my] => 0:::oo::Obj22::my 
+bye ::oo::Obj22
+unset
+a destroy => 0: 
+namespace exists $n => 0:0 
+info exists ${n}::v => 0:0 
+bye ::oo::Obj23
+namespace delete $n => 0: 
+info commands a => 0: 
+${n}::my ns => 0:::oo::Obj24 
+bye ::oo::Obj24
+rename a {} => 0: 
+namespace exists $n => 0:0 
+bye ::oo::Obj26
+namespace delete q => 0: 
+A create a => 1:can't create object "a": command already exists with that name TCL OO OVERWRITE_OBJECT
+bye ::oo::Obj25
+A destroy => 0: 
+info commands a => 0: 
+info object vars o => 0: 
+namespace eval [info object namespace o] {variable j; variable l 2} => 0: 
+info object vars o => 0:l 
+o destroy => 0: 

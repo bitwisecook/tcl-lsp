@@ -24,8 +24,9 @@
 //! - an element write sets the host variable to the element's new value;
 //! - an element unset removes the host variable;
 //! - an element read refreshes the element from the host. When the host
-//!   variable is absent, it removes any cached value and fails with
-//!   `no such variable`, following Tcl 9.0.5;
+//!   variable is absent, it fails with `no such variable`, and 9.0 then
+//!   removes the element. C stores through the name the access used, so a
+//!   read through a link to the element changes nothing;
 //! - an `array` command first re-syncs the whole array from the host;
 //! - unsetting the whole array leaves the host alone, and the trace dies with
 //!   the variable.
@@ -123,9 +124,12 @@ impl Interp {
         home: &TraceHome,
         elem: Option<&[u8]>,
         op: &[u8],
+        by_name: bool,
     ) -> Option<&'static str> {
         if self.env_trace_reaches(home) {
-            return self.run_env_trace(elem, op).then_some("no such variable");
+            return self
+                .run_env_trace(elem, op, by_name)
+                .then_some("no such variable");
         }
         if elem.is_none() && self.precision_trace_reaches(home) {
             return self.run_precision_trace(op);
@@ -159,7 +163,7 @@ impl Interp {
     /// Run the `env` trace for `op` on element `elem` (`None` for the array
     /// itself). Returns `true` when a read finds no such host variable, which
     /// fails the read as the trace's error.
-    fn run_env_trace(&mut self, elem: Option<&[u8]>, op: &[u8]) -> bool {
+    fn run_env_trace(&mut self, elem: Option<&[u8]>, op: &[u8], by_name: bool) -> bool {
         if op == b"array" {
             self.sync_env_array();
             return false;
@@ -178,9 +182,13 @@ impl Interp {
             }
             b"unset" => host.env().unset(&name),
             _ => match host.env().get(&name) {
-                Some(value) => self.store_env_element(elem, value.as_bytes()),
+                Some(value) if by_name => self.store_env_element(elem, value.as_bytes()),
+                Some(_) => {}
                 None => {
-                    if self.env_element(elem).is_some() {
+                    if by_name
+                        && self.runtime_version().failed_env_read_unsets_element()
+                        && self.env_element(elem).is_some()
+                    {
                         self.var_unset_elem_reported(GLOBAL_ENV, Some(b"env"), elem);
                     }
                     return true;

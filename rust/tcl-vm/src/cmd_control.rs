@@ -480,6 +480,7 @@ fn each_loop(vm: &mut Vm, args: &[Value], mode: EachLoopMode) -> Completion<Valu
         Ok(script) => script,
         Err(e) => return err(e.message),
     };
+    let location = vm.body_frame(0, &body, evaluation);
     vm.pending.each_loop = Some(crate::exec::EachLoopReq {
         name,
         mode,
@@ -489,6 +490,7 @@ fn each_loop(vm: &mut Vm, args: &[Value], mode: EachLoopMode) -> Completion<Valu
         fatal_tail: None,
         invocation: None,
         compiled,
+        location,
     });
     ok(Value::empty())
 }

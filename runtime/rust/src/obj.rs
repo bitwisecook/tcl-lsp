@@ -823,6 +823,12 @@ impl Owned {
     }
 }
 
+impl Clone for Owned {
+    fn clone(&self) -> Self {
+        Self::share(self.0)
+    }
+}
+
 impl Drop for Owned {
     fn drop(&mut self) {
         // SAFETY: this wrapper owns one reference.

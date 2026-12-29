@@ -32,10 +32,12 @@ use std::io::{self, Write};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
+use std::time::Duration;
 use tcl_dialect::{PackagePrefer, model::SurfaceQuery};
 
 use tcl_bytecode::{FunctionAsm, ModuleAsm, ProcedureProvenance};
-use tcl_cmd_core::interp::{UnsafeOperation, bad_limit_value, negative_time_limit};
+use tcl_cmd_core::interp::{CHILD_BODY, UnsafeOperation, child_error_needs_frame};
+use tcl_cmd_core::interp_limit::{self, InterpLimits, LimitRequest, LimitType};
 use tcl_cmd_core::var::{VarShape, classify_miss};
 use tcl_cmd_core::{CmdError, VarLookup, VarMiss, VarOp};
 use tcl_core_types::RecursionLimit;
@@ -219,34 +221,13 @@ pub(crate) fn interp_options(vm: &Vm, options: &'static [&'static str]) -> &'sta
     )
 }
 
-/// `interp limit`'s type word (`limitTypes[]`, `tclInterp.c`): the noun is
-/// `limit type` and the flags are `0`, so `c`/`t` abbreviate and the empty
-/// word — a prefix of both entries — is `ambiguous limit type ""`.
-pub(crate) const LIMIT_TYPES: tcl_cmd_core::prefix::OptionTable<'static> =
-    tcl_cmd_core::prefix::OptionTable::abbreviating("limit type", &["commands", "time"]);
-
-/// Resolve an `interp limit` option by unambiguous prefix against `opts`,
-/// matching C's `Tcl_GetIndexFromObj` — through the one shared owner.
-///
-/// A naive `starts_with` prefix filter can only ever say `bad option`: the
-/// empty word is a prefix of *every* option, so it would report
-/// `bad option ""` where C reports `ambiguous option ""`.
-/// `OptionTable::abbreviating` owns both verdicts and the `", or"`
-/// enumeration.
-fn resolve_limit_opt<'a>(arg: &str, opts: &'a [&'a str]) -> Result<&'a str, CmdError> {
-    let table = tcl_cmd_core::prefix::OptionTable::abbreviating("option", opts);
-    table.index_of_str(arg).map(|index| opts[index])
-}
-
 /// The on-demand autoloader bootstrap (see [`Vm::init_auto_load`]). A focused
 /// subset of C's `init.tcl`: `auto_load_index` reads each `tclIndex` on
-/// `auto_path` (which sets `auto_index(cmd)` to a `::tcl::Pkg::source <file>`
-/// loader), `auto_load` evaluates that loader on first reference, and `unknown`
+/// `auto_path` (which sets `auto_index(cmd)` to a loader), `auto_load` evaluates that loader on first reference, and `unknown`
 /// drives it — erroring `invalid command name` when no loader applies. No
 /// auto-exec of external programs (the VM is not a shell).
 const AUTO_LOAD_BOOTSTRAP: &str = r#"
-namespace eval ::tcl::Pkg {}
-proc ::tcl::Pkg::source {file} { uplevel #0 [list source $file] }
+@PKG_SOURCE@
 proc auto_load_index {} {
     global auto_index dir
     foreach dir $::auto_path {
@@ -1171,6 +1152,9 @@ pub struct InterpState {
     ns_parents: Vec<Option<NsId>>,
     /// Live parent/simple-name edge to the current child token.
     ns_children: HashMap<(NsId, String), NsId>,
+    /// Built-in namespaces taken out of the tree because the pinned release
+    /// lacks them. A later pin puts them back.
+    withheld_namespaces: Vec<NamespacePath>,
     /// Namespace-token identities permanently invalidated by deletion. Arena
     /// ids are monotonic and never reused; the global root is never dead.
     dead_namespaces: HashSet<NsId>,
@@ -1440,11 +1424,6 @@ pub struct InterpState {
     /// counts, because the count costs one increment and answers "how much did
     /// that body cost" without arming anything.
     commands_run: u64,
-    /// Free-running counter that throttles wall-clock polling for the `time`
-    /// limit (see [`Vm::limit_check_tick`]). Vm-scoped, not per-activation, so
-    /// it accumulates across the short-lived activations a command-driven loop
-    /// (`$while {1} {…}`) spins through.
-    limit_tick: u32,
     /// The `TclOO` object system's runtime state — the class/object registries,
     /// the active method-call stack (for `self`/`my`/`next`), and the current
     /// definition target (`oo::define`/`oo::objdefine`). See [`crate::cmd_oo`].
@@ -1547,17 +1526,10 @@ impl ParkedFlow {
     }
 }
 
-/// `interp limit` configuration for one interpreter — the `commands` and `time`
-/// limit types. Stored, queried, and enforced.
-#[derive(Clone)]
+/// The limits on one interpreter: `interp limit`'s and an embedder's own.
+#[derive(Default)]
 pub(crate) struct LimitSet {
-    cmd_command: Value,
-    cmd_granularity: i64,
-    cmd_value: Option<i64>,
-    time_command: Value,
-    time_granularity: i64,
-    /// Combined seconds + milliseconds, normalised; `None` when unset.
-    time_value: Option<(i64, i64)>,
+    interp: InterpLimits<InterpId, Value>,
     /// Ceiling on the byte length of a single value the interp will build,
     /// `None` when unset. Not an `interp limit` type — C Tcl has no such
     /// limit — but the one bound the `commands` and `time` limits cannot
@@ -1588,6 +1560,15 @@ pub enum LimitKind {
     ValueSize,
 }
 
+impl From<LimitType> for LimitKind {
+    fn from(limit: LimitType) -> Self {
+        match limit {
+            LimitType::Commands => Self::Commands,
+            LimitType::Time => Self::WallClock,
+        }
+    }
+}
+
 impl LimitKind {
     /// The error an evaluation that outran this limit fails with.
     #[must_use]
@@ -1596,22 +1577,6 @@ impl LimitKind {
             Self::Commands => "command count limit exceeded",
             Self::WallClock => "time limit exceeded",
             Self::ValueSize => "value size limit exceeded",
-        }
-    }
-}
-
-impl Default for LimitSet {
-    fn default() -> Self {
-        Self {
-            cmd_command: Value::string(""),
-            cmd_granularity: 1,
-            cmd_value: None,
-            time_command: Value::string(""),
-            time_granularity: 10,
-            time_value: None,
-            value_bytes: None,
-            confined_stores: false,
-            exceeded: None,
         }
     }
 }
@@ -2082,6 +2047,7 @@ impl Vm {
             });
         }
         self.runtime_version = version;
+        self.select_release_namespaces();
         // Standard channels are VM-wide handles shared by the interpreter
         // tree. Only a real profile change on the root establishes new
         // release defaults: pinning a child must not replace the parent's
@@ -2450,6 +2416,7 @@ impl InterpState {
             ns_intern: HashMap::from([(Vec::new(), ROOT_NS)]),
             ns_parents: vec![None],
             ns_children: HashMap::new(),
+            withheld_namespaces: Vec::new(),
             dead_namespaces: HashSet::new(),
             ns_deferral: NamespaceDeferral::default(),
             ns_child_order: root_hash_order(),
@@ -2513,7 +2480,6 @@ impl InterpState {
             bgerror_handler: Value::string(tcl_cmd_core::event::DEFAULT_BGERROR_PREFIX),
             limits: LimitSet::default(),
             commands_run: 0,
-            limit_tick: 0,
             rand_seed: 1,
             oo: crate::cmd_oo::OoState::default(),
             coro: crate::cmd_coro::CoroSystem::default(),
@@ -2963,7 +2929,16 @@ impl Vm {
         } else {
             ""
         };
-        AUTO_LOAD_BOOTSTRAP.replace("@LOOKUP_ERRORCODE@", errorcode)
+        // The command a 9.0 `tclIndex` loads its files with.
+        let pkg_source = if version >= tcl_dialect::TclVersion::V9_0 {
+            "namespace eval ::tcl::Pkg {}\n\
+             proc ::tcl::Pkg::source {file} { uplevel #0 [list source $file] }"
+        } else {
+            ""
+        };
+        AUTO_LOAD_BOOTSTRAP
+            .replace("@PKG_SOURCE@", pkg_source)
+            .replace("@LOOKUP_ERRORCODE@", errorcode)
     }
 
     /// Initialise the selected Tcl script library through the same compiler and
@@ -3305,7 +3280,8 @@ impl Vm {
     ///
     /// Every visible command is classified by what it is: a native handler
     /// (the engine's own or an embedder's) or an engine-installed `TclOO`
-    /// root. A command a script defines is no backing. This VM embeds no Tcl
+    /// root, and the commands `TclOO` gives each object count once, under their
+    /// simple names. A command a script defines is no backing. This VM embeds no Tcl
     /// library, so nothing is reported as defined by one. Names are without a
     /// leading `::`, and a name this VM does not mention is absent.
     #[must_use]
@@ -3315,6 +3291,9 @@ impl Vm {
             .iter()
             .filter_map(|(key, command)| {
                 let backing = match command {
+                    Command::Native(_) if crate::cmd_oo::is_private_command(self, key) => {
+                        return None;
+                    }
                     Command::Builtin(_) | Command::Native(_) => RegisteredBacking::Builtin,
                     Command::Ensemble(token) if token.shipped_name().is_some() => {
                         RegisteredBacking::Builtin
@@ -3327,6 +3306,10 @@ impl Vm {
                 Some((key.clone(), backing))
             })
             .collect();
+        if !self.registry_object_roots.is_empty() {
+            let private = crate::cmd_oo::PRIVATE_COMMANDS;
+            report.extend(private.map(|name| (name.to_owned(), RegisteredBacking::Object)));
+        }
         report.sort();
         report
     }
@@ -3662,6 +3645,15 @@ impl Vm {
         })
     }
 
+    /// Where the command `token` names is now, if it still exists: looked for
+    /// under its own name first, since few commands move.
+    fn live_command_token(&self, token: &CommandTokenIdentity) -> Option<CommandTokenIdentity> {
+        let key = self.renamed_command_key(token.key.clone());
+        self.command_token_identity(&key)
+            .filter(|live| live.generation == token.generation)
+            .or_else(|| self.command_token_at_generation(token.generation))
+    }
+
     /// Find the current visible, hidden, or retained location of one exact
     /// command token after a re-entrant delete callback may have moved it.
     /// Generations are interpreter-unique and travel with rename/hide/expose.
@@ -3888,7 +3880,7 @@ impl Vm {
                 // that exact command before the new generation is published.
                 // An unchanged non-retained command uses Tcl's atomic
                 // replacement lifecycle so its imports retarget below.
-                if let Some(live_token) = self.command_token_at_generation(token.generation) {
+                if let Some(live_token) = self.live_command_token(token) {
                     if replacing_retained && replacing_real_command {
                         self.retire_registered_real_command(&live_token, command);
                     } else if replacing_retained {
@@ -4272,7 +4264,7 @@ impl Vm {
         // (`Tcl_DeleteCommandFromToken`, `tclBasic.c` 9.0.4:3865-3873). A
         // callback may move that exact token before returning, so follow its
         // generation instead of assuming its original table location remains.
-        let Some(live_token) = self.command_token_at_generation(source_token.generation) else {
+        let Some(live_token) = self.live_command_token(&source_token) else {
             // The callback deleted this token. A same-name replacement has a
             // newer generation and must stand.
             return true;
@@ -4328,7 +4320,7 @@ impl Vm {
 
         let source_token = self.command_token_identity(key)?;
         self.on_command_removed_for(key);
-        let Some(live_token) = self.command_token_at_generation(source_token.generation) else {
+        let Some(live_token) = self.live_command_token(&source_token) else {
             // A delete callback deleted this exact command. Whatever now holds
             // its spelling is a different generation and remains registered.
             return Some(command);
@@ -4528,7 +4520,7 @@ impl Vm {
 
             // Registration and retiring an older alias can run delete
             // callbacks. Describe only this exact, still-live implementation.
-            if let Some(live) = vm.command_token_at_generation(token.generation)
+            if let Some(live) = vm.live_command_token(&token)
                 && let Some(Command::Alias(bound) | Command::CrossAlias { words: bound, .. }) =
                     vm.command_at_sidecar_key(&live.key)
                 && Rc::ptr_eq(bound, &words)
@@ -4683,6 +4675,7 @@ impl Vm {
         let pin = self.inherited_pin();
         let mut child = InterpState::fresh(Rc::clone(&self.out));
         child.std_channels = self.std_channels;
+        child.recursion_limit = self.recursion_limit;
         child.compiler.clone_from(&self.compiler);
         child.host = Rc::clone(&self.host);
         let id = self.new_interp_slot(Box::new(child), parent);
@@ -4734,6 +4727,8 @@ impl Vm {
                 return Err(completion);
             }
         }
+        let limits = self.limits.interp.inherited();
+        self.in_interp(id, |vm| vm.limits.interp = limits);
         Ok(name)
     }
 
@@ -4841,41 +4836,36 @@ impl Vm {
         &self.bgerror_handler
     }
 
-    /// Whether this interp's `time` limit has elapsed. The stored time value is
-    /// an absolute wall-clock deadline (`-seconds`/`-milliseconds`); the
-    /// execution trampoline polls this so an unbounded bytecode loop still
-    /// honours `interp limit $i time`. Returns `false` when no time limit is set.
-    pub(crate) fn time_limit_exceeded(&self) -> bool {
-        match self.limits.time_value {
-            Some((secs, millis)) => {
-                let deadline = i128::from(secs) * 1000 + i128::from(millis);
-                self.host_rc().clock().now_millis() >= deadline
-            }
-            None => false,
-        }
-    }
-
-    /// Whether a `time` limit is configured at all — the cheap guard the
-    /// trampoline checks before paying for a wall-clock read.
-    pub(crate) fn has_time_limit(&self) -> bool {
-        self.limits.time_value.is_some()
-    }
-
-    /// Advance the limit-poll counter and, when a `time` limit is armed and the
-    /// throttle window elapses, return the `time limit exceeded` error. Called
-    /// from the bytecode trampoline (per tick) and the loop commands (per
-    /// iteration) so both pure-bytecode and command-driven infinite loops are
-    /// trapped. A no-op (beyond the guard) when no time limit is set.
+    /// Count one bytecode step or loop iteration towards the `time` limit's
+    /// next comparison with the clock, and answer the breach once it is past.
     pub(crate) fn limit_check_tick(&mut self) -> Option<Completion<Value>> {
-        if !self.has_time_limit() {
+        self.limits.interp.time_check_due().then_some(())?;
+        self.check_time_limit()
+    }
+
+    fn time_limit_passed(&self, now: i128) -> bool {
+        let deadline = self.limits.interp.deadline_millis();
+        deadline.is_some_and(|deadline| now >= deadline)
+    }
+
+    /// Compare the clock with the `time` limit now.
+    pub(crate) fn check_time_limit(&mut self) -> Option<Completion<Value>> {
+        self.limits.interp.deadline_millis()?;
+        let now = self.host_rc().clock().now_millis();
+        if !self.time_limit_passed(now) {
             return None;
         }
-        self.limit_tick = self.limit_tick.wrapping_add(1);
-        // Poll roughly every 4096 ticks (the low 12 bits clear).
-        if self.limit_tick.trailing_zeros() >= 12 && self.time_limit_exceeded() {
-            return Some(self.exceed_limit_inner(LimitKind::WallClock));
-        }
-        None
+        self.run_limit_handlers(LimitType::Time);
+        self.time_limit_passed(now)
+            .then(|| self.exceed_script_limit(LimitType::Time))
+    }
+
+    /// The time left before the `time` limit, if one is set.
+    pub(crate) fn time_until_limit(&self) -> Option<Duration> {
+        let left = self.limits.interp.deadline_millis()? - self.host_rc().clock().now_millis();
+        Some(Duration::from_millis(
+            u64::try_from(left.max(0)).unwrap_or(u64::MAX),
+        ))
     }
 
     /// Set (or clear) the absolute wall-clock deadline the `time` limit polls
@@ -4883,11 +4873,7 @@ impl Vm {
     /// [`Vm::set_wall_clock_budget`].
     pub(crate) fn set_time_limit_deadline(&mut self, deadline_millis: Option<i128>) {
         self.forget_exceeded(LimitKind::WallClock);
-        self.limits.time_value = deadline_millis.map(|deadline| {
-            let seconds = i64::try_from(deadline / 1000).unwrap_or(i64::MAX);
-            let millis = i64::try_from(deadline % 1000).unwrap_or(0);
-            (seconds, millis)
-        });
+        self.limits.interp.set_deadline_millis(deadline_millis);
     }
 
     /// Charge one command against this interp's `commands` limit, returning
@@ -4906,9 +4892,50 @@ impl Vm {
         if let Some(kind) = self.limits.exceeded {
             return Some(err(kind.message()));
         }
-        let limit = self.limits.cmd_value?;
-        let limit = u64::try_from(limit).unwrap_or(0);
-        (self.commands_run > limit).then(|| self.exceed_limit_inner(LimitKind::Commands))
+        if !self.limits.interp.commands_exceeded(self.commands_run) {
+            return None;
+        }
+        self.run_limit_handlers(LimitType::Commands);
+        self.limits
+            .interp
+            .commands_exceeded(self.commands_run)
+            .then(|| self.exceed_script_limit(LimitType::Commands))
+    }
+
+    /// Run the callbacks other interpreters set on `limit`, each in its own
+    /// interpreter, where a failure becomes a background error.
+    #[cold]
+    fn run_limit_handlers(&mut self, limit: LimitType) {
+        let mut after = None;
+        while let Some((id, owner, script)) = self.limits.interp.start_handler(limit, after) {
+            after = Some(id);
+            if self.interp_alive(owner) {
+                self.in_interp(owner, |vm| {
+                    let level = vm.enter_level(0);
+                    let completion = vm.eval_event_script(&script.to_str());
+                    if !completion.code.is_ok() {
+                        crate::cmd_event::queue_bg_error(vm, completion, None);
+                    }
+                    vm.leave_level(level);
+                });
+            }
+            self.limits.interp.finish_handler(id);
+        }
+    }
+
+    /// Fail the running evaluation past a `commands` or `time` limit. Nothing
+    /// it runs can catch the error.
+    #[cold]
+    fn exceed_script_limit(&mut self, limit: LimitType) -> Completion<Value> {
+        let kind = LimitKind::from(limit);
+        // Only an embedder's breach outlives the evaluation it ended; a
+        // script's limit is compared again.
+        if self.limits.interp.is_embedded(limit) {
+            return self.exceed_limit_inner(kind);
+        }
+        let code = limit.error_code(self.runtime_version());
+        self.pending.cancellation.exceed_limit(kind.message(), code);
+        crate::command::err_with_code(kind.message(), code)
     }
 
     /// Record that the running evaluation outran `kind`, and answer its error.
@@ -4925,6 +4952,7 @@ impl Vm {
     /// Forget a recorded breach of `kind`: the limit was set again, so the
     /// evaluation stands against the new value (`Tcl_LimitSetCommands`).
     fn forget_exceeded(&mut self, kind: LimitKind) {
+        self.pending.cancellation.lift_limit();
         if self.limits.exceeded == Some(kind) {
             self.limits.exceeded = None;
         }
@@ -5059,13 +5087,18 @@ impl Vm {
 
     /// The `commands` limit value, if one is armed.
     pub(crate) fn command_limit_value(&self) -> Option<i64> {
-        self.limits.cmd_value
+        self.limits.interp.commands()
+    }
+
+    /// Whether a script armed the `commands` limit.
+    pub(crate) fn script_limits_commands(&self) -> bool {
+        self.command_limit_value().is_some() && !self.limits.interp.is_embedded(LimitType::Commands)
     }
 
     /// Arm (or disarm) the `commands` limit.
     pub(crate) fn set_command_limit_value(&mut self, limit: Option<i64>) {
         self.forget_exceeded(LimitKind::Commands);
-        self.limits.cmd_value = limit;
+        self.limits.interp.set_commands(limit);
     }
 
     /// Commands dispatched since the counter was last reset.
@@ -5077,153 +5110,43 @@ impl Vm {
     /// per-invocation fuel refill.
     pub(crate) fn reset_command_count_inner(&mut self) {
         self.commands_run = 0;
+        self.pending.cancellation.lift_limit();
         self.limits.exceeded = None;
     }
 
-    /// `interp limit limitType ?-option value …?` on this interp (query / set;
-    /// enforced for `time`).
-    /// `words` is the invocation up to the path, for the arity message.
-    pub(crate) fn limit_apply(
+    /// Query or change `limit` of the interpreter `id` from the one now
+    /// running. `words` is the invocation up to the limit type.
+    pub(crate) fn limit_by_caller(
         &mut self,
-        words: &str,
-        ltype: &str,
-        args: &[Value],
-    ) -> Result<Value, TclError> {
-        let kind = LIMIT_TYPES.index_of_str(ltype)?;
-        if args.len() > 1 && args.len() % 2 != 0 {
-            let words = format!("{words} {ltype}");
-            let release = self.runtime_version();
-            return Err(tcl_cmd_core::interp::limit_value_missing(&words, release).into());
+        id: InterpId,
+        limit: LimitType,
+        words: Vec<String>,
+        options: &[Value],
+    ) -> Completion<Value> {
+        let caller = self.cur_interp();
+        if id == caller {
+            return completion_from_cmd_error(tcl_cmd_core::interp::limits_inaccessible());
         }
-        if kind == 0 {
-            self.limit_commands(args)
-        } else {
-            self.limit_time(args)
-        }
-    }
-
-    fn limit_commands(&mut self, args: &[Value]) -> Result<Value, TclError> {
-        const OPTS: &[&str] = &["-command", "-granularity", "-value"];
-        let l = &self.limits;
-        let query = |opt: &str| match opt {
-            "-command" => l.cmd_command.clone(),
-            "-granularity" => Value::int(l.cmd_granularity),
-            _ => l.cmd_value.map_or_else(|| Value::string(""), Value::int),
-        };
-        match args {
-            [] => Ok(Value::list(vec![
-                Value::string("-command"),
-                l.cmd_command.clone(),
-                Value::string("-granularity"),
-                Value::int(l.cmd_granularity),
-                Value::string("-value"),
-                l.cmd_value.map_or_else(|| Value::string(""), Value::int),
-            ])),
-            [opt] => Ok(query(resolve_limit_opt(&opt.to_str(), OPTS)?)),
-            _ => {
-                for [opt, val] in args.as_chunks::<2>().0 {
-                    let opt = resolve_limit_opt(&opt.to_str(), OPTS)?;
-                    match opt {
-                        "-command" => self.limits.cmd_command = val.clone(),
-                        "-granularity" => {
-                            let n = i64::from(val.as_c_int()?);
-                            if n < 1 {
-                                return Err(
-                                    bad_limit_value("granularity must be at least 1").into()
-                                );
-                            }
-                            self.limits.cmd_granularity = n;
-                        }
-                        _ => {
-                            let n = val.as_int()?;
-                            if n < 0 {
-                                return Err(bad_limit_value(
-                                    "command limit value must be at least 0",
-                                )
-                                .into());
-                            }
-                            self.forget_exceeded(LimitKind::Commands);
-                            self.limits.cmd_value = Some(n);
-                        }
-                    }
-                }
-                Ok(Value::string(""))
+        let view = self.in_interp(id, |vm| vm.limits.interp.view(&caller, limit, Value::clone));
+        let release = self.runtime_version();
+        let change = match interp_limit::read_request(self, release, limit, &view, options) {
+            Ok(LimitRequest::Answer(value)) => return ok(value),
+            Ok(LimitRequest::MissingValue) => {
+                return self.raise_arity_error(tcl_registry::usage::ArityError::new(
+                    words,
+                    tcl_cmd_core::interp::limit_option_operands(release),
+                ));
             }
-        }
-    }
-
-    fn limit_time(&mut self, args: &[Value]) -> Result<Value, TclError> {
-        const OPTS: &[&str] = &["-command", "-granularity", "-milliseconds", "-seconds"];
-        let l = &self.limits;
-        let query = |opt: &str| match opt {
-            "-command" => l.time_command.clone(),
-            "-granularity" => Value::int(l.time_granularity),
-            "-seconds" => l
-                .time_value
-                .map_or_else(|| Value::string(""), |(s, _)| Value::int(s)),
-            _ => l
-                .time_value
-                .map_or_else(|| Value::string(""), |(_, m)| Value::int(m)),
+            Ok(LimitRequest::Change(change)) => change,
+            Err(error) => return self.cmd_error(error),
         };
-        match args {
-            [] => Ok(Value::list(vec![
-                Value::string("-command"),
-                l.time_command.clone(),
-                Value::string("-granularity"),
-                Value::int(l.time_granularity),
-                Value::string("-milliseconds"),
-                l.time_value
-                    .map_or_else(|| Value::string(""), |(_, m)| Value::int(m)),
-                Value::string("-seconds"),
-                l.time_value
-                    .map_or_else(|| Value::string(""), |(s, _)| Value::int(s)),
-            ])),
-            [opt] => Ok(query(resolve_limit_opt(&opt.to_str(), OPTS)?)),
-            _ => {
-                let release = self.runtime_version();
-                let (mut sec, mut ms) = self.limits.time_value.unwrap_or((0, 0));
-                let mut touched = self.limits.time_value.is_some();
-                for [opt, val] in args.as_chunks::<2>().0 {
-                    let opt = resolve_limit_opt(&opt.to_str(), OPTS)?;
-                    match opt {
-                        "-command" => self.limits.time_command = val.clone(),
-                        "-granularity" => {
-                            let n = i64::from(val.as_c_int()?);
-                            if n < 1 {
-                                return Err(
-                                    bad_limit_value("granularity must be at least 1").into()
-                                );
-                            }
-                            self.limits.time_granularity = n;
-                        }
-                        "-seconds" => {
-                            let n = val.as_int()?;
-                            if n < 0 {
-                                return Err(negative_time_limit("seconds", release).into());
-                            }
-                            sec = n;
-                            touched = true;
-                        }
-                        _ => {
-                            let n = val.as_int()?;
-                            if n < 0 {
-                                return Err(negative_time_limit("milliseconds", release).into());
-                            }
-                            ms = n;
-                            touched = true;
-                        }
-                    }
-                }
-                if touched {
-                    // Normalise excess milliseconds into seconds.
-                    sec = sec.saturating_add(ms.div_euclid(1000));
-                    ms = ms.rem_euclid(1000);
-                    self.forget_exceeded(LimitKind::WallClock);
-                    self.limits.time_value = Some((sec, ms));
-                }
-                Ok(Value::string(""))
-            }
-        }
+        self.in_interp(id, |vm| {
+            vm.forget_exceeded(limit.into());
+            vm.limits
+                .interp
+                .apply(&caller, limit, change, |script| script);
+        });
+        ok(Value::empty())
     }
 
     /// `interp children ?path?` — the sorted direct child names of the
@@ -6039,6 +5962,10 @@ impl Vm {
     fn adopt_error(&mut self, completion: &Completion<Value>) {
         if completion.code == Code::Error {
             self.restore_completion_error_state(completion);
+            let info = self.error_info.as_deref().unwrap_or_default();
+            if child_error_needs_frame(self.runtime_version, self.error_line, info.as_bytes()) {
+                self.append_body_frame(CHILD_BODY);
+            }
             self.clear_error_logged();
         }
     }
@@ -6644,7 +6571,7 @@ impl Vm {
         rest: &[Value],
     ) -> Completion<Value> {
         let (ltype, opts) = match rest {
-            [ltype, opts @ ..] => (ltype.to_str().to_string(), opts.to_vec()),
+            [ltype, opts @ ..] => (ltype.to_str(), opts),
             _ => {
                 return err_wrong_args(&format!(
                     "{name} limit {}",
@@ -6655,11 +6582,12 @@ impl Vm {
         if !self.interp_alive(id) {
             return crate::command::interp_not_found(name);
         }
-        let words = format!("{name} limit");
-        match self.in_interp(id, |vm| vm.limit_apply(&words, &ltype, &opts)) {
-            Ok(v) => ok(v),
-            Err(e) => crate::command::completion_from_tcl_error(e),
-        }
+        let limit = match LimitType::from_word(ltype.as_bytes()) {
+            Ok(limit) => limit,
+            Err(error) => return self.cmd_error(error),
+        };
+        let words = [name, "limit", &ltype].map(str::to_owned);
+        self.limit_by_caller(id, limit, words.to_vec(), opts)
     }
 
     /// `interp hide|expose path cmd ?token?` on the interpreter `id`. When
@@ -6958,6 +6886,12 @@ impl Vm {
     fn namespace_token_at_path(&self, path: &[String], absolute: bool) -> Option<NsId> {
         if !absolute && let Some(id) = self.retained_token_at_path(path) {
             return Some(id);
+        }
+        let withheld = !self.withheld_namespaces.is_empty()
+            && !self.namespaces.contains(path)
+            && self.withheld_namespaces.iter().any(|name| name == path);
+        if withheld {
+            return None;
         }
         self.ns_intern.get(path).copied()
     }
@@ -7682,6 +7616,53 @@ impl Vm {
         let id = self.intern_ns_path(path.to_vec());
         self.ns_children.insert((parent_id, tail.clone()), id);
         self.note_namespace_created(parent_id, tail);
+    }
+
+    /// Leave only those built-in namespaces in the tree that the pinned release
+    /// has. Their commands stay registered, and the release hides those too.
+    pub(crate) fn select_release_namespaces(&mut self) {
+        for path in std::mem::take(&mut self.withheld_namespaces) {
+            self.declare_namespace_path_with_origin(&path, true);
+        }
+        let release = self.runtime_version;
+        for name in tcl_registry::shipped_ensembles::builtin_tcl_namespaces(release) {
+            self.declare_namespace(&format!("::{name}"));
+        }
+        let absent = |path: &[String]| {
+            (1..=path.len()).any(|end| {
+                !tcl_registry::shipped_ensembles::builtin_namespace_exists(
+                    &path[..end].join("::"),
+                    release,
+                )
+            })
+        };
+        let mut withheld: Vec<NamespacePath> = self
+            .namespaces
+            .iter()
+            .filter(|path| absent(path))
+            .cloned()
+            .collect();
+        withheld.sort();
+        let mut parents = std::collections::BTreeSet::new();
+        for path in &withheld {
+            let Some((tail, parent)) = path.split_last() else {
+                continue;
+            };
+            let parent = self.ns_intern.get(parent).copied().unwrap_or(ROOT_NS);
+            self.namespaces.remove(path);
+            self.ns_children.remove(&(parent, tail.clone()));
+            parents.insert(parent.0);
+        }
+        for parent in parents.into_iter().map(NsId) {
+            let mut order = tcl_cmd_core::namespace::TclStringHashOrder::default();
+            for child in self.child_namespace_ids(parent) {
+                if let Some(tail) = self.ns_path(child).last() {
+                    order.insert(tail.as_bytes());
+                }
+            }
+            self.ns_child_order.insert(parent, order);
+        }
+        self.withheld_namespaces = withheld;
     }
 
     pub(crate) fn declare_namespace(&mut self, ns: &str) {
@@ -8447,12 +8428,12 @@ impl Vm {
         // callbacks. They can rename this exact token before import teardown,
         // or replace/delete it. Follow the generation after that phase so the
         // import graph is selected by identity rather than a stale location.
-        let live_source = self.command_token_at_generation(source.generation);
+        let live_source = self.live_command_token(source);
         self.retire_downstream_imports(live_source.as_ref().unwrap_or(source));
         // Imported-command delete traces are callbacks too and can relocate or
         // replace their source. The caller must unlink only this final
         // generation, wherever it now lives.
-        self.command_token_at_generation(source.generation)
+        self.live_command_token(source)
     }
 
     /// Complete and unlink one real command generation that is still present
@@ -8580,7 +8561,8 @@ impl Vm {
     /// created by `namespace import` are removed; a real command of the same name
     /// is left intact. A simple (unqualified) pattern matches imported commands
     /// in the current namespace by name; a qualified `ns::pat` pattern matches
-    /// those whose origin lives in `ns` and whose origin tail matches `pat`.
+    /// those whose original command, or else the first link of the import chain,
+    /// lives in `ns` under a name that matches `pat`.
     /// Returns `Err` for an unknown namespace in a qualified pattern.
     pub(crate) fn forget_imports(&mut self, pattern: &str) -> Result<(), String> {
         let cur = self.current_ns_id();
@@ -8624,15 +8606,22 @@ impl Vm {
             current_imports
                 .iter()
                 .filter(|key| {
-                    // C's TclGetOriginalCommand follows an import chain;
-                    // qualified forget matches that ultimate source, not
-                    // merely the immediately imported alias.
-                    let origin =
+                    // C tries the original command first, then the first link
+                    // of the chain when the original lives elsewhere.
+                    let original =
                         self.ultimate_import_origin(&CommandSidecarKey::visible(key.as_str()));
-                    matches!(origin, CommandSidecarKey::Visible(ref origin_key)
-                            if self.command_slot(origin_key).is_some_and(|slot|
-                                slot.namespace == src_ns
-                                    && tcl_syntax::glob::string_match(simple, &slot.simple)))
+                    let first_link = self
+                        .visible_import_binding(key)
+                        .map(|binding| binding.origin.key.clone());
+                    [Some(original), first_link]
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|link| match link {
+                            CommandSidecarKey::Visible(link) => self.command_slot(&link),
+                            CommandSidecarKey::Hidden(_) => None,
+                        })
+                        .find(|slot| slot.namespace == src_ns)
+                        .is_some_and(|slot| tcl_syntax::glob::string_match(simple, &slot.simple))
                 })
                 .cloned()
                 .collect()
@@ -8772,6 +8761,26 @@ impl Vm {
         }
     }
 
+    /// The variables of the namespace `written` that have a value and that
+    /// `variable`, or `declared`, declares.
+    pub(crate) fn set_variables(
+        &self,
+        written: &str,
+        declared: impl Fn(&str) -> bool,
+    ) -> Vec<String> {
+        self.namespace_token_for_written(written)
+            .and_then(|id| self.var_table(VarTableOwner::Namespace(id)))
+            .into_iter()
+            .flatten()
+            .filter(|(name, id)| {
+                self.var_arena
+                    .get(**id)
+                    .is_some_and(|cell| cell.is_set() && (cell.is_declared() || declared(name)))
+            })
+            .map(|(name, _)| name.clone())
+            .collect()
+    }
+
     pub(crate) fn delete_namespace_written(&mut self, written: &str) -> bool {
         let path = self.namespace_path_from_written(self.current_ns_id(), written);
         self.delete_namespace_path(&path)
@@ -8864,6 +8873,11 @@ impl Vm {
         self.on_namespace_event(NamespaceEvent::Deleted);
         let path = self.ns_path(id);
         let canonical = path.join("::");
+        // C's early delete procedure: an object goes ahead of its namespace.
+        crate::cmd_oo::oo_namespace_deleting(self, &canonical);
+        if !deleting_root && self.ns_intern.get(&path) != Some(&id) {
+            return;
+        }
         // `Tcl_CreateEnsemble` pushes a new config at the live list head. Pop
         // and retire one head at a time so an ensemble created by that head's
         // delete callback is visited next, ahead of every older token.
@@ -9709,9 +9723,10 @@ impl Vm {
     /// `array` operation re-syncs the whole array from the host; an element
     /// write sets the host variable, an element unset removes it, and an
     /// element read refreshes the element from the host. If the host lacks
-    /// the variable, the read removes any cached value and fails with
-    /// `no such variable`, following Tcl 9.0.5. A whole-array unset
-    /// (`key` `None`) leaves the host alone. Every store into the array here
+    /// the variable, the read fails with `no such variable`, and 9.0 then
+    /// removes the element. C stores through the name the access used, so a
+    /// read through a link to the element (`by_name` false) changes nothing.
+    /// A whole-array unset (`key` `None`) leaves the host alone. Every store into the array here
     /// is raw: no script trace runs and nothing is written back. A name or
     /// value reaches the host cut at its first NUL, as C's `environ` does.
     ///
@@ -9723,6 +9738,7 @@ impl Vm {
         op: &str,
         array: Option<VarId>,
         key: Option<&str>,
+        by_name: bool,
     ) -> Result<(), String> {
         let host = self.host_rc();
         let env = host.env();
@@ -9744,14 +9760,17 @@ impl Vm {
             }
             "read" => {
                 let Some(value) = env.get(host_key) else {
-                    if let Some(array) = array
+                    if by_name
+                        && self.runtime_version.failed_env_read_unsets_element()
+                        && let Some(array) = array
                         && self.read_resolved_elem(array, key).is_some()
                     {
                         self.remove_elem_raw_at(array, key);
                     }
                     return Err("no such variable".to_owned());
                 };
-                if let Some(array) = array
+                if by_name
+                    && let Some(array) = array
                     && self
                         .read_resolved_elem(array, key)
                         .is_none_or(|current| *current.to_str() != *value)
@@ -11019,7 +11038,8 @@ impl Vm {
                         // array's own cell.
                         let element =
                             (live_key.is_some() && live_key != cell.id).then_some(name2.as_str());
-                        let Err(message) = self.run_env_hook(op, live_key, element) else {
+                        let Err(message) = self.run_env_hook(op, live_key, element, element_access)
+                        else {
                             continue;
                         };
                         if op == "unset" {
@@ -11560,6 +11580,10 @@ impl Vm {
         self.frames.last().map(|frame| frame.id)
     }
 
+    pub(crate) fn frame_id_at(&self, level: usize) -> Option<u64> {
+        self.frames.get(level).map(|frame| frame.id)
+    }
+
     pub(crate) fn frame_distance(&self, id: u64) -> Option<usize> {
         self.frames.iter().rev().position(|frame| frame.id == id)
     }
@@ -11638,6 +11662,32 @@ impl Vm {
         self.command_frame
             .as_ref()?
             .literal_argument(self.lexer_config(), from_end, value)
+    }
+
+    /// The location of a body run by a command that finds it by the literal
+    /// word `from_end` words before its last (C's `invoker` and `word`).
+    pub(crate) fn body_frame(
+        &self,
+        from_end: usize,
+        word: &Value,
+        evaluation: CommandEvaluation,
+    ) -> crate::cmd_frames::ScriptFrame {
+        self.literal_argument_location(from_end, word)
+            .map_or(crate::cmd_frames::ScriptFrame::Eval, |origin| {
+                self.located_frame(origin, evaluation)
+            })
+    }
+
+    pub(crate) fn located_frame(
+        &self,
+        origin: crate::cmd_frames::FrameOrigin,
+        evaluation: CommandEvaluation,
+    ) -> crate::cmd_frames::ScriptFrame {
+        if evaluation == CommandEvaluation::Direct && self.direct_source_frame_active() {
+            crate::cmd_frames::ScriptFrame::DirectSource(origin)
+        } else {
+            crate::cmd_frames::ScriptFrame::Source(origin)
+        }
     }
 
     fn new_call_frame(&mut self, proc_name: Option<String>, argv: Vec<Value>) -> CallFrame {
@@ -11813,7 +11863,7 @@ impl Vm {
     }
 
     /// `interp recursionlimit` get / set on this interp. `newlimit` is the
-    /// optional new limit, read as C 9's `TclGetWideIntFromObj` reads it;
+    /// optional new limit, read as the release reads it;
     /// returns the resulting limit or the error the caller should raise.
     pub(crate) fn recursion_limit_apply(
         &mut self,
@@ -11822,17 +11872,8 @@ impl Vm {
         match newlimit {
             None => Ok(i64::try_from(self.recursion_limit).unwrap_or(i64::MAX)),
             Some(word) => {
-                let n = if self.runtime_version() < tcl_dialect::TclVersion::V9_0 {
-                    i64::from(word.as_c_int()?)
-                } else {
-                    word.as_int()?
-                };
-                if n <= 0 {
-                    return Err(TclError::with_error_code(
-                        "recursion limit must be > 0",
-                        "TCL OPERATION INTERP BADLIMIT",
-                    ));
-                }
+                let release = self.runtime_version();
+                let n = interp_limit::read_recursion_limit(self, release, word)?;
                 self.recursion_limit = usize::try_from(n).unwrap_or(usize::MAX);
                 Ok(n)
             }
@@ -11929,6 +11970,19 @@ impl Vm {
             ns_id_stack,
             recursion_depth: self.recursion_depth,
             shifted: up_delta != 0,
+        }
+    }
+
+    /// Make the frame that called the running method current, for the method
+    /// `next` runs there. `-errorstack` shows no change of level.
+    pub(crate) fn enter_calling_frame(&mut self) -> LevelShift {
+        let target = self.current_level().saturating_sub(1);
+        let contexts = self.error_stack.clone();
+        let shift = self.enter_level(target);
+        self.error_stack = contexts;
+        LevelShift {
+            shifted: false,
+            ..shift
         }
     }
 

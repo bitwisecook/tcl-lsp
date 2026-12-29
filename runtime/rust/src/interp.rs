@@ -39,7 +39,10 @@
 use core::ffi::{c_int, c_void};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
+use std::time::Duration;
 
+use tcl_cmd_core::interp::{child_error_needs_frame, CHILD_BODY};
+use tcl_cmd_core::interp_limit::{self, InterpLimits, LimitChange, LimitType, LimitView};
 use tcl_cmd_core::{VarLookup, VarMiss, VarOp};
 use tcl_core_types::{OoId, RecursionLimit};
 use tcl_registry::usage::ArityError;
@@ -211,12 +214,6 @@ pub(crate) struct CallMeta<'a> {
     /// accessor methods, whose `configure` caller maps the loop codes to its
     /// own diagnostics.
     pub keep_loop_codes: bool,
-    /// Run the body at the *current* call-frame level rather than pushing a new
-    /// one (it still gets its own locals). Set for a TclOO method reached via
-    /// `next`: every method in a single call chain shares the level of the
-    /// original invocation, so `info level` / `upvar` / `uplevel` see through
-    /// the chain to the original caller (C's call-chain execution).
-    pub same_level: bool,
     /// The command prefix to use in a `wrong # args` message instead of
     /// `usage_called` (which still names the `info level` words). For a TclOO
     /// method this is the invoking `obj method` (or a forward's rewritten
@@ -305,6 +302,8 @@ struct ArgLoc {
     /// definition subcommands.
     argv_end: *const *mut TclObj,
     index: usize,
+    /// How many command frames were active at the call.
+    depth: usize,
 }
 
 /// One variable-trace callback collected during namespace teardown: the
@@ -990,6 +989,7 @@ pub struct Interp(Rc<InterpState>);
 #[derive(Clone)]
 pub struct AliasInterp(Weak<InterpState>);
 
+#[derive(Clone)]
 pub(crate) struct EventOwner(Weak<InterpState>);
 
 impl PartialEq for EventOwner {
@@ -1290,8 +1290,7 @@ pub struct InterpState {
     /// Exact command token ⇆ dense raw `CommandId` arena for
     /// `Namespaces::find_command` and `Commands::dispatch_id`.
     cmd_arena: RefCell<CmdArena>,
-    /// `interp limit` configuration. The `time` limit is enforced by the loop
-    /// commands; `commands` is stored for query/set only.
+    /// `interp limit` configuration.
     limits: RefCell<LimitSet>,
     /// The limits an embedder hosting this interpreter as an engine sets on one
     /// evaluation, and where the running one stands ([`crate::budget`]).
@@ -1299,10 +1298,6 @@ pub struct InterpState {
     /// Whether every store must land in the running procedure's own frame
     /// ([`Interp::confine_stores`]).
     stores_confined: Cell<bool>,
-    /// Free-running counter that throttles wall-clock polling for the `time`
-    /// limit (see [`Interp::limit_check_tick`]).
-    #[cfg(have_tommath)]
-    limit_tick: Cell<u32>,
     /// `interp debug -frame` — the TIP 280 frame-debug switch. A one-way latch
     /// (once on, stays on), seeded from `env(TCL_INTERP_DEBUG_FRAME)` at create.
     debug_frame: Cell<bool>,
@@ -1357,32 +1352,8 @@ pub struct InterpState {
     retiring_oo_commands: RefCell<std::collections::HashSet<OoId>>,
 }
 
-/// `interp limit` configuration for one interpreter — the `commands` and `time`
-/// limit types. The `time` limit is enforced (polled by the loop commands);
-/// `commands` is stored for query/set only.
-#[derive(Clone)]
-pub(crate) struct LimitSet {
-    cmd_command: Vec<u8>,
-    cmd_granularity: i64,
-    cmd_value: Option<i64>,
-    time_command: Vec<u8>,
-    time_granularity: i64,
-    /// Absolute wall-clock deadline as `(seconds, milliseconds)`; `None` unset.
-    time_value: Option<(i64, i64)>,
-}
-
-impl Default for LimitSet {
-    fn default() -> Self {
-        Self {
-            cmd_command: Vec::new(),
-            cmd_granularity: 1,
-            cmd_value: None,
-            time_command: Vec::new(),
-            time_granularity: 10,
-            time_value: None,
-        }
-    }
-}
+/// One interpreter's `interp limit` settings.
+type LimitSet = InterpLimits<EventOwner, Owned>;
 
 /// The proc-call recursion bound (C Tcl's default `interp recursionlimit`).
 const RECURSION_LIMIT: usize = 1000;
@@ -1449,25 +1420,6 @@ fn dict_obj(pairs: &[(&[u8], Vec<u8>)]) -> *mut TclObj {
     list
 }
 
-/// Render an optional limit integer: the decimal bytes, or empty when unset.
-fn opt_int(v: Option<i64>) -> Vec<u8> {
-    v.map(|n| n.to_string().into_bytes()).unwrap_or_default()
-}
-
-/// Resolve an `interp limit` option by unambiguous prefix against `opts`
-/// (C's `Tcl_GetIndexFromObj`) — through the one shared owner.
-///
-/// `OptionTable::abbreviating` is used rather than a hand-rolled
-/// `starts_with` filter: a naive prefix filter can only ever report `bad
-/// option`, but the empty word is a prefix of *every* option and C reports
-/// that case as `ambiguous option ""`, not `bad option ""`. The option
-/// table also owns the `", or"` enumeration in the error message, matching
-/// `prefix::choice_list_bytes` rather than duplicating it.
-fn resolve_limit_opt(arg: &[u8], opts: &[&[u8]]) -> Result<Vec<u8>, tcl_cmd_core::CmdError> {
-    let table = tcl_cmd_core::prefix::OptionTable::abbreviating("option", opts);
-    table.index_of_cmd(arg).map(|i| opts[i].to_vec())
-}
-
 /// `interp debug`'s one option word (`debugTypes[]`, `tclInterp.c`): C resolves
 /// it with `Tcl_GetIndexFromObj(…, "debug option", 0)`, so `-f`/`-fr`
 /// abbreviate and a miss is `bad debug option "…": must be -frame` — a
@@ -1475,12 +1427,6 @@ fn resolve_limit_opt(arg: &[u8], opts: &[&[u8]]) -> Result<Vec<u8>, tcl_cmd_core
 /// with the bytecode VM through the one `tcl-cmd-core::prefix` matcher.
 const DEBUG_OPTIONS: tcl_cmd_core::prefix::OptionTable<'static, &[u8]> =
     tcl_cmd_core::prefix::OptionTable::abbreviating("debug option", &[b"-frame"]);
-
-/// `interp limit`'s type word (`limitTypes[]`, `tclInterp.c`): the noun is
-/// `limit type` and the flags are `0`, so `c`/`t` abbreviate and the empty
-/// word — a prefix of both entries — is `ambiguous limit type ""`.
-pub(crate) const LIMIT_TYPES: tcl_cmd_core::prefix::OptionTable<'static, &[u8]> =
-    tcl_cmd_core::prefix::OptionTable::abbreviating("limit type", &[b"commands", b"time"]);
 
 /// Validate an `interp debug` option through the shared owner.
 fn check_debug_opt(opt: *mut TclObj) -> Result<(), tcl_cmd_core::CmdError> {
@@ -1626,8 +1572,6 @@ impl Interp {
             limits: RefCell::new(LimitSet::default()),
             budget: RefCell::new(crate::budget::Budget::default()),
             stores_confined: Cell::new(false),
-            #[cfg(have_tommath)]
-            limit_tick: Cell::new(0),
             debug_frame: Cell::new(false),
             runtime_version: Cell::new(DEFAULT_RUNTIME_VERSION),
             precision: RefCell::new(Rc::new(Cell::new(
@@ -1802,8 +1746,11 @@ impl Interp {
         self.channels
             .borrow()
             .reset_standard_channels_if_owner(version);
-        self.namespaces.borrow_mut().ns_var_global_fallback =
-            version.namespace_var_global_fallback();
+        {
+            let mut namespaces = self.namespaces.borrow_mut();
+            namespaces.ns_var_global_fallback = version.namespace_var_global_fallback();
+            namespaces.select_release(version);
+        }
         self.write_release_globals();
         // `package provide Tcl` is a release fact, not a runtime constant, and
         // the pre-provided entries were written against the *previous* pin —
@@ -3286,31 +3233,15 @@ impl Interp {
         self.remove_oo_command_roles(owner, &OO_PRIVATE_COMMAND_ROLES);
     }
 
-    /// Retire every command token carried by one TclOO owner identity. The
-    /// namespace arena covers both visible and retained generations; the
-    /// interpreter-owned hidden table is folded into the same transaction.
-    /// Delete-trace callbacks may move a token between those stores, so the
-    /// commands are rescanned by identity after callbacks before removal.
-    pub(crate) fn retire_oo_command_identity(&mut self, owner: OoId) {
-        self.retire_oo_command_identity_impl(owner, true);
-    }
-
     /// Remove an owner's command tokens after its semantic role walk already
-    /// fired. A later-role callback may add a trace to an earlier-role token;
-    /// final removal discards that late trace without revisiting the role.
+    /// fired. The namespace arena covers both visible and retained generations;
+    /// the interpreter-owned hidden table is folded into the same transaction.
+    /// A later-role callback may add a trace to an earlier-role token; final
+    /// removal discards that late trace without revisiting the role.
     pub(crate) fn retire_prefired_oo_command_identity(&mut self, owner: OoId) {
-        self.retire_oo_command_identity_impl(owner, false);
-    }
-
-    fn retire_oo_command_identity_impl(&mut self, owner: OoId, fire_traces: bool) {
         if !self.0.retiring_oo_commands.borrow_mut().insert(owner) {
             return;
         }
-
-        if fire_traces {
-            self.fire_oo_command_role_delete_traces(owner);
-        }
-
         self.remove_oo_command_roles(owner, &OO_COMMAND_RETIREMENT_ORDER);
         self.forget_registry_object_root(owner);
         self.0.retiring_oo_commands.borrow_mut().remove(&owner);
@@ -5494,7 +5425,7 @@ impl Interp {
             // the element's own (tclsh 8.4-9.1). Re-checked here because a
             // callback may have unset the array.
             if whole_array_group {
-                let refused = self.run_native_trace(home, elem, op);
+                let refused = self.run_native_trace(home, elem, op, access.spelling_elem.is_some());
                 if let Some(message) = refused.filter(|_| propagate) {
                     self.error(message.as_bytes());
                     self.var_trace_failed(op, reported, access);
@@ -7713,7 +7644,7 @@ impl Interp {
         let call = self.bg_handler_call(message, options);
         let code = self.eval_uplevel_obj(0, call);
         if code == Code::Error {
-            self.report_handler_error(&obj_bytes(call));
+            self.report_handler_error();
         }
         drop_fresh(call);
         code
@@ -7726,15 +7657,15 @@ impl Interp {
             self.end_error_episode();
             let call = self.bg_handler_call(message, options);
             self.set_result_bytes(tcl_cmd_core::event::DELETED_INTERPRETER.as_bytes());
-            self.report_handler_error(&obj_bytes(call));
+            self.log_command_bytes(1, &obj_bytes(call));
+            self.report_handler_error();
             drop_fresh(call);
         }
         Code::Error
     }
 
-    /// Write a failed handler's trace to stderr, naming the `call` that ran it.
-    fn report_handler_error(&mut self, call: &[u8]) {
-        self.log_command_bytes(1, call);
+    /// Write a failed handler's trace to stderr.
+    fn report_handler_error(&mut self) {
         let mut diagnostic = b"error in background error handler:\n".to_vec();
         diagnostic.extend_from_slice(&self.error_info());
         self.report_background_stderr(&diagnostic);
@@ -8282,6 +8213,10 @@ impl Interp {
             .get_or_insert_with(|| error.result.clone());
         self.error_restore(error);
         self.error_line.set(line);
+        let release = self.runtime_version();
+        if child_error_needs_frame(release, line, &self.error_info()) {
+            self.append_body_frame(CHILD_BODY.as_bytes());
+        }
         let _ = self.error_stack.borrow_mut().adopt(stack);
     }
 
@@ -8792,6 +8727,18 @@ impl Interp {
         self.eval_control_body(body)
     }
 
+    /// The body of a `dict` subcommand, which C locates by the word `before` it,
+    /// not counting the subcommand's own (`DictForNRCmd`).
+    pub(crate) fn eval_dict_body(
+        &mut self,
+        before: *mut TclObj,
+        body: *mut TclObj,
+        compiled: bool,
+    ) -> Code {
+        self.compiled_control_body.set(Some(compiled));
+        self.eval_control_body_at(body, before)
+    }
+
     /// Evaluate a catch or try body and decide whether its compiled exception
     /// range must propagate the original completion. An inline literal shares
     /// that range; a substituted script runs in its own bytecode unit first.
@@ -8845,6 +8792,12 @@ impl Interp {
     /// pushes a cmdframe — `info frame` reports `line 3` for the body's 3rd line,
     /// not the enclosing command's line).
     pub(crate) fn eval_control_body(&mut self, body: *mut TclObj) -> Code {
+        self.eval_control_body_at(body, body)
+    }
+
+    /// [`Self::eval_control_body`], a body that is not inlined located by
+    /// `word`, another word of the call.
+    fn eval_control_body_at(&mut self, body: *mut TclObj, word: *mut TclObj) -> Code {
         let compiled = self.compiled_control_body.take();
         let inline = compiled.unwrap_or_else(|| self.in_proc());
         if crate::list::is_pure_list(body) {
@@ -8856,7 +8809,8 @@ impl Interp {
         }
         // A compiled literal can advance its enclosing frame even when it
         // has only a procedure-relative line, as on stdin.
-        if let Some((file, line)) = self.literal_arg_loc(body, inline) {
+        let word = if inline { body } else { word };
+        if let Some((file, line)) = self.own_literal_loc(word, inline) {
             // A command the release compiles inline (inside a proc where its
             // caller cannot say) runs its literal body in the **same** `info
             // frame` level — no new frame, the shared frame's line just
@@ -9238,11 +9192,28 @@ impl Interp {
             unsafe { obj::incr_ref_count(e) };
         }
         let code = self.dispatch(&elems);
+        if code == Code::Error {
+            self.log_command_bytes(1, &obj_bytes(obj));
+            self.clear_error_logged();
+        }
         // The call is the script's own, whatever command evaluated the list.
         self.take_arity_error();
         release_all(&elems);
         self.cmd_frames.borrow_mut().pop();
         code
+    }
+
+    /// Run `run` in the variable scope and namespace of the frame that called
+    /// the running method.
+    pub(crate) fn in_caller_frame<T>(&mut self, run: impl FnOnce(&mut Self) -> T) -> T {
+        let caller = self.current_level().saturating_sub(1);
+        let level = self.frames.borrow_mut().set_active_level(caller);
+        let namespace = self.current_ns.get();
+        self.current_ns.set(self.frames.borrow().frame_ns(caller));
+        let result = run(self);
+        self.frames.borrow_mut().set_active_level(level);
+        self.current_ns.set(namespace);
+        result
     }
 
     /// `uplevel` of a single body **object** — the redirected-scope variant of
@@ -9260,13 +9231,13 @@ impl Interp {
             // in a `type eval` frame redirected to the target level.
             let mut frame = self.unlocated_frame();
             frame.level = target_level;
-            frame.omit_level = true;
+            frame.omit_level = target_level != prev_level;
             self.dispatch_list_obj(obj, frame)
         } else {
             self.error_line.set(1);
             let mut frame = self.inherited_cmd_frame();
             frame.level = target_level;
-            frame.omit_level = true;
+            frame.omit_level = target_level != prev_level;
             match loc {
                 Some((file, line)) => {
                     frame.kind = FrameKind::Source;
@@ -9488,12 +9459,14 @@ impl Interp {
     ) {
         let mut locations = self.arg_locs.borrow_mut();
         let argv_end = argv.as_ptr_range().end;
+        let depth = self.cmd_frames.borrow().len();
         locations.extend(indices.iter().map(|&index| ArgLoc {
             obj: argv[index],
             file: file.cloned(),
             line: arg_lines[index],
             argv_end,
             index,
+            depth,
         }));
     }
 
@@ -9518,6 +9491,7 @@ impl Interp {
                     file: loc.file.clone(),
                     line: loc.line,
                     argv_end: target_end,
+                    depth: loc.depth,
                     index: loc.index,
                 };
                 locations.push(forwarded);
@@ -9786,6 +9760,24 @@ impl Interp {
             .map(|loc| (loc.file.clone(), loc.line))
     }
 
+    /// [`Self::literal_arg_loc`] for a word of the command now running. A body
+    /// that a variable carried here from an outer call has no location, unlike
+    /// a script given to `eval`.
+    fn own_literal_loc(
+        &self,
+        obj: *mut TclObj,
+        include_fileless: bool,
+    ) -> Option<(Option<Rc<[u8]>>, u32)> {
+        let depth = self.cmd_frames.borrow().len();
+        self.arg_locs
+            .borrow()
+            .iter()
+            .rev()
+            .take_while(|loc| loc.depth >= depth)
+            .find(|loc| loc.obj == obj && (include_fileless || loc.file.is_some()))
+            .map(|loc| (loc.file.clone(), loc.line))
+    }
+
     /// Look up `argv[0]` and invoke it; on a miss, fall to the `unknown` handler
     /// (auto-load / `package` / friendly errors — the pure-Tcl `unknown` proc),
     /// matching C's `TclEvalObjvInternal`.
@@ -9908,7 +9900,10 @@ impl Interp {
         self.cmd_count.set(self.cmd_count.get() + 1);
         // An embedder's limits are charged here, where every command passes:
         // past one, the command fails instead of running.
-        if let Some(code) = self.charge_dispatch() {
+        if let Some(code) = self
+            .charge_dispatch()
+            .or_else(|| self.charge_script_limits())
+        {
             return code;
         }
         // Fast path: nothing is registered, so nothing can fire. Being inside a
@@ -10671,6 +10666,7 @@ impl Interp {
         let numbers = tcl_syntax::number::runtime_numbers();
         let mut child = Interp::with_host_and_events(self.host(), Rc::clone(&self.events));
         *child.parent.borrow_mut() = Rc::downgrade(&self.0);
+        child.recursion_limit.set(self.recursion_limit.get());
         // A child interpreter is another interpreter of the *same* Tcl build,
         // not a different release — C compiles one library in, so every child
         // reports and behaves as its parent's release. Inherited before the
@@ -10716,25 +10712,25 @@ impl Interp {
     /// Finish creating the child `name` as C's `ChildCreate` does: hide the
     /// unsafe commands of a safe one, and source `init.tcl` in a trusted one
     /// where this interpreter has. A child that fails to start is deleted, and
-    /// its error is this interpreter's.
+    /// its error is this interpreter's. The limits apply from then on.
     pub(crate) fn start_child(&mut self, name: &[u8], safe: bool) -> Code {
+        let library = self.initialised_library.borrow().clone();
         if safe || self.is_safe() {
             self.with_child(name, Self::make_safe);
-            return Code::Ok;
+        } else if let Some(library) = library {
+            let started = self.with_child(name, |child| {
+                child.set_global_raw(b"::tcl_library", library.as_bytes());
+                child.init_library_from(library)
+            });
+            if let Some(Err(error)) = started {
+                self.delete_child(name);
+                self.adopt_error(*error);
+                return Code::Error;
+            }
         }
-        let Some(library) = self.initialised_library.borrow().clone() else {
-            return Code::Ok;
-        };
-        let started = self.with_child(name, |child| {
-            child.set_global_raw(b"::tcl_library", library.as_bytes());
-            child.init_library_from(library)
-        });
-        let Some(Err(error)) = started else {
-            return Code::Ok;
-        };
-        self.delete_child(name);
-        self.adopt_error(*error);
-        Code::Error
+        let limits = self.limits.borrow().inherited();
+        self.with_child(name, |child| *child.limits.borrow_mut() = limits);
+        Code::Ok
     }
 
     /// Whether a child interpreter `name` exists.
@@ -11408,23 +11404,14 @@ impl Interp {
     /// typed read's, or `recursion limit must be > 0`). Each interp keeps its
     /// own limit, so a child raising its limit leaves the parent's untouched.
     pub(crate) fn recursion_limit_apply(
-        &self,
+        &mut self,
         newlimit: Option<*mut TclObj>,
     ) -> Result<i64, tcl_cmd_core::CmdError> {
         match newlimit {
             None => Ok(self.recursion_limit.get() as i64),
             Some(word) => {
-                let n = if self.runtime_version() < tcl_dialect::TclVersion::V9_0 {
-                    i64::from(crate::typed_value::int(word)?)
-                } else {
-                    crate::typed_value::wide_int(word)?
-                };
-                if n <= 0 {
-                    return Err(tcl_cmd_core::CmdError::with_error_code(
-                        "recursion limit must be > 0",
-                        "TCL OPERATION INTERP BADLIMIT",
-                    ));
-                }
+                let release = self.runtime_version();
+                let n = interp_limit::read_recursion_limit(self, release, &word)?;
                 self.invalidate_interpreter_policy();
                 self.recursion_limit.set(n as usize);
                 Ok(n)
@@ -11432,199 +11419,108 @@ impl Interp {
         }
     }
 
-    /// `interp limit limitType ?-option value …?` on this interp. Returns the
-    /// fresh result object on success, or the error the caller should raise;
-    /// `invoked` is the invocation up to and including the limit type.
-    pub(crate) fn limit_apply(
+    /// This interpreter's `limit` as the interpreter `caller` sees it.
+    pub(crate) fn limit_view(&self, caller: &EventOwner, limit: LimitType) -> LimitView<Owned> {
+        self.limits.borrow().view(caller, limit, Clone::clone)
+    }
+
+    /// Make the settings the interpreter `caller` asked for.
+    pub(crate) fn adopt_limits(
         &self,
-        invoked: &str,
-        ltype: &str,
-        opts: &[*mut TclObj],
-    ) -> Result<*mut TclObj, tcl_cmd_core::CmdError> {
-        let limit = LIMIT_TYPES.index_of_str(ltype)?;
-        if opts.len() > 1 && opts.len() % 2 != 0 {
-            let release = self.runtime_version();
-            return Err(tcl_cmd_core::interp::limit_value_missing(invoked, release));
-        }
-        match limit {
-            0 => self.limit_commands(opts),
-            _ => self.limit_time(opts),
-        }
-    }
-
-    fn limit_commands(&self, opts: &[*mut TclObj]) -> Result<*mut TclObj, tcl_cmd_core::CmdError> {
-        const OPTS: &[&[u8]] = &[b"-command", b"-granularity", b"-value"];
-        if opts.is_empty() {
-            let l = self.limits.borrow();
-            return Ok(dict_obj(&[
-                (b"-command", l.cmd_command.clone()),
-                (b"-granularity", l.cmd_granularity.to_string().into_bytes()),
-                (b"-value", opt_int(l.cmd_value)),
-            ]));
-        }
-        if opts.len() == 1 {
-            let opt = resolve_limit_opt(&obj_bytes(opts[0]), OPTS)?;
-            let l = self.limits.borrow();
-            let val = match opt.as_slice() {
-                b"-command" => l.cmd_command.clone(),
-                b"-granularity" => l.cmd_granularity.to_string().into_bytes(),
-                _ => opt_int(l.cmd_value),
-            };
-            return Ok(obj::new_string_bytes(&val));
-        }
-        // The option loop may commit an earlier pair before a later pair is
-        // rejected. Invalidate before its first possible policy write so that
-        // partial-on-error mutation cannot leave an old token live.
+        caller: &EventOwner,
+        limit: LimitType,
+        change: LimitChange<*mut TclObj>,
+    ) {
         self.invalidate_interpreter_policy();
-        let mut i = 0;
-        while i + 1 < opts.len() {
-            let opt = resolve_limit_opt(&obj_bytes(opts[i]), OPTS)?;
-            let val = opts[i + 1];
-            match opt.as_slice() {
-                b"-command" => self.limits.borrow_mut().cmd_command = obj_bytes(val),
-                b"-granularity" => {
-                    let n = i64::from(crate::typed_value::int(val)?);
-                    if n < 1 {
-                        return Err(tcl_cmd_core::interp::bad_limit_value(
-                            "granularity must be at least 1",
-                        ));
-                    }
-                    self.limits.borrow_mut().cmd_granularity = n;
-                }
-                _ => {
-                    let n = crate::typed_value::wide_int(val)?;
-                    if n < 0 {
-                        return Err(tcl_cmd_core::interp::bad_limit_value(
-                            "command limit value must be at least 0",
-                        ));
-                    }
-                    self.limits.borrow_mut().cmd_value = Some(n);
-                }
-            }
-            i += 2;
-        }
-        Ok(obj::new_string_bytes(b""))
+        self.cancellation.borrow_mut().lift_limit();
+        self.limits
+            .borrow_mut()
+            .apply(caller, limit, change, Owned::share);
     }
 
-    fn limit_time(&self, opts: &[*mut TclObj]) -> Result<*mut TclObj, tcl_cmd_core::CmdError> {
-        const OPTS: &[&[u8]] = &[b"-command", b"-granularity", b"-milliseconds", b"-seconds"];
-        if opts.is_empty() {
-            let l = self.limits.borrow();
-            let (secs, millis) = match l.time_value {
-                Some((s, m)) => (s.to_string().into_bytes(), m.to_string().into_bytes()),
-                None => (Vec::new(), Vec::new()),
-            };
-            return Ok(dict_obj(&[
-                (b"-command", l.time_command.clone()),
-                (b"-granularity", l.time_granularity.to_string().into_bytes()),
-                (b"-milliseconds", millis),
-                (b"-seconds", secs),
-            ]));
-        }
-        if opts.len() == 1 {
-            let opt = resolve_limit_opt(&obj_bytes(opts[0]), OPTS)?;
-            let l = self.limits.borrow();
-            let val = match opt.as_slice() {
-                b"-command" => l.time_command.clone(),
-                b"-granularity" => l.time_granularity.to_string().into_bytes(),
-                b"-seconds" => opt_int(l.time_value.map(|(s, _)| s)),
-                _ => opt_int(l.time_value.map(|(_, m)| m)),
-            };
-            return Ok(obj::new_string_bytes(&val));
-        }
-        // As with command limits, parsing is incremental and can partially
-        // mutate before returning an error on a later option.
-        self.invalidate_interpreter_policy();
-        let (mut sec, mut ms) = self.limits.borrow().time_value.unwrap_or((0, 0));
-        let mut touched = self.limits.borrow().time_value.is_some();
-        let mut i = 0;
-        while i + 1 < opts.len() {
-            let opt = resolve_limit_opt(&obj_bytes(opts[i]), OPTS)?;
-            let val = opts[i + 1];
-            match opt.as_slice() {
-                b"-command" => self.limits.borrow_mut().time_command = obj_bytes(val),
-                b"-granularity" => {
-                    let n = i64::from(crate::typed_value::int(val)?);
-                    if n < 1 {
-                        return Err(tcl_cmd_core::interp::bad_limit_value(
-                            "granularity must be at least 1",
-                        ));
-                    }
-                    self.limits.borrow_mut().time_granularity = n;
-                }
-                b"-seconds" => {
-                    let n = crate::typed_value::wide_int(val)?;
-                    if n < 0 {
-                        return Err(tcl_cmd_core::interp::negative_time_limit(
-                            "seconds",
-                            self.runtime_version(),
-                        ));
-                    }
-                    sec = n;
-                    touched = true;
-                }
-                _ => {
-                    let n = crate::typed_value::wide_int(val)?;
-                    if n < 0 {
-                        return Err(tcl_cmd_core::interp::negative_time_limit(
-                            "milliseconds",
-                            self.runtime_version(),
-                        ));
-                    }
-                    ms = n;
-                    touched = true;
-                }
-            }
-            i += 2;
-        }
-        if touched {
-            // Normalise excess milliseconds into seconds.
-            sec = sec.saturating_add(ms.div_euclid(1000));
-            ms = ms.rem_euclid(1000);
-            self.limits.borrow_mut().time_value = Some((sec, ms));
-        }
-        Ok(obj::new_string_bytes(b""))
-    }
-
-    /// Whether this interp's `time` limit has elapsed (an absolute wall-clock
-    /// deadline). `false` when no time limit is set.
-    #[cfg(have_tommath)]
-    pub(crate) fn time_limit_exceeded(&self) -> bool {
-        match self.limits.borrow().time_value {
-            Some((secs, millis)) => {
-                let deadline = i128::from(secs) * 1000 + i128::from(millis);
-                self.host().clock().now_millis() >= deadline
-            }
-            None => false,
-        }
-    }
-
-    /// Whether a `time` limit is configured at all — the cheap guard the loop
-    /// commands check before paying for a wall-clock read.
-    #[cfg(have_tommath)]
-    pub(crate) fn has_time_limit(&self) -> bool {
-        self.limits.borrow().time_value.is_some()
-    }
-
-    /// Advance the limit-poll counter and, when a `time` limit is armed and the
-    /// throttle window elapses, set the `time limit exceeded` error and return
-    /// its `Code`. Called from the loop commands (`while`/`for`) each iteration
-    /// so an unbounded loop under `interp limit $i time` terminates. A guarded
-    /// no-op when no time limit is set.
+    /// Count one loop iteration, and compare the clock with the `time` limit
+    /// when that is due.
     #[cfg(have_tommath)]
     pub(crate) fn limit_check_tick(&mut self) -> Option<Code> {
         if let Some(code) = self.charge_tick() {
             return Some(code);
         }
-        if !self.has_time_limit() {
+        self.charge_script_limits()
+    }
+
+    /// Charge one command or loop iteration against this interpreter's
+    /// `interp limit` settings.
+    fn charge_script_limits(&mut self) -> Option<Code> {
+        let count = self.cmd_count();
+        let (commands, time) = {
+            let mut limits = self.limits.borrow_mut();
+            (limits.commands_exceeded(count), limits.time_check_due())
+        };
+        if commands {
+            self.run_limit_handlers(LimitType::Commands);
+            if self.limits.borrow().commands_exceeded(self.cmd_count()) {
+                return Some(self.exceed_script_limit(LimitType::Commands));
+            }
+        }
+        time.then(|| self.check_time_limit()).flatten()
+    }
+
+    fn time_limit_passed(&self, now: i128) -> bool {
+        let deadline = self.limits.borrow().deadline_millis();
+        deadline.is_some_and(|deadline| now >= deadline)
+    }
+
+    /// Compare the clock with the `time` limit now.
+    pub(crate) fn check_time_limit(&mut self) -> Option<Code> {
+        self.limits.borrow().deadline_millis()?;
+        let now = self.host().clock().now_millis();
+        if !self.time_limit_passed(now) {
             return None;
         }
-        let t = self.limit_tick.get().wrapping_add(1);
-        self.limit_tick.set(t);
-        if t & 0x0FFF == 0 && self.time_limit_exceeded() {
-            return Some(self.error(b"time limit exceeded"));
+        self.run_limit_handlers(LimitType::Time);
+        self.time_limit_passed(now)
+            .then(|| self.exceed_script_limit(LimitType::Time))
+    }
+
+    /// The time left before the `time` limit, if one is set.
+    pub(crate) fn time_until_limit(&self) -> Option<Duration> {
+        let deadline = self.limits.borrow().deadline_millis()?;
+        let left = deadline - self.host().clock().now_millis();
+        Some(Duration::from_millis(
+            u64::try_from(left.max(0)).unwrap_or(u64::MAX),
+        ))
+    }
+
+    /// Run the callbacks other interpreters set on `limit`, each in its own
+    /// interpreter, where a failure becomes a background error.
+    #[cold]
+    fn run_limit_handlers(&mut self, limit: LimitType) {
+        let mut after = None;
+        loop {
+            let handler = self.limits.borrow_mut().start_handler(limit, after);
+            let Some((id, owner, script)) = handler else {
+                return;
+            };
+            after = Some(id);
+            self.run_event_for(owner, |owner| {
+                crate::cmd_event::run_callback(owner, &obj_bytes(script.as_ptr()), None);
+            });
+            self.limits.borrow_mut().finish_handler(id);
         }
-        None
+    }
+
+    /// Fail the running evaluation past a `commands` or `time` limit. Nothing
+    /// it runs can catch the error.
+    #[cold]
+    fn exceed_script_limit(&mut self, limit: LimitType) -> Code {
+        let message = match limit {
+            LimitType::Commands => crate::budget::LimitKind::Commands,
+            LimitType::Time => crate::budget::LimitKind::WallClock,
+        }
+        .message();
+        let code = limit.error_code(self.runtime_version());
+        self.cancellation.borrow_mut().exceed_limit(message, code);
+        self.error_with_code(message.as_bytes(), code.as_bytes())
     }
 
     /// The names of this interp's direct child interpreters (sorted).
@@ -11862,7 +11758,6 @@ impl Interp {
                 body_line_base: def.body_line_base,
                 link_vars: &[],
                 keep_loop_codes: false,
-                same_level: false,
                 usage_prefix: None,
                 level_words: None,
                 usage_words: UsageWords::Name,
@@ -12039,11 +11934,7 @@ impl Interp {
         self.recursion_depth.set(self.recursion_depth.get() + 1);
 
         self.enter_namespace_activation(ns);
-        if meta.same_level {
-            self.frames.borrow_mut().push_same_level(ns);
-        } else {
-            self.frames.borrow_mut().push(ns);
-        }
+        self.frames.borrow_mut().push(ns);
         // Record the invocation words for `info level N`: an OO constructor
         // supplies the `create`/`new` invocation words verbatim; otherwise the
         // invoked name plus the supplied arguments.
@@ -14183,16 +14074,20 @@ mod tests {
             drop_fresh(limit);
             assert_interpreter_guard_stale(i, token);
 
-            let token = prepare_interpreter_guard(i);
-            let option = new_string(b"-value");
-            let value = new_string(b"100");
-            let result = i
-                .limit_apply("interp limit {} commands", "commands", &[option, value])
-                .expect("command limit policy");
-            drop_fresh(option);
-            drop_fresh(value);
-            drop_fresh(result);
-            assert_interpreter_guard_stale(i, token);
+            i.create_child(Some(b"child".to_vec()));
+            let mut child = i
+                .children
+                .borrow()
+                .get(b"child".as_slice())
+                .expect("child")
+                .clone();
+            let token = prepare_interpreter_guard(&mut child);
+            assert_eq!(
+                i.eval_str(b"interp limit child commands -value 100"),
+                Code::Ok
+            );
+            assert_interpreter_guard_stale(&mut child, token);
+            drop(child);
 
             let token = prepare_interpreter_guard(i);
             i.set_runtime_version(tcl_dialect::TclVersion::V8_6);

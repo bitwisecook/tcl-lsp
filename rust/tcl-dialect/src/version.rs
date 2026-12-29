@@ -585,6 +585,13 @@ impl TclVersion {
         matches!(self, Self::V9_0 | Self::V9_1)
     }
 
+    /// Whether a failed read of an `env` element unsets the element when the
+    /// environment no longer holds it. Only 9.0.5's `EnvTraceProc` does.
+    #[must_use]
+    pub const fn failed_env_read_unsets_element(self) -> bool {
+        matches!(self, Self::V9_0)
+    }
+
     /// Whether an ARE accepts `\z` as a synonym for the `\Z` end-of-string
     /// anchor. Tcl 9.1.0 added it (`regc_lex.c`, ticket fbc56b259e); tclsh
     /// 8.4.20 through 9.0.4 and the 9.1b0 beta reject it as `invalid escape \
@@ -943,6 +950,24 @@ impl TclVersion {
             },
             Self::V8_6 | Self::V9_0 | Self::V9_1 => true,
         }
+    }
+
+    const fn has_tcloo_delegates(self) -> bool {
+        matches!(self, Self::V9_0 | Self::V9_1)
+    }
+
+    /// The number in the `::oo::ObjN` namespace of the first object a script
+    /// creates: `TclOO`'s own objects take the ones before it.
+    #[must_use]
+    pub const fn first_tcloo_object(self) -> u64 {
+        if self.has_tcloo_delegates() { 20 } else { 11 }
+    }
+
+    /// The `::oo::ObjN` namespaces that creating a class takes: from 9.0 its
+    /// delegate for class methods is an object too.
+    #[must_use]
+    pub const fn tcloo_objects_per_class(self) -> u64 {
+        if self.has_tcloo_delegates() { 2 } else { 1 }
     }
 
     /// Whether a failed lookup of `kind` carries `TCL LOOKUP <kind> …`. 8.5

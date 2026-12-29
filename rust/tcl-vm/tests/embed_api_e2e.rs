@@ -314,8 +314,9 @@ fn the_command_limit_is_enforced() {
 }
 
 /// **What the limit does not see.** The counter charges *dispatched* commands
-/// — which is what C Tcl's `interp limit commands` charges too. A loop the
-/// compiler inlines into bytecode dispatches nothing, so it runs to completion
+/// only, where a script's `interp limit commands` also charges the commands a
+/// loop compiles inline, as C Tcl does. A loop the compiler inlines into
+/// bytecode dispatches nothing, so it runs to completion
 /// under a budget of one. An embedder that needs containment against *any*
 /// runaway pairs this with [`Vm::set_wall_clock_budget`], which the trampoline
 /// polls per tick; this test pins the gap so it is a documented property

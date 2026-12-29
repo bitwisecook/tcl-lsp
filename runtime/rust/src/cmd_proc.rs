@@ -170,7 +170,6 @@ fn apply_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             body_line_base,
             link_vars: &[],
             keep_loop_codes: false,
-            same_level: false,
             usage_prefix: None,
             level_words: Some(level_words),
             usage_words: UsageWords::Lambda(obj_bytes(argv[0])),

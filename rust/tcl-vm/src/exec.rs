@@ -406,6 +406,7 @@ pub(crate) struct CatchReq {
     /// The release compiles this `catch` and evaluates its script word inside
     /// the catch range of the code that holds it.
     pub(crate) evaluates_word: bool,
+    pub(crate) location: ScriptFrame,
 }
 
 /// A `subst` deferred to the explicit stack: the template plus its three
@@ -456,6 +457,7 @@ pub(crate) struct EachLoopReq {
     pub(crate) invocation: Option<(String, u32)>,
     /// Whether the release compiled the loop, which then logs no error frame.
     pub(crate) compiled: bool,
+    pub(crate) location: ScriptFrame,
 }
 
 /// [`EachLoopReq`]'s live iteration state, carried on the activation
@@ -468,6 +470,7 @@ struct EachLoopState {
     body: crate::compiled::CompiledUnit,
     fatal_tail: Option<FatalTail>,
     compiled: bool,
+    location: ScriptFrame,
     /// Line before the in-procedure script word, in its enclosing source.
     body_line_base: u32,
     /// The next iteration to run (`0..iterations`); set to `iterations` early
@@ -656,6 +659,7 @@ impl Frame {
                 .and_then(|frame| frame.asm.instructions.get(frame.pc.saturating_sub(1)))
                 .map_or(0, |invoke| invoke.nested_script_line.saturating_sub(1));
         }
+        f.location = req.location;
         f.catch = Some(Box::new(CatchCtx {
             resvar: req.resvar,
             optvar: req.optvar,
@@ -720,6 +724,7 @@ impl Frame {
             body: req.body,
             fatal_tail: req.fatal_tail,
             compiled: req.compiled,
+            location: req.location,
             body_line_base,
             it: 0,
             collected: Vec::new(),
@@ -732,6 +737,7 @@ impl Frame {
     /// state `Vm::unwind` hands to `cmd_try::advance_try` on completion.
     pub(crate) fn new_try(req: crate::cmd_try::TryReq, initial_options: Value) -> Self {
         let mut f = Self::from_compiled_unit(req.script);
+        f.location = req.location;
         f.last_options = initial_options;
         f.try_ctx = Some(Box::new(req.state));
         f
@@ -740,7 +746,7 @@ impl Frame {
     /// The body of a `dict with` or `dict update` ([`Frame::dict_body`]).
     fn new_dict_body(req: crate::cmd_dict::DictBodyReq, caller: Option<&Self>) -> Self {
         let mut f = Self::new_script(req.script, None);
-        f.location = ScriptFrame::Eval;
+        f.location = req.location;
         f.fatal_tail = req.fatal_tail;
         f.script_line_base = caller
             .filter(|_| req.write_back.compiled)
@@ -1548,6 +1554,40 @@ fn irule(f: &mut Frame, op: BinOp) -> Result<(), Completion<Value>> {
         }
         Err(e) => Err(err(e.message)),
     }
+}
+
+/// The instructions that run a command.
+fn is_invoke_op(op: Op) -> bool {
+    matches!(
+        op,
+        Op::INVOKE_STK1
+            | Op::INVOKE_STK4
+            | Op::INVOKE_EXPANDED
+            | Op::INVOKE_REPLACE
+            | Op::TCLOO_NEXT
+            | Op::TCLOO_NEXT_CLASS
+    )
+}
+
+/// Whether the command starting at instruction `start` is invoked by name (an
+/// `INVOKE_*` of its own source span), so dispatch charges it to the
+/// `commands` limit, rather than compiled inline.
+fn command_is_dispatched(asm: &FunctionAsm, start: usize) -> bool {
+    let Some(span) = asm
+        .instructions
+        .get(start)
+        .and_then(|instr| instr.source_span)
+    else {
+        return true;
+    };
+    asm.instructions[start..]
+        .iter()
+        .take_while(|instr| {
+            instr
+                .source_span
+                .is_none_or(|inner| span.start() <= inner.start() && inner.end() <= span.end())
+        })
+        .any(|instr| is_invoke_op(instr.op) && instr.source_span == Some(span))
 }
 
 /// The words an `INVOKE_REPLACE` call was written as, its subcommand spelt out
@@ -2788,7 +2828,7 @@ impl Vm {
             }
             let mut scheduled_tailcall = None;
             if act.is_proc {
-                scheduled_tailcall = self.unwind_proc_frame(&act, acts, &mut c);
+                scheduled_tailcall = self.unwind_proc_frame(&mut act, acts, &mut c);
                 c = self.leave_method(&mut act, acts, scheduled_tailcall.is_some(), c);
             } else if let Some(previous) = act.replay_namespace_restore.take() {
                 self.leave_replay_namespace(previous);
@@ -3029,7 +3069,7 @@ impl Vm {
     /// within "…"` frame. Mutates `c` in place. Split out of [`Vm::unwind`].
     fn unwind_proc_frame(
         &mut self,
-        act: &Frame,
+        act: &mut Frame,
         acts: &[Frame],
         c: &mut Completion<Value>,
     ) -> Option<(String, Vec<Value>)> {
@@ -3102,6 +3142,9 @@ impl Vm {
         }
         self.pop_call_frame();
         self.pop_ns();
+        if let Some(CommandExit::Method(exit)) = act.exit.as_deref_mut() {
+            exit.leave_callee(self);
+        }
         if c.code == Code::Return {
             self.update_return_info(c);
         }
@@ -3486,7 +3529,7 @@ impl Vm {
                 EachLoopMode::DictMap => crate::cmd_dict::finish_map(&st.collected, options),
             });
         }
-        let (body, fatal_tail, line_base) = {
+        let (body, fatal_tail, line_base, namespace) = {
             let st = f.each_loop.as_mut().expect("each_loop frame carries state");
             for group in &st.groups {
                 for (k, var) in group.vars.iter().enumerate() {
@@ -3501,7 +3544,20 @@ impl Vm {
                 }
             }
             st.it += 1;
-            (st.body.clone(), st.fatal_tail.clone(), st.body_line_base)
+            let namespace = if st.compiled {
+                ScriptNamespace::Inherit
+            } else {
+                ScriptNamespace::CommandBody {
+                    target: None,
+                    location: st.location.clone(),
+                }
+            };
+            (
+                st.body.clone(),
+                st.fatal_tail.clone(),
+                st.body_line_base,
+                namespace,
+            )
         };
         self.pending.script_line_base = line_base;
         Tick::PushScript {
@@ -3509,7 +3565,7 @@ impl Vm {
             label: None,
             cleanup_proc: None,
             fatal_tail,
-            namespace: ScriptNamespace::Inherit,
+            namespace,
         }
     }
 
@@ -3673,6 +3729,22 @@ impl Vm {
         })
     }
 
+    /// Count the command starting at the frame's instruction when it was
+    /// compiled inline, as C does at `INST_START_CMD`. Dispatch counts one it
+    /// invokes. Only a script's `interp limit` needs the count, to bound a loop
+    /// of compiled commands that never dispatches: an embedder's limit is on
+    /// dispatched commands ([`Vm::set_command_limit`]).
+    fn charge_inline_command(&mut self, f: &Frame) -> Option<Completion<Value>> {
+        let armed = self.script_limits_commands();
+        if !armed
+            || !f.asm.instructions[f.pc].source_command_boundary.is_start()
+            || command_is_dispatched(&f.asm, f.pc)
+        {
+            return None;
+        }
+        self.charge_command()
+    }
+
     /// Execute a single instruction of the top activation.
     #[allow(clippy::too_many_lines)] // One match over every opcode; the VM's central dispatch is clearer whole.
     fn tick(&mut self, f: &mut Frame) -> Tick {
@@ -3827,6 +3899,9 @@ impl Vm {
             .is_some_and(tcl_runtime_api::completion_options::ActivationOptionScope::begins_fresh)
         {
             f.last_options = Value::empty();
+        }
+        if let Some(exceeded) = self.charge_inline_command(f) {
+            return Tick::Return(exceeded);
         }
         f.pc += 1;
         // Line-watch seam: keep the embedder's cell on the dispatching
@@ -7288,7 +7363,9 @@ impl Vm {
         // inside cannot cross this native re-entry), then absorb its
         // completion with the catch epilogue.
         if let Some(req) = self.pending.catch.take() {
-            let mut comp = self.run_activation(Frame::new_script(req.script, None));
+            let mut body = Frame::new_script(req.script, None);
+            body.location = req.location;
+            let mut comp = self.run_activation(body);
             if comp.code == Code::Ok
                 && let Some(tail) = req.fatal_tail
             {
@@ -7540,7 +7617,7 @@ impl Vm {
         proc: &ProcDef,
         argv: &[Value],
         link_vars: &[(String, String)],
-        frame: crate::cmd_oo::OoFrame,
+        mut frame: crate::cmd_oo::OoFrame,
     ) -> Completion<Value> {
         let simple = crate::interp::key_holder_and_tail_unrooted(&proc.name).1;
         if let Err(c) = self.enter_proc(proc, &Value::string(simple), argv) {
@@ -7558,6 +7635,7 @@ impl Vm {
             }
         }
         let owner = frame.command_frame_owner();
+        frame.frame_id = self.current_frame_id();
         self.oo.call_stack.push(frame);
         let mut activation = Frame::new_procedure(proc, Some(owner));
         activation.exit = Some(Box::new(CommandExit::Method(
@@ -7586,6 +7664,7 @@ impl Vm {
     pub(crate) fn pending_method_exit(&mut self) -> Option<&mut crate::cmd_oo::MethodExit> {
         match self.pending.activation.as_mut()?.exit.as_deref_mut()? {
             CommandExit::Method(exit) => Some(exit),
+            CommandExit::Namespace(exit) => exit.method.as_mut(),
             _ => None,
         }
     }
@@ -7898,12 +7977,6 @@ impl Vm {
             return None;
         }
         let sidecar = self.active_sidecar(sidecar_key);
-        // `my` belongs to the object whose method issued the tailcall, which
-        // has ended by the time it runs.
-        let command = match crate::cmd_oo::my_in_namespace(self, namespace, &command) {
-            Some(my) => Command::Native(my),
-            None => command,
-        };
         Some(EnteredCommand {
             resume: 0,
             continuation: 0,

@@ -1,0 +1,446 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+a pub => 1:unknown method "Priv": must be c, destroy, m, pub or pubm TCL LOOKUP METHOD Priv
+a pubm => 0:P 
+info object call a eval => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A eval => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A eval => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a variable => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A variable => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A variable => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a Priv => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A Priv => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A Priv => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a create => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A create => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A create => 0:{method create ::oo::class {core method: "create"}} 
+info object call a destroy => 0:{method destroy ::oo::object {core method: "destroy"}} 
+info class call A destroy => 0:{method destroy ::oo::object {core method: "destroy"}} 
+info object call A destroy => 0:{method destroy ::oo::object {core method: "destroy"}} 
+info object call a unknown => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A unknown => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A unknown => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a pub => 0:{method pub ::A method} 
+info class call A pub => 0:{method pub ::A method} 
+info object call A pub => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class methods oo::object => 0:destroy 
+lsort [info class methods oo::object -private] => 0:<cloned> destroy eval unknown variable varname 
+info class methods oo::class => 0:create new 
+lrange [lsort [info class methods oo::class -private]] end-2 end => 0:create createWithNamespace new 
+lsort [info class methods oo::class -all] => 0:create destroy new 
+lsort [info class methods oo::class -all -private] => 0:<cloned> create createWithNamespace destroy eval new unknown variable varname 
+lsort [info object methods oo::class -all] => 0:create destroy 
+lsort [info object methods oo::class -all -private] => 0:<cloned> create createWithNamespace destroy eval new unknown variable varname 
+info object methods oo::class -private => 0: 
+info class methodtype oo::object eval => 0:core method: "eval" 
+info class definition oo::object eval => 1:definition not available for this kind of method TCL LOOKUP METHOD eval
+info class forward oo::object eval => 1:prefix argument list not available for this kind of method TCL LOOKUP METHOD eval
+a eval {self method} => 0:eval 
+a c => 1:unknown method "c": must be destroy, eval, m, pub or pubm TCL LOOKUP METHOD c
+lsort [info class methods A] => 0:m pub pubm 
+lsort [info class methods A -all] => 0:destroy eval m pub pubm 
+b c => 0:{{method c ::B method} {method c ::A method}} 1 
+b eval {} => 1:unknown method "eval": must be c, destroy, m, pub or pubm TCL LOOKUP METHOD eval
+b zork => 1:unknown method "zork": must be c, destroy, m, pub or pubm TCL LOOKUP METHOD zork
+b eval {} => 0: 
+b zork => 1:unknown method "zork": must be c, destroy, eval, m, pub or pubm TCL LOOKUP METHOD zork
+lsort [info object methods b] => 0: 
+lsort [info object methods b -all] => 0:c destroy eval m pub pubm 
+dtor ::X 1
+X inst dtor inst
+X destroy => 0: 
+X inst dtor inst
+dtor ::X 0
+x foo => 1:invalid command name "x" TCL LOOKUP COMMAND x
+dtor ::Y 0
+M create Y a b => 1:wrong # args: should be "M create Y ?definitionScript?" TCL WRONGARGS
+dtor ::oo::Obj22 0
+M new a b => 1:wrong # args: should be "M new ?definitionScript?" TCL WRONGARGS
+oo::class new => 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+oo::class createWithNamespace Z zz => 1:unknown method "createWithNamespace": must be create or destroy TCL LOOKUP METHOD createWithNamespace
+oo::define oo::class {self export createWithNamespace} => 0: 
+oo::class createWithNamespace Z zz => 0:::Z 
+info object namespace Z => 0:::zz 
+oo::class createWithNamespace Z => 1:wrong # args: should be "oo::class createWithNamespace objectName namespaceName ?arg ...?" TCL WRONGARGS
+D new => 0:::oo::Obj25 
+D create d => 0:::d 
+D create d 1 2 3 => 1:can't create object "d": command already exists with that name TCL OO OVERWRITE_OBJECT
+D create d 1 2 => 1:can't create object "d": command already exists with that name TCL OO OVERWRITE_OBJECT
+d destroy => 3: 
+oo::object create oo x y => 0:::oo 
+oo::object new 1 2 => 0:::oo::Obj28 
+==== 8.6 stdin ====
+a pub => 1:unknown method "Priv": must be c, destroy, m, pub or pubm TCL LOOKUP METHOD Priv
+a pubm => 0:P 
+info object call a eval => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A eval => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A eval => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a variable => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A variable => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A variable => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a Priv => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A Priv => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A Priv => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a create => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A create => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A create => 0:{method create ::oo::class {core method: "create"}} 
+info object call a destroy => 0:{method destroy ::oo::object {core method: "destroy"}} 
+info class call A destroy => 0:{method destroy ::oo::object {core method: "destroy"}} 
+info object call A destroy => 0:{method destroy ::oo::object {core method: "destroy"}} 
+info object call a unknown => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A unknown => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A unknown => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a pub => 0:{method pub ::A method} 
+info class call A pub => 0:{method pub ::A method} 
+info object call A pub => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class methods oo::object => 0:destroy 
+lsort [info class methods oo::object -private] => 0:<cloned> destroy eval unknown variable varname 
+info class methods oo::class => 0:create new 
+lrange [lsort [info class methods oo::class -private]] end-2 end => 0:create createWithNamespace new 
+lsort [info class methods oo::class -all] => 0:create destroy new 
+lsort [info class methods oo::class -all -private] => 0:<cloned> create createWithNamespace destroy eval new unknown variable varname 
+lsort [info object methods oo::class -all] => 0:create destroy 
+lsort [info object methods oo::class -all -private] => 0:<cloned> create createWithNamespace destroy eval new unknown variable varname 
+info object methods oo::class -private => 0: 
+info class methodtype oo::object eval => 0:core method: "eval" 
+info class definition oo::object eval => 1:definition not available for this kind of method TCL LOOKUP METHOD eval
+info class forward oo::object eval => 1:prefix argument list not available for this kind of method TCL LOOKUP METHOD eval
+a eval {self method} => 0:eval 
+a c => 1:unknown method "c": must be destroy, eval, m, pub or pubm TCL LOOKUP METHOD c
+lsort [info class methods A] => 0:m pub pubm 
+lsort [info class methods A -all] => 0:destroy eval m pub pubm 
+b c => 0:{{method c ::B method} {method c ::A method}} 1 
+b eval {} => 1:unknown method "eval": must be c, destroy, m, pub or pubm TCL LOOKUP METHOD eval
+b zork => 1:unknown method "zork": must be c, destroy, m, pub or pubm TCL LOOKUP METHOD zork
+b eval {} => 0: 
+b zork => 1:unknown method "zork": must be c, destroy, eval, m, pub or pubm TCL LOOKUP METHOD zork
+lsort [info object methods b] => 0: 
+lsort [info object methods b -all] => 0:c destroy eval m pub pubm 
+dtor ::X 1
+X inst dtor inst
+X destroy => 0: 
+X inst dtor inst
+dtor ::X 0
+x foo => 1:invalid command name "x" TCL LOOKUP COMMAND x
+dtor ::Y 0
+M create Y a b => 1:wrong # args: should be "M create Y ?definitionScript?" TCL WRONGARGS
+dtor ::oo::Obj22 0
+M new a b => 1:wrong # args: should be "M new ?definitionScript?" TCL WRONGARGS
+oo::class new => 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+oo::class createWithNamespace Z zz => 1:unknown method "createWithNamespace": must be create or destroy TCL LOOKUP METHOD createWithNamespace
+oo::define oo::class {self export createWithNamespace} => 0: 
+oo::class createWithNamespace Z zz => 0:::Z 
+info object namespace Z => 0:::zz 
+oo::class createWithNamespace Z => 1:wrong # args: should be "oo::class createWithNamespace objectName namespaceName ?arg ...?" TCL WRONGARGS
+D new => 0:::oo::Obj25 
+D create d => 0:::d 
+D create d 1 2 3 => 1:can't create object "d": command already exists with that name TCL OO OVERWRITE_OBJECT
+D create d 1 2 => 1:can't create object "d": command already exists with that name TCL OO OVERWRITE_OBJECT
+d destroy => 3: 
+oo::object create oo x y => 0:::oo 
+oo::object new 1 2 => 0:::oo::Obj28 
+==== 9.0 file ====
+a pub => 1:unknown method "Priv": must be c, destroy, m, pub or pubm TCL LOOKUP METHOD Priv
+a pubm => 0:P 
+info object call a eval => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A eval => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A eval => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a variable => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A variable => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A variable => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a Priv => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A Priv => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A Priv => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a create => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A create => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A create => 0:{method create ::oo::class {core method: "create"}} 
+info object call a destroy => 0:{method destroy ::oo::object {core method: "destroy"}} 
+info class call A destroy => 0:{method destroy ::oo::object {core method: "destroy"}} 
+info object call A destroy => 0:{method destroy ::oo::object {core method: "destroy"}} 
+info object call a unknown => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A unknown => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A unknown => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a pub => 0:{method pub ::A method} 
+info class call A pub => 0:{method pub ::A method} 
+info object call A pub => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class methods oo::object => 0:destroy 
+lsort [info class methods oo::object -private] => 0:<cloned> destroy eval unknown variable varname 
+info class methods oo::class => 0:create new 
+lrange [lsort [info class methods oo::class -private]] end-2 end => 0:create createWithNamespace new 
+lsort [info class methods oo::class -all] => 0:create destroy new 
+lsort [info class methods oo::class -all -private] => 0:<cloned> create createWithNamespace destroy eval new unknown variable varname 
+lsort [info object methods oo::class -all] => 0:create destroy 
+lsort [info object methods oo::class -all -private] => 0:<cloned> create createWithNamespace destroy eval new unknown variable varname 
+info object methods oo::class -private => 0: 
+info class methodtype oo::object eval => 0:core method: "eval" 
+info class definition oo::object eval => 1:definition not available for this kind of method TCL LOOKUP METHOD eval
+info class forward oo::object eval => 1:prefix argument list not available for this kind of method TCL LOOKUP METHOD eval
+a eval {self method} => 0:eval 
+a c => 1:unknown method "c": must be destroy, eval, m, pub or pubm TCL LOOKUP METHOD c
+lsort [info class methods A] => 0:m pub pubm 
+lsort [info class methods A -all] => 0:destroy eval m pub pubm 
+b c => 0:{{method c ::B method} {method c ::A method}} 1 
+b eval {} => 1:unknown method "eval": must be c, destroy, m, pub or pubm TCL LOOKUP METHOD eval
+b zork => 1:unknown method "zork": must be c, destroy, m, pub or pubm TCL LOOKUP METHOD zork
+b eval {} => 0: 
+b zork => 1:unknown method "zork": must be c, destroy, eval, m, pub or pubm TCL LOOKUP METHOD zork
+lsort [info object methods b] => 0: 
+lsort [info object methods b -all] => 0:c destroy eval m pub pubm 
+dtor ::X 1
+X inst dtor inst
+X destroy => 0: 
+X inst dtor inst
+dtor ::X 0
+x foo => 1:invalid command name "x" TCL LOOKUP COMMAND x
+dtor ::Y 0
+M create Y a b => 1:wrong # args: should be "M create Y ?definitionScript?" TCL WRONGARGS
+dtor ::oo::Obj37 0
+M new a b => 1:wrong # args: should be "M new ?definitionScript?" TCL WRONGARGS
+oo::class new => 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+oo::class createWithNamespace Z zz => 1:unknown method "createWithNamespace": must be create or destroy TCL LOOKUP METHOD createWithNamespace
+oo::define oo::class {self export createWithNamespace} => 0: 
+oo::class createWithNamespace Z zz => 0:::Z 
+info object namespace Z => 0:::zz 
+oo::class createWithNamespace Z => 1:wrong # args: should be "oo::class createWithNamespace objectName namespaceName ?arg ...?" TCL WRONGARGS
+D new => 0:::oo::Obj42 
+D create d => 0:::d 
+D create d 1 2 3 => 1:can't create object "d": command already exists with that name TCL OO OVERWRITE_OBJECT
+D create d 1 2 => 1:can't create object "d": command already exists with that name TCL OO OVERWRITE_OBJECT
+d destroy => 3: 
+oo::object create oo x y => 0:::oo 
+oo::object new 1 2 => 0:::oo::Obj45 
+==== 9.0 stdin ====
+a pub => 1:unknown method "Priv": must be c, destroy, m, pub or pubm TCL LOOKUP METHOD Priv
+a pubm => 0:P 
+info object call a eval => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A eval => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A eval => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a variable => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A variable => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A variable => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a Priv => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A Priv => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A Priv => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a create => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A create => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A create => 0:{method create ::oo::class {core method: "create"}} 
+info object call a destroy => 0:{method destroy ::oo::object {core method: "destroy"}} 
+info class call A destroy => 0:{method destroy ::oo::object {core method: "destroy"}} 
+info object call A destroy => 0:{method destroy ::oo::object {core method: "destroy"}} 
+info object call a unknown => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A unknown => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A unknown => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a pub => 0:{method pub ::A method} 
+info class call A pub => 0:{method pub ::A method} 
+info object call A pub => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class methods oo::object => 0:destroy 
+lsort [info class methods oo::object -private] => 0:<cloned> destroy eval unknown variable varname 
+info class methods oo::class => 0:create new 
+lrange [lsort [info class methods oo::class -private]] end-2 end => 0:create createWithNamespace new 
+lsort [info class methods oo::class -all] => 0:create destroy new 
+lsort [info class methods oo::class -all -private] => 0:<cloned> create createWithNamespace destroy eval new unknown variable varname 
+lsort [info object methods oo::class -all] => 0:create destroy 
+lsort [info object methods oo::class -all -private] => 0:<cloned> create createWithNamespace destroy eval new unknown variable varname 
+info object methods oo::class -private => 0: 
+info class methodtype oo::object eval => 0:core method: "eval" 
+info class definition oo::object eval => 1:definition not available for this kind of method TCL LOOKUP METHOD eval
+info class forward oo::object eval => 1:prefix argument list not available for this kind of method TCL LOOKUP METHOD eval
+a eval {self method} => 0:eval 
+a c => 1:unknown method "c": must be destroy, eval, m, pub or pubm TCL LOOKUP METHOD c
+lsort [info class methods A] => 0:m pub pubm 
+lsort [info class methods A -all] => 0:destroy eval m pub pubm 
+b c => 0:{{method c ::B method} {method c ::A method}} 1 
+b eval {} => 1:unknown method "eval": must be c, destroy, m, pub or pubm TCL LOOKUP METHOD eval
+b zork => 1:unknown method "zork": must be c, destroy, m, pub or pubm TCL LOOKUP METHOD zork
+b eval {} => 0: 
+b zork => 1:unknown method "zork": must be c, destroy, eval, m, pub or pubm TCL LOOKUP METHOD zork
+lsort [info object methods b] => 0: 
+lsort [info object methods b -all] => 0:c destroy eval m pub pubm 
+dtor ::X 1
+X inst dtor inst
+X destroy => 0: 
+X inst dtor inst
+dtor ::X 0
+x foo => 1:invalid command name "x" TCL LOOKUP COMMAND x
+dtor ::Y 0
+M create Y a b => 1:wrong # args: should be "M create Y ?definitionScript?" TCL WRONGARGS
+dtor ::oo::Obj37 0
+M new a b => 1:wrong # args: should be "M new ?definitionScript?" TCL WRONGARGS
+oo::class new => 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+oo::class createWithNamespace Z zz => 1:unknown method "createWithNamespace": must be create or destroy TCL LOOKUP METHOD createWithNamespace
+oo::define oo::class {self export createWithNamespace} => 0: 
+oo::class createWithNamespace Z zz => 0:::Z 
+info object namespace Z => 0:::zz 
+oo::class createWithNamespace Z => 1:wrong # args: should be "oo::class createWithNamespace objectName namespaceName ?arg ...?" TCL WRONGARGS
+D new => 0:::oo::Obj42 
+D create d => 0:::d 
+D create d 1 2 3 => 1:can't create object "d": command already exists with that name TCL OO OVERWRITE_OBJECT
+D create d 1 2 => 1:can't create object "d": command already exists with that name TCL OO OVERWRITE_OBJECT
+d destroy => 3: 
+oo::object create oo x y => 0:::oo 
+oo::object new 1 2 => 0:::oo::Obj45 
+==== 9.1 file ====
+a pub => 1:unknown method "Priv": must be c, destroy, m, pub or pubm TCL LOOKUP METHOD Priv
+a pubm => 0:P 
+info object call a eval => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A eval => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A eval => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a variable => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A variable => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A variable => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a Priv => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A Priv => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A Priv => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a create => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A create => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A create => 0:{method create ::oo::class {core method: "create"}} 
+info object call a destroy => 0:{method destroy ::oo::object {core method: "destroy"}} 
+info class call A destroy => 0:{method destroy ::oo::object {core method: "destroy"}} 
+info object call A destroy => 0:{method destroy ::oo::object {core method: "destroy"}} 
+info object call a unknown => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A unknown => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A unknown => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a pub => 0:{method pub ::A method} 
+info class call A pub => 0:{method pub ::A method} 
+info object call A pub => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class methods oo::object => 0:destroy 
+lsort [info class methods oo::object -private] => 0:<cloned> destroy eval unknown variable varname 
+info class methods oo::class => 0:create new 
+lrange [lsort [info class methods oo::class -private]] end-2 end => 0:create createWithNamespace new 
+lsort [info class methods oo::class -all] => 0:create destroy new 
+lsort [info class methods oo::class -all -private] => 0:<cloned> create createWithNamespace destroy eval new unknown variable varname 
+lsort [info object methods oo::class -all] => 0:create destroy 
+lsort [info object methods oo::class -all -private] => 0:<cloned> create createWithNamespace destroy eval new unknown variable varname 
+info object methods oo::class -private => 0: 
+info class methodtype oo::object eval => 0:core method: "eval" 
+info class definition oo::object eval => 1:definition not available for this kind of method TCL OO METHOD_TYPE
+info class forward oo::object eval => 1:prefix argument list not available for this kind of method TCL OO METHOD_TYPE
+a eval {self method} => 0:eval 
+a c => 1:unknown method "c": must be destroy, eval, m, pub or pubm TCL LOOKUP METHOD c
+lsort [info class methods A] => 0:m pub pubm 
+lsort [info class methods A -all] => 0:destroy eval m pub pubm 
+b c => 0:{{method c ::B method} {method c ::A method}} 1 
+b eval {} => 1:unknown method "eval": must be c, destroy, m, pub or pubm TCL LOOKUP METHOD eval
+b zork => 1:unknown method "zork": must be c, destroy, m, pub or pubm TCL LOOKUP METHOD zork
+b eval {} => 0: 
+b zork => 1:unknown method "zork": must be c, destroy, eval, m, pub or pubm TCL LOOKUP METHOD zork
+lsort [info object methods b] => 0: 
+lsort [info object methods b -all] => 0:c destroy eval m pub pubm 
+dtor ::X 1
+X inst dtor inst
+X destroy => 0: 
+X inst dtor inst
+dtor ::X 0
+x foo => 1:invalid command name "x" TCL LOOKUP COMMAND x
+dtor ::Y 0
+M create Y a b => 1:wrong # args: should be "M create Y ?definitionScript?" TCL WRONGARGS
+dtor ::oo::Obj37 0
+M new a b => 1:wrong # args: should be "M new ?definitionScript?" TCL WRONGARGS
+oo::class new => 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+oo::class createWithNamespace Z zz => 1:unknown method "createWithNamespace": must be create or destroy TCL LOOKUP METHOD createWithNamespace
+oo::define oo::class {self export createWithNamespace} => 0: 
+oo::class createWithNamespace Z zz => 0:::Z 
+info object namespace Z => 0:::zz 
+oo::class createWithNamespace Z => 1:wrong # args: should be "oo::class createWithNamespace objectName namespaceName ?arg ...?" TCL WRONGARGS
+D new => 0:::oo::Obj42 
+D create d => 0:::d 
+D create d 1 2 3 => 1:can't create object "d": command already exists with that name TCL OO OVERWRITE_OBJECT
+D create d 1 2 => 1:can't create object "d": command already exists with that name TCL OO OVERWRITE_OBJECT
+d destroy => 3: 
+oo::object create oo x y => 0:::oo 
+oo::object new 1 2 => 0:::oo::Obj45 
+==== 9.1 stdin ====
+a pub => 1:unknown method "Priv": must be c, destroy, m, pub or pubm TCL LOOKUP METHOD Priv
+a pubm => 0:P 
+info object call a eval => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A eval => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A eval => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a variable => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A variable => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A variable => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a Priv => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A Priv => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A Priv => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a create => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A create => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A create => 0:{method create ::oo::class {core method: "create"}} 
+info object call a destroy => 0:{method destroy ::oo::object {core method: "destroy"}} 
+info class call A destroy => 0:{method destroy ::oo::object {core method: "destroy"}} 
+info object call A destroy => 0:{method destroy ::oo::object {core method: "destroy"}} 
+info object call a unknown => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A unknown => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A unknown => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class call A <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call A <cloned> => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info object call a pub => 0:{method pub ::A method} 
+info class call A pub => 0:{method pub ::A method} 
+info object call A pub => 0:{unknown unknown ::oo::object {core method: "unknown"}} 
+info class methods oo::object => 0:destroy 
+lsort [info class methods oo::object -private] => 0:<cloned> destroy eval unknown variable varname 
+info class methods oo::class => 0:create new 
+lrange [lsort [info class methods oo::class -private]] end-2 end => 0:create createWithNamespace new 
+lsort [info class methods oo::class -all] => 0:create destroy new 
+lsort [info class methods oo::class -all -private] => 0:<cloned> create createWithNamespace destroy eval new unknown variable varname 
+lsort [info object methods oo::class -all] => 0:create destroy 
+lsort [info object methods oo::class -all -private] => 0:<cloned> create createWithNamespace destroy eval new unknown variable varname 
+info object methods oo::class -private => 0: 
+info class methodtype oo::object eval => 0:core method: "eval" 
+info class definition oo::object eval => 1:definition not available for this kind of method TCL OO METHOD_TYPE
+info class forward oo::object eval => 1:prefix argument list not available for this kind of method TCL OO METHOD_TYPE
+a eval {self method} => 0:eval 
+a c => 1:unknown method "c": must be destroy, eval, m, pub or pubm TCL LOOKUP METHOD c
+lsort [info class methods A] => 0:m pub pubm 
+lsort [info class methods A -all] => 0:destroy eval m pub pubm 
+b c => 0:{{method c ::B method} {method c ::A method}} 1 
+b eval {} => 1:unknown method "eval": must be c, destroy, m, pub or pubm TCL LOOKUP METHOD eval
+b zork => 1:unknown method "zork": must be c, destroy, m, pub or pubm TCL LOOKUP METHOD zork
+b eval {} => 0: 
+b zork => 1:unknown method "zork": must be c, destroy, eval, m, pub or pubm TCL LOOKUP METHOD zork
+lsort [info object methods b] => 0: 
+lsort [info object methods b -all] => 0:c destroy eval m pub pubm 
+dtor ::X 1
+X inst dtor inst
+X destroy => 0: 
+X inst dtor inst
+dtor ::X 0
+x foo => 1:invalid command name "x" TCL LOOKUP COMMAND x
+dtor ::Y 0
+M create Y a b => 1:wrong # args: should be "M create Y ?definitionScript?" TCL WRONGARGS
+dtor ::oo::Obj37 0
+M new a b => 1:wrong # args: should be "M new ?definitionScript?" TCL WRONGARGS
+oo::class new => 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+oo::class createWithNamespace Z zz => 1:unknown method "createWithNamespace": must be create or destroy TCL LOOKUP METHOD createWithNamespace
+oo::define oo::class {self export createWithNamespace} => 0: 
+oo::class createWithNamespace Z zz => 0:::Z 
+info object namespace Z => 0:::zz 
+oo::class createWithNamespace Z => 1:wrong # args: should be "oo::class createWithNamespace objectName namespaceName ?arg ...?" TCL WRONGARGS
+D new => 0:::oo::Obj42 
+D create d => 0:::d 
+D create d 1 2 3 => 1:can't create object "d": command already exists with that name TCL OO OVERWRITE_OBJECT
+D create d 1 2 => 1:can't create object "d": command already exists with that name TCL OO OVERWRITE_OBJECT
+d destroy => 3: 
+oo::object create oo x y => 0:::oo 
+oo::object new 1 2 => 0:::oo::Obj45 

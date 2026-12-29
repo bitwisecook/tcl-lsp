@@ -272,13 +272,34 @@ fn configure_vm(mut vm: Vm, options: &Options) -> Vm {
         }),
         Arc::new(Mutex::new(Box::new(Stdout) as Box<dyn Write + Send>)),
     );
-    // Install the on-demand autoloader so library procs (word.tcl, …) resolve.
-    let _ = vm.init_auto_load();
+    init_script_library(&mut vm);
     #[cfg(not(target_family = "wasm"))]
     if let Some(warmup) = warmup {
         warmup.finish();
     }
     vm
+}
+
+/// Source the `init.tcl` of the library `TCL_LIBRARY` names, as `Tcl_Main`
+/// does, so `package require` finds the packages that library bundles. A
+/// failure is reported the way `Tcl_Main` reports it. Without a library, or
+/// after a failure, the built-in autoloader stands in.
+fn init_script_library(vm: &mut Vm) {
+    let has_init = vm.get_var("::tcl_library").is_some_and(|library| {
+        let library = library.to_str();
+        !library.is_empty() && std::path::Path::new(&*library).join("init.tcl").is_file()
+    });
+    if has_init {
+        let completion = vm.init_library();
+        if completion.code.is_ok() {
+            return;
+        }
+        vm.report_stderr_text(&format!(
+            "application-specific initialization failed: {}",
+            completion.result.to_str()
+        ));
+    }
+    let _ = vm.init_auto_load();
 }
 
 /// Seed `argv0` / `argv` / `argc` the way `tclsh` does before running a file.

@@ -1,0 +1,50 @@
+==== 8.4 file ====
+renamed: wrong # args: should be "ll2 list"
+qualified: wrong # args: should be "::llength list"
+alias: wrong # args: should be "string length string"
+alias-proc: wrong # args: should be "pp a b"
+==== 8.4 stdin ====
+renamed: wrong # args: should be "ll2 list"
+qualified: wrong # args: should be "::llength list"
+alias: wrong # args: should be "string length string"
+alias-proc: wrong # args: should be "pp a b"
+==== 8.5 file ====
+renamed: wrong # args: should be "ll2 list"
+qualified: wrong # args: should be "::llength list"
+alias: wrong # args: should be "sl string"
+alias-proc: wrong # args: should be "pa b"
+==== 8.5 stdin ====
+renamed: wrong # args: should be "ll2 list"
+qualified: wrong # args: should be "::llength list"
+alias: wrong # args: should be "sl string"
+alias-proc: wrong # args: should be "pa b"
+==== 8.6 file ====
+renamed: wrong # args: should be "ll2 list"
+qualified: wrong # args: should be "::llength list"
+alias: wrong # args: should be "sl string"
+alias-proc: wrong # args: should be "pa b"
+==== 8.6 stdin ====
+renamed: wrong # args: should be "ll2 list"
+qualified: wrong # args: should be "::llength list"
+alias: wrong # args: should be "sl string"
+alias-proc: wrong # args: should be "pa b"
+==== 9.0 file ====
+renamed: wrong # args: should be "ll2 list"
+qualified: wrong # args: should be "::llength list"
+alias: wrong # args: should be "sl string"
+alias-proc: wrong # args: should be "pa b"
+==== 9.0 stdin ====
+renamed: wrong # args: should be "ll2 list"
+qualified: wrong # args: should be "::llength list"
+alias: wrong # args: should be "sl string"
+alias-proc: wrong # args: should be "pa b"
+==== 9.1 file ====
+renamed: wrong # args: should be "ll2 list"
+qualified: wrong # args: should be "::llength list"
+alias: wrong # args: should be "sl string"
+alias-proc: wrong # args: should be "pa b"
+==== 9.1 stdin ====
+renamed: wrong # args: should be "ll2 list"
+qualified: wrong # args: should be "::llength list"
+alias: wrong # args: should be "sl string"
+alias-proc: wrong # args: should be "pa b"
