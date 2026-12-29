@@ -332,10 +332,13 @@ pub(crate) struct CatchCtx {
 pub(crate) enum CommandExit {
     Method(crate::cmd_oo::MethodExit),
     Namespace(crate::cmd_namespace::ScriptExit),
+    Definition(crate::cmd_oo::DefinitionExit),
     Source(crate::interp::SourceExit),
     /// Nothing more, but the command is logged for an error.
     Command,
     Expression,
+    /// Words that the command called in its place.
+    Words,
     Switch(crate::cmd_switch::SwitchExit),
     /// A compiled word's command substitution, and the line it starts on.
     Substitution(Option<u32>),
@@ -346,10 +349,11 @@ impl CommandExit {
         match self {
             Self::Method(exit) => exit.settle(vm, c),
             Self::Namespace(exit) => exit.settle(vm, c),
+            Self::Definition(exit) => exit.settle(vm, c),
             Self::Source(exit) => exit.settle(vm, c),
             Self::Switch(exit) => exit.settle(vm, c),
             Self::Command => c,
-            Self::Expression => {
+            Self::Expression | Self::Words => {
                 if c.code == Code::Error {
                     vm.clear_error_logged();
                 }
@@ -2383,6 +2387,16 @@ impl Vm {
         let mut fold_failure = false;
         let wide = self.runtime_version().emits_wide_instructions_only();
         let frame = frame.filter(|frame| frame.role != ActivationRole::AliasTarget);
+        // Words that a command left to be called have no instruction.
+        if c.code == Code::Error
+            && !self.error_logged()
+            && let Some(frame) = frame
+            && frame.role == ActivationRole::Plain
+            && frame.asm.instructions.is_empty()
+            && let Some((words, line)) = &frame.body_invocation
+        {
+            self.log_command_info(words, &c.result.to_str(), *line);
+        }
         if c.code == Code::Error
             && let Some((text, line, context, enclosing)) = frame.and_then(|frame| {
                 frame
@@ -7659,12 +7673,22 @@ impl Vm {
         self.pending.activation = Some(Box::new(activation));
     }
 
+    /// Leave `words` for the command running now to push as a call of its own,
+    /// which is logged for an error.
+    pub(crate) fn defer_words(&mut self, words: Vec<Value>) {
+        let namespace = self.current_ns().to_owned();
+        let mut activation = self.scheduled_tailcall_frame(namespace, words);
+        activation.role = ActivationRole::Plain;
+        self.defer_activation(activation, None, CommandExit::Words);
+    }
+
     /// The method call just prepared, whose completion its caller still has
     /// work for.
     pub(crate) fn pending_method_exit(&mut self) -> Option<&mut crate::cmd_oo::MethodExit> {
         match self.pending.activation.as_mut()?.exit.as_deref_mut()? {
             CommandExit::Method(exit) => Some(exit),
             CommandExit::Namespace(exit) => exit.method.as_mut(),
+            CommandExit::Definition(exit) => exit.method.as_mut(),
             _ => None,
         }
     }

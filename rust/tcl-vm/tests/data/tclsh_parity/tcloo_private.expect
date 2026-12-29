@@ -1,0 +1,416 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+no private
+==== 8.6 stdin ====
+no private
+==== 9.0 file ====
+a p
+   => 1 {unknown method "p": must be destroy, m, o or pub} TCL LOOKUP METHOD p
+a m
+   => 0 Ap 
+a o a2
+   => 0 Ap 
+lsort [info class methods A]
+   => 0 {m o pub} 
+lsort [info class methods A -private]
+   => 0 {Un m o pub} 
+lsort [info class methods A -scope private]
+   => 0 p 
+lsort [info class methods A -scope unexported]
+   => 0 Un 
+lsort [info class methods A -scope public]
+   => 0 {m o pub} 
+lsort [info object methods a -all -private]
+   => 0 {<cloned> Un destroy eval m o pub unknown variable varname} 
+oo::class create B {superclass A; method m2 {} {my p}; method m {} {next}}; B create b; b m
+   => 0 Ap 
+b m2
+   => 1 {unknown method "p": must be <cloned>, Un, destroy, eval, m, m2, o, pub, unknown, variable or varname} TCL LOOKUP METHOD p
+oo::define B method p {} {return Bp}; b m2
+   => 0 Bp 
+b m
+   => 0 Ap 
+b p
+   => 0 Bp 
+oo::define A export p; a p
+   => 0 Ap 
+b m
+   => 0 Bp 
+oo::define A {private {method q {} {return q}; forward r my q; variable v w; private}}
+   => 0 1 
+info class variables A
+   => 0 {} 
+info class variables A -private
+   => 0 {v w} 
+oo::define A {private variable}
+   => 0 {} 
+oo::define A {private {variable -clear}}
+   => 0 {} 
+info class variables A -private
+   => 0 {} 
+oo::objdefine a {private method z {} {return z}; method y {} {my z}}; a y
+   => 0 z 
+a z
+   => 1 {unknown method "z": must be destroy, m, o, p, pub or y} TCL LOOKUP METHOD z
+oo::define A {private {foo bar}}
+   => 1 {invalid command name "foo"} TCL LOOKUP COMMAND foo
+invalid command name "foo"
+    while executing
+"foo bar"
+    (in definition script for class "::A" line 1)
+    invoked from within
+"private {foo bar}"
+    (in definition script for class "::A" line 1)
+    invoked from within
+"oo::define A {private {foo bar}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+oo::define A {private self method zz {} {return 1}}; A zz
+   => 1 {unknown method "zz": must be create, destroy or new} TCL LOOKUP METHOD zz
+oo::define A {self {private method zy {} {return 1}}}; A zy
+   => 1 {unknown method "zy": must be create, destroy or new} TCL LOOKUP METHOD zy
+oo::define A method pp -private {} {return 1}; a pp
+   => 1 {unknown method "pp": must be destroy, m, o, p, pub or y} TCL LOOKUP METHOD pp
+oo::define A method pp2 -priv {} {return 1}; a pp2
+   => 1 {unknown method "pp2": must be destroy, m, o, p, pub or y} TCL LOOKUP METHOD pp2
+oo::class create M {superclass oo::class; definitionnamespace -class ::dn}; M create N {foo}
+   => 0 ::N 
+oo::define N foo
+   => 0 {foo in ::dn} 
+oo::define N {method x {} {return X}}; N create n; n x
+   => 0 X 
+oo::define N {superclass A}
+   => 1 {invalid command name "superclass"} TCL LOOKUP COMMAND superclass
+info class definitionnamespace M
+   => 0 ::dn 
+info class definitionnamespace M -instance
+   => 0 {} 
+info class definitionnamespace oo::class
+   => 0 ::oo::define 
+info class definitionnamespace oo::object -instance
+   => 0 ::oo::objdefine 
+oo::define A definitionnamespace -instance ::dn; oo::objdefine a foo
+   => 0 {foo in ::dn} 
+oo::define A definitionnamespace -instance {}; oo::objdefine a foo
+   => 1 {invalid command name "foo"} TCL LOOKUP COMMAND foo
+namespace delete ::dn; oo::define N method y {} {}
+   => 0 {} 
+oo::define A {variable a b a; variable}; info class variables A
+   => 0 {a b} 
+oo::define A {variable -set {x y} z}; info class variables A
+   => 0 {{x y} z} 
+oo::define A {variable -prepend q; variable -remove z}; info class variables A
+   => 0 {q {x y}} 
+oo::objdefine oo::define::filter method foo {} {return hi}; oo::define A filter foo
+   => 0 hi 
+==== 9.0 stdin ====
+a p
+   => 1 {unknown method "p": must be destroy, m, o or pub} TCL LOOKUP METHOD p
+a m
+   => 0 Ap 
+a o a2
+   => 0 Ap 
+lsort [info class methods A]
+   => 0 {m o pub} 
+lsort [info class methods A -private]
+   => 0 {Un m o pub} 
+lsort [info class methods A -scope private]
+   => 0 p 
+lsort [info class methods A -scope unexported]
+   => 0 Un 
+lsort [info class methods A -scope public]
+   => 0 {m o pub} 
+lsort [info object methods a -all -private]
+   => 0 {<cloned> Un destroy eval m o pub unknown variable varname} 
+oo::class create B {superclass A; method m2 {} {my p}; method m {} {next}}; B create b; b m
+   => 0 Ap 
+b m2
+   => 1 {unknown method "p": must be <cloned>, Un, destroy, eval, m, m2, o, pub, unknown, variable or varname} TCL LOOKUP METHOD p
+oo::define B method p {} {return Bp}; b m2
+   => 0 Bp 
+b m
+   => 0 Ap 
+b p
+   => 0 Bp 
+oo::define A export p; a p
+   => 0 Ap 
+b m
+   => 0 Bp 
+oo::define A {private {method q {} {return q}; forward r my q; variable v w; private}}
+   => 0 1 
+info class variables A
+   => 0 {} 
+info class variables A -private
+   => 0 {v w} 
+oo::define A {private variable}
+   => 0 {} 
+oo::define A {private {variable -clear}}
+   => 0 {} 
+info class variables A -private
+   => 0 {} 
+oo::objdefine a {private method z {} {return z}; method y {} {my z}}; a y
+   => 0 z 
+a z
+   => 1 {unknown method "z": must be destroy, m, o, p, pub or y} TCL LOOKUP METHOD z
+oo::define A {private {foo bar}}
+   => 1 {invalid command name "foo"} TCL LOOKUP COMMAND foo
+invalid command name "foo"
+    while executing
+"foo bar"
+    (in definition script for class "::A" line 1)
+    invoked from within
+"private {foo bar}"
+    (in definition script for class "::A" line 1)
+    invoked from within
+"oo::define A {private {foo bar}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+oo::define A {private self method zz {} {return 1}}; A zz
+   => 1 {unknown method "zz": must be create, destroy or new} TCL LOOKUP METHOD zz
+oo::define A {self {private method zy {} {return 1}}}; A zy
+   => 1 {unknown method "zy": must be create, destroy or new} TCL LOOKUP METHOD zy
+oo::define A method pp -private {} {return 1}; a pp
+   => 1 {unknown method "pp": must be destroy, m, o, p, pub or y} TCL LOOKUP METHOD pp
+oo::define A method pp2 -priv {} {return 1}; a pp2
+   => 1 {unknown method "pp2": must be destroy, m, o, p, pub or y} TCL LOOKUP METHOD pp2
+oo::class create M {superclass oo::class; definitionnamespace -class ::dn}; M create N {foo}
+   => 0 ::N 
+oo::define N foo
+   => 0 {foo in ::dn} 
+oo::define N {method x {} {return X}}; N create n; n x
+   => 0 X 
+oo::define N {superclass A}
+   => 1 {invalid command name "superclass"} TCL LOOKUP COMMAND superclass
+info class definitionnamespace M
+   => 0 ::dn 
+info class definitionnamespace M -instance
+   => 0 {} 
+info class definitionnamespace oo::class
+   => 0 ::oo::define 
+info class definitionnamespace oo::object -instance
+   => 0 ::oo::objdefine 
+oo::define A definitionnamespace -instance ::dn; oo::objdefine a foo
+   => 0 {foo in ::dn} 
+oo::define A definitionnamespace -instance {}; oo::objdefine a foo
+   => 1 {invalid command name "foo"} TCL LOOKUP COMMAND foo
+namespace delete ::dn; oo::define N method y {} {}
+   => 0 {} 
+oo::define A {variable a b a; variable}; info class variables A
+   => 0 {a b} 
+oo::define A {variable -set {x y} z}; info class variables A
+   => 0 {{x y} z} 
+oo::define A {variable -prepend q; variable -remove z}; info class variables A
+   => 0 {q {x y}} 
+oo::objdefine oo::define::filter method foo {} {return hi}; oo::define A filter foo
+   => 0 hi 
+==== 9.1 file ====
+a p
+   => 1 {unknown method "p": must be destroy, m, o or pub} TCL LOOKUP METHOD p
+a m
+   => 0 Ap 
+a o a2
+   => 0 Ap 
+lsort [info class methods A]
+   => 0 {m o pub} 
+lsort [info class methods A -private]
+   => 0 {Un m o pub} 
+lsort [info class methods A -scope private]
+   => 0 p 
+lsort [info class methods A -scope unexported]
+   => 0 Un 
+lsort [info class methods A -scope public]
+   => 0 {m o pub} 
+lsort [info object methods a -all -private]
+   => 0 {<cloned> Un destroy eval m o pub unknown variable varname} 
+oo::class create B {superclass A; method m2 {} {my p}; method m {} {next}}; B create b; b m
+   => 0 Ap 
+b m2
+   => 1 {unknown method "p": must be <cloned>, Un, destroy, eval, m, m2, o, pub, unknown, variable or varname} TCL LOOKUP METHOD p
+oo::define B method p {} {return Bp}; b m2
+   => 0 Bp 
+b m
+   => 0 Ap 
+b p
+   => 0 Bp 
+oo::define A export p; a p
+   => 0 Ap 
+b m
+   => 0 Bp 
+oo::define A {private {method q {} {return q}; forward r my q; variable v w; private}}
+   => 0 1 
+info class variables A
+   => 0 {} 
+info class variables A -private
+   => 0 {v w} 
+oo::define A {private variable}
+   => 0 {} 
+oo::define A {private {variable -clear}}
+   => 0 {} 
+info class variables A -private
+   => 0 {} 
+oo::objdefine a {private method z {} {return z}; method y {} {my z}}; a y
+   => 0 z 
+a z
+   => 1 {unknown method "z": must be destroy, m, o, p, pub or y} TCL LOOKUP METHOD z
+oo::define A {private {foo bar}}
+   => 1 {invalid command name "foo"} TCL LOOKUP COMMAND foo
+invalid command name "foo"
+    while executing
+"foo bar"
+    (in definition script for class "::A" line 1)
+    invoked from within
+"private {foo bar}"
+    (in definition script for class "::A" line 1)
+    invoked from within
+"oo::define A {private {foo bar}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+oo::define A {private self method zz {} {return 1}}; A zz
+   => 1 {unknown method "zz": must be create, destroy or new} TCL LOOKUP METHOD zz
+oo::define A {self {private method zy {} {return 1}}}; A zy
+   => 1 {unknown method "zy": must be create, destroy or new} TCL LOOKUP METHOD zy
+oo::define A method pp -private {} {return 1}; a pp
+   => 1 {unknown method "pp": must be destroy, m, o, p, pub or y} TCL LOOKUP METHOD pp
+oo::define A method pp2 -priv {} {return 1}; a pp2
+   => 1 {unknown method "pp2": must be destroy, m, o, p, pub or y} TCL LOOKUP METHOD pp2
+oo::class create M {superclass oo::class; definitionnamespace -class ::dn}; M create N {foo}
+   => 0 ::N 
+oo::define N foo
+   => 0 {foo in ::dn} 
+oo::define N {method x {} {return X}}; N create n; n x
+   => 0 X 
+oo::define N {superclass A}
+   => 1 {invalid command name "superclass"} TCL LOOKUP COMMAND superclass
+info class definitionnamespace M
+   => 0 ::dn 
+info class definitionnamespace M -instance
+   => 0 {} 
+info class definitionnamespace oo::class
+   => 0 ::oo::define 
+info class definitionnamespace oo::object -instance
+   => 0 ::oo::objdefine 
+oo::define A definitionnamespace -instance ::dn; oo::objdefine a foo
+   => 0 {foo in ::dn} 
+oo::define A definitionnamespace -instance {}; oo::objdefine a foo
+   => 1 {invalid command name "foo"} TCL LOOKUP COMMAND foo
+namespace delete ::dn; oo::define N method y {} {}
+   => 0 {} 
+oo::define A {variable a b a; variable}; info class variables A
+   => 0 {a b} 
+oo::define A {variable -set {x y} z}; info class variables A
+   => 0 {{x y} z} 
+oo::define A {variable -prepend q; variable -remove z}; info class variables A
+   => 0 {q {x y}} 
+oo::objdefine oo::define::filter method foo {} {return hi}; oo::define A filter foo
+   => 0 hi 
+==== 9.1 stdin ====
+a p
+   => 1 {unknown method "p": must be destroy, m, o or pub} TCL LOOKUP METHOD p
+a m
+   => 0 Ap 
+a o a2
+   => 0 Ap 
+lsort [info class methods A]
+   => 0 {m o pub} 
+lsort [info class methods A -private]
+   => 0 {Un m o pub} 
+lsort [info class methods A -scope private]
+   => 0 p 
+lsort [info class methods A -scope unexported]
+   => 0 Un 
+lsort [info class methods A -scope public]
+   => 0 {m o pub} 
+lsort [info object methods a -all -private]
+   => 0 {<cloned> Un destroy eval m o pub unknown variable varname} 
+oo::class create B {superclass A; method m2 {} {my p}; method m {} {next}}; B create b; b m
+   => 0 Ap 
+b m2
+   => 1 {unknown method "p": must be <cloned>, Un, destroy, eval, m, m2, o, pub, unknown, variable or varname} TCL LOOKUP METHOD p
+oo::define B method p {} {return Bp}; b m2
+   => 0 Bp 
+b m
+   => 0 Ap 
+b p
+   => 0 Bp 
+oo::define A export p; a p
+   => 0 Ap 
+b m
+   => 0 Bp 
+oo::define A {private {method q {} {return q}; forward r my q; variable v w; private}}
+   => 0 1 
+info class variables A
+   => 0 {} 
+info class variables A -private
+   => 0 {v w} 
+oo::define A {private variable}
+   => 0 {} 
+oo::define A {private {variable -clear}}
+   => 0 {} 
+info class variables A -private
+   => 0 {} 
+oo::objdefine a {private method z {} {return z}; method y {} {my z}}; a y
+   => 0 z 
+a z
+   => 1 {unknown method "z": must be destroy, m, o, p, pub or y} TCL LOOKUP METHOD z
+oo::define A {private {foo bar}}
+   => 1 {invalid command name "foo"} TCL LOOKUP COMMAND foo
+invalid command name "foo"
+    while executing
+"foo bar"
+    (in definition script for class "::A" line 1)
+    invoked from within
+"private {foo bar}"
+    (in definition script for class "::A" line 1)
+    invoked from within
+"oo::define A {private {foo bar}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+oo::define A {private self method zz {} {return 1}}; A zz
+   => 1 {unknown method "zz": must be create, destroy or new} TCL LOOKUP METHOD zz
+oo::define A {self {private method zy {} {return 1}}}; A zy
+   => 1 {unknown method "zy": must be create, destroy or new} TCL LOOKUP METHOD zy
+oo::define A method pp -private {} {return 1}; a pp
+   => 1 {unknown method "pp": must be destroy, m, o, p, pub or y} TCL LOOKUP METHOD pp
+oo::define A method pp2 -priv {} {return 1}; a pp2
+   => 1 {unknown method "pp2": must be destroy, m, o, p, pub or y} TCL LOOKUP METHOD pp2
+oo::class create M {superclass oo::class; definitionnamespace -class ::dn}; M create N {foo}
+   => 0 ::N 
+oo::define N foo
+   => 0 {foo in ::dn} 
+oo::define N {method x {} {return X}}; N create n; n x
+   => 0 X 
+oo::define N {superclass A}
+   => 1 {invalid command name "superclass"} TCL LOOKUP COMMAND superclass
+info class definitionnamespace M
+   => 0 ::dn 
+info class definitionnamespace M -instance
+   => 0 {} 
+info class definitionnamespace oo::class
+   => 0 ::oo::define 
+info class definitionnamespace oo::object -instance
+   => 0 ::oo::objdefine 
+oo::define A definitionnamespace -instance ::dn; oo::objdefine a foo
+   => 0 {foo in ::dn} 
+oo::define A definitionnamespace -instance {}; oo::objdefine a foo
+   => 1 {invalid command name "foo"} TCL LOOKUP COMMAND foo
+namespace delete ::dn; oo::define N method y {} {}
+   => 0 {} 
+oo::define A {variable a b a; variable}; info class variables A
+   => 0 {a b} 
+oo::define A {variable -set {x y} z}; info class variables A
+   => 0 {{x y} z} 
+oo::define A {variable -prepend q; variable -remove z}; info class variables A
+   => 0 {q {x y}} 
+oo::objdefine oo::define::filter method foo {} {return hi}; oo::define A filter foo
+   => 0 hi 

@@ -1,0 +1,218 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+c Foo
+   => 1 {unknown method "Foo": must be bar or destroy} TCL LOOKUP METHOD Foo
+c bar
+   => 0 2 
+e Foo
+   => 0 1 
+e bar
+   => 0 2 
+e Foo
+   => 0 1 
+oo::class new
+   => 1 {unknown method "new": must be create or destroy} TCL LOOKUP METHOD new
+oo::class create X {self unexport new}; X new
+   => 1 {unknown method "new": must be create or destroy} TCL LOOKUP METHOD new
+X create
+   => 1 {wrong # args: should be "X create objectName ?arg ...?"} TCL WRONGARGS
+X destroy x y
+   => 1 {wrong # args: should be "X destroy"} TCL WRONGARGS
+oo::class create Y {unexport destroy; method a {} {}}; Y create y; y foo
+   => 1 {unknown method "foo": must be a} TCL LOOKUP METHOD foo
+y destroy
+   => 1 {unknown method "destroy": must be a} TCL LOOKUP METHOD destroy
+oo::define Y constructor {} { }; Y new a
+   => 1 {wrong # args: should be "Y new"} TCL WRONGARGS
+oo::define Y constructor {} {}; Y new a
+   => 0 ::oo::Obj19 
+oo::define Y method a {} {next}; y a
+   => 1 {no next method implementation} TCL OO NOTHING_NEXT
+oo::objdefine y {class C}; y bar
+   => 0 2 
+oo::objdefine y {class oo::class}; oo::define y {method z {} {return z}}; [y new] z
+   => 0 z 
+oo::objdefine y {class C}; y new
+   => 1 {unknown method "new": must be bar or destroy} TCL LOOKUP METHOD new
+==== 8.6 stdin ====
+c Foo
+   => 1 {unknown method "Foo": must be bar or destroy} TCL LOOKUP METHOD Foo
+c bar
+   => 0 2 
+e Foo
+   => 0 1 
+e bar
+   => 0 2 
+e Foo
+   => 0 1 
+oo::class new
+   => 1 {unknown method "new": must be create or destroy} TCL LOOKUP METHOD new
+oo::class create X {self unexport new}; X new
+   => 1 {unknown method "new": must be create or destroy} TCL LOOKUP METHOD new
+X create
+   => 1 {wrong # args: should be "X create objectName ?arg ...?"} TCL WRONGARGS
+X destroy x y
+   => 1 {wrong # args: should be "X destroy"} TCL WRONGARGS
+oo::class create Y {unexport destroy; method a {} {}}; Y create y; y foo
+   => 1 {unknown method "foo": must be a} TCL LOOKUP METHOD foo
+y destroy
+   => 1 {unknown method "destroy": must be a} TCL LOOKUP METHOD destroy
+oo::define Y constructor {} { }; Y new a
+   => 1 {wrong # args: should be "Y new"} TCL WRONGARGS
+oo::define Y constructor {} {}; Y new a
+   => 0 ::oo::Obj19 
+oo::define Y method a {} {next}; y a
+   => 1 {no next method implementation} TCL OO NOTHING_NEXT
+oo::objdefine y {class C}; y bar
+   => 0 2 
+oo::objdefine y {class oo::class}; oo::define y {method z {} {return z}}; [y new] z
+   => 0 z 
+oo::objdefine y {class C}; y new
+   => 1 {unknown method "new": must be bar or destroy} TCL LOOKUP METHOD new
+==== 9.0 file ====
+c Foo
+   => 1 {unknown method "Foo": must be bar or destroy} TCL LOOKUP METHOD Foo
+c bar
+   => 0 2 
+e Foo
+   => 0 1 
+e bar
+   => 0 2 
+e Foo
+   => 0 1 
+oo::class new
+   => 1 {unknown method "new": must be create or destroy} TCL LOOKUP METHOD new
+oo::class create X {self unexport new}; X new
+   => 1 {unknown method "new": must be create or destroy} TCL LOOKUP METHOD new
+X create
+   => 1 {wrong # args: should be "X create objectName ?arg ...?"} TCL WRONGARGS
+X destroy x y
+   => 1 {wrong # args: should be "X destroy"} TCL WRONGARGS
+oo::class create Y {unexport destroy; method a {} {}}; Y create y; y foo
+   => 1 {unknown method "foo": must be a} TCL LOOKUP METHOD foo
+y destroy
+   => 1 {unknown method "destroy": must be a} TCL LOOKUP METHOD destroy
+oo::define Y constructor {} { }; Y new a
+   => 1 {wrong # args: should be "Y new"} TCL WRONGARGS
+oo::define Y constructor {} {}; Y new a
+   => 0 ::oo::Obj32 
+oo::define Y method a {} {next}; y a
+   => 1 {no next method implementation} TCL OO NOTHING_NEXT
+oo::objdefine y {class C}; y bar
+   => 0 2 
+oo::objdefine y {class oo::class}; oo::define y {method z {} {return z}}; [y new] z
+   => 0 z 
+oo::objdefine y {class C}; y new
+   => 1 {unknown method "new": must be bar or destroy} TCL LOOKUP METHOD new
+==== 9.0 stdin ====
+c Foo
+   => 1 {unknown method "Foo": must be bar or destroy} TCL LOOKUP METHOD Foo
+c bar
+   => 0 2 
+e Foo
+   => 0 1 
+e bar
+   => 0 2 
+e Foo
+   => 0 1 
+oo::class new
+   => 1 {unknown method "new": must be create or destroy} TCL LOOKUP METHOD new
+oo::class create X {self unexport new}; X new
+   => 1 {unknown method "new": must be create or destroy} TCL LOOKUP METHOD new
+X create
+   => 1 {wrong # args: should be "X create objectName ?arg ...?"} TCL WRONGARGS
+X destroy x y
+   => 1 {wrong # args: should be "X destroy"} TCL WRONGARGS
+oo::class create Y {unexport destroy; method a {} {}}; Y create y; y foo
+   => 1 {unknown method "foo": must be a} TCL LOOKUP METHOD foo
+y destroy
+   => 1 {unknown method "destroy": must be a} TCL LOOKUP METHOD destroy
+oo::define Y constructor {} { }; Y new a
+   => 1 {wrong # args: should be "Y new"} TCL WRONGARGS
+oo::define Y constructor {} {}; Y new a
+   => 0 ::oo::Obj32 
+oo::define Y method a {} {next}; y a
+   => 1 {no next method implementation} TCL OO NOTHING_NEXT
+oo::objdefine y {class C}; y bar
+   => 0 2 
+oo::objdefine y {class oo::class}; oo::define y {method z {} {return z}}; [y new] z
+   => 0 z 
+oo::objdefine y {class C}; y new
+   => 1 {unknown method "new": must be bar or destroy} TCL LOOKUP METHOD new
+==== 9.1 file ====
+c Foo
+   => 1 {unknown method "Foo": must be bar or destroy} TCL LOOKUP METHOD Foo
+c bar
+   => 0 2 
+e Foo
+   => 0 1 
+e bar
+   => 0 2 
+e Foo
+   => 0 1 
+oo::class new
+   => 1 {unknown method "new": must be create or destroy} TCL LOOKUP METHOD new
+oo::class create X {self unexport new}; X new
+   => 1 {unknown method "new": must be create or destroy} TCL LOOKUP METHOD new
+X create
+   => 1 {wrong # args: should be "X create objectName ?arg ...?"} TCL WRONGARGS
+X destroy x y
+   => 1 {wrong # args: should be "X destroy"} TCL WRONGARGS
+oo::class create Y {unexport destroy; method a {} {}}; Y create y; y foo
+   => 1 {unknown method "foo": must be a} TCL LOOKUP METHOD foo
+y destroy
+   => 1 {unknown method "destroy": must be a} TCL LOOKUP METHOD destroy
+oo::define Y constructor {} { }; Y new a
+   => 1 {wrong # args: should be "Y new"} TCL WRONGARGS
+oo::define Y constructor {} {}; Y new a
+   => 0 ::oo::Obj32 
+oo::define Y method a {} {next}; y a
+   => 1 {no next method implementation} TCL OO NOTHING_NEXT
+oo::objdefine y {class C}; y bar
+   => 0 2 
+oo::objdefine y {class oo::class}; oo::define y {method z {} {return z}}; [y new] z
+   => 0 z 
+oo::objdefine y {class C}; y new
+   => 1 {unknown method "new": must be bar or destroy} TCL LOOKUP METHOD new
+==== 9.1 stdin ====
+c Foo
+   => 1 {unknown method "Foo": must be bar or destroy} TCL LOOKUP METHOD Foo
+c bar
+   => 0 2 
+e Foo
+   => 0 1 
+e bar
+   => 0 2 
+e Foo
+   => 0 1 
+oo::class new
+   => 1 {unknown method "new": must be create or destroy} TCL LOOKUP METHOD new
+oo::class create X {self unexport new}; X new
+   => 1 {unknown method "new": must be create or destroy} TCL LOOKUP METHOD new
+X create
+   => 1 {wrong # args: should be "X create objectName ?arg ...?"} TCL WRONGARGS
+X destroy x y
+   => 1 {wrong # args: should be "X destroy"} TCL WRONGARGS
+oo::class create Y {unexport destroy; method a {} {}}; Y create y; y foo
+   => 1 {unknown method "foo": must be a} TCL LOOKUP METHOD foo
+y destroy
+   => 1 {unknown method "destroy": must be a} TCL LOOKUP METHOD destroy
+oo::define Y constructor {} { }; Y new a
+   => 1 {wrong # args: should be "Y new"} TCL WRONGARGS
+oo::define Y constructor {} {}; Y new a
+   => 0 ::oo::Obj32 
+oo::define Y method a {} {next}; y a
+   => 1 {no next method implementation} TCL OO NOTHING_NEXT
+oo::objdefine y {class C}; y bar
+   => 0 2 
+oo::objdefine y {class oo::class}; oo::define y {method z {} {return z}}; [y new] z
+   => 0 z 
+oo::objdefine y {class C}; y new
+   => 1 {unknown method "new": must be bar or destroy} TCL LOOKUP METHOD new

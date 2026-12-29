@@ -2949,11 +2949,6 @@ fn cmd_uplevel(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 
 /// `variable ?name value ...? name ?value?` — namespace variables (currently global).
 pub(crate) fn cmd_variable(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-    // Inside an `oo::define`/`oo::objdefine` body, `variable` *declares* instance
-    // variables rather than linking a namespace variable (C's `TclOODefineVariablesObjCmd`).
-    if let Some(res) = crate::cmd_oo::maybe_declare_variable(vm, args) {
-        return res;
-    }
     if args.is_empty() && vm.runtime_version() < TclVersion::V8_6 {
         return err("wrong # args: should be \"variable ?name value...? name ?value?\"");
     }

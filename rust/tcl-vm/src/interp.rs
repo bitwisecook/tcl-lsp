@@ -2048,6 +2048,7 @@ impl Vm {
         }
         self.runtime_version = version;
         self.select_release_namespaces();
+        crate::cmd_oo::select_release(self);
         // Standard channels are VM-wide handles shared by the interpreter
         // tree. Only a real profile change on the root establishes new
         // release defaults: pinning a child must not replace the parent's
@@ -2352,7 +2353,9 @@ impl InterpState {
                 }
                 current.name().to_owned()
             });
-        if !tcl_registry::shipped_ensembles::member_command_exists(&origin, self.runtime_version) {
+        if !tcl_registry::shipped_ensembles::member_command_exists(&origin, self.runtime_version)
+            || !crate::cmd_oo::exists_in(&origin, self.runtime_version)
+        {
             return false;
         }
         if !tcl_registry::expr_surface::RuntimeExprSurface::for_tcl_version(self.runtime_version)
@@ -6873,7 +6876,7 @@ impl Vm {
         self.ns_path(id).join("::")
     }
 
-    fn current_ns_id(&self) -> NsId {
+    pub(crate) fn current_ns_id(&self) -> NsId {
         self.ns_id_stack.last().copied().unwrap_or(ROOT_NS)
     }
 
@@ -12049,6 +12052,11 @@ impl Vm {
         self.names_directly_in_token(namespace, procs_only)
     }
 
+    /// The visible commands of the current namespace, by their simple names.
+    pub(crate) fn current_namespace_commands(&self) -> Vec<String> {
+        self.names_directly_in_token(self.current_ns_id(), false)
+    }
+
     fn names_directly_in_token(&self, namespace: NsId, procs_only: bool) -> Vec<String> {
         self.commands
             .iter()
@@ -15192,14 +15200,6 @@ impl Vm {
             }
         }
         completion
-    }
-
-    pub(crate) fn eval_located_body(
-        &mut self,
-        body: &Value,
-    ) -> Result<Completion<Value>, TclError> {
-        let location = self.literal_body_location(body);
-        self.eval_source_with_location(&body.to_str(), CommandEvaluation::Compiled, location)
     }
 
     pub(crate) fn eval_source_with_location(

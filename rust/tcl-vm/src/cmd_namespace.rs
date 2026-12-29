@@ -462,6 +462,11 @@ fn ns_not_found(vm: &Vm, written: &str) -> String {
     }
 }
 
+/// The error of a command that needs the namespace `written`.
+pub(crate) fn namespace_not_found(vm: &Vm, written: &str) -> Completion<Value> {
+    crate::command::lookup_error(ns_not_found(vm, written), "NAMESPACE", written)
+}
+
 /// `namespace export ?-clear? ?pattern ...?` (`NamespaceExportCmd` /
 /// `Tcl_Export`, `tclNamesp.c:3526-3570`).
 ///
