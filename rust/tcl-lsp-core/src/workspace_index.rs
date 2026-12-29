@@ -5274,13 +5274,18 @@ impl WorkspaceIndex {
     pub fn linked_test_names(&self, uri: &str) -> Vec<crate::test_symbol::NameInFile<'_>> {
         let order = self.source_order();
         let linked = order.component(uri).unwrap_or_default();
-        self.docs
+        let mut names: Vec<_> = self
+            .docs
             .iter()
             .flat_map(|doc| doc.test_names.iter())
             .filter(|row| crate::test_symbol::is_shared(row.name.kind))
             .filter(|row| row.uri != uri && linked.contains(&row.uri))
             .map(|row| (row.uri.as_str(), &row.name))
-            .collect()
+            .collect();
+        // A file has its rows once for each namespace it is loaded in.
+        names.sort_by_key(|(uri, name)| (*uri, name.span.start(), name.span.end()));
+        names.dedup();
+        names
     }
 
     /// Non-declaring occurrences of the namespace `qualified_name`, excluding

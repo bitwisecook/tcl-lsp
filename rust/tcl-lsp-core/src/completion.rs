@@ -748,7 +748,7 @@ pub fn completions(
     }
     if let Some(registry) = registry
         && let Some(items) =
-            crate::test_symbol::completions(source, line, character, analysis, registry, &[])
+            crate::test_symbol::completions(source, line, character, analysis, registry, Vec::new)
     {
         return items;
     }

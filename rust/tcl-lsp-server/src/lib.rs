@@ -27700,7 +27700,7 @@ impl LanguageServer for Backend {
                 pos.character,
                 &analysis,
                 &registry,
-                &workspace.linked_test_names(uri.as_str()),
+                || workspace.linked_test_names(uri.as_str()),
             ) {
                 return items;
             }

@@ -78,6 +78,20 @@ fn a_constraint_is_found_in_the_file_that_defines_it() {
 }
 
 #[test]
+fn a_helper_loaded_in_two_namespaces_defines_a_constraint_once() {
+    let (mut lsp, helper, suite, _) = suite();
+    let name = helper.rsplit('/').next().expect("a file name");
+    let second = unique_uri("tcl");
+    lsp.open_ready(
+        &second,
+        &format!("namespace eval suite {{\n    source {name}\n}}\n"),
+    );
+    lsp.await_diagnostics(&second);
+    assert_eq!(locations(&lsp.definition(&suite, 3, 36)).len(), 1);
+    assert_eq!(locations(&lsp.references(&suite, 3, 36, true)).len(), 3);
+}
+
+#[test]
 fn a_rename_reaches_the_linked_files_only() {
     let (mut lsp, helper, suite, other) = suite();
     for (uri, line, column) in [(&helper, 1, 25), (&suite, 3, 36)] {

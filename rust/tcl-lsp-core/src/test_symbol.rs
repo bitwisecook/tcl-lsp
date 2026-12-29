@@ -395,20 +395,21 @@ fn line_of(source: &str, span: Span) -> &str {
 }
 
 /// The names that fit at the cursor, where a constraint or a match mode is
-/// being typed; `None` elsewhere. `linked` holds the names of the files linked
-/// to this one.
+/// being typed; `None` elsewhere. `linked` gives the names of the files linked
+/// to this one; it is asked only for such a word.
 #[must_use]
-pub fn completions(
+pub fn completions<'a>(
     source: &str,
     line: u32,
     character: u32,
     analysis: &AnalysisResult,
     registry: &CommandRegistry,
-    linked: &[NameInFile<'_>],
+    linked: impl FnOnce() -> Vec<NameInFile<'a>>,
 ) -> Option<Vec<CompletionItem>> {
     let line_index = LineIndex::new(source);
     let offset = crate::definition::byte_offset_at(&line_index, source, line, character);
     let (kind, partial) = name_being_typed(source, offset, analysis, registry)?;
+    let linked = linked();
     let mut found: Vec<(&str, String)> = Vec::new();
     for known in package_names(registry, analysis, kind) {
         found.push((known.name, known.detail.to_owned()));
