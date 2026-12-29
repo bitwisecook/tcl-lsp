@@ -18,8 +18,8 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | F | 2 | 3 | 14 | 0 | 162 | 181 |
 | G | 0 | 0 | 18 | 1 | 0 | 19 |
 | H | 0 | 1 | 12 | 3 | 0 | 16 |
-| J | 2 | 0 | 0 | 1 | 0 | 3 |
-| all | 18 | 24 | 72 | 210 | 447 | 771 |
+| J | 1 | 0 | 0 | 1 | 1 | 3 |
+| all | 17 | 24 | 72 | 210 | 448 | 771 |
 
 ## Lane A
 
@@ -836,5 +836,5 @@ Speed of the analysis. Owner: the "Review newly opened tcl-lsp issues" thread.
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
 | [#3586](https://github.com/bitwisecook/tcl-lsp/issues/3586) Performance: `tcl diag` doubles its time with each level of a script nested in `[…]` | open | passes | no doubling: `tcl diag` takes 0.5 s at 12 levels and 1.1 to 1.6 s at 24, for both forms. Needs a named test |
-| [#3552](https://github.com/bitwisecook/tcl-lsp/issues/3552) Find References on a method takes seconds in a large class (regression from #3544) (2.2.8) | open | fails | fixed in PR [3588](https://github.com/bitwisecook/tcl-lsp/pull/3588), waiting to be merged: a class of 400 methods goes from 17 to 22 s down to 1.7 s, test `reference_scaling` |
+| [#3552](https://github.com/bitwisecook/tcl-lsp/issues/3552) Find References on a method takes seconds in a large class (regression from #3544) (2.2.8) | open | covered | PR [3588](https://github.com/bitwisecook/tcl-lsp/pull/3588), merged: a class of 400 methods goes from 17 to 22 s down to 1.7 s, test `reference_scaling` |
 | [#3462](https://github.com/bitwisecook/tcl-lsp/issues/3462) Analysis time grows quadratically with the number of `if` commands in one procedure (tcllib `filetypes.tcl` does not finish) | open | fails | PR 3554 (seven steps): 2,000 `if` commands 67 s to 40 s in a release build. Memory is about 1 MB for each `if`, so tcllib `filetypes.tcl` runs out of memory at 15 GB instead of finishing |
