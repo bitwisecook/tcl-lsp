@@ -4422,11 +4422,15 @@ impl ObjMethodScan<'_> {
                 .owner_at(offset)
                 .is_some_and(|owner| owner.span.start() + 1 >= start)
         });
-        (self.shifted_region.is_none() && self.var_set.contains(name))
-            || (!self.lattice_family.is_empty()
-                && lattice_knows_scope
-                && crate::definition::lattice_singleton_class(self.analysis, name, offset)
-                    .is_some_and(|c| self.lattice_family.contains(c)))
+        // `var_set` holds the names of the whole document, so what the
+        // lattice knows about the variable of this scope goes first.
+        let here = lattice_knows_scope
+            .then(|| crate::definition::lattice_singleton_class(self.analysis, name, offset))
+            .flatten();
+        match here {
+            Some(class) => self.lattice_family.contains(class),
+            None => self.shifted_region.is_none() && self.var_set.contains(name),
+        }
     }
 
     /// Whether the bare-word head `raw` at `offset` names a receiver whose

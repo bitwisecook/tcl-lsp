@@ -32,7 +32,8 @@ use tcl_compiler::analyser::{AnalysisResult, ClassDef, Scope, ScopeKind};
 use tcl_compiler::segmenter::SegmentedCommand;
 use tcl_lexer::{LexerConfig, Span, Token, TokenType};
 use tcl_registry::definer::{
-    DefinerFamily, DefinitionBodyGrammar, MemberEffect, MemberRefKind, TclOoDefinitionSide,
+    BuiltinMethodReceiver, DefinerFamily, DefinitionBodyGrammar, MemberEffect, MemberRefKind,
+    TclOoDefinitionSide,
 };
 use tcl_registry::{CommandRegistry, MethodSubject, Traits};
 
@@ -143,6 +144,43 @@ impl<'a> Document<'a> {
             .map(|(class, bucket)| (class.clone(), bucket))
     }
 
+    /// Whether `$word` at `offset`, in a body with variables of its own (a
+    /// lambda, a `namespace eval`), is not the variable that the document
+    /// binds under that name.
+    fn is_another_variable(&self, word: &str, commands: &[SegmentedCommand], offset: u32) -> bool {
+        let at = offset as usize;
+        let Some(body) = commands
+            .iter()
+            .filter(|command| {
+                contains(command.span, offset)
+                    && self.registry.get(command.name()).is_none_or(|spec| {
+                        spec.definition_body.is_none()
+                            && !spec.traits.contains(Traits::INSTALLS_NAMED_DEFINITION)
+                    })
+            })
+            .flat_map(|command| {
+                crate::references::frame_shifted_dispatch_regions(
+                    self.source,
+                    self.dialect,
+                    command,
+                )
+            })
+            .filter(|(start, end)| (*start..*end).contains(&at))
+            .map(|(start, _)| start)
+            .max()
+        else {
+            return false;
+        };
+        let facts = &self.analysis.object_handle_facts;
+        let own_scope = facts
+            .owner_at(offset)
+            .is_some_and(|owner| owner.span.start() as usize + 1 >= body);
+        !own_scope
+            || facts
+                .classes_in_scope(offset, tcl_syntax::naming::var_reference(word))
+                .is_none()
+    }
+
     /// Whether `my` at `offset` reaches the class object or an instance.
     pub(crate) fn enclosing_bucket(&self, class_q: &str, offset: u32) -> MethodBucket {
         let in_class_method = self.analysis.all_classes.get(class_q).is_some_and(|class| {
@@ -188,7 +226,9 @@ impl<'a> Document<'a> {
             && (grammar
                 .builtin_object_methods
                 .iter()
-                .any(|builtin| builtin.name == method)
+                .any(|builtin| {
+                    builtin.name == method && builtin.receiver == BuiltinMethodReceiver::AnyObject
+                })
                 || self
                     .analysis
                     .class_hierarchy()
@@ -537,9 +577,19 @@ fn class_method_call(
     else {
         return;
     };
-    let Some(receiver) = document.receiver(command.name(), command.span.start()) else {
+    let head = command.name();
+    let Some(receiver) = document.receiver(head, command.span.start()) else {
         return;
     };
+    // `CLASS m` resolves by the calling namespace, which the scan for calls
+    // on a class command does.
+    let class_command = receiver.1 == MethodBucket::Class
+        && literal(command, 0).is_some()
+        && !def::is_self_dispatch_keyword(head)
+        && !document.registry.dispatches_on_class_of_object(head);
+    if class_command {
+        return;
+    }
     if receiver.1 == MethodBucket::Instance && document.provider(&receiver, member.name).is_some() {
         return;
     }
@@ -569,6 +619,12 @@ fn unproven_call(
     }
     let offset = head.span.start();
     if let Some(receiver) = document.receiver(word, offset) {
+        if head.kind == TokenType::Var && document.is_another_variable(word, commands, offset) {
+            sites.unclear(token.span, || {
+                format!("nothing proves which class `{word}` has here, so this call may run the method.")
+            });
+            return;
+        }
         // An object whose class or mixins the program changes can answer
         // methods that its first class does not have, and so can one whose
         // class gets members through a computed name.

@@ -5945,7 +5945,7 @@ moved 1 2
         let h = hover(src, 3, 22, &analysis, None).expect("hover");
         assert!(h.value.contains("**method**"), "{}", h.value);
         assert!(h.value.contains("C::greet"), "{}", h.value);
-        assert!(h.value.contains("1 param"), "{}", h.value);
+        assert!(h.value.contains("method greet {who}"), "{}", h.value);
         assert!(!h.value.contains("linked from"), "{}", h.value);
     }
 
@@ -6046,7 +6046,7 @@ moved 1 2
         let h = hover(src, 1, 13, &analysis, None).expect("hover");
         assert!(h.value.contains("**method**"), "{}", h.value);
         assert!(h.value.contains("::Foo::plain"), "{}", h.value);
-        assert!(h.value.contains("1 param"), "{}", h.value);
+        assert!(h.value.contains("method plain {a}"), "{}", h.value);
     }
 
     #[test]
@@ -6063,7 +6063,7 @@ moved 1 2
         let h = hover(src, 4, 13, &analysis, None).expect("hover");
         assert!(h.value.contains("**method**"), "{}", h.value);
         assert!(h.value.contains("::Foo::reopened"), "{}", h.value);
-        assert!(h.value.contains("1 param"), "{}", h.value);
+        assert!(h.value.contains("method reopened {val}"), "{}", h.value);
     }
 
     #[test]

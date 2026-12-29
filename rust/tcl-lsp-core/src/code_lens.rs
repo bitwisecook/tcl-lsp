@@ -1026,12 +1026,10 @@ mod tests {
     }
 
     #[test]
-    fn lens_counts_property_my_dispatch_within_class_body() {
-        // A property's auto-generated accessor dispatches through `my
-        // <property>`, exactly like a method — `bump` reads/writes `size`
-        // twice, so its lens must read "2 references" the same way a
-        // twice-dispatched method would (`lens_counts_method_calls_within_class_body`).
-        let src = "oo::class create Widget {\n    property size -get {return $mySize} -set {set mySize $value}\n    method bump {} { my size ; my size }\n}\n";
+    fn lens_counts_property_options_within_class_body() {
+        // `my configure -size` names the property; `my size` is `unknown
+        // method "size"` (tclsh 9.0.4).
+        let src = "oo::configurable create Widget {\n    property size -get {return $mySize} -set {set mySize $value}\n    method bump {} { my configure -size ; my configure -size 2 ; my size }\n}\n";
         let analysis = analyse90(src);
         if analysis.all_classes.is_empty() {
             return;
@@ -1124,9 +1122,9 @@ mod tests {
         // `property x y` declares two independent properties from one command
         // (verified structurally by `extract_property_defs`'s own
         // `property_subcommand_records_multiple_names` test) — each name must
-        // get its own lens with its own independently-counted `my <name>`
-        // dispatch sites, not a shared or merged count.
-        let src = "oo::class create Widget {\n    property x y\n    method bump {} { my x ; my y ; my y }\n}\n";
+        // get its own lens with its own independently-counted `-<name>`
+        // options, not a shared or merged count.
+        let src = "oo::configurable create Widget {\n    property x y\n    method bump {} { my configure -x ; my configure -y ; my configure -y 1 }\n}\n";
         let analysis = analyse90(src);
         let lenses = code_lenses(
             src,

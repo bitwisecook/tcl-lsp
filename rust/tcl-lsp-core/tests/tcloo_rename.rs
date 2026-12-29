@@ -163,3 +163,12 @@ fn a_call_in_a_namespace_body() {
 fn a_lambda_does_not_see_the_variable_around_it() {
     refused("oo::class create Kid {method |k {} {return k}}\nproc f {} {\n    set o [Kid new]\n    apply {{o} {$o k}} $o\n}\nputs [f]\n");
 }
+
+#[test]
+fn a_last_parameter_named_args() {
+    refused("oo::class create C {method m {a |args} {return $args}}\nputs [[C new] m 1 2 3]\n");
+    refused("oo::class create C {constructor |args {puts $args}}\nC new 1 2\n");
+    refused("proc p {a |args} {return $args}\nputs [p 1 2 3]\n");
+    changes("oo::class create C {method m {#args# b} {return $#args#$b}}\nputs [[C new] m 1 2]\n");
+    changes("oo::class create C {method m {a #b#} {return $a$#b#}}\nputs [[C new] m 1 2]\n");
+}

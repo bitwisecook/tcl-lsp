@@ -400,15 +400,25 @@ fn pre_edit_refusal(
             source, line, character, analysis, line_index,
         )
     })
-    .or_else(|| property_variable_refusal(source, dialect, (line, character), analysis, line_index))
+    .or_else(|| {
+        named_variable_refusal(
+            source,
+            dialect,
+            (line, character, new_name),
+            analysis,
+            line_index,
+        )
+    })
 }
 
-/// The refusal for an instance variable in which a property keeps its value:
-/// `configure -p` reads the variable `p` (tclsh 9.0.4).
-fn property_variable_refusal(
+/// The refusal for a variable that Tcl itself finds by its name: the last
+/// parameter `args`, which collects the rest of the words, and an instance
+/// variable in which a property keeps its value (`configure -p` reads the
+/// variable `p`, tclsh 9.0.4).
+fn named_variable_refusal(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
-    (line, character): (u32, u32),
+    (line, character, new_name): (u32, u32, &str),
     analysis: &AnalysisResult,
     line_index: &LineIndex,
 ) -> Option<crate::rename_safety::RenameRefusal> {
@@ -424,6 +434,21 @@ fn property_variable_refusal(
         ),
         None => crate::definition::var_def_at_declaration_offset(&analysis.global_scope, offset),
     }?;
+    let new_name = crate::references::strip_var_decoration(new_name).unwrap_or(new_name);
+    if (variable.name == REST_PARAMETER) != (new_name == REST_PARAMETER)
+        && is_last_parameter(analysis, variable)
+    {
+        return Some(crate::rename_safety::RenameRefusal::at(
+            format!(
+                "cannot rename `{}`: a last parameter with the name `{REST_PARAMETER}` collects \
+                 all remaining arguments, and one with another name does not.",
+                variable.name
+            ),
+            source,
+            line_index,
+            Some(variable.definition_span),
+        ));
+    }
     let property =
         crate::instance_variables::property_kept_in(source, dialect, analysis, variable)?;
     Some(crate::rename_safety::RenameRefusal::at(
@@ -435,6 +460,40 @@ fn property_variable_refusal(
         line_index,
         Some(property),
     ))
+}
+
+/// The name of a last parameter that takes a list of all remaining arguments.
+const REST_PARAMETER: &str = "args";
+
+/// Whether `variable` is the last parameter of a procedure or method.
+fn is_last_parameter(
+    analysis: &AnalysisResult,
+    variable: &tcl_compiler::analyser::types::VarDef,
+) -> bool {
+    let last = |params: &[tcl_compiler::signature_scan::types::ParamDef],
+                name: tcl_lexer::Span,
+                body: tcl_lexer::Span| {
+        name.end() <= variable.definition_span.start()
+            && variable.definition_span.end() <= body.start()
+            && params
+                .last()
+                .is_some_and(|parameter| parameter.name == variable.name)
+    };
+    analysis
+        .all_procs
+        .values()
+        .any(|proc| last(&proc.params, proc.name_span, proc.body_span))
+        || analysis
+            .all_classes
+            .values()
+            .flat_map(|class| {
+                class
+                    .methods
+                    .values()
+                    .chain(class.class_methods.values())
+                    .chain(&class.constructors)
+            })
+            .any(|method| last(&method.params, method.name_span, method.body_span))
 }
 
 /// [`rename`], but reporting *why* a rename was refused.
@@ -4499,18 +4558,11 @@ mod tests {
 
     // property rename
 
-    /// Regression: renaming a property must rewrite every `my <property>`
-    /// call site alongside the declaration.  Properties have no `$obj
-    /// prop` dispatch and no override family — but they *are* read via
-    /// `my <property>` inside the class's own methods, and a bare
-    /// `<property>` occurrence is never valid `TclOO` dispatch (only `my
-    /// <property>` reads it), so the bare-head scan `rename_method` also
-    /// runs never matches this shape — without the dedicated `my`-aware
-    /// scan, only the declaration was renamed, leaving call sites pointing
-    /// at the old name.
+    /// Renaming a property rewrites its declaration and every `-name` option
+    /// of `configure`; the edit keeps the dash.
     #[test]
-    fn rename_property_rewrites_decl_and_my_dispatch_call_sites() {
-        let src = "oo::class create C {\n    property color\n    method describe {} {\n        return [my color]\n    }\n}\n";
+    fn rename_property_rewrites_decl_and_configure_options() {
+        let src = "oo::configurable create C {\n    property color\n    method describe {} {\n        return [my configure -color]\n    }\n}\n";
         // `property` is Tcl 9.0+ — the shared `analyse()` helper fixes the
         // dialect at 8.6, so this test analyses at 9.0 directly.
         let analysis = Analyser::new().analyse(src, "tcl9.0").clone();
@@ -4524,18 +4576,16 @@ mod tests {
             &analysis,
             None,
         );
-        assert_eq!(edits.len(), 2, "decl + `my color` call site: {edits:?}");
+        assert_eq!(edits.len(), 2, "decl + `my configure -color`: {edits:?}");
         assert!(edits.iter().all(|e| e.new_text == "shade"));
         assert_eq!(edits[0].range.start_line, 1);
         assert_eq!(edits[1].range.start_line, 3);
     }
 
-    /// FN→TP: a `my <property>` read nested
-    /// inside `if` control flow is renamed too — the property rename path
-    /// shares `scan_method_sites`'s control-flow recursion with methods.
+    /// An option written inside `if` is renamed too.
     #[test]
     fn rename_property_rewrites_control_flow_nested_call_site() {
-        let src = "oo::class create C {\n    property color\n    method describe {} {\n        if {1} {\n            return [my color]\n        }\n    }\n}\n";
+        let src = "oo::configurable create C {\n    property color\n    method describe {} {\n        if {1} {\n            return [my configure -color]\n        }\n    }\n}\n";
         let analysis = Analyser::new().analyse(src, "tcl9.0").clone();
         let edits = rename(
             src,
@@ -4549,7 +4599,7 @@ mod tests {
         assert_eq!(
             edits.len(),
             2,
-            "decl + nested `my color` call site: {edits:?}"
+            "decl + nested `my configure -color`: {edits:?}"
         );
         assert!(edits.iter().all(|e| e.new_text == "shade"));
         assert_eq!(edits[1].range.start_line, 4);

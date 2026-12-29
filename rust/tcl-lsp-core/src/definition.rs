@@ -1715,6 +1715,12 @@ pub(crate) fn receiver_class_and_bucket_at<'a>(
     is_dollar: bool,
     offset: u32,
 ) -> Option<(&'a String, MethodBucket)> {
+    if is_dollar
+        && let Some(class) = lattice_singleton_class(analysis, receiver, offset)
+        && let Some((class, _)) = analysis.all_classes.get_key_value(class)
+    {
+        return Some((class, MethodBucket::Instance));
+    }
     if let Some(binding) = receiver_binding_at(analysis, receiver, is_dollar, offset) {
         return Some(binding);
     }
