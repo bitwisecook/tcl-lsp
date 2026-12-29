@@ -179,8 +179,8 @@ enum Gate {
 
 /// Registry-owned startup lifecycle facts for one SSA variable version.
 #[derive(Clone, Copy)]
-struct StartupReadFacts {
-    readable: bool,
+pub(super) struct StartupReadFacts {
+    pub(super) readable: bool,
     initially_bound: bool,
     lazy_read: bool,
 }
@@ -444,9 +444,10 @@ impl Analyser {
     /// The W210 read verdict: whether `read` may find its variable absent.
     ///
     /// In order: code that writes a name it computes may define any name
-    /// read after it; the read's version must reach an undef origin, and the name
-    /// must not be bound by its frame ([`Self::read_name_facts`]); the path
-    /// to the read must not write it ([`read_path_writes`]); the
+    /// that no path leaves unset after it; the read's version must reach an
+    /// undef origin, and the name must not be bound by its frame
+    /// ([`Self::read_name_facts`]); the path to the read must not write it
+    /// ([`Self::read_path_writes`]); the
     /// statement must really read it, outside a guard that proves it bound
     /// ([`Self::read_point_tolerates`]); a destroying read is W213's; a
     /// self-initialising one and a startup binding read nothing absent; and
@@ -458,9 +459,15 @@ impl Analyser {
         state: &mut ReadState<'_>,
         read: &Read<'_>,
     ) -> Verdict {
+        let code = crate::unseen_effects::FunctionCode {
+            cfg: &fu.cfg,
+            ssa: &fu.ssa,
+            registry: self.verdict_registry(),
+            executable: frame.considered,
+        };
         if frame
             .unseen
-            .may_write_by_name_before(read.block, read.index)
+            .may_supply_by_name(read.name, (read.block, read.index), &code)
             || read.class == UseClass::Quoted
         {
             return Verdict::Silent;
@@ -759,7 +766,7 @@ impl Analyser {
     /// value after `unset`; an eager startup binding (`argv`) does not. Both
     /// apply only to the initial global frame's version zero, a qualified
     /// global, or a registry-declared global alias, never a local shadow.
-    fn startup_read_facts(
+    pub(super) fn startup_read_facts(
         &self,
         frame: &ReadFrame<'_>,
         name: &str,

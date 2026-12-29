@@ -2794,7 +2794,14 @@ impl<'a> LatticeDriver<'a> {
                 .is_some_and(|f| f.mutations.may_reach_another_command(command)),
             _ => false,
         };
-        !through_another_name && self.trusted(statement.canonical_command_or_source())
+        let head = statement.canonical_command_or_source();
+        let renamed = || match statement {
+            Statement::Call { command, .. } => self
+                .folds
+                .is_some_and(|f| f.mutations.only_runs(command, head, f.trust)),
+            _ => false,
+        };
+        !through_another_name && (self.trusted(head) || renamed())
     }
 
     /// The first command binding a declared implementation's answer rests on

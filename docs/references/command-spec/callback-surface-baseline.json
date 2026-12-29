@@ -30,6 +30,10 @@
       "location": "arg[1]"
     },
     {
+      "owner": "append",
+      "location": "dynamic-arg-role"
+    },
+    {
       "owner": "arg_role_resolver",
       "location": "arg[1]"
     },
