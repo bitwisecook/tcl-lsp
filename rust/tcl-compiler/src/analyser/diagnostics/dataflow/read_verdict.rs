@@ -846,6 +846,14 @@ impl Analyser {
                         read.name,
                     )
                 }))
+            || (supp.links_to(read.name)
+                && self.registry.as_deref().is_none_or(|registry| {
+                    Guards::new(self, registry, frame).link_may_set(
+                        fu,
+                        (read.block, read.index),
+                        read.name,
+                    )
+                }))
             || (unseen_may_supply_entry(fu, frame, facts, read)
                 && (frame
                     .unseen
