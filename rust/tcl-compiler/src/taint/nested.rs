@@ -276,6 +276,20 @@ impl Known<'_> {
             .or_else(|| sccp.existence_before(block, index + 1, var))
     }
 
+    /// The constants and the set or unset places among `ssa`'s names.
+    fn on_entry(&self, ssa: &SsaFunction) -> EntryFacts {
+        let names = ssa.var_names().iter();
+        (
+            names
+                .clone()
+                .filter_map(|name| Some(((name.clone(), 0), self.constant(name)?)))
+                .collect(),
+            names
+                .filter_map(|name| Some((name.clone(), self.binding(name)?)))
+                .collect(),
+        )
+    }
+
     /// Take what `script` leaves as known to the next one.
     fn advance(&mut self, script: &NestedScript) {
         for (name, var, version) in script.left.iter().flatten() {
@@ -1034,16 +1048,13 @@ impl NestedScript {
             &module, false, registry, config,
         )
         .top_level;
-        let function = known.host.cfg;
-        cfg.top_level = function.top_level;
-        cfg.root_frame = function.root_frame;
-        cfg.variable_namespace
-            .clone_from(&function.variable_namespace);
+        run_in_frame_of(&mut cfg, known.host.cfg);
         if crate::ssa::is_complexity_guarded(&cfg) {
             return None;
         }
         let mut ssa = crate::ssa::build_ssa_for_entry(&cfg, registry, config, None);
-        let sccp = solve_constants(&module, (&cfg, &ssa), known, registry, config);
+        let entered = known.on_entry(&ssa);
+        let sccp = solve_constants(&module, (&cfg, &ssa), &entered, registry, config);
         crate::cell_reads::restrict_to_edges(&cfg, &mut ssa, registry, &sccp.executable_edges);
         let rendered =
             crate::rendered_properties::propagate_rendered_props(&cfg, &ssa, &sccp, registry);
@@ -1240,24 +1251,29 @@ impl NestedScript {
     }
 }
 
-/// The constants and reachable code of a nested script, entered with what is
-/// known where it starts.
-fn solve_constants(
+/// Give the script of `cfg` the frame and the namespace of `function`.
+pub(crate) fn run_in_frame_of(cfg: &mut CfgFunction, function: &CfgFunction) {
+    cfg.top_level = function.top_level;
+    cfg.root_frame = function.root_frame;
+    cfg.variable_namespace
+        .clone_from(&function.variable_namespace);
+}
+
+/// The constants, and the set or unset places, known where a script starts.
+pub(crate) type EntryFacts = (
+    HashMap<(String, Version), LatticeValue>,
+    HashMap<String, Existence>,
+);
+
+/// The constants and reachable code of a nested script, entered with the
+/// `constants` and the set or unset `places` known where it starts.
+pub(crate) fn solve_constants(
     module: &crate::ir::Module,
     (cfg, ssa): (&CfgFunction, &SsaFunction),
-    known: &Known<'_>,
+    (constants, places): &EntryFacts,
     registry: &CommandRegistry,
     config: tcl_lexer::LexerConfig,
 ) -> SccpResult {
-    let names = ssa.var_names();
-    let constants: HashMap<(String, Version), LatticeValue> = names
-        .iter()
-        .filter_map(|name| Some(((name.clone(), 0), known.constant(name)?)))
-        .collect();
-    let places: HashMap<String, Existence> = names
-        .iter()
-        .filter_map(|name| Some((name.clone(), known.binding(name)?)))
-        .collect();
     let computed = crate::dynamic_names::dynamic_name_barrier_from(
         cfg,
         crate::dynamic_names::DynamicNameBarrier::default(),
@@ -1268,7 +1284,7 @@ fn solve_constants(
     crate::sccp::sccp_with_builtin_folds(
         cfg,
         ssa,
-        Some(&constants),
+        Some(constants),
         crate::tcl_expr_eval::FoldPolicy::from_registry(registry),
         &HashSet::new(),
         crate::sccp::TraceInputs {
@@ -1287,7 +1303,7 @@ fn solve_constants(
                 dynamic_trace: module.has_dynamic_variable_trace || module.deferred_writes.any,
                 config,
                 caller_places: None,
-                host_places: Some(&places),
+                host_places: Some(places),
             }),
         },
         Some(crate::sccp::BuiltinFoldInputs {
