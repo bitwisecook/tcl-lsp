@@ -115,7 +115,8 @@ applies a conditional loop's true edge at body entry and its false edge to
 the skipped-entry route. Reachable breaks carry their own existence facts.
 A loop that is not proven to run is taken to, as rule 5 takes a CFG loop: a
 place every pass binds is unproven, not missing, on the route that skips it.
-A condition the literals set before it make false gets no such reading.
+A condition the literals set before it make false gets no such reading, nor
+does a loop that is a command substitution's own command (`[while {$c} {…}]`).
 An isolated top-level script can omit the normal successor of a direct
 continuation loop when the lexical termination check proves repetition.
 This proof also requires trace absence from the module and the selected

@@ -298,6 +298,8 @@ struct Reads<'a> {
     /// The facts at the end of the last `catch` script, where it completed, and
     /// the depth of that `catch`.
     caught: Option<(u32, Facts)>,
+    /// The depth of the innermost command substitution being read.
+    bracket: Option<u32>,
 }
 
 #[derive(Clone, Copy)]
@@ -552,8 +554,15 @@ impl Reads<'_> {
             .strip_prefix('[')
             .and_then(|text| text.strip_suffix(']'))
         {
-            self.script(script, base + 1, flow, depth + 1);
+            self.bracketed(script, base + 1, flow, depth + 1);
         }
+    }
+
+    /// The script of a command substitution.
+    fn bracketed(&mut self, script: &str, base: u32, flow: &mut Flow, depth: u32) {
+        let outer = self.bracket.replace(depth);
+        self.script(script, base, flow, depth);
+        self.bracket = outer;
     }
 
     fn variable(&mut self, base: u32, flow: &mut Flow, depth: u32) {
@@ -608,7 +617,7 @@ impl Reads<'_> {
                 }
                 Part::Command(script) => {
                     if let Ok(script) = std::str::from_utf8(script) {
-                        self.script(script, base + start + 1, flow, depth + 1);
+                        self.bracketed(script, base + start + 1, flow, depth + 1);
                     }
                 }
                 Part::Text(_) | Part::ParseError(_) => {}
@@ -1471,9 +1480,9 @@ impl Reads<'_> {
                     if list_loop_runs == Some(true) || truth == Some(true) {
                         flow.normal = body.normal;
                     } else {
-                        let may_run = loop_condition.first != Some(false)
-                            && !self.iterates_nothing(call, plan, args, flow.normal.as_ref());
-                        self.join_pass(&mut flow.normal, body.normal, &loop_condition, may_run);
+                        let assume =
+                            self.takes_a_pass((call, plan, args), flow, &loop_condition, depth);
+                        self.join_pass(&mut flow.normal, body.normal, &loop_condition, assume);
                     }
                     self.join_stopped(flow, body.stopped);
                 }
@@ -1516,15 +1525,30 @@ impl Reads<'_> {
         self.join(&mut body.normal, breaking);
     }
 
+    /// Whether a loop that may run is taken to. One that is a command
+    /// substitution's own command is not, as a nested write that may not
+    /// happen leaves its name unset.
+    fn takes_a_pass(
+        &self,
+        (call, plan, args): (&ResolvedInvocation<'_, '_>, &ClausePlan, &[WordExpr]),
+        flow: &Flow,
+        condition: &Condition,
+        depth: u32,
+    ) -> bool {
+        self.bracket != Some(depth)
+            && condition.first != Some(false)
+            && !self.iterates_nothing(call, plan, args, flow.normal.as_ref())
+    }
+
     /// Joins the paths that skip a loop with what a pass over its body leaves.
     fn join_pass(
         &mut self,
         skipped: &mut Option<Facts>,
         pass: Option<Facts>,
         condition: &Condition,
-        may_run: bool,
+        assume_a_pass: bool,
     ) {
-        if may_run {
+        if assume_a_pass {
             self.assume_a_pass_ran(skipped, pass.as_ref());
         }
         self.refine_existence(skipped, &condition.edges.on_false);
@@ -3526,6 +3550,7 @@ impl Hosts<'_> {
                 rebinds: &rebinds,
                 guard: None,
                 caught: None,
+                bracket: None,
             };
             let flow = call.replay(&mut reads, (links.clone(), values), base);
             if flow.is_some() {
