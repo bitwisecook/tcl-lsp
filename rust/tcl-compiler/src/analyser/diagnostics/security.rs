@@ -1334,7 +1334,7 @@ or use explicit I/O commands."
                 return;
             };
             let span_at = |i: usize| arg_tokens.get(i).map_or(cmd_tok.span, |t| t.span);
-            // Top-level closed value args (exact match).
+            // Top-level closed value args.
             let opt_names: std::collections::HashSet<&str> =
                 spec.options.iter().map(|o| o.name).collect();
             for &idx in spec.closed_value_args {
@@ -1342,12 +1342,24 @@ or use explicit I/O commands."
                 let Some(value) = args.get(i) else { continue };
                 let values = spec.arg_values_at(idx);
                 let allowed: Vec<&str> = values.iter().map(|av| av.value).collect();
-                if let Some(hit) =
-                    w127_closed_hit(value, span_at(i), &allowed, false, &opt_names, cmd_name)
-                {
+                let accept_prefix = spec.arg_values_accept_prefix;
+                if let Some(hit) = w127_closed_hit(
+                    value,
+                    span_at(i),
+                    &allowed,
+                    accept_prefix,
+                    &opt_names,
+                    cmd_name,
+                ) {
                     hits.push(hit);
                 } else {
-                    self.record_w137_gated_value(value, span_at(i), values, false, cmd_name);
+                    self.record_w137_gated_value(
+                        value,
+                        span_at(i),
+                        values,
+                        accept_prefix,
+                        cmd_name,
+                    );
                 }
             }
             // Subcommand-level closed value args: the subcommand word occupies

@@ -3450,6 +3450,7 @@ const SPECTCL_COMMAND_MEMBERS: &[MemberSpec] = &[
     setting_word("is_unescape"),
     setting_word("cfg_rewrite_name"),
     setting_word("max_leading_option_words"),
+    setting_word("reserved_trailing_surface"),
 ];
 
 /// The six documentation keys of a `hover { … }` block.  `synopsis` and

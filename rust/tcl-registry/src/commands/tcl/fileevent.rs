@@ -93,6 +93,7 @@ pub fn spec() -> CommandSpec {
         return_type: Some(TclType::String),
         arg_values: &[(1, EVENT_VALUES)],
         closed_value_args: &[1],
+        arg_values_accept_prefix: true,
         side_effects: &[SideEffect {
             target: SideEffectTarget::FileIo,
             // Omitting `script` reads back the currently registered

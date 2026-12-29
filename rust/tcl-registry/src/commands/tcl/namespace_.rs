@@ -1234,6 +1234,11 @@ static SUBCOMMANDS: &[SubCommand] = &[
         detail: "Looks up name as either a command or variable.",
         synopsis: "namespace which ?-command? ?-variable? name",
         options: WHICH_OPTIONS,
+        // From 8.5 the last word is the name however it is spelled
+        // (`namespace which -command` looks up a command named `-command`);
+        // tclsh 8.4 rejects that call.
+        reserved_trailing_words: 1,
+        reserved_trailing_surface: Some(SpecSurface::TCL85_PLUS),
         arg_role_resolver: Some(namespace_which_arg_roles),
         arg_role_resolver_roles: &[ArgRole::VarRead, ArgRole::CommandNameProbe],
         pure: true,

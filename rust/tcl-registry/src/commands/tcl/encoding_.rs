@@ -152,6 +152,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         detail: "Convert data from the specified encoding to a Tcl string; if encoding is omitted, uses the current system encoding.",
         synopsis: "encoding convertfrom ?encoding? data",
         options: CONVERTFROM_OPTIONS,
+        reserved_trailing_words: 1,
         return_type: Some(TclType::String),
         side_effects: &[SideEffect {
             // -failindex (Tcl 9.0+) optionally writes its `var` argument;
@@ -172,6 +173,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         detail: "Convert a Tcl string to the specified encoding, returning a byte sequence; if encoding is omitted, uses the current system encoding.",
         synopsis: "encoding convertto ?encoding? data",
         options: CONVERTTO_OPTIONS,
+        reserved_trailing_words: 1,
         // S110: encodes its character operand into a fresh byte array (the
         // `ByteArray` return type marks it a binary source — tclsh
         // 8.6.14-verified: `tcl::unsupported::representation [encoding

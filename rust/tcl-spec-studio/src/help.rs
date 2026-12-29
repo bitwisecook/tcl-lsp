@@ -1327,9 +1327,9 @@ variable.",
     ),
     (
         "arg_values_accept_prefix",
-        "Whether this subcommand's closed argument values accept unique \
-prefixes the way keyword tables do — `persist add u` for `uie`. Off means \
-exact spellings only.",
+        "Whether the closed argument values accept unique \
+prefixes the way keyword tables do — `fileevent $f r` for `readable`, \
+`persist add u` for `uie`. Off means exact spellings only.",
     ),
     (
         "credential_arg",
@@ -1386,6 +1386,13 @@ are not options there.",
 this subcommand; anything past the cap is positional even if it starts \
 with `-`. Matches commands whose C implementation stops looking for \
 options after a fixed count.",
+    ),
+    (
+        "reserved_trailing_surface",
+        "The releases in which the reserved trailing words are operands \
+whatever they look like. `namespace which -command` looks up a command named \
+`-command` from Tcl 8.5 and is an error in 8.4. Leave it unset when every \
+release agrees.",
     ),
 ];
 

@@ -44,15 +44,13 @@ const FORMS: &[FormSpec] = &[
 /// `r`/`w` (confirmed empirically against tclsh 8.6: `close $chan re` and
 /// `close $chan wri` both succeed; `close $chan R`, `close $chan READ`, and
 /// `close $chan rd` all raise `bad direction "...": must be read or
-/// write`) — a flat per-word closed set can't express unique-prefix
-/// matching, so like `open`'s `ACCESS_VALUES` this is completion/hover data
-/// only; `close` has no `closed_value_args` entry for this position.
+/// write`). `close` has no `closed_value_args` entry for this position, so
+/// this is completion/hover data only.
 /// `min_tcl` therefore never reaches W137 (which only inspects closed value
 /// sets), so the 8.6 introduction is also stated as a [`Lifecycle`] — the
 /// general version-gate rung, which matches any literal value word.
-/// (`chan close`'s twin subcommand spec models the identical fact via
-/// `arg_values_accept_prefix`, a field only `SubCommand` carries —
-/// top-level `CommandSpec`, which `close` is, has no such flag.)
+/// (`chan close`'s twin subcommand spec closes the set with
+/// `arg_values_accept_prefix`.)
 const DIRECTION_VALUES: &[ArgValue] = &[
     ArgValue {
         value: "read",
