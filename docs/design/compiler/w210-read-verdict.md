@@ -212,7 +212,9 @@ it: `if {$c} {set ::x 1}` leaves `$x` to what `x` itself says.
    an absent-tolerant argument (`Traits::TOLERATES_ABSENT_VAR_READ`), an
    `expr` guard, or the region of an `info exists` guard — unless the rung
    holds the place unbound there after the guard's test found it possibly
-   bound, as after an `unset` in the guarded body (#2371, #2827).
+   bound, as after an `unset` in the guarded body (#2371, #2827). A `proc`
+   with a computed name does not cancel the guard, though it may replace
+   `info`; a computed `rename`, delete or alias does (#3644).
 8. **Destroying reads.** A `Traits::DESTROYS_VARIABLE` command is W213's:
    nothing with `-nocomplain`, nothing for an eager startup binding, nothing
    for a lazy one an earlier read in the block materialised.

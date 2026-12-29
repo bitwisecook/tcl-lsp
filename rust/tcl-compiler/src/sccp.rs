@@ -2330,7 +2330,7 @@ fn branch_facts(
             .map_or(trace.has_dynamic_variable_trace, |entry| {
                 entry.dynamic_trace
             });
-    let trusted = |head: &str| driver.trusted(head);
+    let trusted = |head: &str| driver.guards(head);
     let reading = crate::tcl_expr_eval::ConditionReading {
         registry,
         config,

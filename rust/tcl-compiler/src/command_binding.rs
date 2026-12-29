@@ -1859,8 +1859,9 @@ impl ModuleCommandBindings {
             // is the cost #2164 measured and refused. Only a transition that
             // moved a subject this lattice could not name may withdraw the
             // claim that an untouched name still denotes its builtin.
-            rebinding_subjects: RebindingSubjects::from_unnameable(
-                self.unnameable_rebinding_subject || self.unnameable_definition,
+            rebinding_subjects: RebindingSubjects::of(
+                self.unnameable_rebinding_subject,
+                self.unnameable_definition,
             ),
             // This projection is about names the closed lattice observed, not
             // about which frame observed them; the frame fact is the scan's.
@@ -5380,37 +5381,41 @@ pub fn analyse_command_binding<'a>(
 
 /// Whether every command-*binding* subject this scan saw could be named.
 ///
-/// A two-state fact rather than a fourth `bool` beside [`ModuleCommandMutations::dynamic`]:
+/// An enum rather than a fourth `bool` beside [`ModuleCommandMutations::dynamic`]:
 /// the states carry the meaning at the use site, and both this summary and
 /// its memo key stay inside `clippy::pedantic`'s bool budget without an
-/// `#[allow]`.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+/// `#[allow]`. The states are in order of what they leave claimable.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum RebindingSubjects {
     /// Every `rename` / `interp alias` / delete subject was one this scan
     /// could spell, so the names it did not record still denote what they did.
     #[default]
     AllNameable,
+    /// Only definitions with a computed name (`proc $name …`), which reports
+    /// take to have names of their own ([`ComputedDefinitions::HaveNewNames`]).
+    /// No builtin is trusted for its value, but an existence test still guards
+    /// ([`ModuleCommandMutations::keeps_existence_test`]).
+    NewDefinitions,
     /// At least one was not — `rename $a {}`, not `rename foo bar`. The
     /// subject may have been *this* name, so no name is claimable (#2168).
     SomeUnnameable,
 }
 
 impl RebindingSubjects {
-    /// `SomeUnnameable` when *either* side saw one — the join over the axis.
+    /// The join over the axis: the state that leaves less claimable.
     #[must_use]
     fn join(self, other: Self) -> Self {
-        if self == Self::SomeUnnameable || other == Self::SomeUnnameable {
-            Self::SomeUnnameable
-        } else {
-            Self::AllNameable
-        }
+        self.max(other)
     }
 
-    /// The axis a `bool`-valued observation stands for.
+    /// The axis for a scan that saw an unnameable rebinding, a definition
+    /// with a computed name, or neither.
     #[must_use]
-    fn from_unnameable(unnameable: bool) -> Self {
+    fn of(unnameable: bool, new_definition: bool) -> Self {
         if unnameable {
             Self::SomeUnnameable
+        } else if new_definition {
+            Self::NewDefinitions
         } else {
             Self::AllNameable
         }
@@ -5789,6 +5794,17 @@ impl ModuleCommandMutations {
             .trusted()
     }
 
+    /// Whether an existence test spelled `command_name` still guards a read for
+    /// a report. A procedure whose name is computed may replace `info`, but
+    /// that alone is no reason to report a read the program tests first; an
+    /// unnameable `rename`, delete or alias is.
+    #[must_use]
+    pub(crate) fn keeps_existence_test(&self, command_name: &str) -> bool {
+        self.rebinding_subjects != RebindingSubjects::SomeUnnameable
+            && !self.import_shadowed(command_name)
+            && !self.names.contains(&nqn(command_name))
+    }
+
     /// Whether the module names `command_name` as the subject of a shadowing
     /// `proc`, a `rename` or an alias. `false` is no proof of the builtin:
     /// ask [`Self::observed_binding_is_the_builtin`] for that.
@@ -6124,8 +6140,23 @@ fn builtin_shadowed_by_qualified_definition(
 /// (an unresolved command head, a changed namespace resolution, the walk depth
 /// cap), which rebind nothing. Both axes rise together here and only here.
 fn mark_unknown_subject(rebind: &mut RebindState<'_>) {
+    mark_subject(rebind, RebindingSubjects::SomeUnnameable);
+}
+
+fn mark_subject(rebind: &mut RebindState<'_>, subject: RebindingSubjects) {
     *rebind.dynamic = true;
-    *rebind.rebinding_subjects = RebindingSubjects::SomeUnnameable;
+    *rebind.rebinding_subjects = rebind.rebinding_subjects.join(subject);
+}
+
+/// Whether `transition` is a `proc` whose name is computed.
+fn defines_a_computed_name(transition: &StateTransition) -> bool {
+    matches!(
+        transition,
+        StateTransition::CommandBinding(CommandBindingTransition::Define {
+            name,
+            kind: CommandBindingDefinitionKind::Procedure,
+        }) if literal_subject(name).is_none()
+    )
 }
 
 /// Record the proc-binding-relevant names touched by a `rename` or `interp
@@ -6175,7 +6206,13 @@ fn collect_proc_rebindings(
                         .domains
                         .contains(&StateTransitionDomain::CommandBindings) =>
                 {
-                    mark_unknown_subject(rebind);
+                    let new_definition = rebind.computed_definitions
+                        == ComputedDefinitions::HaveNewNames
+                        && transitions
+                            .facts()
+                            .iter()
+                            .any(|fact| defines_a_computed_name(&fact.transition));
+                    mark_subject(rebind, RebindingSubjects::of(!new_definition, true));
                     return;
                 }
                 // Resolution changes, not rebindings: no name moves, but what
@@ -6285,6 +6322,8 @@ struct RebindState<'a> {
     /// [`collect_proc_rebindings`], whose every `dynamic` is an unnameable
     /// rebinding subject.
     rebinding_subjects: &'a mut RebindingSubjects,
+    /// [`Module::computed_definitions`].
+    computed_definitions: ComputedDefinitions,
     resolution: &'a mut bool,
     opaque: &'a mut std::collections::HashSet<String>,
 }
@@ -6487,6 +6526,7 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
                 rebound: &mut rebound,
                 dynamic: &mut dynamic,
                 rebinding_subjects: &mut rebinding_subjects,
+                computed_definitions: ir_module.computed_definitions,
                 resolution: &mut resolution_changed,
                 opaque: &mut opaque_namespaces,
             };
