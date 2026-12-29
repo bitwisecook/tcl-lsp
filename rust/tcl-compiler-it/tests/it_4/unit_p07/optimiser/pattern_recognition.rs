@@ -356,7 +356,8 @@ fn string_build_chain_folds_via_pattern_recognition() {
 fn run_passes_dispatches_pattern_recognition() {
     crate::install_surfaces();
     let registry = registry();
-    let cu = CompilationUnit::build_for("set x 0\nset x [expr {$x + 1}]", registry.facts(), false);
+    let source = "set x 0\nincr x 0\nset x [expr {$x + 1}]";
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let mut ctx =
         crate::unit_p07::optimiser::pass_context::build_pass_context(&cu, &registry, Some(profile));
