@@ -1196,7 +1196,8 @@ pub fn command_boundaries(source: &str) -> Vec<u32> {
                     // close-quote owner. Caught in tcllib's
                     // `page/util_quote.tcl` by `differential_boundaries`.
                     Err(Stop::Malformed) => {
-                        crate::ranges::close_quote_offset(source, i).map_or(n, |q| q + 1)
+                        crate::ranges::close_quote_offset(source, i, crate::LexerConfig::default())
+                            .map_or(n, |q| q + 1)
                     }
                     // An unterminated quote runs to the end.
                     Err(Stop::Incomplete) => n,

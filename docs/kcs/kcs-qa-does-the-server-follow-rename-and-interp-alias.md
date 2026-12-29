@@ -9,7 +9,7 @@ all-editors, tcl-lsp-cli
 
 ## Answer
 
-Yes, for the bindings a file states unconditionally at its top level.
+Yes, for the bindings a file is certain to run.
 
 Tcl resolves a command by its interpreter-level *binding*, not by the spelling
 used to invoke it. After
@@ -71,17 +71,30 @@ than guessing, whenever it cannot prove the binding:
   which shifts every argument position;
 - a binding in **another interpreter** (`interp alias slave …`), or a command
   hidden in a safe one;
-- a binding that is **conditional or nested** — inside an `if`, a procedure, an
-  `eval`, or a `namespace eval` block — because it is not an unconditional
-  fact about the whole file;
+- a binding in a body that **may not run**, such as an `if` on a variable. The
+  commands in that body see it. After the body, no grammar applies to a name it
+  changed, unless the change was a guarded `proc` for a command your Tcl
+  release has (`if {[info commands lassign] eq ""} {proc lassign …}`): that is
+  taken for a stand-in, and the name keeps the command's grammar;
 - anything reached through `unknown`, a trace, or a computed command name.
 
 It also abstains when a file binds the same name twice and the reader has no
 byte position to choose between them, which is the case for the formatter and
 the minifier's body rewriting.
 
-Bindings are also read **in source order**, so a call written before a `rename`
-still sees the original command.
+### Order, bodies and procedures
+
+Bindings are read in the order the file runs them, so a call written before a
+`rename` still sees the original command.
+
+- A `namespace eval` block binds names for that namespace only. A command there
+  is looked up in the namespace, then along its `namespace path`, then globally.
+- `catch`, `try` and `eval` bodies are followed, and so are an `if` or a loop
+  whose condition is constant.
+- What a procedure imports, renames or deletes takes effect where the
+  procedure is called.
+- A command inside a procedure sees the bindings in force at the first call of
+  that procedure, or at the end of the file when no call is visible.
 
 ## Related
 

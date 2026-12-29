@@ -365,16 +365,18 @@ fn try_rewrite_return_expr(
     }
 }
 
+/// Whether `expr {text}` is `text`: `expr {010}` is `8` or `10`.
+fn spells_its_value(text: &str) -> bool {
+    text.parse::<i64>()
+        .is_ok_and(|value| value.to_string() == text)
+}
+
 /// The `return`-shaped twin of [`collapse_assign_expr_wrapper`]: a
-/// safe-to-inline literal drops the `[expr {…}]` wrapper so a cascading
+/// literal that spells its own value drops the `[expr {…}]` wrapper so a cascading
 /// pass need not re-fold a trivial `expr {K}`; anything else keeps it.
 fn collapse_return_expr_wrapper(simplified: &str) -> String {
     let trimmed = simplified.trim();
-    let looks_literal = !trimmed.is_empty()
-        && !trimmed.contains([
-            ' ', '\t', '\n', '\r', '$', '[', ']', '{', '}', '"', '\\', '\0', ';',
-        ]);
-    if looks_literal {
+    if spells_its_value(trimmed) {
         return format!("return {trimmed}");
     }
     format!("return [expr {{{simplified}}}]")
@@ -382,17 +384,13 @@ fn collapse_return_expr_wrapper(simplified: &str) -> String {
 
 /// Build the replacement for ``set name [expr {…}]`` after a
 /// simplifier produced `simplified`. When `simplified` is a
-/// safe-to-inline integer literal (or bare identifier), emit the
+/// integer literal that spells its own value, emit the
 /// unwrapped ``set name SIMPLIFIED`` form so cascading passes
 /// don't have to re-fold the trivial ``expr {K}``. Otherwise
 /// preserve the ``expr { … }`` wrapper.
 fn collapse_assign_expr_wrapper(name: &str, simplified: &str) -> String {
     let trimmed = simplified.trim();
-    let looks_literal = !trimmed.is_empty()
-        && !trimmed.contains([
-            ' ', '\t', '\n', '\r', '$', '[', ']', '{', '}', '"', '\\', '\0', ';',
-        ]);
-    if looks_literal {
+    if spells_its_value(trimmed) {
         return format!("set {name} {trimmed}");
     }
     format!("set {name} [expr {{{simplified}}}]")

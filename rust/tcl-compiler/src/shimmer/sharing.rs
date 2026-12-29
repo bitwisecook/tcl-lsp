@@ -212,7 +212,7 @@ pub(crate) fn find_sharing_warnings<S: std::hash::BuildHasher>(
         succs: build_successors(cfg),
         reachable_memo: HashMap::new(),
         excluded_names,
-        array_syms: super::thunking::array_element_symbols(cfg, ssa),
+        array_syms: super::thunking::array_element_symbols(ssa),
     };
 
     let mut out = Vec::new();

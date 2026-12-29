@@ -2638,6 +2638,7 @@ pub fn serialise_bounds(result: &ExplorerResult) -> Value {
     let profile = crate::environment::profile_for_dialect(&result.dialect);
     let numbers = tcl_dialect::NumberSyntax::of_profile(Some(profile));
     let grammar = profile.grammar;
+    let registry = registry_for_dialect(&result.dialect);
     let funcs: Vec<Value> = result
         .all_snapshots()
         .iter()
@@ -2662,7 +2663,7 @@ pub fn serialise_bounds(result: &ExplorerResult) -> Value {
                         ),
                     }
                 },
-                grammar,
+                (grammar, &registry),
             )
             .iter()
             .map(|f| {

@@ -767,23 +767,27 @@ fn option_keyword_table(
     )
 }
 
-/// The arity of the invocation form whose literal argument prefix the
-/// call spells exactly (`socket -server cmd port`), the longest such prefix
-/// winning. An expanded word in the prefix selects nothing.
+/// The arity of the invocation form the call selects, the longest selector
+/// winning. A selector matches the words the call starts with, or, when it is
+/// one of the command's own options, that option anywhere the command reads
+/// options (`socket -myaddr h -server cmd port`, `set_property -quiet -dict
+/// …`). An expanded word selects nothing.
 fn literal_form_arity(
     sig: &super::dispatch::CommandSig,
     args: &[String],
     arg_expand: &[bool],
+    options: &[SeenOption],
 ) -> Option<Arity> {
     sig.command_forms
         .iter()
         .filter_map(|form| {
             let words = form.literal_argument_prefix?.words;
-            let matches = words.len() <= args.len()
+            let starts = words.len() <= args.len()
                 && words.iter().enumerate().all(|(i, word)| {
                     !arg_expand.get(i).copied().unwrap_or(false) && args[i] == *word
                 });
-            matches.then_some((words.len(), form.arity))
+            let option = matches!(words, [word] if options.iter().any(|seen| seen.name == *word));
+            (starts || option).then_some((words.len(), form.arity))
         })
         .max_by_key(|(len, _)| *len)
         .map(|(_, arity)| arity)
@@ -2381,20 +2385,6 @@ impl Analyser {
         let reserved_trailing_words = spec
             .filter(|spec| spec.case_list.is_none() && spec.subcommands.is_empty())
             .map_or(0, |spec| spec.reserved_trailing_words);
-        let raw_arity = self.raw_command_arity(resolution_name, words);
-        let arity = raw_arity
-            .or_else(|| literal_form_arity(sig, args, arg_expand))
-            .unwrap_or(sig.arity);
-        let positional_start = if raw_arity.is_some()
-            || self.case_list_starts_with_subject(resolution_name, words)
-        {
-            0
-        } else {
-            leading_arity_option_words(sig, args, expanded, case_prefix, reserved_trailing_words)
-        };
-        let (mut nargs_min, positional_any_expand) =
-            count_positionals(args, arg_expand, positional_start);
-
         // The relation checker reads its own walk rather than reusing the
         // arity skip above: the arity question is "where do the positionals
         // start", which stops at the first unclassifiable word, while a
@@ -2410,6 +2400,20 @@ impl Analyser {
             &source,
             cmd_tok.span,
         );
+        let raw_arity = self.raw_command_arity(resolution_name, words);
+        let arity = raw_arity
+            .or_else(|| literal_form_arity(sig, args, arg_expand, &call.options))
+            .unwrap_or(sig.arity);
+        let positional_start = if raw_arity.is_some()
+            || self.case_list_starts_with_subject(resolution_name, words)
+        {
+            0
+        } else {
+            leading_arity_option_words(sig, args, expanded, case_prefix, reserved_trailing_words)
+        };
+        let (mut nargs_min, positional_any_expand) =
+            count_positionals(args, arg_expand, positional_start);
+
         // Options found after a positional word (`interp create a -safe`)
         // are not positionals either; only that walk sees them.
         if sig.option_placement == tcl_registry::OptionPlacement::Anywhere
@@ -3275,6 +3279,10 @@ impl Analyser {
             positional_any_expand: positional_any_expand && expanded.is_none(),
             arg_spans,
             head_end: widen_token_end_in(&source_map, cmd_tok),
+            may_have_options: args
+                .iter()
+                .zip(arg_tokens)
+                .any(|(arg, token)| arg.starts_with('-') || has_substitution(arg, token)),
         });
     }
 
@@ -3548,7 +3556,8 @@ impl Analyser {
     fn imported_procedure_arity(
         &self,
         qualified: &str,
-        direct_offset: Option<u32>,
+        occupied_at: Option<u32>,
+        slot: &PendingUserCallArity,
         cand: &PendingUserCallArity,
     ) -> Option<Arity> {
         if self.result.namespace_imports.is_empty() {
@@ -3571,11 +3580,11 @@ impl Analyser {
                 if import.conjectured
                     || import.conditional
                     || import.ns != namespace
-                    || !self.import_fact_precedes(at, cand.call_off)
-                    || direct_offset.is_some_and(|off| {
+                    || !self.import_fact_precedes(at, slot.call_off)
+                    || occupied_at.is_some_and(|off| {
                         (!import.forced && !by_name) || !self.import_fact_precedes(off, at)
                     })
-                    || self.fact_superseded_by_deletion(qualified, at, cand)
+                    || self.fact_superseded_by_deletion(qualified, at, slot)
                 {
                     return None;
                 }
@@ -3593,7 +3602,7 @@ impl Analyser {
                             && forget.source_ns.as_deref().is_none_or(|ns| ns == origin)
                             && tcl_syntax::glob::string_match(&forget.pattern, name)
                             && self.import_fact_precedes(at, forget.range.start())
-                            && self.import_fact_precedes(forget.range.start(), cand.call_off)
+                            && self.import_fact_precedes(forget.range.start(), slot.call_off)
                     })
                 };
                 if origin == namespace || !by_name && (!exported() || forgotten()) {
@@ -3603,32 +3612,138 @@ impl Analyser {
             })
     }
 
+    /// The arity of the procedure `name` holds for `cand`'s call. `renamed`
+    /// stands for the `rename` that moved the command away from `name`: what
+    /// counts is what the name held then.
     fn local_procedure_arity(
         &self,
         name: &str,
+        renamed: Option<&PendingUserCallArity>,
         cand: &PendingUserCallArity,
-        via_rename_hop: bool,
     ) -> Option<Arity> {
-        let direct = self.proc_definition_reached_by(name, cand).filter(|def| {
-            // A rename keeps referring to the original object after the old
-            // name is vacated. A direct or ordinary alias call needs a live name.
-            via_rename_hop || !self.fact_superseded_by_deletion(name, def.name_span.start(), cand)
-        });
-        if !via_rename_hop
-            && self
-                .rename_offsets
-                .get(name)
-                .is_none_or(|&at| !Self::fact_in_effect(cand, at))
-            && self
-                .alias_offsets
-                .get(name)
-                .is_none_or(|&at| !Self::fact_in_effect(cand, at))
-            && let Some(arity) =
-                self.imported_procedure_arity(name, direct.map(|def| def.name_span.start()), cand)
-        {
+        let slot = renamed.unwrap_or(cand);
+        let rebound = [&self.rename_offsets, &self.alias_offsets]
+            .into_iter()
+            .filter_map(|offsets| offsets.get(name).copied())
+            .filter(|&at| Self::fact_in_effect(slot, at))
+            .max();
+        let direct = if renamed.is_some() {
+            self.result
+                .proc_def_in_effect_at(name, slot.call_off)
+                .filter(|def| {
+                    let at = def.name_span.start();
+                    self.import_fact_precedes(at, slot.call_off)
+                        && rebound.is_none_or(|rebound| rebound < at)
+                })
+        } else {
+            // A later `interp alias` takes the name from the procedure.
+            self.proc_definition_reached_by(name, cand).filter(|def| {
+                rebound.is_none_or(|rebound| {
+                    rebound < def.name_span.start()
+                        || !self.import_fact_precedes(rebound, cand.call_off)
+                })
+            })
+        }
+        .filter(|def| !self.fact_superseded_by_deletion(name, def.name_span.start(), slot));
+        let occupied = rebound
+            .filter(|&at| !self.fact_superseded_by_deletion(name, at, slot))
+            .max(direct.map(|def| def.name_span.start()));
+        if let Some(arity) = self.imported_procedure_arity(name, occupied, slot, cand) {
             return Some(arity);
         }
         direct.map(super::super::types::ProcDef::arity)
+    }
+
+    /// Whether the rename `slot` stands for runs in a body, and `name` may hold
+    /// commands of different arities when that body is called.
+    fn renamed_command_is_unsettled(
+        &self,
+        name: &str,
+        slot: &PendingUserCallArity,
+        cand: &PendingUserCallArity,
+    ) -> bool {
+        let Some(body) = self.result.innermost_definition_body_span(slot.call_off) else {
+            return false;
+        };
+        let in_body = |def: &&super::super::types::ProcDef| {
+            let at = def.name_span.start();
+            body.start() <= at && at < body.end()
+        };
+        let declarations = || self.result.proc_declarations(name);
+        if declarations().any(|def| in_body(&def) && def.name_span.start() < slot.call_off) {
+            return false;
+        }
+        let rebound = [&self.rename_offsets, &self.alias_offsets]
+            .into_iter()
+            .any(|offsets| offsets.contains_key(name));
+        let mut held = declarations()
+            .filter(|def| !in_body(def))
+            .map(super::super::types::ProcDef::arity)
+            .chain(self.imported_procedure_arity(name, None, slot, cand));
+        held.next()
+            .is_some_and(|first| rebound || held.any(|other| other != first))
+    }
+
+    /// The words `spec` takes, its options counted: `puts` has at most two
+    /// arguments, but three words with `-nonewline`.
+    fn arity_with_options(&self, spec: &tcl_registry::CommandSpec) -> Arity {
+        let context = self.analysis_context();
+        let options = context.context().available_option_specs(spec);
+        if spec.arity.is_unlimited() || options.is_empty() {
+            return spec.arity;
+        }
+        let flags_only = options
+            .iter()
+            .all(|option| matches!(option.value, tcl_registry::hover::OptionValue::Flag));
+        let max = u16::try_from(options.len())
+            .ok()
+            .filter(|_| flags_only)
+            .and_then(|flags| spec.arity.max.checked_add(flags))
+            .unwrap_or(Arity::UNLIMITED);
+        Arity::new(spec.arity.min, max)
+    }
+
+    /// `cand` as if it were made where the rename of `old` at `at` runs.
+    fn at_rename(&self, cand: &PendingUserCallArity, old: &str, at: u32) -> PendingUserCallArity {
+        let run = self.sole_load_call_running(cand, old, at).unwrap_or(at);
+        PendingUserCallArity {
+            enforce_order: !self.result.offset_is_inside_any_definition_body(run),
+            call_off: run,
+            ..cand.clone()
+        }
+    }
+
+    /// The call that runs the procedure body holding the rename of `old` at
+    /// `at`, when it is the only one in the file, made as the file loads.
+    /// `None` too when the body gives `old` a definition of its own first.
+    fn sole_load_call_running(
+        &self,
+        cand: &PendingUserCallArity,
+        old: &str,
+        at: u32,
+    ) -> Option<u32> {
+        let body = self.result.innermost_definition_body_span(at)?;
+        let holds = |off: u32| body.start() <= off && off < body.end();
+        let defined_here = qualify_candidates(&cand.ns, old)
+            .iter()
+            .flat_map(|name| self.result.proc_declarations(name))
+            .any(|def| holds(def.name_span.start()));
+        if defined_here {
+            return None;
+        }
+        let name = self.result.enclosing_definition_qualified_name(at)?;
+        self.result.all_procs.get(name)?;
+        let tail = |name: &str| name.rsplit("::").next().map(str::to_owned);
+        let mut calls = self
+            .result
+            .command_invocations
+            .iter()
+            .filter(|call| !call.existence_probe && tail(&call.name) == tail(name));
+        let call = calls.next()?;
+        let run = call.range.start();
+        let as_it_loads =
+            call.callback_arity.is_none() && !self.result.offset_is_inside_any_definition_body(run);
+        (as_it_loads && calls.next().is_none()).then_some(run)
     }
 
     fn resolve_indirect_call_target(&self, cand: &PendingUserCallArity) -> Option<Arity> {
@@ -3636,81 +3751,55 @@ impl Analyser {
         let mut cur = cand.cmd_name.clone();
         let mut prepended_total: u16 = 0;
         let mut hopped = false;
-        // Whether `cur` was just reached via a *rename* hop (as opposed
-        // to being the original call name or an alias hop's target).
-        // `rename OLD NEW` moves the command's identity to `NEW` once
-        // and for all, so chasing `NEW` back to `OLD` to read its
-        // original `all_procs` entry is always valid regardless of
-        // `OLD`'s own deletion — `OLD` being deleted is precisely what
-        // freed it up to serve as this rename's source. An *alias*
-        // target, by contrast, is re-resolved by name every time it's
-        // invoked (confirmed against tclsh 9.0.4: `interp alias {} bar
-        // {} foo` then `rename foo baz` — or `rename foo {}` — makes
-        // `bar` fail too, "invalid command name foo"), so the deletion
-        // check applies there exactly as it does to the original call
-        // name.
-        let mut via_rename_hop = false;
+        // The rename that `cur` was just reached through, if any. `rename OLD
+        // NEW` hands `NEW` the command `OLD` held at that moment, so `OLD` is
+        // read as of the rename: its own deletion and a later `proc OLD` do
+        // not count. An *alias* target, by contrast, is re-resolved by name
+        // every time it's invoked (confirmed against tclsh 9.0.4: `interp
+        // alias {} bar {} foo` then `rename foo baz` — or `rename foo {}` —
+        // makes `bar` fail too, "invalid command name foo").
+        let mut renamed: Option<PendingUserCallArity> = None;
         for _ in 0..MAX_HOPS {
             let candidates = qualify_candidates(&cand.ns, &cur);
+            let slot = renamed.as_ref().unwrap_or(cand);
+            if renamed.is_some()
+                && candidates
+                    .iter()
+                    .any(|c| self.renamed_command_is_unsettled(c, slot, cand))
+            {
+                return None;
+            }
             for c in &candidates {
-                if let Some(arity) = self.local_procedure_arity(c, cand, via_rename_hop) {
+                if let Some(arity) = self.local_procedure_arity(c, renamed.as_ref(), cand) {
                     return Some(shift_arity(arity, prepended_total));
                 }
             }
-            if let Some(old) = candidates.iter().find_map(|c| {
-                let old = self.renamed_commands.get(c)?;
-                let off = *self.rename_offsets.get(c)?;
-                if !Self::fact_in_effect(cand, off) {
-                    return None;
+            // A later deletion of `c` shadows the statement that established
+            // it. In `rename a b; rename b c`, `b` is read as of the second
+            // rename, which is before that rename deletes it.
+            let live = |c: &str, at: &u32| {
+                Self::fact_in_effect(slot, *at) && !self.fact_superseded_by_deletion(c, *at, slot)
+            };
+            // The later of a name's `rename` and `interp alias` holds it.
+            let hop = candidates.iter().find_map(|c| {
+                let offset = |offsets: &std::collections::HashMap<String, u32>| {
+                    offsets.get(c).copied().filter(|at| live(c, at))
+                };
+                let renamed_at = offset(&self.rename_offsets);
+                let aliased_at = offset(&self.alias_offsets);
+                if renamed_at > aliased_at {
+                    let old = self.renamed_commands.get(c)?;
+                    return Some((old, 0, renamed_at));
                 }
-                // The rename that established `c` (the target name) can
-                // itself be superseded by a later deletion of `c` — but
-                // only when `c` wasn't just reached via a rename hop
-                // (`via_rename_hop`): a chain like `rename a b; rename b
-                // c` records `b` as "deleted" by the *second* rename as a
-                // pure side effect of moving it onward, not because the
-                // first rename's `b -> a` mapping stopped holding — that
-                // deletion is exactly what freed `b` up to serve as this
-                // hop's source, same convention as the proc branch above.
-                // An unrelated, later `rename c {}` on the name we have
-                // NOT yet hopped through must still shadow it, though
-                // (`same_file_call_to_renamed_away_name_does_not_false_positive`'s
-                // shape one level up the chain).
-                if !via_rename_hop && self.fact_superseded_by_deletion(c, off, cand) {
-                    return None;
-                }
-                Some(old)
-            }) {
-                cur.clone_from(old);
+                let (target, prepended) = aliased_at.and(self.command_aliases.get(c))?;
+                Some((target, prepended.len(), None))
+            });
+            if let Some((source, prepended, renamed_at)) = hop {
+                prepended_total =
+                    prepended_total.saturating_add(u16::try_from(prepended).unwrap_or(u16::MAX));
+                cur.clone_from(source);
                 hopped = true;
-                via_rename_hop = true;
-                continue;
-            }
-            if let Some((target, prepended)) = candidates.iter().find_map(|c| {
-                // An alias is re-resolved by name on every call (never
-                // chased back through a rename the way a proc's original
-                // definition is), so its own establishing offset — not a
-                // blanket per-name check — decides whether a later
-                // deletion of `c` shadows it. Exempted when `c` was just
-                // reached via a rename hop, for the same reason as the
-                // rename branch above: `rename a b` then chasing `b` back
-                // to alias `a` must not be defeated by `b`'s own deletion
-                // record (a side effect of that very rename).
-                let alias = self.command_aliases.get(c)?;
-                let off = *self.alias_offsets.get(c)?;
-                if !Self::fact_in_effect(cand, off) {
-                    return None;
-                }
-                if !via_rename_hop && self.fact_superseded_by_deletion(c, off, cand) {
-                    return None;
-                }
-                Some(alias)
-            }) {
-                prepended_total = prepended_total
-                    .saturating_add(u16::try_from(prepended.len()).unwrap_or(u16::MAX));
-                cur.clone_from(target);
-                hopped = true;
-                via_rename_hop = false;
+                renamed = renamed_at.map(|at| self.at_rename(cand, &cur, at));
                 continue;
             }
             if hopped {
@@ -3721,7 +3810,13 @@ impl Analyser {
                 if !bare.contains("::")
                     && let Some(sig) = self.registry.as_deref().and_then(|r| r.get(bare))
                 {
-                    return Some(shift_arity(sig.arity, prepended_total));
+                    let options = cand.may_have_options || prepended_total > 0;
+                    let arity = if options {
+                        self.arity_with_options(sig)
+                    } else {
+                        sig.arity
+                    };
+                    return Some(shift_arity(arity, prepended_total));
                 }
             }
             return None;

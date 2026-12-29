@@ -24,7 +24,9 @@
 //! `workspace/executeCommand` with [`super::COMMAND`]. Nothing about the
 //! report is computed here, so it is the bundle an editor would get.
 
+use std::io;
 use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
 
 use futures_util::{SinkExt as _, StreamExt as _};
 use serde_json::{Value, json};
@@ -34,7 +36,8 @@ use tower_lsp_server::ls_types::Position;
 use tower_lsp_server::{ClientSocket, LspService};
 
 use crate::Backend;
-use crate::vfs::{NativeStore, SourceStore as _};
+use crate::vfs::{DirEntry, Metadata, NativeStore, SourceStore};
+use tcl_lsp_core::vfs::lexically_normalise;
 
 /// Worker stack size, as the server binary sets it: capped analyser recursion
 /// still needs more than Tokio's default.
@@ -53,6 +56,80 @@ pub struct LocalRequest {
     pub minimize: Option<String>,
     /// Include library files' text, not just their path and hash.
     pub include_libraries: bool,
+    /// Where the workspace stood when the report being replayed was made, if
+    /// the report shows it. The server then sees the files of `root` there,
+    /// so an absolute path in a script reaches the file it reached before.
+    pub recorded_root: Option<PathBuf>,
+}
+
+impl LocalRequest {
+    /// The root and the file as the server is to see them.
+    fn shown(&self) -> (PathBuf, PathBuf) {
+        match (&self.recorded_root, self.file.strip_prefix(&self.root)) {
+            (Some(shown), Ok(relative)) if relative.as_os_str().is_empty() => {
+                (shown.clone(), shown.clone())
+            }
+            (Some(shown), Ok(relative)) => (shown.clone(), shown.join(relative)),
+            _ => (self.root.clone(), self.file.clone()),
+        }
+    }
+}
+
+/// The native filesystem with the directory `stored` seen as `shown`.
+#[derive(Debug)]
+struct MovedStore {
+    shown: PathBuf,
+    stored: PathBuf,
+}
+
+impl MovedStore {
+    fn stored(&self, path: &Path) -> PathBuf {
+        lexically_normalise(path)
+            .strip_prefix(&self.shown)
+            .map_or_else(|_| path.to_path_buf(), |rest| self.stored.join(rest))
+    }
+
+    fn shown(&self, path: PathBuf) -> PathBuf {
+        path.strip_prefix(&self.stored)
+            .map(|rest| self.shown.join(rest))
+            .unwrap_or(path)
+    }
+}
+
+impl SourceStore for MovedStore {
+    fn read(&self, path: &Path) -> io::Result<Vec<u8>> {
+        NativeStore.read(&self.stored(path))
+    }
+
+    fn read_to_string(&self, path: &Path) -> io::Result<String> {
+        NativeStore.read_to_string(&self.stored(path))
+    }
+
+    fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>> {
+        let mut entries = NativeStore.read_dir(&self.stored(path))?;
+        for entry in &mut entries {
+            entry.path = self.shown(std::mem::take(&mut entry.path));
+        }
+        Ok(entries)
+    }
+
+    fn metadata(&self, path: &Path) -> io::Result<Metadata> {
+        NativeStore.metadata(&self.stored(path))
+    }
+
+    fn write(&self, path: &Path, contents: &[u8]) -> io::Result<()> {
+        NativeStore.write(&self.stored(path), contents)
+    }
+
+    fn create_dir_all(&self, path: &Path) -> io::Result<()> {
+        NativeStore.create_dir_all(&self.stored(path))
+    }
+
+    fn canonicalize(&self, path: &Path) -> io::Result<PathBuf> {
+        NativeStore
+            .canonicalize(&self.stored(path))
+            .map(|real| self.shown(real))
+    }
 }
 
 /// The server's answer.
@@ -110,27 +187,40 @@ fn answer_as_a_bare_editor(socket: ClientSocket) {
     });
 }
 
+/// The text of the document the report describes. A folder is reported on
+/// without one: its environment and settings alone.
+fn document_text(request: &LocalRequest) -> Result<Option<String>, String> {
+    if request.file.is_dir() {
+        return Ok(None);
+    }
+    NativeStore
+        .read_source(&request.file)
+        .map(|(text, _)| Some(text))
+        .map_err(|err| format!("{}: {err}", request.file.display()))
+}
+
 async fn drive(request: &LocalRequest) -> Result<LocalReport, String> {
-    // A folder is reported on without a document: its environment and
-    // settings alone.
-    let text = if request.file.is_dir() {
-        None
-    } else {
-        let (text, _) = NativeStore
-            .read_source(&request.file)
-            .map_err(|err| format!("{}: {err}", request.file.display()))?;
-        Some(text)
-    };
-    let file_uri = crate::canonical_file_uri(&request.file)
+    let text = document_text(request)?;
+    let (root, file) = request.shown();
+    let file_uri = crate::canonical_file_uri(&file)
         .ok_or_else(|| format!("{}: not a file path", request.file.display()))?;
-    let root_uri = crate::canonical_file_uri(&request.root)
+    let root_uri = crate::canonical_file_uri(&root)
         .ok_or_else(|| format!("{}: not a directory path", request.root.display()))?;
     let language_id = tcl_registry::dialect_from_extension(file_uri.as_str()).unwrap_or("tcl");
 
-    let (mut service, socket) = LspService::new(Backend::new);
+    let store: Arc<dyn SourceStore> = if root == request.root {
+        Arc::new(NativeStore)
+    } else {
+        Arc::new(MovedStore {
+            shown: root.clone(),
+            stored: request.root.clone(),
+        })
+    };
+    let (mut service, socket) =
+        LspService::new(move |client| Backend::with_store(client, Arc::clone(&store)));
     answer_as_a_bare_editor(socket);
 
-    let folder_name = request.root.file_name().map_or_else(
+    let folder_name = root.file_name().map_or_else(
         || "workspace".to_owned(),
         |n| n.to_string_lossy().into_owned(),
     );
@@ -336,8 +426,50 @@ pub fn materialise(bundle: &Value, workspace: &Path, config_home: &Path) -> Resu
             position: serde_json::from_value(request["position"].clone()).ok(),
             minimize: request["minimize"].as_str().map(str::to_owned),
             include_libraries: request["includeLibraries"].as_bool().unwrap_or(false),
+            recorded_root: recorded_root(bundle),
         },
         config_home: config_home.to_path_buf(),
+    })
+}
+
+/// The directory the workspace stood in, where a script shows it: a file of
+/// the workspace, or a directory holding one of its package indexes, that a
+/// script names by an absolute path. The paths the report itself gives are relative.
+fn recorded_root(bundle: &Value) -> Option<PathBuf> {
+    let list = |of: &str| {
+        let items = bundle["loadTree"][of].as_array();
+        items.map_or(&[][..], Vec::as_slice)
+    };
+    let nodes = list("nodes");
+    let bare = |word: &str| word.trim_matches(['{', '}', '"']).to_owned();
+    let root_of = |written: &str, relative: &str| {
+        let root = written.strip_suffix(relative)?.strip_suffix('/')?;
+        (!root.is_empty() && Path::new(root).is_absolute()).then(|| PathBuf::from(root))
+    };
+    let from_edges = list("edges").iter().find_map(|edge| {
+        let node = nodes.get(usize::try_from(edge["to"].as_u64()?).ok()?)?;
+        if !matches!(node["kind"].as_str(), Some("workspace" | "binary")) {
+            return None;
+        }
+        root_of(&bare(edge["written"].as_str()?), node["path"].as_str()?)
+    });
+    from_edges.or_else(|| {
+        // A `tclIndex` stands in its library directory, a `pkgIndex.tcl` there
+        // or one below.
+        let libraries: Vec<&str> = nodes
+            .iter()
+            .filter(|node| node["kind"] == "index")
+            .filter_map(|node| Path::new(node["path"].as_str()?).parent())
+            .flat_map(|dir| [Some(dir), dir.parent()])
+            .filter_map(|dir| dir?.to_str())
+            .filter(|dir| !dir.is_empty())
+            .collect();
+        nodes
+            .iter()
+            .filter_map(|node| node["text"].as_str())
+            .flat_map(str::split_whitespace)
+            .map(bare)
+            .find_map(|word| libraries.iter().find_map(|dir| root_of(&word, dir)))
     })
 }
 
@@ -368,6 +500,35 @@ mod tests {
         assert_eq!(at_x, Position::new(1, 7));
         assert_eq!(line_column(text, at_x), (2, 7));
         assert_eq!(lsp_position(text, 1, 99), Position::new(0, 7));
+    }
+
+    #[test]
+    fn a_script_shows_where_the_workspace_stood() {
+        let root = |edges: Value, text: &str| {
+            recorded_root(&json!({
+                "loadTree": {
+                    "nodes": [
+                        { "kind": "workspace", "path": "main.tcl", "text": text },
+                        { "kind": "workspace", "path": "lib/a.tcl", "text": "" },
+                        { "kind": "index", "path": "pkgs/x/pkgIndex.tcl", "text": "" },
+                    ],
+                    "edges": edges,
+                },
+            }))
+        };
+        let ws = Some(PathBuf::from("/abs/ws"));
+        for written in ["/abs/ws/lib/a.tcl", "{/abs/ws/lib/a.tcl}"] {
+            assert_eq!(root(json!([{ "to": 1, "written": written }]), ""), ws);
+        }
+        assert_eq!(root(json!([{ "to": 1, "written": "lib/a.tcl" }]), ""), None);
+        for (dir, shown) in [
+            ("/abs/ws/pkgs", &ws),
+            ("/abs/ws/pkgs/x", &ws),
+            ("/abs/lib", &None),
+        ] {
+            let script = format!("lappend auto_path {{{dir}}}\n");
+            assert_eq!(&root(json!([]), &script), shown, "{dir}");
+        }
     }
 
     #[test]
