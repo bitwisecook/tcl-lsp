@@ -21,6 +21,7 @@
 use std::fmt::Write;
 use std::time::{Duration, Instant};
 use tcl_diagnostics::analyser::Analyser;
+use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
 
 const GROWTH: usize = 4;
 
@@ -104,4 +105,49 @@ fn a_longer_file_takes_time_in_proportion() {
             size * GROWTH
         );
     }
+}
+
+/// The analysis cannot follow a loop over `info procs`, so the taint check
+/// reads such a loop again as a script of its own, once rather than at every
+/// level.
+#[test]
+fn a_loop_that_stays_unknown_is_not_read_again_and_again() {
+    tcl_catalogue::install().expect("the shipped surface set installs");
+    let source = "proc list_procs {} {
+    set found {}
+    foreach ns [namespace children ::] {
+        foreach p [info procs ${ns}::*] { lappend found $p }
+    }
+    return $found
+}
+";
+    let input = Analyser::new()
+        .analyse(source, "tcl8.6")
+        .resolved_input
+        .expect("the analysis states its input");
+    let registry = input.borrowed_context_registry().commands().facts();
+    let start = Instant::now();
+    let unit = CompilationUnit::build_with_analysis_input(
+        source,
+        UnitBuildOptions {
+            registry,
+            defer_top_level: true,
+            config: input.lexer_config(),
+            dialect: Some(input.unit_profile()),
+            external_call_sites: None,
+            declared_commands: None,
+        },
+        None,
+        &input,
+    );
+    let building = start.elapsed();
+    let start = Instant::now();
+    let report =
+        tcl_unit::taint::taint_warning_report_for_cu(&unit, registry, Some(input.unit_profile()));
+    let checking = start.elapsed();
+    assert_eq!(report.warnings, []);
+    assert!(
+        checking < building * 20,
+        "building took {building:?} and checking {checking:?}"
+    );
 }
