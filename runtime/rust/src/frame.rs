@@ -985,6 +985,11 @@ impl VarTable {
         matches!(self.get(name), Some(Var::Scalar(_) | Var::Array(_)))
     }
 
+    /// The names of the variables with a value.
+    pub(crate) fn set_names(&self) -> impl Iterator<Item = &[u8]> {
+        self.names().into_iter().filter(|name| self.is_set(name))
+    }
+
     /// Names of all variables in this table, sorted (`info vars`/`locals`/
     /// `globals`).
     pub(crate) fn names(&self) -> Vec<&[u8]> {
@@ -1218,22 +1223,6 @@ impl FrameStack {
         level
     }
 
-    /// Push a proc call frame that shares the *current* level (it still gets its
-    /// own local-variable table). Used for a TclOO method invoked via `next`:
-    /// the whole call chain runs at the level of the original invocation, so
-    /// `info level` / `upvar` / `uplevel` resolve through the chain. Returns the
-    /// (unchanged) level; the new frame becomes active and, being topmost at
-    /// that level, is what unqualified names and `info level` resolve to.
-    pub fn push_same_level(&mut self, ns: NsId) -> usize {
-        let level = self.active_level;
-        let mut f = Frame::new(level, ns);
-        f.is_proc = true;
-        f.saved_active = self.active_level;
-        self.frames.push(f);
-        self.active_level = level;
-        level
-    }
-
     /// Record the procedure body the top frame activates.
     pub(crate) fn set_unit(&mut self, unit: Rc<crate::compiled_locals::ProcUnit>) {
         if let Some(frame) = self.frames.last_mut() {
@@ -1286,9 +1275,14 @@ impl FrameStack {
         None
     }
 
+    /// The frames there are: the index the next one gets.
+    pub(crate) fn depth(&self) -> usize {
+        self.frames.len()
+    }
+
     /// The stack index of the topmost frame with logical `level` (levels are not
     /// stack indices once `uplevel` is in play; the most recent wins).
-    fn index_of_level(&self, level: usize) -> Option<usize> {
+    pub(crate) fn index_of_level(&self, level: usize) -> Option<usize> {
         self.frames.iter().rposition(|f| f.level == level)
     }
 

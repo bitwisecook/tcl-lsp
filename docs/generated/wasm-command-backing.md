@@ -247,7 +247,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `lt` | none | absent | absent |  |
 | `memory` | none | absent | absent |  |
 | `modf` | shipped-builtin | builtin | builtin |  |
-| `my` | shipped-builtin | object | builtin |  |
+| `my` | shipped-builtin | object | object |  |
 | `mymethod` | shipped-builtin | absent (known gap) | absent | TclOO oo::Helpers::mymethod (issue #923 idx 51) — `callback` under its Tcllib-compatibility name; same missing runtime handler |
 | `namespace` | shipped-builtin | builtin | builtin |  |
 | `ne` | none | absent | absent |  |
@@ -264,7 +264,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `oo::abstract` | shipped-builtin | object | absent |  |
 | `oo::class` | shipped-builtin | object | object |  |
 | `oo::configurable` | shipped-builtin | object | object |  |
-| `oo::copy` | shipped-builtin | builtin | absent |  |
+| `oo::copy` | shipped-builtin | builtin | builtin |  |
 | `oo::define` | shipped-builtin | builtin | builtin |  |
 | `oo::objdefine` | shipped-builtin | builtin | builtin |  |
 | `oo::object` | shipped-builtin | object | object |  |

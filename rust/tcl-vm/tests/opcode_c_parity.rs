@@ -30,8 +30,8 @@
 //!
 //! The opcodes that only mean something *inside* a coroutine or a method call
 //! (`yield`, `yieldToInvoke`, `tclooSelf`, `tclooNext`, …) run through
-//! [`vm_with_seeded_proc`], which installs a hand-built stream as a real proc's
-//! compiled body so a `coroutine`/method call reaches it.
+//! [`vm_with_seeded_proc`] and [`vm_with_seeded_method`], which install a
+//! hand-built stream as a real proc's or method's compiled body.
 
 use std::collections::HashMap;
 
@@ -1218,8 +1218,8 @@ fn irule_operators_agree_with_the_core_commands() {
 /// module-supplied assembly for the first definition of a name. The test
 /// compiler replaces that one body while preserving the ordinary compiler's
 /// profile, registry, lexer, and plain-dispatch selection. That is the only way
-/// to reach an opcode from *inside* a coroutine or a method call, which is where
-/// the coroutine and `TclOO` opcodes live.
+/// to reach an opcode from *inside* a coroutine, which is where the coroutine
+/// opcodes live.
 ///
 /// Do not seed this through [`Vm::run_module`]. A public module is deliberately
 /// foreign provenance; once a compiler is installed, source-bearing foreign
@@ -1230,6 +1230,17 @@ fn vm_with_seeded_proc(body: Asm) -> Vm {
     vm.set_compiler(Box::new(compiler::seeded_proc(body.build())));
     vm.eval_source(compiler::SEEDED_PROC_DEF)
         .expect("proc defines");
+    vm
+}
+
+/// A `Vm` that has run `definitions`, in which `@BODY@` stands for a method
+/// body compiled to `body`. In C the `TclOO` opcodes read the call frame they
+/// run in, so a procedure that a method calls won't do.
+fn vm_with_seeded_method(definitions: &str, body: Asm) -> Vm {
+    let mut vm = Vm::new();
+    vm.set_compiler(Box::new(compiler::seeded_proc(body.build())));
+    let definitions = definitions.replace("@BODY@", compiler::SEEDED_BODY);
+    ok_str(&eval(&mut vm, &definitions));
     vm
 }
 
@@ -1416,11 +1427,10 @@ fn tcloo_self_next_and_nextto_outside_a_method() {
 fn tcloo_self_pushes_the_current_object() {
     let mut body = Asm::new();
     body.op(Op::TCLOO_SELF, &[]);
-    let mut vm = vm_with_seeded_proc(body);
-    // `m` reaches the opcode (through the seeded proc); `n` asks the command.
-    eval(
-        &mut vm,
-        "oo::class create C {\nmethod m {} {p}\nmethod n {} {self object}\n}\nC create o",
+    // `m` runs the opcode; `n` asks the command.
+    let mut vm = vm_with_seeded_method(
+        "oo::class create C {\nmethod m {} {@BODY@}\nmethod n {} {self object}\n}\nC create o",
+        body,
     );
     let via_opcode = ok_str(&eval(&mut vm, "o m"));
     assert_eq!(via_opcode, "::o");
@@ -1434,18 +1444,16 @@ fn tcloo_self_pushes_the_current_object() {
 #[test]
 fn tcloo_next_and_next_class_invoke_the_chain() {
     let classes = "oo::class create B {method m {} {return base}}\n\
-                   oo::class create D {superclass B\nmethod m {} {p}}\n\
+                   oo::class create D {superclass B\nmethod m {} {@BODY@}}\n\
                    D create o";
     let mut body = Asm::new();
     body.push("next").op(Op::TCLOO_NEXT, &[1]);
-    let mut vm = vm_with_seeded_proc(body);
-    eval(&mut vm, classes);
+    let mut vm = vm_with_seeded_method(classes, body);
     assert_eq!(ok_str(&eval(&mut vm, "o m")), "base");
 
     let mut body = Asm::new();
     body.push("nextto").push("B").op(Op::TCLOO_NEXT_CLASS, &[2]);
-    let mut vm = vm_with_seeded_proc(body);
-    eval(&mut vm, classes);
+    let mut vm = vm_with_seeded_method(classes, body);
     assert_eq!(ok_str(&eval(&mut vm, "o m")), "base");
 }
 
@@ -1457,8 +1465,10 @@ fn tcloo_next_and_next_class_invoke_the_chain() {
 fn tcloo_next_at_the_end_of_the_chain_and_underflow() {
     let mut body = Asm::new();
     body.push("next").op(Op::TCLOO_NEXT, &[1]);
-    let mut vm = vm_with_seeded_proc(body);
-    eval(&mut vm, "oo::class create B {method m {} {p}}\nB create o");
+    let mut vm = vm_with_seeded_method(
+        "oo::class create B {method m {} {@BODY@}}\nB create o",
+        body,
+    );
     assert_eq!(
         err_str(&eval(&mut vm, "o m")),
         "no next method implementation"
@@ -2178,9 +2188,11 @@ mod compiler {
     };
 
     pub const SEEDED_PROC_DEF: &str = "proc p {} {this body is replaced by the seeded one}";
+    /// The method body that the seeded stream replaces.
+    pub const SEEDED_BODY: &str = "the seeded method body";
 
     /// Test compiler that replaces exactly one compiler-produced procedure
-    /// body with a hand-assembled opcode stream. Delegating every compilation
+    /// or method body with a hand-assembled opcode stream. Delegating every compilation
     /// mode to [`BytecodeCompileService`] keeps registry and dialect selection
     /// identical to production while making the replacement honest current-
     /// service bytecode at the VM provenance boundary.
@@ -2259,8 +2271,16 @@ mod compiler {
             profile: &'static DialectProfile,
             dispatch: ProcedureDispatch,
         ) -> Result<Self::Module, CompileError> {
-            self.inner
-                .compile_procedure_for_profile(target, profile, dispatch)
+            let seeded = target.source == SEEDED_BODY;
+            let mut module = self
+                .inner
+                .compile_procedure_for_profile(target, profile, dispatch)?;
+            if seeded {
+                let mut body = self.body.clone();
+                body.plain_command_dispatch = module.top_level.plain_command_dispatch;
+                module.top_level = body;
+            }
+            Ok(module)
         }
     }
 

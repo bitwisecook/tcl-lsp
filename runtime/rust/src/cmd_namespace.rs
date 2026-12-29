@@ -477,37 +477,47 @@ fn ns_import(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 
-/// `namespace forget ?pattern ...?` — remove imported redirects in the current
-/// ns whose source FQN matches each (resolved) pattern.
+/// `namespace forget ?pattern ...?` — remove imported commands of the current
+/// namespace. A simple pattern matches the name an import has here. A qualified
+/// one matches the original command, or the first link of an import chain when
+/// the original lives in another namespace (C's `Tcl_ForgetImport`).
 fn ns_forget(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    use tcl_cmd_core::namespace::{origin_bytes, qualifier, tail, Qualifier};
+
     let dest = interp.current_ns();
     for &a in &argv[2..] {
         let pat = obj_bytes(a);
-        // Resolve the pattern's namespace to an absolute FQN so we match against
-        // the redirect's stored source FQN.
-        let q = match tcl_cmd_core::namespace::qualifier(&pat) {
-            tcl_cmd_core::namespace::Qualifier::Absolute(q)
-            | tcl_cmd_core::namespace::Qualifier::Relative(q) => q,
-            tcl_cmd_core::namespace::Qualifier::Unqualified => b"",
+        let simple_pat = tail(&pat);
+        let imports = interp.namespaces().imported_in(dest);
+        let victims: Vec<Vec<u8>> = match qualifier(&pat) {
+            Qualifier::Unqualified => imports
+                .into_iter()
+                .map(|(simple, _)| simple)
+                .filter(|simple| glob_match_bytes(simple_pat, simple))
+                .collect(),
+            Qualifier::Absolute(q) | Qualifier::Relative(q) => {
+                let Some(source) = interp.namespaces().find_namespace(dest, q) else {
+                    let mut m = b"unknown namespace in namespace forget pattern \"".to_vec();
+                    m.extend_from_slice(&pat);
+                    m.push(b'"');
+                    return interp.set_error(&m);
+                };
+                let mut victims = Vec::new();
+                for (simple, first_link) in imports {
+                    let origin = origin_bytes(interp, &first_link);
+                    let namespaces = interp.namespaces();
+                    let matched = origin
+                        .into_iter()
+                        .chain([first_link])
+                        .find(|fqn| namespaces.command_fqn_at(source, tail(fqn)) == *fqn)
+                        .is_some_and(|fqn| glob_match_bytes(simple_pat, tail(&fqn)));
+                    if matched {
+                        victims.push(simple);
+                    }
+                }
+                victims
+            }
         };
-        let tail_pat = tcl_cmd_core::namespace::tail(&pat);
-        let Some(src_ns) = interp.namespaces().find_namespace(dest, q) else {
-            // C's `Tcl_ForgetImport` errors if the pattern's namespace qualifier
-            // names a namespace that does not exist (an unqualified pattern
-            // resolves to the current namespace, which always exists).
-            let mut m = b"unknown namespace in namespace forget pattern \"".to_vec();
-            m.extend_from_slice(&pat);
-            m.push(b'"');
-            return interp.set_error(&m);
-        };
-        let src_fqn = interp.namespaces().command_fqn_at(src_ns, tail_pat);
-        let victims: Vec<Vec<u8>> = interp
-            .namespaces()
-            .imported_in(dest)
-            .into_iter()
-            .filter(|(_, source)| glob_match_bytes(&src_fqn, source))
-            .map(|(simple, _)| simple)
-            .collect();
         for simple in victims {
             interp
                 .namespaces_mut(NamespaceEvent::Forgotten)
@@ -2046,8 +2056,9 @@ join $seen \n
                     }
                     p
                 }]
-                list $r [info commands ::N::o::my] [::N::o n]"#,
-            b"OLD ::N::o::my NEW",
+                set my [info object namespace ::N::o]::my
+                list $r [expr {[info commands $my] eq $my}] [::N::o n]"#,
+            b"OLD 1 NEW",
         );
     }
 

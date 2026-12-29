@@ -1,0 +1,100 @@
+==== 8.4 file ====
+skipped
+==== 8.4 stdin ====
+skipped
+==== 8.5 file ====
+type source line 10 file x cmd wr level 1
+type source line 11 file x cmd wr level 1
+type source line 12 file x cmd wr level 1
+type source line 13 file x cmd wr level 1
+type source line 15 file x cmd wr level 1
+type source line 16 file x cmd wr level 1
+type source line 7 file x cmd {info frame 2} proc ::wr level 0
+type source line 18 file x cmd w0 level 1
+type source line 20 file x cmd w0 level 1
+type source line 21 file x cmd wr level 1
+type source line 22 file x cmd wr level 1
+type source line 23 file x cmd wr level 1
+type source line 24 file x cmd wr level 1
+type eval line 1 cmd wr level 1 file x
+type source line 26 file x cmd wr level 1
+type source line 27 file x cmd wr level 1
+type source line 29 file x cmd wr proc ::q level 1
+type source line 30 file x cmd {uplevel 1 {wr}} proc ::q
+type source line 33 file x cmd wr level 1
+type source line 35 file x cmd wr level 1
+type source line 36 file x cmd wr level 1
+==== 8.5 stdin ====
+skipped
+==== 8.6 file ====
+type source line 10 file x cmd wr level 1
+type source line 11 file x cmd wr level 1
+type source line 12 file x cmd wr level 1
+type source line 13 file x cmd wr level 1
+type source line 15 file x cmd wr level 1
+type source line 16 file x cmd wr level 1
+type source line 7 file x cmd {info frame 2} proc ::wr level 0
+type source line 18 file x cmd w0 level 1
+type source line 20 file x cmd w0 level 1
+type source line 21 file x cmd wr level 1
+type source line 22 file x cmd wr level 1
+type source line 23 file x cmd wr level 1
+type source line 24 file x cmd wr level 1
+type eval line 1 cmd wr level 1 file x
+type source line 26 file x cmd wr level 1
+type source line 27 file x cmd wr level 1
+type source line 29 file x cmd wr proc ::q level 1
+type source line 30 file x cmd {uplevel 1 {wr}} proc ::q
+type source line 33 file x cmd wr level 1
+type source line 35 file x cmd wr level 1
+type source line 36 file x cmd wr level 1
+==== 8.6 stdin ====
+skipped
+==== 9.0 file ====
+type source line 10 file x cmd wr level 1
+type source line 11 file x cmd wr level 1
+type source line 12 file x cmd wr level 1
+type source line 13 file x cmd wr level 1
+type source line 15 file x cmd wr level 1
+type source line 16 file x cmd wr level 1
+type source line 7 file x cmd {info frame 2} proc ::wr level 0
+type source line 18 file x cmd w0 level 1
+type source line 20 file x cmd w0 level 1
+type source line 21 file x cmd wr level 1
+type source line 22 file x cmd wr level 1
+type source line 23 file x cmd wr level 1
+type source line 24 file x cmd wr level 1
+type eval line 1 cmd wr level 1 file x
+type source line 26 file x cmd wr level 1
+type source line 27 file x cmd wr level 1
+type source line 29 file x cmd wr proc ::q level 1
+type source line 30 file x cmd {uplevel 1 {wr}} proc ::q
+type source line 33 file x cmd wr level 1
+type source line 35 file x cmd wr level 1
+type source line 36 file x cmd wr level 1
+==== 9.0 stdin ====
+skipped
+==== 9.1 file ====
+type source line 10 file x cmd wr level 1
+type source line 11 file x cmd wr level 1
+type source line 12 file x cmd wr level 1
+type source line 13 file x cmd wr level 1
+type source line 15 file x cmd wr level 1
+type source line 16 file x cmd wr level 1
+type source line 7 file x cmd {info frame 2} proc ::wr level 0
+type source line 18 file x cmd w0 level 1
+type source line 20 file x cmd w0 level 1
+type source line 21 file x cmd wr level 1
+type source line 22 file x cmd wr level 1
+type source line 23 file x cmd wr level 1
+type source line 24 file x cmd wr level 1
+type eval line 1 cmd wr level 1 file x
+type source line 26 file x cmd wr level 1
+type source line 27 file x cmd wr level 1
+type source line 29 file x cmd wr proc ::q level 1
+type source line 30 file x cmd {uplevel 1 {wr}} proc ::q
+type source line 33 file x cmd wr level 1
+type source line 35 file x cmd wr level 1
+type source line 36 file x cmd wr level 1
+==== 9.1 stdin ====
+skipped

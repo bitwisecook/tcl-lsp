@@ -293,7 +293,7 @@ mod tests {
             // A script can create an ordinary command with the same spelling,
             // but it changes neither the fixed builtin nor `expr`'s target.
             assert_eq!(
-                i.eval_str(b"proc ::tcl::mathfunc::sqrt {x} { return 99 }"),
+                i.eval_str(b"namespace eval ::tcl::mathfunc {proc sqrt x {return 99}}"),
                 Code::Ok
             );
             assert_eq!(i.eval_str(b"::tcl::mathfunc::sqrt 4"), Code::Ok);

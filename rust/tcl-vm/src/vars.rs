@@ -72,6 +72,15 @@ impl VarCell {
         self.namespace_declared || !matches!(self.state, VarState::Undefined)
     }
 
+    /// Whether `variable` declared the cell.
+    pub(crate) const fn is_declared(&self) -> bool {
+        self.namespace_declared
+    }
+
+    pub(crate) const fn is_set(&self) -> bool {
+        !matches!(self.state, VarState::Undefined)
+    }
+
     pub(crate) fn array_state(&self) -> Option<&ArrayState> {
         self.array_state.as_ref().map(|array| &array.search)
     }

@@ -30,7 +30,6 @@
 8.5 llength 8.5 name-based scalar ops (loadScalarStk)
 8.5 lrange 8.5 lrange invoked
 8.5 multi-stmt 8.5 name-based scalar ops (storeScalarStk)
-8.5 namespace-eval 8.5 namespace eval invoked
 8.5 proc-param 8.5 proc body: extra done
 8.5 proc-return-const 8.5 proc body: extra done
 8.5 set-const 8.5 name-based scalar ops (storeScalarStk)

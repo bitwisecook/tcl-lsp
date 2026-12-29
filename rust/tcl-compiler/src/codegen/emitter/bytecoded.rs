@@ -565,12 +565,18 @@ fn dict_ensemble(ctx: &mut CodegenCtx, sub: &str, sub_args: &[String]) {
 /// name, then `invokeReplace objc 2` replaces the two-word `namespace eval`
 /// prefix with `::tcl::namespace::eval` at runtime. The body is pushed as an
 /// unparsed literal (it is not compiled). Mirrors [`dict_ensemble`]. Other
-/// `namespace` subcommands fall through to the generic invoke.
+/// `namespace` subcommands fall through to the generic invoke, as does `eval`
+/// before 8.6, where `namespace` is no ensemble.
 fn namespace_cmd(ctx: &mut CodegenCtx, args: &[String], used_generic_invoke: &mut bool) -> bool {
     // `namespace eval ns body ...` → args = [eval, ns, body, ...]. C Tcl uses
     // the ensemble-rewrite form for the `eval` subcommand with a namespace and
     // at least one body word, whether the body is a braced literal, a dynamic
     // `$body`, or several words concatenated into the script.
+    if tcl_registry::shipped_ensembles::shipped_ensemble_map("namespace", ctx.vm_release())
+        .is_none()
+    {
+        return false;
+    }
     if args.first().map(String::as_str) != Some("eval") || args.len() < 3 {
         return false;
     }

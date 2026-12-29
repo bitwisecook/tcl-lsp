@@ -27,6 +27,7 @@ use std::rc::Rc;
 
 use tcl_cmd_core::CmdError;
 use tcl_cmd_core::index::read_c_int;
+use tcl_cmd_core::interp_limit::LimitType;
 use tcl_dialect::TclVersion;
 use tcl_runtime_api::completion_options::{self as shared_options, ErrorOptions, OptionValue};
 use tcl_runtime_api::error_stack::{ErrorStackValueError, validate_error_stack};
@@ -281,6 +282,7 @@ pub(crate) fn register_builtins(vm: &mut Vm) {
     // With the command table complete, attach the registry's identities to the
     // builtins in it.
     vm.attach_identities();
+    vm.select_release_namespaces();
 }
 
 /// `exit ?returnCode?` — request process termination with `returnCode`
@@ -448,13 +450,7 @@ fn cmd_eval(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                             .literal_body_location(body)
                             .or_else(|| vm.forwarded_literal_location(body))
                             .map_or(crate::cmd_frames::ScriptFrame::Eval, |origin| {
-                                if evaluation == CommandEvaluation::Direct
-                                    && vm.direct_source_frame_active()
-                                {
-                                    crate::cmd_frames::ScriptFrame::DirectSource(origin)
-                                } else {
-                                    crate::cmd_frames::ScriptFrame::Source(origin)
-                                }
+                                vm.located_frame(origin, evaluation)
                             }),
                         _ => crate::cmd_frames::ScriptFrame::Eval,
                     },
@@ -825,34 +821,24 @@ fn interp_recursionlimit_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
 }
 
 /// `interp limit path limitType ?-option value ...?` — query/configure the
-/// `commands` or `time` limit on a child interp (stored, not enforced).
+/// `commands` or `time` limit on a child interp.
 fn interp_limit_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
-    let (path, ltype, opts) = match rest {
-        [path, ltype, opts @ ..] => (path.to_str(), ltype.to_str(), opts),
-        _ => {
-            return err_wrong_args(&format!(
-                "interp limit path {}",
-                tcl_cmd_core::interp::limit_operands(vm.runtime_version())
-            ));
-        }
+    let [path, ltype, options @ ..] = rest else {
+        return err_wrong_args(&format!(
+            "interp limit path {}",
+            tcl_cmd_core::interp::limit_operands(vm.runtime_version())
+        ));
     };
-    let id = match vm.resolve_interp_path(&path) {
+    let id = match vm.resolve_interp_path(&path.to_str()) {
         Ok(id) => id,
         Err(c) => return c,
     };
-    if let Err(error) = crate::interp::LIMIT_TYPES.index_of_str(&ltype) {
-        return vm.cmd_error(error);
-    }
-    if id == vm.cur_interp() {
-        return completion_from_cmd_error(tcl_cmd_core::interp::limits_inaccessible());
-    }
-    let ltype = ltype.to_string();
-    let opts = opts.to_vec();
-    let words = tcl_syntax::list::join_list(["interp", "limit", &path]);
-    match vm.in_interp(id, |vm| vm.limit_apply(&words, &ltype, &opts)) {
-        Ok(v) => ok(v),
-        Err(e) => completion_from_tcl_error(e),
-    }
+    let limit = match LimitType::from_word(ltype.to_str().as_bytes()) {
+        Ok(limit) => limit,
+        Err(error) => return vm.cmd_error(error),
+    };
+    let words = ["interp", "limit", &path.to_str(), &ltype.to_str()].map(str::to_owned);
+    vm.limit_by_caller(id, limit, words.to_vec(), options)
 }
 
 /// `interp eval path arg ?arg ...?` — empty path evaluates like `eval`; a
@@ -2458,6 +2444,7 @@ fn cmd_catch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 fatal_tail: prepared.fatal_tail,
                 compiled: compiled.is_some(),
                 evaluates_word,
+                location: vm.body_frame(args.len() - 1, script, evaluation),
             });
             ok(Value::empty())
         }

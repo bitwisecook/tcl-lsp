@@ -45,11 +45,11 @@ use tcl_dialect::model::surface_admits;
 /// variables). `call_argv` is the invoking command (e.g. `namespace eval ::ns
 /// {…}`) for `info level N`.
 /// The `errorInfo` frame a script evaluated in a namespace reports: a
-/// `namespace` subcommand's (naming the namespace), or a fixed label.
-#[derive(Clone, Copy)]
+/// `namespace` subcommand's (naming the namespace), or that of a `TclOO`
+/// `eval` method, whose context is left with it.
 pub(crate) enum ScriptLabel {
     Namespace(&'static str),
-    Fixed(&'static str),
+    Method(String),
 }
 
 /// How a script evaluated in a namespace ends: its frame and namespace are
@@ -57,6 +57,7 @@ pub(crate) enum ScriptLabel {
 pub(crate) struct ScriptExit {
     label: ScriptLabel,
     namespace: String,
+    pub(crate) method: Option<crate::cmd_oo::MethodExit>,
 }
 
 impl ScriptExit {
@@ -75,12 +76,16 @@ impl ScriptExit {
                     ))
                     .into_owned()
                 }
-                ScriptLabel::Fixed(text) => text.to_owned(),
+                ScriptLabel::Method(text) => text,
             };
             vm.clear_error_logged();
             vm.append_frame_line(&text);
         }
-        settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED)
+        let completion = settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED);
+        match self.method {
+            Some(exit) => exit.settle(vm, completion),
+            None => completion,
+        }
     }
 }
 
@@ -129,6 +134,7 @@ pub(crate) fn eval_in_ns(
     }
     vm.enter_ns_script();
     let exit = ScriptExit {
+        method: matches!(label, ScriptLabel::Method(_)).then(Default::default),
         label,
         namespace: frame_ns,
     };

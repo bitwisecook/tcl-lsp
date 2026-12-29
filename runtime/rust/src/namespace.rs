@@ -316,6 +316,9 @@ pub struct Namespaces {
     /// The dying tokens whose own commands are gone. C has unlinked these from
     /// their parents, so a namespace created below one starts a new tree.
     unlinked: BTreeSet<NsId>,
+    /// Built-in namespaces taken out of the tree because the pinned release
+    /// lacks them. A later pin puts them back.
+    withheld: Vec<NsId>,
     /// Tcl 8.x resolves an unqualified variable at **namespace scope**
     /// to the global variable when the namespace has none but the global
     /// namespace does (reads and writes both); 9.0 removed the fallback
@@ -406,6 +409,48 @@ impl Namespaces {
             dying_children: BTreeMap::new(),
             dying: BTreeSet::new(),
             unlinked: BTreeSet::new(),
+            withheld: Vec::new(),
+        }
+    }
+
+    /// Leave only those built-in namespaces in the tree that `release` has.
+    pub(crate) fn select_release(&mut self, release: tcl_dialect::TclVersion) {
+        let mut changed = BTreeSet::new();
+        for id in std::mem::take(&mut self.withheld) {
+            let parent = self.arena[id].parent.unwrap_or(GLOBAL);
+            let name = self.arena[id].name.clone();
+            self.arena[parent].children.entry(name).or_insert(id);
+            changed.insert(parent);
+        }
+        for name in tcl_registry::shipped_ensembles::builtin_tcl_namespaces(release) {
+            self.ensure_namespace(GLOBAL, name.as_bytes());
+        }
+        let mut pending = vec![GLOBAL];
+        while let Some(parent) = pending.pop() {
+            for child in self.children(parent) {
+                let name = self.qualified_name(child);
+                let absent = core::str::from_utf8(&name).is_ok_and(|name| {
+                    !tcl_registry::shipped_ensembles::builtin_namespace_exists(
+                        name.trim_start_matches("::"),
+                        release,
+                    )
+                });
+                if absent {
+                    let name = self.arena[child].name.clone();
+                    self.arena[parent].children.remove(&name);
+                    self.withheld.push(child);
+                    changed.insert(parent);
+                } else {
+                    pending.push(child);
+                }
+            }
+        }
+        for parent in changed {
+            let mut order = TclStringHashOrder::default();
+            for child in self.children(parent) {
+                order.insert(&self.arena[child].name);
+            }
+            self.arena[parent].child_order = order;
         }
     }
 
@@ -1150,6 +1195,12 @@ impl Namespaces {
             .into_iter()
             .map(<[u8]>::to_vec)
             .collect()
+    }
+
+    /// The names of the variables in `ns` that have a value.
+    pub(crate) fn set_var_names(&self, ns: NsId) -> Vec<Vec<u8>> {
+        let names = self.arena[ns].vars.set_names();
+        names.map(<[u8]>::to_vec).collect()
     }
 
     /// `const` scalar names in `ns` (`info consts`).

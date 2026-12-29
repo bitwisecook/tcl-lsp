@@ -250,16 +250,12 @@ pub fn split_member_command(command: &str) -> Option<(&'static str, &'static str
 }
 
 /// Whether `release` has `command`, where that names a member of a shipped
-/// ensemble; any other command answers true. `::tcl::namespace::eval` does too,
-/// because compiled code calls it on every release.
+/// ensemble; any other command answers true.
 #[must_use]
 pub fn member_command_exists(command: &str, release: TclVersion) -> bool {
     let Some((ensemble, member)) = split_member_command(command) else {
         return true;
     };
-    if (ensemble, member) == ("namespace", "eval") {
-        return true;
-    }
     match shipped_ensemble_map(ensemble, release) {
         // A member can run a command from elsewhere, as 8.5's `chan names` does.
         Some(map) => map.iter().any(|(name, target)| {
@@ -272,6 +268,55 @@ pub fn member_command_exists(command: &str, release: TclVersion) -> bool {
                 && !matches!(member, "add" | "format" | "scan" | "monotonic")
         }
     }
+}
+
+/// The namespaces of built-in commands that some release lacks, with the first
+/// release that has them. The ensembles' own are in [`SHIPPED`].
+const NAMESPACES: &[(&str, TclVersion)] = &[
+    ("tcl::Pkg", TclVersion::V9_0),
+    ("tcl::dict", TclVersion::V8_5),
+    ("tcl::mathfunc", TclVersion::V8_5),
+    ("tcl::mathop", TclVersion::V8_5),
+    ("tcl::prefix", TclVersion::V8_6),
+    ("tcl::process", TclVersion::V9_0),
+    ("tcl::timer", TclVersion::V9_1),
+    ("tcl::unicode", TclVersion::V9_1),
+    ("tcl::unsupported", TclVersion::V8_5),
+    ("tcl::unsupported::clock", TclVersion::V9_0),
+    ("tcl::zipfs", TclVersion::V9_0),
+    ("tcl::zlib", TclVersion::V8_6),
+    ("oo", TclVersion::V8_6),
+    ("oo::configurable", TclVersion::V9_0),
+    ("oo::configuresupport", TclVersion::V9_0),
+];
+
+/// Whether `release` has the built-in namespace `name`, written without the
+/// leading `::`. True for a name that is no built-in namespace, and one below
+/// an absent namespace is not looked at.
+#[must_use]
+pub fn builtin_namespace_exists(name: &str, release: TclVersion) -> bool {
+    // 8.5 has the C half of `clock` in its namespace.
+    if name == "tcl::clock" {
+        return release >= TclVersion::V8_5;
+    }
+    if let Some((_, since)) = NAMESPACES.iter().find(|(namespace, _)| *namespace == name) {
+        return release >= *since;
+    }
+    name.strip_prefix("tcl::")
+        .and_then(|ensemble| SHIPPED.iter().find(|shipped| shipped.name == ensemble))
+        .is_none_or(|shipped| release >= shipped.since)
+}
+
+/// The built-in namespaces directly in `::tcl` that `release` has, whether or
+/// not a runtime binds a command in them.
+pub fn builtin_tcl_namespaces(release: TclVersion) -> impl Iterator<Item = String> {
+    NAMESPACES
+        .iter()
+        .filter_map(|(name, _)| name.strip_prefix("tcl::"))
+        .filter(|tail| !tail.contains("::"))
+        .chain(SHIPPED.iter().map(|shipped| shipped.name))
+        .map(|tail| format!("tcl::{tail}"))
+        .filter(move |name| builtin_namespace_exists(name, release))
 }
 
 /// The members a safe interpreter hides, as `(ensemble, member)`. The hidden

@@ -24,6 +24,7 @@ use tcl_cmd_core::ensemble::EnsembleToken;
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
 use tcl_runtime_api::{Code, Completion, FatalTail};
 
+use crate::cmd_frames::ScriptFrame;
 use crate::command::{BuiltinFn, EnsembleDef, settle_control_options};
 use crate::compiled::CompiledUnit;
 use crate::exec::{EachLoopGroup, EachLoopMode, EachLoopReq};
@@ -520,7 +521,7 @@ fn cmd_dict_with(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value
             .map(|(k, _)| (k.clone(), k))
             .collect(),
     };
-    defer_body(vm, body, write_back)
+    defer_body(vm, &rest[rest.len() - 2], body, write_back)
 }
 
 fn cmd_dict_for(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value> {
@@ -562,7 +563,7 @@ fn each_pair(
     if ps.is_empty() {
         return finish_for();
     }
-    let (script, fatal_tail) = match prepare_body(vm, body) {
+    let (script, fatal_tail, location) = match prepare_body(vm, dict, body) {
         Ok(prepared) => prepared,
         Err(c) => return c,
     };
@@ -581,15 +582,19 @@ fn each_pair(
         fatal_tail,
         invocation: None,
         compiled,
+        location,
     });
     ok(Value::empty())
 }
 
 /// Compile a `dict` body, with the parse error to raise after its commands.
+/// Compile `body`, located by `before`, the word ahead of it: C counts the
+/// body's position without the subcommand word (`DictForNRCmd`).
 fn prepare_body(
     vm: &mut Vm,
+    before: &Value,
     body: &Value,
-) -> Result<(CompiledUnit, Option<FatalTail>), Completion<Value>> {
+) -> Result<(CompiledUnit, Option<FatalTail>, ScriptFrame), Completion<Value>> {
     let evaluation = vm.script_evaluation(std::slice::from_ref(body));
     let body = body.to_str();
     let prepared = vm
@@ -601,7 +606,8 @@ fn prepare_body(
             .compile_script_cached_as("", evaluation)
             .map_err(|e| err(e.message))?,
     };
-    Ok((script, prepared.fatal_tail))
+    let location = vm.body_frame(1, before, evaluation);
+    Ok((script, prepared.fatal_tail, location))
 }
 
 /// The completion of a `dict for`, and of an empty or broken `dict map`.
@@ -661,15 +667,22 @@ impl WriteBack {
 pub(crate) struct DictBodyReq {
     pub(crate) script: CompiledUnit,
     pub(crate) fatal_tail: Option<FatalTail>,
+    pub(crate) location: ScriptFrame,
     pub(crate) write_back: WriteBack,
 }
 
-fn defer_body(vm: &mut Vm, body: &Value, write_back: WriteBack) -> Completion<Value> {
-    match prepare_body(vm, body) {
-        Ok((script, fatal_tail)) => {
+fn defer_body(
+    vm: &mut Vm,
+    before: &Value,
+    body: &Value,
+    write_back: WriteBack,
+) -> Completion<Value> {
+    match prepare_body(vm, before, body) {
+        Ok((script, fatal_tail, location)) => {
             vm.pending.dict_body = Some(DictBodyReq {
                 script,
                 fatal_tail,
+                location,
                 write_back,
             });
             ok(Value::empty())
@@ -740,7 +753,7 @@ fn cmd_dict_update(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Val
         compiled,
         bindings,
     };
-    defer_body(vm, body, write_back)
+    defer_body(vm, &rest[rest.len() - 2], body, write_back)
 }
 
 /// `dict filter dictionary script {keyVar valueVar} body` — the Family-B `script`
@@ -768,6 +781,7 @@ fn cmd_dict_filter(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Val
     };
     let body_src = body.to_str();
     let evaluation = vm.script_evaluation(std::slice::from_ref(body));
+    let location = vm.literal_argument_location(1, vars);
     let mut kept: Vec<(String, Value)> = Vec::new();
     for (k, v) in ps {
         let stores = [(kvar, Value::string(k.as_str())), (vvar, v.clone())];
@@ -777,7 +791,7 @@ fn cmd_dict_filter(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Val
                 return vm.loop_store_failed(e, ("dict filter", position, &target), false);
             }
         }
-        match vm.eval_source_as(&body_src, evaluation) {
+        match vm.eval_source_with_location(&body_src, evaluation, location.clone()) {
             Ok(c) => match c.code {
                 Code::Ok => match c.result.as_bool() {
                     Ok(true) => kept.push((k, v)),

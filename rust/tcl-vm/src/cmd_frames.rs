@@ -55,7 +55,7 @@ impl FrameOrigin {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) enum ScriptFrame {
     #[default]
     Eval,

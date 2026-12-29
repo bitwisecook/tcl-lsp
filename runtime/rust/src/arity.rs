@@ -44,7 +44,7 @@ fn text(word: &[u8]) -> String {
 
 impl Interp {
     /// Raise `error`, which the commands the call went through may reword.
-    fn raise_arity_error(&mut self, error: ArityError) -> Code {
+    pub(crate) fn raise_arity_error(&mut self, error: ArityError) -> Code {
         let message = error.message(self.runtime_version());
         let code = self.set_error(message.as_bytes());
         self.keep_arity_error(error);

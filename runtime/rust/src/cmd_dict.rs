@@ -378,7 +378,7 @@ fn filter(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
         // The body's completion code drives the loop (C's `DictFilterCmd` script
         // case): OK ⇒ keep iff its result is true; CONTINUE ⇒ skip; BREAK ⇒ stop,
         // return what's kept; ERROR / RETURN / other ⇒ propagate.
-        match crate::cmd_coro::without_yield(|| interp.eval_compiled_control_body(argv[5], false)) {
+        match crate::cmd_coro::without_yield(|| interp.eval_dict_body(argv[4], argv[5], false)) {
             Code::Ok => {
                 // The body result is coerced with the interpreter's canonical
                 // Tcl boolean parser (the one `if`/`while`/`expr` use), so a
@@ -884,7 +884,7 @@ fn for_(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: bool)
         if let Err(code) = store_pair(interp, "dict for", &vars, (k, v), compiled) {
             return code;
         }
-        match interp.eval_compiled_control_body(argv[4], compiled) {
+        match interp.eval_dict_body(argv[3], argv[4], compiled) {
             Code::Ok | Code::Continue => {}
             Code::Break => break,
             Code::Error => {
@@ -933,7 +933,7 @@ fn map(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: bool) 
             unsafe { obj::decr_ref_count(acc) };
             return code;
         }
-        match interp.eval_compiled_control_body(argv[4], compiled) {
+        match interp.eval_dict_body(argv[3], argv[4], compiled) {
             // The key is what the body left in its variable.
             Code::Ok => {
                 let value = interp.get_obj_result();
@@ -1017,7 +1017,7 @@ fn update(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: boo
         }
     }
 
-    let code = interp.eval_compiled_control_body(body_obj, compiled);
+    let code = interp.eval_dict_body(argv[argv.len() - 2], body_obj, compiled);
     finish_body(interp, "update", compiled, code, |interp| {
         // Re-read the dict (the body may have replaced it), then apply each
         // local var (set if it exists, drop the key if it was unset).
@@ -1104,7 +1104,7 @@ fn with(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: bool)
         }
     }
 
-    let code = interp.eval_compiled_control_body(body_obj, compiled);
+    let code = interp.eval_dict_body(argv[argv.len() - 2], body_obj, compiled);
     finish_body(interp, "with", compiled, code, |interp| {
         // Write-back: rebuild the (sub-)dict at the key path from the mapped locals,
         // then store it back through the path. The body may have replaced the dict,
