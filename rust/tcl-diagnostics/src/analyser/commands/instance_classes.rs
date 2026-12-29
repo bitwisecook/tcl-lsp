@@ -100,8 +100,8 @@ impl Analyser {
     }
 
     /// Record `oo::copy SRC DST` with literal names, from the registry's copy
-    /// transition. A copy that is then defined further has methods of its own,
-    /// so its record is dropped.
+    /// transition. The copy takes the methods its source has at that moment, so
+    /// the record is dropped when either is defined further.
     fn record_object_copy(
         &mut self,
         cmd_name: &str,
@@ -149,7 +149,9 @@ impl Analyser {
                     ..
                 }) => {
                     if let Some(target) = named(target) {
-                        self.result.object_copies.remove(&target);
+                        self.result
+                            .object_copies
+                            .retain(|copy, (source, _)| *copy != target && *source != target);
                     }
                 }
                 _ => {}

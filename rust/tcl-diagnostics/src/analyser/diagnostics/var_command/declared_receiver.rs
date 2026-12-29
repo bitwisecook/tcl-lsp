@@ -93,10 +93,26 @@ impl Analyser {
         invocation: &'a tcl_binding::signature_scan::types::SignatureCommandInvocation,
     ) -> Option<&'a String> {
         let foreign = self.workspace_class_defs.as_ref()?;
+        if invocation.resolved_command_reference.is_some() {
+            return None;
+        }
         invocation
             .resolution_candidates
             .iter()
+            .take_while(|name| !self.command_name_disturbed(name) && !self.may_import(name))
             .find(|name| foreign.contains_key(*name) && self.result.all_classes.contains_key(*name))
+    }
+
+    /// Whether a `namespace import` here may put a command at `name`.
+    fn may_import(&self, name: &str) -> bool {
+        let (_, tail) = tcl_syntax::naming::key_holder_and_tail(name);
+        self.result.namespace_imports.iter().any(|import| {
+            tcl_syntax::naming::qualify(&import.ns, tail) == name
+                && import
+                    .source
+                    .as_ref()
+                    .is_none_or(|source| tcl_syntax::glob::string_match(&source.tail_pattern, tail))
+        })
     }
 
     fn configures_beyond_its_class(

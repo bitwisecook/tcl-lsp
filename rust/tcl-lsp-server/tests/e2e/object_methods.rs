@@ -161,3 +161,11 @@ fn a_method_is_referenced_through_a_copied_class_2585() {
     );
     assert_eq!(reference_lines(&redefined, 1, 12), [1]);
 }
+
+/// `oo::copy C D` gives `D` the methods `C` has at that moment. tclsh 8.6.18 /
+/// 9.0.4 print `old`, then `new`.
+#[test]
+fn a_copied_class_keeps_the_methods_its_source_had_2585() {
+    let source = "oo::class create C { method start {} { return old } }\noo::copy C D\noo::define C method start {} { return new }\nD create d\nputs [d start]\nC create c\nputs [c start]\n";
+    assert_eq!(reference_lines(source, 2, 20), [2, 6]);
+}

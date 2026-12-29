@@ -37,6 +37,10 @@ fn classes(source: &str) -> std::collections::HashMap<String, ClassDef> {
 
 /// Diagnostic codes `app` draws with `lib`'s classes in the workspace.
 fn codes_with(lib: &[&str], app: &str) -> Vec<(String, u32)> {
+    codes_with_in("tcl9.0", lib, app)
+}
+
+fn codes_with_in(dialect: &str, lib: &[&str], app: &str) -> Vec<(String, u32)> {
     let mut foreign = WorkspaceClassDefs::new();
     for source in lib {
         for (qname, class) in classes(source) {
@@ -45,7 +49,7 @@ fn codes_with(lib: &[&str], app: &str) -> Vec<(String, u32)> {
     }
     let result = Analyser::new()
         .with_workspace_class_defs(Some(Arc::new(foreign)))
-        .analyse(app, "tcl9.0");
+        .analyse(app, dialect);
     let mut codes: Vec<(String, u32)> = result
         .diagnostics
         .iter()
@@ -179,4 +183,28 @@ fn a_local_extension_of_a_foreign_class_sees_its_members() {
     crate::install_surfaces();
     let app = "oo::define Store { method extra {} {} }\nset s [Store new]\n$s put a\n$s extra\n$s nosuch\n";
     assert_eq!(codes_with(&[STORE], app), vec![("W308".to_owned(), 5)]);
+}
+
+/// A command found before the foreign class answers `Store new`. tclsh 8.6.18
+/// and 9.0.4 run each program with a nearer `Store` cleanly, and refuse the
+/// last one with `unknown method "nosuch"`.
+#[test]
+fn a_nearer_command_hides_a_foreign_class() {
+    for dialect in ["tcl", "tcl9.0"] {
+        for (near, expected) in [
+            ("proc Store {args} { return ::puts }", vec![]),
+            ("interp alias {} ::app::Store {} ::make", vec![]),
+            ("namespace import ::tools::Store", vec![]),
+            ("variable unrelated", vec![("W308".to_owned(), 5)]),
+        ] {
+            let app = format!(
+                "proc make {{args}} {{ return ::puts }}\nnamespace eval tools {{ proc Store {{args}} {{ return ::puts }}; namespace export Store }}\nnamespace eval app {{\n    {near}\n    proc run {{}} {{ [Store new] nosuch }}\n    run\n}}\n"
+            );
+            assert_eq!(
+                codes_with_in(dialect, &[STORE], &app),
+                expected,
+                "{dialect}: {near}"
+            );
+        }
+    }
 }
