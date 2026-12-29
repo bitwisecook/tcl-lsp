@@ -1375,7 +1375,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-29T22:59Z, 281 open, 31 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-29T23:05Z, 281 open, 31 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1442,7 +1442,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-29T22:59Z on `rust` `9587b250c2` (#3442). 30 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool). Numbers 1 to 10 are the pull requests in the newest order, at the end of Decisions.
+Checked 2026-12-29T23:05Z on `rust` `9587b250c2` (#3442). 30 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool). Numbers 1 to 10 are the pull requests in the newest order, at the end of Decisions.
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
