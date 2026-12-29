@@ -13,3 +13,4 @@ s i3438 python3 n.py 8.6 $N; for V in 8.6 9.0; do s i03 python3 p.py $V $N $B; d
 for V in 8.4 8.5 8.6 9.0 9.1; do export V; s wrt python3 p.py 7/24 vm-$N vm-$B rs-$N rs-$B; s w2544 python3 p.py 3/7 $N; done
 for i in 1 5 9; do export SHARE=$i/12; s wflow python3 p.py 8.6 $N $B; done; unset SHARE
 for V in 9.0 8.6; do s w3594 python3 p.py $V $N $B; done; s w3594 python3 sel.py 8.6 $N
+export SHARE=2/9; s wnsb python3 p.py 8.6 $N $B; unset SHARE

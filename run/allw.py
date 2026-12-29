@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 F=open('/tmp/steward/run/files-src').read().split();B=sys.argv[1:3]
 def f(a):
     b,p=a
-    try:r=subprocess.run(['nice','bin/tcl-'+b,'diag','--dialect','tcl8.6',p],capture_output=True,text=True,timeout=60)
+    try:r=subprocess.run(['nice','bin/tcl-'+b,'diag','--enable','W123','--dialect','tcl8.6',p],capture_output=True,text=True,timeout=60)
     except subprocess.TimeoutExpired:return b,p,None
     return b,p,{(m[1],m[3],m[4][:110]) for m in re.finditer(r':(\d+):(\d+): \w+ +([A-Z]+\d+) +(.*)',r.stdout)}
 with ThreadPoolExecutor(6) as e:d={(b,p):s for b,p,s in e.map(f,[(b,p) for p in F for b in B])}
