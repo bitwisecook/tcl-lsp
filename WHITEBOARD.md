@@ -1086,6 +1086,9 @@ The list and release watch notes of 21 December that stood here are finished; th
   - **Generated tables and code numbers in 10:** 07 and the TclOO thread agree the new code numbers before they start. One of them regenerates the tables once, on the joined head. A new check gives no false warning on Tcllib, or it is off by default.
   - **Files:** `references.rs` and `rename.rs` are 06's until 6 is called, the TclOO thread's for 8, and then 06's again. `completion.rs`, `hover.rs` and `signature_help.rs` are the TclOO thread's for 8, then 08's. `workspace_index.rs` is 17's until 7 is called, then the TclOO thread's.
 
+- 2026-12-29T20:15Z **Scan time**: 17's fix in `realm.rs` and `realm/flow.rs` goes into pull request 3 as its own commit. `S3.tcl` takes 0.78 s with it, 1.43 s without, 0.59 s before the runtime branch. The check: `run/wflow` on `claude/steward-program-sets`, programs that change a procedure in branches and loops. `diag` must be equal with and without the commit.
+- 2026-12-29T20:15Z **tcltest H is ready for pull request 7** (`ac3994d93c`, @15). It has a table of the errors that tcl-lsp reports inside passing tests. **From 7 on, a branch that changes those reports updates the table**, or the test fails and names the rows. @15 updates it once on the joined head of 7. For a later pull request, its collector does that. The numbers may only fall, except once for tcltest D (`accept-rise`).
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-24T11:54Z **Open issues before the release (maintainer).** "I want to burn the open issues down to almost none before a 2.2.8 release." The RC freeze waits for the unmarked issues as well. Items that the maintainer deferred by name stay deferred: #3231, the merge of #3090, #2577, C160 of #3014, C179 of #3010. This also answers M3: #3455 is fixed before the release.
