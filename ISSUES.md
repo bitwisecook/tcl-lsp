@@ -835,5 +835,5 @@ Speed of the analysis. Owner: the "Review newly opened tcl-lsp issues" thread.
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
-| [#3552](https://github.com/bitwisecook/tcl-lsp/issues/3552) Find References on a method takes seconds in a large class (regression from #3544) (2.2.8) | open | fails | fixed on lane J's branch, pull request next: a class of 400 methods goes from 14.6 s to 3 to 4 s |
+| [#3552](https://github.com/bitwisecook/tcl-lsp/issues/3552) Find References on a method takes seconds in a large class (regression from #3544) (2.2.8) | open | fails | fixed in PR [3588](https://github.com/bitwisecook/tcl-lsp/pull/3588), waiting to be merged: a class of 400 methods goes from 17 to 22 s down to 1.7 s, test `reference_scaling` |
 | [#3462](https://github.com/bitwisecook/tcl-lsp/issues/3462) Analysis time grows quadratically with the number of `if` commands in one procedure (tcllib `filetypes.tcl` does not finish) | open | fails | PR 3554 (seven steps): 2,000 `if` commands 67 s to 40 s in a release build. Memory is about 1 MB for each `if`, so tcllib `filetypes.tcl` runs out of memory at 15 GB instead of finishing |
