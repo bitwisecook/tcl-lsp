@@ -7152,7 +7152,7 @@ impl Vm {
                 return self.dispatch_alias(f, &target, words, rewrites);
             }
             Some(Command::Builtin(_))
-                if let Some(ensemble) = self.traced_ensemble(&name, &words[1..]) =>
+                if let Some(ensemble) = self.dispatched_ensemble(&name, &words[1..]) =>
             {
                 return self.dispatch_ensemble_words(f, &name, &ensemble, words, rewrites);
             }
@@ -7674,7 +7674,7 @@ impl Vm {
         let rewrites = std::mem::take(&mut self.rewrites);
         let completion = match command {
             Command::Alias(target) => return self.invoke_alias(name, &target, argv, rewrites),
-            Command::Builtin(_) if let Some(ensemble) = self.traced_ensemble(name, argv) => {
+            Command::Builtin(_) if let Some(ensemble) = self.dispatched_ensemble(name, argv) => {
                 return self.dispatch_ensemble(name, &ensemble, argv, rewrites);
             }
             Command::Ensemble(ensemble) => {
