@@ -1798,7 +1798,7 @@ impl CodegenCtx<'_> {
         // pass parses a statement-position `expr` — parsing it dialect-blind
         // here would leave a dialect-only operator (`$x contains "a"`)
         // unrecognised and push it as a raw string.
-        let node = self.parse_compile_expr(&word.0);
+        let node = self.parse_result_expr(&word.0);
         if !self.emit_compiled_expr(&node) {
             self.emit(Op::TRY_CVT_TO_NUMERIC, vec![]);
         }

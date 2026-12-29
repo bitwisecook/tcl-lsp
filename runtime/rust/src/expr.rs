@@ -561,9 +561,10 @@ impl ExprOps for TowerOps<'_> {
 /// Evaluate `node` over the tower, resolving `$var`/`[cmd]` via `ctx`.
 pub fn eval_expr(node: &ExprNode, ctx: &mut dyn ExprCtx) -> Result<Owned, ExprError> {
     let value = eval_condition(node, ctx)?;
-    match node {
-        ExprNode::Binary { .. } | ExprNode::Unary { .. } => Ok(value),
-        _ => as_computed(value),
+    if node.is_computed() {
+        Ok(value)
+    } else {
+        as_computed(value)
     }
 }
 

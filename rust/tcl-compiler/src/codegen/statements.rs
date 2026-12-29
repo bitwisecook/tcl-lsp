@@ -1048,11 +1048,12 @@ impl CodegenCtx<'_> {
         if self.try_emit_compiled_index_command(&head.0, args) {
             return true;
         }
-        // A one-word expression compiles in place in a procedure. A word
-        // with substitutions becomes the operand of exprStk. Releases that
-        // revalidate running bytecode also keep a nested replay boundary.
+        // A one-word expression compiles in place in a script the release
+        // compiles. A word with substitutions becomes the operand of exprStk.
+        // Releases that revalidate running bytecode also keep a nested replay
+        // boundary.
         let revalidates = self.vm_release().revalidates_running_bytecode();
-        if self.is_proc
+        if !self.in_direct_statement()
             && args.len() == 1
             && (revalidates || !super::cmd_subst::lone_spelled_expression(args))
             && self.inline_cmd_subst_hook_candidate(&head.0, args)

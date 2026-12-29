@@ -1345,7 +1345,7 @@ impl CodegenCtx<'_> {
                 let expr_text = &body_args[0].0;
                 // Parsed under the compile's dialect, as lowering parses a
                 // statement-position `expr`.
-                let node = self.parse_compile_expr(expr_text);
+                let node = self.parse_result_expr(expr_text);
                 self.emit_compiled_expr(&node);
             }
             Some(InlineCodegenHookId::Try) => {

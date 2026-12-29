@@ -14860,10 +14860,11 @@ impl Vm {
     /// operator produced is read as a number once more
     /// (`INST_TRY_CVT_TO_NUMERIC`).
     pub(crate) fn eval_expr_command(&mut self, src: &str) -> Result<Value, TclError> {
-        use tcl_syntax::expr::ExprNode;
-        match self.eval_expr_node(src)? {
-            (ExprNode::Binary { .. } | ExprNode::Unary { .. }, value) => Ok(value),
-            (_, value) => crate::expr::cvt_to_numeric(value),
+        let (node, value) = self.eval_expr_node(src)?;
+        if node.is_computed() {
+            Ok(value)
+        } else {
+            crate::expr::cvt_to_numeric(value)
         }
     }
 
