@@ -1,4 +1,3 @@
 # Codegen corpus snippets that differ from tclsh, pinned by codegen_tclsh_parity.rs (#2545).
 # <release> <snippet> <construct>. Remove a line when the snippet matches.
-8.5 dict-set-ensemble 8.5 dict ensemble subcommand compiled
 9.1 for-continue-runs-next the test's jump stays at the `continue`, where the VM may have to replay a redefined command
