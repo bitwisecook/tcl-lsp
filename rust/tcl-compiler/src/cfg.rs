@@ -479,6 +479,11 @@ pub struct Function {
     /// point, whose substitutions hold a script that writes a name in a body
     /// (`if {[if $c {set l 4}] ne ""}`).
     pub(crate) script_words: FxHashMap<Span, Vec<crate::ir_helpers::WordStep>>,
+    /// The names each statement or condition reads only because its write of
+    /// them may not happen (`$c && [set k 2]`), by the span of its definition
+    /// point. Such a read keeps the store before it, and uses the value only
+    /// where something reads what the write leaves.
+    pub(crate) kept_reads: FxHashMap<Span, std::collections::BTreeSet<String>>,
     /// What the words of a loop or a `try` that name its variables, or select
     /// a handler, may do through a computed name, by the statement's span.
     pub(crate) computed_binders: FxHashMap<Span, DynamicNameBarrier>,
@@ -591,6 +596,7 @@ impl Function {
             caught_steps: FxHashMap::default(),
             arm_unbinds: FxHashMap::default(),
             script_words: FxHashMap::default(),
+            kept_reads: FxHashMap::default(),
             computed_binders: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),

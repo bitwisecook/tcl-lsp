@@ -695,16 +695,30 @@ pub(crate) fn collect_expr_commands(expr: &ExprNode, out: &mut Vec<String>) {
     collect_expr_commands_at(expr, out, 0);
 }
 
-enum CommandSurface<'a> {
+struct CommandSurface<'a> {
+    source: SurfaceSource<'a>,
+    /// Tcl may skip it: it is in the right operand of `&&` or `||`, in a
+    /// ternary branch, or in an operand the walk cannot read.
+    may_skip: bool,
+}
+
+enum SurfaceSource<'a> {
     Word(&'a str),
     MathCall { function: &'a str, arity: usize },
 }
 
 impl<'a> CommandSurface<'a> {
+    fn certain(text: &'a str) -> Self {
+        Self {
+            source: SurfaceSource::Word(text),
+            may_skip: false,
+        }
+    }
+
     fn word(&self) -> Option<&'a str> {
-        match self {
-            Self::Word(text) => Some(text),
-            Self::MathCall { .. } => None,
+        match self.source {
+            SurfaceSource::Word(text) => Some(text),
+            SurfaceSource::MathCall { .. } => None,
         }
     }
 }
@@ -768,7 +782,7 @@ fn substituted_target_word(stmt: &Statement) -> Option<&str> {
 
 fn push_command_substitution_text<'a>(text: &'a str, out: &mut Vec<CommandSurface<'a>>) {
     if text.contains('[') {
-        out.push(CommandSurface::Word(text));
+        out.push(CommandSurface::certain(text));
     }
 }
 
@@ -801,8 +815,12 @@ fn collect_expr_command_surface_refs<'a>(
             ..
         } => {
             if let Some(text) = expression_substitution_text(node) {
-                out.push(CommandSurface::Word(text));
-                *conditional |= optional || matches!(node, ExprNode::Raw { .. });
+                let may_skip = optional || matches!(node, ExprNode::Raw { .. });
+                out.push(CommandSurface {
+                    source: SurfaceSource::Word(text),
+                    may_skip,
+                });
+                *conditional |= may_skip;
             } else if matches!(
                 node,
                 ExprNode::Binary { .. }
@@ -818,7 +836,10 @@ fn collect_expr_command_surface_refs<'a>(
             arity,
             conditional: optional,
         } => {
-            out.push(CommandSurface::MathCall { function, arity });
+            out.push(CommandSurface {
+                source: SurfaceSource::MathCall { function, arity },
+                may_skip: optional,
+            });
             *conditional |= optional;
         }
         _ => {}
@@ -1738,7 +1759,8 @@ pub(crate) struct EvaluatedCommandSubstitutions {
     /// The commands of [`Self::in_frame_commands`] reached inside a protected
     /// script (the body of a `catch` or a `try`) or a body (an `if` arm, a
     /// loop body, a `subst` region), with the substitutions and expression
-    /// words in it. An earlier error, or a clause not taken, may skip each: a
+    /// words in it, and those in an operand that `expr` may skip. An earlier
+    /// error, or a clause or operand not taken, may skip each: a
     /// write among them may not happen, and the place keeps what it held.
     pub protected_commands: Vec<Vec<CommandWord>>,
     /// The brace-quoted words themselves — the text of each `{$x + [incr x]}`
@@ -2862,7 +2884,7 @@ pub(crate) fn command_substitutions_in_surfaces_with_replay(
         &EvaluatedCommandSubstitutionSurfaces {
             surfaces: surfaces
                 .iter()
-                .map(|text| CommandSurface::Word(text))
+                .map(|text| CommandSurface::certain(text))
                 .collect(),
             opaque: initially_opaque,
             conditional,
@@ -2932,9 +2954,10 @@ fn walk_surface(
     reach: Reach,
     out: &mut EvaluatedCommandSubstitutions,
 ) {
-    match *surface {
-        CommandSurface::Word(text) => walk_text(text, context, depth, reach, None, out),
-        CommandSurface::MathCall { function, arity } => {
+    let first = out.evaluation_order.len();
+    match surface.source {
+        SurfaceSource::Word(text) => walk_text(text, context, depth, reach, None, out),
+        SurfaceSource::MathCall { function, arity } => {
             if context
                 .registry
                 .profile()
@@ -2968,6 +2991,9 @@ fn walk_surface(
             }
             out.record(reach, context, words);
         }
+    }
+    if surface.may_skip && reach != Reach::Protected {
+        out.protect_from(first);
     }
 }
 
@@ -3035,43 +3061,6 @@ pub(crate) fn text_command_substitutions(
             surfaces,
             opaque: false,
             conditional: false,
-            target: false,
-        },
-        registry,
-        None,
-        None,
-    )
-}
-
-/// The commands of `expr` that Tcl may skip: those in the right operand of
-/// `&&`/`||`, in a ternary branch, or in an operand the walk cannot read.
-#[must_use]
-pub(crate) fn skippable_expression_commands(
-    expr: &ExprNode,
-    registry: &CommandRegistry,
-) -> EvaluatedCommandSubstitutions {
-    let mut surfaces = Vec::new();
-    let policy = crate::tcl_expr_eval::FoldPolicy::from_registry(registry);
-    crate::var_refs::visit_expression_steps(expr, policy, &mut |step| match step {
-        crate::var_refs::ExpressionStep::Operand {
-            node, conditional, ..
-        } if conditional || matches!(node, ExprNode::Raw { .. }) => {
-            if let Some(text) = expression_substitution_text(node) {
-                surfaces.push(CommandSurface::Word(text));
-            }
-        }
-        crate::var_refs::ExpressionStep::MathCall {
-            function,
-            arity,
-            conditional: true,
-        } => surfaces.push(CommandSurface::MathCall { function, arity }),
-        _ => {}
-    });
-    walk_surfaces(
-        &EvaluatedCommandSubstitutionSurfaces {
-            surfaces,
-            opaque: false,
-            conditional: true,
             target: false,
         },
         registry,

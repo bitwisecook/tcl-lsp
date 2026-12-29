@@ -119,6 +119,71 @@ fn a_nested_script_write_is_seen() {
     assert_rewrites_keep("8.6", &newer);
 }
 
+/// `expr` may skip an operand, so a write in it leaves the store before the
+/// statement live (#3089).
+#[test]
+fn a_write_in_a_skipped_operand_keeps_the_store() {
+    let operands = [
+        "$n || [@]",
+        "!$n && [@]",
+        "$n ? 3 : [@]",
+        "!$n ? [@] : 3",
+        "$n > 5 || (!$n && [@])",
+    ];
+    let hosts = [
+        "expr {@}",
+        "set x [expr {@}]",
+        "set x [expr {1 + [expr {@}]}]",
+    ];
+    let writes = ["set k 2", "setk k", "if 1 {set k 2}"];
+    let mut programs = Vec::new();
+    for host in hosts {
+        for operand in operands {
+            for write in writes {
+                let statement = host.replace('@', &operand.replace('@', write));
+                programs.push((
+                    format!(
+                        "proc setk v {{upvar 1 $v z; set z 2}}\n\
+                         proc p n {{set k 0; {statement}; puts $k}}\np 1\np 0\n"
+                    ),
+                    "0\n2\n".to_owned(),
+                ));
+            }
+        }
+    }
+    assert_rewrites_keep("8.4", &programs);
+}
+
+/// The store that such a write may leave in place is unused where nothing
+/// reads the name later (#3089).
+#[test]
+fn a_store_kept_for_a_skipped_write_is_reported_unused() {
+    for statement in [
+        "expr {$n && [set k 2]}",
+        "puts [expr {$n ? 3 : [set k 2]}]",
+        "if {$n && [set k 2]} {puts a}",
+        "puts [if {$n} {set k 2}]",
+        "expr {$n && [set k 2]}; expr {$n || [set k 3]}",
+    ] {
+        for (then, count) in [("puts done", 1), ("puts $k", 0)] {
+            let source = format!("proc p n {{set k 0; {statement}; {then}}}\np 1\n");
+            let mut found = diagnostics_at(&source, "tcl8.6", &[]);
+            found.retain(|(_, _, code)| code == "W211");
+            assert_eq!(found.len(), count, "{source}: {found:?}");
+        }
+    }
+}
+
+/// A write that no operand skips still replaces the store before it.
+#[test]
+fn a_write_in_a_certain_operand_replaces_the_store() {
+    let rewritten = opt_under(
+        "proc p n {set k 0; expr {[set k 2] || $n}; puts $k}\n",
+        "8.6",
+    );
+    assert!(!rewritten.contains("set k 0"), "{rewritten}");
+}
+
 /// A `catch` in a condition may leave its script before, or without, a write
 /// (#3313).
 #[test]
