@@ -152,8 +152,8 @@ name is written absolutely: after `rename ::Dog {}`, `::Dog new` is flagged
 until a later `oo::class create ::Dog` recreates it. Other qualified names
 (`ns::cmd`) are not checked.
 
-A procedure that a factory call creates from a `subst -nocommands` template is
-known once that call has run (#2143):
+A procedure that a factory call creates is known once that call has run
+(#2143). The body may be a literal or a `subst -nocommands` template:
 
 ```tcl
 proc Configure {name default} {
@@ -168,6 +168,11 @@ before the `Configure` line is still flagged, because it really fails with
 `invalid command name "port"`, and so is one after `rename port {}`. A call
 inside a procedure body is not. `expr {port(1)}` is still flagged too: a math
 function resolves in `::tcl::mathfunc`, where the factory defined nothing.
+
+The factory call must stand at the top level of the file and its words must be
+literal. The name is worked out from them, so `proc get_$name …` counts too. A
+factory that is declared twice, or whose earlier statements cannot be read, is
+not followed. Hover and go to definition on `port` show the `Configure` call.
 
 ## Commands defined in another file
 

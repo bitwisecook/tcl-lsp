@@ -6796,6 +6796,35 @@ mod class_factories {
         );
     }
 
+    /// #3108: a command substitution that raises before the creation stops the
+    /// script, at load level and inside the factory procedure. tclsh 8.6.18,
+    /// 9.0.5 and 9.1.0 never create `::T::D::class` where `false` is expected.
+    #[test]
+    fn an_error_in_an_earlier_substitution_stops_the_factory() {
+        let created = |source: &str| {
+            analysis(source, "tcl9.0")
+                .class_factories()
+                .contains_key("::T::D::class")
+        };
+        let call = "::T::mkdialect ::T::D\n";
+        let creation = "    ::T::Mother create ${NSPACE}::class";
+        for (statement, reaches) in [
+            ("set y [error stop]", false),
+            ("set y \"a[error stop]\"", false),
+            ("set y [string length [error stop]]", false),
+            ("if {[error stop]} {}", false),
+            ("set y {[error stop]}", true),
+            ("set y [string length abc]", true),
+            ("set y [string length {[error stop]}]", true),
+        ] {
+            let load = COMPUTED_METACLASS.replace(call, &format!("{statement}\n{call}"));
+            assert_eq!(created(&load), reaches, "load level: {statement}");
+            let inside =
+                COMPUTED_METACLASS.replace(creation, &format!("    {statement}\n{creation}"));
+            assert_eq!(created(&inside), reaches, "in the procedure: {statement}");
+        }
+    }
+
     #[test]
     fn clay_prefix_accepts_a_normal_conditional_return() {
         let prefix = "proc ::T::known {} {}\n\
