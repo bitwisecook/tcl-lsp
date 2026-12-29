@@ -59,7 +59,7 @@ fn fmt_with(src: &str, cfg: &FormatterConfig) -> String {
 }
 
 // UTF-8 reconstruction: 2/3/4-byte characters round-trip byte-for-byte,
-// including across a `normalise_backslash_newline` continuation collapse.
+// including across a joined continuation line.
 
 #[test]
 fn fmt_preserves_multibyte_utf8_words() {
@@ -215,7 +215,7 @@ fn fmt_switch_dangling_final_pattern_emitted_alone() {
     );
 }
 
-// Expression wrapping — `find_expr_break_points` + `wrap_braced_expr`: split
+// Expression wrapping — `wrap_braced_expr`: split
 // only top-level `&&`/`||`, never inside `() {} [] ""` or after a `\` escape.
 
 #[test]
@@ -244,7 +244,7 @@ fn fmt_expr_wrap_skips_operators_in_brackets_and_braces() {
 fn fmt_expr_wrap_skips_quoted_operand_in_while() {
     // `$x eq "z"` — the `"z"` toggles quote state; the only break points are
     // the top-level `||`. Drives the `while` (Expr-role arg) path and the
-    // in-quotes skip of `find_expr_break_points`.
+    // in-quotes skip of `wrap_braced_expr`.
     let input = "while {$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa eq \"z\" || $bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb || $cccccccccccccccccccccccccccccc || $dddddddddddddddddddddddddddddd} {\nbreak\n}\n";
     let expected = "while {\n    $aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa eq \"z\"\n    || $bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n    || $cccccccccccccccccccccccccccccc\n    || $dddddddddddddddddddddddddddddd\n} {\n    break\n}\n";
     assert_eq!(fmt(input), expected);
@@ -253,7 +253,7 @@ fn fmt_expr_wrap_skips_quoted_operand_in_while() {
 #[test]
 fn fmt_short_expr_is_not_wrapped() {
     // The complementary negative: an `&&`/`||` expr that fits stays on one line
-    // (the `find_expr_break_points` non-empty-but-fits path returns early).
+    // (the expression fits, so it is not wrapped).
     assert_eq!(
         fmt("if {$a && $b} {\nputs hi\n}\n"),
         "if {$a && $b} {\n    puts hi\n}\n"
@@ -261,7 +261,7 @@ fn fmt_short_expr_is_not_wrapped() {
 }
 
 // Long-line backslash splitting — `split_long_line` / `greedy_split` /
-// `find_splittable_spaces`: bare-word splitting (safe) and the
+// `separator_spaces`: bare-word splitting (safe) and the
 // commented-out-code split path (`split_commented_code`).
 
 #[test]

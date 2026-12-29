@@ -49,6 +49,7 @@ pub mod config;
 pub mod docstring;
 pub mod engine;
 pub(crate) mod keywords;
+mod script_layout;
 
 pub use config::{
     DEFAULT_MAX_LINE_LENGTH, DocstringStyle, DocstringTagStyle, FormatterConfig, IndentStyle,
@@ -281,9 +282,7 @@ fn raw_span(source: &str, start_line: u32, end_line: u32, line_count: u32) -> &s
 /// policy.
 fn finalise_slice(text: &str, config: &FormatterConfig, line_ending: &str) -> String {
     let mut out = if config.trim_trailing_whitespace {
-        // Brace/quote-aware trim so a multi-line string literal's interior is
-        // preserved.
-        engine::trim_trailing_ws_preserving_literals(text)
+        script_layout::trim_line_ends(text, config.lexer_config())
     } else {
         text.to_owned()
     };
