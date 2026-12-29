@@ -329,7 +329,7 @@ fn a_loop_over_nothing_cleans_no_loop_variable() {
         (
             "gets stdin t",
             "puts [foreach c [list $t] {}]$c",
-            vec!["T101"],
+            vec!["T101", "T101"],
         ),
     ]);
 }

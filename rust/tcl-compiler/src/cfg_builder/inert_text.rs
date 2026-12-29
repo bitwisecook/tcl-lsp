@@ -328,7 +328,7 @@ impl CfgBuilder<'_> {
     }
 
     /// The commands the words and conditions of `stmt` substitute.
-    fn commands_of(&self, stmt: &Statement) -> Vec<Vec<CommandWord>> {
+    pub(super) fn commands_of(&self, stmt: &Statement) -> Vec<Vec<CommandWord>> {
         let resolve = self.embedded_head_resolver();
         let mut commands: Vec<Vec<CommandWord>> = self
             .substitutions_of(stmt)

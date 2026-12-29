@@ -212,6 +212,9 @@ pub struct GlobalWriteInfo {
     /// callee's `upvar 1` link to a name argument (`bump ::g`, #2410). The
     /// interprocedural transfer states those from the callee's summary.
     pub linked: BTreeSet<String>,
+    /// The procedure runs waiting event handlers (`update`), which
+    /// [`super::event_handlers`] may find to be code nobody can see.
+    pub(super) runs_event_handlers: bool,
 }
 
 impl GlobalWriteInfo {
@@ -227,13 +230,18 @@ impl GlobalWriteInfo {
             && self.observed.is_empty()
             && !self.observes_computed
             && self.evaluated_in.is_empty()
+            && !self.runs_event_handlers
     }
 
     pub(super) fn union_from(&mut self, other: &Self) -> bool {
         let old_len = self.names.len();
         let old_observed_len = self.observed.len();
         let old_evaluated_len = self.evaluated_in.len();
-        let old_flags = (self.opaque_global_frame, self.observes_computed);
+        let old_flags = (
+            self.opaque_global_frame,
+            self.observes_computed,
+            self.runs_event_handlers,
+        );
         // A name stays linked only while no side writes it of its own.
         let own =
             |info: &Self, name: &String| info.names.contains(name) && !info.linked.contains(name);
@@ -249,11 +257,16 @@ impl GlobalWriteInfo {
         self.observed.extend(other.observed.iter().cloned());
         self.opaque_global_frame |= other.opaque_global_frame;
         self.observes_computed |= other.observes_computed;
+        self.runs_event_handlers |= other.runs_event_handlers;
         self.evaluated_in.extend(other.evaluated_in.iter().cloned());
         self.names.len() != old_len
             || self.observed.len() != old_observed_len
             || self.evaluated_in.len() != old_evaluated_len
-            || (self.opaque_global_frame, self.observes_computed) != old_flags
+            || (
+                self.opaque_global_frame,
+                self.observes_computed,
+                self.runs_event_handlers,
+            ) != old_flags
     }
 }
 
@@ -842,7 +855,10 @@ fn own_body_global_writes(
         renamed_aliases.dynamic_local_opaque || !renamed_aliases.opaque_locals.is_empty();
     collect_qualified_reads(body, substitutions, &mut info.observed);
     let computed = computed_reads(body, substitutions, aliases, namespace);
-    info.observes_computed = computed.names;
+    info.observes_computed |= computed.names;
+    crate::ir::for_each_statement(body, &mut |stmt| {
+        info.runs_event_handlers |= super::event_handlers::runs_event_handlers(stmt, registry);
+    });
     GlobalFrameWalk {
         registry,
         links: substitutions.links,
@@ -1322,6 +1338,7 @@ fn record_global_linked_writes(
         if let Some(command_namespace) = statement_command_namespace(stmt, namespace) {
             let writes = substitutions.linked_writes(stmt, aliases, command_namespace);
             info.opaque_global_frame |= writes.computed || writes.any_in_frame;
+            info.observes_computed |= writes.computed || writes.any_in_frame;
             for name in &writes.names {
                 record_global_frame_write(name, info);
             }
@@ -1647,6 +1664,8 @@ fn collect_write_targets(
             }
             let mut linked = BTreeSet::new();
             let through_links = substitutions.linked_writes(stmt, aliases, command_namespace);
+            // The callee may as well read the global it is handed.
+            info.observes_computed |= through_links.computed;
             info.opaque_global_frame |= through_links.computed
                 || (through_links.any_in_frame
                     && (renamed_aliases.links_any() || !state.is_empty()));

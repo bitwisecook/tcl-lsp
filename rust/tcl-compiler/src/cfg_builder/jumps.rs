@@ -583,10 +583,7 @@ fn method_jumps(
     bindings: &ModuleCommandBindings,
     procedures: &HashMap<String, UpvarInfo>,
 ) -> LoopJumps {
-    if module.oo_evidence.forwards_a_jump {
-        return LoopJumps::EITHER;
-    }
-    let mut jumps = LoopJumps::default();
+    let mut jumps = module.oo_evidence.forwarded_jumps;
     let methods = module
         .methods
         .values()

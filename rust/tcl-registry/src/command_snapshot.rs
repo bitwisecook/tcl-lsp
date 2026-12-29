@@ -95,6 +95,7 @@ const TRAIT_FLAGS: &[(&str, Traits)] = &[
     ("pure_evaluation", Traits::PURE_EVALUATION),
     ("reads_variable_before_write", Traits::READS_BEFORE_WRITE),
     ("returns_path", Traits::RETURNS_PATH),
+    ("runs_event_handlers", Traits::RUNS_EVENT_HANDLERS),
     ("sources_file", Traits::SOURCES_FILE),
     ("taint_sink", Traits::TAINT_SINK),
     ("taint_source", Traits::TAINT_SOURCE),

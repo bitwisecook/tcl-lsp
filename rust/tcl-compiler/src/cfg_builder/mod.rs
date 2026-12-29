@@ -232,6 +232,7 @@ pub(crate) fn release_compiles_switch(
 
 pub(crate) mod called_bodies;
 mod cfg_lower;
+mod event_handlers;
 mod frame_links;
 pub mod global_write_info;
 mod handed_scripts;
@@ -1420,10 +1421,15 @@ impl<'a> CfgBuilder<'a> {
             None => false,
         };
         let role_indices = |role| self.registry.arg_indices_for_role(head, &spellings, role);
-        if role_indices(tcl_registry::ArgRole::Body)
-            .into_iter()
-            .any(|index| runs(index, &reaches))
-        {
+        let bodies = role_indices(tcl_registry::ArgRole::Body);
+        // A computed list of clauses (`switch $x $clauses`) states no body.
+        let unread_clauses = bodies.is_empty()
+            && words.iter().skip(1).any(|word| word.substituted)
+            && self
+                .registry
+                .get(head)
+                .is_some_and(|spec| spec.case_list.is_some());
+        if unread_clauses || bodies.into_iter().any(|index| runs(index, &reaches)) {
             return true;
         }
         // A lambda literal is a list of its parameters, its body and a namespace.
@@ -1899,6 +1905,14 @@ impl<'a> CfgBuilder<'a> {
         bindings.targets(head, namespace).iter().any(|target| {
             if !target.registry_backed {
                 return runs_computed_command(target);
+            }
+            if bindings.unseen_event_handlers()
+                && self
+                    .registry
+                    .get(&target.command)
+                    .is_some_and(|spec| spec.traits.contains(Traits::RUNS_EVENT_HANDLERS))
+            {
+                return true;
             }
             if self.oo_dispatch != CallerFrameReach::None
                 && self.dispatches_on_own_object(&target.command)
@@ -4896,6 +4910,8 @@ pub(crate) fn prepare_cfg_context_bundle(
         registry,
         &command_classes,
     );
+    let context =
+        event_handlers::settle_event_handlers(context, module, registry, &command_classes);
     PreparedCfgContext {
         context,
         alias_trace,

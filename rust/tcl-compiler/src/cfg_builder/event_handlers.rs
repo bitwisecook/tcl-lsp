@@ -1,0 +1,113 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Whether a waiting event handler may be code the module does not show.
+//!
+//! `update` and `vwait` run the handlers that `after`, `fileevent` or `bind`
+//! stored. [`crate::deferred_writes`] reads the ones the module spells. Code
+//! the module cannot see (`if 1 $cb`, `{*}$x`, a command of another file) may
+//! have stored others, so where such code stands anywhere, a command that runs
+//! handlers counts as unseen code itself.
+
+use tcl_registry::{CommandRegistry, Traits};
+
+use super::{CfgBuilder, CfgCommandClasses, CfgContext};
+use crate::ir::{Module, Script, Statement};
+use crate::ir_helpers::{CommandWord, evaluated_command_substitutions, statement_command_words};
+
+/// Whether `stmt`, or a command its words substitute, runs event handlers.
+pub(super) fn runs_event_handlers(stmt: &Statement, registry: &CommandRegistry) -> bool {
+    let runs = |words: &[CommandWord]| {
+        words
+            .first()
+            .and_then(CommandWord::literal)
+            .and_then(|head| registry.get(head))
+            .is_some_and(|spec| spec.traits.contains(Traits::RUNS_EVENT_HANDLERS))
+    };
+    statement_command_words(stmt).is_some_and(|words| runs(&words))
+        || evaluated_command_substitutions(stmt, registry)
+            .all_commands()
+            .any(|words| runs(words))
+}
+
+fn any_statement(script: &Script, mut test: impl FnMut(&Statement) -> bool) -> bool {
+    let mut found = false;
+    crate::ir::for_each_statement(script, &mut |stmt| found = found || test(stmt));
+    found
+}
+
+/// Note in `context` whether handlers of code the module does not show may be
+/// waiting, and widen the summaries of the procedures that run them.
+pub(super) fn settle_event_handlers(
+    context: CfgContext,
+    module: &Module,
+    registry: &CommandRegistry,
+    command_classes: &CfgCommandClasses,
+) -> CfgContext {
+    let roots = module.executable_script_roots();
+    if !roots
+        .iter()
+        .any(|(script, _)| any_statement(script, |stmt| runs_event_handlers(stmt, registry)))
+    {
+        return context;
+    }
+    let (upvar_procs, proc_params, global_write_procs, command_bindings) = context;
+    let mut builder = CfgBuilder::new_with_upvars_and_classes(
+        true,
+        upvar_procs,
+        proc_params,
+        global_write_procs,
+        command_bindings,
+        registry,
+        command_classes.clone(),
+    )
+    .with_lexer_config(tcl_lexer::LexerConfig::for_profile(registry.profile()));
+    let unseen = roots.into_iter().any(|(script, namespace)| {
+        builder.invocation_namespace = namespace;
+        any_statement(script, |stmt| builder.statement_reaches_unseen(stmt))
+    });
+    let CfgBuilder {
+        upvar_procs,
+        proc_params,
+        mut global_write_procs,
+        mut command_bindings,
+        ..
+    } = builder;
+    if unseen {
+        command_bindings.set_unseen_event_handlers();
+        for info in global_write_procs.values_mut() {
+            info.opaque_global_frame |= info.runs_event_handlers;
+            info.observes_computed |= info.runs_event_handlers;
+        }
+    }
+    (
+        upvar_procs,
+        proc_params,
+        global_write_procs,
+        command_bindings,
+    )
+}
+
+impl CfgBuilder<'_> {
+    fn statement_reaches_unseen(&self, stmt: &Statement) -> bool {
+        let reaches =
+            |words: &[CommandWord]| self.command_reaches_unseen(&self.command_bindings, words, 0);
+        statement_command_words(stmt).is_some_and(|words| reaches(&words))
+            || self.commands_of(stmt).iter().any(|words| reaches(words))
+    }
+}

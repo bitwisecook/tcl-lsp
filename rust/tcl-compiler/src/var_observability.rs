@@ -157,7 +157,8 @@ fn alias_flag(
 
 /// Project the names a registry-declared link makes observable in this
 /// frame. The source of a current-frame link is another spelling of the
-/// same cell and is visible through the link as well.
+/// same cell and is visible through the link as well; a computed level may
+/// select the current frame.
 pub(crate) fn for_each_alias_name(
     transitions: &tcl_registry::StateTransitions,
     registry: &CommandRegistry,
@@ -170,7 +171,7 @@ pub(crate) fn for_each_alias_name(
         if let VariableAliasTarget::CallerSelectedFrame { frame, variable } = &alias.target
             && frame
                 .frame_level(registry)
-                .is_some_and(FrameLevel::is_current_frame)
+                .is_some_and(|level| level.is_current_frame() || level == FrameLevel::Dynamic)
             && let Some(target) = variable.literal()
         {
             observe(target, EscapeFlag::SAME_FRAME_TARGET);

@@ -2268,13 +2268,31 @@ impl<'a> LatticeDriver<'a> {
                 let base = crate::sccp::place_base(name);
                 self.existence_of(kind, base, base != *name, (ssa, prior))
             }
-            ([_, InvocationWord::Dynamic], [_, text]) => crate::naming::element_key(text)
-                .map(crate::naming::ElementKey::array)
-                .map_or(LiftedAnswer::Declined(DeclineReason::NotExact), |base| {
-                    self.existence_of(kind, base, true, (ssa, prior))
-                }),
+            ([_, InvocationWord::Dynamic], [_, text]) => match crate::naming::element_key(text) {
+                Some(element) if self.references_are_bound(text, ssa) => {
+                    self.existence_of(kind, element.array(), true, (ssa, prior))
+                }
+                Some(_) => LiftedAnswer::Declined(DeclineReason::StatefulNested),
+                None => LiftedAnswer::Declined(DeclineReason::NotExact),
+            },
             _ => LiftedAnswer::Declined(DeclineReason::NotExact),
         }
+    }
+
+    /// Whether every variable `text` substitutes is a scalar bound here: an
+    /// unset one raises an error before the command it is a word of runs.
+    fn references_are_bound(&self, text: &str, ssa: &SsaFunction) -> bool {
+        crate::var_refs::scan_var_ref_forms_with_config(text, self.lexer_config)
+            .iter()
+            .all(|name| {
+                !self.existence_is_external(ssa, name)
+                    && matches!(
+                        self.existence_fact(ssa, name),
+                        FactView::Domain(DomainFact::Existence(Existence::Bound(
+                            BindingKind::Scalar
+                        )))
+                    )
+            })
     }
 
     /// `info exists NAME` / `array exists NAME` over the existence rung at

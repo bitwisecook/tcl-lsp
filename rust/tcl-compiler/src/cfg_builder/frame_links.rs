@@ -118,19 +118,19 @@ fn link_statement(
     args: &[CommandWord],
     span: Span,
 ) -> Statement {
-    let literal: Vec<bool> = std::iter::once(true)
-        .chain(args.iter().map(|word| word.literal().is_some()))
-        .collect();
-    let kinds = literal
-        .iter()
-        .map(|literal| {
-            if *literal {
+    // A computed word is one word all the same: `upvar $level x y` links `y`.
+    let kinds: Vec<TokenType> = std::iter::once(TokenType::Str)
+        .chain(args.iter().map(|word| {
+            if word.literal().is_some() {
                 TokenType::Str
-            } else {
+            } else if word.expanded {
                 TokenType::Esc
+            } else {
+                TokenType::Var
             }
-        })
+        }))
         .collect();
+    let single: Vec<bool> = kinds.iter().map(|kind| *kind != TokenType::Esc).collect();
     let words = std::iter::once(command.to_owned())
         .chain(texts.iter().cloned())
         .collect();
@@ -138,10 +138,10 @@ fn link_statement(
         .chain(args.iter().map(|word| word.expanded))
         .collect();
     let mut tokens = CommandTokens::from_lossy_parts(
-        vec![span; literal.len()],
+        vec![span; kinds.len()],
         words,
         kinds,
-        literal,
+        single,
         Vec::new(),
         Some(expanded),
     );

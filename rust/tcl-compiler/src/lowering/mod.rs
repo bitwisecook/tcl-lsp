@@ -4432,11 +4432,11 @@ impl<'r> Lowerer<'r> {
             let word = base + usize::from(prefix_slot);
             let target = seg.texts.get(word).map_or("", String::as_str);
             let spec = self.registry.get(target.trim_start_matches(':'));
-            self.module.oo_evidence.forwards_a_jump |= spec.is_none_or(|spec| {
-                spec.traits.intersects(
-                    tcl_registry::Traits::BREAKS_LOOP | tcl_registry::Traits::CONTINUES_LOOP,
-                ) || spec.lowering_hook == Some(LoweringHookId::Return)
-            });
+            let any = spec.is_none_or(|spec| spec.lowering_hook == Some(LoweringHookId::Return));
+            let makes = |jump| any || spec.is_some_and(|spec| spec.traits.contains(jump));
+            let jumps = &mut self.module.oo_evidence.forwarded_jumps;
+            jumps.breaks |= makes(tcl_registry::Traits::BREAKS_LOOP);
+            jumps.continues |= makes(tcl_registry::Traits::CONTINUES_LOOP);
         }
         // Argument layout comes from the grammar: which relative index (0-
         // based after the keyword) is the body / name / parameter list.
