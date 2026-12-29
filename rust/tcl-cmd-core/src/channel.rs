@@ -1045,6 +1045,16 @@ pub fn negative_truncation() -> CmdError {
     CmdError::new("cannot truncate to negative length of file")
 }
 
+/// The usage of `pid` in `version`.
+#[must_use]
+pub fn pid_usage(version: TclVersion) -> &'static str {
+    if version >= TclVersion::V9_0 {
+        "pid ?channel?"
+    } else {
+        "pid ?channelId?"
+    }
+}
+
 /// The error for a channel name `id` that names no open channel.
 #[must_use]
 pub fn missing_channel_error(id: &[u8]) -> CmdError {

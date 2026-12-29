@@ -23,9 +23,10 @@ use super::{
     WorkspacePackageIfneeded, WorkspacePackagePrefer, WorkspacePackageProvide,
     WorkspacePackageRequire, WorkspaceSource,
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::auto_path_eval::FoldedPathConstants;
 
 impl WorkspaceIndex {
     /// Install the host's retained-source-expression → document-URI resolver, so
@@ -64,13 +65,43 @@ impl WorkspaceIndex {
         self.export_snapshot = Derived::default();
     }
 
+    /// Tell the index the path of a document that runs as the entry script, for
+    /// the files it sources that read the path of that script.
+    pub fn set_source_entry_path(&mut self, path: fn(&str) -> Option<String>) {
+        self.source_entry_path = Some(path);
+        self.run_order = Derived::default();
+        self.imported_constants = Derived::default();
+        self.export_snapshot = Derived::default();
+    }
+
+    /// Documents that no `edges` source are the entry scripts.
+    fn entry_constants(
+        &self,
+        edges: &[(&WorkspaceSource, String)],
+    ) -> HashMap<String, FoldedPathConstants> {
+        let Some(entry_path) = self.source_entry_path else {
+            return HashMap::new();
+        };
+        let children: HashSet<&str> = edges.iter().map(|(_, child)| child.as_str()).collect();
+        let parents: HashSet<&str> = self.sources().map(|source| source.uri.as_str()).collect();
+        parents
+            .into_iter()
+            .filter(|parent| !children.contains(parent))
+            .filter_map(|parent| {
+                let policy = self.path_constant_assignments(parent).naming_policy();
+                let constants = FoldedPathConstants::started_with(policy, entry_path(parent)?);
+                Some((parent.to_owned(), constants))
+            })
+            .collect()
+    }
+
     /// Candidate source edges using the same genuine expression plans and
     /// retained inventories as import folding, namespace seeds and run order.
     /// These are conditional source routes, not completed file evaluation.
     #[must_use]
     pub fn resolved_source_edges(&self) -> Vec<tcl_ide_names::source_graph::RunEdge> {
         let imports = self.imported_constants();
-        let empty = tcl_diagnostics::auto_path_eval::FoldedPathConstants::default();
+        let empty = FoldedPathConstants::default();
         self.source_resolver
             .into_iter()
             .flat_map(|resolve| {
@@ -204,18 +235,15 @@ impl WorkspaceIndex {
     /// converged by the cap — constructible only from pathological
     /// import-unlocked cycles — ships **no** imports rather than a map its
     /// own edges disagree with.
-    pub(super) fn imported_constants(
-        &self,
-    ) -> Arc<HashMap<String, tcl_diagnostics::auto_path_eval::FoldedPathConstants>> {
+    pub(super) fn imported_constants(&self) -> Arc<HashMap<String, FoldedPathConstants>> {
         const ROUND_CAP: usize = 5;
         self.imported_constants.get_or_build(|| {
             let (Some(resolve), Some(fold)) = (self.source_resolver, self.constant_folder) else {
                 return HashMap::new();
             };
-            let empty = tcl_diagnostics::auto_path_eval::FoldedPathConstants::default();
+            let empty = FoldedPathConstants::default();
             let rows: Vec<&WorkspaceSource> = self.sources().collect();
-            let mut imports: HashMap<String, tcl_diagnostics::auto_path_eval::FoldedPathConstants> =
-                HashMap::new();
+            let mut imports: HashMap<String, FoldedPathConstants> = HashMap::new();
             for _round in 0..ROUND_CAP {
                 // Step 1: the round's edge set, from scratch.
                 let edges: Vec<(&WorkspaceSource, String)> = rows
@@ -233,18 +261,13 @@ impl WorkspaceIndex {
                         (child != s.uri).then_some((*s, child))
                     })
                     .collect();
+                let roots = self.entry_constants(&edges);
                 // Steps 2 + 3 to their own fixpoint over this fixed edge set.
                 // Each pass carries the constants one `source` hop further, so
                 // a chain needs as many passes as it has edges.
-                let mut next: HashMap<
-                    String,
-                    tcl_diagnostics::auto_path_eval::FoldedPathConstants,
-                > = HashMap::new();
+                let mut next: HashMap<String, FoldedPathConstants> = roots.clone();
                 for _inner in 0..=edges.len() {
-                    let mut candidates: HashMap<
-                        &str,
-                        Vec<tcl_diagnostics::auto_path_eval::FoldedPathConstants>,
-                    > = HashMap::new();
+                    let mut candidates: HashMap<&str, Vec<FoldedPathConstants>> = HashMap::new();
                     for (s, child) in &edges {
                         // A `source` inside a proc or method body runs when
                         // that body is *called*, not at its lexical position
@@ -257,7 +280,7 @@ impl WorkspaceIndex {
                         // correctly drops every name for it.
                         if s.enclosing_body.is_some() {
                             candidates.entry(child.as_str()).or_default().push(
-                                tcl_diagnostics::auto_path_eval::FoldedPathConstants::empty(
+                                FoldedPathConstants::empty(
                                     self.path_constant_assignments(&s.uri).naming_policy(),
                                 ),
                             );
@@ -279,19 +302,12 @@ impl WorkspaceIndex {
                             parent_imports,
                         ));
                     }
-                    let stepped: HashMap<
-                        String,
-                        tcl_diagnostics::auto_path_eval::FoldedPathConstants,
-                    > = candidates
+                    let stepped: HashMap<String, FoldedPathConstants> = candidates
                         .into_iter()
                         .map(|(child, maps)| {
-                            (
-                                child.to_owned(),
-                                tcl_diagnostics::auto_path_eval::FoldedPathConstants::agreement(
-                                    &maps,
-                                ),
-                            )
+                            (child.to_owned(), FoldedPathConstants::agreement(&maps))
                         })
+                        .chain(roots.clone())
                         .collect();
                     if stepped == next {
                         break;
@@ -313,10 +329,7 @@ impl WorkspaceIndex {
     /// can hand the very same view to their other per-document consumers
     /// (document links, a fresh analysis's own edges).
     #[must_use]
-    pub fn imported_path_constants_for(
-        &self,
-        uri: &str,
-    ) -> tcl_diagnostics::auto_path_eval::FoldedPathConstants {
+    pub fn imported_path_constants_for(&self, uri: &str) -> FoldedPathConstants {
         self.imported_constants()
             .get(uri)
             .cloned()
@@ -678,11 +691,11 @@ impl WorkspaceIndex {
             Option<&tcl_diagnostics::auto_path_eval::OriginalSourcePathExpression>,
             u32,
             &tcl_diagnostics::auto_path_eval::PathConstantAssignments,
-            &tcl_diagnostics::auto_path_eval::FoldedPathConstants,
+            &FoldedPathConstants,
         ) -> Option<String>,
     ) -> std::collections::HashMap<String, std::collections::BTreeSet<String>> {
         let imports = self.imported_constants();
-        let empty = tcl_diagnostics::auto_path_eval::FoldedPathConstants::default();
+        let empty = FoldedPathConstants::default();
         let mut out: std::collections::HashMap<String, std::collections::BTreeSet<String>> =
             std::collections::HashMap::new();
         for src in self.sources() {

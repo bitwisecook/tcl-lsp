@@ -69,6 +69,7 @@ pub(crate) fn native_jim_wide_expression(
                     )?;
                     let mut ctx = InterpExprCtx {
                         interp,
+                        shared: false,
                         propagated: false,
                         propagated_code: Code::Error,
                     };

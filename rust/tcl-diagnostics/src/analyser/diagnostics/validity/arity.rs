@@ -136,7 +136,7 @@ fn describe_step_shape(arity: Arity) -> String {
 /// shows the expected call shape, not just the counts. Callers with no
 /// registry spec (same-file procs, `TclOO` constructors/methods, `apply`
 /// lambdas) pass `None` and keep the count-only message.
-pub(in super::super) fn arity_verdict(
+pub(in crate::analyser) fn arity_verdict(
     display_name: &str,
     arity: Arity,
     nargs_min: usize,

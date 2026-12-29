@@ -168,6 +168,17 @@ impl NativeScalarGetterProtocol {
         })
     }
 
+    /// The words of the primitive error for `input`, which `kind` does not read.
+    #[must_use]
+    pub fn refused_input_message(self, kind: Kind, input: &[u8]) -> Option<Vec<u8>> {
+        let failure = if invalid_octal(self, kind, nul_prefix(input)) {
+            Failure::InvalidOctal
+        } else {
+            Failure::Invalid
+        };
+        Some(self.failure_message(kind, failure, input)?.message)
+    }
+
     /// Whether this selected primitive failure requires original string access.
     /// `None` refuses an unmodeled kind/origin; false describes a constant
     /// diagnostic and supplies no object getter or expression authority.
@@ -419,6 +430,36 @@ impl NativeScalarGetterProtocol {
     }
 }
 
+/// The message and `-errorcode` `release` gives `value`, an argument of the
+/// math function `name` that is no number: 8.4's `VerifyExprObjType` has two
+/// messages and no code, and from 8.5 `TclParseNumber` words it.
+#[must_use]
+pub fn non_numeric_math_argument(
+    name: &str,
+    value: &[u8],
+    release: TclVersion,
+) -> (Vec<u8>, &'static str) {
+    let protocol = NativeScalarGetterProtocol::for_tcl_version(release);
+    if release == TclVersion::V8_4 {
+        let message = if invalid_octal(protocol, Kind::Wide, nul_prefix(value)) {
+            b"argument to math function was an invalid octal number".as_slice()
+        } else {
+            b"argument to math function didn't have numeric value"
+        };
+        return (message.to_vec(), "NONE");
+    }
+    let message = protocol
+        .refused_input_message(Kind::Double, value)
+        .unwrap_or_else(|| quoted(b"floating-point number", value));
+    let message = match message.strip_prefix(b"expected floating-point ") {
+        Some(rest) if !crate::expr::mathfunc::expects_floating_operand_error(name) => {
+            [b"expected ", rest].concat()
+        }
+        _ => message,
+    };
+    (message, "TCL VALUE NUMBER")
+}
+
 fn quoted(expected: &[u8], value: &[u8]) -> Vec<u8> {
     [
         b"expected ".as_slice(),
@@ -468,7 +509,8 @@ fn invalid_octal(protocol: NativeScalarGetterProtocol, kind: Kind, input: &[u8])
         .position(|byte| !byte.is_ascii_digit())
         .unwrap_or(input.len());
     if version == TclVersion::V8_4 {
-        return matches!(kind, Kind::Wide | Kind::Long) && input[end..].trim_ascii().is_empty();
+        return matches!(kind, Kind::Int | Kind::Long | Kind::Wide)
+            && input[end..].trim_ascii().is_empty();
     }
     matches!(kind, Kind::Double | Kind::Boolean)
         && input[..end]

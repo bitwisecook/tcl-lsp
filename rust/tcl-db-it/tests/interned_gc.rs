@@ -290,9 +290,20 @@ fn make_inputs(db: &TclDatabase, durability: InputDurability) -> (SourceFile, An
             ),
         ),
         InputDurability::RaisedToHigh => (
-            SourceFile::builder(corpus(0), dialect, None, None, None, None, 0, None, None)
-                .durability(salsa::Durability::HIGH)
-                .new(db),
+            SourceFile::builder(
+                corpus(0),
+                dialect,
+                None,
+                None,
+                None,
+                None,
+                0,
+                None,
+                None,
+                None,
+            )
+            .durability(salsa::Durability::HIGH)
+            .new(db),
             AnalyserConfig::builder(
                 Vec::new(),
                 NonAsciiMode::Default,

@@ -266,7 +266,7 @@ pub use property_accessors::{
 pub use slots::{SlotOp, SlotSpec};
 pub use tcloo::{
     TCLOO_MEMBER_BODY_NAMESPACE_PATH, TCLOO_METHOD_VISIBILITY_ARGUMENT,
-    TCLOO_RECEIVER_NAMESPACE_COMMANDS,
+    TCLOO_RECEIVER_NAMESPACE_COMMANDS, TclOoDefinitionSide,
 };
 
 /// Look up a named definition grammar in the installed command surfaces.
@@ -545,6 +545,45 @@ pub struct MemberSpec {
     /// What a [`MemberKind::Wrapper`] does to the member it wraps, or `None`
     /// for a wrapper that changes nothing and for every other kind.
     pub wrapper_shift: Option<WrapperShift>,
+    /// How many words the member takes after its keyword, or `None` when the
+    /// count is not checked (a wrapper — its inner member is counted — a
+    /// flag-keyed member, and every member of a grammar whose counts are not
+    /// pinned).
+    ///
+    /// The [`Self::optional_argument`] word is not counted, and is read as
+    /// the option only when the call has more words than this arity's
+    /// maximum: tclsh 9.0.4 runs `method m -private {}` as a method whose one
+    /// parameter is `-private`, and `definitionnamespace -class` as naming a
+    /// namespace `-class`. A [`Self::slot`] member's leading operation word
+    /// brings its own count instead ([`SlotOp::operand_arity`]). Consumers
+    /// read the words to count through [`Self::counted_words_in`]. Oracle,
+    /// the same verdict on tclsh 8.6.18 and 9.0.4 (9.0 spells `method`'s
+    /// usage `method name ?option? args body`; `classmethod`, `initialise`
+    /// and `definitionnamespace` are 9.0 only):
+    ///
+    /// ```tcl
+    /// oo::class create C { method m {} }       ;# wrong # args: should be "method name args body"
+    /// oo::class create C { constructor {} }    ;# … "constructor arguments body"
+    /// oo::class create C { destructor {} x }   ;# … "destructor body"
+    /// oo::class create C { forward f }         ;# … "forward name cmdName ?arg ...?"
+    /// oo::class create C { renamemethod a }    ;# … "renamemethod oldName newName"
+    /// oo::class create C { export }            ;# … "export name ?name ...?"
+    /// oo::objdefine o class                    ;# … "class className"
+    /// oo::class create C { classmethod m {} }  ;# … "classmethod name ?args body?"
+    /// ```
+    pub word_count: Option<crate::arity::Arity>,
+}
+
+/// The words of one member call that its word count covers, and the count
+/// they must meet — [`MemberSpec::counted_words_in`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CountedMemberWords {
+    /// The arity the counted words must satisfy.
+    pub arity: crate::arity::Arity,
+    /// Indices into the member's arguments (0-based after the keyword) of
+    /// every counted word, in order: an option or slot-operation word is
+    /// left out.
+    pub indices: Vec<usize>,
 }
 
 impl MemberSpec {
@@ -569,6 +608,7 @@ impl MemberSpec {
             slot: None,
             effect,
             wrapper_shift: None,
+            word_count: None,
         }
     }
 
@@ -594,6 +634,7 @@ impl MemberSpec {
             slot: None,
             effect,
             wrapper_shift: None,
+            word_count: None,
         }
     }
 
@@ -615,6 +656,7 @@ impl MemberSpec {
             slot: None,
             effect,
             wrapper_shift: None,
+            word_count: None,
         }
     }
 
@@ -636,6 +678,7 @@ impl MemberSpec {
             slot: None,
             effect,
             wrapper_shift: None,
+            word_count: None,
         }
     }
 
@@ -658,6 +701,7 @@ impl MemberSpec {
             slot: None,
             effect: MemberEffect::Configuration,
             wrapper_shift: Some(shift),
+            word_count: None,
         }
     }
 
@@ -684,6 +728,7 @@ impl MemberSpec {
             slot: None,
             effect: MemberEffect::Configuration,
             wrapper_shift: Some(shift),
+            word_count: None,
         }
     }
 
@@ -736,6 +781,14 @@ impl MemberSpec {
         self
     }
 
+    /// Pin the number of words this member takes after its keyword (a
+    /// builder over the constructors above) — see [`Self::word_count`].
+    #[must_use]
+    pub const fn words(mut self, arity: crate::arity::Arity) -> Self {
+        self.word_count = Some(arity);
+        self
+    }
+
     /// A [`MemberKind::FlagKeyed`] member (`property`).
     /// Declare a member that addresses an existing member by flag.
     #[must_use]
@@ -754,6 +807,7 @@ impl MemberSpec {
             slot: None,
             effect,
             wrapper_shift: None,
+            word_count: None,
         }
     }
 }

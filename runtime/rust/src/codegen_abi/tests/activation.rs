@@ -69,12 +69,14 @@ fn compiled_activation_leave_retains_native_errors_for_public_read() {
     });
 }
 
-fn hold_actual_activation_bound() -> usize {
+/// How many activations it entered, and the guard that keeps the stack full.
+fn hold_actual_activation_bound() -> (usize, crate::interp::native_stack::full_stack::Pretended) {
     // Reach the real entry bound without modifying interpreter depth fields.
+    let full = crate::interp::native_stack::full_stack::pretend();
     for entered in 0..1024 {
         if tcl_codegen_activation_enter() != 0 {
             assert!(entered > 0, "the genuine interpreter enters an activation");
-            return entered;
+            return (entered, full);
         }
     }
     panic!("the bounded software fixture did not reach the actual activation refusal");
@@ -98,7 +100,7 @@ fn activation_refusal_preserves_first_host_and_all_caller_owned_outputs() {
     leak_free(|| unsafe {
         let mut interp = selected_c86_activation_interpreter();
         tcl_runtime_set_current_interp(&raw mut interp);
-        let entered = hold_actual_activation_bound();
+        let (entered, _full) = hold_actual_activation_bound();
         interp.set_result_bytes(b"PRIOR\0\xff");
         let prior = interp.result_obj();
         let first = tcl_syntax::raw_string::NativeValueAccessRefusal::ExpressionEngineUnavailable;
@@ -161,7 +163,7 @@ fn original_refused_abi_activation_keeps_every_genuinely_held_entry() {
     leak_free(|| unsafe {
         let mut interp = selected_c86_activation_interpreter();
         tcl_runtime_set_current_interp(&raw mut interp);
-        let entered = hold_actual_activation_bound();
+        let (entered, _full) = hold_actual_activation_bound();
         for _ in 0..3 {
             assert!(AbiActivation::enter(&raw mut interp).is_none());
             assert_ne!(
@@ -194,7 +196,7 @@ fn activation_guest_refusal_keeps_its_real_owned_completion() {
     leak_free(|| unsafe {
         let mut interp = selected_c86_activation_interpreter();
         tcl_runtime_set_current_interp(&raw mut interp);
-        let entered = hold_actual_activation_bound();
+        let (entered, _full) = hold_actual_activation_bound();
         let words = [
             owned_word(b"string"),
             owned_word(b"length"),

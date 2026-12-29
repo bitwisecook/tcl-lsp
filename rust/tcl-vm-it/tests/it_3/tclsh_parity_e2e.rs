@@ -29,6 +29,7 @@
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::RwLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use tcl_compile::compile_service::BytecodeCompileService;
@@ -308,19 +309,38 @@ fn mismatches(actual: impl Fn(&str, TclVersion, Entry) -> Option<String> + Sync)
     })
 }
 
+/// Held by each running script. One that changes the working directory, which
+/// the whole process shares, runs alone.
+static WORKING_DIRECTORY: RwLock<()> = RwLock::new(());
+
+fn in_working_directory<T>(script: &str, run: impl FnOnce() -> T) -> T {
+    if script
+        .lines()
+        .any(|line| line.trim_start().starts_with("cd "))
+    {
+        let _alone = WORKING_DIRECTORY.write().expect("working directory");
+        run()
+    } else {
+        let _shared = WORKING_DIRECTORY.read().expect("working directory");
+        run()
+    }
+}
+
 #[test]
 fn the_vm_reads_each_script_as_each_tclsh_does() {
     // A thread of its own per script, as a script may set `tcl_precision`,
     // which C keeps per thread.
     let found = mismatches(|script, release, entry| {
-        std::thread::scope(|scope| {
-            std::thread::Builder::new()
-                .stack_size(WORKER_STACK)
-                .spawn_scoped(scope, || vm_output(script, release, entry))
-                .expect("script thread")
-                .join()
-                .ok()
-                .or_else(|| Some("panicked\n".to_owned()))
+        in_working_directory(script, || {
+            std::thread::scope(|scope| {
+                std::thread::Builder::new()
+                    .stack_size(WORKER_STACK)
+                    .spawn_scoped(scope, || vm_output(script, release, entry))
+                    .expect("script thread")
+                    .join()
+                    .ok()
+                    .or_else(|| Some("panicked\n".to_owned()))
+            })
         })
     });
     assert!(found.is_empty(), "mismatches: {found:#?}");

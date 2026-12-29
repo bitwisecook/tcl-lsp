@@ -28,7 +28,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use tcl_binding::signature_scan::types::EnsembleSubcommandProvenance;
 use tcl_diagnostics::analyser::ensemble_exports::exports_in_force_at;
 use tcl_syntax::glob;
-use tcl_syntax::naming::{ends_with_separator, key_holder_and_tail, key_tail, unroot_rooted_key};
+use tcl_syntax::naming::{
+    ends_with_separator, key_holder_and_tail, key_tail, qualify, unroot_rooted_key,
+};
 
 use super::{
     AnalysisResult, Backend, CommandRegistry, DocumentSourceResult, DocumentState, HashMap,
@@ -50,6 +52,21 @@ pub(super) fn refusal_code(refusal: &jsonrpc::Error) -> Option<&str> {
 
 pub(super) fn refused_for_coverage(refusal: &jsonrpc::Error) -> bool {
     refusal_code(refusal).is_some_and(|code| COVERAGE_REFUSALS.contains(&code))
+}
+
+/// What a rename by name can say.
+pub(super) enum CommandAdvice {
+    /// Nothing is listed; the proved plan's refusal stands.
+    None,
+    /// One written word stops the rename: why, for the reader.
+    Blocked(String),
+    Answer(jsonrpc::Result<WorkspaceEdit>),
+}
+
+/// The words a rename by name edits, or the word that stops it.
+enum Listing {
+    Words(CommandWords),
+    Blocked(String),
 }
 
 /// The words of one command, per document, each as its simple-name span.
@@ -77,6 +94,17 @@ fn declared_name(analysis: &AnalysisResult, spans: &BTreeSet<(u32, u32)>) -> Opt
         )
         .next()
         .cloned()
+}
+
+/// A listed name word without the braces or quotes around it. The listed span
+/// may leave out the closing one.
+fn unquoted(text: &str) -> &str {
+    for (open, close) in [('{', '}'), ('"', '"')] {
+        if let Some(inner) = text.strip_prefix(open) {
+            return inner.strip_suffix(close).unwrap_or(inner);
+        }
+    }
+    text
 }
 
 fn same_name(left: &str, right: &str) -> bool {
@@ -107,70 +135,137 @@ pub(super) fn whole_words<'a>(
 }
 
 impl CommandWords {
-    /// Whether some word that may name this command is not in the list. Calls
+    /// A word that may name this command and is not in the list, as the
+    /// document and offset of it. Calls
     /// that reach another definition, or whose lookup never tries this name,
     /// are not such words.
-    fn misses_a_word(&self) -> bool {
-        self.documents.iter().any(|(uri, source, analysis)| {
-            let tails = self.tails.get(uri);
-            analysis.command_invocations.iter().any(|invocation| {
-                let word = invocation.range;
-                let text = source.get(word.as_range()).unwrap_or_default();
-                // No edit can be proved for an escaped spelling of this name.
-                let escaped = text.contains('\\')
-                    && key_tail(&tcl_lexer::backslash_subst(text)) == self.simple;
-                // An alias is spelled otherwise and keeps its word.
-                let written = key_tail(&invocation.name) == self.simple
-                    && text.ends_with(&self.simple)
-                    && (invocation.resolution_candidates.is_empty()
-                        || invocation
-                            .resolution_candidates
-                            .iter()
-                            .any(|name| same_name(name, &self.qualified)));
-                (escaped || written)
-                    && !tails.is_some_and(|tails| {
-                        tails
-                            .iter()
-                            .any(|&(start, end)| word.start() <= start && end <= word.end())
+    fn missed_word(&self) -> Option<(usize, usize)> {
+        self.documents
+            .iter()
+            .enumerate()
+            .find_map(|(document, (uri, source, analysis))| {
+                let tails = self.tails.get(uri);
+                analysis
+                    .command_invocations
+                    .iter()
+                    .find(|invocation| {
+                        let word = invocation.range;
+                        let text = source.get(word.as_range()).unwrap_or_default();
+                        // No edit can be proved for an escaped spelling of this name.
+                        let escaped = text.contains('\\')
+                            && key_tail(&tcl_lexer::backslash_subst(text)) == self.simple;
+                        // An alias is spelled otherwise and keeps its word.
+                        let written = key_tail(&invocation.name) == self.simple
+                            && text.ends_with(&self.simple)
+                            && (invocation.resolution_candidates.is_empty()
+                                || invocation
+                                    .resolution_candidates
+                                    .iter()
+                                    .any(|name| same_name(name, &self.qualified)));
+                        (escaped || written)
+                            && !tails.is_some_and(|tails| {
+                                tails
+                                    .iter()
+                                    .any(|&(start, end)| word.start() <= start && end <= word.end())
+                            })
+                            && invocation.resolved_definition.is_none()
+                            && invocation.ensemble_dispatch
+                                != Some(EnsembleSubcommandProvenance::Map)
                     })
-                    && invocation.resolved_definition.is_none()
-                    && invocation.ensemble_dispatch != Some(EnsembleSubcommandProvenance::Map)
+                    .map(|invocation| (document, invocation.range.start() as usize))
             })
-        })
     }
 
-    /// Whether the name is written somewhere the analysis has no record for.
+    /// Where the name is written and the analysis has no record for it.
     ///
     /// Roles are lost after a call that cannot be followed, so an ensemble
     /// dispatch or `info class methods Name` there leaves no invocation. The
     /// text is the only evidence left. It counts every whole word outside
     /// comments and `$name`, unless a record says the word is something else.
-    fn has_an_unexplained_word(&self) -> bool {
-        self.documents.iter().any(|(uri, source, analysis)| {
-            let tails = self.tails.get(uri);
-            let explained = |start: usize, end: usize| {
-                let covers = |span: tcl_lexer::Span| {
-                    span.start() as usize <= start && end <= span.end() as usize
+    fn unexplained_word(&self) -> Option<(usize, usize)> {
+        self.documents
+            .iter()
+            .enumerate()
+            .find_map(|(document, (uri, source, analysis))| {
+                let tails = self.tails.get(uri);
+                let explained = |start: usize, end: usize| {
+                    let covers = |span: tcl_lexer::Span| {
+                        span.start() as usize <= start && end <= span.end() as usize
+                    };
+                    tails.is_some_and(|tails| {
+                        tails
+                            .iter()
+                            .any(|&(from, to)| from as usize == start && to as usize == end)
+                    }) || analysis
+                        .command_invocations
+                        .iter()
+                        .any(|invocation| covers(invocation.range))
+                        || analysis
+                            .proc_declaration_sites
+                            .iter()
+                            .any(|(_, span)| covers(*span))
+                        || analysis
+                            .all_classes
+                            .values()
+                            .any(|class| covers(class.name_span))
                 };
-                tails.is_some_and(|tails| {
-                    tails
-                        .iter()
-                        .any(|&(from, to)| from as usize == start && to as usize == end)
-                }) || analysis
-                    .command_invocations
-                    .iter()
-                    .any(|invocation| covers(invocation.range))
-                    || analysis
-                        .proc_declaration_sites
-                        .iter()
-                        .any(|(_, span)| covers(*span))
-                    || analysis
-                        .all_classes
-                        .values()
-                        .any(|class| covers(class.name_span))
-            };
-            whole_words(source, &self.simple).any(|(start, end)| !explained(start, end))
-        })
+                whole_words(source, &self.simple)
+                    .find(|&(start, end)| !explained(start, end))
+                    .map(|(start, _)| (document, start))
+            })
+    }
+
+    /// Add the name in the exports and imports that spell it out: a rename
+    /// that left them would break every call through the import.
+    fn add_export_words(&mut self) {
+        let (namespace, _) = key_holder_and_tail(&self.qualified);
+        let mut words = Vec::new();
+        for (uri, source, analysis) in &self.documents {
+            let exports = analysis
+                .namespace_exports
+                .iter()
+                .filter(|export| {
+                    !export.clears
+                        && export.pattern == self.simple
+                        && same_name(&export.ns, namespace)
+                })
+                .map(|export| export.range);
+            let imports = analysis
+                .namespace_imports
+                .iter()
+                .filter(|import| {
+                    import.source.as_ref().is_some_and(|source| {
+                        source.tail_pattern == self.simple
+                            && same_name(&source.namespace, namespace)
+                    })
+                })
+                .map(|import| import.range);
+            for span in exports.chain(imports) {
+                let text = source.get(span.as_range()).unwrap_or_default();
+                if let Some(at) = text.rfind(&self.simple)
+                    && let Ok(at) = u32::try_from(at)
+                    && let Ok(width) = u32::try_from(self.simple.len())
+                {
+                    let start = span.start() + at;
+                    words.push((uri.clone(), (start, start + width)));
+                }
+            }
+        }
+        for (uri, word) in words {
+            self.tails.entry(uri).or_default().insert(word);
+        }
+    }
+
+    /// Why the word at `offset` of `document` stops the rename.
+    fn blocked_by(&self, (document, offset): (usize, usize)) -> String {
+        let (uri, source, _) = &self.documents[document];
+        let line = source[..offset].matches('\n').count() + 1;
+        let file = uri.rsplit('/').next().unwrap_or(uri);
+        format!(
+            "cannot rename `{0}`: line {line} of {file} also writes `{0}`, and which command it \
+             names there cannot be established",
+            self.simple
+        )
     }
 
     /// Why a call would lose this command once `new_name` replaces it: the
@@ -246,13 +341,24 @@ impl CommandWords {
     fn collides(&self, new_name: &str, registry: &CommandRegistry) -> bool {
         let prefix = &self.qualified[..self.qualified.len() - self.simple.len()];
         let destination = format!("{prefix}{new_name}");
+        let (holder, _) = key_holder_and_tail(&self.qualified);
+        let mut taken = vec![destination];
+        for (_, _, analysis) in &self.documents {
+            let imports = analysis.namespace_imports.iter().filter(|import| {
+                import.source.as_ref().is_some_and(|source| {
+                    same_name(&source.namespace, holder)
+                        && glob::string_match(&source.tail_pattern, &self.simple)
+                })
+            });
+            taken.extend(imports.map(|import| qualify(&import.ns, new_name)));
+        }
         core_rename::is_builtin_command_name(new_name, registry.facts())
             || self.documents.iter().any(|(_, _, analysis)| {
                 analysis
                     .all_procs
                     .keys()
                     .chain(analysis.all_classes.keys())
-                    .any(|name| same_name(name, &destination))
+                    .any(|name| taken.iter().any(|taken| same_name(name, taken)))
                     || analysis
                         .command_invocations
                         .iter()
@@ -300,7 +406,7 @@ impl Backend {
         doc: &DocumentState,
         analysis: &AnalysisResult,
         pos: Position,
-    ) -> DocumentSourceResult<Option<CommandWords>> {
+    ) -> DocumentSourceResult<Option<Listing>> {
         let locations = self
             .reference_locations(uri, doc, analysis, pos, true)
             .await?;
@@ -344,8 +450,14 @@ impl Backend {
                 }
                 // A word reaching the command under another name (an alias)
                 // keeps its spelling.
-                if key_tail(text) == simple {
-                    let width = u32::try_from(simple.len()).unwrap_or(0);
+                let word = unquoted(text);
+                if key_tail(word) == simple {
+                    let quote = usize::from(word.len() < text.len());
+                    let width = u32::try_from(simple.len());
+                    let (Ok(size), Ok(width)) = (u32::try_from(quote + word.len()), width) else {
+                        return Ok(None);
+                    };
+                    let end = start + size;
                     tails
                         .entry(owner.clone())
                         .or_default()
@@ -353,22 +465,25 @@ impl Backend {
                 }
             }
         }
-        let words = CommandWords {
+        let mut words = CommandWords {
             qualified,
             simple,
             documents,
             tails,
         };
-        Ok(
-            (!words.simple.is_empty()
-                && !words.misses_a_word()
-                && !words.has_an_unexplained_word())
-            .then_some(words),
-        )
+        if words.simple.is_empty() {
+            return Ok(None);
+        }
+        words.add_export_words();
+        Ok(Some(
+            match words.missed_word().or_else(|| words.unexplained_word()) {
+                Some(word) => Listing::Blocked(words.blocked_by(word)),
+                None => Listing::Words(words),
+            },
+        ))
     }
 
-    /// The rename the reference listing supports, or `None` to keep the proved
-    /// plan's refusal.
+    /// The rename the reference listing supports.
     pub(super) async fn advised_command_rename(
         &self,
         uri: &Uri,
@@ -376,9 +491,9 @@ impl Backend {
         analysis: &AnalysisResult,
         (pos, new_name): (Position, &str),
         registry: &CommandRegistry,
-    ) -> DocumentSourceResult<Option<jsonrpc::Result<WorkspaceEdit>>> {
+    ) -> DocumentSourceResult<CommandAdvice> {
         if !core_rename::is_safe_symbol_name(new_name) {
-            return Ok(None);
+            return Ok(CommandAdvice::None);
         }
         let mut settled = None;
         for _ in 0..crate::readonly_reference_reports::source_views::SOURCE_VIEW_CONTENTION_ATTEMPTS
@@ -390,7 +505,13 @@ impl Backend {
                 break;
             }
             if self.workspace_scan_stopped_short(plan).await {
-                return Ok(words.map(|words| Err(rename_refusal_error(&unread_files(&words)))));
+                return Ok(match words {
+                    Some(Listing::Words(words)) => {
+                        CommandAdvice::Answer(Err(rename_refusal_error(&unread_files(&words))))
+                    }
+                    Some(Listing::Blocked(reason)) => CommandAdvice::Blocked(reason),
+                    None => CommandAdvice::None,
+                });
             }
             let _ = crate::rt::timeout(
                 crate::readonly_reference_reports::source_views::SOURCE_VIEW_CONTENTION_BACKOFF,
@@ -398,14 +519,16 @@ impl Backend {
             )
             .await;
         }
-        let Some(words) = settled else {
-            return Ok(None);
+        let words = match settled {
+            Some(Listing::Words(words)) => words,
+            Some(Listing::Blocked(reason)) => return Ok(CommandAdvice::Blocked(reason)),
+            None => return Ok(CommandAdvice::None),
         };
         if words.collides(new_name, registry) {
-            return Ok(None);
+            return Ok(CommandAdvice::None);
         }
         if let Some(refusal) = words.export_refusal(new_name) {
-            return Ok(Some(Err(rename_refusal_error(&refusal))));
+            return Ok(CommandAdvice::Answer(Err(rename_refusal_error(&refusal))));
         }
         let mut changes: HashMap<Uri, Vec<TextEdit>> = HashMap::new();
         for (owner, source, _) in &words.documents {
@@ -413,7 +536,7 @@ impl Backend {
                 continue;
             };
             let Ok(owner) = owner.parse::<Uri>() else {
-                return Ok(None);
+                return Ok(CommandAdvice::None);
             };
             let index = tcl_lexer::LineIndex::new(source);
             changes.insert(
@@ -431,7 +554,7 @@ impl Backend {
                     .collect(),
             );
         }
-        Ok(Some(Ok(WorkspaceEdit {
+        Ok(CommandAdvice::Answer(Ok(WorkspaceEdit {
             changes: Some(changes),
             document_changes: None,
             change_annotations: None,
@@ -468,7 +591,8 @@ impl Backend {
         else {
             return Ok(None);
         };
-        let Some(words) = Box::pin(self.listed_command_words(uri, doc, analysis, pos)).await?
+        let Some(Listing::Words(words)) =
+            Box::pin(self.listed_command_words(uri, doc, analysis, pos)).await?
         else {
             return Ok(None);
         };

@@ -419,17 +419,18 @@ pub(super) fn elements_of_def_typing<S: std::hash::BuildHasher>(
 }
 
 /// The container shape a `foreach` group's list word denotes, when tracked,
-/// and whether the word is a command substitution of no known type.
+/// and whether the word is a substitution of no known type.
 fn container_word_shape<S: std::hash::BuildHasher>(
     ctx: &WordTypingCtx<'_, S>,
     word: &str,
 ) -> (Option<TypeShape>, bool) {
     let word = word.trim();
     if ctx.is_variable_word(word) {
-        let shape = ctx
-            .written_variable_type(word, None)
-            .and_then(|t| t.single_shape().cloned());
-        return (shape, false);
+        let typed = ctx.written_variable_type(word, None);
+        let unknown = typed
+            .as_ref()
+            .is_some_and(|typed| typed.kind() == TypeKind::Overdefined);
+        return (typed.and_then(|t| t.single_shape().cloned()), unknown);
     }
     if !word.starts_with('[') {
         return (None, false);

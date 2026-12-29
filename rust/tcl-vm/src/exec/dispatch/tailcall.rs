@@ -113,6 +113,19 @@ impl Vm {
         }
     }
 
+    /// An activation that only delivers the result of the replacement run
+    /// above it.
+    pub(in super::super) fn replacement_result_frame(&mut self) -> Frame {
+        let asm = FunctionAsm {
+            instructions: vec![Instruction::new(Op::DONE, vec![])],
+            ..FunctionAsm::default()
+        };
+        Frame::new(
+            self.compiled_unit(Rc::new(asm), self.source_namespace_path()),
+            false,
+        )
+    }
+
     /// Dispatch a procedure-owned replacement after its frame and leave
     /// callbacks have completed. The target's own activation remains yieldable.
     pub(in super::super) fn dispatch_tailcall(
@@ -173,12 +186,8 @@ impl Vm {
             };
             let words = crate::NativeListItems::invocation_view(Rc::new(words));
             if acts.is_empty() {
-                let asm = FunctionAsm {
-                    instructions: vec![Instruction::new(Op::DONE, vec![])],
-                    ..FunctionAsm::default()
-                };
-                let unit = self.compiled_unit(Rc::new(asm), self.source_namespace_path());
-                self.push_frame(acts, Frame::new(unit, false));
+                let holder = self.replacement_result_frame();
+                self.push_frame(acts, holder);
             }
             let parent = acts
                 .last_mut()

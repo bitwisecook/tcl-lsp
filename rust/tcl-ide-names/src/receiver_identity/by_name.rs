@@ -45,8 +45,8 @@ pub use object_methods::{
 };
 pub use workspace_methods::{
     ConstructedReceiver, MadeInstances, ReplacedManufacturers, WorkspaceCommands,
-    WorkspaceMethodWord, WorkspaceMethodWords, constructed_receiver, constructor_call_at,
-    made_instances, workspace_method_words,
+    WorkspaceMethodWord, WorkspaceMethodWords, class_object_calls, constructed_receiver,
+    constructor_call_at, made_instances, selector_at, workspace_method_words,
 };
 
 /// The class and member table a written receiver dispatches on.
@@ -198,7 +198,7 @@ impl<'a, 's> NamedScan<'a, 's> {
 
     fn object(&self, class: &str, side: MemberSide) -> Option<NamedReceiver<'a>> {
         Some(NamedReceiver {
-            class: self.analysis.all_classes.get(class)?,
+            class: self.analysis.all_classes.get(self.copy_source(class))?,
             side,
             internal: false,
         })
@@ -302,7 +302,8 @@ impl<'a, 's> NamedScan<'a, 's> {
     /// or imported by then.
     fn command_name(&self, word: &str, offset: u32) -> Option<String> {
         if let Some(proved) = self.proved_command(word, offset) {
-            return proved.receiver;
+            let name = proved.receiver?;
+            return Some(self.copy_source(&name).to_owned());
         }
         let analysis = self.analysis;
         let namespace = namespace_context_at(
@@ -324,7 +325,7 @@ impl<'a, 's> NamedScan<'a, 's> {
                 return moved.lookup_spelling().is_some().then_some(moved.target);
             }
             if self.is_declared(&candidate) && !self.renamed_away(&candidate, offset) {
-                return Some(candidate);
+                return Some(self.copy_source(&candidate).to_owned());
             }
             let (holder, tail) = tcl_syntax::naming::key_holder_and_tail(&candidate);
             let holder = if holder.is_empty() { "::" } else { holder };
@@ -392,8 +393,24 @@ impl<'a, 's> NamedScan<'a, 's> {
         Some(ProvedCommand { receiver })
     }
 
+    /// The class whose methods `class` runs: for a class that `oo::copy` made
+    /// and nothing defines further, the class it was copied from.
+    fn copy_source<'n>(&'n self, class: &'n str) -> &'n str {
+        let analysis = self.analysis;
+        if analysis.all_classes.contains_key(class)
+            || analysis.external_class_contributions.contains_key(class)
+        {
+            return class;
+        }
+        analysis
+            .object_copies
+            .get(class)
+            .map_or(class, |(source, _)| source)
+    }
+
     fn is_declared(&self, name: &str) -> bool {
         self.analysis.all_classes.contains_key(name)
+            || self.analysis.object_copies.contains_key(name)
             || self.analysis.all_procs.contains_key(name)
             || self
                 .analysis

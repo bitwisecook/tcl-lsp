@@ -205,3 +205,16 @@ fn deeply_nested_bodies_after_unknown_code_are_checked_in_time() {
         .join("\n");
     assert_finishes(&format!("eval $argv\n{open}\n{}", "}\n".repeat(80)));
 }
+
+/// The swap hands the classes of `.a` and `.b` round on every pass.
+#[test]
+fn issue_3550_a_loop_that_swaps_widget_commands_is_checked_in_time() {
+    for head in ["foreach x $argv", "while {[pid]}"] {
+        for first in ["", "package require Tk\n"] {
+            assert_finishes(&format!(
+                "{first}entry .a\ntext .b\nlistbox .k\n{head} {{\n    rename .a .t\n    \
+                 rename .b .a\n    rename .t .b\n    rename .k .a\n}}\neval [.b get]\n"
+            ));
+        }
+    }
+}

@@ -164,7 +164,7 @@ pub fn materialise(
     }
     let staging = format!("{root}.{unique}");
     let written = write_library(library, fs, &staging, &relative);
-    let moved = written.and_then(|()| fs.rename(&staging, &root, false));
+    let moved = written.and_then(|()| fs.rename(&staging, &root));
     match moved {
         Ok(()) => Ok(format!("{root}/{relative}")),
         Err(error) => {
@@ -286,7 +286,7 @@ mod tests {
                 .retain(|file, _| file != path && !file.starts_with(&prefix));
             Ok(())
         }
-        fn rename(&self, source: &str, target: &str, _force: bool) -> Result<(), HostError> {
+        fn rename(&self, source: &str, target: &str) -> Result<(), HostError> {
             if self.refuse_rename || self.exists(target) {
                 return Err(HostError::AlreadyExists);
             }

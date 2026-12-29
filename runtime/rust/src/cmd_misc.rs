@@ -42,7 +42,6 @@ pub fn install(interp: &mut Interp) {
     interp.register_stock_builtin(b"::tcl::build-info", build_info_cmd);
     // `pid ?channelId?` — the process id (a channel argument would list the pids
     // of the pipeline behind it, which the WASM runtime has none of).
-    interp.register_stock_builtin(b"pid", pid_cmd);
     // Commands with a registry spec but no portable WASM backing: report an
     // explicit "not supported under the WASM runtime" error rather than the
     // generic `invalid command name` an unregistered command yields.
@@ -56,22 +55,6 @@ pub fn install(interp: &mut Interp) {
         b"fcopy",
     ] {
         interp.register_unsupported(name, unsupported_cmd);
-    }
-}
-
-/// `pid ?channelId?` — the current process id, or the empty list for a channel
-/// argument (the WASM tier runs no external pipelines).
-fn pid_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    match argv.len() {
-        1 => {
-            interp.set_result_bytes(std::process::id().to_string().as_bytes());
-            Code::Ok
-        }
-        2 => {
-            interp.set_result_bytes(b"");
-            Code::Ok
-        }
-        _ => interp.wrong_args(b"pid ?channel?"),
     }
 }
 

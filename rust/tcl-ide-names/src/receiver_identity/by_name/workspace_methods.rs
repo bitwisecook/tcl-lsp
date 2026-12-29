@@ -300,6 +300,55 @@ pub fn made_instances(
     }
 }
 
+/// The word after a command's first one that holds `cursor`: the method, where
+/// the command is an object.
+#[must_use]
+pub fn selector_at(analysis: &AnalysisResult, source: &str, cursor: u32) -> Option<String> {
+    let mut selector = None;
+    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
+        source,
+        analysis,
+        &mut |command, _, _| {
+            let on_selector = sole_token(command, 1)
+                .is_some_and(|word| word.span.start() <= cursor && cursor <= word.span.end());
+            if on_selector {
+                selector = command.texts.get(1).cloned();
+            }
+            false
+        },
+    );
+    selector
+}
+
+/// Each `CLS method` call of one document, with the class of the workspace that
+/// `CLS` names there.
+#[must_use]
+pub fn class_object_calls(
+    analysis: &AnalysisResult,
+    source: &str,
+    method: &str,
+    known: &WorkspaceCommands,
+) -> Vec<WorkspaceMethodWord> {
+    let mut calls = Vec::new();
+    let Some(scan) = NamedScan::new(analysis, source) else {
+        return calls;
+    };
+    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
+        source,
+        analysis,
+        &mut |command, _, _| {
+            if command.texts.get(1).map(String::as_str) == Some(method)
+                && let Some((head, selector)) = sole_token(command, 0).zip(sole_token(command, 1))
+                && let Some(class) = scan.workspace_class(head, known)
+            {
+                calls.push(WorkspaceMethodWord::new(class, selector.span));
+            }
+            false
+        },
+    );
+    calls
+}
+
 impl NamedScan<'_, '_> {
     /// How many commands of a script and the scripts in it may declare the
     /// member `name`: they write it with another word after it.
@@ -524,7 +573,9 @@ impl NamedScan<'_, '_> {
                     .filter(|binding| binding.qualified_name == command)
                     .map(|binding| &binding.class_q);
                 let class = created.next()?;
-                created.all(|other| other == class).then(|| class.clone())
+                created
+                    .all(|other| other == class)
+                    .then(|| self.copy_source(class).to_owned())
             }
             TokenType::Cmd => match self.constructed(token, query.known)? {
                 Constructed::Instance(class) => Some(class),

@@ -365,7 +365,7 @@ impl InterpState {
             compilation_epochs: NativeCompilationEpochs::default(),
             trace_in_progress: std::cell::Cell::new(false),
             firing_cmd_traces: Vec::new(),
-            pending_exec_leave: None,
+            pending_exec_leave: Vec::new(),
             guards: std::cell::RefCell::new(VmCommandGuards::new(environment.guards)),
             guard_unknown_binding: std::cell::RefCell::new(None),
             guarded_commands: GuardedCommands::default(),
@@ -441,6 +441,7 @@ impl Vm {
             &*self.host_rc(),
             "bytecode",
             env!("CARGO_PKG_VERSION"),
+            tcl_cmd_core::platform::user_source(self.runtime_version()),
         );
         for variable in protocol
             .allocations(
@@ -600,6 +601,7 @@ impl Vm {
             &*self.host_rc(),
             "bytecode",
             env!("CARGO_PKG_VERSION"),
+            tcl_cmd_core::platform::user_source(self.runtime_version()),
         );
         for name in tcl_platform::bootstrap::HOST_ARRAYS {
             self.unset_global_raw(name);

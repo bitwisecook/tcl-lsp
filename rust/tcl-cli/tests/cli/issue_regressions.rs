@@ -732,6 +732,30 @@ fn issue_2711_an_invalid_literal_pattern_is_reported() {
     );
 }
 
+/// A `foreach` over a list of unknown type gives its elements no known type.
+#[test]
+fn a_foreach_element_of_an_unknown_list_is_not_called_a_string() {
+    let loop_over = |setup: &str, rest: &str| {
+        format!(
+            "proc q {{n}} {{\n    {setup}\n    foreach p $l {{\n        \
+             puts [expr {{$p - 2}}]\n        {rest}\n    }}\n}}\n\
+             proc mk {{x}} {{return [$x a]}}\n"
+        )
+    };
+    for setup in [
+        "lappend l [llength $n]",
+        "set l {}\n    lappend l [llength $n]",
+    ] {
+        for rest in ["", "mk 1", "$n"] {
+            for dialect in ["tcl8.6", "tcl9.0"] {
+                assert_silent(dialect, &loop_over(setup, rest), &["S100", "S101"]);
+            }
+        }
+    }
+    let split = loop_over("set l [split $n ,]", "");
+    assert_reported("tcl8.6", &split, "S101", "'p'");
+}
+
 /// A script passed to a procedure that runs it is analysed in the frame the
 /// procedure runs it in. Every tclsh from 8.4 to 9.1 agrees on the frames.
 #[test]
@@ -841,4 +865,77 @@ fn issue_2990_neighbouring_folds_keep_the_word() {
             "{word}: {rewritten}"
         );
     }
+}
+
+/// BIG-IP's REST service refuses `proc p {n}{...}`.
+#[test]
+fn issue_3498_minify_keeps_the_space_before_a_procedure_body() {
+    let source = "proc shorten {value} { return [string range $value 0 3] }\n\
+                  when HTTP_REQUEST { log local0. [call shorten [HTTP::host]] }\n";
+    for level in [&[][..], &["--compact"], &["--aggressive"]] {
+        let args = [
+            &["minify"],
+            level,
+            &["--dialect", "f5-irules", "--source", source],
+        ]
+        .concat();
+        let minified = String::from_utf8(run_tcl_allow_failure(&args)).expect("utf-8 output");
+        assert!(minified.contains("proc shorten {"), "{level:?}: {minified}");
+        assert!(!minified.contains("}{"), "{level:?}: {minified}");
+    }
+}
+
+/// Vivado's `set_property -dict` takes the names and values as one word.
+#[test]
+fn issue_3546_set_property_takes_a_dictionary() {
+    assert_silent(
+        "vivado",
+        "set_property -dict {PACKAGE_PIN A1 IOSTANDARD LVCMOS33} [get_ports clk]\n\
+         set_property -dict [list PACKAGE_PIN A1] [get_ports clk]\n\
+         set_property -quiet -dict {PACKAGE_PIN A1} [get_ports clk]\n\
+         set_property -quiet -verbose PACKAGE_PIN A1 [get_ports clk]\n",
+        &["E00", "W1"],
+    );
+    assert_reported("vivado", "set_property -dict\n", "E002", "set_property");
+}
+
+/// A renamed procedure keeps its own arguments when a new one takes its name.
+#[test]
+fn issue_3557_a_renamed_procedure_keeps_its_arguments() {
+    let wrapper = "rename f g\nproc f {a b} {return n[g $a]$b}\nputs [f 1 2]\nputs [g 1]\n";
+    for (origin, line) in [
+        ("proc f {a} {return o$a}\n", 6),
+        (
+            "namespace eval m {proc f {a} {return o$a}}\ninterp alias {} f {} m::f\n",
+            7,
+        ),
+        (
+            "namespace eval m {proc f {a} {return o$a}; namespace export f}\n\
+             namespace import m::f\n",
+            7,
+        ),
+    ] {
+        let source = format!("{origin}{wrapper}");
+        assert_silent("tcl8.6", &source, &["E002", "E003"]);
+        let source = format!("{source}g 1 2\n");
+        assert_eq!(source.lines().count(), line, "{source}");
+        assert_reported("tcl8.6", &source, "E003", "'g'");
+    }
+}
+
+/// `coroutine NAME` replaces a builtin called NAME, from there on.
+#[test]
+fn issue_3421_a_coroutine_takes_the_name_of_a_builtin() {
+    let generator = "proc gen {args} {while 1 {yield ok}}\n";
+    assert_silent(
+        "tcl8.6",
+        &format!("{generator}coroutine llength gen\nputs [llength]\n"),
+        &["E002", "E003"],
+    );
+    assert_reported(
+        "tcl8.6",
+        &format!("{generator}puts [llength]\ncoroutine llength gen\n"),
+        "E002",
+        "'llength'",
+    );
 }

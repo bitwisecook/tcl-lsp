@@ -34,6 +34,8 @@ mod cr_terminated_documents;
 mod diag_findings;
 #[path = "cli/diag_formats.rs"]
 mod diag_formats;
+#[path = "cli/diag_workspace.rs"]
+mod diag_workspace;
 #[path = "cli/dialect_flag.rs"]
 mod dialect_flag;
 #[path = "cli/hostname_regex.rs"]
@@ -44,6 +46,8 @@ mod inspection_verbs;
 mod irules_findings;
 #[path = "cli/issue_regressions.rs"]
 mod issue_regressions;
+#[path = "cli/missing_interpreters.rs"]
+mod missing_interpreters;
 #[path = "cli/opt_folds.rs"]
 mod opt_folds;
 #[path = "cli/policy_layers.rs"]

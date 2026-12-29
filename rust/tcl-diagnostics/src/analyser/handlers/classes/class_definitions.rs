@@ -25,6 +25,7 @@ use tcl_binding::declarations::ClassDef;
 use tcl_binding::{command_binding, declarations, registry_invocation, signature_scan};
 use tcl_lexer::Token;
 use tcl_model::class_def::MetaclassProvenance;
+use tcl_registry::definer::TclOoDefinitionSide;
 
 // Immutable original source-body query shared by the actual handler and
 // direct source-capability controls. This supplies no handler/body entry.
@@ -337,7 +338,7 @@ impl Analyser {
                 body_tok,
                 class,
                 call.scope_path,
-                grammar,
+                grammar.map(|grammar| (grammar, TclOoDefinitionSide::Class)),
                 disabled,
             );
             self.original_class_definition_body = enclosing;
@@ -459,7 +460,7 @@ impl Analyser {
         if selected.is_none()
             && let Some(qualified) = arg_tokens
                 .first()
-                .and_then(|token| self.external_configuration_target(*token))
+                .and_then(|token| self.external_configuration_target(&args[0], *token, scope_path))
         {
             self.record_external_class_contribution(
                 qualified, cmd_name, args, arg_tokens, scope_path,
@@ -511,7 +512,12 @@ impl Analyser {
     /// The class an original configuration names when this document
     /// declares no such class under a pinned release: the first path its
     /// original lookup tries. Another document may declare it.
-    fn external_configuration_target(&self, token: Token) -> Option<String> {
+    fn external_configuration_target(
+        &self,
+        written: &str,
+        token: Token,
+        scope_path: &[usize],
+    ) -> Option<String> {
         if self.result.allows_retained_logical_declaration_advice() {
             return None;
         }
@@ -531,7 +537,10 @@ impl Analyser {
                                 .first()
                                 .is_some_and(|written| written.span == token.span)
                     })
-            })?;
+            });
+        let Some(configuration) = configuration else {
+            return self.external_target_by_name(written, scope_path);
+        };
         let target = configuration.target();
         if target.local_allocation().is_some() || !target.is_external_candidate() {
             return None;
@@ -544,6 +553,25 @@ impl Analyser {
             lookup.policy().recipe(),
             candidates.first()?,
         )
+    }
+
+    /// The class a literal name reads as where no original lookup survives.
+    /// The usual reason is a `source` above it, which is how the file that
+    /// declares the class is loaded.
+    fn external_target_by_name(&self, written: &str, scope_path: &[usize]) -> Option<String> {
+        if written.is_empty() || tcl_syntax::naming::is_dynamic_word(written) {
+            return None;
+        }
+        let qualified = qualify(&self.command_resolution_namespace(scope_path), written);
+        let known_here = [&qualified, &qualify("::", written)]
+            .into_iter()
+            .any(|name| {
+                self.result.all_classes.contains_key(name)
+                    || self.result.command_aliases.contains_key(name)
+                    || self.result.renamed_commands.contains_key(name)
+                    || self.result.object_copies.contains_key(name)
+            });
+        (!known_here).then_some(qualified)
     }
 
     /// Walk a configuration of a class another document may declare into
@@ -779,11 +807,24 @@ impl Analyser {
         scope_path: &[usize],
         class_def: &mut declarations::ClassDef,
     ) {
+        let side = TclOoDefinitionSide::Class;
+        let inline_args = self.definition_grammar(cmd_name).map_or_else(
+            || args[1..].to_vec(),
+            |grammar| {
+                self.canonical_definition_words((grammar, side), &args[1..])
+                    .into_owned()
+            },
+        );
         let inline_form = self
             .definition_grammar("oo::define")
-            .is_some_and(|grammar| grammar.is_member(&args[1]));
+            .is_some_and(|grammar| {
+                let context = self.analysis_context();
+                let dialect = context.context().authoring_query();
+                grammar
+                    .definition_member(&args[1], side, Some(dialect))
+                    .is_some()
+            });
         if inline_form {
-            let inline_args: Vec<String> = args[1..].to_vec();
             let inline_tokens: Vec<Token> = arg_tokens.iter().skip(1).copied().collect();
             if let Some(grammar) = self.definition_grammar(cmd_name) {
                 let definer_disabled = self.command_dialect_disabled(cmd_name);
@@ -820,12 +861,23 @@ impl Analyser {
         } else if let Some(body_tok) = arg_tokens.get(1).copied() {
             let grammar = self.definition_grammar(cmd_name);
             let definer_disabled = self.command_dialect_disabled(cmd_name);
+            if let Some(grammar) = grammar.filter(|_| args.len() > 2) {
+                if !definer_disabled && !self.definition_word_shortens_a_command(&args[1]) {
+                    let word = (args[1].as_str(), body_tok);
+                    self.record_definition_script_command(
+                        (grammar, side),
+                        word,
+                        &class_def.metaclass,
+                    );
+                }
+                return;
+            }
             self.parse_oo_definition_body(
                 &args[1],
                 body_tok,
                 class_def,
                 scope_path,
-                grammar,
+                grammar.map(|grammar| (grammar, side)),
                 definer_disabled,
             );
         }

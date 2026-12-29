@@ -28,10 +28,12 @@ use std::path::Path;
 
 use serde::Serialize;
 use tcl_cli_support::baseline::{self, Occurrence};
-use tcl_cli_support::diagnostics::{StandaloneDocument, standalone_findings};
+use tcl_cli_support::diagnostics::{
+    StandaloneDocument, StandaloneWorkspace, standalone_findings_in_workspace,
+};
 use tcl_cli_support::sarif::{self, Location, Region, ResultEntry, ResultFix, Suppression};
 use tcl_cli_support::{InputDocument, OutputTarget, registry_for_dialect, write_text_output};
-use tcl_diagnostics::analyser::Severity;
+use tcl_diagnostics::analyser::{AnalysisResult, Diagnostic, Severity};
 use tcl_ide_diagnostics::diagnostic_policy::{Directives, Policy, PolicyBuilder, Reason, Report};
 use tcl_ide_diagnostics::diagnostic_report::{
     DocumentSource, SourcePass, document_report_with_sources,
@@ -41,6 +43,7 @@ use tcl_lexer::LineIndex;
 use tcl_unit::unit_scope::CallSiteEvidence;
 
 use crate::cli::{DiagArgs, InputArgs, LintFailureThreshold, ReportArgs, ReportFormat};
+use crate::commands::diag_workspace::DiagWorkspace;
 use crate::commands::policy::{ConfigLayers, invocation_layer};
 use crate::parallel::in_parallel;
 
@@ -271,6 +274,7 @@ fn collect_document_rows(
         })?
     };
     let evidence = cross_file_call_site_evidence(documents, dialect_override, &names)?;
+    let workspace = diag_workspace(documents, dialect_override);
     let inputs: Vec<_> = documents
         .iter()
         .enumerate()
@@ -283,15 +287,17 @@ fn collect_document_rows(
                 document,
                 layers.builder_for(document.path.as_deref()),
                 slice,
+                workspace.as_ref().map(|shared| (shared, index)),
             )
         })
         .collect();
-    in_parallel(&inputs, |(document, policy, slice)| {
+    in_parallel(&inputs, |(document, policy, slice, workspace)| {
         collect_rows(
             document,
             document.effective_dialect(dialect_override),
             policy.clone(),
             slice.as_ref(),
+            *workspace,
             options,
         )
     })
@@ -348,6 +354,17 @@ fn cross_file_call_site_evidence(
     Ok(Some(merged))
 }
 
+fn diag_workspace(
+    documents: &[InputDocument],
+    dialect_override: Option<&'static tcl_dialect::DialectProfile>,
+) -> Option<DiagWorkspace> {
+    let profiles: Vec<_> = documents
+        .iter()
+        .map(|document| document.effective_dialect(dialect_override))
+        .collect();
+    DiagWorkspace::build(documents, &profiles)
+}
+
 /// The qualified names of every procedure `document` declares, from the same
 /// [`tcl_binding::signature_scan`] the analyser and the LSP index use.
 /// The fresh complete-document ingress selects the actual file grammar.
@@ -382,6 +399,7 @@ fn collect_rows(
     dialect: &'static tcl_dialect::DialectProfile,
     policy: PolicyBuilder,
     external_call_sites: Option<&CallSiteEvidence>,
+    workspace: Option<(&DiagWorkspace, usize)>,
     options: RowOptions,
 ) -> DocumentRows {
     // The *analysis* form of the document, not the bytes on disk — see
@@ -451,7 +469,17 @@ fn collect_rows(
     // verb, not latency-sensitive.
     let registry = registry_for_dialect(dialect.name);
     let file_path = document.path.as_deref().map(|p| p.display().to_string());
-    let standalone = standalone_findings(
+    let refine = |analysis: &AnalysisResult, diagnostics: Vec<Diagnostic>| match workspace {
+        Some((shared, i)) => shared.refine(i, dialect, source, analysis, diagnostics, |code| {
+            skip.iter().any(|skipped| skipped.as_str() == code)
+        }),
+        None => diagnostics,
+    };
+    let shared = workspace.map(|(shared, i)| StandaloneWorkspace {
+        class_defs: shared.class_defs(i),
+        refine: &refine,
+    });
+    let standalone = standalone_findings_in_workspace(
         &StandaloneDocument {
             source,
             file_path: file_path.as_deref(),
@@ -464,6 +492,7 @@ fn collect_rows(
                 || options.include_suppressed_findings,
         },
         &skip,
+        shared.as_ref(),
     );
     let directives = if options.ignore_source_suppressions {
         Directives::none()

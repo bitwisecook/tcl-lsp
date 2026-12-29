@@ -215,6 +215,36 @@ fn superclass_and_mixin_slots_replace_unless_told_to_append() {
     }
 }
 
+/// A call written before the class drops its superclass or mixin still reaches
+/// the inherited method (tclsh 9.0); the same call after it does not.
+#[test]
+fn a_relation_dropped_later_still_answers_earlier_calls() {
+    for (add, drop) in [
+        ("superclass -append ::B", "superclass -clear"),
+        ("mixin -append ::B", "mixin -remove ::B"),
+        ("mixin ::B", "mixin -set"),
+    ] {
+        let source = format!(
+            "oo::class create ::B {{ method b {{}} {{ return b }} }}\n\
+             oo::class create ::C\n\
+             oo::define ::C {add}\n\
+             puts [[::C new] b]\n\
+             oo::define ::C {drop}\n\
+             puts [[::C new] b]\n"
+        );
+        crate::install_surfaces();
+        let mut analyser = Analyser::new();
+        let calls = analyser
+            .analyse(&source, "tcl9.0")
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == tcl_core_types::DiagCode::W308)
+            .map(|d| source[..d.span.start() as usize].matches('\n').count() + 1)
+            .collect::<Vec<_>>();
+        assert_eq!(calls, [6], "{add} / {drop}");
+    }
+}
+
 #[test]
 fn a_variable_slot_appends_each_name_once() {
     for (body, want) in [

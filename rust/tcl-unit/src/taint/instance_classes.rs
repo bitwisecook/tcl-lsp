@@ -99,9 +99,15 @@ impl InstanceOperation {
         }
         if let Some(targets) = &self.teardown {
             for target in targets {
-                state.retain(|name, _| {
-                    !tcl_registry::tk_geometry::widget_path_is_within(name, target)
-                });
+                for (name, classes) in state.iter_mut() {
+                    if tcl_registry::tk_geometry::widget_path_is_within(name, target) {
+                        classes.clear();
+                    }
+                }
+                // No class at all: calling this name is an error.
+                if target.starts_with('.') {
+                    state.insert(target.clone(), HashSet::new());
+                }
             }
         }
         if let Some((name, class)) = &self.publication {
@@ -265,6 +271,55 @@ fn bound_factory_value(
         .then_some((name, class))
 }
 
+/// Whether `tokens` defines a procedure, also where the commands can no longer
+/// be resolved: `destroy` runs bindings that nothing shows. The body does not
+/// run here.
+fn defines_procedure(
+    state: &mut InstanceClassState,
+    registry: FactView<'_>,
+    tokens: &CommandTokens,
+) -> bool {
+    let withdrawn = tokens
+        .source_binding()
+        .and_then(|binding| binding.withdrawn_world_head.as_deref());
+    let [head, name, _, _] = tokens.argv_texts.as_slice() else {
+        return false;
+    };
+    let is_definition = registry
+        .get(withdrawn.unwrap_or(head))
+        .is_some_and(|spec| spec.traits.contains(Traits::DEFINES_PROCEDURE));
+    if is_definition {
+        match literal_receiver(name) {
+            Some(name) => drop(state.remove(name)),
+            None => state.clear(),
+        }
+    }
+    is_definition
+}
+
+/// What is left after a command that can no longer be resolved. It may be
+/// anything, but `destroy .e` still leaves no `.e` to call.
+fn apply_unresolved(
+    state: &mut InstanceClassState,
+    registry: FactView<'_>,
+    source: TaintSourceContext<'_>,
+    tokens: &CommandTokens,
+) {
+    state.clear();
+    let Some((head, targets)) = tokens.argv_texts.split_first() else {
+        return;
+    };
+    let tears_down = registry
+        .get(head)
+        .is_some_and(|spec| spec.teardown_argument_layout.is_some());
+    if tears_down && !source.defines_command(head) {
+        let targets = targets.iter().filter_map(|name| literal_receiver(name));
+        for target in targets.filter(|name| name.starts_with('.')) {
+            state.insert(target.to_owned(), HashSet::new());
+        }
+    }
+}
+
 // Each lexical child keeps its own original lookup horizon. Selected expression
 // roles come from the same metadata owner; braced script operands remain data.
 fn apply_original_substitutions(
@@ -330,9 +385,12 @@ pub(crate) fn transfer_instance_command(
         state.clear();
         return;
     };
+    if defines_procedure(state, registry, tokens) {
+        return;
+    }
     apply_original_substitutions(state, registry, source, tokens);
     let Some(invocation) = original_invocation(registry, source, tokens) else {
-        state.clear();
+        apply_unresolved(state, registry, source, tokens);
         return;
     };
     let Some(operation) = selected_operation(registry, source, tokens, &invocation) else {
@@ -375,9 +433,12 @@ pub(super) fn transfer_instance_statement(
                 state.clear();
                 return;
             };
+            if defines_procedure(state, registry, tokens) {
+                return;
+            }
             apply_original_substitutions(state, registry, source, tokens);
             let Some(invocation) = original_invocation(registry, source, tokens) else {
-                state.clear();
+                apply_unresolved(state, registry, source, tokens);
                 return;
             };
             let Some(operation) = selected_operation(registry, source, tokens, &invocation) else {

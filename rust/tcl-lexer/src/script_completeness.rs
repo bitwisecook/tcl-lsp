@@ -27,7 +27,7 @@
 
 use crate::{
     DocumentLineEndingProjection, JimScriptTokensUnavailable, LexError, LexerConfig, ParseCut,
-    ParseCutCompleteness, ParseCutUnavailable, SourceChannel, SourceImage,
+    ParseCutCompleteness, ParseCutUnavailable, SourceChannel, SourceImage, TokenType,
 };
 
 /// Missing selected grammar, original geometry or parse-kind correspondence.
@@ -104,9 +104,70 @@ pub fn script_image_is_complete(
             let bytes = document
                 .as_ref()
                 .map_or_else(|| image.bytes(), |view| view.text().as_bytes());
-            Ok(!crate::structural_index::ends_with_line_continuation(bytes))
+            let held = config.array_index == tcl_dialect::ArrayIndexSyntax::Tcl9
+                && (bytes.ends_with(b"\\\n\\") || bytes.windows(3).any(|run| run == b"\\\n\n"))
+                && comment_holds_script_open(bytes, config);
+            Ok(!held && !crate::structural_index::ends_with_line_continuation(bytes))
         }
     }
+}
+
+/// Whether a comment leaves `script` incomplete under Tcl 9, whose
+/// `ParseComment` sets `Tcl_Parse.incomplete` for each escaped newline and
+/// clears it for any other byte of the text. A comment that ends on an escaped
+/// newline and a blank line so holds the command after it open: the last
+/// command of the script, or of a bracketed one.
+fn comment_holds_script_open(script: &[u8], config: LexerConfig) -> bool {
+    let image = SourceImage::native(script);
+    let map = crate::SourceMap::from_bytes(script);
+    let Ok(tokens) = crate::Lexer::with_source_image(&image, config).tokenise_all() else {
+        return false;
+    };
+    let mut held = false;
+    let mut in_command = false;
+    for token in tokens {
+        match token.kind {
+            TokenType::Comment => {
+                held = comment_ends_escaped(&script[token.span.start() as usize + 1..], held);
+            }
+            TokenType::Eol => {
+                let start = token.span.start() as usize;
+                let end = (token.span.end() as usize).min(script.len());
+                for at in start..end {
+                    if (in_command && script[at] == b'\n') || script[at] == b';' {
+                        in_command = false;
+                        held &= at + 1 == script.len();
+                    }
+                }
+            }
+            TokenType::Sep => {}
+            kind => {
+                in_command = true;
+                if kind == TokenType::Cmd
+                    && comment_holds_script_open(map.token_bytes(token), config)
+                {
+                    return true;
+                }
+            }
+        }
+    }
+    held
+}
+
+/// Tcl 9's incomplete flag after the comment text `text`, given the flag before.
+fn comment_ends_escaped(text: &[u8], mut held: bool) -> bool {
+    let mut bytes = text.iter();
+    while let Some(&byte) = bytes.next() {
+        match byte {
+            b'\n' => break,
+            b'\\' => match bytes.next() {
+                Some(&escaped) => held = escaped == b'\n',
+                None => break,
+            },
+            _ => held = false,
+        }
+    }
+    held
 }
 
 /// Where each chunk `tclsh` evaluates from its stdin ends: it reads lines
@@ -143,6 +204,49 @@ mod tests {
         assert_eq!(ends(b""), Vec::<usize>::new());
         // An expansion prefix's braced word may span lines, also in a bracket.
         assert_eq!(ends(b"a [b {*}{c\nd}]\ne\n"), [15, 17]);
+    }
+
+    /// tclsh 9.0.5 and 9.1.0; 8.6.18 calls each of these complete.
+    #[test]
+    fn a_comment_ending_escaped_holds_tcl_9_commands_open() {
+        let tcl9 = LexerConfig::from_grammar(grammar(Family::Tcl, Release::TCL_9_0));
+        let tcl8 = LexerConfig::from_grammar(grammar(Family::Tcl, Release::TCL_8_6));
+        for (script, complete) in [
+            ("# c\\\n\nset a 1\n", false),
+            ("# c\\\n\nset a 1\nset b", true),
+            ("# c\\\n\n# d\nset a 1", true),
+            ("# c\\\n\n#\nset a 1", false),
+            ("# c\\\n\nset a 1\n\n", true),
+            ("# c\\\n\n;b", true),
+            ("x \"[# c\\\n\na]\"", false),
+            ("x \"[# c\\\n\na\nb]\"", true),
+            ("x; # c\\\n\n", false),
+            ("# c\\\n\na;", false),
+            ("# c\\\n\na; ", true),
+            ("# c\\\n\\", false),
+        ] {
+            let image = SourceImage::native(script.as_bytes());
+            assert_eq!(
+                script_image_is_complete(&image, tcl9),
+                Ok(complete),
+                "{script:?}"
+            );
+            assert_eq!(
+                script_image_is_complete(&image, tcl8),
+                Ok(true),
+                "{script:?}"
+            );
+        }
+    }
+
+    /// `{*}{*}{a` is the braced word `{*}` with text after it.
+    #[test]
+    fn text_after_a_second_expansion_prefix_is_malformed() {
+        let image = SourceImage::native(b"puts {*}{*}{a".as_slice());
+        assert_eq!(
+            script_image_is_complete(&image, LexerConfig::default()),
+            Ok(true)
+        );
     }
 
     #[test]

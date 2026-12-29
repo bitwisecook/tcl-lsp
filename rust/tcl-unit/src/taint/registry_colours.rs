@@ -20,6 +20,7 @@
 
 use super::sink_warnings::{original_scalar_reference_name, static_word_expr_value};
 use super::{LocalInstanceClasses, TaintColour, TaintCtx, TaintLattice, dialect_to_point};
+use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_registry::facts::FactView;
 use tcl_registry::{TaintColourAtom, Traits};
@@ -137,6 +138,28 @@ pub(crate) fn unique_instance_class<'a>(
     instance_classes: Option<&'a LocalInstanceClasses>,
     source_position: Option<u32>,
 ) -> Option<&'a str> {
+    let classes = receiver_classes(receiver, instance_classes, source_position)?;
+    if classes.len() != 1 {
+        return None;
+    }
+    classes.iter().next().map(String::as_str)
+}
+
+/// Whether the receiver was destroyed on every path to `source_position`, so
+/// that calling it is an error and gives no value.
+pub(super) fn receiver_was_destroyed(call: Option<&CommandTokens>, ctx: TaintCtx<'_>) -> bool {
+    let receiver = call
+        .and_then(|tokens| tokens.words().first())
+        .map(|word| (word, ctx.source.config));
+    receiver_classes(receiver, ctx.instance_classes, ctx.source_position)
+        .is_some_and(std::collections::HashSet::is_empty)
+}
+
+fn receiver_classes<'a>(
+    receiver: Option<(&WordExpr, tcl_lexer::LexerConfig)>,
+    instance_classes: Option<&'a LocalInstanceClasses>,
+    source_position: Option<u32>,
+) -> Option<&'a std::collections::HashSet<String>> {
     let (word, config) = receiver?;
     if matches!(word, WordExpr::Expand { .. }) {
         return None;
@@ -150,12 +173,7 @@ pub(crate) fn unique_instance_class<'a>(
     if key.contains('\0') {
         return None;
     }
-    let position = source_position?;
-    let classes = instance_classes?.at.get(&position)?.get(&key)?;
-    if classes.len() != 1 {
-        return None;
-    }
-    classes.iter().next().map(String::as_str)
+    instance_classes?.at.get(&source_position?)?.get(&key)
 }
 
 /// Whether a registry-typed instance call exposes `variable` to external

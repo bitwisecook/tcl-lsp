@@ -185,6 +185,96 @@ pub fn document_links_from_analysis(
     links
 }
 
+/// [`document_links_from_analysis`], plus a link for each `source` whose
+/// computed path the source graph can fold (`$dir/lib.tcl`, `[file join [file
+/// dirname [info script]] lib.tcl]`). The editor's answer: the added links are
+/// the same path candidates that cross-file navigation follows, not values
+/// that the analysis proved.
+#[must_use]
+pub fn document_links_with_computed_sources(
+    source: &str,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
+    ctx: &LinkContext<'_>,
+) -> Vec<DocumentLink> {
+    let mut links = document_links_from_analysis(source, analysis, ctx);
+    let Some(config) = analysis.body_lexer_config else {
+        return links;
+    };
+    let image = tcl_lexer::SourceImage::document(source);
+    if !analysis.matches_original_source_image(&image, config) {
+        return links;
+    }
+    let Some(realm) = analysis.retained_command_realm() else {
+        return links;
+    };
+    let no_imports = tcl_diagnostics::auto_path_eval::FoldedPathConstants::default();
+    let constants = tcl_diagnostics::auto_path_eval::fold_constant_assignments_with_imports(
+        &analysis.path_constant_assignments,
+        ctx.script_path,
+        ctx.imported_constants.unwrap_or(&no_imports),
+    )
+    .assuming_unread_commands_keep_values();
+    let line_index = LineIndex::new(source);
+    let computed: Vec<_> = analysis
+        .source_targets
+        .iter()
+        .filter(|target| !target.is_literal)
+        .filter_map(|target| {
+            let expression =
+                tcl_diagnostics::auto_path_eval::capture_source_target_path_expression(
+                    analysis, target,
+                )?;
+            let at = target.range.start();
+            let path = expression.evaluate(ctx.script_path, &|name| {
+                tcl_diagnostics::auto_path_eval::PathConstantLookup::path_constant(
+                    &constants.at(at),
+                    name,
+                )
+            })?;
+            let uri = resolve_path(&path, ctx.workspace_root, ctx.home)?;
+            let (word, _) =
+                realm.original_written_word_at_span_in_source(&image, target.range, config)?;
+            let anchor = computed_source_anchor(&word)?;
+            let start = line_index.position_at_utf16(anchor.start(), source);
+            let end = line_index.position_at_utf16(anchor.end(), source);
+            Some(DocumentLink {
+                start_line: start.line,
+                start_character: start.character.get(),
+                end_line: end.line,
+                end_character: end.character.get(),
+                target: uri,
+                tooltip: Some(path),
+            })
+        })
+        .collect();
+    let position = |link: &DocumentLink| (link.start_line, link.start_character);
+    for link in computed {
+        if !links.iter().any(|known| position(known) == position(&link)) {
+            links.push(link);
+        }
+    }
+    links.sort_by_key(position);
+    links
+}
+
+/// The part of a computed path to underline: its last literal piece, or the
+/// variable when the word is nothing else. A range never covers more than one
+/// token, so the word keeps its colours.
+fn computed_source_anchor(word: &tcl_lexer::NativeWord) -> Option<tcl_lexer::Span> {
+    if tcl_syntax::word_rules::original_static_word_source_bytes(word).is_some() {
+        return word.content_span().ok();
+    }
+    if let Some(inner) = tcl_binding::registry_invocation::source_structure::original_single_source_command_substitution(word) {
+        let words = &inner.command().words;
+        return (words.len() > 1)
+            .then(|| computed_source_anchor(words.last()?))
+            .flatten();
+    }
+    let last = word.tokens().last()?;
+    let literal = matches!(last.kind, TokenType::Str | TokenType::Esc);
+    (literal || (last.kind == TokenType::Var && word.tokens().len() == 1)).then_some(last.span)
+}
+
 struct OriginalLinkSelection<'a> {
     source: &'a str,
     analysis: &'a tcl_diagnostics::analyser::AnalysisResult,

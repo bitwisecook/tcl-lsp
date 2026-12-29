@@ -237,11 +237,9 @@ fn shared_math_using(
                 return Ok(number);
             }
             let text = math_text(value, original)?;
-            // 8.4 has one message and no code; from 8.5 the reader's own
-            // words with `TCL VALUE NUMBER`.
-            let (message, code) = tcl_syntax::expr::mathfunc::non_numeric_argument_error(
+            let (message, code) = tcl_syntax::scalar_getter::non_numeric_math_argument(
                 name,
-                &text,
+                text.as_bytes(),
                 tcl_syntax::expr::errors::ambient_release(),
             );
             Err(TclError::Guest(err_with_code(message, code)))
@@ -535,7 +533,15 @@ fn m_integer_conversion_using(
     }
     Ok(match conversion {
         tcl_syntax::expr::mathfunc::IntegerConversion::Window => {
-            quiet_guest(value.as_wide_with_stages(original))?.map(|integer| ok(Value::int(integer)))
+            let wide84 = name == "wide"
+                && tcl_syntax::expr::errors::ambient_release() == tcl_dialect::TclVersion::V8_4;
+            quiet_guest(value.as_wide_with_stages(original))?.map(|integer| {
+                ok(if wide84 {
+                    Value::wide84(integer)
+                } else {
+                    Value::int(integer)
+                })
+            })
         }
         tcl_syntax::expr::mathfunc::IntegerConversion::Preserve => Some(ok(value.clone())),
     })
@@ -635,15 +641,7 @@ fn m_abs_using(
                     tcl_syntax::expr::errors::IOVERFLOW_MESSAGE.to_owned(),
                 ));
             };
-            let cache = dialect
-                .native_scalar_getter_protocol()
-                .and_then(|protocol| {
-                    protocol.expression_integer_result84(result, &[value.native_scalar_cache()])
-                })
-                .expect("selected C84 abs result");
-            return Value::from_native_scalar_cache(cache, None, dialect)
-                .map(ok)
-                .map_err(Into::into);
+            return Ok(ok(Value::expression_integer84(result, &[value])));
         }
     }
     if dialect.tcl_version == Some(tcl_dialect::TclVersion::V8_4)
@@ -685,18 +683,18 @@ fn non_numeric_operand(
     original: Stages<'_>,
 ) -> Result<Completion<Value>, TclError> {
     let text = math_text(value, original)?;
-    let (message, code) = tcl_syntax::expr::mathfunc::non_numeric_argument_error(
+    let (message, code) = tcl_syntax::scalar_getter::non_numeric_math_argument(
         name,
-        &text,
+        text.as_bytes(),
         tcl_syntax::expr::errors::ambient_release(),
     );
     Ok(err_with_code(message, code))
 }
 
 fn non_numeric_84() -> Completion<Value> {
-    let (message, code) = tcl_syntax::expr::mathfunc::non_numeric_argument_error(
+    let (message, code) = tcl_syntax::scalar_getter::non_numeric_math_argument(
         "",
-        "",
+        b"",
         tcl_dialect::TclVersion::V8_4,
     );
     err_with_code(message, code)

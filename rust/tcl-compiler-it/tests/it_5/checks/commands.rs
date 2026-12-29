@@ -543,6 +543,22 @@ mod recursive_call_command_world {
     }
 }
 
+// The interpreter binds `errorCode` and `errorInfo` when it presents an error,
+// so a read after a caught one is no read of a missing variable.
+//   tclsh: `proc p {} {catch {incr x y}; puts $::errorCode}; p` ⇒ TCL VALUE INTEGER
+mod error_variables {
+    use super::super::*;
+
+    #[test]
+    fn the_error_variables_may_be_read_after_a_caught_error() {
+        crate::install_surfaces();
+        for name in ["errorCode", "errorInfo"] {
+            let src = format!("proc p {{}} {{ catch {{incr x y}}; puts $::{name} }}\np\n");
+            assert!(!fires(&src, D, "W210"), "{name}: {:?}", codes(&src, D));
+        }
+    }
+}
+
 // A call to a declared command (stub) leaves the command world intact; its
 // stated frame effect bounds what it does to the caller's variables. An
 // undeclared command still widens everything after it.

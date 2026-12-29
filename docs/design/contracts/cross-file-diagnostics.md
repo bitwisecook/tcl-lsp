@@ -13,32 +13,33 @@ diagnostic reaches the client. This document is the layer between them.
 
 ## Diagnostic authority and navigation candidates
 
-Original C Tcl, Jim and hosted command diagnostics retain their independently
-selected name purpose and current invocation owner. A sibling source header,
-a reporting qualified name or a navigation candidate does not establish that
-the callable is loaded at that site. Navigation may therefore offer a source
-declaration while an unresolved-call diagnostic remains valid.
+A document that names no Tcl version is analysed as Logical source, and
+`AnalysisResult::allows_lexical_declaration_advice` selects that domain. Its
+calls are settled first through exact Logical source requests against the
+current source declarations of the other documents.
 
-`AnalysisResult::allows_lexical_declaration_advice` selects the explicit Logical
-compatibility domain. Its shared input classifier also recognises retained
-hosted policies and contexts when the occurrence inventory is empty; changing
-a reporting label cannot enable the Logical branch. In that branch,
-`tcl-lsp-session::source_inputs` checks the retained reporting context
-for both surfaces. Navigation uses `workspace_calls::settle_call_against_workspace` to select
-its reporting candidate. The diagnostics path uses the settled source
-candidates from Workspace to refine W123 and arity diagnostics in
-`tcl-lsp-diagnostics::command_refinement`.
-Original declaration navigation uses current source/URI/configuration/Registry
-owners separately. Reporting arity and candidate sets cannot replace an absent
-Original callable receipt.
+The rest are settled by name. That is every Tcl document that names a version,
+whose proof ends at the first `source`, and each Logical call that has no exact
+request. `tcl-lsp-workspace::command_resolution::settle_cross_file_calls` does
+both; `settle_call_against_workspace`, which navigation uses too, tries one
+call's names. So the editor reports a wrong number of arguments for the same
+procedure that go to definition opens.
 
-For example, a workspace containing `proc libtest {a b c} {…}` and a sibling
-`libtest 1 2` call can provide source navigation. Explicit Logical settlement
-also uses that reporting signature for cross-file arity. Original dispatch
-requires its own loading and current callable provenance before that signature
-can govern the invocation.
+A name can only hide a W123 or count arguments. It proves no loaded command,
+grants no edit, and leaves each document's own proof as it was. The by-name
+step leaves a call alone when:
 
-The Logical compatibility lookup applies these rules, in this order:
+- the registry, or the calling document itself, provides any name the call can
+  mean;
+- the call is not proved missing and the document has no `source`, or it has a
+  `package require`, a `load`, an `unknown` handler or another provider that the
+  workspace cannot list;
+- the document is an F5 one. Hosted rules have their own command domain.
+
+For example, `source lib.tcl; libtest 1 2` with `proc libtest {a b c} {…}` in
+`lib.tcl` reports E002 under every Tcl version.
+
+The lookup by name applies these rules, in this order:
 
 1. A live `namespace import -force` has *replaced* the importing namespace's
    own command of that name, so **no** candidate settles the call — it
@@ -55,9 +56,9 @@ The Logical compatibility lookup applies these rules, in this order:
 5. Otherwise the candidate settles if this document defines it, or the
    workspace does.
 
-### Logical qualified candidates and the optional bare-tail tier
+### Qualified candidates and the optional bare-tail tier
 
-The common Logical tier compares fully qualified reporting candidates.
+The common tier compares fully qualified candidates.
 
 A bare `current_class` called from namespace `::foo` has candidates
 `::foo::current_class` and `::current_class`. A `proc
@@ -66,12 +67,11 @@ so its W123 stands — correctly, since Tcl would never route that call there.
 A bare-tail match silences most of a large library's W123s, many of them with
 no resolution candidate at the call site to justify it, so that tier stays
 opt-in behind `tclLsp.features.crossFileResolution`; this one does not need
-to be, because its suppression is restricted to the same Logical reporting
-candidate set. Original navigation alone supplies no diagnostic suppression.
+to be, because it accepts only the names that Tcl itself would try.
 
 ## Cross-file arity (E002 / E003)
 
-In the explicit Logical branch, once a call settles on a workspace proc, its
+Once a call settles on a workspace proc, its
 argument count is checked against that proc's reported `(min, max)` envelope, reported with the analyser's
 own codes, message shape, severity and disable filter — a cross-file arity
 problem is the same defect as a same-file one and is classified identically.
@@ -195,7 +195,7 @@ metadata. The other unresolved provider effects listed above can also widen
 W120. Registry package-descriptor aliases such as `itcl` and `Itcl` match for
 W120 and H301 source advice. Package lookup retains the exact Tcl package key.
 
-The Logical unresolved-site inventory is empty in these
+The inventory of calls proved missing is empty in these
 states, and when the document has any `package require`, and when a user
 `proc unknown` has a dynamic dispatch shape. Cross-file W123 suppression and
 cross-file arity are both driven off that same list, so they abstain together
@@ -243,7 +243,7 @@ diagnostic through the guarded reporting settlement:
 
 Nothing here runs unless it can change a verdict. The `source` inheritance is
 computed only when the document has a W120 or W123 to refine; call settling
-only when the analyser recorded an unresolved site; the workspace name memo
+only when the analyser recorded an unresolved site or a `source`; the workspace name memo
 only when a tier that needs it applies. The two index reads share one lock acquisition. Original and Logical
 refinement retain their independently selected advice domains.
 

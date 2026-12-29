@@ -324,6 +324,8 @@ pub(crate) struct Frame {
     /// Set on a sourced file's activation: the `source` that settles when the
     /// script completes.
     source_file: Option<Box<crate::command::SuspendedSource>>,
+    /// The commands that complete with this activation's script.
+    suspended: deferred_entry::SuspendedCommands,
     /// The words of a tailcall replacement this activation dispatched in place
     /// of a procedure it called: an error leaving the replacement logs them
     /// (`invoked from within "r {x y} z"`) before this activation's command.
@@ -487,7 +489,10 @@ pub(crate) struct OriginalProcedureCallReq {
     proc: crate::command::PreparedProcedureActivation,
     invoked: Value,
     arguments: Vec<Value>,
-    registration: crate::interp::CommandSidecarHandle,
+    /// The temporary publication of a lambda.
+    registration: Option<crate::interp::CommandSidecarHandle>,
+    /// The ensemble words the procedure's `wrong # args` names.
+    usage: Vec<crate::command::NativeArgumentUsageRewrite>,
 }
 
 /// A script deferred to the explicit stack through its actual compilation owner.
@@ -565,6 +570,9 @@ pub(crate) struct ExpressionReq {
     pub(crate) jim_objects:
         Option<Rc<tcl_syntax::expr::native_objects::JimExpressionObjects<Value>>>,
     pub(crate) restore_primary: Option<Box<dyn FnOnce()>>,
+    /// Lines before the expression's first operand. C starts each command it
+    /// holds there (`TclCompileExpr`'s `TclAdvanceLines`).
+    pub(crate) leading_lines: u32,
 }
 
 impl ExpressionReq {
@@ -582,8 +590,18 @@ impl ExpressionReq {
             normalize,
             jim_objects: source.native_jim_expression_objects(),
             restore_primary: source.retain_expression_primary(),
+            leading_lines: leading_lines(&source.string_bytes()),
         }
     }
+}
+
+fn leading_lines(expression: &[u8]) -> u32 {
+    let lines = expression
+        .iter()
+        .take_while(|byte| matches!(byte, b' ' | b'\t'..=b'\r'))
+        .filter(|&&byte| byte == b'\n')
+        .count();
+    u32::try_from(lines).unwrap_or(u32::MAX)
 }
 
 impl Drop for ExpressionReq {
@@ -815,6 +833,9 @@ enum Tick {
         req: Box<crate::cmd_try::TryReq>,
         initial_options: Value,
     },
+    /// Run a command's deferred entry and push the activation it reaches.
+    /// Drained from `Vm.pending.entry`.
+    Enter(DeferredEntry),
     /// Schedule a procedure-owned replacement and issue ordinary `TCL_RETURN`.
     /// Catch may absorb that completion while the frame retains the request.
     Tailcall(TailcallReq),
@@ -837,6 +858,24 @@ enum ScriptNamespace {
 }
 
 impl Tick {
+    /// Whether consuming this tick pushes an activation that completes the
+    /// command that issued it.
+    fn pushes_activation(&self) -> bool {
+        matches!(
+            self,
+            Self::Call { .. }
+                | Self::PushScript { .. }
+                | Self::PushCatch(_)
+                | Self::PushEval(_)
+                | Self::PushSubst { .. }
+                | Self::PushEachLoop { .. }
+                | Self::PushControl { .. }
+                | Self::PushExpression { .. }
+                | Self::PushTry { .. }
+                | Self::Enter(_)
+        )
+    }
+
     fn selected_frame_restore(&self) -> Option<&crate::interp::SelectedFrameRestore> {
         match self {
             Self::PushEval(request) => request.selected_frame_restore.as_ref(),
@@ -883,6 +922,8 @@ enum DriveMode {
 enum TickAction {
     Resume,
     Complete(Completion<Value>),
+    /// The issuing command completed without an activation.
+    Deliver(Completion<Value>),
     Suspend(YieldReq),
 }
 
@@ -969,11 +1010,13 @@ macro_rules! variable_operand_bytes {
 mod activation;
 mod completion;
 mod control_activations;
+mod deferred_entry;
 mod dispatch;
 mod instructions;
 mod splice;
 
 pub(crate) use completion::LoggedCommand;
+pub(crate) use deferred_entry::{CommandEntry, DeferredEntry, ScriptLoop, SuspendedCommand};
 #[cfg(test)]
 use instructions::imm_index;
 use instructions::pop;
@@ -1178,26 +1221,31 @@ impl Vm {
         &mut self,
         unit: crate::compiled::CompiledUnit,
     ) -> Completion<Value> {
-        if !self.compiled_local_layout_matches(&unit.asm) {
-            return self.refuse_host_command(
-                "borrowed compiled-local layout is no longer available".into(),
-            );
-        }
-        if !self.native_compiler_prerequisites_match(&unit.asm) {
-            return self.refuse_host_command(
-                "native compiler preparation prerequisites are no longer available".into(),
-            );
-        }
-        if !self.function_identity_claims_match(&unit.asm, unit.manifest.as_deref()) {
-            return self.refuse_host_command(
-                "compiled artifact identity or pack claims are no longer available".into(),
-            );
+        if let Some(refused) = self.compiled_unit_refusal(&unit) {
+            return refused;
         }
         let unit = match self.pending.script_frame.take() {
             Some(frame) => unit.with_frame(frame),
             None => unit,
         };
         self.run_activation(Box::new(Frame::new(unit, false)))
+    }
+
+    /// The refusal of a unit whose compilation no longer holds.
+    fn compiled_unit_refusal(
+        &mut self,
+        unit: &crate::compiled::CompiledUnit,
+    ) -> Option<Completion<Value>> {
+        let reason = if !self.compiled_local_layout_matches(&unit.asm) {
+            "borrowed compiled-local layout is no longer available"
+        } else if !self.native_compiler_prerequisites_match(&unit.asm) {
+            "native compiler preparation prerequisites are no longer available"
+        } else if !self.function_identity_claims_match(&unit.asm, unit.manifest.as_deref()) {
+            "compiled artifact identity or pack claims are no longer available"
+        } else {
+            return None;
+        };
+        Some(self.refuse_host_command(reason.into()))
     }
 
     /// Run a retained canonical object body through the ordinary control driver.
@@ -1207,9 +1255,18 @@ impl Vm {
         words: crate::NativeListItems,
     ) -> Completion<Value> {
         self.pending.script_frame = None;
+        let frame = self.original_object_body_frame(original, words);
+        self.run_activation(frame)
+    }
+
+    fn original_object_body_frame(
+        &mut self,
+        original: Value,
+        words: crate::NativeListItems,
+    ) -> Box<Frame> {
         let state = crate::cmd_control::ControlState::object_body_eval(original, words);
         let placeholder = self.current_placeholder_unit();
-        self.run_activation(Box::new(Frame::new_control(state, placeholder)))
+        Box::new(Frame::new_control(state, placeholder))
     }
 
     fn original_scope_context(original: NativeOperationScope) -> ExecLeaveCtx {
@@ -1298,10 +1355,8 @@ impl Vm {
     }
 
     fn settle_pending_exec_leave(&mut self, completion: Completion<Value>) -> Completion<Value> {
-        match self.pending_exec_leave.take() {
-            Some(ctx) => self.settle_original_exec_leave(ctx, completion),
-            None => completion,
-        }
+        let mut contexts = std::mem::take(&mut self.pending_exec_leave);
+        self.settle_exec_leaves(&mut contexts, completion)
     }
 
     fn settle_exec_leaves(

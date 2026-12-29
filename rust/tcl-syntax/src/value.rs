@@ -57,6 +57,7 @@ use crate::raw_string::{
     NativeFatalCondition, NativeMaterializationLimitError, NativeStringAccessError,
     NativeValueAccessRefusal, UnicodeAccessError,
 };
+use crate::scalar_getter::NativeScalarGetterKind as Getter;
 
 /// Count the release-defined Tcl characters in a UTF-8 string value.
 ///
@@ -187,15 +188,24 @@ impl ValueError {
             }
             Self::DictionaryParse { error, source } => dictionary_parse_message(*error, source),
             Self::MissingDictionaryValue => b"missing value to go with key".to_vec(),
-            Self::NotIntegerBytes(bytes) => quoted_byte_error(b"expected integer but got ", bytes),
-            Self::NotDoubleBytes(bytes) => {
-                quoted_byte_error(b"expected floating-point number but got ", bytes)
-            }
-            Self::NotBooleanBytes(bytes) => {
-                quoted_byte_error(b"expected boolean value but got ", bytes)
-            }
+            Self::NotIntegerBytes(bytes) => running_release_refusal(Getter::Wide, bytes)
+                .unwrap_or_else(|| quoted_byte_error(b"expected integer but got ", bytes)),
+            Self::NotDoubleBytes(bytes) => running_release_refusal(Getter::Double, bytes)
+                .unwrap_or_else(|| {
+                    quoted_byte_error(b"expected floating-point number but got ", bytes)
+                }),
+            Self::NotBooleanBytes(bytes) => running_release_refusal(Getter::Boolean, bytes)
+                .unwrap_or_else(|| quoted_byte_error(b"expected boolean value but got ", bytes)),
+            Self::NotInteger(text) => Self::refused_text(Getter::Wide, text, self),
+            Self::NotDouble(text) => Self::refused_text(Getter::Double, text, self),
+            Self::NotBoolean(text) => Self::refused_text(Getter::Boolean, text, self),
             _ => self.message().into_bytes(),
         }
+    }
+
+    fn refused_text(getter: Getter, text: &str, error: &Self) -> Vec<u8> {
+        running_release_refusal(getter, text.as_bytes())
+            .unwrap_or_else(|| error.message().into_bytes())
     }
 
     /// Operational native value access failure, never a guest completion.
@@ -322,6 +332,14 @@ impl ValueError {
 pub use tcl_value_syntax::dictionary::{
     NativeDictionaryLayout, canonical_dict_slots, dictionary_parse_message,
 };
+
+/// The words of the release this thread runs for `bytes`, which `getter` does
+/// not read; `None` outside an engine.
+fn running_release_refusal(getter: Getter, bytes: &[u8]) -> Option<Vec<u8>> {
+    let release = crate::number::runtime_release()?;
+    crate::scalar_getter::NativeScalarGetterProtocol::for_tcl_version(release)
+        .refused_input_message(getter, bytes)
+}
 
 fn quoted_byte_error(prefix: &[u8], bytes: &[u8]) -> Vec<u8> {
     let mut message = prefix.to_vec();

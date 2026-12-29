@@ -210,7 +210,7 @@ impl Vm {
                             && self.exec_step_scopes.is_empty()
                             && !self.trace_in_progress.get()
                             && self.firing_cmd_traces.is_empty()
-                            && self.pending_exec_leave.is_none()
+                            && self.pending_exec_leave.is_empty()
                             && self.debug_hooks.debug_hook.is_none()
                             && !self.debug_hooks.debug_hook_active.get()
                             && !self.interps.get(self.cur.0).is_none_or(|slot| slot.dying),

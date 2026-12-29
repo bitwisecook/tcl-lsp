@@ -62,8 +62,9 @@ use tcl_ide_model::positions::{LspRange, span_to_range};
 use tcl_ide_model::{profile_for_analysis, registry_for_analysis};
 use tcl_ide_names::call_resolution::{
     CallResolution, ProgramExports, command_indirection, ensemble_called_procedure,
-    namespace_context_at, offset_is_command_head, program_forced_import_abstains,
-    resolve_called_proc, resolve_class_target_at, resolved_indirect_head_target,
+    namespace_context_at, object_may_answer_first, offset_is_command_head,
+    program_forced_import_abstains, resolve_called_proc, resolve_class_target_at,
+    resolved_indirect_head_target,
 };
 use tcl_ide_names::command_invocation::invocation_reference_at;
 use tcl_ide_names::itcl_class_procs::itcl_class_proc_declaration;
@@ -476,6 +477,11 @@ fn indirect_definition_target(
         return call
             .declaration(analysis)
             .map(|header| header.metadata().name_span);
+    }
+    if invocation_reference_at(analysis, cursor_off)
+        .is_some_and(|call| object_may_answer_first(analysis, call))
+    {
+        return None;
     }
     let hop = command_indirection(analysis, word, cursor_off)?;
     let lookup = hop.lookup_spelling()?;

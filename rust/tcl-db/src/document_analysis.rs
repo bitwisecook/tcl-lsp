@@ -46,6 +46,7 @@ pub(super) fn document_analyser_without_factory_oracle(
         .with_workspace_subclass_methods(file.workspace_subclass_methods(db).clone())
         .with_workspace_declared_commands(file.workspace_declared_commands(db).clone())
         .with_workspace_source_modules(file.workspace_source_modules(db).clone())
+        .with_workspace_class_defs(file.workspace_class_defs(db).clone())
 }
 
 pub(super) fn document_analyser(

@@ -18,7 +18,7 @@
 
 //! The typed dispatch of one command to its handler family through the resolved `AnalyserHookId`, and the state transitions it applies.
 
-use super::super::state::Analyser;
+use super::super::state::{Analyser, InterpEventKind};
 use super::{DispatchSite, ResolvedAnalyserHook, WordFacts};
 use tcl_lexer::Token;
 
@@ -85,6 +85,7 @@ impl Analyser {
         scope_path: &[usize],
     ) {
         let arg_single = words.single;
+        self.definer_offset = cmd_tok.span.start();
         if self.dispatch_analyser_hook(cmd_name, args, arg_tokens, words, cmd_tok, scope_path) {
             return;
         }
@@ -288,11 +289,15 @@ impl Analyser {
             return;
         };
         if let Some(path) = self.handle_interp_create_command(&transitions) {
+            let key = self.qualified_interp_key(&path);
             if self.scope_path_in_proc_body(site.scope_path) {
-                let key = self.qualified_interp_key(&path);
-                self.possible_interp_creates.insert(key);
+                self.possible_interp_creates.insert(key.clone());
             }
+            self.note_interp_event(key, site.cmd_tok, site.arg_tokens, InterpEventKind::Create);
             self.retain_interp_visibility_declaration(&path, site.cmd_tok, site.arg_tokens);
+        } else {
+            let kind = InterpEventKind::CreateUnnamed;
+            self.note_interp_event(String::new(), site.cmd_tok, site.arg_tokens, kind);
         }
     }
 

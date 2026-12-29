@@ -48,20 +48,8 @@ pub(crate) fn register(vm: &mut Vm) {
 }
 
 /// `wrong # args: no script following "<token>" argument` (C's `missingScript`).
-/// A wrong-argument error of `if`, with `TCL WRONGARGS` where the emulated
-/// release sets it: tclsh 8.6.18 and 9.0.4 report it for `if`, `if 1`,
-/// `if 1 {} else` and `if 1 {} else {} x`; tclsh 8.5.19 reports `NONE`.
-fn wrong_arguments(message: impl AsRef<[u8]>) -> Completion<Value> {
-    const CODE: &str = "TCL WRONGARGS";
-    if tcl_syntax::expr::errors::ambient_release().sets_error_code(CODE.as_bytes()) {
-        crate::command::err_with_code(message, CODE)
-    } else {
-        err(message)
-    }
-}
-
-fn no_script_following(token: &str) -> Completion<Value> {
-    wrong_arguments(format!(
+fn no_script_following(token: &str) -> ControlStep {
+    ControlStep::WrongArguments(format!(
         "wrong # args: no script following \"{token}\" argument"
     ))
 }
@@ -305,6 +293,9 @@ enum ControlKind {
         label: &'static str,
         restore: Option<Box<crate::interp::SelectedFrameRestore>>,
         report_body_frame: bool,
+        /// A command's words invoked in its place, which no error log or
+        /// `info frame` shows.
+        forwarded: bool,
     },
     If {
         arguments: Vec<Value>,
@@ -358,6 +349,7 @@ pub(crate) enum ControlStep {
     Expression(Value),
     Script(Value),
     Complete(Completion<Value>),
+    WrongArguments(String),
 }
 
 impl ControlState {
@@ -390,6 +382,7 @@ impl ControlState {
                 label,
                 restore: restore.map(Box::new),
                 report_body_frame: true,
+                forwarded: false,
             },
             phase: ControlPhase::ObjectCommand,
             finished: None,
@@ -409,11 +402,23 @@ impl ControlState {
         state
     }
 
+    /// Invoke `words` in place of the command that forwards to them.
+    pub(crate) fn forwarded_invocation(words: crate::NativeListItems) -> Self {
+        let mut state = Self::object_body_eval(Value::empty(), words);
+        if let ControlKind::ObjectEval { forwarded, .. } = &mut state.kind {
+            *forwarded = true;
+        }
+        state
+    }
+
     /// Where `info frame` places the command this state runs itself.
     pub(crate) fn frame_location(&self) -> crate::cmd_frames::ScriptFrame {
         match &self.kind {
             ControlKind::ObjectEval {
-                original, label, ..
+                original,
+                label,
+                forwarded: false,
+                ..
             } => crate::cmd_frames::ScriptFrame::List {
                 command: original.clone(),
                 uplevel: *label == "uplevel",
@@ -424,7 +429,11 @@ impl ControlState {
 
     pub(crate) fn original_object_invocation(&self) -> Option<&[Value]> {
         match &self.kind {
-            ControlKind::ObjectEval { words, .. } => Some(words),
+            ControlKind::ObjectEval {
+                words,
+                forwarded: false,
+                ..
+            } => Some(words),
             _ => None,
         }
     }
@@ -512,6 +521,13 @@ impl ControlState {
     /// command that invoked it.
     pub(crate) fn logs_invoking_command(&self) -> bool {
         self.logs_invoker
+    }
+
+    /// The error of the wrong arguments `message` names, which the command
+    /// that invoked this one logs.
+    pub(crate) fn wrong_arguments(&mut self, vm: &mut Vm, message: String) -> Completion<Value> {
+        self.logs_invoker = true;
+        crate::command::native_wrong_arguments_message(vm, message)
     }
 
     /// Finish with a clause's failure. `word` is the clause's word index
@@ -712,13 +728,14 @@ impl ControlState {
                 if &*arguments[*cursor].to_str() == "else" {
                     *cursor += 1;
                     if *cursor >= arguments.len() {
-                        return ControlStep::Complete(no_script_following("else"));
+                        return no_script_following("else");
                     }
                 }
                 if *cursor + 1 < arguments.len() {
-                    return ControlStep::Complete(wrong_arguments(
-                        "wrong # args: extra words after \"else\" clause in \"if\" command",
-                    ));
+                    return ControlStep::WrongArguments(
+                        "wrong # args: extra words after \"else\" clause in \"if\" command"
+                            .to_owned(),
+                    );
                 }
                 if chosen.is_none() {
                     *chosen = arguments.get(*cursor).cloned();
@@ -727,9 +744,9 @@ impl ControlState {
             }
             if *cursor >= arguments.len() {
                 let clause = clause.to_str();
-                return ControlStep::Complete(wrong_arguments(format!(
+                return ControlStep::WrongArguments(format!(
                     "wrong # args: no expression after \"{clause}\" argument"
-                )));
+                ));
             }
             let condition = arguments[*cursor].clone();
             *cursor += 1;
@@ -737,9 +754,7 @@ impl ControlState {
                 *cursor += 1;
             }
             if *cursor >= arguments.len() {
-                return ControlStep::Complete(no_script_following(
-                    &arguments[*cursor - 1].to_str(),
-                ));
+                return no_script_following(&arguments[*cursor - 1].to_str());
             }
             let body = arguments[*cursor].clone();
             *cursor += 1;

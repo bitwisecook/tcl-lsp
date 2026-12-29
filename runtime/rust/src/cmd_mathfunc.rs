@@ -194,18 +194,16 @@ fn mathfunc_original(
         let number = match operation.number(argv[1]) {
             Ok(Some(number)) => number,
             Ok(None) => {
-                // 8.4's `ExprUnaryFunc` and kin: one message and no code; from
-                // 8.5 the reader's own words with `TCL VALUE NUMBER`.
                 let unread = match operation.string(argv[1]) {
                     Ok(unread) => unread,
                     Err(error) => return interp.report_expr_error(error),
                 };
-                let (message, code) = tcl_syntax::expr::mathfunc::non_numeric_argument_error(
+                let (message, code) = tcl_syntax::scalar_getter::non_numeric_math_argument(
                     &lname,
-                    &String::from_utf8_lossy(&unread),
+                    &unread,
                     interp.runtime_version(),
                 );
-                return interp.error_with_code(message.as_bytes(), code.as_bytes());
+                return interp.error_with_code(&message, code.as_bytes());
             }
             Err(error) => return interp.report_expr_error(error),
         };

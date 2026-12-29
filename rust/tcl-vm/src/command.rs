@@ -23,6 +23,7 @@
 //! than recursing (steering §8b); builtins run synchronously and return a
 //! completion.
 
+use std::ops::ControlFlow;
 use std::rc::Rc;
 use tcl_registry::special_vars::BootstrapDialect;
 
@@ -385,6 +386,7 @@ pub(crate) fn register_builtins_with_native_core(
     vm.register_stock_builtin("const", cmd_const);
     vm.register_stock_builtin("tailcall", cmd_tailcall);
     vm.register_stock_builtin("time", cmd_time);
+    vm.register_stock_builtin("timerate", cmd_timerate);
     register_encoding(vm);
     vm.register_stock_builtin("error", cmd_error);
     vm.register_stock_builtin("break", cmd_break);
@@ -1020,6 +1022,7 @@ pub(crate) fn cmd_puts(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// Increment an actual retained variable receiver using its selected native
 /// amount, read, object mutation and publication protocols.
 fn cmd_incr(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let compiled = vm.pending.release_compiled.take();
     let default = Value::int(1);
     let (name, amount) = match args {
         [name] => (name, &default),
@@ -1029,18 +1032,23 @@ fn cmd_incr(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if vm.uses_native_jim_lookup() {
         return vm.increment_original_jim_name(name, amount);
     }
+    let evaluation = if compiled.is_some() {
+        tcl_runtime_api::CommandEvaluation::Compiled
+    } else {
+        tcl_runtime_api::CommandEvaluation::Direct
+    };
     let name = match vm.native_name_operand_bytes_checked(name) {
         Ok(name) => name,
         Err(error) => {
             return completion_from_cmd_error(vm, error);
         }
     };
-    match vm.increment_captured_bytes(
-        &name,
-        None,
-        amount,
-        tcl_runtime_api::CommandEvaluation::Direct,
-    ) {
+    let stored = if compiled.is_some_and(|compiled| compiled.local_element) {
+        vm.increment_local_element(&name, amount, evaluation)
+    } else {
+        vm.increment_captured_bytes(&name, None, amount, evaluation)
+    };
+    match stored {
         Ok(stored) => Completion::new(Code::Ok, stored.value, stored.options),
         Err(error) => error,
     }
@@ -1203,6 +1211,49 @@ fn cmd_time(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             Value::string("per"),
             Value::string("iteration"),
         ])),
+        tcl_runtime_api::completion_options::ControlOptionPolicy::FRESH_SETTLED,
+    )
+}
+
+impl tcl_cmd_core::timerate::Timerate for Vm {
+    type Completion = Completion<Value>;
+
+    fn iterate(&mut self, script: &Value) -> Result<ControlFlow<()>, Completion<Value>> {
+        // Like `time`, it does not say where the script stands.
+        let reached = self.evaluating_at(crate::cmd_frames::ScriptFrame::Eval, |vm| {
+            vm.eval_original_script_value(
+                script,
+                tcl_native_model::native_eval_object::EvalObjectPurpose::ControlBody,
+                script.source_location(),
+            )
+        });
+        match reached {
+            Ok(completion) => match completion.code {
+                Code::Ok | Code::Continue => Ok(ControlFlow::Continue(())),
+                Code::Break => Ok(ControlFlow::Break(())),
+                _ => Err(completion),
+            },
+            Err(error) => Err(completion_from_tcl_error(self, error)),
+        }
+    }
+
+    fn now_micros(&self) -> i128 {
+        self.host().clock().now_micros()
+    }
+}
+
+/// `timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??`.
+fn cmd_timerate(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    use tcl_cmd_core::timerate::Stopped;
+
+    let result = match tcl_cmd_core::timerate::run(vm, args) {
+        Ok(result) => ok(result),
+        Err(Stopped::Refused(error)) => return completion_from_cmd_error(vm, error),
+        Err(Stopped::Completed(completion)) => return completion,
+    };
+    settle_control_options(
+        vm,
+        result,
         tcl_runtime_api::completion_options::ControlOptionPolicy::FRESH_SETTLED,
     )
 }

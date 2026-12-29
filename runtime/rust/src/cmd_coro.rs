@@ -409,6 +409,10 @@ mod imp {
                 b"TCL COROUTINE ILLEGAL_YIELD",
             );
         };
+        if super::UNSUSPENDABLE.with(std::cell::Cell::get) != 0 {
+            return interp
+                .error_with_code(b"cannot yield: C stack busy", b"TCL COROUTINE CANT_YIELD");
+        }
         // Restore the caller's context, hand back the yield value, then loop
         // servicing requests until an actual resume (or teardown) arrives.
         interp.coro_swap_generation(name);
@@ -488,6 +492,31 @@ mod imp {
                 _ => std::panic::panic_any(CoroTerminate),
             }
         }
+    }
+
+    /// The end of a coroutine that was deleted while its script ran.
+    pub(crate) struct Terminated(Box<dyn std::any::Any + Send>);
+
+    impl Terminated {
+        /// Goes on unwinding the coroutine's thread.
+        pub(crate) fn resume(self) -> ! {
+            std::panic::resume_unwind(self.0)
+        }
+    }
+
+    /// Runs a script, and stops where its coroutine is deleted, so that the
+    /// caller can undo what the script leaves half done.
+    pub(crate) fn until_terminated<T>(run: impl FnOnce() -> T) -> Result<T, Terminated> {
+        if !in_coroutine() {
+            return Ok(run());
+        }
+        std::panic::catch_unwind(AssertUnwindSafe(run)).map_err(|payload| {
+            if payload.is::<CoroTerminate>() {
+                Terminated(payload)
+            } else {
+                std::panic::resume_unwind(payload)
+            }
+        })
     }
 
     /// Resume coroutine `name` with `value`; returns its next yield value, or
@@ -689,17 +718,15 @@ mod imp {
     /// no concurrent interpreter access), then joins. Removes the registry entry
     /// but does **not** delete the command (the caller is doing that).
     pub(super) fn terminate(interp: &mut Interp, name: u64) {
-        // Don't try to terminate from within a coroutine worker (avoid a thread
-        // joining itself); only the main flow tears coroutines down.
         if let Some(entry) = interp.coros_mut().get(&name) {
             write_name(&entry.name, b"");
-        }
-        if in_coroutine() {
-            return;
         }
         let chans = {
             let mut reg = interp.coros_mut();
             match reg.get_mut(&name) {
+                // The coroutine that runs this, or one that waits for it, ends
+                // in its own time: its thread cannot be joined here.
+                Some(e) if in_coroutine() && e.from_coro.is_none() => return,
                 Some(e) => e
                     .from_coro
                     .take()
@@ -728,6 +755,9 @@ mod imp {
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use imp::CoroEntry;
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use imp::until_terminated;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn coroutine_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
@@ -779,6 +809,20 @@ fn yieldto_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     pointers.extend_from_slice(&argv[1..]);
     let original = obj::Owned::fresh(crate::list::new_list_obj_native(&pointers, protocol));
     yieldto_original(interp, original)
+}
+
+thread_local! {
+    /// How many scripts that no `yield` can leave are running. A coroutine has
+    /// a thread of its own, so this counts its own scripts alone.
+    static UNSUSPENDABLE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Runs a script that C evaluates on its own stack.
+pub(crate) fn without_yield<T>(run: impl FnOnce() -> T) -> T {
+    UNSUSPENDABLE.with(|depth| depth.set(depth.get() + 1));
+    let result = run();
+    UNSUSPENDABLE.with(|depth| depth.set(depth.get() - 1));
+    result
 }
 
 pub(crate) fn yield_original(interp: &mut Interp, value: obj::Owned) -> Code {
@@ -1022,6 +1066,22 @@ pub(crate) fn on_command_renamed(_interp: &mut Interp, _generation: u64, _new_fq
 #[cfg(target_arch = "wasm32")]
 pub fn current_coroutine() -> Vec<u8> {
     Vec::new()
+}
+
+/// No coroutine runs in a build without threads, so none ends.
+#[cfg(target_arch = "wasm32")]
+pub(crate) enum Terminated {}
+
+#[cfg(target_arch = "wasm32")]
+impl Terminated {
+    pub(crate) fn resume(self) -> ! {
+        match self {}
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn until_terminated<T>(run: impl FnOnce() -> T) -> Result<T, Terminated> {
+    Ok(run())
 }
 
 #[cfg(target_arch = "wasm32")]

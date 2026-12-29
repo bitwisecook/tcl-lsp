@@ -223,6 +223,24 @@ fn stores_in_loops_keep_their_programs_alike() {
     assert_programs_run_alike(programs.trim_start());
 }
 
+/// One program to a line. A callback replaces `string`, or leaves it alone.
+#[test]
+fn a_builtin_that_a_callback_may_replace_is_not_folded() {
+    let programs: String = include_str!("fixtures/optimiser/callbacks.txt")
+        .lines()
+        .flat_map(|program| ["\n=== ", program, "\n", program])
+        .collect();
+    assert_programs_run_alike(programs.trim_start());
+    for program in include_str!("fixtures/optimiser/callbacks.txt").lines() {
+        let replaces_string = program.contains("proc ::string");
+        for release in ["8.4", "8.6", "9.0"] {
+            let rewritten = optimised(program, &format!("tcl{release}"))
+                .is_some_and(|out| out.contains("puts 3") || out.contains("]3"));
+            assert!(!(rewritten && replaces_string), "{release}: {program}");
+        }
+    }
+}
+
 /// #3256: a store goes only with the reads it feeds, so turning the rewrite of
 /// the reads off keeps it.
 #[test]

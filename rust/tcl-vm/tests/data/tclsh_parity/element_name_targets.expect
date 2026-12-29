@@ -1,0 +1,430 @@
+==== 8.4 file ====
+gets $::channel y(c): 1 can't set "y(c)": variable isn't array
+string is integer -failindex y(c) 12x: 1 can't set "y(c)": variable isn't array
+catch {set q} y(c): 1 couldn't save command result in variable
+scan 5 %d y(c): 1 couldn't set variable "y(c)"
+regexp a a y(c): 1 couldn't set variable "y(c)"
+regsub a a b y(c): 1 couldn't set variable "y(c)"
+dict for {y(c) v} {k 1} {}: 1 invalid command name "dict"
+dict for {k y(c)} {k 1} {}: 1 invalid command name "dict"
+foreach y(c) 1 {}: 1 couldn't set loop variable: "y(c)"
+binary scan a a y(c): 1 can't set "y(c)": variable isn't array
+lassign {1 2} y(c) z: 1 invalid command name "lassign"
+append y(c) b: 1 can't set "y(c)": variable isn't array
+lappend y(c) d: 1 can't set "y(c)": variable isn't array
+y
+gets $::channel y(c): 0 3
+  b 1 c one
+string is integer -failindex y(c) 12x: 0 0
+  b 1 c 2
+catch {set q} y(c): 0 1
+  b 1 c {can't read "q": no such variable}
+scan 5 %d y(c): 0 1
+  b 1 c 5
+regexp a a y(c): 0 1
+  b 1 c a
+regsub a a b y(c): 0 1
+  b 1 c b
+dict for {y(c) v} {k 1} {}: 1 invalid command name "dict"
+  b 1 c b
+dict for {k y(c)} {k 1} {}: 1 invalid command name "dict"
+  b 1 c b
+foreach y(c) 1 {}: 0 
+  b 1 c 1
+binary scan a a y(c): 0 1
+  b 1 c a
+lassign {1 2} y(c) z: 1 invalid command name "lassign"
+  b 1 c a
+append y(c) b: 0 ab
+  b 1 c ab
+lappend y(c) d: 0 ab d
+  b 1 c {ab d}
+y
+y
+==== 8.4 stdin ====
+gets $::channel y(c): 1 can't set "y(c)": variable isn't array
+string is integer -failindex y(c) 12x: 1 can't set "y(c)": variable isn't array
+catch {set q} y(c): 1 couldn't save command result in variable
+scan 5 %d y(c): 1 couldn't set variable "y(c)"
+regexp a a y(c): 1 couldn't set variable "y(c)"
+regsub a a b y(c): 1 couldn't set variable "y(c)"
+dict for {y(c) v} {k 1} {}: 1 invalid command name "dict"
+dict for {k y(c)} {k 1} {}: 1 invalid command name "dict"
+foreach y(c) 1 {}: 1 couldn't set loop variable: "y(c)"
+binary scan a a y(c): 1 can't set "y(c)": variable isn't array
+lassign {1 2} y(c) z: 1 invalid command name "lassign"
+append y(c) b: 1 can't set "y(c)": variable isn't array
+lappend y(c) d: 1 can't set "y(c)": variable isn't array
+y
+gets $::channel y(c): 0 3
+  b 1 c one
+string is integer -failindex y(c) 12x: 0 0
+  b 1 c 2
+catch {set q} y(c): 0 1
+  b 1 c {can't read "q": no such variable}
+scan 5 %d y(c): 0 1
+  b 1 c 5
+regexp a a y(c): 0 1
+  b 1 c a
+regsub a a b y(c): 0 1
+  b 1 c b
+dict for {y(c) v} {k 1} {}: 1 invalid command name "dict"
+  b 1 c b
+dict for {k y(c)} {k 1} {}: 1 invalid command name "dict"
+  b 1 c b
+foreach y(c) 1 {}: 0 
+  b 1 c 1
+binary scan a a y(c): 0 1
+  b 1 c a
+lassign {1 2} y(c) z: 1 invalid command name "lassign"
+  b 1 c a
+append y(c) b: 0 ab
+  b 1 c ab
+lappend y(c) d: 0 ab d
+  b 1 c {ab d}
+y
+y
+==== 8.5 file ====
+gets $::channel y(c): 1 can't set "y(c)": variable isn't array
+string is integer -failindex y(c) 12x: 1 can't set "y(c)": variable isn't array
+catch {set q} y(c): 1 couldn't save command result in variable
+scan 5 %d y(c): 1 couldn't set variable "y(c)"
+regexp a a y(c): 1 couldn't set variable "y(c)"
+regsub a a b y(c): 1 couldn't set variable "y(c)"
+dict for {y(c) v} {k 1} {}: 1 couldn't set key variable: "y(c)"
+dict for {k y(c)} {k 1} {}: 1 couldn't set value variable: "y(c)"
+foreach y(c) 1 {}: 1 can't set "y(c)": variable isn't array
+binary scan a a y(c): 1 can't set "y(c)": variable isn't array
+lassign {1 2} y(c) z: 1 can't set "y(c)": variable isn't array
+append y(c) b: 1 can't set "y(c)": variable isn't array
+lappend y(c) d: 1 can't set "y(c)": variable isn't array
+y
+gets $::channel y(c): 0 3
+  b 1 c one
+string is integer -failindex y(c) 12x: 0 0
+  b 1 c 2
+catch {set q} y(c): 0 1
+  b 1 c {can't read "q": no such variable}
+scan 5 %d y(c): 0 1
+  b 1 c 5
+regexp a a y(c): 0 1
+  b 1 c a
+regsub a a b y(c): 0 1
+  b 1 c b
+dict for {y(c) v} {k 1} {}: 0 
+  b 1 c k
+dict for {k y(c)} {k 1} {}: 0 
+  b 1 c 1
+foreach y(c) 1 {}: 0 
+  b 1 c 1
+binary scan a a y(c): 0 1
+  b 1 c a
+lassign {1 2} y(c) z: 0 
+  b 1 c 1
+append y(c) b: 0 1b
+  b 1 c 1b
+lappend y(c) d: 0 1b d
+  b 1 c {1b d}
+y
+y
+==== 8.5 stdin ====
+gets $::channel y(c): 1 can't set "y(c)": variable isn't array
+string is integer -failindex y(c) 12x: 1 can't set "y(c)": variable isn't array
+catch {set q} y(c): 1 couldn't save command result in variable
+scan 5 %d y(c): 1 couldn't set variable "y(c)"
+regexp a a y(c): 1 couldn't set variable "y(c)"
+regsub a a b y(c): 1 couldn't set variable "y(c)"
+dict for {y(c) v} {k 1} {}: 1 couldn't set key variable: "y(c)"
+dict for {k y(c)} {k 1} {}: 1 couldn't set value variable: "y(c)"
+foreach y(c) 1 {}: 1 can't set "y(c)": variable isn't array
+binary scan a a y(c): 1 can't set "y(c)": variable isn't array
+lassign {1 2} y(c) z: 1 can't set "y(c)": variable isn't array
+append y(c) b: 1 can't set "y(c)": variable isn't array
+lappend y(c) d: 1 can't set "y(c)": variable isn't array
+y
+gets $::channel y(c): 0 3
+  b 1 c one
+string is integer -failindex y(c) 12x: 0 0
+  b 1 c 2
+catch {set q} y(c): 0 1
+  b 1 c {can't read "q": no such variable}
+scan 5 %d y(c): 0 1
+  b 1 c 5
+regexp a a y(c): 0 1
+  b 1 c a
+regsub a a b y(c): 0 1
+  b 1 c b
+dict for {y(c) v} {k 1} {}: 0 
+  b 1 c k
+dict for {k y(c)} {k 1} {}: 0 
+  b 1 c 1
+foreach y(c) 1 {}: 0 
+  b 1 c 1
+binary scan a a y(c): 0 1
+  b 1 c a
+lassign {1 2} y(c) z: 0 
+  b 1 c 1
+append y(c) b: 0 1b
+  b 1 c 1b
+lappend y(c) d: 0 1b d
+  b 1 c {1b d}
+y
+y
+==== 8.6 file ====
+gets $::channel y(c): 1 can't set "y(c)": variable isn't array
+string is integer -failindex y(c) 12x: 1 can't set "y(c)": variable isn't array
+catch {set q} y(c): 1 can't set "y(c)": variable isn't array
+scan 5 %d y(c): 1 can't set "y(c)": variable isn't array
+regexp a a y(c): 1 can't set "y(c)": variable isn't array
+regsub a a b y(c): 1 can't set "y(c)": variable isn't array
+dict for {y(c) v} {k 1} {}: 1 can't set "y(c)": variable isn't array
+dict for {k y(c)} {k 1} {}: 1 can't set "y(c)": variable isn't array
+foreach y(c) 1 {}: 1 can't set "y(c)": variable isn't array
+binary scan a a y(c): 1 can't set "y(c)": variable isn't array
+lassign {1 2} y(c) z: 1 can't set "y(c)": variable isn't array
+append y(c) b: 1 can't set "y(c)": variable isn't array
+lappend y(c) d: 1 can't set "y(c)": variable isn't array
+y
+gets $::channel y(c): 0 3
+  b 1 c one
+string is integer -failindex y(c) 12x: 0 0
+  b 1 c 2
+catch {set q} y(c): 0 1
+  b 1 c {can't read "q": no such variable}
+scan 5 %d y(c): 0 1
+  b 1 c 5
+regexp a a y(c): 0 1
+  b 1 c a
+regsub a a b y(c): 0 1
+  b 1 c b
+dict for {y(c) v} {k 1} {}: 0 
+  b 1 c k
+dict for {k y(c)} {k 1} {}: 0 
+  b 1 c 1
+foreach y(c) 1 {}: 0 
+  b 1 c 1
+binary scan a a y(c): 0 1
+  b 1 c a
+lassign {1 2} y(c) z: 0 
+  b 1 c 1
+append y(c) b: 0 1b
+  b 1 c 1b
+lappend y(c) d: 0 1b d
+  b 1 c {1b d}
+y
+y
+==== 8.6 stdin ====
+gets $::channel y(c): 1 can't set "y(c)": variable isn't array
+string is integer -failindex y(c) 12x: 1 can't set "y(c)": variable isn't array
+catch {set q} y(c): 1 can't set "y(c)": variable isn't array
+scan 5 %d y(c): 1 can't set "y(c)": variable isn't array
+regexp a a y(c): 1 can't set "y(c)": variable isn't array
+regsub a a b y(c): 1 can't set "y(c)": variable isn't array
+dict for {y(c) v} {k 1} {}: 1 can't set "y(c)": variable isn't array
+dict for {k y(c)} {k 1} {}: 1 can't set "y(c)": variable isn't array
+foreach y(c) 1 {}: 1 can't set "y(c)": variable isn't array
+binary scan a a y(c): 1 can't set "y(c)": variable isn't array
+lassign {1 2} y(c) z: 1 can't set "y(c)": variable isn't array
+append y(c) b: 1 can't set "y(c)": variable isn't array
+lappend y(c) d: 1 can't set "y(c)": variable isn't array
+y
+gets $::channel y(c): 0 3
+  b 1 c one
+string is integer -failindex y(c) 12x: 0 0
+  b 1 c 2
+catch {set q} y(c): 0 1
+  b 1 c {can't read "q": no such variable}
+scan 5 %d y(c): 0 1
+  b 1 c 5
+regexp a a y(c): 0 1
+  b 1 c a
+regsub a a b y(c): 0 1
+  b 1 c b
+dict for {y(c) v} {k 1} {}: 0 
+  b 1 c k
+dict for {k y(c)} {k 1} {}: 0 
+  b 1 c 1
+foreach y(c) 1 {}: 0 
+  b 1 c 1
+binary scan a a y(c): 0 1
+  b 1 c a
+lassign {1 2} y(c) z: 0 
+  b 1 c 1
+append y(c) b: 0 1b
+  b 1 c 1b
+lappend y(c) d: 0 1b d
+  b 1 c {1b d}
+y
+y
+==== 9.0 file ====
+gets $::channel y(c): 1 can't set "y(c)": variable isn't array
+string is integer -failindex y(c) 12x: 1 can't set "y(c)": variable isn't array
+catch {set q} y(c): 1 can't set "y(c)": variable isn't array
+scan 5 %d y(c): 1 can't set "y(c)": variable isn't array
+regexp a a y(c): 1 can't set "y(c)": variable isn't array
+regsub a a b y(c): 1 can't set "y(c)": variable isn't array
+dict for {y(c) v} {k 1} {}: 1 can't set "y(c)": variable isn't array
+dict for {k y(c)} {k 1} {}: 1 can't set "y(c)": variable isn't array
+foreach y(c) 1 {}: 1 can't set "y(c)": variable isn't array
+binary scan a a y(c): 1 can't set "y(c)": variable isn't array
+lassign {1 2} y(c) z: 1 can't set "y(c)": variable isn't array
+append y(c) b: 1 can't set "y(c)": variable isn't array
+lappend y(c) d: 1 can't set "y(c)": variable isn't array
+y
+gets $::channel y(c): 0 3
+  b 1 c one
+string is integer -failindex y(c) 12x: 0 0
+  b 1 c 2
+catch {set q} y(c): 0 1
+  b 1 c {can't read "q": no such variable}
+scan 5 %d y(c): 0 1
+  b 1 c 5
+regexp a a y(c): 0 1
+  b 1 c a
+regsub a a b y(c): 0 1
+  b 1 c b
+dict for {y(c) v} {k 1} {}: 0 
+  b 1 c k
+dict for {k y(c)} {k 1} {}: 0 
+  b 1 c 1
+foreach y(c) 1 {}: 0 
+  b 1 c 1
+binary scan a a y(c): 0 1
+  b 1 c a
+lassign {1 2} y(c) z: 0 
+  b 1 c 1
+append y(c) b: 0 1b
+  b 1 c 1b
+lappend y(c) d: 0 1b d
+  b 1 c {1b d}
+y
+y
+==== 9.0 stdin ====
+gets $::channel y(c): 1 can't set "y(c)": variable isn't array
+string is integer -failindex y(c) 12x: 1 can't set "y(c)": variable isn't array
+catch {set q} y(c): 1 can't set "y(c)": variable isn't array
+scan 5 %d y(c): 1 can't set "y(c)": variable isn't array
+regexp a a y(c): 1 can't set "y(c)": variable isn't array
+regsub a a b y(c): 1 can't set "y(c)": variable isn't array
+dict for {y(c) v} {k 1} {}: 1 can't set "y(c)": variable isn't array
+dict for {k y(c)} {k 1} {}: 1 can't set "y(c)": variable isn't array
+foreach y(c) 1 {}: 1 can't set "y(c)": variable isn't array
+binary scan a a y(c): 1 can't set "y(c)": variable isn't array
+lassign {1 2} y(c) z: 1 can't set "y(c)": variable isn't array
+append y(c) b: 1 can't set "y(c)": variable isn't array
+lappend y(c) d: 1 can't set "y(c)": variable isn't array
+y
+gets $::channel y(c): 0 3
+  b 1 c one
+string is integer -failindex y(c) 12x: 0 0
+  b 1 c 2
+catch {set q} y(c): 0 1
+  b 1 c {can't read "q": no such variable}
+scan 5 %d y(c): 0 1
+  b 1 c 5
+regexp a a y(c): 0 1
+  b 1 c a
+regsub a a b y(c): 0 1
+  b 1 c b
+dict for {y(c) v} {k 1} {}: 0 
+  b 1 c k
+dict for {k y(c)} {k 1} {}: 0 
+  b 1 c 1
+foreach y(c) 1 {}: 0 
+  b 1 c 1
+binary scan a a y(c): 0 1
+  b 1 c a
+lassign {1 2} y(c) z: 0 
+  b 1 c 1
+append y(c) b: 0 1b
+  b 1 c 1b
+lappend y(c) d: 0 1b d
+  b 1 c {1b d}
+y
+y
+==== 9.1 file ====
+gets $::channel y(c): 1 can't set "y(c)": variable isn't array
+string is integer -failindex y(c) 12x: 1 can't set "y(c)": variable isn't array
+catch {set q} y(c): 1 can't set "y(c)": variable isn't array
+scan 5 %d y(c): 1 can't set "y(c)": variable isn't array
+regexp a a y(c): 1 can't set "y(c)": variable isn't array
+regsub a a b y(c): 1 can't set "y(c)": variable isn't array
+dict for {y(c) v} {k 1} {}: 1 can't set "y(c)": variable isn't array
+dict for {k y(c)} {k 1} {}: 1 can't set "y(c)": variable isn't array
+foreach y(c) 1 {}: 1 can't set "y(c)": variable isn't array
+binary scan a a y(c): 1 can't set "y(c)": variable isn't array
+lassign {1 2} y(c) z: 1 can't set "y(c)": variable isn't array
+append y(c) b: 1 can't set "y(c)": variable isn't array
+lappend y(c) d: 1 can't set "y(c)": variable isn't array
+y
+gets $::channel y(c): 0 3
+  b 1 c one
+string is integer -failindex y(c) 12x: 0 0
+  b 1 c 2
+catch {set q} y(c): 0 1
+  b 1 c {can't read "q": no such variable}
+scan 5 %d y(c): 0 1
+  b 1 c 5
+regexp a a y(c): 0 1
+  b 1 c a
+regsub a a b y(c): 0 1
+  b 1 c b
+dict for {y(c) v} {k 1} {}: 0 
+  b 1 c k
+dict for {k y(c)} {k 1} {}: 0 
+  b 1 c 1
+foreach y(c) 1 {}: 0 
+  b 1 c 1
+binary scan a a y(c): 0 1
+  b 1 c a
+lassign {1 2} y(c) z: 0 
+  b 1 c 1
+append y(c) b: 0 1b
+  b 1 c 1b
+lappend y(c) d: 0 1b d
+  b 1 c {1b d}
+y
+y
+==== 9.1 stdin ====
+gets $::channel y(c): 1 can't set "y(c)": variable isn't array
+string is integer -failindex y(c) 12x: 1 can't set "y(c)": variable isn't array
+catch {set q} y(c): 1 can't set "y(c)": variable isn't array
+scan 5 %d y(c): 1 can't set "y(c)": variable isn't array
+regexp a a y(c): 1 can't set "y(c)": variable isn't array
+regsub a a b y(c): 1 can't set "y(c)": variable isn't array
+dict for {y(c) v} {k 1} {}: 1 can't set "y(c)": variable isn't array
+dict for {k y(c)} {k 1} {}: 1 can't set "y(c)": variable isn't array
+foreach y(c) 1 {}: 1 can't set "y(c)": variable isn't array
+binary scan a a y(c): 1 can't set "y(c)": variable isn't array
+lassign {1 2} y(c) z: 1 can't set "y(c)": variable isn't array
+append y(c) b: 1 can't set "y(c)": variable isn't array
+lappend y(c) d: 1 can't set "y(c)": variable isn't array
+y
+gets $::channel y(c): 0 3
+  b 1 c one
+string is integer -failindex y(c) 12x: 0 0
+  b 1 c 2
+catch {set q} y(c): 0 1
+  b 1 c {can't read "q": no such variable}
+scan 5 %d y(c): 0 1
+  b 1 c 5
+regexp a a y(c): 0 1
+  b 1 c a
+regsub a a b y(c): 0 1
+  b 1 c b
+dict for {y(c) v} {k 1} {}: 0 
+  b 1 c k
+dict for {k y(c)} {k 1} {}: 0 
+  b 1 c 1
+foreach y(c) 1 {}: 0 
+  b 1 c 1
+binary scan a a y(c): 0 1
+  b 1 c a
+lassign {1 2} y(c) z: 0 
+  b 1 c 1
+append y(c) b: 0 1b
+  b 1 c 1b
+lappend y(c) d: 0 1b d
+  b 1 c {1b d}
+y
+y

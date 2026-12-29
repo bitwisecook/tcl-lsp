@@ -129,6 +129,10 @@ adler2 = "2"
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 tcl-host-native = { path = "../../rust/tcl-host-native" }
 
+# The size of the running thread's stack, which bounds how deep Tcl code nests.
+[target.'cfg(any(target_os = "linux", target_vendor = "apple"))'.dependencies]
+libc = "0.2"
+
 # The measured preview-1 guest queries its own compiled libc ABI and errno.
 # This is independent of browser stubs and of host-native numeric state.
 [target.'cfg(all(target_arch = "wasm32", target_os = "wasi", target_env = "p1"))'.dependencies]

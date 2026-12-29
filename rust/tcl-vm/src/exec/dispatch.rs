@@ -63,6 +63,17 @@ impl Vm {
         Ok(result)
     }
 
+    /// Log the command an invoking instruction ran, where it failed.
+    fn log_invoke_error(&mut self, instr: &Instruction, words: &[Value], c: &Completion<Value>) {
+        if c.code != Code::Error {
+            return;
+        }
+        let (cmd_text, line, enclosing) = logged_command(instr);
+        let context = invoke_inner_context(self, instr, words, &cmd_text);
+        let msg = c.result.string_bytes();
+        self.log_command_with_enclosing(&cmd_text, context, &enclosing, &msg, line);
+    }
+
     /// Execute one command-invoking instruction (`f.pc` is already past it):
     /// `INVOKE_*` and the compiled `next`/`nextto` forms. Its frame is on the
     /// native stack for the whole invoked command, so it holds only these arms.
@@ -101,17 +112,7 @@ impl Vm {
                         Ok(Some(call)) => return call,
                         Ok(None) => {}
                         Err(c) => {
-                            if c.code == Code::Error {
-                                let (cmd_text, line, enclosing) = logged_command(instr);
-                                let msg = c.result.string_bytes();
-                                self.log_command_with_enclosing(
-                                    &cmd_text,
-                                    invoke_inner_context(self, instr, &words, &cmd_text),
-                                    &enclosing,
-                                    &msg,
-                                    line,
-                                );
-                            }
+                            self.log_invoke_error(instr, &words, &c);
                             return Tick::Return(c);
                         }
                     }
@@ -153,27 +154,31 @@ impl Vm {
                     Ok(Some(call)) => return call,
                     Ok(None) => {}
                     Err(c) => {
-                        if c.code == Code::Error {
-                            let (cmd_text, line, enclosing) = logged_command(instr);
-                            let msg = c.result.string_bytes();
-                            self.log_command_with_enclosing(
-                                &cmd_text,
-                                invoke_inner_context(self, instr, &rewritten, &cmd_text),
-                                &enclosing,
-                                &msg,
-                                line,
-                            );
-                        }
+                        self.log_invoke_error(instr, &rewritten, &c);
                         return Tick::Return(c);
                     }
                 }
             }
-            Op::TCLOO_NEXT | Op::TCLOO_NEXT4 => try_op!(self.tcloo_next(f, instr, false)),
-            Op::TCLOO_NEXT_CLASS | Op::TCLOO_NEXT_CLASS4 => {
-                try_op!(self.tcloo_next(f, instr, true));
+            Op::TCLOO_NEXT | Op::TCLOO_NEXT4 => {
+                if let Some(tick) = try_op!(self.tcloo_next(f, instr, false)) {
+                    return tick;
+                }
             }
-            Op::TCLOO_NEXT_LIST => try_op!(self.tcloo_next_list(f, false)),
-            Op::TCLOO_NEXT_CLASS_LIST => try_op!(self.tcloo_next_list(f, true)),
+            Op::TCLOO_NEXT_CLASS | Op::TCLOO_NEXT_CLASS4 => {
+                if let Some(tick) = try_op!(self.tcloo_next(f, instr, true)) {
+                    return tick;
+                }
+            }
+            Op::TCLOO_NEXT_LIST => {
+                if let Some(tick) = try_op!(self.tcloo_next_list(f, false)) {
+                    return tick;
+                }
+            }
+            Op::TCLOO_NEXT_CLASS_LIST => {
+                if let Some(tick) = try_op!(self.tcloo_next_list(f, true)) {
+                    return tick;
+                }
+            }
             _ => return self.tick_instruction(f, asm, instr),
         }
         Tick::Continue
@@ -200,13 +205,13 @@ impl Vm {
         self.pending.release_compiled = release_compiled;
         // A top-level statement's own command runs with no other
         // command active; a command nested in its words does not.
-        self.pending.top_level_invocation = self.pending.bottom_activation
+        self.pending.level_zero.invocation = self.pending.level_zero.activation
             && f.script_command
                 .and_then(|start| f.asm.instructions.get(start))
                 .and_then(|start| start.script_command.as_ref())
                 .is_none_or(|command| command.text == instr.source_cmd_text);
         let dispatched = self.dispatch_words_with_entered(f, &words, entered.as_ref());
-        self.pending.top_level_invocation = false;
+        self.pending.level_zero.invocation = false;
         self.pending.release_compiled = None;
         self.pending.procedure_body = false;
         match dispatched {
@@ -217,17 +222,7 @@ impl Vm {
             }
             Ok(None) => {}
             Err(c) => {
-                if c.code == Code::Error {
-                    let (cmd_text, line, enclosing) = logged_command(instr);
-                    let msg = c.result.string_bytes();
-                    self.log_command_with_enclosing(
-                        &cmd_text,
-                        invoke_inner_context(self, instr, &words, &cmd_text),
-                        &enclosing,
-                        &msg,
-                        line,
-                    );
-                }
+                self.log_invoke_error(instr, &words, &c);
                 return Tick::Return(c);
             }
         }
@@ -247,7 +242,7 @@ impl Vm {
         f: &mut Frame,
         instr: &Instruction,
         nextto: bool,
-    ) -> Result<(), Completion<Value>> {
+    ) -> Result<Option<Tick>, Completion<Value>> {
         let (mnemonic, verb) = if nextto {
             ("tclooNextClass", "nextto")
         } else {
@@ -275,13 +270,14 @@ impl Vm {
         } else {
             crate::cmd_oo::cmd_next_original(self, &words[0], args)
         };
-        // `deliver_sync` pushes the result on `OK` and hands the completion back
-        // otherwise; the chained method runs on the native stack, so there is
-        // never a `Tick` to propagate from here.
-        self.deliver_sync(f, res).map(|_| ())
+        self.settle_native_dispatch(f, res)
     }
 
-    fn tcloo_next_list(&mut self, f: &mut Frame, nextto: bool) -> Result<(), Completion<Value>> {
+    fn tcloo_next_list(
+        &mut self,
+        f: &mut Frame,
+        nextto: bool,
+    ) -> Result<Option<Tick>, Completion<Value>> {
         let original = pop(f);
         let protocol = self.actual_native_string_protocol().ok_or_else(|| {
             self.refuse_host_command("native helper List protocol unavailable".to_owned())
@@ -311,7 +307,7 @@ impl Vm {
         } else {
             crate::cmd_oo::cmd_next_original(self, &words[0], &words[1..])
         };
-        self.deliver_sync(f, result).map(|_| ())
+        self.settle_native_dispatch(f, result)
     }
 
     /// Dispatch a fully-assembled command word list. Returns `Some(Tick::Call)`

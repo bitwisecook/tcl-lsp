@@ -226,7 +226,7 @@ fn cmd_coroutine(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // Created by a top-level statement, with no other command active, the
     // coroutine's body completes as a top-level command does on every resume
     // (C's `auxNumLevels`).
-    let top_level = std::mem::take(&mut vm.pending.top_level_invocation);
+    let top_level = std::mem::take(&mut vm.pending.level_zero.invocation);
     let original_names =
         match crate::interp::native_name_consumers::OriginalNameConsumerScope::enter(vm) {
             Ok(scope) => scope,
@@ -846,13 +846,17 @@ fn invoke_original_relay(vm: &mut Vm, original: &Value) -> Completion<Value> {
             }
             Err(error) => return crate::command::completion_from_cmd_error(vm, error),
         };
-        vm.invoke_command_value_at(
+        let reached = vm.invoke_command_value_at(
             namespace,
             head,
             args,
             &[],
             tcl_registry::command_lookup::CommandLookupOrigin::Ordinary,
-        )
+        );
+        if reached.code == Code::Error {
+            vm.log_tailcall_invocation(words, &reached);
+        }
+        reached
     })();
     if let Err(error) = original_names.finish(vm) {
         return crate::command::completion_from_cmd_error(vm, error);

@@ -270,6 +270,7 @@ fn emit_one_branch_condition_command<S: std::hash::BuildHasher>(
     let source_read = SourceWarningRead {
         metadata: &source_metadata,
         point: source,
+        registry: ctx.registry,
     };
     let call = SinkCall {
         source: ctx.source,

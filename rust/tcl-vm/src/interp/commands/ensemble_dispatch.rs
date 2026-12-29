@@ -161,6 +161,7 @@ impl Vm {
         layout: &tcl_cmd_core::ensemble::InvocationLayout,
         selection: (&[NameBytes], usize),
     ) -> Completion<Value> {
+        let tail = self.take_tail_invocation();
         let (subs, index) = selection;
         let resolved = &subs[index];
         let params = &argv[layout.parameters.clone()];
@@ -217,6 +218,7 @@ impl Vm {
                 original_word_count: argv.len() + 1,
                 usage: &usage,
                 default_target: !mapped,
+                tail,
             },
         );
         if target_was_missing
@@ -245,6 +247,7 @@ impl Vm {
         token: &tcl_cmd_core::ensemble::EnsembleToken<EnsembleDef, NameBytes>,
         argv: &[Value],
     ) -> Completion<Value> {
+        let tail = self.take_tail_invocation();
         let mut current = token.config();
         let mut reparsed = false;
         loop {
@@ -281,7 +284,9 @@ impl Vm {
                 .map(|entry| NameBytes::from(entry.member))
                 .collect();
             if let Some(index) = configuration.resolve_member(&subs, &original_sub, e.prefixes) {
-                return self.dispatch_resolved_ensemble(ens_name, e, argv, &layout, (&subs, index));
+                return self.with_tail_invocation(tail, |vm| {
+                    vm.dispatch_resolved_ensemble(ens_name, e, argv, &layout, (&subs, index))
+                });
             }
             if e.unknown.is_some() && !reparsed {
                 reparsed = true;
@@ -316,6 +321,7 @@ impl Vm {
                             original_word_count: argv.len() + 1,
                             usage: &[],
                             default_target: false,
+                            tail,
                         },
                     )
                     .0;

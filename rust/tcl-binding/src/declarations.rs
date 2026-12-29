@@ -68,6 +68,10 @@ pub type ProcDef = tcl_model::procedure::ProcDef<BindingReceipts>;
 /// A class record with binding's receipts and the analyser's ledgers.
 pub type ClassDef = tcl_model::class_def::ClassDef<BindingReceipts>;
 
+/// Class records other documents write, by qualified name. A name has more
+/// than one when several documents create or extend the class.
+pub type WorkspaceClassDefs = std::collections::BTreeMap<String, Vec<std::sync::Arc<ClassDef>>>;
+
 /// A class member method with binding's receipts.
 pub type MethodDef = tcl_model::class_members::MethodDef<BindingReceipts>;
 

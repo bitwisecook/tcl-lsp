@@ -155,7 +155,16 @@ impl tcl_cmd_core::native_increment::LegacyIncrementObjects for VmLegacyIncremen
     }
     fn cache(&self, value: &Value) -> Result<Option<NativeScalarCache>, CmdError> {
         self.numeric.current_for_value(value)?;
-        Ok(value.native_scalar_cache())
+        // Only 8.4's `wideInt` is apart from the C `long` its commands return.
+        Ok(match value.native_scalar_cache() {
+            Some(NativeScalarCache::Number(Number::Int(integer)))
+                if self.numeric.dialect().tcl_version == Some(tcl_dialect::TclVersion::V8_4)
+                    && value.native_scalar_descriptor_origin().is_none() =>
+            {
+                Some(NativeScalarCache::Tcl84Long(integer))
+            }
+            cache => cache,
+        })
     }
     fn wide(&self, value: &Value) -> Result<i64, CmdError> {
         match self.numeric.getter(value, NativeScalarGetterKind::Wide)? {

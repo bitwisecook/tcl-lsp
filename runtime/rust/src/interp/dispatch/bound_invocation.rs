@@ -25,8 +25,8 @@ use super::super::{
     ExceptionState, Interp, JimBorrowedInvocation, ObjCommand, OriginalJimEvaluationFrame,
     ALIAS_DISPATCH_DEPTH, CROSS_INTERP_DEPTH,
 };
-use super::{MAX_ALIAS_DISPATCH_DEPTH, MAX_CROSS_INTERP_DEPTH};
-use crate::namespace::GLOBAL;
+use super::{CommandDispatchSelection, MAX_ALIAS_DISPATCH_DEPTH, MAX_CROSS_INTERP_DEPTH};
+use crate::namespace::{CommandBinding, GLOBAL};
 use crate::obj;
 use crate::obj::TclObj;
 use core::ffi::c_int;
@@ -455,6 +455,37 @@ impl Interp {
         code
     }
 
+    /// Runs an alias's target with its own execution traces.
+    fn invoke_alias_target(
+        &mut self,
+        command: Command,
+        generation: Option<u64>,
+        argv: &[*mut TclObj],
+    ) -> Code {
+        if self.traces.borrow().cmd_traces.is_empty() {
+            return self.invoke_bound(command, generation, argv);
+        }
+        let named = generation.and_then(|generation| {
+            let namespaces = self.namespaces.borrow();
+            let (_, name) = namespaces.native_command_at_node(generation)?;
+            Some((name, generation))
+        });
+        let Some((name, generation)) = named else {
+            return self.invoke_bound(command, generation, argv);
+        };
+        let binding = CommandBinding {
+            generation,
+            command,
+            jim_table_key: None,
+        };
+        self.dispatch_traced(
+            argv,
+            CommandDispatchSelection::Bound(name, binding),
+            false,
+            None,
+        )
+    }
+
     /// The alias trampoline (`docs/design/runtime/rename-alias.md` §4.2): resolve
     /// the stored `target` by name **anchored at the global namespace** (so a
     /// target deleted after the alias was created surfaces lazily here, but a
@@ -532,7 +563,7 @@ impl Interp {
         let code = match self.resolve_original_command_at(lookup, new_argv[0]) {
             Ok(Some((command, generation))) => {
                 self.with_alias_usage(argv, new_argv.len(), |interp| {
-                    interp.invoke_bound(command, generation, &new_argv)
+                    interp.invoke_alias_target(command, generation, &new_argv)
                 })
             }
             Ok(None) => self.dispatch_missing_command(

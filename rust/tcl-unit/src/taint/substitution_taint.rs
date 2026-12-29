@@ -20,7 +20,7 @@
 
 use super::definition_taint::{interproc_call_taint, positional_argument_taint};
 use super::registry_colours::{
-    instance_source_colour, reg_colour, source_colour, transform_colour,
+    instance_source_colour, receiver_was_destroyed, reg_colour, source_colour, transform_colour,
 };
 use super::word_taint::word_taint;
 use super::{TaintColour, TaintCtx, TaintLattice, is_sanitiser};
@@ -440,6 +440,9 @@ fn classify_substitution_taint(
                 proved_point: false,
             })),
         };
+    }
+    if receiver_was_destroyed(nested.as_ref(), ctx) {
+        return Err(TaintLattice::clean());
     }
     if ctx.source_tokens.is_some()
         && point_target.is_none()

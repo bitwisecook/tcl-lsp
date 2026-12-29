@@ -596,8 +596,12 @@ impl OriginalSourceConstructorCall {
         if first.original.group().expand {
             return None;
         }
+        let selector = first.input.as_ref()?;
+        if class_object_may_answer(class, selector.bytes(), analysis.all_classes()) {
+            return None;
+        }
         self.class
-            .display_constructor_shape(class, first.input.as_ref()?, &context, None)
+            .display_constructor_shape(class, selector, &context, None)
     }
     /// Exact source construction shape. Unexported methods, declared provider
     /// type methods and ambiguous or opaque selectors have no such projection.
@@ -619,6 +623,10 @@ impl OriginalSourceConstructorCall {
             return None;
         }
         let class = self.class.source_class(analysis)?;
+        let selector = first.input.as_ref()?;
+        if class_object_may_answer(class.metadata(), selector.bytes(), analysis.all_classes()) {
+            return None;
+        }
         let deferred = self
             .obligations
             .contains(&SourceCommandTransitionObligation::OriginalProcedureBodyApplicability)
@@ -632,6 +640,37 @@ impl OriginalSourceConstructorCall {
             (!deferred).then_some(self.site()),
         )
     }
+}
+
+/// Whether a mixin or filter of the class object itself (`self mixin M`) may
+/// answer `word` before the class system does. A mixin that cannot be read may
+/// answer anything.
+#[must_use]
+pub fn class_object_may_answer<S: std::hash::BuildHasher>(
+    class: &ClassDef,
+    word: &[u8],
+    classes: &std::collections::HashMap<String, ClassDef, S>,
+) -> bool {
+    let (holder, _) = tcl_syntax::naming::key_holder_and_tail(&class.qualified_name);
+    let holder = if holder.is_empty() { "::" } else { holder };
+    let named = |written: &str| {
+        tcl_syntax::naming::command_resolution_candidates_from_namespace_keys::<&str>(
+            holder,
+            &[],
+            written,
+        )
+        .iter()
+        .find_map(|name| classes.get(name))
+    };
+    !class.class_filters.is_empty()
+        || class.class_object_relations.iter().any(|written| {
+            named(written).is_none_or(|mixin| {
+                mixin.methods.keys().any(|method| method.as_bytes() == word)
+                    || !mixin.filters.is_empty()
+                    || !mixin.superclasses.is_empty()
+                    || !mixin.mixins.is_empty()
+            })
+        })
 }
 
 impl AdviceGraph {

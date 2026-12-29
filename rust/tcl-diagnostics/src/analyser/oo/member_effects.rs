@@ -292,13 +292,16 @@ fn apply_visibility_member(
 /// → `::A ::B`), and the explicit operations fold through
 /// [`tcl_registry::definer::SlotSpec::apply`] — the same fold every slot
 /// consumer uses, so they cannot diverge.
+///
+/// A superclass or mixin the call takes out stays in
+/// [`ClassDef::dropped_relations`] with the position of the call.
 fn apply_relation_member(
-    member: &MemberSpec,
+    statement: &MemberStatement<'_>,
     slot: RelationSlot,
-    args: &[String],
     class_def: &mut ClassDef,
     side: MemberSide,
 ) {
+    let (member, args) = (statement.member, statement.args());
     let list = match (slot, side) {
         (RelationSlot::Superclass, MemberSide::Instance) => &mut class_def.superclasses,
         (RelationSlot::Mixin, MemberSide::Instance) => {
@@ -319,7 +322,21 @@ fn apply_relation_member(
             &mut class_def.class_object_relations
         }
     };
+    let before = list.clone();
     apply_slot_member(Some(member), args, list);
+    if side == MemberSide::Instance
+        && slot != RelationSlot::Filter
+        && let Some(keyword) = statement.argv.first()
+    {
+        let dropped = before.into_iter().filter(|name| !list.contains(name));
+        let dropped = dropped
+            .map(|written| tcl_model::class_def::DroppedRelation {
+                written,
+                span: keyword.span,
+            })
+            .collect::<Vec<_>>();
+        class_def.dropped_relations.extend(dropped);
+    }
 }
 
 /// Fold one slot-member call (`filter` / `superclass` / `mixin` /
@@ -491,7 +508,7 @@ pub(in super::super) fn apply_oo_subcommand_in(
             apply_slot_member(Some(member), words, &mut class_def.variables);
         }
         MemberLanding::Relation(slot) => {
-            apply_relation_member(member, slot, words, class_def, side);
+            apply_relation_member(&statement, slot, class_def, side);
         }
         MemberLanding::Retraction => retract_named_members(member, words, tokens, class_def, side),
         MemberLanding::Visibility => apply_visibility_member(member, words, class_def, side),

@@ -19,6 +19,9 @@
 
 use tcl_dialect::TclVersion;
 
+use crate::error::CmdError;
+use crate::prefix::OptionTable;
+
 /// What an argument-count error of `file member` says should be written.
 /// `None` for a word that is no `file` subcommand.
 #[must_use]
@@ -57,6 +60,28 @@ pub fn usage(member: &str, version: TclVersion) -> Option<String> {
     Some(format!("file {member} {operands}"))
 }
 
+/// The error for `word`, which names no `file` subcommand of a release that has
+/// the subcommands `members`.
+#[must_use]
+pub fn unknown_member(members: &[&str], word: &[u8], version: TclVersion) -> CmdError {
+    if version >= TclVersion::V8_6 {
+        let message =
+            crate::ensemble::unknown_subcommand_message(members, word, true, b"::tcl::file");
+        return CmdError::lookup(message, "SUBCOMMAND", word);
+    }
+    // Before `file` became an ensemble its table held `mtime` before `mkdir`.
+    let mut table = members.to_vec();
+    let place = |name| members.iter().position(|member| *member == name);
+    if let (Some(mkdir), Some(mtime)) = (place("mkdir"), place("mtime")) {
+        table.swap(mkdir, mtime);
+    }
+    let table = OptionTable::abbreviating("option", &table);
+    table
+        .index_of_in(word, version)
+        .err()
+        .unwrap_or_else(|| CmdError::new(""))
+}
+
 /// Whether `file member` takes no paths at all. `file delete` and `file
 /// mkdir` ask for one before Tcl 8.6.
 #[must_use]
@@ -66,7 +91,7 @@ pub fn admits_no_paths(member: &str, version: TclVersion) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::usage;
+    use super::{unknown_member, usage};
     use tcl_dialect::TclVersion::{V8_4, V8_6, V9_0};
 
     #[test]
@@ -83,5 +108,26 @@ mod tests {
             assert_eq!(usage(member, version).as_deref(), Some(expected));
         }
         assert_eq!(usage("nope", V9_0), None);
+    }
+
+    #[test]
+    fn an_unknown_subcommand_is_an_option_before_8_6() {
+        let members = ["mkdir", "mtime", "tail"];
+        for (word, version, expected) in [
+            ("x", V8_4, "bad option \"x\": must be mtime, mkdir, or tail"),
+            (
+                "m",
+                V8_4,
+                "ambiguous option \"m\": must be mtime, mkdir, or tail",
+            ),
+            (
+                "x",
+                V8_6,
+                "unknown or ambiguous subcommand \"x\": must be mkdir, mtime, or tail",
+            ),
+        ] {
+            let message = unknown_member(&members, word.as_bytes(), version);
+            assert_eq!(String::from_utf8_lossy(message.message_bytes()), expected);
+        }
     }
 }

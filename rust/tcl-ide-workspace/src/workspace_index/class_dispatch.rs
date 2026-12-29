@@ -231,7 +231,11 @@ impl ClassEdges {
 }
 
 impl WorkspaceIndex {
-    fn resolve_class_relation(&self, owner: &WorkspaceClass, written: &str) -> Option<String> {
+    pub(super) fn resolve_class_relation(
+        &self,
+        owner: &WorkspaceClass,
+        written: &str,
+    ) -> Option<String> {
         let lookup = owner.relation_lookups.get(written)?.as_ref()?;
         for candidate in lookup.candidates()? {
             let mut reports = self

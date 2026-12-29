@@ -20,6 +20,7 @@
 
 use tcl_dialect::model::SpecSurface;
 use tcl_registry::arg_role::ArgRole;
+use tcl_registry::arity::Arity;
 use tcl_registry::definer::{
     BODY0_ROLES, BuiltinMethodReceiver, BuiltinObjectMethod, BuiltinObjectMethodOperation,
     CLASS_ROLES, CONSTRUCTOR, CTOR_ROLES, DESTRUCTOR, DeclaredMemberVisibility, DefinerFamily,
@@ -64,13 +65,23 @@ const DEFINITION_NAMESPACE_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::NamespaceNam
 const TCL90_MEMBERS: &[SpecSurface] = SpecSurface::TCL90_PLUS;
 
 const TCLOO_MEMBERS: &[MemberSpec] = &[
+    // Word counts (`words`) pinned on tclsh 8.6.18 and 9.0.4; see
+    // `MemberSpec::word_count`.
     MemberSpec::flat("method", METHOD_ROLES, INSTANCE_METHOD)
-        .optional_argument(TCLOO_METHOD_VISIBILITY_ARGUMENT),
-    MemberSpec::flat("classmethod", METHOD_ROLES, TYPE_METHOD).with_surface(TCL90_MEMBERS),
-    MemberSpec::flat("constructor", CTOR_ROLES, CONSTRUCTOR),
-    MemberSpec::flat("destructor", BODY0_ROLES, DESTRUCTOR),
-    MemberSpec::flat("initialise", BODY0_ROLES, INIT_AT_DEFINITION).with_surface(TCL90_MEMBERS),
-    MemberSpec::flat("initialize", BODY0_ROLES, INIT_AT_DEFINITION).with_surface(TCL90_MEMBERS),
+        .optional_argument(TCLOO_METHOD_VISIBILITY_ARGUMENT)
+        .words(Arity::exact(3)),
+    // `classmethod name ?args body?`: one word or three.
+    MemberSpec::flat("classmethod", METHOD_ROLES, TYPE_METHOD)
+        .with_surface(TCL90_MEMBERS)
+        .words(Arity::stepped(1, 3, 2)),
+    MemberSpec::flat("constructor", CTOR_ROLES, CONSTRUCTOR).words(Arity::exact(2)),
+    MemberSpec::flat("destructor", BODY0_ROLES, DESTRUCTOR).words(Arity::exact(1)),
+    MemberSpec::flat("initialise", BODY0_ROLES, INIT_AT_DEFINITION)
+        .with_surface(TCL90_MEMBERS)
+        .words(Arity::exact(1)),
+    MemberSpec::flat("initialize", BODY0_ROLES, INIT_AT_DEFINITION)
+        .with_surface(TCL90_MEMBERS)
+        .words(Arity::exact(1)),
     // `private` is a prefix wrapper (`private method m {} {…}`, `private
     // variable x`) *and* a bare definition-script block (`private { … }`).
     // The wrapped member keeps its side and is declared private.
@@ -99,7 +110,7 @@ const TCLOO_MEMBERS: &[MemberSpec] = &[
     // `class CLS` changes the object's class. The named class must exist
     // (tclsh 8.6.18 / 9.0.4). It replaces the object's ancestry rather than
     // extending it, so it records no hierarchy edge.
-    MemberSpec::flat("class", CLASS_ROLES, MemberEffect::Configuration),
+    MemberSpec::flat("class", CLASS_ROLES, MemberEffect::Configuration).words(Arity::exact(1)),
     MemberSpec::all_refs(
         "filter",
         MemberRefKind::Method,
@@ -107,15 +118,18 @@ const TCLOO_MEMBERS: &[MemberSpec] = &[
     )
     .slot_spec(SlotOp::Append, false),
     MemberSpec::all_refs("export", MemberRefKind::Method, MemberEffect::Visibility)
-        .visibility(MemberVisibility::Exported),
+        .visibility(MemberVisibility::Exported)
+        .words(Arity::at_least(1)),
     MemberSpec::all_refs("unexport", MemberRefKind::Method, MemberEffect::Visibility)
-        .visibility(MemberVisibility::Unexported),
+        .visibility(MemberVisibility::Unexported)
+        .words(Arity::at_least(1)),
     MemberSpec::all_refs(
         "deletemethod",
         MemberRefKind::Method,
         MemberEffect::Retraction,
     )
-    .retracting(MemberRetraction::EveryArgument),
+    .retracting(MemberRetraction::EveryArgument)
+    .words(Arity::at_least(1)),
     // `forward NAME cmd ?arg…?` declares NAME as a method; the word after it
     // (`cmd`) is the delegated command's name — a first-class command
     // reference the walker records so navigation reaches it, exactly like the
@@ -128,7 +142,8 @@ const TCLOO_MEMBERS: &[MemberSpec] = &[
             name_slot: 0,
             prefix_slot: 1,
         },
-    ),
+    )
+    .words(Arity::at_least(2)),
     // `renamemethod FROM TO` — both name methods.
     // Both words name methods; the FROM word is retracted (and the TO word is
     // a member this walker does not record), so the whole call retracts.
@@ -137,14 +152,16 @@ const TCLOO_MEMBERS: &[MemberSpec] = &[
         MemberRefKind::Method,
         MemberEffect::Retraction,
     )
-    .retracting(MemberRetraction::FirstArgument),
+    .retracting(MemberRetraction::FirstArgument)
+    .words(Arity::exact(2)),
     MemberSpec::flat(
         "definitionnamespace",
         DEFINITION_NAMESPACE_ROLES,
         MemberEffect::Configuration,
     )
     .optional_argument(TCLOO_DEFINITION_NAMESPACE_ARGUMENT)
-    .with_surface(TCL90_MEMBERS),
+    .with_surface(TCL90_MEMBERS)
+    .words(Arity::exact(1)),
     // Structurally irregular — a nested-member wrapper (`self method …`) and a
     // flag-keyed body form (`property … -get/-set …`); their body indices come
     // from the walker's `MemberKind`-driven handling, not a hardcoded name.

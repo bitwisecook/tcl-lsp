@@ -298,6 +298,11 @@ pub(crate) fn native_scalar_descriptor_origin(
     }
 }
 
+/// Whether `value` holds 8.4's `wideInt` representation.
+pub(crate) fn is_c84_wide(value: *mut TclObj) -> bool {
+    core::ptr::eq(obj_type_ptr(value), &TCL_WIDE84_TYPE)
+}
+
 /// Inspect the physical cache without generating an object's string.
 pub(crate) fn native_scalar_cache(
     value: *mut TclObj,

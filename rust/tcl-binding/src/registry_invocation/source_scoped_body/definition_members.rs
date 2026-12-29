@@ -170,8 +170,9 @@ impl OriginalSourceDefinitionMemberScriptBody {
     pub fn original_source_correspondence_in_parent(
         &self,
         context: &ContextRegistry,
-        parent: &OriginalSourceScriptBody,
+        region: &OriginalSourceDefinitionMemberRegion,
     ) -> Option<OriginalSourceDefinitionMemberBodyCorrespondence> {
+        let parent = &region.parent;
         // naming.editor.original-method-candidates
         // docs/design/analysis/name-resolution-proofs/original-method-candidates.md
         let original_parent = self.original_parent_body();
@@ -185,6 +186,8 @@ impl OriginalSourceDefinitionMemberScriptBody {
             || original_parent.extent_span() != parent.extent_span()
             || original_parent.container_extent_span() != parent.container_extent_span()
             || original_parent.content_span() != parent.content_span()
+            || region.region != parent.content_span()
+            || region.context != *context.context()
         {
             return None;
         }
@@ -224,7 +227,6 @@ impl OriginalSourceDefinitionMemberScriptBody {
             })
         })??;
         same_schema.then_some(())?;
-        let region = parent.definition_member_region(context, parent.content_span())?;
         let original =
             region.original_command_words_at(self.original_words().first()?.span().start())?;
         (original == self.original_words()).then_some(())?;
@@ -431,6 +433,12 @@ impl OriginalSourceDefinitionMemberRegion {
     #[must_use]
     pub(crate) fn grammar(&self) -> &'static tcl_registry::definer::DefinitionBodyGrammar {
         self.grammar
+    }
+
+    /// The definition body this region was captured from.
+    #[must_use]
+    pub const fn parent_body(&self) -> &OriginalSourceScriptBody {
+        &self.parent
     }
 
     /// Complete original vectors only when the retained lexical plan covers

@@ -211,6 +211,13 @@ pub(crate) fn native_boolean_result<'a>(
     }
 }
 
+/// Whether integer results are 8.4's `long` and `wideInt` objects.
+fn integer_results84(context: NumericContext<'_>) -> bool {
+    context
+        .native_scalar_getter_protocol()
+        .is_some_and(|protocol| protocol.tcl_version() == Some(tcl_dialect::TclVersion::V8_4))
+}
+
 fn native_wide_error(
     dialect: NumericContext<'_>,
     policy: tcl_dialect::NativeArithmetic,
@@ -319,19 +326,11 @@ pub(crate) fn arith_in<'a>(
     if let (Num::Int(x), Num::Int(y)) = (&x, &y) {
         let integer = tcl_syntax::expr::wide::binary(policy, op, *x, *y)
             .map_err(|error| native_wide_error(dialect, policy, error))?;
-        if let Some(cache) = dialect
-            .native_scalar_getter_protocol()
-            .and_then(|protocol| {
-                protocol.expression_integer_result84(
-                    integer,
-                    &[a.native_scalar_cache(), b.native_scalar_cache()],
-                )
-            })
-        {
-            return Value::from_native_scalar_cache(cache, None, dialect.dialect)
-                .map_err(Into::into);
-        }
-        return Ok(Value::int(integer));
+        return Ok(if integer_results84(dialect) {
+            Value::expression_integer84(integer, &[a, b])
+        } else {
+            Value::int(integer)
+        });
     }
     dbl_arith(op, num_f(&x), num_f(&y), context_release(dialect))
 }
@@ -687,16 +686,11 @@ pub(crate) fn unary_in<'a>(
         Num::Int(integer) => {
             let result = tcl_syntax::expr::wide::unary(policy, op, integer)
                 .map_err(|error| native_wide_error(dialect, policy, error))?;
-            if let Some(cache) = dialect
-                .native_scalar_getter_protocol()
-                .and_then(|protocol| {
-                    protocol.expression_integer_result84(result, &[value.native_scalar_cache()])
-                })
-            {
-                Value::from_native_scalar_cache(cache, None, dialect.dialect).map_err(Into::into)
+            Ok(if integer_results84(dialect) {
+                Value::expression_integer84(result, &[value])
             } else {
-                Ok(Value::int(result))
-            }
+                Value::int(result)
+            })
         }
         Num::Dbl(value) if op == UnaryOp::Neg => Ok(Value::double(-value)),
         Num::Dbl(value) if op == UnaryOp::Pos => Ok(Value::double(value)),

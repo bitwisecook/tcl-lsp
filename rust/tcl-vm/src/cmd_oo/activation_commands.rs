@@ -337,6 +337,7 @@ fn in_caller_frame(
     };
     let completion = step(vm);
     vm.restore_execution_frame(selected);
+    vm.enter_in_caller_frame();
     completion
 }
 

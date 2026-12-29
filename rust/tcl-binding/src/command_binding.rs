@@ -215,7 +215,7 @@ pub use source_transition_advice::{
     OriginalSourceProcedurePublications, OriginalSourceProducedCommandPrefix,
     OriginalSourceRegisteredHandleBinding, OriginalSourceRegisteredInstance,
     OriginalSourceRegisteredInstanceWords, SourceAdviceNameInput,
-    SourceCommandTransitionObligation, logical_math_function_at,
+    SourceCommandTransitionObligation, class_object_may_answer, logical_math_function_at,
 };
 pub use source_transition_advice::{
     OriginalAuthoredJimClass, OriginalConditionalLambdaFormattingBody,
@@ -299,6 +299,7 @@ mod method_prefix;
 pub use method_prefix::SourceCapturedMethodPrefix;
 mod array_destruction;
 mod array_iteration;
+mod callback_replacement;
 mod command_mutations;
 mod command_observers;
 mod command_reference;

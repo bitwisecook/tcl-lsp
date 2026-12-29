@@ -525,6 +525,31 @@ fn exact_completion_counts_positionals_after_known_selector_and_terminator() {
     );
 }
 
+/// Issue #3255. Tcl 8.4 to 9.0 run the first and third calls, and refuse the
+/// other two with `extra switch pattern with no body`.
+#[test]
+fn exact_completion_leaves_the_options_of_switch_out_of_its_word_count_3255() {
+    super::install_surfaces();
+    let registry = CommandRegistry::build_default();
+    for (words, refused) in [
+        (
+            &["--", "a", "a", "set z 1", "default", "set z 2"][..],
+            false,
+        ),
+        (&["--", "a", "a", "set z 1", "default"], true),
+        (&["-exact", "--", "a", "a", "set z 1"], false),
+        (&["a", "a", "set z 1", "default"], true),
+    ] {
+        let completion = registry.exact_invocation_completion_words(
+            "switch",
+            InvocationArguments::literals(words),
+            None,
+        );
+        let error = ExactInvocationCompletion::Tcl(tcl_registry::CompletionCode::Error);
+        assert_eq!(completion == Some(error), refused, "{words:?}");
+    }
+}
+
 #[test]
 fn exact_process_exit_obeys_explicit_snapshot_without_catalogue_profile() {
     super::install_surfaces();

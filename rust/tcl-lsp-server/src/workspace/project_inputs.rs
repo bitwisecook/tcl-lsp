@@ -25,7 +25,7 @@ use tcl_lsp_session::db_state::sync_evaluator_epoch;
 use tcl_lsp_session::tracked_locks::cancellable_catch;
 use tcl_lsp_session::workspace_evidence::{
     CrossFileEvidenceChanges, CrossFileEvidenceSnapshot, apply_cross_file_evidence_if_current,
-    compute_pending_cross_file_evidence, refresh_can_change_result,
+    compute_pending_cross_file_evidence, refresh_can_change_result, replace_workspace_class_defs,
     replace_workspace_declared_commands, replace_workspace_source_modules,
     replace_workspace_subclass_methods,
 };
@@ -122,6 +122,11 @@ pub(in super::super) async fn refresh_cross_file_evidence(
         }
     }
     for moved in sync_workspace_source_modules(handles).await {
+        if !subclass_moved.contains(&moved) {
+            subclass_moved.push(moved);
+        }
+    }
+    for moved in sync_workspace_class_defs(handles).await {
         if !subclass_moved.contains(&moved) {
             subclass_moved.push(moved);
         }
@@ -413,6 +418,28 @@ pub(super) async fn sync_workspace_source_modules(handles: &EvidenceHandles) -> 
     let mut db = handles.db.lock().await;
     let db_files = handles.db_files.lock().await;
     replace_workspace_source_modules(&mut db, &db_files, &classes_by_uri)
+}
+
+/// Give every document the class records of other documents that it can meet
+/// (#2613). One round suffices: the records come from the workspace index, and
+/// the checks that read them change no declaration.
+pub(super) async fn sync_workspace_class_defs(handles: &EvidenceHandles) -> Vec<Uri> {
+    // The open documents first, then the index, so no lock is held while
+    // waiting for the other.
+    let uris: Vec<Uri> = handles.db_files.lock().await.keys().cloned().collect();
+    let wanted: HashMap<Uri, _> = {
+        let index = handles.workspace_index.read().await;
+        let lookup = index.foreign_class_lookup();
+        uris.into_iter()
+            .filter_map(|uri| {
+                let defs = lookup.defs_for(uri.as_str())?;
+                Some((uri, Arc::new(defs)))
+            })
+            .collect()
+    };
+    let mut db = handles.db.lock().await;
+    let db_files = handles.db_files.lock().await;
+    replace_workspace_class_defs(&mut db, &db_files, &wanted)
 }
 
 pub(super) async fn sync_workspace_subclass_methods(handles: &EvidenceHandles) -> Vec<Uri> {

@@ -19,6 +19,7 @@
 //! Sealed static original naming units, independent of display and execution.
 
 use crate::signature_scan::scope::SignatureNamespaceChild;
+use std::sync::Arc;
 use tcl_lexer::{NativeWord, SourceImage, Span};
 use tcl_names::word::SignatureSourceNameKey;
 use tcl_syntax::{naming::NamePolicyProtocol, word_rules::WordValueRules};
@@ -186,11 +187,12 @@ impl SourceOriginalNameOccurrence {
 /// Original declaration metadata retained independently of UI name maps.
 /// Publication geometry and the source layout remain separate from an actual
 /// installed command incarnation or positioned implementation reference.
+/// Copies share one metadata record, so they compare without reading it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceDeclarationMetadata<T> {
     original: SourceOriginalNameOccurrence,
     name: super::scope::SignatureSourceCommand,
-    metadata: T,
+    metadata: Arc<T>,
 }
 
 impl<T> SourceDeclarationMetadata<T> {
@@ -205,7 +207,7 @@ impl<T> SourceDeclarationMetadata<T> {
         Some(Self {
             original: original.clone(),
             name,
-            metadata,
+            metadata: Arc::new(metadata),
         })
     }
 

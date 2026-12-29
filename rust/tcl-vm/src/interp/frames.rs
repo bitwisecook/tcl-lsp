@@ -31,41 +31,16 @@ use std::rc::Rc;
 use tcl_core_types::{NameBytes, RecursionLimit};
 use tcl_runtime_api::{Code, Completion, Namespaces, NsId, ROOT_NS};
 
-/// Native-stack safety net for `TclOO` method dispatch (`cmd_oo.rs::run_step`).
+/// How many `TclOO` methods may nest on the native Rust stack.
 ///
-/// Unlike ordinary proc-to-proc calls, which the trampoline
-/// ([`Tick::Call`](crate::exec)) runs without growing the *native* Rust
-/// stack (each nested call is a new activation pushed onto an explicit
-/// `Vec`, not a recursive Rust call), a `$obj method`/`my method`/`next`
-/// dispatch is a genuine, undelegated native call chain: `run_step` (reached
-/// via `oo_dispatch` → `oo_invoke` for `$obj method`, `cmd_my` →
-/// `oo_invoke` for `my method`, or directly for `next`/`nextto`) →
-/// [`Vm::oo_run_method`] → [`Vm::run_activation`] (a fresh native call, not
-/// a trampoline push) → … back to `run_step` for a nested method call. So a
-/// recursive method (or a long `next` chain) consumes real native stack
-/// per level, unlike a recursive `proc`. `run_step` is guarded rather than
-/// `oo_dispatch` because `my method` and `next`/`nextto` — the two most
-/// common ways a method calls another method recursively — reach it
-/// directly, bypassing `oo_dispatch` entirely.
-/// Measured directly (a `method go {n} { … return [my go [expr {$n-1}]]
-/// }`-style self-recursive method): SIGABRT between depth 45 and 48 on a
-/// 2 MiB thread (`cargo test`'s per-test default, and Tokio's worker-thread
-/// default — the same floor native dispatch recursion is calibrated
-/// against). `tcl-vm` is also consumed from a WASM host with no
-/// stack-size guarantee (`tcl-vm-wasm`), so this must hold on a small
-/// ambient stack, not just a generously-sized one.
+/// A method call is an activation on the trampoline's explicit stack, bounded
+/// by [`RECURSION_LIMIT`] as a procedure call is. A host callback runs its
+/// script natively instead, as an `lsort` comparison does. A method reached
+/// that way can reach another the same way, so each level costs native stack.
 ///
-/// This is a real, deliberate compatibility gap versus C Tcl: an ordinary
-/// recursive `proc` is bounded by [`RECURSION_LIMIT`] (1000, matching
-/// `interp recursionlimit`'s default) with no native-stack cost at all,
-/// while a recursive `TclOO` method hits this much lower bound instead. The
-/// architecturally correct fix is routing method dispatch through the same
-/// trampoline ordinary calls use (so it becomes as cheap as a proc call);
-/// that is a substantially larger change to the dispatch/activation engine
-/// than this counter, which is a mitigation, not that fix — an uncatchable
-/// process abort is strictly worse than a catchable error arriving earlier
-/// than tclsh's own limit would. 20 leaves better than 2x margin under the
-/// measured crash floor.
+/// The limit holds on a 2 MiB thread, the default of `cargo test` and of a
+/// Tokio worker, and `tcl-vm-wasm` hosts may have less. tclsh allows more
+/// levels, but an error that can be caught is better than an abort.
 pub(super) const OO_DISPATCH_DEPTH_LIMIT: RecursionLimit = RecursionLimit(20);
 
 impl ParkedFlow {
@@ -515,8 +490,8 @@ impl Vm {
         self.recursion_depth
     }
 
-    /// Enter one level of `TclOO` method-dispatch recursion — see
-    /// [`OO_DISPATCH_DEPTH_LIMIT`]'s doc comment. Checked
+    /// Enter a `TclOO` method that runs on the native stack, up to
+    /// [`OO_DISPATCH_DEPTH_LIMIT`]. Checked
     /// before incrementing. The original OO cleanup owner restores the captured
     /// physical interpreter's depth after the method and mandatory retirement.
     pub(crate) fn enter_oo_dispatch(&mut self) -> Result<(), Completion<Value>> {

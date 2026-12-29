@@ -116,6 +116,17 @@ impl CodegenCtx<'_> {
             self.refuse_native_dependency();
             Ok(NativeByteCommandPlan::Generic)
         };
+        // The parser expands a literal `{*}` word, and the command compiles
+        // from the words it leaves.
+        if matches!(plan, Ok(NativeByteCommandPlan::Generic) | Err(_))
+            && command.words.iter().any(|word| word.group().expand)
+            && let Ok(text) = std::str::from_utf8(&self.source.bytes()[source_span.as_range()])
+            && self.expands_as_parsed(text)
+        {
+            let text = text.to_owned();
+            self.emit_inline_cmd_subst(&text);
+            return;
+        }
         match plan {
             Ok(NativeByteCommandPlan::Named(plan)) => {
                 if !self.schedule_native_named(&command, &plan, pending) {
@@ -130,17 +141,6 @@ impl CodegenCtx<'_> {
                 }
             }
             Ok(NativeByteCommandPlan::Generic) => {
-                // The parser expands a literal `{*}` word, and the command compiles
-                // from the words it leaves.
-                if command.words.iter().any(|word| word.group().expand)
-                    && let Ok(text) =
-                        std::str::from_utf8(&self.source.bytes()[source_span.as_range()])
-                    && self.expands_as_parsed(text)
-                {
-                    let text = text.to_owned();
-                    self.emit_inline_cmd_subst(&text);
-                    return;
-                }
                 self.schedule_native_generic(command, pending);
             }
             Err(_) => {

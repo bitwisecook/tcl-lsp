@@ -359,6 +359,7 @@ impl Analyser {
         // Each handler returns whether it claimed the command; nothing
         // follows this dispatch, so an unclaimed command simply ends the
         // substitution walk the same way a claimed one does.
+        self.definer_offset = cmd_tok.span.start();
         if self
             .dispatch_original_class_configuration(cmd_tok, scope_path)
             .is_some()
@@ -380,6 +381,9 @@ impl Analyser {
                     self.handle_oo_define_command(
                         &cmd_name, args, arg_tokens, arg_single, scope_path,
                     );
+                }
+                Some(Hook::OoObjdefine) => {
+                    self.handle_oo_objdefine_at(cmd_tok, args, arg_tokens, arg_single, scope_path);
                 }
                 // `apply {{params} body ?ns?}` — the handler builds the
                 // lambda's own `Proc` scope rooted at the lambda's namespace

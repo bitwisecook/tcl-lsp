@@ -42,6 +42,7 @@ pub use tcl_numeric::native_scalar::{
 mod number_getter;
 pub use errors::{
     NativeScalarGetterError, NativeScalarGetterErrorCode, NativeScalarGetterResultProducer,
+    non_numeric_math_argument,
 };
 pub use number_getter::{NativeNumberGetterConversion, NativeNumberGetterKind};
 

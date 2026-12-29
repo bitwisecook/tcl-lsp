@@ -621,6 +621,10 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             // global (the `::` prefix): C's `info library` returns the global
             // regardless of the calling frame, so library procs (`::tcl::tm::path`,
             // the Safe Base) reach it from inside a namespace/proc.
+            "library" if !rest.is_empty() => crate::command::native_wrong_arguments_message(
+                vm,
+                "wrong # args: should be \"info library\"",
+            ),
             "library" => match vm.get_var("::tcl_library") {
                 Some(v) if !v.to_str().is_empty() => ok(v),
                 _ => err("no library has been specified for Tcl"),

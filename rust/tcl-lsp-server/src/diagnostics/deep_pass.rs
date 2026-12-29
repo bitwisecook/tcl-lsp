@@ -30,7 +30,7 @@ use tcl_lsp_documents::provider_source;
 use tcl_lsp_session::diagnostic_queries::unavailable_compiler_diagnostics;
 use tcl_lsp_session::diagnostic_read_cancellation::DiagnosticReadCancellations;
 use tcl_lsp_workspace::command_resolution::{
-    CrossFileCalls, WorkspaceCommandQueries, settle_cross_file_calls,
+    CrossFileCalls, WorkspaceCommandQueries, needs_cross_file_settlement, settle_cross_file_calls,
 };
 use tower_lsp_server::ls_types::Uri;
 
@@ -85,7 +85,7 @@ async fn deep_workspace_diagnostics(
     let needs_inheritance = analyser_diags
         .iter()
         .any(|d| d.code == DiagCode::W120 || d.code == DiagCode::W123);
-    let needs_settling = !analysis.unresolved_command_sites.is_empty()
+    let needs_settling = needs_cross_file_settlement(analysis)
         || (analyser_diags.iter().any(|d| d.code == DiagCode::W123)
             && analysis
                 .command_invocations

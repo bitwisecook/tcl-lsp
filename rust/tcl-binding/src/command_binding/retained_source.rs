@@ -64,7 +64,7 @@ pub struct RetainedSourceModuleBindings {
     kind: TopLevelKind,
     registry: RegistrySemanticKey,
     observed: ModuleCommandBindings,
-    positioned: Arc<SourceCommandBindings>,
+    pub(super) positioned: Arc<SourceCommandBindings>,
     procedures: std::collections::BTreeMap<
         crate::command_binding::ir::ProcedureId,
         OriginalProcedureSource,

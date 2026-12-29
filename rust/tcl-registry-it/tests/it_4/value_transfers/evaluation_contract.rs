@@ -273,7 +273,7 @@ fn the_cores_the_routes_call_read_only_admitted_axes() {
     assert_eq!(cell.needs(), Needs::NUMERAL_GRAMMAR | Needs::INT_TOWER);
     assert_eq!(
         tcl_dialect_tcl::value_transfer::builtins::StringRangeSemantics::NEEDS,
-        Needs::INDEX_GRAMMAR | Needs::CHAR_INDEXING | Needs::SOURCE_ENCODING
+        Needs::INDEX_GRAMMAR | Needs::CHAR_MODEL | Needs::CHAR_INDEXING | Needs::SOURCE_ENCODING
     );
 
     let mut budget = Budget::evaluation();

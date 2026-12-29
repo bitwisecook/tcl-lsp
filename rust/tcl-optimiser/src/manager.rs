@@ -215,6 +215,7 @@ pub fn finalise_optimisations(
     } else {
         without_introduced_characters(raw, &cu.source)
     };
+    let readable = without_replaced_builtins(&readable, cu);
     let mut selected = select_non_overlapping(&readable);
     // Couple constant propagation with dead-store removal: a `set x <const>`
     // whose every use was propagated away by a *surviving* O100/O101/O102/O103
@@ -286,19 +287,45 @@ fn without_introduced_characters<'a>(
                 .chars()
                 .any(|c| !c.is_ascii() && !source.contains(c))
     };
-    if !raw.iter().any(introduces) {
+    without_groups_of(raw, introduces)
+}
+
+/// The rewrites of code that still calls the builtins it names. A callback
+/// such as `lsort -command` may have replaced one the module rebinds.
+fn without_replaced_builtins<'a>(
+    raw: &'a [Optimisation],
+    cu: &CompilationUnit,
+) -> std::borrow::Cow<'a, [Optimisation]> {
+    let Some(bindings) = cu.ir_module.facts.retained_source_bindings.as_ref() else {
+        return std::borrow::Cow::Borrowed(raw);
+    };
+    without_groups_of(raw, |member| {
+        !member.hint_only
+            && bindings.callback_may_replace_a_builtin_in(member.span, &cu.command_mutations)
+    })
+}
+
+/// `raw` without the rewrites `refused` picks and the rest of their groups.
+fn without_groups_of(
+    raw: &[Optimisation],
+    refused: impl Fn(&Optimisation) -> bool,
+) -> std::borrow::Cow<'_, [Optimisation]> {
+    let refused = raw.iter().map(refused).collect::<Vec<_>>();
+    if !refused.contains(&true) {
         return std::borrow::Cow::Borrowed(raw);
     }
     let groups: std::collections::HashSet<u32> = raw
         .iter()
-        .filter(|member| introduces(member))
-        .filter_map(|member| member.group)
+        .zip(&refused)
+        .filter(|(_, refused)| **refused)
+        .filter_map(|(member, _)| member.group)
         .collect();
     raw.iter()
-        .filter(|member| {
-            !introduces(member) && !member.group.is_some_and(|group| groups.contains(&group))
+        .zip(&refused)
+        .filter(|(member, refused)| {
+            !**refused && !member.group.is_some_and(|group| groups.contains(&group))
         })
-        .cloned()
+        .map(|(member, _)| member.clone())
         .collect()
 }
 

@@ -126,20 +126,19 @@ impl MathOperation {
     }
     /// The error the release raises for an argument of the math function
     /// `name` that is no number
-    /// ([`tcl_syntax::expr::mathfunc::non_numeric_argument_error`]): 8.4's one
-    /// message, and from 8.5 the reader's own words with `TCL VALUE NUMBER`.
+    /// ([`tcl_syntax::scalar_getter::non_numeric_math_argument`]).
     fn non_numeric_argument(&self, name: &str, argument: *mut TclObj) -> ExprError {
         let release = self
             .dialect()
             .tcl_version
             .unwrap_or_else(tcl_syntax::expr::errors::ambient_release);
         let unread = crate::obj::bytes_of(argument);
-        let (message, code) = tcl_syntax::expr::mathfunc::non_numeric_argument_error(
+        let (message, code) = tcl_syntax::scalar_getter::non_numeric_math_argument(
             &name.to_ascii_lowercase(),
-            &String::from_utf8_lossy(&unread),
+            &unread,
             release,
         );
-        ExprError::from_parts(message.into_bytes(), code.as_bytes().to_vec())
+        ExprError::from_parts(message, code.as_bytes().to_vec())
     }
 
     pub(crate) fn dispatch(&self, name: &str, arguments: &[Owned]) -> Result<Owned, ExprError> {

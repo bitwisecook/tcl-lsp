@@ -369,6 +369,25 @@ pub fn replace_workspace_source_modules(
     changed
 }
 
+/// Publish the foreign class records each document can meet.
+#[must_use]
+pub fn replace_workspace_class_defs(
+    db: &mut TclDatabase,
+    db_files: &HashMap<Uri, SourceFile, impl BuildHasher>,
+    wanted: &HashMap<Uri, Arc<tcl_binding::declarations::WorkspaceClassDefs>, impl BuildHasher>,
+) -> Vec<Uri> {
+    let mut changed = Vec::new();
+    for (uri, &file) in db_files {
+        let want = wanted.get(uri);
+        if file.workspace_class_defs(db).as_ref() == want {
+            continue;
+        }
+        file.set_workspace_class_defs(db).to(want.cloned());
+        changed.push(uri.clone());
+    }
+    changed
+}
+
 /// Publish each source's share of the captured subclass-method index.
 #[must_use]
 pub fn replace_workspace_subclass_methods(

@@ -303,7 +303,7 @@ enum FrameOwner {
 }
 
 /// A TIP 280 literal-argument location (C's `lineLABCPtr` entry) — see
-/// [`Interp::arg_locs`].
+/// [`Interp::arg_locs`]. Without a file it only gives a compiled command's lines.
 struct ArgLoc {
     object: *mut TclObj,
     file: Option<Rc<[u8]>>,
@@ -383,6 +383,9 @@ pub(crate) struct ExceptionState {
     /// `ERR_ALREADY_LOGGED`: the current command has already been logged deeper
     /// in the same script, so its enclosing command must not re-log it.
     already_logged: bool,
+    /// Whether that also holds past the frames that enclose the command, up to
+    /// a procedure: 8.4 leaves the flag set after an expression's command fails.
+    logged_through_frames: bool,
     /// Primitive result retained until an actual script propagation boundary.
     primitive_getter: Option<Box<tcl_syntax::scalar_getter::NativeScalarGetterError>>,
     expression_error_stage:
@@ -731,6 +734,7 @@ mod errors;
 mod evaluation;
 mod limits;
 mod namespaces;
+pub(crate) mod native_stack;
 mod results;
 mod setup;
 mod variables;
@@ -1184,12 +1188,6 @@ pub struct InterpState {
     /// records the code here, unwinds uncatchably (`catch` re-propagates while it
     /// is set), and the embedder consumes it via [`Interp::take_exit`].
     exit_code: Cell<Option<i32>>,
-    /// The last `timerate -calibrate` measurement overhead (µs per iteration),
-    /// C's process-global `static double measureOverhead`. It is the default
-    /// `-overhead` subtracted from a plain `timerate`; zero until calibrated.
-    /// Per-interp here (not process-global) so the per-thread interps of the
-    /// `thread` package do not race on it.
-    measure_overhead: Cell<f64>,
     /// The `interp bgerror` handler command prefix (a Tcl list). Empty means the
     /// default. A background error (e.g. a destructor failing during implicit
     /// teardown) is reported to it: `{*}$handler $message $options`.
@@ -1439,17 +1437,6 @@ impl Interp {
     /// Record the code an `exit` requested. See [`InterpState::exit_code`].
     pub(crate) fn set_exit(&self, code: i32) {
         self.exit_code.set(Some(code));
-    }
-
-    /// The `timerate` calibration overhead (µs/iteration).
-    /// See [`InterpState::measure_overhead`].
-    pub(crate) fn measure_overhead(&self) -> f64 {
-        self.measure_overhead.get()
-    }
-
-    /// Update the `timerate` calibration overhead (µs/iteration).
-    pub(crate) fn set_measure_overhead(&self, us: f64) {
-        self.measure_overhead.set(us);
     }
 
     /// Whether an `exit` is pending — the unwinding completion propagates
