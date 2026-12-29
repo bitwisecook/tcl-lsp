@@ -1442,27 +1442,27 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-29T23:45Z on `rust` `9587b250c2` (#3442). 30 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool). Numbers 1 to 10 are the pull requests in the newest order, at the end of Decisions.
+Checked 2026-12-29T23:50Z on `rust` `9587b250c2` (#3442). 33 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool). Numbers 1 to 10 are the pull requests in the newest order, at the end of Decisions.
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | Checks ahead of the merges, merges, board | #3503: draft, on hold | Call 2 |
+| 00 | active | Checks ahead of the merges, merges, board | #3503: draft, on hold | Call 2 when CI is green |
 | 01 | active | #3284 #3574 #3575 #3590 #3592 | — | 6 |
-| 02 | active | Joined W210 branch with 05, 07, 09 and 17; repair of 65 lost W210 by 07; #3593 | — | 3; #3593 in 6, its stored form in 7 |
+| 02 | active | Joined W210 branch at `9c648c71a9` with #3401, #3642, #3644, #3650; #3651 | — | 3; #3593 in 6; #3651 in 7 |
 | 03 | active | Joined optimiser branch with 08, 11, 13 and 14, `dcc0ddfc01` | — | 5 |
-| 04 | active | `5f9852a4a1`, joined with both parts of 13; taint | — | 4; taint in 6 |
+| 04 | active | `bb18f36ac` with both parts of 13: 54 true W210 lost, repair needed; taint | — | 4; taint in 6 |
 | 05 | active | #3551 ready at `98a020e2b3`; #3607 #3608 | — | Collects 6 |
-| 06 | active | `60d83a9a62`: #3582, #3591, the first runtime branch and 08's formatter | — | 2, next in CI; #3606 #3630 in 6; tcltest D |
-| 07 | active | #3564 #3538 #3548 | — | 6; tcltest F |
-| 08 | active | #3566 #3567; formatter #3594 to #3597, #3603, #3604 is in 2 | — | 5 and 7; tcltest E |
-| 09 | active | #3609 to #3612 at `ea0db9e42c`, then #3613 #3614 | — | 6 |
-| 10, 12, 16 | active | Runtime; the first runtime branch is in 2 | — | 7; TclOO in the runtimes |
+| 06 | active | #3643 at `d333f18dcb`; #3606 #3630 #3569 #3649, rest of #3539 | #3643: queued, 0 threads | 2; 6; tcltest D |
+| 07 | active | Repair of the 308 W210 lost in nested scripts, about 00:20Z | — | 3; tcltest F |
+| 08 | active | tcltest E done at `d7ffb4e299`; helps TclOO in the editor | — | 8 and 10 |
+| 09 | active | #3609 to #3614 #3623 done; replays pull requests 4 and 5; #3147 | — | 6 and 7 |
+| 10, 12, 16 | active | Joined runtime work `38c5d675d0`; `52507b9600` with #3645 #3647 | — | 7 |
 | 11 | active | `c82abdd463`; TclOO `4c498c30b7`; #3634 #3635 | — | 5 and 7 |
 | 13 | active | `0c4c7574c4`, both parts with #3626; #3639 | — | 4 and 7 |
-| 14, 15 | active | #3442 is merged; #3631 #3628; #2551; tcltest H | — | #3631 in 3; 5, 7 and 9 |
+| 14, 15 | active | #3631 (14); #3267 #3443 #3099 #3125 #3592 (15); #3628 ready | — | 3; 7; 9 |
 | 17 | active | `969e708265` with the scan time | — | 3; #2979 #2940 #3586 #2961 in 7 |
-| 18 | active | tcltest B; #3090 after the release | #3090: conflicts | 7 |
-| tcltest | active | A and C | — | A in 7, C in 9 |
+| 18 | active | Replays pull requests 2, 3, 6 and 7; #3090 after the release | #3090: conflicts | 7 |
+| tcltest | active | A `6071274112` accepted; C `907daaffbd` | — | A in 7, C in 9 |
 | TclOO | active | #3605; parts 1 and 2 | — | 5, 7 and 8 |
 
 ## Chunks
@@ -1470,7 +1470,7 @@ Checked 2026-12-29T23:45Z on `rust` `9587b250c2` (#3442). 30 issues block 2.2.8 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (on the maintainer's Mac) / Opus / project thread of James (takes over from session_017u5g3M54Ux3THkRMpJ3oSg)
 - State: active, resumed from the handoff below
-- Last check-in: 2026-12-29T18:06Z
+- Last check-in: 2026-12-29T23:50Z
 - Synced to rust at: `1d0d55276a`
 - **State, 2026-12-24T11:21Z.** #3402 merged and accepted (564 older and 1,080 new iRules, none wrong; 267 of the 564 wrong before it). Comparison builds: `08636d0f1`, `b1337f041` and v2.2.7. All earlier merges up to #3392 and #3410 are accepted. My program sets: `notes/release-2.2.8/validation/steward/` on the audit branch. **To do:** each merge as it comes; tracker rows from #3228 on; then freeze, RC and replay.
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
