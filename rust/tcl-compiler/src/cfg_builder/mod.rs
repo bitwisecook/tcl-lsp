@@ -6788,11 +6788,21 @@ mod tests {
     // wrapper's own uplevel level with the callee's upvar level) is not done
     // here.
 
+    /// The summary of a procedure that does nothing to its caller's frame and
+    /// hands `param` to one that runs it as a script.
+    fn only_hands_on(param: &str) -> UpvarInfo {
+        UpvarInfo {
+            computed_command: ComputedCommand::Handed,
+            script_params: BTreeSet::from([param.to_owned()]),
+            ..UpvarInfo::default()
+        }
+    }
+
     #[test]
     fn detect_upvar_procs_does_not_propagate_through_a_plain_call_wrapper() {
         // TN — `wrapper` has no `upvar` of its own, and its call to the
         // known upvar proc `real_worker` is a plain call (not `uplevel`),
-        // so it must NOT be registered as a transitive upvar proc.
+        // so its summary must hold only the script it hands on (#3566).
         let module = lower_module(
             "proc real_worker {fvar nvar script} {\n\
              upvar 1 $fvar f\n\
@@ -6806,8 +6816,9 @@ mod tests {
              }",
         );
         let upvar_procs = detect_upvar_procs(&module);
-        assert!(
-            !upvar_procs.contains_key("wrapper"),
+        assert_eq!(
+            upvar_procs["wrapper"],
+            only_hands_on("script"),
             "a plain-call wrapper must not be treated as a transitive upvar proc",
         );
     }
@@ -6817,8 +6828,8 @@ mod tests {
         // TN — `unrelated_wrapper` calls the known upvar proc `real_worker`,
         // but with literal args ("x"/"y"), not its own parameters passed
         // through unchanged — real tclsh9.0/8.6 confirms this genuinely
-        // errors ("can't read \"myf\": no such variable"), so it must NOT
-        // be registered.
+        // errors ("can't read \"myf\": no such variable"), so its summary
+        // must hold only the script it hands on (#3566).
         let module = lower_module(
             "proc real_worker {fvar nvar script} {\n\
              upvar 1 $fvar f\n\
@@ -6832,8 +6843,9 @@ mod tests {
              }",
         );
         let upvar_procs = detect_upvar_procs(&module);
-        assert!(
-            !upvar_procs.contains_key("unrelated_wrapper"),
+        assert_eq!(
+            upvar_procs["unrelated_wrapper"],
+            only_hands_on("c"),
             "unrelated_wrapper passes literal args, not its own params — must not propagate",
         );
     }
