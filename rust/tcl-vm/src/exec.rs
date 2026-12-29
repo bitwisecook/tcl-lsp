@@ -517,6 +517,15 @@ struct EnteredCommand {
 }
 
 impl Frame {
+    /// How the method call this activation runs ends.
+    fn method_exit(&mut self) -> Option<&mut crate::cmd_oo::MethodExit> {
+        match self.exit.as_deref_mut()? {
+            CommandExit::Method(exit) => Some(exit),
+            CommandExit::Namespace(exit) => exit.method.as_mut(),
+            _ => None,
+        }
+    }
+
     pub(crate) fn new(unit: crate::compiled::CompiledUnit, is_proc: bool) -> Self {
         let crate::compiled::CompiledUnit {
             asm,
@@ -6422,7 +6431,7 @@ impl Vm {
             Op::TCLOO_SELF => match crate::cmd_oo::current_object_name(self) {
                 Some(name) => f.stack.push(name),
                 None => {
-                    return Tick::Return(err("self may only be called from inside a method"));
+                    return Tick::Return(crate::cmd_oo::context_required("self"));
                 }
             },
             Op::TCLOO_IS_OBJECT => {
@@ -6482,9 +6491,7 @@ impl Vm {
         };
         let words = take_words(f, instr, mnemonic)?;
         if !crate::cmd_oo::in_method(self) {
-            return Err(err(format!(
-                "{verb} may only be called from inside a method"
-            )));
+            return Err(crate::cmd_oo::context_required(verb));
         }
         let args = &words[1..];
         let res = if nextto {
@@ -7198,7 +7205,13 @@ impl Vm {
         source: Vec<String>,
         inserted: usize,
     ) -> Result<Option<Tick>, Completion<Value>> {
-        let dispatched = self.dispatch_words_with_entered(f, words, entered);
+        let mut dispatched = self.dispatch_words_with_entered(f, words, entered);
+        if let Ok(Some(Tick::PushActivation(activation))) = &mut dispatched
+            && let Some(exit) = activation.method_exit()
+        {
+            exit.redirect(source, inserted);
+            return dispatched;
+        }
         if let Ok(Some(Tick::Call {
             proc,
             invoked,
@@ -7777,11 +7790,7 @@ impl Vm {
     /// The method call just prepared, whose completion its caller still has
     /// work for.
     pub(crate) fn pending_method_exit(&mut self) -> Option<&mut crate::cmd_oo::MethodExit> {
-        match self.pending.activation.as_mut()?.exit.as_deref_mut()? {
-            CommandExit::Method(exit) => Some(exit),
-            CommandExit::Namespace(exit) => exit.method.as_mut(),
-            _ => None,
-        }
+        self.pending.activation.as_mut()?.method_exit()
     }
 
     /// Settle a prepared activation that is not going to run with `c`.

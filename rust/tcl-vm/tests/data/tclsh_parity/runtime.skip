@@ -1,7 +1,5 @@
 # exec: the WASM runtime registers it as unsupported (no subprocesses).
 exec_child_failure
-# TclOO: the WASM runtime lacks `self filter` and `next` into the built-in `destroy`.
-tcloo_unknown_filter
 # The WASM runtime stops at 128 nested native evaluations, which 30 nested method calls
 # pass (#3530).
 coroutine_methods

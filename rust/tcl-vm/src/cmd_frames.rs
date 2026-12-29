@@ -623,7 +623,7 @@ impl CommandFrame {
                     Value::string("method"),
                     Value::string(name.as_str()),
                     Value::string(*declaring_key),
-                    Value::string(crate::cmd_oo::live_display_name(vm, *declaring)),
+                    Value::string(crate::cmd_oo::display_oo(vm, *declaring)),
                 ]);
             }
             None => {}

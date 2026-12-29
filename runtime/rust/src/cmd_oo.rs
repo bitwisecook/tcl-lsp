@@ -41,6 +41,8 @@
 //! See `list.rs` for the module-level `not_unsafe_ptr_arg_deref` rationale.
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
+mod precedence;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
@@ -63,7 +65,7 @@ use crate::namespace::{NsId, GLOBAL};
 use crate::obj::Owned;
 use crate::obj::{self, TclObj};
 
-/// Maximum superclass/mixin linearisation depth for [`Interp::linearize_class`]
+/// Maximum superclass/mixin linearisation depth for a class's providers
 /// / [`Interp::gather_class_props`]. `tcl_syntax::mro::MAX_MRO_DEPTH` fixes
 /// the identical algorithm (TclOO's DFS + late-placement) in the
 /// *diagnostics* lineariser, settling on 1024 there — but that pass runs on
@@ -80,7 +82,7 @@ use crate::obj::{self, TclObj};
 const MAX_MRO_DEPTH: RecursionLimit = RecursionLimit(64);
 
 /// Maximum total mixin/superclass node visits across one linearisation call
-/// ([`Interp::class_precedence`]'s `linearize_class` walk, or one
+/// (one walk of the `precedence` module, or one
 /// `Interp::class_property_list`'s `gather_class_props` walk). Mirrors
 /// `tcl_syntax::mro::MAX_MRO_VISITS`: `linearize_class`'s cycle guard
 /// (`path`) only blocks a class currently on the active DFS branch, so a
@@ -244,12 +246,16 @@ struct CallStep {
     is_object: bool,
     /// Set on a filter step.
     filter: Option<FilterDeclarer>,
+    /// An `unknown` that stands in for a method the call didn't find.
+    missed: bool,
 }
 
 /// One active method invocation (for `self` / `my` / `next`).
 #[derive(Clone)]
 struct OoFrame {
     object: OoId,
+    /// Its namespace, whose name outlives it.
+    namespace: NsId,
     /// The full call chain (filter steps, then the target-method steps).
     chain: Vec<CallStep>,
     /// Index into `chain` of the step currently running.
@@ -272,14 +278,14 @@ impl OoFrame {
     fn step(&self) -> &CallStep {
         &self.chain[self.index]
     }
+}
 
-    /// What a message calls the implementations on the chain.
-    fn kind(&self) -> &'static str {
-        match self.target.as_slice() {
-            b"" => "constructor",
-            b"<destructor>" => "destructor",
-            _ => "method",
-        }
+/// What a message calls the implementations on the chain for `target`.
+fn chain_kind(target: &[u8]) -> &'static str {
+    match target {
+        b"" => "constructor",
+        b"<destructor>" => "destructor",
+        _ => "method",
     }
 }
 
@@ -1405,7 +1411,7 @@ impl Interp {
         external: bool,
         scope: Option<(OoId, bool)>,
     ) -> Code {
-        let providers = self.method_chain_faceted(obj);
+        let providers = self.object_providers(obj);
         let mut names = self.visible_methods(&providers, external);
         if let Some((provider, is_object)) = scope.filter(|scope| providers.contains(scope)) {
             let oo = self.oo.borrow();
@@ -1881,10 +1887,7 @@ fn def_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // Changing the class can turn a plain object into a class (its new class is
     // `oo::class` or a metaclass) or back; keep the class-map membership in sync
     // so it gains/loses `create`/`new` and class introspection.
-    let becomes_class = interp
-        .mro(new_cls)
-        .iter()
-        .any(|c| Some(*c) == interp.oo.borrow().class_root);
+    let becomes_class = interp.creates_classes(new_cls);
     if let Some(ob) = interp.oo.borrow_mut().objects.get_mut(&obj) {
         ob.class = new_cls;
     }
@@ -2796,6 +2799,11 @@ const SELF_SUBCOMMANDS: tcl_cmd_core::prefix::OptionTable<'static, &[u8]> =
         ],
     );
 
+/// Whether a class, one still there, declares the implementation `step`.
+fn declared_by_class(interp: &Interp, step: &CallStep) -> bool {
+    !step.is_object && interp.oo.borrow().classes.contains_key(&step.provider)
+}
+
 /// The name of the method `method` as `self` reports it.
 fn method_display(method: &[u8]) -> &[u8] {
     if method.is_empty() {
@@ -2834,22 +2842,14 @@ fn self_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             return Code::Ok;
         }
         b"namespace" => {
-            let ns = interp
-                .oo
-                .borrow()
-                .objects
-                .get(&frame.object)
-                .map(|o| o.var_ns);
-            let name = ns
-                .map(|n| interp.namespaces().qualified_name(n))
-                .unwrap_or_default();
+            let name = interp.namespaces().qualified_name(frame.namespace);
             interp.set_result(obj::new_string_bytes(&name));
             return Code::Ok;
         }
         // `self class` is the *declaring class* of the running method; a method
         // defined directly on the object (objdefine / class-side `self method`)
         // has no declaring class (C: `declaringClassPtr == NULL`).
-        b"class" if step.is_object => {
+        b"class" if !declared_by_class(interp, &step) => {
             return unmatched_context(interp, b"method not defined by a class");
         }
         b"class" => {
@@ -3121,7 +3121,7 @@ impl Interp {
 
 pub(crate) fn my_cmd(interp: &mut Interp, object: OoId, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
-        return wrong_args(interp, b"my methodName ?arg ...?");
+        return wrong_args(interp, b"my method ?arg ...?");
     }
     // The command token carries its owner through rename and same-name
     // recreation instead of rediscovering an object by display spelling.
@@ -3166,10 +3166,25 @@ fn next_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     };
     let position = frame.index + 1;
     if position >= frame.chain.len() {
-        let message = format!("no next {} implementation", frame.kind());
-        return interp.error_with_code(message.as_bytes(), b"TCL OO NOTHING_NEXT");
+        return nothing_next(interp, &frame.target);
     }
     run_next(interp, frame, position, argv, 1)
+}
+
+/// The error of a call on an object that is dismantled, or whose class is gone.
+fn no_implementation(interp: &mut Interp, method: &[u8]) -> Code {
+    let mut message = b"impossible to invoke method \"".to_vec();
+    message.extend_from_slice(method);
+    message.extend_from_slice(b"\": no defined method or unknown method");
+    let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"METHOD", method]);
+    interp.error_with_code(&message, &code)
+}
+
+/// Past the end of the chain, or once the object is gone, there is no further
+/// implementation of this kind.
+fn nothing_next(interp: &mut Interp, target: &[u8]) -> Code {
+    let message = format!("no next {} implementation", chain_kind(target));
+    interp.error_with_code(message.as_bytes(), b"TCL OO NOTHING_NEXT")
 }
 
 /// Run step `position` of the chain of the running method `frame` in the frame
@@ -3241,7 +3256,7 @@ fn nextto_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if let Some(ahead) = frame.chain[index + 1..].iter().position(provides) {
         return run_next(interp, frame, index + 1 + ahead, argv, 2);
     }
-    let mut m = frame.kind().as_bytes().to_vec();
+    let mut m = chain_kind(&frame.target).as_bytes().to_vec();
     let code: &[u8] = if frame.chain[..=index].iter().any(provides) {
         m.extend_from_slice(b" implementation by \"");
         m.extend_from_slice(&raw);
@@ -3346,6 +3361,9 @@ pub(crate) fn info_object(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return wrong_args(interp, b"info object subcommand objName ?arg ...?");
     }
     let obj = interp.oo_resolve_object(&obj_bytes(argv[3]));
+    if sub != b"isa" && !interp.oo.borrow().objects.contains_key(&obj) {
+        return not_object(interp, &obj_bytes(argv[3]));
+    }
     match sub {
         b"class" => {
             let class = interp.oo.borrow().objects.get(&obj).map(|o| o.class);
@@ -3353,14 +3371,14 @@ pub(crate) fn info_object(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 return not_object(interp, &obj_bytes(argv[3]));
             };
             // Two-arg form `info object class obj className`: a membership test —
-            // whether `className` is in the object's precedence (its class MRO +
-            // mixins), like `info object isa typeof` (C's `InfoObjectClassCmd`).
+            // whether the object's class, or one of its own mixins, is `className`
+            // or derives from it (C's `InfoObjectClassCmd`).
             if let Some(&want_arg) = argv.get(4) {
                 let want = match class_named(interp, &obj_bytes(want_arg)) {
                     Ok(class) => class,
                     Err(code) => return code,
                 };
-                let yes = interp.method_chain(obj).iter().skip(1).any(|p| *p == want);
+                let yes = interp.mixes_in(obj, want) || interp.class_descends_from(class, want);
                 interp.set_result_bytes(if yes { b"1" } else { b"0" });
                 return Code::Ok;
             }
@@ -3408,36 +3426,18 @@ pub(crate) fn info_object(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 // `::oo::class` (so its instances are themselves classes).
                 b"metaclass" => {
                     let is_class = interp.oo.borrow().classes.contains_key(&target);
-                    is_class
-                        && interp
-                            .mro(target)
-                            .iter()
-                            .any(|c| Some(*c) == interp.oo.borrow().class_root)
+                    is_class && interp.creates_classes(target)
                 }
-                // `mixin`: `mixinClass` is mixed into the object directly or via
-                // its class.
+                // `mixin`: `mixinClass`, or a class derived from it, is mixed into
+                // the object itself.
                 b"mixin" => {
                     let mixin = interp.oo_resolve_object(&obj_bytes(argv[5]));
-                    let oo = interp.oo.borrow();
-                    oo.objects.get(&target).is_some_and(|o| {
-                        o.mixins.contains(&mixin)
-                            || oo
-                                .classes
-                                .get(&o.class)
-                                .is_some_and(|c| c.mixins.contains(&mixin))
-                    })
+                    interp.mixes_in(target, mixin)
                 }
                 b"typeof" => {
-                    // The object's full precedence list (mixins included), not
-                    // just its class's superclass MRO (oo-16.9). The chain leads
-                    // with the object itself, so drop it before matching classes.
                     let want = interp.oo_resolve_object(&obj_bytes(argv[5]));
-                    interp.oo.borrow().objects.contains_key(&target)
-                        && interp
-                            .method_chain(target)
-                            .iter()
-                            .skip(1)
-                            .any(|p| *p == want)
+                    let class = interp.oo.borrow().objects.get(&target).map(|o| o.class);
+                    class.is_some_and(|class| interp.class_descends_from(class, want))
                 }
                 // Unreachable: `ISA_CATEGORIES` has exactly these five names.
                 _ => false,
@@ -3512,7 +3512,7 @@ pub(crate) fn info_object(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             };
             let mut names: Vec<Vec<u8>> = Vec::new();
             if all {
-                let providers = interp.method_chain_faceted(obj);
+                let providers = interp.object_providers(obj);
                 names.extend(
                     interp.visible_methods(&providers, scope == InfoOoMethodScope::Exported),
                 );
@@ -3701,6 +3701,7 @@ fn info_methodtype(interp: &mut Interp, id: OoId, argv: &[*mut TclObj], class: b
                 provider: id,
                 method: name,
                 filter: None,
+                missed: false,
             };
             let kind = method_type_name(interp, &step);
             interp.set_result_bytes(&kind);
@@ -3725,19 +3726,18 @@ fn unknown_method_named(interp: &mut Interp, name: &[u8]) -> Code {
 fn info_call(interp: &mut Interp, id: OoId, argv: &[*mut TclObj], class: bool) -> Code {
     // The target must exist (oo-call-1.17): a non-object reports "X does not
     // refer to an object"; a non-class object reports `"X" is not a class`.
-    if !interp.oo.borrow().objects.contains_key(&id) {
-        return not_object(interp, &obj_bytes(argv[3]));
-    }
-    if class && !interp.oo.borrow().classes.contains_key(&id) {
-        let mut m = b"\"".to_vec();
-        m.extend_from_slice(&obj_bytes(argv[3]));
-        m.extend_from_slice(b"\" is not a class");
-        return err(interp, &m);
+    let written = obj_bytes(argv[3]);
+    if class {
+        if let Err(code) = class_named(interp, &written) {
+            return code;
+        }
+    } else if !interp.oo.borrow().objects.contains_key(&id) {
+        return not_object(interp, &written);
     }
     let providers = if class {
         interp.class_providers(id)
     } else {
-        interp.method_chain_faceted(id)
+        interp.object_providers(id)
     };
     let method = obj_bytes(argv[4]);
     let mut steps = Vec::new();
@@ -3745,9 +3745,9 @@ fn info_call(interp: &mut Interp, id: OoId, argv: &[*mut TclObj], class: bool) -
         steps = interp.method_steps(&providers, &method);
     }
     if steps.is_empty() {
-        steps = interp.method_steps(&providers, b"unknown");
+        steps = interp.unknown_steps(&providers);
     }
-    let mut chain = interp.active_filters(&providers);
+    let mut chain = interp.active_filters((id, !class), &providers);
     chain.append(&mut steps);
     let elems = chain_report(interp, &chain);
     set_list(interp, &elems);
@@ -3760,14 +3760,14 @@ fn chain_report(interp: &Interp, chain: &[CallStep]) -> Vec<Vec<u8>> {
     let step = |step: &CallStep| {
         let call_type: &[u8] = if step.filter.is_some() {
             b"filter"
-        } else if step.method == b"unknown" {
+        } else if step.missed {
             b"unknown"
         } else if interp.method_is_private(step.provider, &step.method, step.is_object) {
             b"private"
         } else {
             b"method"
         };
-        let declarer = if step.is_object {
+        let declarer = if !declared_by_class(interp, step) {
             b"object".to_vec()
         } else {
             interp.oo_name(step.provider)
@@ -3819,6 +3819,18 @@ fn class_named(interp: &mut Interp, written: &[u8]) -> Result<OoId, Code> {
         return Err(interp.error_with_code(&message, &code));
     }
     Ok(class)
+}
+
+/// Set the result to the names of `ids`, those that match `pattern` where
+/// there is one.
+fn set_names_matching(interp: &mut Interp, ids: &[OoId], pattern: Option<*mut TclObj>) -> Code {
+    let pattern = pattern.map(obj_bytes);
+    let names = ids.iter().map(|&id| interp.oo_name(id));
+    let names: Vec<Vec<u8>> = names
+        .filter(|name| fqn_glob_ok(pattern.as_deref(), name))
+        .collect();
+    set_list(interp, &names);
+    Code::Ok
 }
 
 /// `info class subcommand class ?arg?`.
@@ -3877,39 +3889,25 @@ pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             set_list(interp, &props);
             Code::Ok
         }
+        // Oldest first, those that mix the class in after the others.
         b"instances" => {
-            // `info class instances class ?pattern?` — direct instances, the
-            // optional pattern glob-matching the instance command FQN.
-            let pat = argv.get(4).map(|&a| obj_bytes(a));
-            let mut insts: Vec<Vec<u8>> = interp
-                .oo
-                .borrow()
-                .objects
-                .iter()
-                .filter(|(_, o)| o.class == cls)
-                .map(|(k, _)| interp.oo_name(*k))
-                .filter(|name| fqn_glob_ok(pat.as_deref(), name))
-                .collect();
-            insts.sort();
-            set_list(interp, &insts);
-            Code::Ok
+            let ids: Vec<OoId> = {
+                let objects = &interp.oo.borrow().objects;
+                let own = objects.iter().filter(|(_, o)| o.class == cls);
+                let mixing = objects.iter().filter(|(_, o)| o.mixins.contains(&cls));
+                own.chain(mixing).map(|(id, _)| *id).collect()
+            };
+            set_names_matching(interp, &ids, argv.get(4).copied())
         }
         b"subclasses" => {
-            // `info class subclasses class ?pattern?` — direct subclasses, the
-            // optional pattern glob-matching the subclass FQN (oo-17.8).
-            let pat = argv.get(4).map(|&a| obj_bytes(a));
-            let mut subs: Vec<Vec<u8>> = interp
-                .oo
-                .borrow()
-                .classes
-                .iter()
-                .filter(|(k, c)| **k != cls && c.supers.contains(&cls))
-                .map(|(k, _)| interp.oo_name(*k))
-                .filter(|name| fqn_glob_ok(pat.as_deref(), name))
-                .collect();
-            subs.sort();
-            set_list(interp, &subs);
-            Code::Ok
+            let ids: Vec<OoId> = {
+                let classes = &interp.oo.borrow().classes;
+                let derived = classes.iter().filter(|(_, c)| c.supers.contains(&cls));
+                let derived = derived.filter(|(id, _)| **id != cls);
+                let mixing = classes.iter().filter(|(_, c)| c.mixins.contains(&cls));
+                derived.chain(mixing).map(|(id, _)| *id).collect()
+            };
+            set_names_matching(interp, &ids, argv.get(4).copied())
         }
         b"methods" => {
             let words: Vec<_> = argv[4..].iter().map(|&a| obj_bytes(a)).collect();
@@ -3935,6 +3933,10 @@ pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             set_list(interp, &names);
             Code::Ok
         }
+        b"constructor" if Some(cls) == interp.oo.borrow().class_root => interp.error_with_code(
+            b"definition not available for this kind of method",
+            b"TCL OO METHOD_TYPE",
+        ),
         b"constructor" => {
             let body = match &interp.oo.borrow().classes[&cls].constructor {
                 Some(Method::Body { params, body, .. }) => list_params_body(params, body),
@@ -4321,10 +4323,13 @@ impl Interp {
         }
         // No method name: C forces the unknown handler (`FORCE_UNKNOWN`), whose
         // built-in end reports the usage.
-        let providers = self.method_chain_faceted(object);
-        let steps = self.method_steps(&providers, b"unknown");
+        let providers = self.object_providers(object);
+        let steps = self.unknown_steps(&providers);
+        if steps.is_empty() {
+            return no_implementation(self, b"");
+        }
         let invocation = MethodInvocation::new(true, &[&invoked]);
-        self.oo_run_filtered(object, &providers, steps, b"unknown", &[], invocation)
+        self.oo_run(object, steps, 0, b"unknown", &[], invocation)
     }
 
     /// Create an object of `class`, which `names` gives a name and a namespace
@@ -4373,8 +4378,9 @@ impl Interp {
         // Instantiating a *metaclass* (one whose MRO includes `::oo::class`)
         // produces a class: register the new instance in the class map too, so
         // it responds to `create`/`new` and is `info object isa class`.
-        let mro = self.mro(class);
-        let is_metaclass = mro.iter().any(|c| Some(*c) == self.oo.borrow().class_root);
+        let providers = self.class_providers(class);
+        let class_root = self.oo.borrow().class_root;
+        let is_metaclass = class_root.is_some_and(|root| providers.contains(&(root, false)));
         if is_metaclass {
             // A TIP 558 configurable class (instance of `::oo::configurable`)
             // mixes in the configurable support (for `configure`) and points its
@@ -4382,9 +4388,9 @@ impl Interp {
             // `oo::objdefine $inst property …` resolves). Done before the
             // definition script runs, which still resolves class-name arguments
             // in the caller's namespace.
-            let configurable = mro
-                .iter()
-                .any(|c| Some(*c) == self.oo.borrow().configurable_root);
+            let configurable_root = self.oo.borrow().configurable_root;
+            let configurable =
+                configurable_root.is_some_and(|root| providers.contains(&(root, false)));
             let configurable_support =
                 self.oo_resolve_object(b"::oo::configuresupport::configurable");
             let object_root = self.oo.borrow().object_root.into_iter().collect();
@@ -4411,20 +4417,18 @@ impl Interp {
 
         // Constructor dispatch runs along the *class* MRO (objects can't define
         // constructors), with the object as `self`; the chain is the
-        // constructor-providing classes in MRO order (so `next` chains). For a
+        // constructor-providing classes in call order (so `next` chains). For a
         // metaclass instance, `::oo::class` contributes a synthetic constructor
         // that applies the (optional) definition-script argument.
-        let chain: Vec<CallStep> = mro
-            .iter()
-            .filter(|c| {
-                self.class_has_ctor(**c)
-                    || (is_metaclass && Some(**c) == self.oo.borrow().class_root)
-            })
-            .map(|c| CallStep {
-                is_object: *c == object,
-                provider: *c,
+        let chain: Vec<CallStep> = providers
+            .into_iter()
+            .filter(|&(c, _)| self.class_has_ctor(c) || (is_metaclass && Some(c) == class_root))
+            .map(|(provider, is_object)| CallStep {
+                is_object,
+                provider,
                 method: Vec::new(),
                 filter: None,
+                missed: false,
             })
             .collect();
         if !chain.is_empty() {
@@ -4509,14 +4513,9 @@ impl Interp {
             .get(&obj)
             .is_some_and(|o| o.torn_down)
         {
-            let mut m = b"impossible to invoke method \"".to_vec();
-            m.extend_from_slice(method);
-            m.extend_from_slice(b"\": no defined method or unknown method");
-            let mut code = b"TCL LOOKUP METHOD ".to_vec();
-            code.extend_from_slice(method);
-            return self.error_with_code(&m, &code);
+            return no_implementation(self, method);
         }
-        let providers = self.method_chain_faceted(obj);
+        let providers = self.object_providers(obj);
         // TIP 500: a private method is only visible from what declares it, and
         // comes first there.
         let mut steps = Vec::new();
@@ -4529,6 +4528,7 @@ impl Interp {
                     method: method.to_vec(),
                     is_object,
                     filter: None,
+                    missed: false,
                 });
             }
         }
@@ -4550,7 +4550,10 @@ impl Interp {
         }
         // The `unknown` method handles a miss, with the name asked for ahead of
         // the arguments; `oo::object`'s own ends the chain.
-        let steps = self.method_steps(&providers, b"unknown");
+        let steps = self.unknown_steps(&providers);
+        if steps.is_empty() {
+            return no_implementation(self, method);
+        }
         let requested = Owned::fresh(new_string(method));
         let mut words = vec![requested.as_ptr()];
         words.extend_from_slice(args);
@@ -4571,8 +4574,18 @@ impl Interp {
                 method: method.to_vec(),
                 is_object,
                 filter: None,
+                missed: false,
             })
             .collect()
+    }
+
+    /// The `unknown` steps that handle a method the call didn't find.
+    fn unknown_steps(&self, providers: &[(OoId, bool)]) -> Vec<CallStep> {
+        let mut steps = self.method_steps(providers, b"unknown");
+        for step in &mut steps {
+            step.missed = true;
+        }
+        steps
     }
 
     /// Run the chain `steps`, wrapped in the active filters unless one is
@@ -4591,95 +4604,18 @@ impl Interp {
         let mut chain = if self.oo.borrow().filter_handling {
             Vec::new()
         } else {
-            self.active_filters(providers)
+            self.active_filters((obj, true), providers)
         };
         chain.append(&mut steps);
         self.oo_run(obj, chain, 0, target, args, invocation)
     }
 
-    /// The filter steps wrapping a call: each filter name declared along
-    /// `providers` once, from its first declarer, with one step per provider
-    /// implementing it, in precedence order (oo-21.3).
-    fn active_filters(&self, providers: &[(OoId, bool)]) -> Vec<CallStep> {
-        let mut filters: Vec<(Vec<u8>, FilterDeclarer)> = Vec::new();
-        for &(entity, is_object) in providers {
-            let oo = self.oo.borrow();
-            let declared = if is_object {
-                oo.objects.get(&entity).map(|object| &object.filters)
-            } else {
-                oo.classes.get(&entity).map(|class| &class.filters)
-            };
-            for name in declared.into_iter().flatten() {
-                if !filters.iter().any(|(known, _)| known == name) {
-                    filters.push((name.clone(), FilterDeclarer { entity, is_object }));
-                }
-            }
-        }
-        let steps = |(name, declarer): &(Vec<u8>, FilterDeclarer)| {
-            let mut steps = self.method_steps(providers, name);
-            for step in &mut steps {
-                step.filter = Some(*declarer);
-            }
-            steps
-        };
-        filters.iter().flat_map(steps).collect()
-    }
-
-    /// The method-resolution (precedence) chain for `obj`: a depth-first walk —
-    /// the object's mixins, then the object itself, then its class's
-    /// linearisation (each class: its mixins, then the class, then its
-    /// superclasses) — with each provider kept at its **last** occurrence. This
-    /// "keep-last" dedup defers shared bases (a diamond's apex, a mixin's
-    /// superclass shared with the class chain) to after everything that derives
-    /// from them, matching C's `TclOOComputePrecedenceList` / call-chain order
-    /// (oo-21.x C3 ordering, oo-14.x mixins).
+    /// The objects and classes in [`Self::object_providers`].
     fn method_chain(&self, obj: OoId) -> Vec<OoId> {
-        self.method_chain_faceted(obj)
+        self.object_providers(obj)
             .into_iter()
             .map(|(p, _)| p)
             .collect()
-    }
-
-    /// Like [`method_chain`] but each provider is tagged with its facet
-    /// (`is_object`): the object's own methods vs a class's instance methods.
-    /// The object facet and a self-mixed class facet share the FQN but are
-    /// distinct steps, so the dedup keeps each `(provider, facet)` pair (not
-    /// just each name) — needed to dispatch a `self mixin <self>` method.
-    fn method_chain_faceted(&self, obj: OoId) -> Vec<(OoId, bool)> {
-        let (obj_mixins, cls) = {
-            let oo = self.oo.borrow();
-            match oo.objects.get(&obj) {
-                Some(o) => (o.mixins.clone(), Some(o.class)),
-                None => return vec![(obj, true)],
-            }
-        };
-        let mut seq: Vec<(OoId, bool)> = Vec::new();
-        let mut path: Vec<OoId> = Vec::new();
-        // One visit budget shared across every mixin and the class chain below
-        // (see `MAX_MRO_VISITS`): the cap is on *this whole dispatch's* total
-        // linearisation work, not on each sub-walk independently.
-        let mut budget = MAX_MRO_VISITS;
-        // Mixins and the class hierarchy contribute *class*-facet steps; the
-        // object itself sits between the object mixins and its class chain.
-        for mx in &obj_mixins {
-            let mut tmp: Vec<OoId> = Vec::new();
-            self.linearize_class(*mx, &mut tmp, &mut path, 0, &mut budget);
-            seq.extend(tmp.into_iter().map(|c| (c, false)));
-        }
-        seq.push((obj, true));
-        if let Some(cls) = cls {
-            let mut tmp: Vec<OoId> = Vec::new();
-            self.linearize_class(cls, &mut tmp, &mut path, 0, &mut budget);
-            seq.extend(tmp.into_iter().map(|c| (c, false)));
-        }
-        // Keep each (provider, facet) at its last occurrence (drop earlier dups).
-        let mut chain: Vec<(OoId, bool)> = Vec::with_capacity(seq.len());
-        for (i, c) in seq.iter().enumerate() {
-            if !seq[i + 1..].iter().any(|x| x == c) {
-                chain.push(*c);
-            }
-        }
-        chain
     }
 
     /// If `name` is a TIP 500 private instance variable of the currently-running
@@ -4789,74 +4725,6 @@ impl Interp {
         self.oo.borrow().name(id).to_vec()
     }
 
-    /// [`Self::class_precedence`] as the providers of an instance's methods.
-    fn class_providers(&self, class: OoId) -> Vec<(OoId, bool)> {
-        let classes = self.class_precedence(class).into_iter();
-        classes.map(|class| (class, false)).collect()
-    }
-
-    /// The precedence (linearisation) of a *class* itself — its mixins, the
-    /// class, then its superclasses — keep-last deduped, for `info class call`.
-    fn class_precedence(&self, class: OoId) -> Vec<OoId> {
-        let mut seq: Vec<OoId> = Vec::new();
-        let mut path: Vec<OoId> = Vec::new();
-        let mut budget = MAX_MRO_VISITS;
-        self.linearize_class(class, &mut seq, &mut path, 0, &mut budget);
-        let mut out: Vec<OoId> = Vec::with_capacity(seq.len());
-        for (i, c) in seq.iter().enumerate() {
-            if !seq[i + 1..].iter().any(|x| x == c) {
-                out.push(*c);
-            }
-        }
-        out
-    }
-
-    /// Depth-first precedence of a class into `seq` (with duplicates, resolved by
-    /// the caller's keep-last dedup): the class's mixins (recursively), then the
-    /// class itself, then its superclasses. `path` breaks cycles in a malformed
-    /// hierarchy without suppressing the legitimate re-visits keep-last relies on.
-    ///
-    /// `depth` is this call's nesting level (0 at the root) and `budget` is the
-    /// remaining total-visit allowance shared across the whole linearisation
-    /// (both callers') — see [`MAX_MRO_DEPTH`]/[`MAX_MRO_VISITS`]. Past
-    /// either cap, this call stops descending without recursing further:
-    /// the already-linearised prefix in `seq` is kept as-is, the same graceful
-    /// "just stop" degradation the `path` cycle guard above already applies to
-    /// a malformed hierarchy, rather than overflowing the native stack or
-    /// hanging on an adversarial diamond-mixin shape.
-    fn linearize_class(
-        &self,
-        class: OoId,
-        seq: &mut Vec<OoId>,
-        path: &mut Vec<OoId>,
-        depth: u32,
-        budget: &mut u32,
-    ) {
-        if MAX_MRO_DEPTH.exceeded(depth) || *budget == 0 {
-            return;
-        }
-        *budget -= 1;
-        if path.contains(&class) {
-            return;
-        }
-        path.push(class);
-        let (mixins, supers) = {
-            let oo = self.oo.borrow();
-            match oo.classes.get(&class) {
-                Some(c) => (c.mixins.clone(), c.supers.clone()),
-                None => (Vec::new(), Vec::new()),
-            }
-        };
-        for mx in &mixins {
-            self.linearize_class(*mx, seq, path, depth + 1, budget);
-        }
-        seq.push(class);
-        for s in &supers {
-            self.linearize_class(*s, seq, path, depth + 1, budget);
-        }
-        path.pop();
-    }
-
     /// Sorted (ASCII) unique property names for a class. With `all`, unions the
     /// class's readable/writable set over its mixins and superclasses (C's
     /// `FindClassProps`); otherwise just the class's own set (oo-1.1–1.6).
@@ -4879,7 +4747,7 @@ impl Interp {
         acc
     }
 
-    /// `depth`/`budget` — see [`linearize_class`](Self::linearize_class), which
+    /// `depth`/`budget` — see `Walk::linearize_class`, which
     /// this mirrors. Unlike `linearize_class`'s `path`,
     /// `gather_class_props`'s `seen` is a *global* (never-popped) visited set,
     /// so a diamond is naturally visited once, not once per reaching path —
@@ -5062,6 +4930,9 @@ impl Interp {
         args: &[*mut TclObj],
         invocation: MethodInvocation,
     ) -> Code {
+        let Some(namespace) = self.oo.borrow().objects.get(&obj).map(|o| o.var_ns) else {
+            return nothing_next(self, target);
+        };
         let external = invocation.external;
         let prov = chain[index].provider;
         let method = chain[index].method.clone();
@@ -5120,6 +4991,7 @@ impl Interp {
         if let Method::Builtin(f) = m {
             self.oo.borrow_mut().call_stack.push(OoFrame {
                 object: obj,
+                namespace,
                 chain,
                 index,
                 target: target.to_vec(),
@@ -5157,6 +5029,7 @@ impl Interp {
             let head = invocation.head_bytes();
             self.oo.borrow_mut().call_stack.push(OoFrame {
                 object: obj,
+                namespace,
                 chain,
                 index,
                 target: target.to_vec(),
@@ -5175,12 +5048,6 @@ impl Interp {
 
         let Method::Body { params, body, src } = m else {
             unreachable!("forward handled above");
-        };
-        let Some(var_ns) = self.oo.borrow().objects.get(&obj).map(|o| o.var_ns) else {
-            let mut m = b"object \"".to_vec();
-            m.extend_from_slice(&self.oo_name(obj));
-            m.extend_from_slice(b"\" has been deleted");
-            return self.error(&m);
         };
         // The declared instance variables visible to the method, as `(local,
         // storage)` links: public variables (the object's own plus the union
@@ -5255,6 +5122,7 @@ impl Interp {
         };
         self.oo.borrow_mut().call_stack.push(OoFrame {
             object: obj,
+            namespace,
             chain,
             index,
             target: target.to_vec(),
@@ -5281,7 +5149,7 @@ impl Interp {
         let code = self.run_proc(
             &params,
             &body,
-            var_ns,
+            namespace,
             args,
             &name,
             CallMeta {
@@ -5344,11 +5212,21 @@ impl Interp {
     fn oo_destroy(&mut self, obj: OoId) -> Code {
         // Re-entrancy guard (C's DESTRUCTOR_CALLED): run the destructor at most
         // once even if `destroy`/`rename {}`/`namespace delete` all reach here.
-        let state = self.oo.borrow().objects.get(&obj).map(|o| o.destroyed);
+        // During an implicit teardown (`deleting`) nothing more is left to do.
+        let state = self
+            .oo
+            .borrow()
+            .objects
+            .get(&obj)
+            .map(|o| (o.destroyed, o.deleting && !o.torn_down));
         let mut dtor_code = Code::Ok;
         match state {
             None => return Code::Ok, // not an object (or already fully removed)
-            Some(false) => {
+            Some((true, true)) => {
+                self.set_result_bytes(b"");
+                return Code::Ok;
+            }
+            Some((false, _)) => {
                 // The no-destructor result is empty; a destructor body replaces
                 // it and explicit `destroy` must preserve that successful value.
                 self.set_result_bytes(b"");
@@ -5357,7 +5235,7 @@ impl Interp {
                 }
                 dtor_code = self.oo_run_destructors(obj);
             }
-            Some(true) => self.set_result_bytes(b""),
+            Some((true, false)) => self.set_result_bytes(b""),
         }
         // The destructor has run; the object is now being dismantled. Mark it
         // torn-down *before* the descendant cascade so a nested-owned child whose
@@ -5403,28 +5281,29 @@ impl Interp {
         dtor_code
     }
 
-    /// Run the object's destructor chain (every class in the MRO that declares a
-    /// `destructor`, most-derived first, with `next` chaining), with the object
+    /// Run the object's destructor chain (every class that declares a
+    /// `destructor`, in call order, with `next` chaining), with the object
     /// still intact so the body's `my`/variables resolve.
     fn oo_run_destructors(&mut self, obj: OoId) -> Code {
         let Some(class) = self.oo.borrow().objects.get(&obj).map(|o| o.class) else {
             return Code::Ok;
         };
         let chain: Vec<CallStep> = self
-            .mro(class)
+            .class_providers(class)
             .into_iter()
-            .filter(|c| {
+            .filter(|(c, _)| {
                 self.oo
                     .borrow()
                     .classes
                     .get(c)
                     .is_some_and(|cl| cl.destructor.is_some())
             })
-            .map(|c| CallStep {
-                is_object: c == obj,
-                provider: c,
+            .map(|(provider, is_object)| CallStep {
+                is_object,
+                provider,
                 method: b"<destructor>".to_vec(),
                 filter: None,
+                missed: false,
             })
             .collect();
         if chain.is_empty() {
@@ -5483,82 +5362,6 @@ impl Interp {
             .collect();
         for o in insts {
             self.oo_destroy_bg(o);
-        }
-    }
-
-    /// The method-resolution order for `class`: a preorder walk of the class and
-    /// its superclasses, each class appearing once.
-    fn mro(&self, class: OoId) -> Vec<OoId> {
-        let mut guard: Vec<OoId> = Vec::new();
-        self.c3_linearize(class, &mut guard)
-    }
-
-    /// C3 linearisation of `class` (the class then its superclasses, each once,
-    /// in C3 order — so a diamond `D(B C)`/`B(A)`/`C(A)` yields `[D B C A]`,
-    /// deferring `A` until after both `B` and `C`). `guard` breaks cycles in a
-    /// malformed hierarchy (falling back to a preorder remainder).
-    fn c3_linearize(&self, class: OoId, guard: &mut Vec<OoId>) -> Vec<OoId> {
-        if guard.contains(&class) {
-            return vec![class];
-        }
-        guard.push(class);
-        let supers = self
-            .oo
-            .borrow()
-            .classes
-            .get(&class)
-            .map(|c| c.supers.clone())
-            .unwrap_or_default();
-        let result = if supers.is_empty() {
-            vec![class]
-        } else {
-            let mut seqs: Vec<Vec<OoId>> = supers
-                .iter()
-                .map(|s| self.c3_linearize(*s, guard))
-                .collect();
-            seqs.push(supers.clone());
-            let mut out = vec![class];
-            out.extend(c3_merge(seqs));
-            out
-        };
-        guard.pop();
-        result
-    }
-}
-
-/// The C3 merge: repeatedly take the head of the first sequence that does not
-/// appear in the *tail* of any sequence, removing it from all. On an
-/// inconsistent hierarchy (no valid head), append the remaining heads in order
-/// (degraded, rather than looping).
-fn c3_merge(mut seqs: Vec<Vec<OoId>>) -> Vec<OoId> {
-    let mut out: Vec<OoId> = Vec::new();
-    loop {
-        seqs.retain(|s| !s.is_empty());
-        if seqs.is_empty() {
-            return out;
-        }
-        // A good head is the first sequence's head that is not in any tail.
-        let head = seqs.iter().find_map(|s| {
-            let h = &s[0];
-            let in_tail = seqs
-                .iter()
-                .any(|t| t.len() > 1 && t[1..].iter().any(|x| x == h));
-            if in_tail {
-                None
-            } else {
-                Some(*h)
-            }
-        });
-        let head = match head {
-            Some(h) => h,
-            // Inconsistent: break the deadlock with the first available head.
-            None => seqs[0][0],
-        };
-        out.push(head);
-        for s in &mut seqs {
-            if s.first() == Some(&head) {
-                s.remove(0);
-            }
         }
     }
 }
@@ -7848,7 +7651,7 @@ mod tests {
 
     /// Regression coverage for the native-stack recursion hazard
     /// `MAX_MRO_DEPTH`/`MAX_MRO_VISITS` guard against: `linearize_class`
-    /// (backing `method_chain_faceted` — the hot path for every ordinary
+    /// (backing `object_providers` — the hot path for every ordinary
     /// method dispatch — and `class_precedence`, `info class call`) and
     /// `gather_class_props` (`info class properties -all`) recurse once
     /// per mixin/superclass level, with only a same-branch cycle guard
@@ -7889,12 +7692,30 @@ mod tests {
         });
     }
 
+    /// A long chain of single superclasses runs whole.
+    #[test]
+    fn long_superclass_chain_runs_every_constructor() {
+        leak_free(|i| {
+            ok(
+                i,
+                b"oo::class create C0 { constructor {} { set ::ran base } }",
+            );
+            for n in 1..200 {
+                let class = format!("oo::class create C{n} {{ superclass C{} }}", n - 1);
+                ok(i, class.as_bytes());
+            }
+            ok(i, b"C199 new");
+            assert_eq!(ok(i, b"set ::ran"), b"base");
+            ok(i, b"C0 destroy");
+        });
+    }
+
     /// A moderately nested mixin chain (well under `MAX_MRO_DEPTH`) still
     /// linearises completely and correctly — the safety net must not fire,
     /// let alone truncate anything, on realistic nesting depths. Checks both
     /// fixed functions: method dispatch still resolves through the whole
     /// mixin chain to the base class's implementation (`linearize_class` via
-    /// `method_chain_faceted`), and `-all` property gathering still unions
+    /// `object_providers`), and `-all` property gathering still unions
     /// every level's declared properties (`gather_class_props`) — exactly
     /// the behaviour before this fix, not merely "does not crash".
     #[test]

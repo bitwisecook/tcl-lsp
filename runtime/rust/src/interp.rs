@@ -2618,6 +2618,12 @@ impl Interp {
             }
         }
         let existed = old_fqn.is_some();
+        // An object goes ahead of its command (C's `ObjectRenamedTrace`), which
+        // its destructor can still name.
+        if let (Some(of), Some(object)) = (&old_fqn, oo_object) {
+            self.remove_cmd_traces_of_token(of, dying_token);
+            self.oo_command_renamed(object, None);
+        }
         // Deleting a suspended coroutine's command tears down its worker first.
         if let Some(of) = &old_fqn {
             crate::cmd_coro::on_command_deleted(self, of);
@@ -2685,9 +2691,6 @@ impl Interp {
                 origins.push(removed_generation);
             }
             self.remove_imports_for_deleted_origins(origins, &tokens);
-            if let Some(object) = oo_object {
-                self.oo_command_renamed(object, None);
-            }
         }
         outcome
     }
@@ -6377,15 +6380,14 @@ impl Interp {
     /// when the object is destroyed.
     pub(crate) fn delete_namespace_by_id(&mut self, ns: NsId) {
         self.on_namespace_event(NamespaceEvent::Deleted);
+        // The object of this exact namespace token goes first, even while the
+        // token is active (C's `earlyDeleteProc`). Descendants get the same when
+        // recursion reaches their own token.
+        self.oo_namespace_deleted(ns);
         if self.defer_namespace_teardown(ns) {
             return;
         }
         let teardown_ids = self.namespaces.borrow().descendant_ids(ns);
-        // TclOO state follows the exact namespace token. This must happen only
-        // once deletion is no longer deferred: an active old token can coexist
-        // with fresh objects at the same Tcl-facing name. Descendants receive
-        // the same check when recursion reaches their own token.
-        self.oo_namespace_deleted(ns);
         self.delete_namespace_token(ns);
         self.sweep_dying_namespace(ns, &teardown_ids);
         self.namespaces.borrow_mut().finish_namespace_teardown(ns);
@@ -6410,10 +6412,10 @@ impl Interp {
     /// `TclDeleteNamespaceChildren` enters it — through `Tcl_DeleteNamespace`,
     /// so a child with its own live frame defers in turn.
     fn delete_namespace_token_checked(&mut self, ns: NsId) {
+        self.oo_namespace_deleted(ns);
         if self.defer_namespace_teardown(ns) {
             return;
         }
-        self.oo_namespace_deleted(ns);
         self.delete_namespace_token(ns);
     }
 
