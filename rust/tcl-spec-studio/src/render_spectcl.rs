@@ -195,11 +195,6 @@ pub const GAPS: &[Gap] = &[
     // genuinely opaque: a function pointer, or a reference to a shared
     // registry constant a pack can only name.
     Gap {
-        key: "packed_options_at",
-        spelling: "",
-        kind: GapKind::Excluded,
-    },
-    Gap {
         key: "ordered_caller_scripts",
         spelling: "",
         kind: GapKind::Excluded,

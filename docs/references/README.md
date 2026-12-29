@@ -20,6 +20,8 @@ Reference docs differ from `docs/design/` in scope:
   reference manual, full grammar, every builtin, sample
   configurations, cert-generation one-liners, F5 KB
   cross-references.
+- [`tcl-test-json.md`](tcl-test-json.md) — what `tcl test --json` writes,
+  its arguments and its exit codes.
 - [`command-spec/`](command-spec/) — `CommandSpec`: every field,
   how a spec resolves at a call site, and the editor features,
   optimisations, and diagnostics each declaration drives.

@@ -1483,13 +1483,6 @@ pub const COMMAND_FIELDS: &[FieldSchema] = &[
         "Option names: the one listing the completion codes a script may finish with, that script option, and optionally the error-code pattern (`-returnCodes -body -errorCode`). An error-admitting value marks the script's failures as the test's subject.",
     ),
     f(
-        "packed_options_at",
-        "Packed options at",
-        ADVANCED,
-        FieldKind::RustExpr { hint: "Some(2)" },
-        "Argument index that, when last, holds all the options of the call as one list.",
-    ),
-    f(
         "ordered_caller_scripts",
         "Ordered caller scripts",
         ADVANCED,

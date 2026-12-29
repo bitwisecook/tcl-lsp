@@ -1850,7 +1850,19 @@ impl Analyser {
         let declared = super::validity::UserResolutionFacts::build(self);
         let mut best: HashMap<&str, &crate::signature_scan::types::SignatureCommandInvocation> =
             HashMap::new();
+        // Asking whether a command exists needs no package, and is how a test
+        // file finds out which shell it runs in.
+        let probed: FxHashSet<&str> = self
+            .result
+            .command_invocations
+            .iter()
+            .filter(|inv| inv.existence_probe)
+            .map(|inv| inv.name.as_str())
+            .collect();
         for inv in &self.result.command_invocations {
+            if inv.existence_probe {
+                continue;
+            }
             // Dialect-aware, not the bare `registry.get` (which ignores
             // dialect entirely and would pick an arbitrary same-name spec —
             // e.g. `link`'s 8.6-`ooutil`-gated spec even under a 9.0+
@@ -1862,7 +1874,17 @@ impl Analyser {
             let Some(spec) = generation.context().resolve_spec(registry, &inv.name) else {
                 continue;
             };
-            if spec.required_package.is_none() {
+            let Some(package) = spec.required_package else {
+                continue;
+            };
+            // No `package require` brings a test shell's own commands, so a
+            // file that looks for one first has done all it can.
+            if tcl_registry::test_shell_of_package(package).is_some()
+                && probed.contains(inv.name.as_str())
+            {
+                continue;
+            }
+            if self.is_imported_registry_command(&inv.name) {
                 continue;
             }
             // A head resolved by a scoped command environment at its call
@@ -1917,6 +1939,18 @@ impl Analyser {
             // with `ambient_package`) is part of the runtime — no
             // `package require` exists for it (§7.1 axis C).
             if generation.context().ambient_package(pkg) {
+                continue;
+            }
+            if let Some(shell) = tcl_registry::test_shell_of_package(pkg) {
+                new_diags.push(crate::analyser::types::Diagnostic::new(
+                    DiagCode::W120,
+                    inv.range,
+                    format!(
+                        "\"{}\" exists only in the {shell} shell that `make {shell}` builds, where the {pkg} package is built in",
+                        inv.name
+                    ),
+                    Severity::Warning,
+                ));
                 continue;
             }
             let fix = super::types::CodeFix {

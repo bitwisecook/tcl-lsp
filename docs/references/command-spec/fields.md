@@ -990,12 +990,6 @@ TclOO fine print: keyword words whose value is fixed by the enclosing method fra
 
 For a test-definition command: the option listing the completion codes a script may finish with, then that script option, then optionally the option whose pattern the error code must match (`tcltest::test`'s `-returnCodes -body -errorCode`). When the codes or that pattern admit an error, the script's own failures are what the test checks, so they are reported as hints.
 
-### `packed_options_at` — Packed options at
-
-*command only* — Argument index that, when last, holds all the options of the call as one list.
-
-The argument that, when it is the last one, holds all the options of the call as one list (`tcltest::test`'s `test name description {-body {…} -result …}`). The options in it are then checked and highlighted as if written as words. This field is available in a Rust command spec.
-
 ### `ordered_caller_scripts` — Ordered caller scripts
 
 *command only* — Native resolver for the setup, body and cleanup scripts evaluated in the caller's frame.

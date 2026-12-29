@@ -5545,6 +5545,7 @@ dependencies = [
  "tcl-spec-studio",
  "tcl-spectcl",
  "tcl-syntax",
+ "tcl-test-runner",
  "tcl-test-support",
  "tcl-version",
  "tcl-vm",
@@ -6091,6 +6092,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-test-runner"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tcl-compiler",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-registry",
+ "tcl-syntax",
+ "tempfile",
+]
+
+[[package]]
 name = "tcl-test-support"
 version = "0.1.0"
 dependencies = [
@@ -6154,6 +6169,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "96374855068f47402c3121c6eed88d29cb1de8f3ab27090e273e420bdabcf050"
 dependencies = [
  "parking_lot 0.12.5",
+]
+
+[[package]]
+name = "tempfile"
+version = "3.27.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
+dependencies = [
+ "fastrand",
+ "getrandom 0.4.4",
+ "once_cell",
+ "rustix",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
