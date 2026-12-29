@@ -215,11 +215,11 @@ match installs.
 What differs from the desktop:
 
 - **Desktop-only features.** Runtime validation and the test panel (they run
-  `tclsh`), the compiler explorer, the spec studio, the Tk preview, "Copy file as base64", the package
-  scaffolder, and the `@irule` / `@tcl` / `@tk` chat participants need a process
-  or a filesystem. Invoking one on the web reports which, rather than failing
-  obscurely — the commands show a message naming the reason, and the chat
-  participants answer in the chat with theirs.
+  `tclsh`), the compiler explorer, the spec studio, the Tk preview, "Copy file
+  as base64", the package scaffolder, and the `@irule` / `@tcl` / `@tk` chat
+  participants need a process or a filesystem. Invoking one on the web reports
+  which, rather than failing obscurely — the commands show a message naming
+  the reason, and the chat participants answer in the chat with theirs.
 - **Diagnostics can appear on non-file documents.** A web workspace has no
   single URI scheme to pin to, so Tcl documents are matched on *any* scheme.
   A side effect is that a Tcl file opened from another provider — the original
