@@ -27,12 +27,13 @@
 
 use std::fmt::Write as _;
 
+use tcl_dialect::TclVersion;
 use tcl_syntax::format::{
     FmtFlags, ParseSpecError, SizeModifier, Spec, parse_spec_with_limit_diagnostic,
 };
 use tcl_syntax::number::Radix;
 use tcl_syntax::text::TclText;
-use tcl_syntax::value::{IntegerMagnitude, ValueOps};
+use tcl_syntax::value::{IntegerMagnitude, ValueError, ValueOps};
 
 use crate::error::CmdError;
 use crate::value_size;
@@ -58,38 +59,19 @@ pub fn is_available(spec: &Spec, profile: &tcl_dialect::DialectProfile) -> bool 
 pub fn format_cmd_for_release<O: ValueOps>(
     ops: &mut O,
     args: &[O::Value],
-    release: tcl_dialect::TclVersion,
-) -> Result<O::Value, CmdError> {
-    format_cmd_rendering(
-        ops,
-        args,
-        (
-            release.number_syntax(),
-            release.string_character_model(),
-            release.format_garbles_wide_min(),
-        ),
-    )
-}
-
-/// The numeral grammar, the character model, and whether `%d` spells
-/// `INT64_MIN` as the release's integer updater does.
-type Rendering = (
-    tcl_dialect::NumberSyntax,
-    tcl_dialect::StringCharacterModel,
-    bool,
-);
-
-fn format_cmd_rendering<O: ValueOps>(
-    ops: &mut O,
-    args: &[O::Value],
-    rendering: Rendering,
+    release: TclVersion,
 ) -> Result<O::Value, CmdError> {
     let Some((fmt, rest)) = args.split_first() else {
         return Err(CmdError::wrong_args("format formatString ?arg ...?"));
     };
     let fmt = ops.as_text(fmt);
-    let rendered = render(ops, fmt.as_bytes(), rest, rendering)?;
-    Ok(ops.new_text(TclText::from_bytes(rendered)))
+    let rendered = render(ops, fmt.as_bytes(), rest, release)?;
+    let text = TclText::from_bytes(rendered);
+    if release < TclVersion::V9_0 {
+        Ok(ops.new_characters(text))
+    } else {
+        Ok(ops.new_text(text))
+    }
 }
 
 const MAX_RUNTIME_FIELD: usize = i32::MAX as usize;
@@ -106,9 +88,9 @@ fn render<O: ValueOps>(
     ops: &mut O,
     bytes: &[u8],
     args: &[O::Value],
-    rendering: Rendering,
+    release: TclVersion,
 ) -> Result<Vec<u8>, CmdError> {
-    let (syntax, _, _) = rendering;
+    let syntax = release.number_syntax();
     let mut out = Vec::new();
     let mut i = 0;
     let mut arg_state = FormatArgState::default();
@@ -199,7 +181,7 @@ fn render<O: ValueOps>(
                 .max(precision as u64);
             (out.len() as u64).saturating_add(field)
         })?;
-        render_field(ops, &spec, arg, rendering, legacy_precision, &mut out)?;
+        render_field(ops, &spec, arg, release, legacy_precision, &mut out)?;
         i = j;
     }
     Ok(out)
@@ -310,7 +292,9 @@ fn consume_conversion_args<'a, O: ValueOps>(
     // `*` width / `.*` precision take their values before the conversion
     // argument. A negative `*` width left-justifies.
     if fields.width_star {
-        let w = ops.as_int(take_arg(args, &mut cur, positional)?)?;
+        let w = ops
+            .as_int(take_arg(args, &mut cur, positional)?)
+            .map_err(ValueError::of_int_read)?;
         if w < 0 {
             fields.flags |= FmtFlags::MINUS;
         }
@@ -325,7 +309,7 @@ fn consume_conversion_args<'a, O: ValueOps>(
         let p = if syntax == tcl_dialect::NumberSyntax::Tcl84 {
             i64::from(ops.as_c_int(word)?)
         } else {
-            ops.as_int(word)?
+            ops.as_int(word).map_err(ValueError::of_int_read)?
         };
         fields.precision = Some(usize::try_from(p).unwrap_or(0).min(MAX_RUNTIME_FIELD));
         (p < 0).then_some(p)
@@ -389,11 +373,12 @@ fn render_spec<O: ValueOps>(
     ops: &mut O,
     spec: &Spec,
     arg: &O::Value,
-    syntax: tcl_dialect::NumberSyntax,
-    garbles_wide_min: bool,
+    release: TclVersion,
 ) -> Result<String, CmdError> {
     let verb = spec.verb;
-    if matches!(verb, b'a' | b'A' | b'p') && syntax != tcl_dialect::NumberSyntax::Tcl90 {
+    let syntax = release.number_syntax();
+    let garbles_wide_min = release.format_garbles_wide_min();
+    if tcl_syntax::format::verb_since(verb).is_some_and(|since| release < since) {
         return Err(CmdError::new(format!(
             "bad field specifier \"{}\"",
             char::from(verb)
@@ -900,10 +885,11 @@ fn render_field<O: ValueOps>(
     ops: &mut O,
     spec: &Spec,
     arg: &O::Value,
-    (syntax, model, garbles_wide_min): Rendering,
+    release: TclVersion,
     legacy_precision: Option<i64>,
     out: &mut Vec<u8>,
 ) -> Result<(), CmdError> {
+    let (syntax, model) = (release.number_syntax(), release.string_character_model());
     if let Some(size) = spec.size {
         reject_unknown_modifier(size, syntax)?;
     }
@@ -950,9 +936,7 @@ fn render_field<O: ValueOps>(
             render_text(&TclText::from_codepoints([n]), spec, model, out);
         }
         _ => {
-            out.extend_from_slice(
-                render_spec(ops, spec, arg, syntax, garbles_wide_min)?.as_bytes(),
-            );
+            out.extend_from_slice(render_spec(ops, spec, arg, release)?.as_bytes());
         }
     }
     Ok(())

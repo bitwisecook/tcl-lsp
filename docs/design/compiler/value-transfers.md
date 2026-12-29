@@ -1578,10 +1578,9 @@ the existence rung computes as it sweeps.
   since it leaves a scalar and every element its pattern misses in
   place; so `proc p {} { incr n; if {[info exists n]} { puts yes } }`
   keeps its `incr n`, and `collect_rmw_hidden_reads` keeps only the
-  names the SSA does not record. A read inside a script body nested in a
-  substitution other than the protected script of a `catch` and the body of
-  a `try` (`[eval {info exists x}]`, #2323) or an `uplevel 0` body is not
-  recorded, for existence and value reads alike.
+  names the SSA does not record. A read inside a script of known text that a
+  substitution runs in this frame (`[eval {info exists x}]`) is recorded by
+  name.
 - **I230 and O101**: the existence branch fact is an ordinary
   `ConstantBranch` with applied reachability.
 - **S100** (`shimmer/`): an unbind is not a typed value, so a phi that

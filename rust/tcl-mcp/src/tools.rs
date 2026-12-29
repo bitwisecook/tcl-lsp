@@ -330,6 +330,7 @@ fn analyse_under(source: &str, dialect: &str, inputs: &PolicyInputs) -> Analysed
             dialect: profile,
             registry: &registry,
             bigip_version: None,
+            source_encoding: None,
             pack_overlay: tcl_spectcl::bundled::packs().key,
             defer_file_suppressions: false,
             external_call_sites: None,
@@ -704,6 +705,7 @@ fn optimize_with(args: &Value, inputs: &PolicyInputs) -> Value {
         &[],
         &registry(&dialect),
         Some(dialect_profile),
+        None,
         profile.max_iterations(),
         &policy,
     );
@@ -1519,7 +1521,9 @@ fn read_proc_docs(args: &Value) -> Value {
     let dialect = resolve_dialect(args, source);
     let analysis = analyse(source, &dialect);
     let mut procs: Vec<_> = analysis.all_procs.values().collect();
-    procs.sort_by_key(|p| p.name_span.start());
+    procs.sort_by(|a, b| {
+        (a.name_span.start(), &a.qualified_name).cmp(&(b.name_span.start(), &b.qualified_name))
+    });
     let entries: Vec<Value> = procs
         .into_iter()
         .map(|proc| {
@@ -1581,7 +1585,12 @@ fn update_docstrings(args: &Value) -> Value {
         .values()
         .filter(|p| p.doc.is_empty())
         .collect();
-    targets.sort_by_key(|p| std::cmp::Reverse(line_index.line_at(p.name_span.start())));
+    targets.sort_by(|a, b| {
+        let line = |p: &tcl_compiler::analyser::ProcDef| line_index.line_at(p.name_span.start());
+        line(b)
+            .cmp(&line(a))
+            .then_with(|| a.qualified_name.cmp(&b.qualified_name))
+    });
 
     let mut lines: Vec<String> = split_keep_ends(source);
     for proc in &targets {

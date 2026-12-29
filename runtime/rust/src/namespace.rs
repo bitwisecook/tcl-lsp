@@ -313,6 +313,9 @@ pub struct Namespaces {
     /// C keeps a dying Namespace alive through its activation/token refs.
     dying_children: BTreeMap<(NsId, Vec<u8>), NsId>,
     dying: BTreeSet<NsId>,
+    /// The dying tokens whose own commands are gone. C has unlinked these from
+    /// their parents, so a namespace created below one starts a new tree.
+    unlinked: BTreeSet<NsId>,
     /// Tcl 8.x resolves an unqualified variable at **namespace scope**
     /// to the global variable when the namespace has none but the global
     /// namespace does (reads and writes both); 9.0 removed the fallback
@@ -402,6 +405,7 @@ impl Namespaces {
             deferred: BTreeSet::new(),
             dying_children: BTreeMap::new(),
             dying: BTreeSet::new(),
+            unlinked: BTreeSet::new(),
         }
     }
 
@@ -420,7 +424,7 @@ impl Namespaces {
         let (simple, ns_parts) = segments.split_last()?;
         let mut ns = GLOBAL;
         for part in ns_parts {
-            ns = self.ensure_child(ns, part);
+            ns = self.ensure_step(ns, part);
         }
         let simple = (*simple).to_vec();
         self.insert_bound(ns, simple.clone(), command);
@@ -565,6 +569,14 @@ impl Namespaces {
         self.arena[ns].commands.remove_binding(&simple)
     }
 
+    /// Give the command at `fqn` another implementation; it stays the same
+    /// command token.
+    pub(crate) fn replace_implementation(&mut self, fqn: &[u8], command: Command) {
+        if let Some((ns, simple)) = self.home_of(GLOBAL, fqn) {
+            self.arena[ns].commands.rebind_slot(&simple, command);
+        }
+    }
+
     /// Restore a command token taken for a visibility move under `name`,
     /// preserving its generation while creating any destination namespaces.
     pub(crate) fn restore(&mut self, name: &[u8], binding: CommandBinding) -> bool {
@@ -574,7 +586,7 @@ impl Namespaces {
         };
         let mut ns = GLOBAL;
         for part in ns_parts {
-            ns = self.ensure_child(ns, part);
+            ns = self.ensure_step(ns, part);
         }
         self.insert_moved_binding(ns, (*simple).to_vec(), binding);
         true
@@ -727,7 +739,7 @@ impl Namespaces {
         };
         let mut ns = if absolute { GLOBAL } else { current };
         for part in ns_parts {
-            ns = self.ensure_child(ns, part);
+            ns = self.ensure_step(ns, part);
         }
         Some((ns, simple.to_vec()))
     }
@@ -923,13 +935,9 @@ impl Namespaces {
                 .split_last()
                 .map_or(&[][..], |(_tail, ns_parts)| ns_parts)
         };
-        // Command definition may target an *exact* detached namespace token
-        // during its delete callback (`proc ::N::q ...`). Namespace creation
-        // is different: a longer missing path below an original dying
-        // descendant (`namespace eval ::N::C::X ...`) must build an entirely
-        // fresh visible `N::C::X` tree. Resolve the whole qualifier first and
-        // retain a dying token only when every qualifier segment already names
-        // that exact token; otherwise creation below uses visible edges only.
+        // A command definition may target an *exact* detached namespace token
+        // during its delete callback (`proc ::N::q ...`), so resolve the whole
+        // qualifier through the retained edges first.
         let mut existing = ns;
         let mut complete = true;
         for part in ns_parts {
@@ -948,9 +956,29 @@ impl Namespaces {
             return existing;
         }
         for part in ns_parts {
-            ns = self.ensure_child(ns, part);
+            ns = self.ensure_step(ns, part);
         }
         ns
+    }
+
+    /// The child `part` of `ns` as C's parent table holds it: a dying token
+    /// keeps its place there until its own commands are gone.
+    fn linked_child(&self, ns: NsId, part: &[u8]) -> Option<NsId> {
+        self.arena[ns].children.get(part).copied().or_else(|| {
+            self.dying_children
+                .get(&(ns, part.to_vec()))
+                .copied()
+                .filter(|id| !self.unlinked.contains(id))
+        })
+    }
+
+    /// The child `part` of `ns` on the way to a new namespace, created if
+    /// needed.
+    fn ensure_step(&mut self, ns: NsId, part: &[u8]) -> NsId {
+        match self.linked_child(ns, part) {
+            Some(id) => id,
+            None => self.ensure_child(ns, part),
+        }
     }
 
     /// Create the namespace owned by a command at `name` under the exact
@@ -981,8 +1009,13 @@ impl Namespaces {
         }
         let absolute = qualified.starts_with(b"::");
         let mut ns = if absolute { GLOBAL } else { current };
-        for part in split_qualifier(qualified) {
-            ns = self.ensure_child(ns, part);
+        let mut parts = split_qualifier(qualified).into_iter().peekable();
+        while let Some(part) = parts.next() {
+            ns = if parts.peek().is_some() {
+                self.ensure_step(ns, part)
+            } else {
+                self.ensure_child(ns, part)
+            };
         }
         ns
     }
@@ -1103,7 +1136,7 @@ impl Namespaces {
             };
         let mut ns = if absolute { GLOBAL } else { current };
         for part in ns_parts {
-            ns = *self.arena[ns].children.get(*part)?;
+            ns = self.linked_child(ns, part)?;
         }
         Some((ns, simple))
     }
@@ -1550,11 +1583,22 @@ impl Namespaces {
         }
     }
 
-    /// Drop the temporary lookup edges after the final post-callback sweep.
-    pub(crate) fn finish_namespace_teardown(&mut self, victims: &[NsId]) {
-        let victim_set: BTreeSet<NsId> = victims.iter().copied().collect();
-        self.dying.retain(|id| !victim_set.contains(id));
-        self.dying_children.retain(|_, id| !victim_set.contains(id));
+    /// Note that the dying token's own commands are gone and that its children
+    /// are next.
+    pub(crate) fn begin_child_teardown(&mut self, ns: NsId) {
+        self.unlinked.insert(ns);
+    }
+
+    /// Drop the temporary lookup edges of `root`'s subtree, callback-created
+    /// namespaces included, after the final post-callback sweep.
+    pub(crate) fn finish_namespace_teardown(&mut self, root: NsId) {
+        let arena = &self.arena;
+        let below_root = |id: &NsId| {
+            core::iter::successors(Some(*id), |&id| arena[id].parent).any(|id| id == root)
+        };
+        self.dying.retain(|id| !below_root(id));
+        self.unlinked.retain(|id| !below_root(id));
+        self.dying_children.retain(|_, id| !below_root(id));
     }
 
     /// If `qualified` names a detached dying namespace, return its retained
@@ -1759,7 +1803,7 @@ impl Namespaces {
     ///   from `::outer` reaches `::inner::p` even when the namespace
     ///   `::outer::inner` exists but holds no `p` (tclsh 8.6/9.0
     ///   confirmed).
-    fn home_of(&self, current: NsId, name: &[u8]) -> Option<(NsId, Vec<u8>)> {
+    pub(crate) fn home_of(&self, current: NsId, name: &[u8]) -> Option<(NsId, Vec<u8>)> {
         let segments = split_qualifier(name);
         // A name ending in a separator run — or consisting only of colons, or
         // empty — names the empty-string `{}` command in the qualified

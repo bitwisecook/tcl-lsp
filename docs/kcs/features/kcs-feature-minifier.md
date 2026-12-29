@@ -33,7 +33,7 @@ all-editors, tcl-lsp CLI, transform
 
 1. Strips all comments (`#` to end of line — in **script** position only).
 2. Collapses inter-command whitespace (blank lines, indentation) to semicolons.
-3. Collapses intra-command whitespace to single spaces.
+3. Collapses intra-command whitespace to single spaces.  In an iRule it also drops the space between two braced words (`if {$x}{…}`), except at the top level: BIG-IP refuses `proc p {n}{…}` over iControl REST.
 4. Recursively minifies braced body arguments (proc bodies, if/while/for/foreach blocks).
 5. Minifies the braced clause list of a `switch` (or Expect `expect`) with the Tcl **list** grammar: a braced case list is a list, not a script, so a `#` there is an ordinary pattern, never a comment.  Patterns, clause flags, and fall-through `-` markers are re-emitted exactly as written; only braced bodies are recursively minified.  A malformed (for example odd-length) case list is preserved verbatim so the runtime error is unchanged.
 6. Preserves quoted strings and non-script braced literals verbatim.  Expressions and command substitutions keep their words; only the whitespace between them collapses.
@@ -99,7 +99,14 @@ error` becomes `return -code 1`. Neither are values, words in braced data, the
 options of library packages, or the words of a command whose name the script
 passes to another command, as `proc`, `rename` and `interp alias` do.
 
-**Aggressive mode is not frame-transparent.**  The aliasing passes inject `set alias value` preambles (`set ::alias value` when a procedure reads the alias): these create real Tcl variables that are visible to `info vars`, fire variable traces, and would collide with a same-named variable that exists only in the hosting interpreter (one set before the minified script is sourced).  The alias generators avoid every name visible in the script itself — compacted shorts, every analysed or SSA-known variable name, and every `$name` reference — so a collision with a name that appears anywhere in the script cannot happen.  Use basic or compact mode when the script must not add variables.
+In an iRule, the words of the F5 commands stay whole too, because BIG-IP
+compares them in full: `class m` does not load, and `HTTP::header e X` reads a
+header named `e`. The same holds for `lsearch` and `trace`. The exceptions
+are `table`, `SSL::cert` and `SSL::cipher`, which BIG-IP 21.1.0.4 was measured
+to take shortened, as it does the words of `string`, `info`, `array`, `clock`
+and `binary`.
+
+**Aggressive mode is not frame-transparent.**  The aliasing passes inject `set alias value` preambles (`set ::alias value` when a procedure reads the alias, with four characters after the name that differ from file to file unless `--isolated` is given): these create real Tcl variables that are visible to `info vars`, fire variable traces, and would collide with a same-named variable that exists only in the hosting interpreter (one set before the minified script is sourced).  The alias generators avoid every name visible in the script itself — compacted shorts, every analysed or SSA-known variable name, and every `$name` reference — so a collision with a name that appears anywhere in the script cannot happen.  Use basic or compact mode when the script must not add variables.
 
 ## Examples
 
@@ -202,7 +209,8 @@ proc unsafe {} {global myvar;set myvar 42}
 - Aggressive mode's alias variables cannot be proven absent from the *hosting* interpreter's frames — only from the script itself.  That is why the tier is documented as behaviour-changing.
 - Tcl's own usage message for a renamed procedure shows the short parameter names (`should be "f a"`).
 - An iRule gets no alias variables: its top level cannot run `set`.
-- Two files minified on their own can use the same alias names, so load both into one interpreter only from the default or compact tier.
+- Two files minified on their own with `--isolated` can use the same alias names, so load both into one interpreter only without it.
+- `tcl minify` does not repair a script that ends inside a brace, bracket or quote.
 - `isolated` is a user assertion, not something the tool verifies: only pass it for scripts with no external callers (e.g. a self-contained iRule event body or a standalone script).
 
 ## Operational context

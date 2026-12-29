@@ -79,6 +79,7 @@ pub const fn spec() -> CommandSpec {
             ..SideEffect::DEFAULT
         }],
         taint_source: Some(TaintColour::TAINTED.union(TaintColour::FQDN)),
+        prefix_matching: PrefixMatching::Strict,
         ..CommandSpec::DEFAULT
     }
 }

@@ -48,6 +48,7 @@ pub fn spec() -> CommandSpec {
         forms: FORMS,
         side_effects: SIDE_EFFECTS,
         arg_roles: &[(2, ArgRole::Body)],
+        body_kind: BodyKind::Structural,
         tcllib_package: Some("snit"),
         required_package: Some("snit"),
         ..CommandSpec::DEFAULT

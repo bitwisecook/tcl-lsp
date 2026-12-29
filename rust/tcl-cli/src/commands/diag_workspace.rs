@@ -34,9 +34,10 @@ use tcl_cli_support::InputDocument;
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::auto_path_eval::PathConstantWrite;
 use tcl_compiler::command_binding::{SourceBindingFiles, closed_source_entry_peer};
-use tcl_dialect::DialectProfile;
+use tcl_dialect::{DeclaredEncoding, DialectProfile};
 use tcl_lsp_core::bigip::is_bigip_dialect;
 use tcl_lsp_core::cross_file_calls::WorkspaceView;
+use tcl_lsp_core::source_decode::read_source_file;
 use tcl_lsp_core::source_graph::resolve_analysed_source_target;
 use tcl_lsp_core::workspace_index::WorkspaceIndex;
 
@@ -61,6 +62,10 @@ impl DiagWorkspace {
         sole: Option<&AnalysisResult>,
     ) -> Option<Self> {
         debug_assert!(sole.is_none() || documents.len() == 1);
+        // One invocation declares one encoding.
+        let encoding = documents
+            .first()
+            .and_then(|document| document.decode.declared);
         let mut index = WorkspaceIndex::new();
         index.set_source_resolver(resolve_source_edge, fold_document_constants);
         index.set_source_entry_path(source_entry_path);
@@ -76,16 +81,16 @@ impl DiagWorkspace {
             if let Some(analysis) = sole {
                 index.add_document(&key, analysis);
             } else {
-                let analysis = analyse(&document.analysis_source(), file_path, dialect);
+                let analysis = analyse(&document.analysis_source(), file_path, dialect, encoding);
                 index.add_document(&key, &analysis);
             }
             dialects.insert(key.clone(), dialect);
             keys.push(Some(key));
         }
-        follow_sources(&mut index, &mut dialects);
+        follow_sources(&mut index, &mut dialects, encoding);
         (dialects.len() > 1).then(|| {
             let source_binding_files = if keys.iter().all(Option::is_some) {
-                source_binding_files(&index, &dialects)
+                source_binding_files(&index, &dialects, encoding)
             } else {
                 HashMap::new()
             };
@@ -113,6 +118,7 @@ impl DiagWorkspace {
 fn source_binding_files(
     index: &WorkspaceIndex,
     dialects: &HashMap<String, &'static DialectProfile>,
+    encoding: Option<DeclaredEncoding>,
 ) -> HashMap<String, SourceBindingFiles> {
     index
         .sources()
@@ -124,7 +130,10 @@ fn source_binding_files(
             if source.raw_path != dependency || !path.is_absolute() || !path.is_file() {
                 return None;
             }
-            let text = std::fs::read_to_string(path).ok()?;
+            let (text, decode) = read_source_file(path, encoding).ok()?;
+            if decode.first_error.is_some() {
+                return None;
+            }
             Some((
                 source.uri.clone(),
                 SourceBindingFiles::from([(dependency.to_owned(), text)]),
@@ -142,8 +151,14 @@ fn document_key(document: &InputDocument, i: usize) -> String {
 }
 
 /// The report's analyser and dialect, with no cross-file view of its own.
-fn analyse(source: &str, path: Option<&str>, dialect: &'static DialectProfile) -> AnalysisResult {
+fn analyse(
+    source: &str,
+    path: Option<&str>,
+    dialect: &'static DialectProfile,
+    encoding: Option<DeclaredEncoding>,
+) -> AnalysisResult {
     Analyser::new()
+        .with_source_encoding(encoding)
         .with_file_path(path.map(str::to_owned))
         .with_pack_overlay(tcl_cli_support::spec_pack_key(dialect.name))
         .analyse(source, dialect.name)
@@ -154,6 +169,7 @@ fn analyse(source: &str, path: Option<&str>, dialect: &'static DialectProfile) -
 fn follow_sources(
     index: &mut WorkspaceIndex,
     dialects: &mut HashMap<String, &'static DialectProfile>,
+    encoding: Option<DeclaredEncoding>,
 ) {
     let limit = dialects.len() + MAX_SOURCED_FILES;
     let mut attempted = HashSet::new();
@@ -165,7 +181,7 @@ fn follow_sources(
             .collect();
         let seen = dialects.len();
         for (dialect, child) in targets {
-            if add_sourced_document(index, &child, dialect) {
+            if add_sourced_document(index, &child, dialect, encoding) {
                 dialects.insert(child, dialect);
                 if dialects.len() == limit {
                     break;
@@ -182,16 +198,21 @@ fn add_sourced_document(
     index: &mut WorkspaceIndex,
     child: &str,
     dialect: &'static DialectProfile,
+    encoding: Option<DeclaredEncoding>,
 ) -> bool {
     let path = Path::new(child);
     if !path.is_file() {
         return false;
     }
-    let Ok(bytes) = std::fs::read(path) else {
+    let Ok((text, _)) = read_source_file(path, encoding) else {
         return false;
     };
-    let (text, _) = tcl_lsp_core::source_decode::decode_source(&bytes);
-    let analysis = analyse(&tcl_lexer::normalise_lone_cr(&text), Some(child), dialect);
+    let analysis = analyse(
+        &tcl_lexer::normalise_lone_cr(&text),
+        Some(child),
+        dialect,
+        encoding,
+    );
     index.add_document(child, &analysis);
     true
 }
@@ -266,7 +287,7 @@ mod tests {
             decode: tcl_lsp_core::source_decode::DecodeReport::default(),
         };
         let profile = tcl_cli_support::environment::profile_for_dialect("tcl8.6");
-        let sourcing = analyse("source lib.tcl\n", main.to_str(), profile);
+        let sourcing = analyse("source lib.tcl\n", main.to_str(), profile, None);
         let documents = std::slice::from_ref(&document);
         assert!(DiagWorkspace::build(documents, &[profile], None).is_none());
         assert!(DiagWorkspace::build(documents, &[profile], Some(&sourcing)).is_some());

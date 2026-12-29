@@ -66,8 +66,8 @@ pub mod unused_procs;
 
 pub use elimination::DeadStore;
 pub use manager::{
-    apply_optimisations, finalise_optimisations, find_dead_stores, optimise, optimise_by_pass,
-    optimise_raw, optimise_raw_for_profile, optimise_source_multipass,
+    apply_optimisations, finalise_optimisations, find_dead_stores, is_cut_short, optimise,
+    optimise_by_pass, optimise_raw, optimise_raw_for_profile, optimise_source_multipass,
     optimise_source_multipass_admitting, optimise_source_multipass_filtered, optimise_unit,
     optimise_unit_raw, optimise_with_dialect,
 };
@@ -235,6 +235,8 @@ pub struct PassContext<'a> {
     /// for `"f5-irules"` without threading it through every
     /// entry point.
     pub dialect: Option<&'static tcl_dialect::DialectProfile>,
+    /// The encoding the user declared for the document.
+    pub source_encoding: Option<tcl_dialect::DeclaredEncoding>,
     /// Accumulator for produced optimisations.
     pub optimisations: Vec<Optimisation>,
     /// Accumulator for the **O109 dead stores** the elimination pass
@@ -559,7 +561,7 @@ pub(super) fn drop_rewrites_outside_the_source(optimisations: &mut Vec<Optimisat
 /// bytes, and nothing tells it from text the program spelled (#2248). A
 /// group goes as one.
 fn drop_non_ascii_folds(ctx: &mut PassContext<'_>) {
-    let source = tcl_registry::value_transfer::TargetSemantics::of(ctx.dialect).source;
+    let source = tcl_dialect::SourceReading::of(ctx.dialect).declaring(ctx.source_encoding);
     let writes_non_ascii = |opt: &Optimisation| {
         opt.code.opt_category() == Some(tcl_core_types::OptCategory::ConstantFolding)
             && !source.round_trips(&opt.replacement)

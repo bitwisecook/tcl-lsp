@@ -142,13 +142,23 @@ expect_message() {
         || fail "[$label] additionalContext lacks: $needle"
 }
 
+# The hook's log is written by a background `tee`, which may finish after the
+# hook does.
+expect_log() {
+    local label="$1" needle="$2" missing="$3"
+    for _ in {1..50}; do
+        grep -qsF -- "$needle" "$fixture/tmp/session-start.log" && return
+        sleep 0.1
+    done
+    fail "[$label] $missing"
+}
+
 write_pins pinned
 if run_hook install_wasmtime; then
     expect_message mismatch "install_wasmtime: wasmtime v${version} not installed: SHA-256 MISMATCH"
     expect_message mismatch "expected ${genuine_sha}, got ${tampered_sha}"
     expect_message mismatch "Full log: $fixture/tmp/session-start.log"
-    grep -qF "ERROR: wasmtime v${version} not installed" "$fixture/tmp/session-start.log" \
-        || fail "[mismatch] the log lacks the error"
+    expect_log mismatch "ERROR: wasmtime v${version} not installed" "the log lacks the error"
 fi
 [ ! -e "/opt/wasmtime-${version}" ] || fail "[mismatch] an unverified download was extracted"
 
@@ -166,8 +176,7 @@ fi
 
 if run_hook "install_tcllib setup_tcl_library"; then
     expect_message tcllib-download "install_tcllib: tcllib 2.0 not installed: download failed (curl exit 22)"
-    grep -qF 'skipping TCL_LIBRARY' "$fixture/tmp/session-start.log" \
-        || fail "[tcllib download] later setup step did not run"
+    expect_log "tcllib download" 'skipping TCL_LIBRARY' "later setup step did not run"
 fi
 
 mkdir -p "$work/tcllib/modules"

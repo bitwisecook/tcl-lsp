@@ -539,16 +539,21 @@ fn info_script_empty_for_string_eval() {
     assert_eq!(run("list <[info script]>").1, "<>");
 }
 
-/// `info nameofexecutable` — environment-specific; tclsh returns the interpreter
-/// path. The VM has no executable, so it returns the empty string. Asserting the
-/// VM's documented stub value (it does NOT error), and noting the divergence.
-/// UNIMPLEMENTED / env-specific: tclsh -> "/usr/local/bin/tclsh9.0"; VM -> "".
+/// `info nameofexecutable`, `info hostname`, `pid` and `tcl_platform(user)`
+/// come from the host (#3562).
 #[test]
-fn info_nameofexecutable_stub_empty() {
-    let (ok, res, _) = run("info nameofexecutable");
-    assert!(ok, "must not error: {res}");
-    // VM stub: empty (tclsh returns a path — environment-specific, not asserted).
-    assert_eq!(res, "");
+fn the_host_names_itself() {
+    let exe = std::env::current_exe().expect("a test executable");
+    assert_eq!(run("info nameofexecutable").1, exe.to_string_lossy());
+    assert_eq!(run("pid").1, std::process::id().to_string());
+    if cfg!(unix) {
+        assert_ne!(run("info hostname").1, "");
+        assert_eq!(
+            run("expr {$tcl_platform(user) ne {}}").1,
+            "1",
+            "the user running the tests has a name"
+        );
+    }
 }
 
 /// `info` dispatch: missing subcommand, and prefix abbreviation of a subcommand
@@ -569,9 +574,8 @@ fn info_dispatch_and_abbreviation() {
 }
 
 /// Subcommands the VM does not implement (no entry in its dispatch) error with
-/// "unknown or ambiguous subcommand". In real tclsh these all WORK:
+/// "unknown or ambiguous subcommand". In real tclsh this one WORKS:
 ///   info cmdcount   -> an integer
-///   info hostname   -> the host name
 /// UNIMPLEMENTED in the VM (coverage limit, not a correctness bug on supported
 /// input): asserting the VM's actual error so the gap is pinned and visible.
 /// The list is exactly the `info` subcommands the VM's dispatch table lacks;
@@ -584,15 +588,12 @@ fn info_dispatch_and_abbreviation() {
 /// no implementation.
 #[test]
 fn info_unimplemented_subcommands_error() {
-    for sub in ["cmdcount", "hostname"] {
-        let (ok, msg, _) = run(&format!("info {sub}"));
-        assert!(!ok, "VM unexpectedly implemented `info {sub}`: {msg}");
-        assert_eq!(
-            msg,
-            format!("unknown or ambiguous subcommand \"{sub}\": {INFO_MUST}"),
-            "`info {sub}` should report the VM's unknown-subcommand error",
-        );
-    }
+    let (ok, msg, _) = run("info cmdcount");
+    assert!(!ok, "VM unexpectedly implemented `info cmdcount`: {msg}");
+    assert_eq!(
+        msg,
+        format!("unknown or ambiguous subcommand \"cmdcount\": {INFO_MUST}"),
+    );
 }
 
 // namespace  (cmd_namespace.rs)
@@ -623,7 +624,7 @@ fn namespace_eval_wrong_args() {
     assert!(!ok);
     assert_eq!(
         msg,
-        r#"wrong # args: should be "namespace eval name arg ?arg ...?""#
+        r#"wrong # args: should be "namespace eval name arg ?arg...?""#
     );
 }
 
@@ -757,7 +758,7 @@ fn namespace_inscope() {
     assert!(!ok);
     assert_eq!(
         msg,
-        r#"wrong # args: should be "namespace inscope namespace arg ?arg ...?""#
+        r#"wrong # args: should be "namespace inscope name arg ?arg...?""#
     );
 }
 
@@ -1544,19 +1545,19 @@ fn namespace_import_force() {
 }
 
 /// `namespace path` set-path errors: a malformed list, and the wrong arg count.
-/// (The VM's wrong-args message uses `?nsList?`; tclsh9.0 uses `?pathList?` —
-/// a wording divergence, so this asserts only the malformed-list path against
-/// tclsh and pins the VM's arg-count message separately.)
 #[test]
 fn namespace_path_set_errors() {
     // tclsh (both): a malformed path list surfaces the parse error.
     let (ok, msg, _) = run("namespace eval foo {namespace path \"\\{\"}");
     assert!(!ok);
     assert_eq!(msg, "unmatched open brace in list");
-    // VM arg-count message (note: tclsh9.0 says `?pathList?`, VM says `?nsList?`).
+    // tclsh (both): too many words.
     let (ok, msg, _) = run("namespace path a b");
     assert!(!ok);
-    assert_eq!(msg, r#"wrong # args: should be "namespace path ?nsList?""#);
+    assert_eq!(
+        msg,
+        r#"wrong # args: should be "namespace path ?pathList?""#
+    );
 }
 
 // Wrong-arg-count arms & error-propagation paths (close the last gaps)
@@ -1641,26 +1642,20 @@ fn namespace_eval_global_and_body_parse_error() {
     assert_eq!(msg, "extra characters after close-quote");
 }
 
-/// `namespace inscope` / `eval` bare (missing the script/body args). The VM's
-/// usage wording diverges slightly from tclsh9.0 — it reads `namespace`/`name`
-/// plus `?arg ...?` where tclsh reads `name` plus `?arg...?`. Asserting the
-/// VM's actual message and recording the divergence (error text only), e.g.
-/// `namespace inscope foo`:
-///   tclsh9.0: `wrong # args: should be "namespace inscope name arg ?arg...?"`
-///   VM:       `wrong # args: should be "namespace inscope namespace arg ?arg ...?"`
+/// `namespace inscope` / `eval` bare (missing the script/body args), as tclsh words them.
 #[test]
 fn namespace_inscope_eval_bare_wrong_args() {
     let (ok, msg, _) = run("namespace inscope foo");
     assert!(!ok);
     assert_eq!(
         msg,
-        r#"wrong # args: should be "namespace inscope namespace arg ?arg ...?""#
+        r#"wrong # args: should be "namespace inscope name arg ?arg...?""#
     );
     let (ok, msg, _) = run("namespace eval");
     assert!(!ok);
     assert_eq!(
         msg,
-        r#"wrong # args: should be "namespace eval name arg ?arg ...?""#
+        r#"wrong # args: should be "namespace eval name arg ?arg...?""#
     );
 }
 
@@ -1692,16 +1687,14 @@ fn namespace_code_at_global_scope() {
     );
 }
 
-/// Bare `namespace inscope` (zero args) hits the `split_first` empty arm. (Same
-/// VM-vs-tclsh wording divergence as the other inscope/eval usages — `namespace`
-/// + `?arg ...?` rather than tclsh9.0's `name` + `?arg...?`.)
+/// Bare `namespace inscope` (zero args) hits the `split_first` empty arm.
 #[test]
 fn namespace_inscope_zero_args() {
     let (ok, msg, _) = run("namespace inscope");
     assert!(!ok);
     assert_eq!(
         msg,
-        r#"wrong # args: should be "namespace inscope namespace arg ?arg ...?""#
+        r#"wrong # args: should be "namespace inscope name arg ?arg...?""#
     );
 }
 
@@ -1790,11 +1783,11 @@ fn file_subcommand_table_follows_the_emulated_release() {
 
     // 8.6: `te` is unique (no `tempdir`), so it resolves to `tempfile`; `h`
     // matches nothing, and the enumeration has no 9.0 names in it.
-    let (ok, msg, _) = run_for_version("file te x", tcl_dialect::TclVersion::V8_6);
+    let (ok, msg, _) = run_for_version("file te a b c", tcl_dialect::TclVersion::V8_6);
     assert!(!ok);
     assert_eq!(
         msg,
-        format!("unknown or ambiguous subcommand \"tempfile\": {FILE_MUST_86}")
+        "wrong # args: should be \"file tempfile ?nameVar? ?template?\""
     );
     let (ok, msg, _) = run_for_version("file h", tcl_dialect::TclVersion::V8_6);
     assert!(!ok);
@@ -1907,10 +1900,6 @@ fn ensemble_tables_follow_the_emulated_release() {
 /// tclsh8.4.20: encoding d           -> bad option "d": must be convertfrom,
 ///                                      convertto, names, or system
 /// tclsh8.5.19: encoding d           -> the encoding directory list
-///
-/// The *sentence* below 8.6 is C's pre-ensemble `bad option` wording, which
-/// this engine does not model — it speaks the ensemble sentence at every
-/// release. The rows pin the resolution and the enumeration, not that wording.
 #[test]
 fn binary_and_encoding_tables_follow_the_emulated_release() {
     let v84 = tcl_dialect::TclVersion::V8_4;
@@ -1919,18 +1908,14 @@ fn binary_and_encoding_tables_follow_the_emulated_release() {
 
     let (ok, msg, _) = run_for_version("binary d base64 QQ==", v85);
     assert!(!ok);
-    // Two entries still take the ensemble owner's comma before `or`.
-    assert_eq!(
-        msg,
-        "unknown or ambiguous subcommand \"d\": must be format, or scan"
-    );
+    assert_eq!(msg, "bad option \"d\": must be format or scan");
     assert_eq!(run_for_version("binary d base64 QQ==", v86).1, "A");
 
     let (ok, msg, _) = run_for_version("encoding d", v84);
     assert!(!ok);
     assert_eq!(
         msg,
-        "unknown or ambiguous subcommand \"d\": must be convertfrom, convertto, names, or system"
+        "bad option \"d\": must be convertfrom, convertto, names, or system"
     );
     assert!(
         run_for_version("encoding d", v85).0,

@@ -228,6 +228,33 @@ fn a_computed_definition_in_a_substitution_may_replace_a_builtin() {
     )]);
 }
 
+/// `proc $n …` may take over a builtin, and the procedure it defines may read
+/// or write its caller's locals, so a store ahead of a call of that builtin
+/// stays (#3568).
+#[test]
+fn a_store_a_computed_definition_may_read_stays_3568() {
+    let takeovers = [
+        (
+            "lappend",
+            "{v args} {upvar 1 y z; ::append ::L <$z>; set z 7}",
+        ),
+        ("set", "{a args} {::append ::L ($a); uplevel 1 {::incr y}}"),
+    ];
+    let callers = "proc p {} {set y 1; lappend q a; set y 2; ::lappend ::L $y}\n\
+                   proc q {} {set y 1; lappend q a; ::lappend ::L [expr {$y + 1}]}\n\
+                   proc r {} {set y 1; lappend q a; return}\n\
+                   proc s {} {::set y 1; set k 2; ::lappend ::L $y}\n";
+    for (name, definition) in takeovers {
+        for definer in [
+            format!("foreach n {{{name}}} {{proc $n {definition}}}"),
+            format!("proc def n {{proc $n {definition}}}\ndef {name}"),
+        ] {
+            let source = format!("::set ::L {{}}\n{callers}{definer}\np\nq\nr\ns\nputs $::L\n");
+            assert_rewrites_behave_alike(&[("8.5", &source)]);
+        }
+    }
+}
+
 #[test]
 fn a_condition_after_a_call_of_several_commands_is_not_constant_3282() {
     let body = "interp alias {} add {} incr\nproc p {} {\n\tset n 1\n\tadd n\n\tif {$n == 2} {puts a} else {puts b}\n}\np\n";

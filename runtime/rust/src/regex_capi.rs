@@ -41,6 +41,7 @@
 use core::cell::Cell;
 use core::ffi::{c_char, c_int, c_long, c_void};
 use tcl_dialect::TclVersion;
+use tcl_regex::cmd_core::AreEngine;
 use tcl_regex::{ErrorCode, Regex};
 
 thread_local! {
@@ -51,15 +52,19 @@ thread_local! {
     static RELEASE_CFLAGS: Cell<c_int> = const { Cell::new(0) };
 }
 
-/// Install the compile flags `version`'s C engine applies implicitly — today
-/// only `\z` ([`TclVersion::regex_z_anchor`]).
+/// Install the compile flags `version`'s C engine applies implicitly: `\z`
+/// ([`TclVersion::regex_z_anchor`]), the numeric escape grammar
+/// ([`TclVersion::regex_escapes`]) and the character tables
+/// ([`TclVersion::characters`]).
 pub(crate) fn set_runtime_release(version: TclVersion) {
-    let bits = if version.regex_z_anchor() {
+    let z_anchor = if version.regex_z_anchor() {
         tcl_regex::defs::REG_ZANCHOR
     } else {
         0
     };
-    RELEASE_CFLAGS.with(|c| c.set(bits));
+    let escapes = AreEngine::escape_flags(version.regex_escapes());
+    let characters = AreEngine::character_flags(version.characters());
+    RELEASE_CFLAGS.with(|c| c.set(z_anchor | escapes | characters));
 }
 
 /// 32-bit wide character (codepoint) — the engine's `chr`.

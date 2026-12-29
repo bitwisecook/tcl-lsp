@@ -330,6 +330,7 @@ struct AnalysisInputs<'a> {
     file_path: Option<String>,
     dialect: &'static tcl_dialect::DialectProfile,
     registry: Arc<CommandRegistry>,
+    source_encoding: Option<tcl_dialect::DeclaredEncoding>,
     /// The analyser's production-time skip: the codes the policy hides by a
     /// configuration layer or the default-off seed, which it need not compute
     /// (`docs/design/compiler/diagnostic-policy.md` § What the producers
@@ -362,6 +363,7 @@ impl<'a> AnalysisInputs<'a> {
             file_path: document.path.as_deref().map(|p| p.display().to_string()),
             dialect,
             registry: registry_for_dialect(dialect.name),
+            source_encoding: document.decode.declared,
             skip,
             defer_file_suppressions: options.ignore_source_suppressions
                 || options.include_suppressed_findings,
@@ -383,6 +385,7 @@ impl<'a> AnalysisInputs<'a> {
             dialect: self.dialect,
             registry: &self.registry,
             bigip_version: None,
+            source_encoding: self.source_encoding,
             pack_overlay: tcl_cli_support::spec_pack_key(self.dialect.name),
             defer_file_suppressions: self.defer_file_suppressions,
             external_call_sites,
@@ -886,6 +889,7 @@ pub fn run_diag(input: &InputArgs, diag: &DiagArgs, report: &ReportArgs) -> anyh
         &input.source,
         !input.no_recursive,
         &report.extensions,
+        input.declared_encoding(),
         explicit_dialect,
     )?;
     let layers = ConfigLayers::new(invocation_layer(&diag.disable, &diag.enable, "diagnostics"));
@@ -1036,6 +1040,7 @@ pub fn run_validate(input: &InputArgs, diag: &DiagArgs) -> anyhow::Result<u8> {
         &input.source,
         !input.no_recursive,
         &[],
+        input.declared_encoding(),
         explicit_dialect,
     )?;
     let layers = ConfigLayers::new(invocation_layer(&diag.disable, &diag.enable, "diagnostics"));

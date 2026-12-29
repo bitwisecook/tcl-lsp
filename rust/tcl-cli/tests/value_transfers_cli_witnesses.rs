@@ -1438,3 +1438,69 @@ fn frame_alias_rewrites_preserve_a_computed_pair_from_a_workspace_pack() {
     }
     std::fs::remove_dir_all(workspace).expect("remove the scratch workspace");
 }
+
+/// #2129: `--source-encoding` declares how the target reads the script. The
+/// file holds the UTF-8 bytes of `É` (`C3 89`): one character to a UTF-8
+/// reader, two to an iso8859-1 one. A declared encoding folds under every
+/// release, and the rewrite is written back in it, so 8.x prints the same
+/// bytes in the C locale (`encoding system` iso8859-1) before and after.
+#[test]
+fn a_declared_source_encoding_folds_and_writes_the_bytes_the_target_reads() {
+    let script: &[u8] = b"puts [string range \"\xC3\x89abc\" 1 2]\n";
+    let file = Path::new(env!("CARGO_TARGET_TMPDIR")).join("source-encoding-2129.tcl");
+    std::fs::write(&file, script).expect("fixture");
+    let opt = |dialect: &str, encoding: &str| -> Vec<u8> {
+        let output = tcl()
+            .args(["opt", "--dialect", dialect, "--no-colour"])
+            .args(["--source-encoding", encoding])
+            .arg(&file)
+            .output()
+            .expect("tcl opt runs");
+        assert!(output.status.success(), "{dialect} {encoding}: {output:?}");
+        let end = output.stdout.iter().position(|&byte| byte == b'\n');
+        output.stdout[..=end.expect("a line")].to_vec()
+    };
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let auto: &[u8] = if dialect.starts_with("tcl9") {
+            b"puts ab\n"
+        } else {
+            script
+        };
+        assert_eq!(opt(dialect, "auto"), auto, "{dialect}");
+        assert_eq!(opt(dialect, "utf-8"), b"puts ab\n", "{dialect}");
+        assert_eq!(opt(dialect, "iso8859-1"), b"puts \x89a\n", "{dialect}");
+    }
+    for (series, tclsh) in tclshs_from("8.4") {
+        if series >= "9.0" {
+            continue;
+        }
+        let run = |bytes: &[u8]| {
+            std::fs::write(&file, bytes).expect("script");
+            Command::new(&tclsh)
+                .arg(&file)
+                .env("LC_ALL", "C")
+                .output()
+                .expect("tclsh runs")
+                .stdout
+        };
+        assert_eq!(run(b"puts \x89a\n"), run(script), "tclsh{series}");
+    }
+}
+
+/// A rewrite the declared encoding cannot hold is refused, naming the
+/// character, rather than written as something else.
+#[test]
+fn output_the_declared_encoding_cannot_write_is_refused() {
+    let output = tcl()
+        .args(["format", "--source-encoding", "iso8859-1"])
+        .args(["--no-colour", "--source", "puts \u{416}"])
+        .output()
+        .expect("tcl format runs");
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("'\u{416}', which iso8859-1 cannot write"),
+        "{stderr}"
+    );
+}

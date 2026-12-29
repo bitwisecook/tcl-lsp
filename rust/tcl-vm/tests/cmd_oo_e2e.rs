@@ -1468,21 +1468,17 @@ fn realistic_stack_object() {
     );
 }
 
-// Recursive method dispatch: native-stack safety.
+// Recursive methods.
 
-/// A recursive method call (or `next`/mixin chain) is a genuine native Rust
-/// call per level (`TclOO` method dispatch bypasses the proc trampoline that
-/// makes ordinary recursive `proc` calls native-stack-free) — empirically,
-/// unguarded recursion overflowed the native stack (SIGABRT) between depth
-/// 45 and 48 on a 2 MiB thread (`cargo test`'s per-test default).
-/// `OO_DISPATCH_DEPTH_LIMIT` (20) now turns that into a catchable error
-/// well before the crash floor.
+/// A method recurses to the interpreter's recursion limit, as a procedure does.
 #[test]
-fn deeply_recursive_method_errors_instead_of_crashing() {
-    let (ok, res, _) = run("oo::class create C { \
+fn a_method_recurses_to_the_recursion_limit() {
+    let class = "oo::class create C { \
            method go {n} { if {$n <= 0} { return done }; return [my go [expr {$n-1}]] } \
          }; \
-         C create obj; obj go 1000");
+         C create obj;";
+    assert_eq!(result(&format!("{class} obj go 900")), "done");
+    let (ok, res, _) = run(&format!("{class} obj go 5000"));
     assert!(!ok, "expected a catchable error, got {res:?}");
     assert!(
         res.contains("too many nested evaluations"),
@@ -1490,9 +1486,6 @@ fn deeply_recursive_method_errors_instead_of_crashing() {
     );
 }
 
-/// A moderately recursive method (well under `OO_DISPATCH_DEPTH_LIMIT`)
-/// still runs normally — the safety net must not fire on realistic
-/// recursion depths.
 #[test]
 fn moderately_recursive_method_still_runs() {
     assert_eq!(

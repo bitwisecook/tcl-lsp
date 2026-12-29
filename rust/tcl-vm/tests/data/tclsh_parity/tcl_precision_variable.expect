@@ -1,0 +1,426 @@
+==== 8.4 file ====
+{info exists tcl_precision} 0 1
+{set tcl_precision} 0 12
+{info globals tcl_prec*} 0 tcl_precision
+{set tcl_precision 6} 0 6
+{set x [expr {1.0/3}]} 0 0.333333
+{set tcl_precision 18} 1 {can't set "tcl_precision": improper value for precision}
+{set tcl_precision} 0 6
+{set tcl_precision abc} 1 {can't set "tcl_precision": improper value for precision}
+{incr tcl_precision} 0 7
+{set tcl_precision} 0 7
+{expr {$two/3}} 0 0.6666667
+{unset tcl_precision} 0 {}
+{expr {$two/3}} 0 0.6666667
+{set tcl_precision} 0 7
+{set tcl_precision 0} 1 {can't set "tcl_precision": improper value for precision}
+{set tcl_precision 017} 0 017
+{expr {$two/3}} 0 0.66666666666666663
+{set tcl_precision { 5}} 0 { 5}
+{expr {$two/3}} 0 0.66667
+{upvar #0 tcl_precision pp; set pp 3} 0 3
+{expr {$two/3}} 0 0.667
+{set pp} 0 3
+{interp create a; a eval {set two 2.0; expr {$two/3}}} 0 0.667
+{a eval {set tcl_precision}} 0 3
+{a eval {set tcl_precision 9}} 0 9
+{set tcl_precision} 0 9
+{expr {$two/3}} 0 0.666666667
+{interp create -safe b; b eval {set tcl_precision}} 0 9
+{b eval {set tcl_precision 4}} 1 {can't set "tcl_precision": can't modify precision from a safe interpreter}
+{b eval {set tcl_precision}} 0 9
+TR
+{trace variable tcl_precision w {puts TR ;#}; set tcl_precision 5} 0 5
+TR
+{proc p {} {global tcl_precision two; set tcl_precision 7; list $tcl_precision [expr {$two/3}]}; p} 0 {7 0.6666667}
+{trace info variable tcl_precision} 0 {{write {puts TR ;#}}}
+TR
+{namespace eval q {set tcl_precision 4}; expr {$two/3}} 0 0.6667
+TR
+TR
+{foreach tcl_precision {3 4} {}} 0 {}
+{set tcl_precision(a) 1} 1 {can't set "tcl_precision(a)": variable isn't array}
+TR
+{append tcl_precision 1} 1 {can't set "tcl_precision": improper value for precision}
+{set tcl_precision} 0 4
+==== 8.4 stdin ====
+{info exists tcl_precision} 0 1
+{set tcl_precision} 0 12
+{info globals tcl_prec*} 0 tcl_precision
+{set tcl_precision 6} 0 6
+{set x [expr {1.0/3}]} 0 0.333333
+{set tcl_precision 18} 1 {can't set "tcl_precision": improper value for precision}
+{set tcl_precision} 0 6
+{set tcl_precision abc} 1 {can't set "tcl_precision": improper value for precision}
+{incr tcl_precision} 0 7
+{set tcl_precision} 0 7
+{expr {$two/3}} 0 0.6666667
+{unset tcl_precision} 0 {}
+{expr {$two/3}} 0 0.6666667
+{set tcl_precision} 0 7
+{set tcl_precision 0} 1 {can't set "tcl_precision": improper value for precision}
+{set tcl_precision 017} 0 017
+{expr {$two/3}} 0 0.66666666666666663
+{set tcl_precision { 5}} 0 { 5}
+{expr {$two/3}} 0 0.66667
+{upvar #0 tcl_precision pp; set pp 3} 0 3
+{expr {$two/3}} 0 0.667
+{set pp} 0 3
+{interp create a; a eval {set two 2.0; expr {$two/3}}} 0 0.667
+{a eval {set tcl_precision}} 0 3
+{a eval {set tcl_precision 9}} 0 9
+{set tcl_precision} 0 9
+{expr {$two/3}} 0 0.666666667
+{interp create -safe b; b eval {set tcl_precision}} 0 9
+{b eval {set tcl_precision 4}} 1 {can't set "tcl_precision": can't modify precision from a safe interpreter}
+{b eval {set tcl_precision}} 0 9
+TR
+{trace variable tcl_precision w {puts TR ;#}; set tcl_precision 5} 0 5
+TR
+{proc p {} {global tcl_precision two; set tcl_precision 7; list $tcl_precision [expr {$two/3}]}; p} 0 {7 0.6666667}
+{trace info variable tcl_precision} 0 {{write {puts TR ;#}}}
+TR
+{namespace eval q {set tcl_precision 4}; expr {$two/3}} 0 0.6667
+TR
+TR
+{foreach tcl_precision {3 4} {}} 0 {}
+{set tcl_precision(a) 1} 1 {can't set "tcl_precision(a)": variable isn't array}
+TR
+{append tcl_precision 1} 1 {can't set "tcl_precision": improper value for precision}
+{set tcl_precision} 0 4
+==== 8.5 file ====
+{info exists tcl_precision} 0 1
+{set tcl_precision} 0 0
+{info globals tcl_prec*} 0 tcl_precision
+{set tcl_precision 6} 0 6
+{set x [expr {1.0/3}]} 0 0.333333
+{set tcl_precision 18} 1 {can't set "tcl_precision": improper value for precision}
+{set tcl_precision} 0 6
+{set tcl_precision abc} 1 {can't set "tcl_precision": improper value for precision}
+{incr tcl_precision} 0 7
+{set tcl_precision} 0 7
+{expr {$two/3}} 0 0.6666667
+{unset tcl_precision} 0 {}
+{expr {$two/3}} 0 0.6666667
+{set tcl_precision} 0 7
+{set tcl_precision 0} 0 0
+{set tcl_precision 017} 0 017
+{expr {$two/3}} 0 0.666666666666667
+{set tcl_precision { 5}} 0 { 5}
+{expr {$two/3}} 0 0.66667
+{upvar #0 tcl_precision pp; set pp 3} 0 3
+{expr {$two/3}} 0 0.667
+{set pp} 0 3
+{interp create a; a eval {set two 2.0; expr {$two/3}}} 0 0.667
+{a eval {set tcl_precision}} 0 3
+{a eval {set tcl_precision 9}} 0 9
+{set tcl_precision} 0 9
+{expr {$two/3}} 0 0.666666667
+{interp create -safe b; b eval {set tcl_precision}} 0 9
+{b eval {set tcl_precision 4}} 1 {can't set "tcl_precision": can't modify precision from a safe interpreter}
+{b eval {set tcl_precision}} 0 9
+TR
+{trace variable tcl_precision w {puts TR ;#}; set tcl_precision 5} 0 5
+TR
+{proc p {} {global tcl_precision two; set tcl_precision 7; list $tcl_precision [expr {$two/3}]}; p} 0 {7 0.6666667}
+{trace info variable tcl_precision} 0 {{write {puts TR ;#}}}
+TR
+{namespace eval q {set tcl_precision 4}; expr {$two/3}} 0 0.6667
+TR
+TR
+{foreach tcl_precision {3 4} {}} 0 {}
+{set tcl_precision(a) 1} 1 {can't set "tcl_precision(a)": variable isn't array}
+TR
+{append tcl_precision 1} 1 {can't set "tcl_precision": improper value for precision}
+{set tcl_precision} 0 4
+==== 8.5 stdin ====
+{info exists tcl_precision} 0 1
+{set tcl_precision} 0 0
+{info globals tcl_prec*} 0 tcl_precision
+{set tcl_precision 6} 0 6
+{set x [expr {1.0/3}]} 0 0.333333
+{set tcl_precision 18} 1 {can't set "tcl_precision": improper value for precision}
+{set tcl_precision} 0 6
+{set tcl_precision abc} 1 {can't set "tcl_precision": improper value for precision}
+{incr tcl_precision} 0 7
+{set tcl_precision} 0 7
+{expr {$two/3}} 0 0.6666667
+{unset tcl_precision} 0 {}
+{expr {$two/3}} 0 0.6666667
+{set tcl_precision} 0 7
+{set tcl_precision 0} 0 0
+{set tcl_precision 017} 0 017
+{expr {$two/3}} 0 0.666666666666667
+{set tcl_precision { 5}} 0 { 5}
+{expr {$two/3}} 0 0.66667
+{upvar #0 tcl_precision pp; set pp 3} 0 3
+{expr {$two/3}} 0 0.667
+{set pp} 0 3
+{interp create a; a eval {set two 2.0; expr {$two/3}}} 0 0.667
+{a eval {set tcl_precision}} 0 3
+{a eval {set tcl_precision 9}} 0 9
+{set tcl_precision} 0 9
+{expr {$two/3}} 0 0.666666667
+{interp create -safe b; b eval {set tcl_precision}} 0 9
+{b eval {set tcl_precision 4}} 1 {can't set "tcl_precision": can't modify precision from a safe interpreter}
+{b eval {set tcl_precision}} 0 9
+TR
+{trace variable tcl_precision w {puts TR ;#}; set tcl_precision 5} 0 5
+TR
+{proc p {} {global tcl_precision two; set tcl_precision 7; list $tcl_precision [expr {$two/3}]}; p} 0 {7 0.6666667}
+{trace info variable tcl_precision} 0 {{write {puts TR ;#}}}
+TR
+{namespace eval q {set tcl_precision 4}; expr {$two/3}} 0 0.6667
+TR
+TR
+{foreach tcl_precision {3 4} {}} 0 {}
+{set tcl_precision(a) 1} 1 {can't set "tcl_precision(a)": variable isn't array}
+TR
+{append tcl_precision 1} 1 {can't set "tcl_precision": improper value for precision}
+{set tcl_precision} 0 4
+==== 8.6 file ====
+{info exists tcl_precision} 0 1
+{set tcl_precision} 0 0
+{info globals tcl_prec*} 0 tcl_precision
+{set tcl_precision 6} 0 6
+{set x [expr {1.0/3}]} 0 0.333333
+{set tcl_precision 18} 1 {can't set "tcl_precision": improper value for precision}
+{set tcl_precision} 0 6
+{set tcl_precision abc} 1 {can't set "tcl_precision": improper value for precision}
+{incr tcl_precision} 0 7
+{set tcl_precision} 0 7
+{expr {$two/3}} 0 0.6666667
+{unset tcl_precision} 0 {}
+{expr {$two/3}} 0 0.6666667
+{set tcl_precision} 0 7
+{set tcl_precision 0} 0 0
+{set tcl_precision 017} 0 017
+{expr {$two/3}} 0 0.666666666666667
+{set tcl_precision { 5}} 0 { 5}
+{expr {$two/3}} 0 0.66667
+{upvar #0 tcl_precision pp; set pp 3} 0 3
+{expr {$two/3}} 0 0.667
+{set pp} 0 3
+{interp create a; a eval {set two 2.0; expr {$two/3}}} 0 0.667
+{a eval {set tcl_precision}} 0 3
+{a eval {set tcl_precision 9}} 0 9
+{set tcl_precision} 0 9
+{expr {$two/3}} 0 0.666666667
+{interp create -safe b; b eval {set tcl_precision}} 0 9
+{b eval {set tcl_precision 4}} 1 {can't set "tcl_precision": can't modify precision from a safe interpreter}
+{b eval {set tcl_precision}} 0 9
+TR
+{trace variable tcl_precision w {puts TR ;#}; set tcl_precision 5} 0 5
+TR
+{proc p {} {global tcl_precision two; set tcl_precision 7; list $tcl_precision [expr {$two/3}]}; p} 0 {7 0.6666667}
+{trace info variable tcl_precision} 0 {{write {puts TR ;#}}}
+TR
+{namespace eval q {set tcl_precision 4}; expr {$two/3}} 0 0.6667
+TR
+TR
+{foreach tcl_precision {3 4} {}} 0 {}
+{set tcl_precision(a) 1} 1 {can't set "tcl_precision(a)": variable isn't array}
+TR
+{append tcl_precision 1} 1 {can't set "tcl_precision": improper value for precision}
+{set tcl_precision} 0 4
+==== 8.6 stdin ====
+{info exists tcl_precision} 0 1
+{set tcl_precision} 0 0
+{info globals tcl_prec*} 0 tcl_precision
+{set tcl_precision 6} 0 6
+{set x [expr {1.0/3}]} 0 0.333333
+{set tcl_precision 18} 1 {can't set "tcl_precision": improper value for precision}
+{set tcl_precision} 0 6
+{set tcl_precision abc} 1 {can't set "tcl_precision": improper value for precision}
+{incr tcl_precision} 0 7
+{set tcl_precision} 0 7
+{expr {$two/3}} 0 0.6666667
+{unset tcl_precision} 0 {}
+{expr {$two/3}} 0 0.6666667
+{set tcl_precision} 0 7
+{set tcl_precision 0} 0 0
+{set tcl_precision 017} 0 017
+{expr {$two/3}} 0 0.666666666666667
+{set tcl_precision { 5}} 0 { 5}
+{expr {$two/3}} 0 0.66667
+{upvar #0 tcl_precision pp; set pp 3} 0 3
+{expr {$two/3}} 0 0.667
+{set pp} 0 3
+{interp create a; a eval {set two 2.0; expr {$two/3}}} 0 0.667
+{a eval {set tcl_precision}} 0 3
+{a eval {set tcl_precision 9}} 0 9
+{set tcl_precision} 0 9
+{expr {$two/3}} 0 0.666666667
+{interp create -safe b; b eval {set tcl_precision}} 0 9
+{b eval {set tcl_precision 4}} 1 {can't set "tcl_precision": can't modify precision from a safe interpreter}
+{b eval {set tcl_precision}} 0 9
+TR
+{trace variable tcl_precision w {puts TR ;#}; set tcl_precision 5} 0 5
+TR
+{proc p {} {global tcl_precision two; set tcl_precision 7; list $tcl_precision [expr {$two/3}]}; p} 0 {7 0.6666667}
+{trace info variable tcl_precision} 0 {{write {puts TR ;#}}}
+TR
+{namespace eval q {set tcl_precision 4}; expr {$two/3}} 0 0.6667
+TR
+TR
+{foreach tcl_precision {3 4} {}} 0 {}
+{set tcl_precision(a) 1} 1 {can't set "tcl_precision(a)": variable isn't array}
+TR
+{append tcl_precision 1} 1 {can't set "tcl_precision": improper value for precision}
+{set tcl_precision} 0 4
+==== 9.0 file ====
+{info exists tcl_precision} 0 0
+{set tcl_precision} 1 {can't read "tcl_precision": no such variable}
+{info globals tcl_prec*} 0 {}
+{set tcl_precision 6} 0 6
+{set x [expr {1.0/3}]} 0 0.3333333333333333
+{set tcl_precision 18} 0 18
+{set tcl_precision} 0 18
+{set tcl_precision abc} 0 abc
+{incr tcl_precision} 1 {expected integer but got "abc"}
+{set tcl_precision} 0 abc
+{expr {$two/3}} 0 0.6666666666666666
+{unset tcl_precision} 0 {}
+{expr {$two/3}} 0 0.6666666666666666
+{set tcl_precision} 1 {can't read "tcl_precision": no such variable}
+{set tcl_precision 0} 0 0
+{set tcl_precision 017} 0 017
+{expr {$two/3}} 0 0.6666666666666666
+{set tcl_precision { 5}} 0 { 5}
+{expr {$two/3}} 0 0.6666666666666666
+{upvar #0 tcl_precision pp; set pp 3} 0 3
+{expr {$two/3}} 0 0.6666666666666666
+{set pp} 0 3
+{interp create a; a eval {set two 2.0; expr {$two/3}}} 0 0.6666666666666666
+{a eval {set tcl_precision}} 1 {can't read "tcl_precision": no such variable}
+{a eval {set tcl_precision 9}} 0 9
+{set tcl_precision} 0 3
+{expr {$two/3}} 0 0.6666666666666666
+{interp create -safe b; b eval {set tcl_precision}} 1 {can't read "tcl_precision": no such variable}
+{b eval {set tcl_precision 4}} 0 4
+{b eval {set tcl_precision}} 0 4
+{trace variable tcl_precision w {puts TR ;#}; set tcl_precision 5} 1 {bad option "variable": must be add, info, or remove}
+{proc p {} {global tcl_precision two; set tcl_precision 7; list $tcl_precision [expr {$two/3}]}; p} 0 {7 0.6666666666666666}
+{trace info variable tcl_precision} 0 {}
+{namespace eval q {set tcl_precision 4}; expr {$two/3}} 0 0.6666666666666666
+{foreach tcl_precision {3 4} {}} 0 {}
+{set tcl_precision(a) 1} 1 {can't set "tcl_precision(a)": variable isn't array}
+{append tcl_precision 1} 0 41
+{set tcl_precision} 0 41
+==== 9.0 stdin ====
+{info exists tcl_precision} 0 0
+{set tcl_precision} 1 {can't read "tcl_precision": no such variable}
+{info globals tcl_prec*} 0 {}
+{set tcl_precision 6} 0 6
+{set x [expr {1.0/3}]} 0 0.3333333333333333
+{set tcl_precision 18} 0 18
+{set tcl_precision} 0 18
+{set tcl_precision abc} 0 abc
+{incr tcl_precision} 1 {expected integer but got "abc"}
+{set tcl_precision} 0 abc
+{expr {$two/3}} 0 0.6666666666666666
+{unset tcl_precision} 0 {}
+{expr {$two/3}} 0 0.6666666666666666
+{set tcl_precision} 1 {can't read "tcl_precision": no such variable}
+{set tcl_precision 0} 0 0
+{set tcl_precision 017} 0 017
+{expr {$two/3}} 0 0.6666666666666666
+{set tcl_precision { 5}} 0 { 5}
+{expr {$two/3}} 0 0.6666666666666666
+{upvar #0 tcl_precision pp; set pp 3} 0 3
+{expr {$two/3}} 0 0.6666666666666666
+{set pp} 0 3
+{interp create a; a eval {set two 2.0; expr {$two/3}}} 0 0.6666666666666666
+{a eval {set tcl_precision}} 1 {can't read "tcl_precision": no such variable}
+{a eval {set tcl_precision 9}} 0 9
+{set tcl_precision} 0 3
+{expr {$two/3}} 0 0.6666666666666666
+{interp create -safe b; b eval {set tcl_precision}} 1 {can't read "tcl_precision": no such variable}
+{b eval {set tcl_precision 4}} 0 4
+{b eval {set tcl_precision}} 0 4
+{trace variable tcl_precision w {puts TR ;#}; set tcl_precision 5} 1 {bad option "variable": must be add, info, or remove}
+{proc p {} {global tcl_precision two; set tcl_precision 7; list $tcl_precision [expr {$two/3}]}; p} 0 {7 0.6666666666666666}
+{trace info variable tcl_precision} 0 {}
+{namespace eval q {set tcl_precision 4}; expr {$two/3}} 0 0.6666666666666666
+{foreach tcl_precision {3 4} {}} 0 {}
+{set tcl_precision(a) 1} 1 {can't set "tcl_precision(a)": variable isn't array}
+{append tcl_precision 1} 0 41
+{set tcl_precision} 0 41
+==== 9.1 file ====
+{info exists tcl_precision} 0 0
+{set tcl_precision} 1 {can't read "tcl_precision": no such variable}
+{info globals tcl_prec*} 0 {}
+{set tcl_precision 6} 0 6
+{set x [expr {1.0/3}]} 0 0.3333333333333333
+{set tcl_precision 18} 0 18
+{set tcl_precision} 0 18
+{set tcl_precision abc} 0 abc
+{incr tcl_precision} 1 {expected integer but got "abc"}
+{set tcl_precision} 0 abc
+{expr {$two/3}} 0 0.6666666666666666
+{unset tcl_precision} 0 {}
+{expr {$two/3}} 0 0.6666666666666666
+{set tcl_precision} 1 {can't read "tcl_precision": no such variable}
+{set tcl_precision 0} 0 0
+{set tcl_precision 017} 0 017
+{expr {$two/3}} 0 0.6666666666666666
+{set tcl_precision { 5}} 0 { 5}
+{expr {$two/3}} 0 0.6666666666666666
+{upvar #0 tcl_precision pp; set pp 3} 0 3
+{expr {$two/3}} 0 0.6666666666666666
+{set pp} 0 3
+{interp create a; a eval {set two 2.0; expr {$two/3}}} 0 0.6666666666666666
+{a eval {set tcl_precision}} 1 {can't read "tcl_precision": no such variable}
+{a eval {set tcl_precision 9}} 0 9
+{set tcl_precision} 0 3
+{expr {$two/3}} 0 0.6666666666666666
+{interp create -safe b; b eval {set tcl_precision}} 1 {can't read "tcl_precision": no such variable}
+{b eval {set tcl_precision 4}} 0 4
+{b eval {set tcl_precision}} 0 4
+{trace variable tcl_precision w {puts TR ;#}; set tcl_precision 5} 1 {bad option "variable": must be add, info, or remove}
+{proc p {} {global tcl_precision two; set tcl_precision 7; list $tcl_precision [expr {$two/3}]}; p} 0 {7 0.6666666666666666}
+{trace info variable tcl_precision} 0 {}
+{namespace eval q {set tcl_precision 4}; expr {$two/3}} 0 0.6666666666666666
+{foreach tcl_precision {3 4} {}} 0 {}
+{set tcl_precision(a) 1} 1 {can't set "tcl_precision(a)": variable isn't array}
+{append tcl_precision 1} 0 41
+{set tcl_precision} 0 41
+==== 9.1 stdin ====
+{info exists tcl_precision} 0 0
+{set tcl_precision} 1 {can't read "tcl_precision": no such variable}
+{info globals tcl_prec*} 0 {}
+{set tcl_precision 6} 0 6
+{set x [expr {1.0/3}]} 0 0.3333333333333333
+{set tcl_precision 18} 0 18
+{set tcl_precision} 0 18
+{set tcl_precision abc} 0 abc
+{incr tcl_precision} 1 {expected integer but got "abc"}
+{set tcl_precision} 0 abc
+{expr {$two/3}} 0 0.6666666666666666
+{unset tcl_precision} 0 {}
+{expr {$two/3}} 0 0.6666666666666666
+{set tcl_precision} 1 {can't read "tcl_precision": no such variable}
+{set tcl_precision 0} 0 0
+{set tcl_precision 017} 0 017
+{expr {$two/3}} 0 0.6666666666666666
+{set tcl_precision { 5}} 0 { 5}
+{expr {$two/3}} 0 0.6666666666666666
+{upvar #0 tcl_precision pp; set pp 3} 0 3
+{expr {$two/3}} 0 0.6666666666666666
+{set pp} 0 3
+{interp create a; a eval {set two 2.0; expr {$two/3}}} 0 0.6666666666666666
+{a eval {set tcl_precision}} 1 {can't read "tcl_precision": no such variable}
+{a eval {set tcl_precision 9}} 0 9
+{set tcl_precision} 0 3
+{expr {$two/3}} 0 0.6666666666666666
+{interp create -safe b; b eval {set tcl_precision}} 1 {can't read "tcl_precision": no such variable}
+{b eval {set tcl_precision 4}} 0 4
+{b eval {set tcl_precision}} 0 4
+{trace variable tcl_precision w {puts TR ;#}; set tcl_precision 5} 1 {bad option "variable": must be add, info, or remove}
+{proc p {} {global tcl_precision two; set tcl_precision 7; list $tcl_precision [expr {$two/3}]}; p} 0 {7 0.6666666666666666}
+{trace info variable tcl_precision} 0 {}
+{namespace eval q {set tcl_precision 4}; expr {$two/3}} 0 0.6666666666666666
+{foreach tcl_precision {3 4} {}} 0 {}
+{set tcl_precision(a) 1} 1 {can't set "tcl_precision(a)": variable isn't array}
+{append tcl_precision 1} 0 41
+{set tcl_precision} 0 41

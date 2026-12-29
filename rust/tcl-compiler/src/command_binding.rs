@@ -47,7 +47,7 @@ mod source_proof;
 use crate::alias::is_current_interpreter;
 use crate::cfg::BlockId;
 use crate::cfg::Function as CfgFunction;
-use crate::ir::{Module, Procedure, Script, Statement};
+use crate::ir::{ComputedDefinitions, Module, Procedure, Script, Statement};
 use crate::ir_helpers::{evaluated_command_substitutions_with_replay, nested_bodies};
 use crate::naming::is_dynamic_word;
 use crate::naming::normalise_qualified_name as nqn;
@@ -178,6 +178,8 @@ struct BindingBaseline {
     declared: Arc<crate::ir::DeclaredFrameEffects>,
     execution_trace: AssignmentTrace,
     proven_sources: Arc<source_proof::ProvenSources>,
+    /// [`Module::computed_definitions`].
+    computed_definitions: ComputedDefinitions,
 }
 
 impl PartialEq for BindingBaseline {
@@ -191,6 +193,7 @@ impl PartialEq for BindingBaseline {
             && self.declared == other.declared
             && self.execution_trace == other.execution_trace
             && self.proven_sources == other.proven_sources
+            && self.computed_definitions == other.computed_definitions
     }
 }
 
@@ -203,6 +206,7 @@ impl BindingBaseline {
             declared: Arc::new(module.declared_frame_effects.clone()),
             execution_trace: AssignmentTrace::scan(module),
             proven_sources: Arc::new(source_proof::certify(module, registry)),
+            computed_definitions: module.computed_definitions,
         }
     }
 
@@ -236,6 +240,7 @@ impl Hash for BindingBaseline {
         self.declared.hash(state);
         self.execution_trace.hash(state);
         self.proven_sources.hash(state);
+        self.computed_definitions.hash(state);
     }
 }
 
@@ -263,6 +268,7 @@ struct NonBindingObservationStamp {
     opaque_except_computed_heads: bool,
     dynamic_proc_binding: bool,
     unnameable_rebinding_subject: bool,
+    unnameable_definition: bool,
     external_file_may_rebind: bool,
     namespace_changed: bool,
     namespace_dynamic: bool,
@@ -363,6 +369,11 @@ pub struct ModuleCommandBindings {
     /// which moves a binding. Only this dimension may withdraw the claim that
     /// an untouched name still denotes its builtin (#2168).
     unnameable_rebinding_subject: bool,
+    /// A computed definition (`proc $name …`) was taken to have a name of its
+    /// own ([`Module::computed_definitions`]). Head resolution does not read
+    /// this. [`Self::mutation_projection`] does, so no builtin is trusted
+    /// either way.
+    unnameable_definition: bool,
     /// A Tcl source file or native initializer may have replaced a builtin
     /// outside the analysed command table. Unlike general opacity after a
     /// package load, this also invalidates typed command-binding sites.
@@ -406,6 +417,33 @@ pub struct ModuleCommandBindings {
     /// namespace is missing, so a definition outside this set is at most a
     /// may-definition (#2424).
     existing_namespaces: Arc<BTreeSet<String>>,
+    /// [`Self::rebound_builtins`], published once with the finished state.
+    rebound_builtins: Arc<ReboundBuiltins>,
+}
+
+/// The builtins that a module may replace.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct ReboundBuiltins {
+    /// By canonical name.
+    names: HashSet<String>,
+    /// It moves a command whose name is computed (`rename $old {}`).
+    any: bool,
+}
+
+impl ReboundBuiltins {
+    /// Whether a word of `script` may be the name of a replaced builtin.
+    pub(crate) fn may_be_named_in(&self, script: &str) -> bool {
+        self.any
+            || !self.names.is_empty()
+                && script
+                    .split(|c: char| c.is_whitespace() || "{}[]$\"\\;".contains(c))
+                    .any(|word| !word.is_empty() && self.names.contains(&nqn(word)))
+    }
+
+    /// Whether `command` is the name of a replaced builtin.
+    pub(crate) fn names(&self, command: &str) -> bool {
+        !self.names.is_empty() && self.names.contains(&nqn(command))
+    }
 }
 
 impl PartialEq for ModuleCommandBindings {
@@ -421,6 +459,7 @@ impl PartialEq for ModuleCommandBindings {
             && self.opaque_except_computed_heads == other.opaque_except_computed_heads
             && self.dynamic_proc_binding == other.dynamic_proc_binding
             && self.unnameable_rebinding_subject == other.unnameable_rebinding_subject
+            && self.unnameable_definition == other.unnameable_definition
             && self.external_file_may_rebind == other.external_file_may_rebind
             && self.namespace_resolution == other.namespace_resolution
             && self.procedure_bodies == other.procedure_bodies
@@ -746,6 +785,7 @@ impl ModuleCommandBindings {
             && self.opaque_except_computed_heads == other.opaque_except_computed_heads
             && self.dynamic_proc_binding == other.dynamic_proc_binding
             && self.unnameable_rebinding_subject == other.unnameable_rebinding_subject
+            && self.unnameable_definition == other.unnameable_definition
             && self.external_file_may_rebind == other.external_file_may_rebind
             && self.namespace_resolution == other.namespace_resolution
             && (Arc::ptr_eq(&self.procedure_bodies, &other.procedure_bodies)
@@ -764,6 +804,7 @@ impl ModuleCommandBindings {
             opaque_except_computed_heads: self.opaque_except_computed_heads,
             dynamic_proc_binding: self.dynamic_proc_binding,
             unnameable_rebinding_subject: self.unnameable_rebinding_subject,
+            unnameable_definition: self.unnameable_definition,
             external_file_may_rebind: self.external_file_may_rebind,
             namespace_changed: self.namespace_resolution.changed,
             namespace_dynamic: self.namespace_resolution.dynamic,
@@ -787,6 +828,7 @@ impl std::hash::Hash for ModuleCommandBindings {
         self.opaque_except_computed_heads.hash(state);
         self.dynamic_proc_binding.hash(state);
         self.unnameable_rebinding_subject.hash(state);
+        self.unnameable_definition.hash(state);
         self.external_file_may_rebind.hash(state);
         self.namespace_resolution.hash(state);
         self.procedure_bodies.hash(state);
@@ -1160,6 +1202,11 @@ impl ModuleCommandBindings {
         (bindings, alias_trace_possible)
     }
 
+    /// Whether a computed definition was taken to have a name of its own.
+    pub(crate) const fn has_unnameable_definition(&self) -> bool {
+        self.unnameable_definition
+    }
+
     fn analyse_inner(
         module: &Module,
         registry: &CommandRegistry,
@@ -1266,6 +1313,10 @@ impl ModuleCommandBindings {
                 // post-states feed the fixpoint above, so this historical
                 // union is never replayed into an impossible command cycle.
                 observed.root_boundary_bindings = next.bindings;
+                observed.rebound_builtins = Arc::new(ReboundBuiltins {
+                    names: observed.moved_builtins(registry),
+                    any: observed.unnameable_rebinding_subject,
+                });
                 return observed;
             }
             live = next;
@@ -1313,6 +1364,7 @@ impl ModuleCommandBindings {
             initial.opaque_except_computed_heads = false;
             initial.dynamic_proc_binding = false;
             initial.unnameable_rebinding_subject = false;
+            initial.unnameable_definition = false;
             initial.external_file_may_rebind = false;
             initial.namespace_resolution = NamespaceResolutionProjection::default();
             initial.rebound_names = ShardedSet::default();
@@ -1719,19 +1771,9 @@ impl ModuleCommandBindings {
         !self.baseline.semantics.binding_names().is_empty()
     }
 
-    /// Project this already-computed binding summary into the optimiser's
-    /// flow-insensitive command-binding trust view.
-    ///
-    /// This is the allocation boundary for consumers that already retain a
-    /// [`ModuleCommandBindings`]: they must not repeat the module walk via
-    /// [`scan_module_command_mutations`]. The published state includes every
-    /// transient executable binding, so a rename followed by a restore still
-    /// distrusts the affected builtin. Registry-declared namespace effects are
-    /// recorded by the same resolved invocation walk, including alias prefixes
-    /// and recovered executable roots.
-    #[must_use]
-    pub(crate) fn mutation_projection(&self, registry: &CommandRegistry) -> ModuleCommandMutations {
-        let mut names = std::collections::HashSet::new();
+    /// The builtins that the module may replace, by canonical name.
+    fn moved_builtins(&self, registry: &CommandRegistry) -> HashSet<String> {
+        let mut names = HashSet::new();
         for (name, observed) in self.bindings.iter() {
             let original = Self::unmodified_bindings(name, &self.baseline);
             if *observed == original {
@@ -1751,8 +1793,30 @@ impl ModuleCommandBindings {
                 &mut names,
             );
         }
+        names
+    }
+
+    /// The builtins the finished analysis found replaced, for a consumer that
+    /// reads a script's text and has no resolved call to ask about.
+    #[must_use]
+    pub(crate) fn rebound_builtins(&self) -> Arc<ReboundBuiltins> {
+        Arc::clone(&self.rebound_builtins)
+    }
+
+    /// Project this already-computed binding summary into the optimiser's
+    /// flow-insensitive command-binding trust view.
+    ///
+    /// This is the allocation boundary for consumers that already retain a
+    /// [`ModuleCommandBindings`]: they must not repeat the module walk via
+    /// [`scan_module_command_mutations`]. The published state includes every
+    /// transient executable binding, so a rename followed by a restore still
+    /// distrusts the affected builtin. Registry-declared namespace effects are
+    /// recorded by the same resolved invocation walk, including alias prefixes
+    /// and recovered executable roots.
+    #[must_use]
+    pub(crate) fn mutation_projection(&self, registry: &CommandRegistry) -> ModuleCommandMutations {
         ModuleCommandMutations {
-            names,
+            names: self.moved_builtins(registry),
             several_targets: self
                 .bindings
                 .iter()
@@ -1792,7 +1856,7 @@ impl ModuleCommandBindings {
             // moved a subject this lattice could not name may withdraw the
             // claim that an untouched name still denotes its builtin.
             rebinding_subjects: RebindingSubjects::from_unnameable(
-                self.unnameable_rebinding_subject,
+                self.unnameable_rebinding_subject || self.unnameable_definition,
             ),
             // This projection is about names the closed lattice observed, not
             // about which frame observed them; the frame fact is the scan's.
@@ -1841,6 +1905,7 @@ impl ModuleCommandBindings {
         baseline.opaque_except_computed_heads = false;
         baseline.dynamic_proc_binding = false;
         baseline.unnameable_rebinding_subject = false;
+        baseline.unnameable_definition = false;
         baseline.bindings.clone_from(&self.root_boundary_bindings);
         let mut retained_roots = RetainedBindingRoots::default();
         let execution_namespace = crate::ir::ExecutionNamespace::exact(namespace);
@@ -2361,6 +2426,10 @@ impl ModuleCommandBindings {
         }
         if other.unnameable_rebinding_subject && !self.unnameable_rebinding_subject {
             self.unnameable_rebinding_subject = true;
+            changed = true;
+        }
+        if other.unnameable_definition && !self.unnameable_definition {
+            self.unnameable_definition = true;
             changed = true;
         }
         if other.external_file_may_rebind && !self.external_file_may_rebind {
@@ -3346,7 +3415,8 @@ fn apply_embedded_transitions(
     let state = std::cell::RefCell::new(bindings);
     let timeline = std::cell::RefCell::new(timeline);
     let resolve = |head: &str| state.borrow().resolved_embedded_head(head, namespace);
-    let observe = |words: &[crate::ir_helpers::CommandWord], conditional: bool| {
+    let observe = |words: &[crate::ir_helpers::CommandWord],
+                   reach: crate::ir_helpers::CommandReach| {
         if let Some(timeline) = timeline.borrow_mut().as_deref_mut()
             && let Some(head) = words
                 .first()
@@ -3354,7 +3424,7 @@ fn apply_embedded_transitions(
         {
             timeline.record_procedure_call(stmt.span(), head, &state.borrow(), namespace);
         }
-        let skipped = conditional.then(|| (**state.borrow()).clone());
+        let skipped = reach.may_skip.then(|| (**state.borrow()).clone());
         apply_embedded_command_transition(
             words,
             registry,
@@ -4611,7 +4681,13 @@ fn apply_may_binding_transition(
                     bindings.replace(key, BTreeSet::from([binding]));
                 }
             } else {
-                bindings.mark_unnameable_rebinding_subject();
+                // `proc $name …` may take over any command (#3385).
+                if bindings.baseline.computed_definitions == ComputedDefinitions::HaveNewNames {
+                    bindings.mark_opaque_binding_mutation();
+                    bindings.unnameable_definition = true;
+                } else {
+                    bindings.mark_unnameable_rebinding_subject();
+                }
             }
         }
         CommandBindingTransition::Unknown { .. } => bindings.mark_unnameable_rebinding_subject(),

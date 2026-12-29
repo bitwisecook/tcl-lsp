@@ -29,7 +29,7 @@
 //! hasn't been run on this unit yet.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::semantic::SemanticContext;
@@ -483,7 +483,12 @@ fn frame_facts(
         cfg,
         registry,
         barrier,
-        own.writes || cfg.caller_frame_unspelled_writes,
+        crate::unseen_effects::UnspelledWrites {
+            anywhere: own.writes
+                || cfg.caller_frame_unspelled_writes
+                || !cfg.opaque_scripts.is_empty(),
+            elsewhere: own.writes || cfg.caller_frame_unspelled_writes,
+        },
     );
     (barrier, unseen)
 }
@@ -618,6 +623,7 @@ impl<'a> FunctionBuildInputs<'a> {
                 || self.trace_facts.deferred_writes.any,
             config: self.config,
             caller_places: None,
+            host_places: None,
         }
     }
 }
@@ -1395,6 +1401,85 @@ pub struct CompilationUnit {
     /// Each procedure's transfer summary: what a call to it does to its
     /// caller's places.
     pub transfers: crate::interprocedural::TransferSummaries,
+    /// The encoding the user declared for the document
+    /// ([`tcl_lexer::LexerConfig::declaring`]).
+    pub source_encoding: Option<tcl_dialect::DeclaredEncoding>,
+    /// This document as a rewrite has to read it ([`Self::for_rewrites`]),
+    /// when it has a definition whose name is computed.
+    pub rewrite_unit: Option<RewriteUnit>,
+}
+
+/// A document with a definition whose name is computed, built again for the
+/// rewrites. The definition may take over any command, so a rewrite has to
+/// allow for every later call running code no analysis sees, which leaves
+/// nothing for a report to say about the locals (#3568).
+///
+/// The build waits until a rewrite asks for it.
+#[derive(Debug, Clone)]
+pub struct RewriteUnit {
+    defer_top_level: bool,
+    config: tcl_lexer::LexerConfig,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+    external_call_sites: Option<crate::unit_scope::CallSiteEvidence>,
+    /// What the document's own unit was put through the interprocedural pass
+    /// with.
+    interprocedural_dialect: Option<&'static tcl_dialect::DialectProfile>,
+    unit: OnceLock<Box<CompilationUnit>>,
+}
+
+/// Whether the unit has been built yet is no part of the value.
+impl PartialEq for RewriteUnit {
+    fn eq(&self, other: &Self) -> bool {
+        self.defer_top_level == other.defer_top_level
+            && self.config == other.config
+            && self.dialect == other.dialect
+            && self.external_call_sites == other.external_call_sites
+            && self.interprocedural_dialect == other.interprocedural_dialect
+    }
+}
+
+impl RewriteUnit {
+    fn new(options: UnitBuildOptions<'_>) -> Self {
+        Self {
+            defer_top_level: options.defer_top_level,
+            config: options.config,
+            dialect: options.dialect,
+            external_call_sites: options.external_call_sites.cloned(),
+            interprocedural_dialect: None,
+            unit: OnceLock::new(),
+        }
+    }
+
+    /// This, for a unit that has now been through the interprocedural pass.
+    fn with_interprocedural(self, dialect: Option<&'static tcl_dialect::DialectProfile>) -> Self {
+        Self {
+            interprocedural_dialect: dialect,
+            unit: OnceLock::new(),
+            ..self
+        }
+    }
+
+    fn build(&self, of: &CompilationUnit, registry: &CommandRegistry) -> CompilationUnit {
+        let options = UnitBuildOptions {
+            registry,
+            defer_top_level: self.defer_top_level,
+            config: self.config,
+            dialect: self.dialect,
+            external_call_sites: self.external_call_sites.as_ref(),
+            // Lowering has already read them.
+            source_binding_files: None,
+            declared_commands: Some(&of.declared_commands),
+        };
+        let mut ir_module = of.ir_module.clone();
+        ir_module.computed_definitions = crate::ir::ComputedDefinitions::MayReplaceAny;
+        let module_cfg = build_module_cfg(&ir_module, options);
+        let unit = CompilationUnit::build_lowered(&of.source, ir_module, module_cfg, options, None);
+        if of.interproc.is_some() {
+            unit.with_interprocedural(registry, self.interprocedural_dialect)
+        } else {
+            unit
+        }
+    }
 }
 
 /// The unit-scope facts a build resolved, kept on the finished
@@ -1463,19 +1548,13 @@ impl ModuleWideFacts {
     }
 }
 
-/// Lower `source` to IR, run the module-level pre-CFG passes, and build the
-/// module CFG — the front half of a [`CompilationUnit`] build, shared by every
-/// entry point.
-fn lower_and_build_cfg(
+/// Lower `source` to IR and run the module-level pre-CFG passes, the first
+/// step of a [`CompilationUnit`] build, shared by every entry point.
+fn lower_module(
     source: &str,
     options: UnitBuildOptions<'_>,
     body_cache: Option<&BodyLoweringCache<'_>>,
-) -> (
-    IrModule,
-    CfgModule,
-    HashMap<String, HashSet<String>>,
-    PreparedCfgContext,
-) {
+) -> IrModule {
     let registry = options.registry;
     // One lowerer shape for both paths, so the document's own declarations
     // (`UnitBuildOptions::declared_commands`) reach the memoised body-cache
@@ -1499,17 +1578,32 @@ fn lower_and_build_cfg(
     // every passthrough callsite is replaced with a Statement::Block
     // that splices the body inline.
     crate::inline_uplevel::inline_uplevel_passthrough(&mut ir_module, registry);
-    let cfg_context = prepare_cfg_context_bundle(&ir_module, registry);
+    ir_module
+}
+
+/// A module's CFG, the global writes [`enrich_instance_taint_cfg`] found, and
+/// the context the CFG was built under.
+///
+/// [`enrich_instance_taint_cfg`]: crate::interprocedural::enrich_instance_taint_cfg
+type ModuleCfg = (
+    CfgModule,
+    HashMap<String, HashSet<String>>,
+    PreparedCfgContext,
+);
+
+fn build_module_cfg(ir_module: &IrModule, options: UnitBuildOptions<'_>) -> ModuleCfg {
+    let registry = options.registry;
+    let cfg_context = prepare_cfg_context_bundle(ir_module, registry);
     let mut cfg_module = build_cfg_with_registry_and_context(
-        &ir_module,
+        ir_module,
         options.defer_top_level,
         registry,
         &cfg_context,
         options.config,
     );
     let tainted_global_writes =
-        crate::interprocedural::enrich_instance_taint_cfg(&ir_module, &mut cfg_module, registry);
-    (ir_module, cfg_module, tainted_global_writes, cfg_context)
+        crate::interprocedural::enrich_instance_taint_cfg(ir_module, &mut cfg_module, registry);
+    (cfg_module, tainted_global_writes, cfg_context)
 }
 
 /// Resolve everything the interprocedural constant seed needs to know about
@@ -2165,9 +2259,36 @@ impl CompilationUnit {
         body_cache: Option<&BodyLoweringCache<'_>>,
     ) -> Self {
         let options = options.reading_as_dialect();
+        let mut ir_module = lower_module(source, options, body_cache);
+        ir_module.computed_definitions = crate::ir::ComputedDefinitions::HaveNewNames;
+        let module_cfg = build_module_cfg(&ir_module, options);
+        let has_computed_definition = module_cfg.2.command_bindings().has_unnameable_definition();
+        Self {
+            rewrite_unit: has_computed_definition.then(|| RewriteUnit::new(options)),
+            ..Self::build_lowered(source, ir_module, module_cfg, options, cache)
+        }
+    }
+
+    /// The unit whose facts a rewrite may rely on. It is this one, unless the
+    /// document has a definition whose name is computed
+    /// ([`RewriteUnit`]). `registry` is the one this unit was built with.
+    #[must_use]
+    pub fn for_rewrites(&self, registry: &CommandRegistry) -> &Self {
+        self.rewrite_unit.as_ref().map_or(self, |rewrite| {
+            rewrite
+                .unit
+                .get_or_init(|| Box::new(rewrite.build(self, registry)))
+        })
+    }
+
+    fn build_lowered(
+        source: &str,
+        ir_module: IrModule,
+        (cfg_module, tainted_global_writes, prepared_cfg_context): ModuleCfg,
+        options: UnitBuildOptions<'_>,
+        cache: Option<&mut ProcLatticeCache<'_>>,
+    ) -> Self {
         let (registry, dialect) = (options.registry, options.dialect);
-        let (ir_module, cfg_module, tainted_global_writes, prepared_cfg_context) =
-            lower_and_build_cfg(source, options, body_cache);
         let (command_mutations, proc_binding_trust) =
             prepared_command_trust(&ir_module, options, &prepared_cfg_context);
         // The module's analysis context: one value every per-procedure
@@ -2199,7 +2320,6 @@ impl CompilationUnit {
         let trust = (&command_mutations, &known_class_set);
         let (call_site_constants, linkage, extra_callers) =
             resolve_unit_scope(&ir_module, &cfg_module, cfg_context, options, trust);
-        let has_cross_file_evidence = options.external_call_sites.is_some();
         // Whole-module variable-trace fact — computed once by lowering
         // and stored on `ir_module`, so every per-function build below is a
         // cheap reference pass-through, not a recomputation.
@@ -2225,7 +2345,7 @@ impl CompilationUnit {
         .with_top_level_semantic_analysis(registry, semantic_context, &ir_module.top_level);
         let caller_view = crate::unit_scope::UnitCallerView {
             linkage,
-            has_cross_file_evidence,
+            has_cross_file_evidence: options.external_call_sites.is_some(),
             proc_binding_trust: &proc_binding_trust,
         };
         let built = build_procedure_units(
@@ -2249,7 +2369,6 @@ impl CompilationUnit {
             cache,
             options.config,
         );
-        let procedures = built.procedures;
         let body_unit_context = BodyUnitContext {
             registry,
             known_class_set: &known_class_set,
@@ -2260,22 +2379,25 @@ impl CompilationUnit {
         };
         let methods = Self::build_method_units(&ir_module, &extra_callers, body_unit_context);
         let body_units = Self::build_body_units(&ir_module, &extra_callers, body_unit_context);
-        let connection_scope = Self::build_connection_scope(&procedures, &ir_module, registry);
+        let connection_scope =
+            Self::build_connection_scope(&built.procedures, &ir_module, registry);
         Self {
             transfers: module_procedures.into_summaries(),
+            source_encoding: options.config.source.declared(),
+            rewrite_unit: None,
             source: source.to_owned(),
             ir_module,
             cfg_module,
             command_mutations,
             top_level,
-            procedures,
+            procedures: built.procedures,
             methods,
             body_units,
             interproc: None,
             connection_scope,
             caller_scope: UnitCallerScope {
                 linkage,
-                has_cross_file_evidence,
+                has_cross_file_evidence: caller_view.has_cross_file_evidence,
                 call_sites: call_site_constants,
                 param_constants_by_proc: built.param_constants_by_proc,
                 proc_binding_trust,
@@ -2551,6 +2673,9 @@ impl CompilationUnit {
         }
 
         self.interproc = Some(interproc);
+        self.rewrite_unit = self
+            .rewrite_unit
+            .map(|unit| unit.with_interprocedural(dialect));
         self
     }
 
@@ -2615,6 +2740,9 @@ impl CompilationUnit {
         }
 
         self.interproc = Some(interproc);
+        self.rewrite_unit = self
+            .rewrite_unit
+            .map(|unit| unit.with_interprocedural(dialect));
         self
     }
 
@@ -3282,6 +3410,32 @@ mod tests {
             cu.analysable_functions().all(|fu| fu.name != "::big"),
             "guarded ::big must be skipped by analysable_functions"
         );
+    }
+
+    /// An editor that only reports on the document does not pay for the
+    /// second build (#3568).
+    #[test]
+    fn the_unit_for_rewrites_is_built_when_asked_for_3568() {
+        let registry = registry();
+        let build = |source: &str| {
+            CompilationUnit::build_for(source, &registry, false)
+                .with_interprocedural(&registry, None)
+        };
+        let unit = build("proc $n {} {}\nproc p {} {set x 1; puts a}\n");
+        let rewrite = unit.rewrite_unit.as_ref().expect("a computed definition");
+        assert!(rewrite.unit.get().is_none());
+        let same = unit.clone();
+        let careful = unit.for_rewrites(&registry);
+        assert!(careful.interproc.is_some());
+        assert_ne!(careful.procedures["::p"], unit.procedures["::p"]);
+        assert!(rewrite.unit.get().is_some());
+        assert_eq!(unit, same);
+
+        let plain = build("proc p {} {set x 1; puts a}\n");
+        assert!(std::ptr::eq(
+            plain.for_rewrites(&registry),
+            &raw const plain
+        ));
     }
 
     #[test]

@@ -417,9 +417,7 @@ pub(crate) fn array_names_at_target(
     if table.binding_id(&target.name) != Some(target.id) {
         return None;
     }
-    table
-        .array_names(&target.name)
-        .map(|keys| keys.into_iter().map(<[u8]>::to_vec).collect())
+    table.array_names(&target.name)
 }
 
 pub(crate) fn with_array_state<T>(
@@ -706,6 +704,9 @@ pub(crate) fn read_or_miss(
         return Err(VarMiss::NotArray);
     }
     let result = vars.read_or_miss(&place.name, key.or(place.elem.as_deref()));
+    if let (Err(_), Some(key)) = (&result, key.or(place.elem.as_deref())) {
+        vars.look_up_absent_element(&place.name, key);
+    }
     match (result, key, place.elem) {
         (Err(miss), Some(_), _) => vars.array_default(&place.name).ok_or(miss),
         (Err(_), None, Some(_)) => Err(VarMiss::Undefined),
@@ -1167,15 +1168,19 @@ pub(crate) fn exists_elem(
     // `info exists arr(k)` checks the *actual* element — an array default does
     // not make a missing element "exist" (TIP 508).
     match resolve(frames, ns, current_ns, name) {
-        Resolved::Place(p) if p.elem.is_none() => {
-            table(frames, ns, p.home).is_some_and(|t| t.load_elem(&p.name, key).is_some())
-        }
+        Resolved::Place(p) if p.elem.is_none() => table(frames, ns, p.home).is_some_and(|t| {
+            let exists = t.load_elem(&p.name, key).is_some();
+            if !exists {
+                t.look_up_absent_element(&p.name, key);
+            }
+            exists
+        }),
         _ => false,
     }
 }
 
 /// The element names of array `name` (`array names`/`array get`), or `None` if
-/// `name` isn't an array. Sorted (deterministic).
+/// `name` isn't an array, in its hash table's order.
 pub(crate) fn array_names(
     frames: &FrameStack,
     ns: &Namespaces,
@@ -1183,9 +1188,7 @@ pub(crate) fn array_names(
     name: &[u8],
 ) -> Option<Vec<Vec<u8>>> {
     match resolve(frames, ns, current_ns, name) {
-        Resolved::Place(p) if p.elem.is_none() => table(frames, ns, p.home)?
-            .array_names(&p.name)
-            .map(|ks| ks.into_iter().map(<[u8]>::to_vec).collect()),
+        Resolved::Place(p) if p.elem.is_none() => table(frames, ns, p.home)?.array_names(&p.name),
         _ => None,
     }
 }

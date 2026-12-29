@@ -29,6 +29,7 @@
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::{PoisonError, RwLock};
 
 use tcl_compiler::compile_service::BytecodeCompileService;
 use tcl_dialect::TclVersion;
@@ -86,6 +87,8 @@ fn vectors() -> Vec<(String, String)> {
             let name = entry.ok()?.file_name().into_string().ok()?;
             name.strip_suffix(".tcl").map(str::to_owned)
         })
+        // These use Unix modes, links and `/tmp`.
+        .filter(|name| cfg!(unix) || !name.starts_with("disk_"))
         .collect();
     names.sort();
     names
@@ -104,24 +107,42 @@ fn expected(name: &str, release: TclVersion, entry: Entry) -> String {
         .expect("expectation file");
     let header = format!("==== {} {} ====\n", release.version_string(), entry.name());
     let start = text.find(&header).expect("section") + header.len();
-    let end = text[start..]
+    // The header's own newline ends an empty section.
+    let end = text[start - 1..]
         .find("\n==== ")
-        .map_or(text.len(), |at| start + at + 1);
+        .map_or(text.len(), |at| start + at);
     text[start..end].to_owned()
 }
 
+/// The working directory is the whole process's: a script that changes it runs
+/// alone.
+static WORKING_DIRECTORY: RwLock<()> = RwLock::new(());
+
 /// Run `src` on a VM configured as `tclvm --tcl-version` configures one.
 fn vm_output(src: &str, release: TclVersion, entry: Entry) -> String {
+    let moves = src.lines().any(|line| line.trim_start().starts_with("cd "));
+    let _alone = moves.then(|| {
+        WORKING_DIRECTORY
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+    });
+    let _shared = (!moves).then(|| {
+        WORKING_DIRECTORY
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+    });
     let profile = tcl_registry::model::resolve_environment(release.dialect_name()).unit_profile();
     let capture = Capture::default();
     let mut vm = Vm::with_output(Box::new(capture.clone()));
     vm.set_dialect_profile(profile);
+    // The scripts name their scratch files with `rand()`, and run at once.
+    vm.seed_rand_from_clock();
     vm.set_compiler(Box::new(BytecodeCompileService::for_profile(profile)));
     let mut tail = String::new();
     match entry {
         Entry::File => {
             let completion = vm.eval_file(FILE_NAME, src, true);
-            if !completion.code.is_ok() {
+            if !completion.code.is_ok() && vm.take_exit().is_none() {
                 let options = vm.return_options(&completion);
                 let pairs = options.as_list().expect("options");
                 let info = pairs
@@ -227,19 +248,41 @@ fn tclsh_output(src: &str, release: TclVersion, entry: Entry) -> Option<String> 
     Some(String::from_utf8(output).expect("utf-8"))
 }
 
-#[test]
-fn the_vm_reads_each_script_as_each_tclsh_does() {
+fn the_vm_reads_each_script_as_tclsh_does(release: TclVersion) {
     for (name, script) in vectors() {
-        for release in RELEASES {
-            for entry in [Entry::File, Entry::Stdin] {
-                assert_eq!(
-                    vm_output(&script, release, entry),
-                    expected(&name, release, entry),
-                    "{name} on {release:?} from {entry:?}"
-                );
-            }
+        for entry in [Entry::File, Entry::Stdin] {
+            assert_eq!(
+                vm_output(&script, release, entry),
+                expected(&name, release, entry),
+                "{name} on {release:?} from {entry:?}"
+            );
         }
     }
+}
+
+#[test]
+fn the_vm_reads_each_script_as_tclsh_8_4_does() {
+    the_vm_reads_each_script_as_tclsh_does(TclVersion::V8_4);
+}
+
+#[test]
+fn the_vm_reads_each_script_as_tclsh_8_5_does() {
+    the_vm_reads_each_script_as_tclsh_does(TclVersion::V8_5);
+}
+
+#[test]
+fn the_vm_reads_each_script_as_tclsh_8_6_does() {
+    the_vm_reads_each_script_as_tclsh_does(TclVersion::V8_6);
+}
+
+#[test]
+fn the_vm_reads_each_script_as_tclsh_9_0_does() {
+    the_vm_reads_each_script_as_tclsh_does(TclVersion::V9_0);
+}
+
+#[test]
+fn the_vm_reads_each_script_as_tclsh_9_1_does() {
+    the_vm_reads_each_script_as_tclsh_does(TclVersion::V9_1);
 }
 
 #[test]

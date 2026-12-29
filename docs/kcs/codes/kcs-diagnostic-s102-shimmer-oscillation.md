@@ -39,6 +39,13 @@ puts $total
 The analyser reports **`S102`** because `total` alternates between integer and
 string on every pass through the loop.
 
+## When it does not fire
+
+An accumulator that starts as a literal, empty or not, and that the loop only
+extends (`lappend`, `dict set`, `dict lappend`) is converted once and then keeps
+its type, also when some passes leave it alone or a second loop extends it
+again.
+
 ## Fix
 
 Give the two roles separate variables so neither one's intrep has to keep

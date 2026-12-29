@@ -33,7 +33,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::abbrev::{Keyword, KeywordTable, PrefixMatching};
 use crate::arg_role::{AppendedArity, ArgRole};
 use crate::arity::Arity;
-use crate::body_kind::BodyKind;
+use crate::body_kind::{BodyInterpreter, BodyKind};
 use crate::definer::DefinitionBodyGrammar;
 use crate::events::{
     DataCollectionAction, DataCollectionOperation, DataCollectionProtocol, EventHandlerPriority,
@@ -541,6 +541,8 @@ pub struct CommandRegistry {
     construction_specs: OnceLock<Vec<&'static CommandSpec>>,
     /// The specs behind [`Self::object_command_method`].
     object_surface_specs: OnceLock<Vec<&'static CommandSpec>>,
+    /// See [`Self::rebinding_commands`].
+    rebinding_commands: OnceLock<Vec<(&'static str, &'static CommandSpec)>>,
     availability_windows: tcl_dialect::model::AvailabilityWindows,
     /// The workspace pack overlay this registry was built with
     /// ([`crate::registry_for_profile_with_overlay`]), when it was one.
@@ -1671,6 +1673,7 @@ impl CommandRegistry {
             effective_semantics: OnceLock::new(),
             construction_specs: OnceLock::new(),
             object_surface_specs: OnceLock::new(),
+            rebinding_commands: OnceLock::new(),
             availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: None,
             pack_origins: FxHashMap::default(),
@@ -2014,6 +2017,7 @@ impl CommandRegistry {
             effective_semantics: OnceLock::new(),
             construction_specs: OnceLock::new(),
             object_surface_specs: OnceLock::new(),
+            rebinding_commands: OnceLock::new(),
             availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: overlaid.overlay,
             pack_origins: overlaid.pack_origins.clone(),
@@ -2136,6 +2140,19 @@ impl CommandRegistry {
                 .ambient_packages
                 .iter()
                 .any(|(name, _)| *name == package)
+    }
+
+    /// Whether requiring `package` only confirms what the interpreter already
+    /// holds: an ambient package, the core itself, or one compiled into this
+    /// dialect's release (`TclOO` from 8.6). Such a require loads nothing.
+    #[must_use]
+    pub fn interpreter_provides_package(&self, package: &str) -> bool {
+        package == "Tcl"
+            || self.is_ambient_package(package)
+            || self
+                .profile
+                .and_then(tcl_dialect::DialectProfile::runtime_version)
+                .is_some_and(|version| version.interpreter_provides_package(package))
     }
 
     /// The version floor a pack declared for `package` as ambient, if any.
@@ -2470,7 +2487,9 @@ impl CommandRegistry {
     ) -> bool {
         let (visible, declared) = self.lookup_for_surface(name, dialect);
         if declared || visible.is_some() {
-            return visible.is_some();
+            // A command the library loads on first use is not built in.
+            return visible
+                .is_some_and(|spec| !spec.traits.contains(Traits::AUTOLOADED_LIBRARY_PROC));
         }
         let Some((ensemble, member, member_surface)) =
             crate::commands::tcl::release_gated_runtime_member(name)
@@ -2886,6 +2905,24 @@ impl CommandRegistry {
             })
     }
 
+    /// Every command with a declared effect on the command table or on a
+    /// namespace, its own or a subcommand's.
+    pub fn rebinding_commands(&self) -> &[(&'static str, &'static CommandSpec)] {
+        self.rebinding_commands.get_or_init(|| {
+            self.by_name
+                .keys()
+                .filter_map(|&name| Some((name, self.get(name)?)))
+                .filter(|(_, spec)| {
+                    spec.states_table_effect()
+                        || spec
+                            .subcommands
+                            .iter()
+                            .any(crate::SubCommand::states_table_effect)
+                })
+                .collect()
+        })
+    }
+
     fn construction_specs(&self) -> &[&'static CommandSpec] {
         self.construction_specs.get_or_init(|| {
             self.by_name
@@ -3198,6 +3235,7 @@ impl CommandRegistry {
         self.effective_semantics = OnceLock::new();
         self.construction_specs = OnceLock::new();
         self.object_surface_specs = OnceLock::new();
+        self.rebinding_commands = OnceLock::new();
         self.generation = next_registry_generation();
     }
 
@@ -6265,6 +6303,16 @@ impl CommandRegistry {
             .collect()
     }
 
+    /// The interpreter that runs the scripts of this call.
+    #[must_use]
+    pub fn body_interpreter(&self, name: &str, args: &[&str]) -> BodyInterpreter {
+        self.get(name).map_or_default(|spec| {
+            args.first()
+                .and_then(|first| spec.resolve_subcommand(first))
+                .map_or(spec.body_interpreter, |sub| sub.body_interpreter)
+        })
+    }
+
     /// [`Self::arg_indices_for_role`]`(name, args, `[`ArgRole::Body`]`)`,
     /// filtered to the indices whose [`BodyKind`] is
     /// [`Plain`](BodyKind::Plain) — a body that runs in the caller's own
@@ -7275,6 +7323,10 @@ impl std::fmt::Debug for CommandRegistry {
             .field(
                 "object_surface_specs_cached",
                 &self.object_surface_specs.get().is_some(),
+            )
+            .field(
+                "rebinding_commands_cached",
+                &self.rebinding_commands.get().is_some(),
             )
             .field("availability_windows", &self.availability_windows)
             .field("overlay", &self.overlay)

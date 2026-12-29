@@ -420,11 +420,20 @@ TMM:
 | `! ("abc" contains "z")` | `1` |
 | `(! "abc") contains "z"` | error `can't use non-numeric string as operand of "!"` |
 
+`~`, unary `-` and unary `+` bind the same way on 21.1.0.4
+([#3499](https://github.com/bitwisecook/tcl-lsp/issues/3499); question
+[expr-other-prefix-operators-before-word-comparison](../../../evidence/bigip/questions/expr-other-prefix-operators-before-word-comparison.md)):
+
+| `RULE_INIT` expression | TMM |
+| --- | --- |
+| `~ 1 contains "2"` | `1` |
+| `- 1 starts_with "-"` | `1` |
+| `+ "abc" contains "a"` | error `can't use non-numeric string as operand of "+"` |
+| `- "abc" contains "a"` | error `can't use non-numeric string as operand of "-"` |
+
 So `! A contains B` is `(! A) contains B`, the compiler's `UNARY_BP` grouping,
-and `tcl-irule-test`'s `expr_ops.tcl` groups `!` and `not` the same way. `~`
-and unary `-` and `+` are not measured against a word comparison; the harness
-leaves them to plain Tcl until they are (question
-[expr-other-prefix-operators-before-word-comparison](../../../evidence/bigip/questions/expr-other-prefix-operators-before-word-comparison.md)).
+and `tcl-irule-test`'s `expr_ops.tcl` groups every prefix operator the same
+way.
 
 ### Where the contexts genuinely differ
 

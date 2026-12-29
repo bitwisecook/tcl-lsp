@@ -128,6 +128,7 @@ fn the_editor_command_and_the_cli_host_give_the_same_report() {
         position: serde_json::from_value(position).ok(),
         minimize: None,
         include_libraries: false,
+        recorded_root: None,
     })
     .expect("the in-process report");
 

@@ -59,6 +59,7 @@ return {
       dialect = 'tcl8.6',
       extraCommands = {},
       libraryPaths = {},
+      sourceEncoding = 'auto',
 
       -- Opt in here or inherit the user/project configuration.
       -- workspaceScan = {
