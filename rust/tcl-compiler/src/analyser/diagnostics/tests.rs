@@ -17801,6 +17801,18 @@ fn a_test_written_as_one_word_is_checked_like_one_written_as_words() {
 }
 
 #[test]
+fn an_import_wins_over_the_command_of_a_package_not_required() {
+    // tcltest exports `debug`; Tcllib has a package `debug` with a command of
+    // that name.
+    for call in ["debug", "debug 1"] {
+        for code in ["E001", "W001", "W120"] {
+            assert!(tcltest_sevs(call, code).is_empty(), "{call} {code}");
+        }
+    }
+    assert_eq!(code_sevs("debug 1", "W120"), ["Warning"]);
+}
+
+#[test]
 fn an_error_a_test_does_not_expect_stays_an_error() {
     for src in [
         "test t-1 {} -body {set} -result x",

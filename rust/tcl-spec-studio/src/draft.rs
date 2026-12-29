@@ -2435,10 +2435,6 @@ fn command_advanced(d: &mut Draft, spec: &CommandSpec, lost: &mut Unrecovered) {
         }),
     );
     d.insert(
-        "packed_options_at".into(),
-        lost.expr("packed_options_at", spec.packed_options_at.is_some()),
-    );
-    d.insert(
         "ordered_caller_scripts".into(),
         lost.expr(
             "ordered_caller_scripts",

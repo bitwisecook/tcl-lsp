@@ -4221,18 +4221,52 @@ impl Analyser {
             return None;
         }
         let registry = self.registry.as_deref()?;
-        if !registry.specs(cmd_name).is_empty() {
+        if self.is_loaded_registry_command(registry, cmd_name) {
             return None;
         }
         let cur_ns = self.command_resolution_namespace(scope_path);
+        self.import_of_registry_command(registry, cmd_name, |ns| ns == cur_ns || ns == "::")
+    }
+
+    /// Whether the registry has a `cmd_name` that needs no package, or one this
+    /// file requires. Another package's command of that name is not there to
+    /// win over an import (`debug` from tcltest, and Tcllib's `debug`).
+    fn is_loaded_registry_command(&self, registry: &CommandRegistry, cmd_name: &str) -> bool {
+        registry.specs(cmd_name).iter().any(|spec| {
+            spec.required_package.is_none_or(|package| {
+                self.result
+                    .package_requires
+                    .iter()
+                    .any(|required| required.name == package)
+            })
+        })
+    }
+
+    fn import_of_registry_command(
+        &self,
+        registry: &CommandRegistry,
+        cmd_name: &str,
+        in_effect: impl Fn(&str) -> bool,
+    ) -> Option<String> {
         self.result
             .namespace_imports
             .iter()
-            .filter(|imp| imp.ns == cur_ns || imp.ns == "::")
+            .filter(|imp| in_effect(&imp.ns))
             .filter_map(|imp| {
                 tcl_cmd_core::namespace::imported_command_candidate(&imp.pattern, cmd_name)
             })
             .find(|candidate| registry.get(candidate).is_some())
+    }
+
+    /// Whether the bare `cmd_name` is a registry command this file imports.
+    pub(super) fn is_imported_registry_command(&self, cmd_name: &str) -> bool {
+        !cmd_name.contains("::")
+            && self.registry.as_deref().is_some_and(|registry| {
+                !self.is_loaded_registry_command(registry, cmd_name)
+                    && self
+                        .import_of_registry_command(registry, cmd_name, |_| true)
+                        .is_some()
+            })
     }
 
     /// Body-role indices for an *imported* command called by its unqualified
