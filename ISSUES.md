@@ -11,15 +11,15 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | Lane | fails | check | unproven | passes | covered | total |
 | --- | --- | --- | --- | --- | --- | --- |
 | A | 0 | 2 | 0 | 130 | 52 | 184 |
-| B | 22 | 18 | 15 | 63 | 0 | 118 |
+| B | 24 | 18 | 15 | 63 | 0 | 120 |
 | C | 2 | 1 | 5 | 13 | 1 | 22 |
-| D | 6 | 0 | 4 | 2 | 122 | 134 |
-| E | 11 | 3 | 12 | 6 | 58 | 90 |
+| D | 6 | 0 | 4 | 3 | 122 | 135 |
+| E | 12 | 3 | 12 | 6 | 58 | 91 |
 | F | 2 | 4 | 16 | 3 | 156 | 181 |
 | G | 0 | 0 | 18 | 1 | 0 | 19 |
 | H | 0 | 1 | 12 | 3 | 0 | 16 |
 | J | 2 | 0 | 0 | 0 | 0 | 2 |
-| all | 45 | 29 | 82 | 221 | 389 | 766 |
+| all | 48 | 29 | 82 | 222 | 389 | 770 |
 
 ## Lane A
 
@@ -214,6 +214,8 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3574](https://github.com/bitwisecook/tcl-lsp/issues/3574) Lost W210: an `unset` directly before the read, in a loop that also runs a computed `switch` or `if` body inside `[…]` | open | fails | no W210 or W213 in either form |
+| [#3575](https://github.com/bitwisecook/tcl-lsp/issues/3575) W210 missed: an unused `upvar` link, `append a`, `lset a 0 1`, and a nested `catch {dict with …}` | open | fails | right for `never a` and `append a`, plain and nested, and for the nested `catch {dict with …}`. No W210 for `lset a 0 1`, plain or nested, or for the plain `catch {dict with d {set a 1}}` |
 | [#3559](https://github.com/bitwisecook/tcl-lsp/issues/3559) W210 false positive: a variable set in a `catch` body that also has an `if` or a loop | open | passes | no W210 with `if`, `while` or `foreach` in the `catch` body. Needs a named test |
 | [#3564](https://github.com/bitwisecook/tcl-lsp/issues/3564) W210 false negative: three `tcltest` constraints that do not prove a variable set still hide the read | open | fails | no W210 for any of the three constraints (`rust` misses them too) |
 | [#3568](https://github.com/bitwisecook/tcl-lsp/issues/3568) Lost W210, W211 and W220 in every file that has a computed procedure name (`proc $name …`) (2.2.8) | open | fails | W211 and W210 are lost with `proc $n`, `proc ::a::$n` and a helper that defines procedures; both are given without the computed name |
@@ -364,6 +366,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3573](https://github.com/bitwisecook/tcl-lsp/issues/3573) TclVM: `array set` on a scalar names the element when its `catch` is inside another command's word (8.6+) | open | passes | gives `can't array set "a"`, as tclsh 8.6 does. Needs a named test |
 | [#3560](https://github.com/bitwisecook/tcl-lsp/issues/3560) TclVM: an array trace fires again from its own callback when the element does not exist yet | open | passes | the trace fires once. Needs a named test |
 | [#3561](https://github.com/bitwisecook/tcl-lsp/issues/3561) Both runtimes: `glob` order, plain paths and `-types` differ from C Tcl | open | passes | the four `glob` rows match tclsh 8.6; the `file delete` message was not run. Needs a named test |
 | [#3562](https://github.com/bitwisecook/tcl-lsp/issues/3562) TclVM: `pid`, `info hostname` and `info nameofexecutable` are missing or empty, so `tcltest` files cannot run | open | fails | `pid` and `info hostname` do not exist and `tcl_platform(user)` is empty; `info nameofexecutable`, `info library` and `info body parray` are right (run before PR 3553) |
@@ -503,6 +506,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
+| [#3582](https://github.com/bitwisecook/tcl-lsp/issues/3582) objdefine body highlightrning | open | fails | reported by a user. The body is coloured as one string when the definition command is written with its full name, after `oo::objdefine` and also after `oo::define C ::oo::define::method`; with plain `method` it is coloured as code |
 | [#3555](https://github.com/bitwisecook/tcl-lsp/issues/3555) False W123 in the server for a command that a spec pack's definer creates in the same file | open | passes | no W123 on `q` in the server or `tcl diag`; with the pack command in the file, W123 is also quiet for a really unknown command. Needs a named test |
 | [#3556](https://github.com/bitwisecook/tcl-lsp/issues/3556) LSP server: an opened document misses diagnostics (I230) until its first edit | open | fails | neither I230 nor W211 or W220, on opening or after an edit |
 | [#3567](https://github.com/bitwisecook/tcl-lsp/issues/3567) Find References misses a call in a pack command's body right after both files are opened | open | passes | both files at 0, 0.2, 0.4 and 1.5 s, 12 of 12 runs. Needs a named test |
