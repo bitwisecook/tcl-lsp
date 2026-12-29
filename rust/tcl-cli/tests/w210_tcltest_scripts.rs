@@ -1514,3 +1514,50 @@ proc plain {} {return 1}
         ),
     ]);
 }
+
+/// The scripts of a test get the checks and rewrites of a procedure's body.
+#[test]
+fn a_test_body_is_checked_for_taint_3548() {
+    let script = "package require tcltest
+namespace import ::tcltest::*
+proc p {} {
+    set x [gets stdin]
+    eval $x
+}
+test t d -setup {set x [gets stdin]} -body {
+    eval $x
+} -cleanup {unset x}
+";
+    let args = [
+        "diag",
+        "--json",
+        "--fail-on",
+        "none",
+        "--dialect",
+        "tcl9.0",
+        "--source",
+        script,
+    ];
+    let reports: serde_json::Value = serde_json::from_str(&run_tcl(&args)).expect("diag JSON");
+    let lines: Vec<u64> = reports[0]["diagnostics"]
+        .as_array()
+        .expect("diagnostics")
+        .iter()
+        .filter(|diagnostic| diagnostic["code"] == "T100")
+        .filter_map(|diagnostic| diagnostic["line"].as_u64())
+        .collect();
+    assert_eq!(lines, [5, 8]);
+}
+
+#[test]
+fn a_test_body_is_optimised_3548() {
+    let script = "package require tcltest
+proc p {} {set x [expr {1 + 2}]; return $x}
+::tcltest::test t d -body {
+    set x [expr {1 + 2}]
+    return $x
+} -result 3
+";
+    let text = run_tcl(&["opt", "--dialect", "tcl9.0", "--source", script]);
+    assert_eq!(text.matches("return 3").count(), 2, "{text}");
+}
