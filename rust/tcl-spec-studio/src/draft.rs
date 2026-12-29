@@ -910,6 +910,13 @@ pub(crate) fn sub_subcommand(sub: &SubSubCommand) -> (Value, bool) {
         "returns_object_class".into(),
         json!(sub.returns_object_class),
     );
+    d.insert(
+        "names_method_of".into(),
+        json!(
+            sub.names_method_of
+                .map(|owner| catalogue::variant_name(&owner))
+        ),
+    );
     let mut lost = Unrecovered::default();
     // `null` — declares nothing, inherits the subcommand's table — is a
     // different draft value from `[]`, which declares that there are no

@@ -77,6 +77,7 @@ pub mod irules_context;
 pub mod irules_object_refs;
 pub mod linked_editing_range;
 pub mod loop_names;
+mod member_sites;
 pub mod minify;
 pub mod namespace_import;
 pub mod namespace_rename;

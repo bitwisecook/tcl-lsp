@@ -1,0 +1,802 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The places outside a class's own dispatch calls that name one of its
+//! methods or properties, for references and rename.
+//!
+//! A rename has to change every word that names the member or be refused. The
+//! call sites (`my m`, `$o m`) come from [`crate::references`]; this module
+//! adds the words that name a member without calling it (`filter m` in a
+//! subclass, `info class definition C m`, `link m`, `configure -p`) and finds
+//! the calls whose object nothing proves, which refuse the rename.
+//!
+//! What a command does with such a word is registry data; no command is named
+//! here.
+
+use tcl_compiler::analyser::AnalysisResult;
+use tcl_compiler::segmenter::SegmentedCommand;
+use tcl_lexer::{LexerConfig, Span, Token, TokenType};
+use tcl_registry::definer::{
+    DefinerFamily, DefinitionBodyGrammar, MemberEffect, MemberRefKind, TclOoDefinitionSide,
+};
+use tcl_registry::{CommandRegistry, MethodSubject, Traits};
+
+use crate::definition as def;
+use crate::definition::MethodBucket;
+
+/// A member: the class that declares it, its name, and which table holds it.
+#[derive(Clone, Copy)]
+pub(crate) struct Member<'a> {
+    pub(crate) class_q: &'a str,
+    pub(crate) name: &'a str,
+    pub(crate) is_classmethod: bool,
+}
+
+/// What the document says about one member.
+#[derive(Default)]
+pub(crate) struct MemberSites {
+    /// The words that name it, without any `-` before them.
+    pub(crate) spans: Vec<Span>,
+    /// The first word that may name it, and why nothing proves it.
+    pub(crate) unclear: Option<(Span, String)>,
+}
+
+impl MemberSites {
+    fn names(&mut self, span: Span) {
+        if !self.spans.contains(&span) {
+            self.spans.push(span);
+        }
+    }
+
+    fn unclear(&mut self, span: Span, reason: impl FnOnce() -> String) {
+        if self.unclear.is_none() {
+            self.unclear = Some((span, reason()));
+        }
+    }
+}
+
+/// The document a scan reads.
+#[derive(Clone, Copy)]
+struct Document<'a> {
+    source: &'a str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &'a AnalysisResult,
+    registry: &'a CommandRegistry,
+}
+
+/// The object a word names: the class it dispatches in, and the side.
+type Receiver = (String, MethodBucket);
+
+impl<'a> Document<'a> {
+    fn new(
+        source: &'a str,
+        dialect: &'static tcl_dialect::DialectProfile,
+        analysis: &'a AnalysisResult,
+    ) -> Self {
+        Self {
+            source,
+            dialect,
+            analysis,
+            registry: crate::registry_for_dialect_profile(dialect),
+        }
+    }
+
+    fn commands(&self) -> Vec<SegmentedCommand> {
+        let mut commands: Vec<SegmentedCommand> = Vec::new();
+        let mut seen = rustc_hash::FxHashSet::default();
+        crate::rename_safety::walk_document(
+            self.source,
+            self.dialect,
+            self.analysis,
+            &mut |command| {
+                if seen.insert((command.span.start(), command.span.end())) {
+                    commands.push(command.clone());
+                }
+            },
+        );
+        commands.sort_by_key(|command| command.span.start());
+        commands
+    }
+
+    /// The object that `word` stands for at `offset`.
+    fn receiver(&self, word: &str, offset: u32) -> Option<Receiver> {
+        let config = LexerConfig::for_profile(Some(self.dialect));
+        if def::is_self_dispatch_keyword(word) || def::is_self_receiver_call(word, config) {
+            let class = def::enclosing_class_at(self.analysis, offset)?;
+            return Some((class.to_owned(), self.enclosing_bucket(class, offset)));
+        }
+        if let Some(class) = def::class_object_receiver_class(self.analysis, word, offset) {
+            return Some((class, MethodBucket::Class));
+        }
+        let (name, is_dollar) = crate::completion::dispatch_receiver_of(word, self.dialect)?;
+        def::receiver_class_and_bucket_at(self.analysis, &name, is_dollar, offset)
+            .map(|(class, bucket)| (class.clone(), bucket))
+    }
+
+    /// Whether `my` at `offset` reaches the class object or an instance.
+    fn enclosing_bucket(&self, class_q: &str, offset: u32) -> MethodBucket {
+        let in_class_method = self.analysis.all_classes.get(class_q).is_some_and(|class| {
+            class
+                .class_methods
+                .values()
+                .any(|method| contains(method.body_span, offset))
+        });
+        if in_class_method {
+            MethodBucket::Class
+        } else {
+            MethodBucket::Instance
+        }
+    }
+
+    /// The class whose `method` a call on `receiver` runs.
+    fn provider(&self, (class_q, bucket): &Receiver, method: &str) -> Option<&'a str> {
+        crate::oo_dispatch::method_dispatch_provider(self.analysis, class_q, method, false, *bucket)
+            .map(|(provider, _)| provider)
+    }
+
+    fn grammar(&self, class_q: &str) -> Option<&'static DefinitionBodyGrammar> {
+        let class = self.analysis.all_classes.get(class_q)?;
+        self.registry.get(&class.metaclass)?.definition_body
+    }
+
+    /// Whether `class_q` or an ancestor is a class of the script language
+    /// itself that answers `method`.
+    fn overrides_built_in(&self, class_q: &str, method: &str) -> bool {
+        let Some(grammar) = self.grammar(class_q) else {
+            return false;
+        };
+        grammar.family == DefinerFamily::TclOo
+            && (grammar
+                .builtin_object_methods
+                .iter()
+                .any(|builtin| builtin.name == method)
+                || self
+                    .analysis
+                    .class_hierarchy()
+                    .mro_or_self(class_q)
+                    .iter()
+                    .filter(|class| !self.analysis.all_classes.contains_key(*class))
+                    .any(|class| self.registry.manufacturer_method(class, method).is_some()))
+    }
+
+    /// Whether `word` names a command this document or the registry knows.
+    fn is_known_command(&self, word: &str, offset: u32) -> bool {
+        self.registry.get(word).is_some()
+            || self
+                .analysis
+                .command_invocations
+                .iter()
+                .any(|call| call.range.start() == offset && call.resolved_qualified_name.is_some())
+            || self
+                .analysis
+                .all_procs
+                .values()
+                .any(|proc_def| proc_def.name == tcl_syntax::naming::key_tail(word))
+    }
+}
+
+fn contains(span: Span, offset: u32) -> bool {
+    span.start() <= offset && offset < span.end()
+}
+
+/// The words of `command` that the written text gives exactly, by position.
+fn literal<'c>(command: &'c SegmentedCommand, index: usize) -> Option<(&'c str, Token)> {
+    let token = *command.argv.get(index)?;
+    let unexpanded = command
+        .expand_word
+        .as_ref()
+        .is_none_or(|flags| flags.iter().take(index + 1).all(|expanded| !expanded));
+    (unexpanded && token.kind == TokenType::Esc && !token.in_quote)
+        .then(|| command.texts.get(index))
+        .flatten()
+        .map(|text| (text.as_str(), token))
+}
+
+/// Every place that names the method `member`, apart from its calls and the
+/// definition words of its own class.
+pub(crate) fn method_sites(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    member: Member<'_>,
+) -> MemberSites {
+    let document = Document::new(source, dialect, analysis);
+    let mut sites = MemberSites::default();
+    inherited_definition_words(document, member, &mut sites);
+    if document.overrides_built_in(member.class_q, member.name)
+        && let Some(span) = declaration(analysis, member)
+    {
+        sites.unclear(span, || {
+            format!(
+                "it replaces a method that Tcl gives every object, and Tcl calls `{}` by that name.",
+                member.name
+            )
+        });
+    }
+    let commands = document.commands();
+    let object_changes = commands
+        .iter()
+        .any(|command| changes_an_objects_class(document, command));
+    let mut linked = false;
+    for command in &commands {
+        introspection_word(document, member, command, &mut sites);
+        linked |= link_words(document, member, command, &mut sites);
+        object_mixin_override(document, member, command, &mut sites);
+        unproven_call(
+            document,
+            member,
+            command,
+            (&commands, object_changes),
+            &mut sites,
+        );
+    }
+    if linked {
+        for command in &commands {
+            linked_call(document, member, command, &mut sites);
+        }
+    }
+    sites
+}
+
+fn declaration(analysis: &AnalysisResult, member: Member<'_>) -> Option<Span> {
+    let class = analysis.all_classes.get(member.class_q)?;
+    let table = if member.is_classmethod {
+        &class.class_methods
+    } else {
+        &class.methods
+    };
+    table.get(member.name).map(|method| method.name_span)
+}
+
+/// `export m`, `filter m` and the like in the definition of a class that
+/// inherits the method.
+fn inherited_definition_words(document: Document<'_>, member: Member<'_>, sites: &mut MemberSites) {
+    for (class_q, class) in &document.analysis.all_classes {
+        if class_q == member.class_q {
+            continue;
+        }
+        let reaches = |bucket| {
+            document.provider(&(class_q.clone(), bucket), member.name) == Some(member.class_q)
+        };
+        if !reaches(MethodBucket::Instance) && !reaches(MethodBucket::Class) {
+            continue;
+        }
+        for span in crate::references::member_reference_spans(
+            document.source,
+            document.dialect,
+            document.analysis,
+            class,
+            member.name,
+        ) {
+            sites.names(span);
+        }
+    }
+}
+
+/// The method word of `info class definition C m` and its siblings.
+fn introspection_word(
+    document: Document<'_>,
+    member: Member<'_>,
+    command: &SegmentedCommand,
+    sites: &mut MemberSites,
+) {
+    let Some((name, token)) = literal(command, 4).filter(|(name, _)| *name == member.name) else {
+        return;
+    };
+    let args: Vec<&str> = command.texts.iter().skip(1).map(String::as_str).collect();
+    let Some(subject) = document.registry.introspected_method(command.name(), &args) else {
+        return;
+    };
+    let receiver = document
+        .receiver(args[2], token.span.start())
+        .map(|(class, bucket)| match subject {
+            MethodSubject::ClassInstances => (class, MethodBucket::Instance),
+            MethodSubject::Object => (class, bucket),
+        });
+    let Some(receiver) = receiver else {
+        sites.unclear(token.span, || {
+            format!(
+                "nothing proves which class `{}` has, so `{name}` may be this method.",
+                args[2]
+            )
+        });
+        return;
+    };
+    if side(member) == receiver.1 && document.provider(&receiver, name) == Some(member.class_q) {
+        sites.names(token.span);
+    }
+}
+
+fn side(member: Member<'_>) -> MethodBucket {
+    if member.is_classmethod {
+        MethodBucket::Class
+    } else {
+        MethodBucket::Instance
+    }
+}
+
+/// Whether the code at `offset` belongs to an object whose `my m` is `member`.
+fn is_own_member_at(document: Document<'_>, member: Member<'_>, offset: u32) -> bool {
+    let Some(class) = def::enclosing_class_at(document.analysis, offset) else {
+        return false;
+    };
+    let bucket = document.enclosing_bucket(class, offset);
+    bucket == side(member)
+        && document.provider(&(class.to_owned(), bucket), member.name) == Some(member.class_q)
+}
+
+/// The method words of `link m {alias m}`. Answers whether a plain `m` makes
+/// a command of the method's own name.
+fn link_words(
+    document: Document<'_>,
+    member: Member<'_>,
+    command: &SegmentedCommand,
+    sites: &mut MemberSites,
+) -> bool {
+    let links = document
+        .registry
+        .get(command.name())
+        .is_some_and(|spec| spec.traits.contains(Traits::TCLOO_BINDS_METHOD_ALIAS));
+    if !links || !is_own_member_at(document, member, command.span.start()) {
+        return false;
+    }
+    let mut linked = false;
+    for (index, token) in command.argv.iter().enumerate().skip(1) {
+        if let Some((name, token)) = literal(command, index) {
+            if name == member.name {
+                sites.names(token.span);
+                linked = true;
+            }
+            continue;
+        }
+        let (start, end) = crate::references::strip_outer_braces(document.source, token.span);
+        let Some(pair) = document.source.get(start..end) else {
+            continue;
+        };
+        let words: Vec<&str> = pair.split_ascii_whitespace().collect();
+        if words.len() == 2 && words[1] == member.name {
+            let at = start + pair.trim_end().len() - words[1].len();
+            if let (Ok(from), Ok(to)) = (u32::try_from(at), u32::try_from(at + words[1].len())) {
+                sites.names(Span::new(from, to));
+            }
+        }
+    }
+    linked
+}
+
+/// A call through the command that `link m` made.
+fn linked_call(
+    document: Document<'_>,
+    member: Member<'_>,
+    command: &SegmentedCommand,
+    sites: &mut MemberSites,
+) {
+    if let Some((name, token)) = literal(command, 0)
+        && name == member.name
+        && is_own_member_at(document, member, token.span.start())
+        && in_member_body(document, token.span.start())
+    {
+        sites.names(token.span);
+    }
+}
+
+fn in_member_body(document: Document<'_>, offset: u32) -> bool {
+    document.analysis.all_classes.values().any(|class| {
+        crate::references::collect_member_bodies(class)
+            .iter()
+            .any(|body| contains(*body, offset))
+    })
+}
+
+/// The class words of the statements by which `command` changes the class or
+/// the mixins of one object (`oo::objdefine $o mixin M`).
+fn object_class_words(document: Document<'_>, command: &SegmentedCommand) -> Vec<Token> {
+    let Some(spec) = document.registry.get(command.name()) else {
+        return Vec::new();
+    };
+    let side = spec.analyser_hook.and_then(TclOoDefinitionSide::for_hook);
+    let (Some(TclOoDefinitionSide::Object), Some(grammar)) = (side, spec.definition_body) else {
+        return Vec::new();
+    };
+    let statements = match command.argv.get(2) {
+        Some(token) if command.argv.len() == 3 && token.kind == TokenType::Str => {
+            let region = crate::references::strip_outer_braces(document.source, token.span);
+            crate::references::definition_statements(document.source, document.dialect, region)
+        }
+        _ => vec![(command.clone(), 2)],
+    };
+    let mut words = Vec::new();
+    for (statement, at) in &statements {
+        let member = statement.texts.get(*at).and_then(|word| {
+            grammar.tcloo_definition_member(
+                word,
+                TclOoDefinitionSide::Object,
+                Some(document.dialect.surface_query()),
+            )
+        });
+        if member.is_some_and(|member| {
+            member.all_args_ref == Some(MemberRefKind::Class)
+                || member.effect == MemberEffect::Configuration
+        }) {
+            words.extend(statement.argv.iter().skip(at + 1).copied());
+        }
+    }
+    words
+}
+
+fn changes_an_objects_class(document: Document<'_>, command: &SegmentedCommand) -> bool {
+    !object_class_words(document, command).is_empty()
+}
+
+/// A class mixed into one object, when it and the object's class both have the
+/// method: the two are one name for that object alone.
+fn object_mixin_override(
+    document: Document<'_>,
+    member: Member<'_>,
+    command: &SegmentedCommand,
+    sites: &mut MemberSites,
+) {
+    if member.is_classmethod {
+        return;
+    }
+    let words = object_class_words(document, command);
+    let Some(object) = command.texts.get(1).filter(|_| !words.is_empty()) else {
+        return;
+    };
+    let Some(receiver) = document.receiver(object, command.span.start()) else {
+        return;
+    };
+    let of_object = document.provider(&receiver, member.name);
+    for token in words {
+        let text = crate::references::source_span_text(document.source, token.span);
+        let Some(mixin) = tcl_compiler::analyser::class_hierarchy::resolve_written_class_name(
+            text,
+            &document.analysis.all_classes,
+        ) else {
+            continue;
+        };
+        let of_mixin = document.provider(&(mixin, MethodBucket::Instance), member.name);
+        if of_object.is_some()
+            && of_mixin.is_some()
+            && of_object != of_mixin
+            && [of_object, of_mixin].contains(&Some(member.class_q))
+        {
+            sites.unclear(token.span, || {
+                format!(
+                    "`{object}` alone gets a second `{}` from this class.",
+                    member.name
+                )
+            });
+        }
+    }
+}
+
+/// A call `HEAD m` whose object nothing proves, though the program gives a
+/// reason to believe that it is one of the member's class.
+fn unproven_call(
+    document: Document<'_>,
+    member: Member<'_>,
+    command: &SegmentedCommand,
+    (commands, object_changes): (&[SegmentedCommand], bool),
+    sites: &mut MemberSites,
+) {
+    let Some((_, token)) = literal(command, 1).filter(|(name, _)| *name == member.name) else {
+        return;
+    };
+    let (Some(head), Some(word)) = (command.argv.first(), command.texts.first()) else {
+        return;
+    };
+    if member.is_classmethod || command.single_token_word.first() == Some(&false) {
+        return;
+    }
+    let offset = head.span.start();
+    if let Some(receiver) = document.receiver(word, offset) {
+        // An object whose class or mixins the program changes can answer
+        // methods that its first class does not have.
+        if object_changes
+            && receiver.1 == MethodBucket::Instance
+            && document.provider(&receiver, member.name).is_none()
+            && !answers_otherwise(document, &receiver, word, (member.name, offset))
+        {
+            sites.unclear(token.span, || {
+                format!(
+                    "`{}` has no such method, and the program changes the class of an object.",
+                    receiver.0
+                )
+            });
+        }
+        return;
+    }
+    let unproven = match head.kind {
+        TokenType::Cmd => true,
+        // The command name was given to an object by a call this analysis does
+        // not follow (`oo::copy $o NAME`).
+        TokenType::Esc => {
+            !document.is_known_command(word, offset)
+                && commands
+                    .iter()
+                    .any(|other| other.texts.iter().skip(1).any(|argument| argument == word))
+        }
+        _ => false,
+    };
+    if unproven {
+        sites.unclear(token.span, || {
+            format!("nothing proves which class `{word}` has, so this call may run the method.")
+        });
+    }
+}
+
+/// Whether something other than a class of the document gives the object the
+/// method: its own definition, the language, or a class only the registry
+/// knows.
+fn answers_otherwise(
+    document: Document<'_>,
+    receiver: &Receiver,
+    word: &str,
+    (method, offset): (&str, u32),
+) -> bool {
+    let analysis = document.analysis;
+    let name = tcl_syntax::naming::var_reference(word);
+    let position =
+        tcl_lexer::LineIndex::new(document.source).position_at_utf16(offset, document.source);
+    def::object_method_record_at(
+        analysis,
+        document.source,
+        name,
+        method,
+        position.line,
+        position.character.get(),
+    )
+    .is_some()
+        || document.overrides_built_in(&receiver.0, method)
+        || analysis
+            .class_hierarchy()
+            .property_accessor_methods(Some(document.registry), &receiver.0)
+            .contains(&method)
+}
+
+/// Every `-name` that names the property `name` of `class_q`, without its
+/// dash, and why a rename of the property is not safe.
+pub(crate) fn property_sites(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    class_q: &str,
+    name: &str,
+) -> MemberSites {
+    let document = Document::new(source, dialect, analysis);
+    let property = Member {
+        class_q,
+        name,
+        is_classmethod: false,
+    };
+    let mut sites = MemberSites::default();
+    property_variable(document, property, &mut sites);
+    for command in &document.commands() {
+        property_options(document, property, command, &mut sites);
+    }
+    sites
+}
+
+/// The class that declares the property `name` of an object of `class_q`.
+fn property_owner<'a>(document: Document<'a>, class_q: &str, name: &str) -> Option<&'a str> {
+    document
+        .analysis
+        .class_hierarchy()
+        .mro_or_self(class_q)
+        .iter()
+        .find_map(|class| {
+            let (class, def) = document.analysis.all_classes.get_key_value(class)?;
+            def.properties.contains_key(name).then_some(class.as_str())
+        })
+}
+
+/// A property without its own reader or writer lives in the variable of the
+/// same name, so code that uses that variable follows the property's name.
+fn property_variable(document: Document<'_>, property: Member<'_>, sites: &mut MemberSites) {
+    let Some(def) = document
+        .analysis
+        .all_classes
+        .get(property.class_q)
+        .and_then(|class| class.properties.get(property.name))
+    else {
+        return;
+    };
+    if def.has_getter && def.has_setter {
+        return;
+    }
+    let hierarchy = document.analysis.class_hierarchy();
+    let shares_objects = |class: &str| {
+        hierarchy.is_subtype(class, property.class_q)
+            || hierarchy.is_subtype(property.class_q, class)
+    };
+    let used = document
+        .analysis
+        .all_classes
+        .iter()
+        .any(|(class_q, class)| {
+            (class_q == property.class_q || shares_objects(class_q))
+                && class.variables.iter().any(|name| name == property.name)
+        });
+    if used {
+        sites.unclear(def.name_span, || {
+            format!(
+                "the property keeps its value in the variable `{}`, which methods use by that name.",
+                property.name
+            )
+        });
+    }
+}
+
+/// The option words of one command that name `property`.
+fn property_options(
+    document: Document<'_>,
+    property: Member<'_>,
+    command: &SegmentedCommand,
+    sites: &mut MemberSites,
+) {
+    let options: Vec<(usize, Token, bool)> = command
+        .texts
+        .iter()
+        .enumerate()
+        .skip(1)
+        .filter_map(|(index, text)| {
+            let token = command.argv.get(index)?;
+            let typed = text.strip_prefix('-').filter(|typed| !typed.is_empty())?;
+            (token.kind == TokenType::Esc && !token.in_quote && property.name.starts_with(typed))
+                .then_some((index, *token, typed == property.name))
+        })
+        .collect();
+    if options.is_empty() {
+        return;
+    }
+    let offset = command.span.start();
+    let Some((class_q, bucket)) = document.receiver(command.name(), offset) else {
+        // An option of a known command is that command's own.
+        if let Some((_, token, true)) = options.iter().find(|(_, _, exact)| *exact)
+            && !document.is_known_command(command.name(), offset)
+        {
+            sites.unclear(token.span, || {
+                format!(
+                    "nothing proves what `{}` does with this word.",
+                    command.name()
+                )
+            });
+        }
+        return;
+    };
+    if property_owner(document, &class_q, property.name) != Some(property.class_q) {
+        return;
+    }
+    let method = command.texts.get(1).map_or("", String::as_str);
+    let hierarchy = document.analysis.class_hierarchy();
+    let accessor = bucket == MethodBucket::Instance
+        && hierarchy
+            .property_accessor_methods(Some(document.registry), &class_q)
+            .contains(&method);
+    let made = (bucket == MethodBucket::Class)
+        .then(|| {
+            document
+                .analysis
+                .class_manufacturer_method(document.registry, &class_q, method)
+        })
+        .flatten();
+    let handed_on = made.and_then(|made| {
+        let before = arguments_before_options(document, &class_q)?;
+        Some(usize::from(made.constructor_args_from) + 1 + before)
+    });
+    let first = if accessor { Some(2) } else { handed_on };
+    for (index, token, exact) in options {
+        if literal(command, index).is_none() {
+            // After an expanded word nothing tells options from values.
+            sites.unclear(token.span, || {
+                format!("this `-{}` may be the property or a value.", property.name)
+            });
+        } else if first.is_some_and(|first| index >= first && (index - first).is_multiple_of(2)) {
+            if exact {
+                sites.names(Span::new(token.span.start() + 1, token.span.end()));
+            } else if property_abbreviates(document, &class_q, &command.texts[index]) {
+                sites.unclear(token.span, || {
+                    format!("this shortens `-{}`.", property.name)
+                });
+            }
+        } else if exact && !accessor {
+            sites.unclear(token.span, || {
+                format!("`{method}` may pass this word on to the property.")
+            });
+        }
+    }
+}
+
+/// How many arguments the constructor of `class_q` takes before the options it
+/// hands on (`constructor {name args} {my configure {*}$args}`), when it does.
+fn arguments_before_options(document: Document<'_>, class_q: &str) -> Option<usize> {
+    let analysis = document.analysis;
+    let provider = analysis
+        .class_hierarchy()
+        .constructor_provider(class_q, document.source)?;
+    let constructor = analysis.all_classes.get(provider)?.constructors.last()?;
+    let rest = constructor
+        .params
+        .last()
+        .filter(|param| param.name == "args")?;
+    let accessors = analysis
+        .class_hierarchy()
+        .property_accessor_methods(Some(document.registry), class_q);
+    let hands_on = document.commands().iter().any(|command| {
+        contains(constructor.body_span, command.span.start())
+            && def::is_self_dispatch_keyword(command.name())
+            && literal(command, 1).is_some_and(|(method, _)| accessors.contains(&method))
+            && command.expand_word.as_ref().and_then(|flags| flags.last()) == Some(&true)
+            && command
+                .texts
+                .last()
+                .is_some_and(|word| tcl_syntax::naming::var_reference(word) == rest.name)
+    });
+    hands_on.then(|| constructor.params.len() - 1)
+}
+
+/// The property that the declaration or the option at `offset` names: its
+/// class and its name.
+pub(crate) fn property_at(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    offset: u32,
+) -> Option<(String, String)> {
+    let touches = |span: Span| contains(span, offset) || span.end() == offset;
+    for (class_q, class) in &analysis.all_classes {
+        let mut declared = class.properties.values();
+        if let Some(property) = declared.find(|property| touches(property.name_span)) {
+            return Some((class_q.clone(), property.name.clone()));
+        }
+    }
+    let document = Document::new(source, dialect, analysis);
+    let commands = document.commands();
+    let command = commands
+        .iter()
+        .filter(|command| contains(command.span, offset))
+        .max_by_key(|command| command.span.start())?;
+    let index = command.argv.iter().position(|token| touches(token.span))?;
+    let name = command.texts[index].strip_prefix('-')?;
+    let (class_q, _) = document.receiver(command.name(), command.span.start())?;
+    let owner = property_owner(document, &class_q, name)?;
+    let sites = property_sites(source, dialect, analysis, owner, name);
+    sites
+        .spans
+        .iter()
+        .any(|span| span.end() == command.argv[index].span.end())
+        .then(|| (owner.to_owned(), name.to_owned()))
+}
+
+/// Whether `option` is a unique prefix of one property of `class_q`.
+fn property_abbreviates(document: Document<'_>, class_q: &str, option: &str) -> bool {
+    let mut matching = rustc_hash::FxHashSet::default();
+    for class in document.analysis.class_hierarchy().mro_or_self(class_q) {
+        let Some(def) = document.analysis.all_classes.get(&class) else {
+            continue;
+        };
+        matching.extend(
+            def.properties
+                .keys()
+                .filter(|name| name.starts_with(option.trim_start_matches('-')))
+                .cloned(),
+        );
+    }
+    matching.len() == 1
+}

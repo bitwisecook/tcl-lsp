@@ -3056,33 +3056,25 @@ mod tests {
             !items.iter().any(|item| item.label == "bark"),
             "malformed `${{x` must not dispatch through real `x`: {items:?}"
         );
-        assert_eq!(
-            strip_instance_var("${x}", LexerConfig::default()),
-            Some("x".to_owned())
-        );
-        assert_eq!(
-            strip_instance_var("$x", LexerConfig::default()),
-            Some("x".to_owned())
-        );
-        // Completion intentionally only dispatches simple scalar handles;
-        // the shared codec still parses the array decoration, but this
-        // feature's documented name validation rejects it.
-        assert_eq!(
-            strip_instance_var("$arr(idx)", LexerConfig::default()),
-            None
-        );
-        assert_eq!(
-            strip_instance_var("$::a:::b", LexerConfig::default()),
-            Some("::a:::b".to_owned())
-        );
-        assert_eq!(
-            strip_instance_var("$foo:::", LexerConfig::default()).as_deref(),
-            Some("foo:::")
-        );
-        assert_eq!(
-            strip_instance_var("${x", LexerConfig::default()).as_deref(),
-            None
-        );
+        for (head, name) in [
+            ("${x}", Some("x")),
+            ("$x", Some("x")),
+            ("$arr(idx)", Some("arr(idx)")),
+            ("$arr($i)", None),
+            ("$::a:::b", Some("::a:::b")),
+            ("$foo:::", Some("foo:::")),
+            ("${x", None),
+        ] {
+            assert_eq!(variable_receiver(head).as_deref(), name, "{head}");
+        }
+    }
+
+    fn variable_receiver(head: &str) -> Option<String> {
+        let profile =
+            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
+        super::dispatch_receiver_of(head, profile)
+            .filter(|(_, is_variable)| *is_variable)
+            .map(|(name, _)| name)
     }
 
     #[test]
@@ -3636,7 +3628,7 @@ mod tests {
     /// single-reference instance head.
     #[test]
     fn instance_head_with_a_lone_colon_is_not_a_reference() {
-        assert_eq!(strip_instance_var("$a:b", LexerConfig::default()), None);
+        assert_eq!(variable_receiver("$a:b"), None);
     }
 
     #[test]

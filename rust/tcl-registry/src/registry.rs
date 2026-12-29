@@ -1699,6 +1699,24 @@ fn point_number_syntax(
     }
 }
 
+/// The operation that two ensemble words select (`info object class`), each
+/// a unique prefix, as `Tcl_GetIndexFromObj` resolves them.
+fn second_level_operation<'a>(
+    spec: &'a CommandSpec,
+    sub_word: &str,
+    op_word: &str,
+) -> Option<&'a crate::spec::SubSubCommand> {
+    let operations = spec.resolve_subcommand(sub_word)?.sub_subcommands;
+    if let Some(exact) = operations.iter().find(|op| op.name == op_word) {
+        return Some(exact);
+    }
+    let mut prefixed = operations
+        .iter()
+        .filter(|op| !op_word.is_empty() && op.name.starts_with(op_word));
+    let first = prefixed.next()?;
+    prefixed.next().is_none().then_some(first)
+}
+
 impl CommandRegistry {
     /// Build the default registry with core Tcl + stdlib + tcllib commands.
     #[must_use]
@@ -2718,18 +2736,25 @@ impl CommandRegistry {
         let [sub_word, op_word, _object] = args else {
             return None;
         };
-        let sub = spec.resolve_subcommand(sub_word)?;
-        let exact = sub.sub_subcommands.iter().find(|op| op.name == *op_word);
-        let op = exact.or_else(|| {
-            let mut prefixed = sub
-                .sub_subcommands
-                .iter()
-                .filter(|op| !op_word.is_empty() && op.name.starts_with(op_word));
-            let first = prefixed.next()?;
-            prefixed.next().is_none().then_some(first)
-        })?;
-        op.returns_object_class
+        second_level_operation(spec, sub_word, op_word)?
+            .returns_object_class
             .then_some(ClassObjectReceiver::ClassOfObject { object_arg: 2 })
+    }
+
+    /// Whose method the fourth argument of `cmd args…` names, when the call
+    /// asks about one method: `info class definition CLS m`. The object word
+    /// is argument 2 and the method word argument 3.
+    #[must_use]
+    pub fn introspected_method(
+        &self,
+        cmd: &str,
+        args: &[&str],
+    ) -> Option<crate::spec::MethodSubject> {
+        let [sub_word, op_word, _object, _method, ..] = args else {
+            return None;
+        };
+        second_level_operation(self.spec_for_this_registry(cmd)?, sub_word, op_word)?
+            .names_method_of
     }
 
     /// Whether `head`'s **bare** spelling resolves only from inside a

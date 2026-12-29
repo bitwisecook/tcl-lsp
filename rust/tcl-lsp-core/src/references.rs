@@ -123,7 +123,7 @@
 //!   clause list (`switch`'s shape) is.
 //!
 //! Intra-class `my`/`$obj` dispatch and `next`/`nextto` super-dispatch scans
-//! (`scan_my_method_sites`, [`find_obj_method_call_sites`],
+//! (`scan_method_sites`, [`find_obj_method_call_sites`],
 //! [`method_next_dispatch_spans`]) all recurse into every `[...]`
 //! command-substitution *and* every same-frame (`Plain` `BodyKind`)
 //! control-flow / `eval` body — `if`/`while`/`foreach`/`switch` (both the
@@ -1557,7 +1557,12 @@ fn class_member_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>
     } = *ctx;
     let cursor_offset = crate::definition::byte_offset_at(line_index, source, line, character);
     let (decl_span, call_spans) =
-        find_class_member_references(source, dialect, word, analysis, cursor_offset)?;
+        match crate::member_sites::property_at(source, dialect, analysis, cursor_offset) {
+            Some((class_q, property)) => {
+                property_references_for_class(source, dialect, analysis, &class_q, &property)
+            }
+            None => find_class_member_references(source, dialect, word, analysis, cursor_offset),
+        }?;
     Some(build_member_ranges(
         source,
         line_index,
@@ -1615,7 +1620,7 @@ pub(crate) fn collect_member_bodies(
 /// against tclsh 9.0.4, see
 /// `tcl_compiler::analyser::diagnostics::var_command`'s dispatch-scope
 /// note): a `my` dispatch written in one can never reach a member of the
-/// other, so the re-segmented body set passed to [`scan_my_method_sites`]
+/// other, so the re-segmented body set passed to [`scan_method_sites`]
 /// must stay scoped to the same table `is_classmethod` selects — unlike
 /// [`collect_member_bodies`], which mixes both (used only where the caller
 /// has no per-table dispatch-scope concern of its own, e.g. `rename`'s
@@ -1955,6 +1960,15 @@ fn method_references_with_inherited_bodies(
     call_spans.extend(member_reference_spans(
         source, dialect, analysis, class_def, method,
     ));
+    let member = crate::member_sites::Member {
+        class_q,
+        name: method,
+        is_classmethod,
+    };
+    let named = crate::member_sites::method_sites(source, dialect, analysis, member).spans;
+    call_spans.extend(named.into_iter().filter(|span| *span != decl_span));
+    call_spans.sort_unstable_by_key(|span| (span.start(), span.end()));
+    call_spans.dedup();
     Some((decl_span, call_spans))
 }
 
@@ -2092,16 +2106,10 @@ fn span_contains_offset(span: tcl_lexer::Span, offset: u32) -> bool {
     span.start() <= offset && offset < span.end()
 }
 
-/// Resolve a property's declaration span plus every `my <property>` call
-/// site — the property counterpart of [`method_references_for_class`], and
-/// the single source of truth the code lens and the reference peek both
-/// defer to so their counts can never drift.  Properties have no `$obj
-/// property` dispatch shape and no inheritance model (confirmed against
-/// tclsh 9.0.4), so a class-local `my <name>` scan — the same matcher
-/// [`scan_my_method_sites`] uses for methods — is the whole story; a
-/// property's own `property <name>` declaration is never itself a `my
-/// <name>` call site, so there's no declaration span to skip. Returns
-/// `None` when `class_q` has no property named `property`.
+/// A property's declaration span and every `-name` option that names it
+/// (`$o configure -name 1`, `my configure -name`, and `C new -name 1` when
+/// the constructor hands its arguments on). The code lens, references and
+/// rename all read this. `None` when `class_q` has no such property.
 pub(crate) fn property_references_for_class(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
@@ -2111,14 +2119,9 @@ pub(crate) fn property_references_for_class(
 ) -> Option<(tcl_lexer::Span, Vec<tcl_lexer::Span>)> {
     let class_def = analysis.all_classes.get(class_q)?;
     let decl_span = class_def.properties.get(property)?.name_span;
-    let call_spans = scan_my_method_sites(
-        source,
-        dialect,
-        &collect_member_bodies(class_def),
-        property,
-        None,
-    );
-    Some((decl_span, call_spans))
+    let options =
+        crate::member_sites::property_sites(source, dialect, analysis, class_q, property).spans;
+    Some((decl_span, options))
 }
 
 /// The `next` / `nextto` super-dispatch spans in this document that reach
@@ -2428,30 +2431,7 @@ pub fn method_reference_spans_in_document(
     }
 }
 
-/// Re-segment each brace-delimited body span in `bodies` and return the
-/// name-token span of every `my <method>` invocation whose method name is
-/// `method`, skipping the token at `skip` (the declaration site, when the
-/// scanned class declares `method`).
-///
-/// Intra-class dispatch of a `TclOO` method is `my <method>` — the method
-/// name is argv[1], not the command head.  A bare head equal to the method
-/// name is *not* a call (a `TclOO` method is not a command in the body's
-/// namespace; `<method> …` without `my`/an object errors "invalid command
-/// name"), so only `my`-headed sites match.  `pub(crate)` so
-/// `call_hierarchy`'s method incoming/outgoing-call edges resolve through
-/// the same matcher find-references / rename / the code lens use, instead
-/// of a bare-head comparison that never matches real (`my`-dispatched) Tcl.
-pub(crate) fn scan_my_method_sites(
-    source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
-    bodies: &[tcl_lexer::Span],
-    method: &str,
-    skip: Option<tcl_lexer::Span>,
-) -> Vec<tcl_lexer::Span> {
-    scan_method_sites(source, dialect, bodies, method, skip, false)
-}
-
-/// [`scan_my_method_sites`] with registry-declared deferred callback
+/// [`scan_method_sites`] with registry-declared deferred callback
 /// recognition.  `external_callback_allowed` is the target method's
 /// visibility gate: `[self] method` captures the externally-dispatched object
 /// command and therefore requires `public`, whereas `[list my method]` stays
@@ -3136,7 +3116,7 @@ fn command_prefix_targets_from_word(
         .collect()
 }
 
-fn source_span_text(source: &str, span: tcl_lexer::Span) -> &str {
+pub(crate) fn source_span_text(source: &str, span: tcl_lexer::Span) -> &str {
     let start = span.start() as usize;
     let end = span.end() as usize;
     source.get(start..end).unwrap_or_default()
@@ -3518,21 +3498,10 @@ fn find_class_member_references(
             is_classmethod,
         );
     }
-    // Properties: no `$obj prop` dispatch and no inheritance model, so a
-    // class-local `my <prop>` scan is the whole story — the same
-    // intra-class `my <name>` matcher [`scan_my_method_sites`] uses for
-    // methods (recursing into `[...]` substitutions and same-frame
-    // control-flow / `eval` bodies), just with no declaration span to
-    // skip: a property's declaration is `property <name>` in the
-    // definer body, never itself a `my <name>` call site.
-    let call_spans = scan_my_method_sites(
-        source,
-        dialect,
-        &collect_member_bodies(class_def),
-        word,
-        None,
-    );
-    Some((member_span, call_spans))
+    // A property's own name is not a command, so only its declaration and its
+    // `-name` options refer to it (`member_sites::property_at`).
+    let _ = member_span;
+    None
 }
 
 /// Find every external `$v method` / `[$v method]` call site
@@ -5285,7 +5254,7 @@ pub(crate) fn object_member_reference_spans(
 
 /// The commands of one definition-body region, each paired with argv index
 /// 0 (the member keyword heads the statement).
-fn definition_statements(
+pub(crate) fn definition_statements(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     (start, end): (usize, usize),
@@ -5391,7 +5360,7 @@ pub fn member_reference_spans_for_class(
 }
 
 /// A definer statement paired with the argv index of its member keyword.
-type MemberStatement = (tcl_compiler::segmenter::SegmentedCommand, usize);
+pub(crate) type MemberStatement = (tcl_compiler::segmenter::SegmentedCommand, usize);
 
 /// The definer calls [`definer_sites_naming`] matched, each with the
 /// grammar of its definer.
@@ -5585,53 +5554,61 @@ fn cmd_substitution_regions(
     arg: tcl_lexer::Token,
 ) -> Vec<(usize, usize)> {
     use tcl_lexer::TokenType;
-    let a_start = arg.span.start() as usize;
-    let a_end = arg.span.end() as usize;
-    if a_start >= source.len() || a_end > source.len() || a_start >= a_end {
+    if arg.kind == TokenType::Str {
         return Vec::new();
     }
-    // Strip the surrounding `[` `]` of a `[…]` fragment span.
-    let strip = |f_start: usize, f_end: usize| -> (usize, usize) {
-        let inner_start = if source.as_bytes().get(f_start) == Some(&b'[') {
-            f_start + 1
-        } else {
-            f_start
-        };
-        let inner_end = if f_end > inner_start && source.as_bytes().get(f_end - 1) == Some(&b']') {
-            f_end - 1
-        } else {
-            f_end
-        };
-        (inner_start, inner_end)
+    let start = arg.span.start() as usize;
+    // A substitution's span leaves its closing `]` out.
+    let end = arg.span.end() as usize;
+    let end = end + usize::from(source.as_bytes().get(end) == Some(&b']'));
+    let mut regions = Vec::new();
+    push_word_substitutions(source, dialect, (start, end), &mut regions);
+    regions
+}
+
+/// The bodies of the `[…]` written in `source[start..end]`, one word or the
+/// index of an array element.
+fn push_word_substitutions(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    (start, end): (usize, usize),
+    regions: &mut Vec<(usize, usize)>,
+) {
+    use tcl_lexer::TokenType;
+    let Some(word) = source.get(start..end) else {
+        return;
     };
-    match arg.kind {
-        TokenType::Cmd => vec![strip(a_start, a_end)],
-        // Only a bareword / quoted word can carry an *active* `[…]`; re-lex it
-        // (and only when it actually embeds one) to recover the fragments the
-        // argv merge hid.
-        TokenType::Esc => {
-            let slice = &source[a_start..a_end];
-            if !slice.as_bytes().contains(&b'[') {
-                return Vec::new();
+    if !word.as_bytes().contains(&b'[') {
+        return;
+    }
+    let config = tcl_lexer::LexerConfig::from_grammar(dialect.grammar);
+    let Ok(tokens) =
+        tcl_lexer::Lexer::with_source_map(tcl_lexer::SourceMap::new(word), config).tokenise_all()
+    else {
+        return;
+    };
+    for token in tokens {
+        let (from, to) = (token.span.start() as usize, token.span.end() as usize);
+        let Some(text) = word.get(from..to) else {
+            continue;
+        };
+        match token.kind {
+            TokenType::Cmd => {
+                let whole = tcl_lexer::word_span_at(word, token.span).as_range();
+                let closed = whole.len() > 1 && word[whole.clone()].ends_with(']');
+                let (inner, to) = (from + 1, whole.end - usize::from(closed));
+                if inner < to {
+                    regions.push((start + inner, start + to));
+                }
             }
-            let config = tcl_lexer::LexerConfig::from_grammar(dialect.grammar);
-            let Ok(tokens) =
-                tcl_lexer::Lexer::with_source_map(tcl_lexer::SourceMap::new(slice), config)
-                    .tokenise_all()
-            else {
-                return Vec::new();
-            };
-            tokens
-                .into_iter()
-                .filter(|t| t.kind == TokenType::Cmd)
-                .filter_map(|t| {
-                    let f_start = a_start + t.span.start() as usize;
-                    let f_end = a_start + t.span.end() as usize;
-                    (f_start < f_end && f_end <= source.len()).then(|| strip(f_start, f_end))
-                })
-                .collect()
+            TokenType::Var if !text.starts_with("${") => {
+                if let Some(open) = text.find('(') {
+                    let index = start + from + open + 1;
+                    push_word_substitutions(source, dialect, (index, start + to), regions);
+                }
+            }
+            _ => {}
         }
-        _ => Vec::new(),
     }
 }
 

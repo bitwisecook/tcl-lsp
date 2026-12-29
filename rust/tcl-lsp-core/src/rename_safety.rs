@@ -202,6 +202,33 @@ pub fn method_rename_hazard(
         .or_else(|| renamed_member_would_abort(source, analysis, target, line_index))
         .or_else(|| dispatch_hazard(source, dialect, analysis, target, line_index))
         .or_else(|| ambiguous_object_command(source, analysis, target, line_index))
+        .or_else(|| unproven_member_site(source, dialect, analysis, target, line_index))
+}
+
+/// A word that may name the member though nothing proves it
+/// ([`crate::member_sites`]).
+fn unproven_member_site(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    target: MethodRenameTarget<'_>,
+    line_index: &LineIndex,
+) -> Option<RenameRefusal> {
+    target.family.iter().find_map(|class_q| {
+        let member = crate::member_sites::Member {
+            class_q,
+            name: target.method,
+            is_classmethod: target.is_classmethod,
+        };
+        let (span, reason) =
+            crate::member_sites::method_sites(source, dialect, analysis, member).unclear?;
+        Some(RenameRefusal::new(
+            format!("cannot rename `{}`: {reason}", target.method),
+            source,
+            line_index,
+            Some(span),
+        ))
+    })
 }
 
 /// A declaration whose name word is computed (`method $m …` in a loop over

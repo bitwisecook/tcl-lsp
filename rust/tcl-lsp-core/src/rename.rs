@@ -297,8 +297,24 @@ pub fn prepare_rename_in_program(
     {
         return Some(preparation);
     }
-    // Method / classmethod / property inside a class body?
     let cursor_offset = crate::definition::byte_offset_at(&line_index, source, line, character);
+    if let Some((_, property)) = crate::member_sites::property_at(
+        source,
+        crate::profile_for_dialect(&analysis.dialect),
+        analysis,
+        cursor_offset,
+    ) {
+        return Some(PrepareRename {
+            range: LspRange {
+                start_line: line,
+                start_character: word_start,
+                end_line: line,
+                end_character: word_end,
+            },
+            placeholder: property,
+        });
+    }
+    // Method / classmethod inside a class body?
     if let Some(class_def) = crate::definition::enclosing_class_at(analysis, cursor_offset)
         .and_then(|q| analysis.all_classes.get(q))
         && let Some((_, span)) = resolve_member_span(class_def, &word, cursor_offset)
@@ -529,8 +545,12 @@ pub fn rename_in_program(
     ) {
         return Ok(edits);
     }
+    if let Some(edits) = rename_property(source, dialect, new_name, analysis, def_byte, &line_index)
+    {
+        return edits;
+    }
     // Method rename — match `word` against any class's methods
-    // / classmethods / properties at the cursor's byte offset.
+    // / classmethods at the cursor's byte offset.
     gated_untargeted_member_rename(
         source,
         dialect,
@@ -540,6 +560,42 @@ pub fn rename_in_program(
         &line_index,
     )
     .map(Option::unwrap_or_default)
+}
+
+/// Rename the property whose declaration or `-name` option is at the cursor.
+fn rename_property(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    new_name: &str,
+    analysis: &AnalysisResult,
+    cursor_offset: u32,
+    line_index: &LineIndex,
+) -> Option<Result<Vec<TextEdit>, crate::rename_safety::RenameRefusal>> {
+    let (class_q, property) =
+        crate::member_sites::property_at(source, dialect, analysis, cursor_offset)?;
+    let declaration = analysis
+        .all_classes
+        .get(&class_q)?
+        .properties
+        .get(&property)?;
+    let sites = crate::member_sites::property_sites(source, dialect, analysis, &class_q, &property);
+    if let Some((span, reason)) = sites.unclear {
+        return Some(Err(crate::rename_safety::RenameRefusal::at(
+            format!("cannot rename the property `{property}`: {reason}"),
+            source,
+            line_index,
+            Some(span),
+        )));
+    }
+    let mut edits: Vec<TextEdit> = std::iter::once(declaration.name_span)
+        .chain(sites.spans)
+        .map(|span| TextEdit {
+            range: span_to_range(source, line_index, span),
+            new_text: new_name.to_owned(),
+        })
+        .collect();
+    dedup_edits(&mut edits);
+    Some(Ok(edits))
 }
 
 /// `$obj method` external call site — when the cursor sits
@@ -1804,8 +1860,6 @@ fn rename_method(
     cursor_offset: u32,
     line_index: &LineIndex,
 ) -> Option<Vec<TextEdit>> {
-    use tcl_lexer::Span;
-
     let class_def = analysis
         .all_classes
         .get(crate::definition::enclosing_class_at(
@@ -1818,19 +1872,14 @@ fn rename_method(
     // cursor sits on rather than a fixed priority — see
     // `resolve_member_span`.
     let (selected_kind, name_span) = resolve_member_span(class_def, word, cursor_offset)?;
+    if selected_kind == MemberSel::Property {
+        return None;
+    }
     let is_classmethod = selected_kind == MemberSel::ClassMethod;
     let mut edits = vec![TextEdit {
         range: span_to_range(source, line_index, name_span),
         new_text: new_name.to_owned(),
     }];
-    // `command_invocations` records top-level invocations only; method
-    // bodies aren't walked there.  `body_spans` (every method /
-    // classmethod / constructor / destructor body) is the re-segmentable
-    // material both branches below scan via the shared `my`-aware
-    // matcher — a `TclOO` member is never a bare-callable command (a
-    // bare `word` errors "invalid command name" at runtime; only `my
-    // word` dispatches), so there is no separate bare-head scan here.
-    let body_spans: Vec<Span> = crate::references::collect_member_bodies(class_def);
     // Methods / classmethods (not properties — those aren't dispatched
     // through the MRO) are one polymorphic name across the whole override
     // family: a method (re)defined by a super- or sub-class renames as a
@@ -1841,39 +1890,25 @@ fn rename_method(
     // class through it too (rather than an ad-hoc self-only scan) is what
     // catches an inheriting subclass's `my method` / `$obj method` sites
     // when renaming from the base declaration.
-    if matches!(selected_kind, MemberSel::Method | MemberSel::ClassMethod) {
-        for member in override_family(analysis, &class_def.qualified_name, word) {
-            let Some((decl_span, call_spans)) = crate::references::method_references_for_class(
-                source,
-                dialect,
-                analysis,
-                &member,
-                word,
-                is_classmethod,
-            ) else {
-                continue;
-            };
-            // The cursor class's own declaration edit is already queued.
-            if member != class_def.qualified_name {
-                edits.push(TextEdit {
-                    range: span_to_range(source, line_index, decl_span),
-                    new_text: new_name.to_owned(),
-                });
-            }
-            for span in call_spans {
-                edits.push(TextEdit {
-                    range: span_to_range(source, line_index, span),
-                    new_text: new_name.to_owned(),
-                });
-            }
+    for member in override_family(analysis, &class_def.qualified_name, word) {
+        let Some((decl_span, call_spans)) = crate::references::method_references_for_class(
+            source,
+            dialect,
+            analysis,
+            &member,
+            word,
+            is_classmethod,
+        ) else {
+            continue;
+        };
+        // The cursor class's own declaration edit is already queued.
+        if member != class_def.qualified_name {
+            edits.push(TextEdit {
+                range: span_to_range(source, line_index, decl_span),
+                new_text: new_name.to_owned(),
+            });
         }
-    } else {
-        // Properties have no `$obj prop` dispatch and no inheritance model
-        // (see `references::find_class_member_references`), so a
-        // class-local `my <prop>` scan is the whole story.
-        for span in
-            crate::references::scan_my_method_sites(source, dialect, &body_spans, word, None)
-        {
+        for span in call_spans {
             edits.push(TextEdit {
                 range: span_to_range(source, line_index, span),
                 new_text: new_name.to_owned(),
@@ -4446,7 +4481,7 @@ mod tests {
 
     /// FN→TP: a `my <property>` read nested
     /// inside `if` control flow is renamed too — the property rename path
-    /// shares `scan_my_method_sites`'s control-flow recursion with methods.
+    /// shares `scan_method_sites`'s control-flow recursion with methods.
     #[test]
     fn rename_property_rewrites_control_flow_nested_call_site() {
         let src = "oo::class create C {\n    property color\n    method describe {} {\n        if {1} {\n            return [my color]\n        }\n    }\n}\n";

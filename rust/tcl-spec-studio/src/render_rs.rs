@@ -1414,6 +1414,11 @@ fn sub_subcommand_expr(entry: &Value, indent: &str) -> String {
     if entry["returns_object_class"].as_bool() == Some(true) {
         parts.push(format!("{indent}    returns_object_class: true,"));
     }
+    if let Some(owner) = entry["names_method_of"].as_str() {
+        parts.push(format!(
+            "{indent}    names_method_of: Some(MethodSubject::{owner}),"
+        ));
+    }
     row_literal("SubSubCommand", &parts, indent)
 }
 

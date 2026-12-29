@@ -4466,6 +4466,21 @@ pub struct SubSubCommand {
     /// tclsh 8.6.18 / 9.0.4: `oo::class create F { self method make {}
     /// { return f } }; set o [F new]; [info object class $o] make` → `f`.
     pub returns_object_class: bool,
+    /// The operation takes an object word and then the name of one of its
+    /// methods (`info class definition CLS m`, `info object call OBJ m`), so
+    /// that second word is a reference to the method. tclsh 8.6.18 / 9.0.4
+    /// answer `unknown method "m"` when it is left behind by a rename.
+    pub names_method_of: Option<MethodSubject>,
+}
+
+/// Whose methods the method word of an introspection operation names
+/// ([`SubSubCommand::names_method_of`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MethodSubject {
+    /// Those the class in the object word gives its instances.
+    ClassInstances,
+    /// Those the object itself answers.
+    Object,
 }
 
 /// The option table one call dispatches on, as resolved by
@@ -4505,6 +4520,7 @@ impl SubSubCommand {
         lifecycle: Lifecycle::UNSPECIFIED,
         options: None,
         returns_object_class: false,
+        names_method_of: None,
     };
 
     /// Whether this second-level subcommand exists given the resolved
