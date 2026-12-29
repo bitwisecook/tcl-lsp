@@ -1089,6 +1089,9 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-29T20:15Z **Scan time**: 17's fix in `realm.rs` and `realm/flow.rs` goes into pull request 3 as its own commit. `S3.tcl` takes 0.78 s with it, 1.43 s without, 0.59 s before the runtime branch. The check: `run/wflow` on `claude/steward-program-sets`, programs that change a procedure in branches and loops. `diag` must be equal with and without the commit.
 - 2026-12-29T20:15Z **tcltest H is ready for pull request 7** (`ac3994d93c`, @15). It has a table of the errors that tcl-lsp reports inside passing tests. **From 7 on, a branch that changes those reports updates the table**, or the test fails and names the rows. @15 updates it once on the joined head of 7. For a later pull request, its collector does that. The numbers may only fall, except once for tcltest D (`accept-rise`).
 
+- 2026-12-29T20:26Z **New: #3615 to #3619 (TclOO thread), #3620 to #3622 (runtimes, @16).** #3615 and #3616 go into pull request 7, #3617 and #3618 into 8, #3619 into 10. The runtime ones join from 7 on.
+- 2026-12-29T20:26Z **#3442's CI doesn't use tank**: its Rust tests run on GitHub's runners. The jobs wait for free runners, which the account shares with 29 unfinished runs of `bigip-control-rs`. So nothing on tank stops a build on `dev` now. Before one, check that no job runs on the runner `tank-vm`.
+
 ## Decisions (steward and maintainer only)
 
 - 2026-12-24T11:54Z **Open issues before the release (maintainer).** "I want to burn the open issues down to almost none before a 2.2.8 release." The RC freeze waits for the unmarked issues as well. Items that the maintainer deferred by name stay deferred: #3231, the merge of #3090, #2577, C160 of #3014, C179 of #3010. This also answers M3: #3455 is fixed before the release.
@@ -1363,7 +1366,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-29T20:05Z, 298 open, 28 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-29T20:25Z, 306 open, 33 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1382,10 +1385,10 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 13 | #3411 | #2544 #3283 #3343 #3346 #3371 #2545 #3014 #3322 #3323 #3395 #3396 #3443 #3461 #3482 #3483 #3484 #3485 #3486 #3487 #3415 #3416 #3523 #3524 #3532 #3565 |
 | 14 | #3490 #3498 #3515 #3516 #3517 | #3089 #3409 #3420 #2551 #3010 #3135 #3136 #3155 #3171 #3172 #3173 #3192 #3327 #3359 #3426 #3454 #3455 #3489 #3491 #3492 #3493 #3494 #3499 |
 | 15 | — | #3097 #3100 #3101 #3111 #3114 #3115 #3116 #3117 #3176 #3177 #3178 #3528 #3546 #3557 |
-| 16 | — | #2948 #2951 #2973 #2974 #2978 #2980 #3500 #3571 |
+| 16 | — | #2948 #2951 #2973 #2974 #2978 #2980 #3500 #3571 #3620 #3621 #3622 |
 | 17 | #3552 | #2543 #2546 #2940 #2950 #2961 #2963 #2964 #2965 #2967 #2968 #2969 #2971 #2975 #2979 #2982 #3179 #3180 #3181 #3462 #3550 #3556 #3586 |
 | 18 | — | #3231 |
-| TclOO | #3605 | — |
+| TclOO | #3605 #3615 #3616 #3617 #3618 #3619 | — |
 | tcltest | #3598 #3599 #3600 #3601 #3602 | — |
 | maintainer | — | #2559 #2577 #2723 #2740 #2741 #2742 #2743 #2744 #2745 #2746 #2747 #2748 #2749 #2750 #2751 #2752 #2753 #2754 #2755 #2756 #2757 #2758 #2759 #3203 |
 
@@ -1430,7 +1433,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-29T20:09Z on `rust` `1d0d55276a` (#3576). 28 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool). Numbers 1 to 10 are the pull requests in the newest order, at the end of Decisions.
+Checked 2026-12-29T20:25Z on `rust` `1d0d55276a` (#3576). 28 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool). Numbers 1 to 10 are the pull requests in the newest order, at the end of Decisions.
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
