@@ -319,22 +319,25 @@ struct BodyWords<'a> {
     arg_tokens: &'a [Token],
     single: &'a [bool],
     fragments: &'a [Vec<crate::segmenter::WordFragment>],
+    expanded: &'a [bool],
 }
 
 impl<'a> BodyWords<'a> {
-    /// `args`, `arg_tokens` and `single` already exclude the head;
+    /// `args`, `arg_tokens`, `single` and `expanded` already exclude the head;
     /// `fragments` is the full per-word list, head first.
     fn after_head(
         args: &'a [String],
         arg_tokens: &'a [Token],
         single: &'a [bool],
         fragments: &'a [Vec<crate::segmenter::WordFragment>],
+        expanded: &'a [bool],
     ) -> Self {
         Self {
             args,
             arg_tokens,
             single,
             fragments: fragments.get(1..).unwrap_or(&[]),
+            expanded,
         }
     }
 }
@@ -1067,7 +1070,7 @@ impl Analyser {
             &cmd.texts,
             &cmd.argv,
             &cmd.single_token_word,
-            &[],
+            cmd.expand_word.as_deref().unwrap_or(&[]),
             &cmd.word_fragments,
             scope_path,
         );
@@ -1675,10 +1678,12 @@ impl Analyser {
 
             // Registry-owned expression arguments must be diagnosed before
             // body-owning handlers take their early-return paths.
-            self.dispatch_expr_arguments(cmd_name, args, arg_tokens, cmd_tok);
+            let expanded = arg_expand_in.get(1..).unwrap_or(&[]);
+            self.dispatch_expr_arguments(cmd_name, args, arg_tokens, expanded, cmd_tok);
             // W105 likewise, so a body a hook handler walks itself (`proc`,
             // `foreach`, `catch`, …) is checked like any other.
-            let words = BodyWords::after_head(args, arg_tokens, arg_single, word_fragments);
+            let words =
+                BodyWords::after_head(args, arg_tokens, arg_single, word_fragments, expanded);
             self.emit_w105_at_body_roles(cmd_name, cmd_tok, words, scope_path);
 
             // Dispatch-site diagnostic emitters (W302 / W001 / E004 / W101
@@ -2723,11 +2728,11 @@ impl Analyser {
             self.emit_irules_advisory(call);
             self.emit_regex_command_diagnostics(call, &[], |_| None);
         }
-        self.emit_w127_closed_value_args(site.cmd_name, site.args, site.arg_tokens, site.cmd_tok);
-        self.emit_w127_closed_option_values(
+        self.emit_w127_closed_values(
             site.cmd_name,
             site.args,
             site.arg_tokens,
+            site.arg_expand_in.get(1..).unwrap_or(&[]),
             site.cmd_tok,
         );
         self.emit_w146_literal_argument_validation(
@@ -3392,6 +3397,7 @@ impl Analyser {
         cmd_name: &str,
         args: &[String],
         arg_tokens: &[Token],
+        expanded: &[bool],
         cmd_tok: Token,
     ) {
         // An earlier unconditional user `proc` of the same name shadows
@@ -3436,11 +3442,17 @@ impl Analyser {
             s.traits
                 .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
         });
+        // A `{*}` word supplies any number of words, so no operand position
+        // is known from it on, unless the command joins all its words.
+        if !concatenates_args {
+            let known = expanded.iter().position(|&expand| expand);
+            indices.retain(|&index| known.is_none_or(|known| index < known));
+        }
 
         // W100: unbraced expression argument. Runs for every
         // EXPR-role form, including the `expr 1 + 2` multi-word case
         // handled by the early return below.
-        self.emit_w100_unbraced_expr(cmd_name, args, arg_tokens);
+        self.emit_w100_unbraced_expr(cmd_name, args, arg_tokens, (&indices, concatenates_args));
 
         // Special-case the whole-tail expression command
         // (`concatenates_args` — `expr`): when the user wrote multiple
@@ -3498,6 +3510,44 @@ impl Analyser {
         }
     }
 
+    /// The script positions of a call, with the command a namespace import
+    /// names when that is what owns them.
+    fn dispatched_body_indices(
+        &self,
+        registry: &CommandRegistry,
+        cmd_name: &str,
+        body_args: &[&str],
+        scope_path: &[usize],
+    ) -> (Vec<usize>, Option<String>) {
+        // Body-role resolution stays dialect-scoped *deliberately*: a command
+        // that owns a body only in another dialect (e.g. the iRules-only
+        // `when`) is, under a plain-tcl dialect, an unknown user command whose
+        // braced `{...}` is an ordinary string argument — not a script. So we
+        // do NOT recurse into it (and do not fire W123/W002 on its contents).
+        // Analyse iRules under the f5-irules dialect, where `when` is a real
+        // body-owning command.
+        // Asked of the document's surface, not the bare catalogue: a
+        // `# tcl-lsp: stub db_eval {sql script:body}` states the same fact a
+        // spec's `arg_roles` row does, so its script word is walked like one.
+        let mut body_indices = self.command_surface(registry).arg_indices_for_role(
+            cmd_name,
+            body_args,
+            tcl_registry::arg_role::ArgRole::Body,
+        );
+        // The registry command name that actually owns the body role — usually
+        // `cmd_name`, but the qualified target when an import fallback resolved
+        // it.  Used to read the scoped-body environment from the same spec.
+        let mut body_cmd_owned: Option<String> = None;
+        if body_indices.is_empty()
+            && let Some((idxs, candidate)) =
+                self.imported_body_indices(cmd_name, body_args, scope_path)
+        {
+            body_indices = idxs;
+            body_cmd_owned = Some(candidate);
+        }
+        (body_indices, body_cmd_owned)
+    }
+
     /// Generic body recursion via the command registry's
     /// `ArgRole::Body`, including `if`, `when`, `eval`, and every other
     /// registry-owned body. Sets event / conditional context and emits W105
@@ -3520,32 +3570,8 @@ impl Analyser {
         };
         let registry = &*registry;
         let body_args: Vec<&str> = args.iter().map(String::as_str).collect();
-        // Body-role resolution stays dialect-scoped *deliberately*: a command
-        // that owns a body only in another dialect (e.g. the iRules-only
-        // `when`) is, under a plain-tcl dialect, an unknown user command whose
-        // braced `{...}` is an ordinary string argument — not a script. So we
-        // do NOT recurse into it (and do not fire W123/W002 on its contents).
-        // Analyse iRules under the f5-irules dialect, where `when` is a real
-        // body-owning command.
-        // Asked of the document's surface, not the bare catalogue: a
-        // `# tcl-lsp: stub db_eval {sql script:body}` states the same fact a
-        // spec's `arg_roles` row does, so its script word is walked like one.
-        let mut body_indices = self.command_surface(registry).arg_indices_for_role(
-            cmd_name,
-            &body_args,
-            tcl_registry::arg_role::ArgRole::Body,
-        );
-        // The registry command name that actually owns the body role — usually
-        // `cmd_name`, but the qualified target when an import fallback resolved
-        // it.  Used to read the scoped-body environment from the same spec.
-        let mut body_cmd_owned: Option<String> = None;
-        if body_indices.is_empty()
-            && let Some((idxs, candidate)) =
-                self.imported_body_indices(cmd_name, &body_args, scope_path)
-        {
-            body_indices = idxs;
-            body_cmd_owned = Some(candidate);
-        }
+        let (mut body_indices, body_cmd_owned) =
+            self.dispatched_body_indices(registry, cmd_name, &body_args, scope_path);
         if body_indices.is_empty() {
             return;
         }
@@ -3567,6 +3593,13 @@ impl Analyser {
             self.dispatch_concatenated_script(args, arg_tokens, first, scope_path);
             return;
         }
+        retain_script_words(
+            registry,
+            cmd_name,
+            words.expanded,
+            arg_tokens,
+            &mut body_indices,
+        );
         // Scoped command environment for this command's body args, if any — the
         // curated command set a `report::defstyle` style script (etc.) exposes.
         // Both the environment pointer and the sibling-definition name index are
@@ -5339,6 +5372,11 @@ impl Analyser {
                 arg_tokens: seg.argv.get(1..).unwrap_or(&[]),
                 single: seg.single_token_word.get(1..).unwrap_or(&[]),
                 fragments: seg.word_fragments.get(1..).unwrap_or(&[]),
+                expanded: seg
+                    .expand_word
+                    .as_deref()
+                    .and_then(|marks| marks.get(1..))
+                    .unwrap_or(&[]),
             },
             scope_path,
         );
@@ -5374,6 +5412,7 @@ impl Analyser {
             arg_tokens,
             single,
             fragments,
+            expanded,
         } = words;
         let body_args: Vec<&str> = args.iter().map(String::as_str).collect();
         let mut body_indices = self.command_surface(&registry).arg_indices_for_role(
@@ -5392,6 +5431,7 @@ impl Analyser {
         if script_concatenates(&registry, &owner, &body_indices, args.len()) {
             body_indices.truncate(1);
         }
+        retain_script_words(&registry, &owner, expanded, arg_tokens, &mut body_indices);
         let same_frame = registry.plain_body_arg_indices(&owner, &body_args);
         for index in body_indices {
             let Some(body_tok) = arg_tokens.get(index).copied() else {
@@ -5555,7 +5595,8 @@ impl Analyser {
         };
         self.emit_dispatch_site_diagnostics(&site);
         self.emit_substitution_w105(seg, scope_path);
-        self.dispatch_expr_arguments(&cmd_name, args, arg_tokens, cmd_tok);
+        let expanded = arg_expand.get(1..).unwrap_or(&[]);
+        self.dispatch_expr_arguments(&cmd_name, args, arg_tokens, expanded, cmd_tok);
         // A command named as data inside a substitution (`puts [info class
         // methods Widget]`, `set b [info body helper]`) is the same reference
         // the top-level walk records: rename must rewrite it, or the renamed
@@ -8189,6 +8230,37 @@ fn definition_handler_owns_body(registry: &CommandRegistry, name: &str) -> bool 
                 .traits
                 .contains(tcl_registry::Traits::DEFINES_PROCEDURE)
     })
+}
+
+/// Drop from `body_indices` the words a `{*}` keeps from being one script.
+///
+/// An expanded word is a list of words, not a script, unless the command joins
+/// its words (`SCRIPT_CONCATENATES_ARGS`). After one, positions are unknown:
+/// a bare word may be a clause keyword, so only a braced word still counts.
+fn retain_script_words(
+    registry: &CommandRegistry,
+    name: &str,
+    expanded: &[bool],
+    tokens: &[Token],
+    body_indices: &mut Vec<usize>,
+) {
+    let Some(first) = expanded.iter().position(|&expand| expand) else {
+        return;
+    };
+    let joins = registry.get(name).is_some_and(|spec| {
+        spec.traits
+            .contains(tcl_registry::Traits::SCRIPT_CONCATENATES_ARGS)
+    });
+    if joins {
+        return;
+    }
+    body_indices.retain(|&index| {
+        index < first
+            || (expanded.get(index) != Some(&true)
+                && tokens
+                    .get(index)
+                    .is_some_and(|token| token.kind == TokenType::Str))
+    });
 }
 
 /// Whether a `Tcl_ConcatObj` eval-family call (`SCRIPT_CONCATENATES_ARGS`)

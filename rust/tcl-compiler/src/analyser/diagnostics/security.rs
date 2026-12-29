@@ -1316,12 +1316,53 @@ or use explicit I/O commands."
             ));
     }
 
+    /// **W127** over the arguments Tcl delivers for the written words.
+    ///
+    /// A positional value needs a known position. An option's value stands
+    /// beside its option, so an option after a computed expansion still counts.
+    pub(in crate::analyser) fn emit_w127_closed_values(
+        &mut self,
+        cmd_name: &str,
+        args: &[String],
+        arg_tokens: &[tcl_lexer::Token],
+        arg_expand: &[bool],
+        cmd_tok: tcl_lexer::Token,
+    ) {
+        let config = self.lexer_config();
+        let Some(delivered) =
+            super::delivered::DeliveredWords::read(args, arg_tokens, arg_expand, &config)
+        else {
+            self.emit_w127_closed_value_args(cmd_name, args, arg_tokens, cmd_tok);
+            self.emit_w127_closed_option_values(cmd_name, args, arg_tokens, cmd_tok);
+            return;
+        };
+        let first = self.result.diagnostics.len();
+        let known = delivered.known();
+        self.emit_w127_closed_value_args(
+            cmd_name,
+            &delivered.args[..known],
+            &delivered.tokens[..known],
+            cmd_tok,
+        );
+        self.emit_w127_closed_option_values(cmd_name, &delivered.args, &delivered.tokens, cmd_tok);
+        // An edit would replace the whole expanded word, not the element.
+        for diagnostic in &mut self.result.diagnostics[first..] {
+            let expanded = arg_tokens
+                .iter()
+                .zip(arg_expand)
+                .any(|(token, &expand)| expand && token.span == diagnostic.span);
+            if expanded {
+                diagnostic.fixes.clear();
+            }
+        }
+    }
+
     /// **W127.** A literal at a closed-value argument index is not in the
     /// command's allowed set.  Only fires
     /// for indices the spec marks `closed_value_args` (the `arg_values`
     /// are exhaustive, not hints).  Dynamic values (`$var` / `[cmd]`) and
     /// declared option flags are skipped.
-    pub(in crate::analyser) fn emit_w127_closed_value_args(
+    fn emit_w127_closed_value_args(
         &mut self,
         cmd_name: &str,
         args: &[String],
@@ -1468,7 +1509,7 @@ or use explicit I/O commands."
     /// are honoured via `value_indices`, and dynamic values (`$var` /
     /// `[cmd]`) are skipped for both checks — mirroring the positional path
     /// without overloading it.
-    pub(in crate::analyser) fn emit_w127_closed_option_values(
+    fn emit_w127_closed_option_values(
         &mut self,
         cmd_name: &str,
         args: &[String],

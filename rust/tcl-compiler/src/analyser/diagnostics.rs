@@ -109,6 +109,7 @@ pub(in crate::analyser) use usage::{BodyPosition, W110Anchor};
 
 mod const_dispatch;
 mod dataflow;
+mod delivered;
 pub(in crate::analyser) mod helpers;
 mod interp_existence;
 mod irules_advisory;
