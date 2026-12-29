@@ -2242,8 +2242,9 @@ impl<'a> CfgBuilder<'a> {
 
     /// Whether `stmt`'s own command evaluates a script, a template or an
     /// expression in this frame that no word written here shows as one
-    /// (#3344): a word an expansion or an alias supplies, or the text a
-    /// template command or `expr` puts together.
+    /// (#3344): a word an expansion or an alias supplies, a clause list whose
+    /// layout is not known, or the text a template command or `expr` puts
+    /// together.
     fn evaluates_unlocated_script(&self, stmt: &Statement) -> bool {
         let Some(words) = crate::ir_helpers::statement_command_words(stmt) else {
             return false;
@@ -2264,7 +2265,13 @@ impl<'a> CfgBuilder<'a> {
             spec.traits
                 .intersects(Traits::PERFORMS_SUBSTITUTION | Traits::EXPR_CONCATENATES_ARGS)
         });
-        if !supplied && !assembles {
+        // `switch $o a b {…}` that lowering kept whole: `$o` may be an option.
+        let unread_cases = matches!(stmt, Statement::Barrier { .. })
+            && self
+                .registry
+                .get(lookup)
+                .is_some_and(|spec| spec.case_list.is_some());
+        if !supplied && !assembles && !unread_cases {
             return false;
         }
         let own = crate::ir_helpers::own_script_commands(stmt, self.registry, Some(&resolver));

@@ -161,6 +161,12 @@ fn a_nested_script_that_cannot_be_located_may_write() {
         "set r [subst -nocommands $o {[incr n]}]",
         "41\n",
     ));
+    // A store before the statement is needed by its `unset`.
+    programs.push(caller(
+        "",
+        "switch $g abc a* {unset n} default {}\nset n 1",
+        "1\n",
+    ));
     assert_rewrites_keep("8.4", &programs);
     let expanded = [
         "if {*}{1 {incr n}}",
@@ -182,7 +188,6 @@ fn a_nested_script_that_cannot_be_located_may_write() {
 #[test]
 fn a_located_nested_script_is_no_barrier() {
     for (body, folded) in [
-        ("puts [switch $o {a {incr n}}]", true),
         ("puts [switch -- $o a {incr n}]", true),
         ("puts [list {*}$o]", true),
         ("puts [dict create {*}$o]", true),
