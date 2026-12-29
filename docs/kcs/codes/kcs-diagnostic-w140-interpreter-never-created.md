@@ -111,6 +111,20 @@ have created the interpreter again. It does not warn in these cases:
 After one eval has failed, a later one in the same script gets no second
 warning.
 
+## Creations later in a loop
+
+In a loop, a command written below the eval runs before the eval of the next
+pass. So W140 does not fire here, where the first pass creates the interpreter:
+
+```tcl
+foreach i {1 2} {
+    if {$i == 2} { interp eval worker { puts hi } }
+    catch {interp create worker}
+}
+```
+
+Where the first pass surely runs the eval, the eval fails, and W140 fires.
+
 ## Names that Tcl chooses
 
 `interp create` without a path names the interpreter `interp0`, `interp1` and

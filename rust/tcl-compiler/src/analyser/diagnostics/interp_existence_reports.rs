@@ -276,3 +276,59 @@ fn a_script_that_may_not_start_or_may_create_the_child_is_left_alone() {
         check(&[(format!("{DROP}drop\n{eval}\n"), &[])]);
     }
 }
+
+/// Issue #3607: a loop body runs again after the commands written below the
+/// eval, unless its first pass has already run the eval and failed.
+#[test]
+fn a_loop_that_creates_the_child_for_its_next_pass_is_left_alone_3607() {
+    let deleted = "proc new {} {interp create c}\ninterp create c\ninterp delete c\n";
+    let late = format!("if {{$i == 2}} {{{EVAL}}}");
+    let after = |body: &str| format!("{deleted}foreach i {{1 2}} {{{body}}}\n");
+    check(&[
+        (after(&format!("{late}; catch {{interp create c}}")), &[]),
+        (after(&format!("{late}; catch {{new}}")), &[]),
+        (
+            after(&format!(
+                "switch $i {{2 {{{EVAL}}}}}; catch {{interp create c}}"
+            )),
+            &[],
+        ),
+        (
+            after(&format!(
+                "if {{$i == 2}} {{{EVAL}; continue}}; interp create c"
+            )),
+            &[],
+        ),
+        (
+            after(&format!(
+                "namespace eval n {{{late}}}; catch {{interp create c}}"
+            )),
+            &[],
+        ),
+        (
+            format!("{deleted}for {{set i 0}} {{$i < 2}} {{{EVAL}; incr i}} {{catch {{new}}}}\n"),
+            &[],
+        ),
+        (
+            format!("{deleted}set i 0\nwhile {{[incr i] < 3}} {{{late}; catch {{new}}}}\n"),
+            &[],
+        ),
+        (after(&late), &[4]),
+        (after(&format!("{EVAL}; interp create c")), &[4]),
+        (
+            after(&format!("catch {{{EVAL}}}; catch {{interp create c}}")),
+            &[4],
+        ),
+        (after(&format!("if 1 {{{EVAL}}}; interp create c")), &[4]),
+        (
+            after(&format!(
+                "if {{$i == 1}} {{continue}}; {EVAL}; interp create c"
+            )),
+            &[4],
+        ),
+        (
+            format!("{deleted}foreach i {{1 2}} {{{late}}}\ninterp create c\n"),
+            &[4],
+        ),
+    ]);
+}
