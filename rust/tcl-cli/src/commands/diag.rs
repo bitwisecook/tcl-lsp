@@ -50,6 +50,7 @@ use tcl_registry::registry::CommandRegistry;
 use crate::cli::{DiagArgs, InputArgs, LintFailureThreshold, ReportArgs};
 use crate::commands::diag_workspace::DiagWorkspace;
 use crate::commands::policy::{ConfigLayers, invocation_layer};
+use crate::parallel::in_parallel;
 
 /// One diagnostic in the `diag` report (fields are emitted in a fixed order).
 #[derive(Serialize)]
@@ -252,8 +253,66 @@ fn diagnostic_dialects(
         .collect()
 }
 
-/// Cross-file call-site evidence across every input document, plus the
-/// project-wide procedure-name set the scan resolved against.
+/// Every document's rows, in input order. The machine's processors share the
+/// documents (#2961).
+fn collect_document_rows(
+    documents: &[InputDocument],
+    dialects: &[&'static tcl_dialect::DialectProfile],
+    layers: &ConfigLayers,
+    options: RowOptions,
+) -> anyhow::Result<Vec<DocumentRows>> {
+    let inputs: Vec<_> = documents.iter().zip(dialects.iter().copied()).collect();
+    // A lone document has no other file to be told of.
+    let names = if inputs.len() < 2 {
+        vec![Vec::new(); inputs.len()]
+    } else {
+        in_parallel(&inputs, |(document, dialect)| {
+            document_proc_names(document, dialect)
+        })?
+    };
+    let evidence = cross_file_call_site_evidence(&inputs, &names)?;
+    let (workspace, sole) = workspace_or_sole(documents, dialects, layers, options)?;
+    if let ([(document, dialect)], Some(sole)) = (inputs.as_slice(), sole) {
+        let base = layers.builder_for(document.path.as_deref());
+        return Ok(vec![collect_rows(
+            document,
+            dialect,
+            &base,
+            None,
+            None,
+            Some(sole),
+            options,
+        )]);
+    }
+    let inputs: Vec<_> = inputs
+        .into_iter()
+        .zip(&names)
+        .enumerate()
+        .map(|(i, ((document, dialect), names))| {
+            let slice = evidence
+                .as_ref()
+                .map(|all| all.slice_for(names.iter().map(String::as_str)));
+            // Reading a project layer may print a warning, so it stays here.
+            let base = layers.builder_for(document.path.as_deref());
+            let view = workspace.as_ref().and_then(|ws| ws.view(i));
+            (document, dialect, base, slice, view)
+        })
+        .collect();
+    in_parallel(&inputs, |(document, dialect, base, slice, view)| {
+        collect_rows(
+            document,
+            dialect,
+            base,
+            slice.as_ref(),
+            *view,
+            None,
+            options,
+        )
+    })
+}
+
+/// Cross-file call-site evidence across every input document, resolved against
+/// `names`, the procedures each document declares.
 ///
 /// `tcl diag a.tcl b.tcl` is a multi-file compilation just as much as the
 /// editor's workspace is: without this, `a.tcl` would fold a parameter that
@@ -261,28 +320,24 @@ fn diagnostic_dialects(
 /// file is not a project, and asserting a closed world from it would be
 /// wrong.
 fn cross_file_call_site_evidence(
-    documents: &[InputDocument],
-    dialects: &[&'static tcl_dialect::DialectProfile],
-) -> Option<CallSiteEvidence> {
-    let tcl_inputs = documents
+    inputs: &[(&InputDocument, &'static tcl_dialect::DialectProfile)],
+    names: &[Vec<String>],
+) -> anyhow::Result<Option<CallSiteEvidence>> {
+    let tcl_inputs: Vec<_> = inputs
         .iter()
-        .zip(dialects.iter().copied())
-        .filter(|(_, dialect)| !is_bigip_dialect(dialect.name));
-    if tcl_inputs.clone().take(2).count() < 2 {
-        return None;
+        .filter(|(_, dialect)| !is_bigip_dialect(dialect.name))
+        .collect();
+    if tcl_inputs.len() < 2 {
+        return Ok(None);
     }
-    let mut known: HashSet<String> = HashSet::new();
-    for (document, dialect) in tcl_inputs.clone() {
-        known.extend(document_proc_names(document, dialect));
-    }
+    let known: HashSet<String> = names.iter().flatten().cloned().collect();
     // Naming several files on one command line asserts they are one program,
     // so an unenumerable dispatch in any of them may reach any of their
     // procedures.  The editor derives the same bound from the `source` graph
     // (`tcl_lsp_db::file_dispatch_reach`); here the user has stated it.
     let mut reach: Vec<String> = known.iter().cloned().collect();
     reach.sort();
-    let mut merged = CallSiteEvidence::default();
-    for (document, dialect) in tcl_inputs {
+    let scans = in_parallel(&tcl_inputs, |(document, dialect)| {
         let source = document.analysis_source();
         let file_path = document.path.as_deref().map(|p| p.display().to_string());
         // Each file's call sites are read on its *own* command surface: a
@@ -293,16 +348,20 @@ fn cross_file_call_site_evidence(
             file_path.as_deref(),
             dialect.name,
         );
-        merged.merge_from(&tcl_compiler::unit_scope::scan_source_call_sites(
+        tcl_compiler::unit_scope::scan_source_call_sites(
             &source,
             &registry_for_dialect(dialect.name),
             Some(&declared),
             dialect,
             &known,
             &reach,
-        ));
+        )
+    })?;
+    let mut merged = CallSiteEvidence::default();
+    for scan in &scans {
+        merged.merge_from(scan);
     }
-    Some(merged)
+    Ok(Some(merged))
 }
 
 /// The qualified names of every procedure `document` declares, from the same
@@ -346,16 +405,13 @@ impl<'a> AnalysisInputs<'a> {
     fn new(
         document: &'a InputDocument,
         dialect: &'static tcl_dialect::DialectProfile,
-        layers: &ConfigLayers,
+        base: &PolicyBuilder,
         options: RowOptions,
     ) -> Self {
         let skip = if options.include_suppressed_findings {
             BTreeSet::new()
         } else {
-            let base = layers
-                .builder_for(document.path.as_deref())
-                .decode(Some(&document.decode))
-                .dialect(dialect);
+            let base = base.clone().decode(Some(&document.decode)).dialect(dialect);
             diag_policy(base).production_skip()
         };
         Self {
@@ -408,7 +464,8 @@ fn sole_analysis(
     if document.abstains_on_encoding() || is_bigip_dialect(dialect.name) {
         return None;
     }
-    let inputs = AnalysisInputs::new(document, dialect, layers, options);
+    let base = layers.builder_for(document.path.as_deref());
+    let inputs = AnalysisInputs::new(document, dialect, &base, options);
     Some(standalone_analysis(
         &inputs.document(None, None),
         &inputs.skip,
@@ -422,13 +479,13 @@ fn workspace_or_sole(
     dialects: &[&'static tcl_dialect::DialectProfile],
     layers: &ConfigLayers,
     options: RowOptions,
-) -> (Option<DiagWorkspace>, Option<StandaloneAnalysis>) {
+) -> anyhow::Result<(Option<DiagWorkspace>, Option<StandaloneAnalysis>)> {
     let sole = sole_analysis(documents, dialects, layers, options);
     let analysis = sole.as_ref().map(|sole| &sole.analysis);
-    match DiagWorkspace::build(documents, dialects, analysis) {
+    Ok(match DiagWorkspace::build(documents, dialects, analysis)? {
         None => (None, sole),
         workspace => (workspace, None),
-    }
+    })
 }
 
 /// Every diagnostic the editor surfaces for one document, as rows: the
@@ -438,7 +495,7 @@ fn workspace_or_sole(
 /// `W115` comment continuation, `W118` line endings, plus the byte-backed
 /// `W107` / `W109` integrity checks) and, for a `.sslictcl` document, the
 /// loader's `SSLIC1xxx` findings; all under the document's policy from
-/// `layers` and its own directives. The same producer set and the same
+/// `base` and its own directives. The same producer set and the same
 /// policy step the server's publish paths take, so the CLI and the editor
 /// report the same set. Optimiser `O1xx` rewrites are the domain of the
 /// `optimise` verb — see [`diag_policy`]. Rows come back in a deterministic
@@ -446,7 +503,7 @@ fn workspace_or_sole(
 fn collect_rows(
     document: &InputDocument,
     dialect: &'static tcl_dialect::DialectProfile,
-    layers: &ConfigLayers,
+    base: &PolicyBuilder,
     external_call_sites: Option<&CallSiteEvidence>,
     workspace: Option<WorkspaceView<'_>>,
     analysed: Option<StandaloneAnalysis>,
@@ -465,8 +522,9 @@ fn collect_rows(
     let source = document.analysis_source();
     let source = source.as_ref();
     let line_index = LineIndex::new(source);
-    let base = layers
-        .builder_for(document.path.as_deref())
+    let policy_base = base;
+    let base = policy_base
+        .clone()
         .decode(Some(&document.decode))
         .dialect(dialect);
     let doc = DocumentSource {
@@ -505,7 +563,7 @@ fn collect_rows(
         return document_rows_of(&report, source, &line_index, include_fixes);
     }
 
-    let inputs = AnalysisInputs::new(document, dialect, layers, options);
+    let inputs = AnalysisInputs::new(document, dialect, policy_base, options);
     let doc_inputs = inputs.document(external_call_sites, workspace);
     let standalone = analysed
         .unwrap_or_else(|| standalone_analysis(&doc_inputs, &inputs.skip))
@@ -904,24 +962,9 @@ pub fn run_diag(input: &InputArgs, diag: &DiagArgs, report: &ReportArgs) -> anyh
     let mut suppressed_count = 0usize;
 
     let dialects = diagnostic_dialects(&documents, explicit_dialect);
-    let evidence = cross_file_call_site_evidence(&documents, &dialects);
     let options = RowOptions::for_report(report, sarif_cwd.is_some());
-    let (workspace, mut sole) = workspace_or_sole(&documents, &dialects, &layers, options);
-    for (i, (document, dialect)) in documents.iter().zip(dialects).enumerate() {
-        let declared = document_proc_names(document, dialect);
-        let slice = evidence
-            .as_ref()
-            .map(|all| all.slice_for(declared.iter().map(String::as_str)));
-        let view = workspace.as_ref().and_then(|ws| ws.view(i));
-        let rows = collect_rows(
-            document,
-            dialect,
-            &layers,
-            slice.as_ref(),
-            view,
-            sole.take(),
-            options,
-        );
+    let analysed = collect_document_rows(&documents, &dialects, &layers, options)?;
+    for (document, rows) in documents.iter().zip(analysed) {
         diagnostic_count += rows.shown.len();
         failed |= rows
             .shown
@@ -1047,26 +1090,9 @@ pub fn run_validate(input: &InputArgs, diag: &DiagArgs) -> anyhow::Result<u8> {
 
     let mut errors: Vec<ValidateError> = Vec::new();
     let dialects = diagnostic_dialects(&documents, explicit_dialect);
-    let evidence = cross_file_call_site_evidence(&documents, &dialects);
-    let options = RowOptions::default();
-    let (workspace, mut sole) = workspace_or_sole(&documents, &dialects, &layers, options);
-    for (i, (document, dialect)) in documents.iter().zip(dialects).enumerate() {
-        let declared = document_proc_names(document, dialect);
-        let slice = evidence
-            .as_ref()
-            .map(|all| all.slice_for(declared.iter().map(String::as_str)));
-        let view = workspace.as_ref().and_then(|ws| ws.view(i));
-        for r in collect_rows(
-            document,
-            dialect,
-            &layers,
-            slice.as_ref(),
-            view,
-            sole.take(),
-            options,
-        )
-        .shown
-        {
+    let analysed = collect_document_rows(&documents, &dialects, &layers, RowOptions::default())?;
+    for (document, rows) in documents.iter().zip(analysed) {
+        for r in rows.shown {
             if r.severity == Severity::Error {
                 errors.push(ValidateError {
                     file: document.label.clone(),

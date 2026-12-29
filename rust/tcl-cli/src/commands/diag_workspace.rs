@@ -41,6 +41,8 @@ use tcl_lsp_core::source_decode::read_source_file;
 use tcl_lsp_core::source_graph::resolve_analysed_source_target;
 use tcl_lsp_core::workspace_index::WorkspaceIndex;
 
+use crate::parallel::in_parallel;
+
 /// How many files `source` may pull in beyond the inputs: a bound on a
 /// runaway graph, far above any real program's.
 const MAX_SOURCED_FILES: usize = 4096;
@@ -60,7 +62,7 @@ impl DiagWorkspace {
         documents: &[InputDocument],
         profiles: &[&'static DialectProfile],
         sole: Option<&AnalysisResult>,
-    ) -> Option<Self> {
+    ) -> anyhow::Result<Option<Self>> {
         debug_assert!(sole.is_none() || documents.len() == 1);
         // One invocation declares one encoding.
         let encoding = documents
@@ -69,26 +71,27 @@ impl DiagWorkspace {
         let mut index = WorkspaceIndex::new();
         index.set_source_resolver(resolve_source_edge, fold_document_constants);
         index.set_source_entry_path(source_entry_path);
+        let inputs: Vec<_> = documents.iter().zip(profiles.iter().copied()).collect();
+        let analyses = in_parallel(&inputs, |(document, dialect)| {
+            (sole.is_none() && !is_bigip_dialect(dialect.name)).then(|| {
+                let file_path = document.path.as_deref().and_then(Path::to_str);
+                analyse(&document.analysis_source(), file_path, dialect, encoding)
+            })
+        })?;
         let mut keys = Vec::with_capacity(documents.len());
         let mut dialects = HashMap::new();
-        for (i, (document, &dialect)) in documents.iter().zip(profiles).enumerate() {
-            if is_bigip_dialect(dialect.name) {
+        for (i, ((document, dialect), analysis)) in inputs.iter().zip(&analyses).enumerate() {
+            let Some(analysis) = sole.or(analysis.as_ref()) else {
                 keys.push(None);
                 continue;
-            }
+            };
             let key = document_key(document, i);
-            let file_path = document.path.as_deref().and_then(Path::to_str);
-            if let Some(analysis) = sole {
-                index.add_document(&key, analysis);
-            } else {
-                let analysis = analyse(&document.analysis_source(), file_path, dialect, encoding);
-                index.add_document(&key, &analysis);
-            }
-            dialects.insert(key.clone(), dialect);
+            index.add_document(&key, analysis);
+            dialects.insert(key.clone(), *dialect);
             keys.push(Some(key));
         }
         follow_sources(&mut index, &mut dialects, encoding);
-        (dialects.len() > 1).then(|| {
+        Ok((dialects.len() > 1).then(|| {
             let source_binding_files = if keys.iter().all(Option::is_some) {
                 source_binding_files(&index, &dialects, encoding)
             } else {
@@ -99,7 +102,7 @@ impl DiagWorkspace {
                 keys,
                 source_binding_files,
             }
-        })
+        }))
     }
 
     /// The view of input `i` (in the order [`Self::build`] was given).
@@ -289,8 +292,9 @@ mod tests {
         let profile = tcl_cli_support::environment::profile_for_dialect("tcl8.6");
         let sourcing = analyse("source lib.tcl\n", main.to_str(), profile, None);
         let documents = std::slice::from_ref(&document);
-        assert!(DiagWorkspace::build(documents, &[profile], None).is_none());
-        assert!(DiagWorkspace::build(documents, &[profile], Some(&sourcing)).is_some());
+        let build = |sole| DiagWorkspace::build(documents, &[profile], sole).expect("threads");
+        assert!(build(None).is_none());
+        assert!(build(Some(&sourcing)).is_some());
         std::fs::remove_dir_all(&dir).expect("temporary directory");
     }
 
@@ -311,8 +315,9 @@ mod tests {
             },
         ];
         let profile = tcl_cli_support::environment::profile_for_dialect("tcl8.6");
-        let workspace =
-            DiagWorkspace::build(&documents, &[profile, profile], None).expect("two inputs");
+        let workspace = DiagWorkspace::build(&documents, &[profile, profile], None)
+            .expect("threads")
+            .expect("two inputs");
         assert!(
             resolve_source_edge(
                 workspace.keys[1].as_deref().unwrap(),
