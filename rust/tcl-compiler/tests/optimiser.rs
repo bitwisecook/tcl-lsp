@@ -1147,6 +1147,40 @@ fn string_compare_o120_conservative_non_rewrites() {
 
 // Multi-set packing — O119
 
+/// An ensemble takes one command name, so the other builtins its namespace's
+/// procedures call stay the builtins. One named `set`, or an import of `set`,
+/// is what `::n::p` then calls.
+#[test]
+fn an_ensemble_leaves_the_builtins_of_its_namespace_alone_3412() {
+    let body = "proc ::n::p {x} {\n    set a false\n    set b false\n    set c 1\n    foreach q $x {puts $a$b$c}\n}\n";
+    for (setup, packs) in [
+        ("namespace eval ::n {namespace ensemble create}", true),
+        (
+            "namespace eval ::n {namespace ensemble create -command ::n::go -map {a b}}",
+            true,
+        ),
+        (
+            "namespace eval ::n {namespace ensemble create -command set}",
+            false,
+        ),
+        (
+            "namespace eval ::n {namespace ensemble create -c set}",
+            false,
+        ),
+        (
+            "namespace eval ::n {namespace ensemble create -command $name}",
+            false,
+        ),
+        (
+            "namespace eval ::m {proc set args {}; namespace export *}\nnamespace eval ::n {namespace import ::m::set}",
+            false,
+        ),
+    ] {
+        let source = format!("{setup}\n{body}");
+        assert_eq!(opt_fires(&source, TCL, "O119"), packs, "{setup}");
+    }
+}
+
 #[test]
 fn multi_set_packing_o119() {
     // With an `eval {$a $b $c}` barrier the constants are forwarded *through*
