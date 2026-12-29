@@ -3339,7 +3339,7 @@ impl Analyser {
     /// itself ("next may only be called from inside a method"), not an
     /// arity mismatch, and no other diagnostic here models that shape.
     ///
-    /// `nextto`'s explicit target-class word (marked [`ArgRole::Name`] at
+    /// `nextto`'s explicit target-class word (marked [`ArgRole::CommandName`] at
     /// index 0 in the registry — see `tcl-registry/src/commands/tcl/nextto.rs`)
     /// is read directly off `words.args`, structurally, never by
     /// comparing `cmd_name` against the literal string `"nextto"`.
@@ -3366,7 +3366,7 @@ impl Analyser {
             .is_some_and(|sig| {
                 sig.arg_roles
                     .iter()
-                    .any(|&(i, role)| i == 0 && role == ArgRole::Name)
+                    .any(|&(i, role)| i == 0 && role == ArgRole::CommandName)
             });
         let target_class = has_target_class.then(|| args.first().cloned()).flatten();
         // A `nextto` with no target word at all has nothing to resolve —

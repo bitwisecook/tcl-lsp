@@ -98,6 +98,17 @@ pub(crate) fn property_kept_in(
         .map(|property| property.name_span)
 }
 
+/// The classes whose code names the variable `name` of their objects.
+pub(crate) fn classes_naming<'a>(
+    document: Document<'a>,
+    name: &str,
+) -> impl Iterator<Item = &'a str> {
+    words_naming(document, name)
+        .into_iter()
+        .filter(|word| word.holder == Holder::Object)
+        .map(|word| word.class_q)
+}
+
 fn collect_references(scope: &Scope, declared: &[Span], out: &mut Vec<Span>, depth: u32) {
     if declared.is_empty() || crate::MAX_SCOPE_WALK_DEPTH.exceeded(depth) {
         return;

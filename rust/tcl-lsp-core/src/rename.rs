@@ -1686,6 +1686,11 @@ fn rename_proc(
     ) {
         return Err(refusal);
     }
+    if let Some(refusal) =
+        crate::rename_safety::unproven_procedure_call(source, analysis, proc_def, line_index)
+    {
+        return Err(refusal);
+    }
     // Every declaration of the procedure keeps the *form the source wrote*: a
     // short `proc helper` stays short, a qualified one stays qualified.
     let mut edits = Vec::new();
@@ -1865,6 +1870,16 @@ fn rename_class(
         edits.push(TextEdit {
             range: span_to_range(source, line_index, inv.range),
             new_text: replacement,
+        });
+    }
+    let dialect = crate::profile_for_dialect(&analysis.dialect);
+    for span in
+        crate::references::replaced_class_declarations(source, dialect, analysis, class_def)
+    {
+        let written = &source[span.start() as usize..span.end() as usize];
+        edits.push(TextEdit {
+            range: span_to_range(source, line_index, span),
+            new_text: invocation_replacement(namespace_prefix, &new_qualified, new_name, written),
         });
     }
     dedup_edits(&mut edits);

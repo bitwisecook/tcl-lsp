@@ -273,6 +273,11 @@ pub enum OoContextFact {
     /// never consult the interpreter's namespace table — so no namespace has
     /// to exist for the chain to be sound.
     DefiningClass,
+    /// The class the current object was made from. Declared under the empty
+    /// word, it says that the command itself stands for that class, so the
+    /// call `myclass m` runs the class's method `m`. No source constant: the
+    /// object can be one of a subclass.
+    ClassOfObject,
 }
 
 /// Metadata for a `TclOO` / megawidget class whose instances are dispatched as
@@ -2361,7 +2366,8 @@ pub struct CommandSpec {
     /// Deliberately keyed on the *word*, not the command: `self`'s nine words
     /// differ — only `class` names something the source fixes.  See
     /// [`OoContextFact`] for the oracle transcript and the abstention shapes
-    /// the consumer must still apply on top of this declaration.
+    /// the consumer must still apply on top of this declaration.  The empty
+    /// word stands for the command itself, called with a method name.
     pub oo_context_facts: &'static [(&'static str, OoContextFact)],
 
     /// Argument-0 closed [`ArgValue`] words for which a bracketed command

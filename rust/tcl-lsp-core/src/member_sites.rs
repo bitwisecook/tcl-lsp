@@ -28,7 +28,7 @@
 //! What a command does with such a word is registry data; no command is named
 //! here.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_compiler::analyser::{AnalysisResult, ClassDef, Scope, ScopeKind};
 use tcl_compiler::segmenter::SegmentedCommand;
 use tcl_lexer::{LexerConfig, Span, Token, TokenType};
 use tcl_registry::definer::{
@@ -99,16 +99,27 @@ impl<'a> Document<'a> {
     pub(crate) fn commands(&self) -> Vec<SegmentedCommand> {
         let mut commands: Vec<SegmentedCommand> = Vec::new();
         let mut seen = rustc_hash::FxHashSet::default();
-        crate::rename_safety::walk_document(
-            self.source,
-            self.dialect,
-            self.analysis,
-            &mut |command| {
-                if seen.insert((command.span.start(), command.span.end())) {
-                    commands.push(command.clone());
-                }
-            },
-        );
+        let mut visit = |command: &SegmentedCommand| {
+            if seen.insert((command.span.start(), command.span.end())) {
+                commands.push(command.clone());
+            }
+        };
+        crate::rename_safety::walk_document(self.source, self.dialect, self.analysis, &mut visit);
+        // The bodies that are no method's: a property's, and the script with
+        // which a class sets itself up.
+        let mut walked = rustc_hash::FxHashSet::default();
+        for class in self.analysis.all_classes.values() {
+            walked.extend(crate::references::method_bodies(class));
+        }
+        let mut bodies = Vec::new();
+        method_scope_bodies(&self.analysis.global_scope, &mut bodies, 0);
+        bodies.retain(|body| walked.insert(*body));
+        if !bodies.is_empty() {
+            let document = crate::references::DispatchScan::new(self.source, self.dialect);
+            for body in bodies {
+                crate::rename_safety::walk_body(&document, body, &mut visit);
+            }
+        }
         commands.sort_by_key(|command| command.span.start());
         commands
     }
@@ -119,6 +130,10 @@ impl<'a> Document<'a> {
         if def::is_self_dispatch_keyword(word) || def::is_self_receiver_call(word, config) {
             let class = def::enclosing_class_at(self.analysis, offset)?;
             return Some((class.to_owned(), self.enclosing_bucket(class, offset)));
+        }
+        if self.registry.dispatches_on_class_of_object(word) {
+            let class = def::enclosing_class_at(self.analysis, offset)?;
+            return Some((class.to_owned(), MethodBucket::Class));
         }
         if let Some(class) = def::class_object_receiver_class(self.analysis, word, offset) {
             return Some((class, MethodBucket::Class));
@@ -184,18 +199,32 @@ impl<'a> Document<'a> {
     }
 
     /// Whether `word` names a command this document or the registry knows.
-    fn is_known_command(&self, word: &str, offset: u32) -> bool {
+    pub(crate) fn is_known_command(&self, word: &str, offset: u32) -> bool {
         self.registry.get(word).is_some()
             || self
                 .analysis
                 .command_invocations
                 .iter()
-                .any(|call| call.range.start() == offset && call.resolved_qualified_name.is_some())
-            || self
-                .analysis
-                .all_procs
-                .values()
-                .any(|proc_def| proc_def.name == tcl_syntax::naming::key_tail(word))
+                .filter(|call| call.range.start() == offset)
+                .any(|call| {
+                    call.resolved_user_definition
+                        || call
+                            .resolved_qualified_name
+                            .as_ref()
+                            .is_some_and(|name| self.analysis.all_procs.contains_key(name))
+                })
+    }
+}
+
+fn method_scope_bodies(scope: &Scope, out: &mut Vec<Span>, depth: u32) {
+    if crate::MAX_SCOPE_WALK_DEPTH.exceeded(depth) {
+        return;
+    }
+    if scope.kind == ScopeKind::Method {
+        out.extend(scope.body_span);
+    }
+    for child in &scope.children {
+        method_scope_bodies(child, out, depth + 1);
     }
 }
 
@@ -244,6 +273,7 @@ pub(crate) fn method_sites(
     let mut linked = false;
     for command in &commands {
         introspection_word(document, member, command, &mut sites);
+        class_method_call(document, member, command, &mut sites);
         linked |= link_words(document, member, command, &mut sites);
         object_mixin_override(document, member, command, &mut sites);
         unproven_call(
@@ -487,6 +517,38 @@ fn object_mixin_override(
     }
 }
 
+/// `my m`, `$o m` and `myclass m` for a `classmethod m`, which an object of the
+/// class answers too: Tcl gives it a method that hands the call to the class.
+fn class_method_call(
+    document: Document<'_>,
+    member: Member<'_>,
+    command: &SegmentedCommand,
+    sites: &mut MemberSites,
+) {
+    let answers_on_objects = member.is_classmethod
+        && document
+            .analysis
+            .all_classes
+            .get(member.class_q)
+            .and_then(|class| class.class_methods.get(member.name))
+            .is_some_and(|method| !method.is_self_method);
+    let Some((_, token)) =
+        literal(command, 1).filter(|(name, _)| answers_on_objects && *name == member.name)
+    else {
+        return;
+    };
+    let Some(receiver) = document.receiver(command.name(), command.span.start()) else {
+        return;
+    };
+    if receiver.1 == MethodBucket::Instance && document.provider(&receiver, member.name).is_some() {
+        return;
+    }
+    let class_side = (receiver.0, MethodBucket::Class);
+    if document.provider(&class_side, member.name) == Some(member.class_q) {
+        sites.names(token.span);
+    }
+}
+
 /// A call `HEAD m` whose object nothing proves, though the program gives a
 /// reason to believe that it is one of the member's class.
 fn unproven_call(
@@ -508,15 +570,22 @@ fn unproven_call(
     let offset = head.span.start();
     if let Some(receiver) = document.receiver(word, offset) {
         // An object whose class or mixins the program changes can answer
-        // methods that its first class does not have.
-        if object_changes
+        // methods that its first class does not have, and so can one whose
+        // class gets members through a computed name.
+        let extended = object_changes
+            || document
+                .analysis
+                .all_classes
+                .get(member.class_q)
+                .is_some_and(ClassDef::is_computed);
+        if extended
             && receiver.1 == MethodBucket::Instance
             && document.provider(&receiver, member.name).is_none()
             && !answers_otherwise(document, &receiver, word, (member.name, offset))
         {
             sites.unclear(token.span, || {
                 format!(
-                    "`{}` has no such method, and the program changes the class of an object.",
+                    "`{}` has no such method, but the program may give it to the object later.",
                     receiver.0
                 )
             });
@@ -626,14 +695,8 @@ fn property_variable(document: Document<'_>, property: Member<'_>, sites: &mut M
         hierarchy.is_subtype(class, property.class_q)
             || hierarchy.is_subtype(property.class_q, class)
     };
-    let used = document
-        .analysis
-        .all_classes
-        .iter()
-        .any(|(class_q, class)| {
-            (class_q == property.class_q || shares_objects(class_q))
-                && class.variables.iter().any(|name| name == property.name)
-        });
+    let used =
+        crate::instance_variables::classes_naming(document, property.name).any(shares_objects);
     if used {
         sites.unclear(def.name_span, || {
             format!(

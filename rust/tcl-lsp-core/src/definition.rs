@@ -1326,7 +1326,7 @@ pub(crate) fn is_next_chain_keyword_in(
 
 /// Whether a next-chain keyword names an explicit resume-from class in its
 /// first argument — `nextto`'s structural marker, an
-/// [`tcl_registry::ArgRole::Name`] at index 0 on the spec, which `next` does
+/// [`tcl_registry::ArgRole::CommandName`] at index 0 on the spec, which `next` does
 /// not declare. Distinguishing the two structurally rather than by name is
 /// what `TCLOO_NEXT_CHAIN`'s own documentation asks consumers to do.
 pub(crate) fn next_chain_names_a_target_in(
@@ -1336,7 +1336,7 @@ pub(crate) fn next_chain_names_a_target_in(
     method_dispatch_keyword_in(dialect, word) == Some(tcl_registry::MethodDispatchKind::NextChain)
         && crate::registry_for_dialect_profile(dialect)
             .get(word)
-            .is_some_and(|spec| spec.arg_role_at(0) == Some(tcl_registry::ArgRole::Name))
+            .is_some_and(|spec| spec.arg_role_at(0) == Some(tcl_registry::ArgRole::CommandName))
 }
 
 /// [`next_chain_names_a_target_in`] against the dialect-less plain-Tcl

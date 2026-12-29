@@ -2741,6 +2741,17 @@ impl CommandRegistry {
             .then_some(ClassObjectReceiver::ClassOfObject { object_arg: 2 })
     }
 
+    /// Whether a call of `cmd` runs a method of the current object's class:
+    /// `myclass m` ([`OoContextFact::ClassOfObject`]).
+    #[must_use]
+    pub fn dispatches_on_class_of_object(&self, cmd: &str) -> bool {
+        self.spec_for_this_registry(cmd).is_some_and(|spec| {
+            spec.oo_context_facts
+                .iter()
+                .any(|(word, fact)| word.is_empty() && *fact == OoContextFact::ClassOfObject)
+        })
+    }
+
     /// Whose method the fourth argument of `cmd args…` names, when the call
     /// asks about one method: `info class definition CLS m`. The object word
     /// is argument 2 and the method word argument 3.

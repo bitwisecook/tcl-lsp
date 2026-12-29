@@ -852,6 +852,8 @@ pub struct PropertyDef {
     pub has_getter: bool,
     /// True when ``-set BODY`` was supplied.
     pub has_setter: bool,
+    /// The braced ``-get`` and ``-set`` bodies, which run as methods.
+    pub accessor_bodies: Vec<Span>,
 }
 
 /// Which of a class's two method tables a definition-body member word acts on.
@@ -1727,6 +1729,14 @@ fn insert_declaration<V: Clone>(
 }
 
 impl ClassDef {
+    /// Whether the class word of its `oo::define` is computed, so that
+    /// nothing says which class the members belong to.
+    #[must_use]
+    pub fn is_computed(&self) -> bool {
+        crate::naming::key_tail(&self.qualified_name)
+            .starts_with(super::state::DYNAMIC_CLASS_MARKER)
+    }
+
     /// Take every declaration `other` makes that this record does not
     /// already carry.
     ///

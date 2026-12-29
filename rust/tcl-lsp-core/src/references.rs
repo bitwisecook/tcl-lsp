@@ -1202,6 +1202,45 @@ pub(crate) fn class_reference_spans(
         .collect()
 }
 
+/// The name word of every definition of the class that a later one of the same
+/// name replaced (`C destroy; oo::class create C {…}`).
+pub(crate) fn replaced_class_declarations(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    class_def: &tcl_compiler::analyser::ClassDef,
+) -> Vec<tcl_lexer::Span> {
+    let bodies: Vec<tcl_lexer::Span> = analysis
+        .class_body_spans
+        .iter()
+        .filter(|(name, body)| {
+            *name == class_def.qualified_name && *body != class_def.body_span && !body.is_empty()
+        })
+        .map(|(_, body)| *body)
+        .collect();
+    if bodies.is_empty() {
+        return Vec::new();
+    }
+    let tail = tcl_syntax::naming::key_tail(&class_def.qualified_name);
+    let document = crate::member_sites::Document::new(source, dialect, analysis);
+    let mut spans = Vec::new();
+    for command in &document.commands() {
+        let Some(body) = command
+            .argv
+            .iter()
+            .position(|token| bodies.contains(&token.span))
+        else {
+            continue;
+        };
+        spans.extend((1..body).find_map(|index| {
+            crate::member_sites::literal(command, index)
+                .filter(|(text, _)| tcl_syntax::naming::key_tail(text) == tail)
+                .map(|(_, token)| token.span)
+        }));
+    }
+    spans
+}
+
 /// The words naming `qualified` in this document's own exact `namespace
 /// import`s, which the workspace pass leaves to this one (#3109, #3196).
 fn exact_import_words<'a>(
@@ -1258,6 +1297,9 @@ fn class_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>> {
         out.push(span_to_range(source, line_index, span));
     }
     for span in exact_import_words(analysis, &class_def.qualified_name) {
+        out.push(span_to_range(source, line_index, span));
+    }
+    for span in replaced_class_declarations(source, ctx.dialect, analysis, class_def) {
         out.push(span_to_range(source, line_index, span));
     }
     dedup_ranges(&mut out);
@@ -1599,17 +1641,23 @@ fn build_member_ranges(
 pub(crate) fn collect_member_bodies(
     cd: &tcl_compiler::analyser::types::ClassDef,
 ) -> Vec<tcl_lexer::Span> {
-    let mut bodies: Vec<tcl_lexer::Span> = cd
-        .methods
+    let accessors = cd
+        .properties
         .values()
-        .map(|m| m.body_span)
-        .chain(cd.class_methods.values().map(|m| m.body_span))
-        .chain(cd.constructors.iter().map(|c| c.body_span))
-        .collect();
-    if let Some(d) = &cd.destructor {
-        bodies.push(d.body_span);
-    }
-    bodies
+        .flat_map(|property| property.accessor_bodies.iter().copied());
+    method_bodies(cd).chain(accessors).collect()
+}
+
+/// The bodies of a class's methods, constructor and destructor.
+pub(crate) fn method_bodies(
+    cd: &tcl_compiler::analyser::types::ClassDef,
+) -> impl Iterator<Item = tcl_lexer::Span> {
+    cd.methods
+        .values()
+        .chain(cd.class_methods.values())
+        .chain(cd.constructors.iter())
+        .chain(cd.destructor.iter())
+        .map(|method| method.body_span)
 }
 
 /// Every member body span of `cd` reachable for `my <name>` dispatch from a
@@ -1632,16 +1680,17 @@ pub(crate) fn collect_member_bodies_scoped(
     if is_classmethod {
         return cd.class_methods.values().map(|m| m.body_span).collect();
     }
-    let mut bodies: Vec<tcl_lexer::Span> = cd
-        .methods
+    cd.methods
         .values()
+        .chain(cd.constructors.iter())
+        .chain(cd.destructor.iter())
         .map(|m| m.body_span)
-        .chain(cd.constructors.iter().map(|c| c.body_span))
-        .collect();
-    if let Some(d) = &cd.destructor {
-        bodies.push(d.body_span);
-    }
-    bodies
+        .chain(
+            cd.properties
+                .values()
+                .flat_map(|property| property.accessor_bodies.iter().copied()),
+        )
+        .collect()
 }
 
 /// Which of a class's independent member tables a name resolves to —

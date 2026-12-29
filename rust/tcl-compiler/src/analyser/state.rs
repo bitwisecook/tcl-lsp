@@ -32,7 +32,7 @@ use super::types::AnalysisResult;
 
 /// Prefix of the name given to the target of an `oo::define $cls …` that
 /// folds to no class.
-pub(super) const DYNAMIC_CLASS_MARKER: &str = "@dynclass@";
+pub(in crate::analyser) const DYNAMIC_CLASS_MARKER: &str = "@dynclass@";
 
 /// One instance-creation site captured for the post-graft replay.
 #[derive(Debug, Clone, PartialEq)]

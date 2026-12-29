@@ -511,6 +511,7 @@ pub fn oo_context_fact_fold(spec: &CommandSpec, args: &[String], class: &str) ->
         .map(|(_, f)| *f)?;
     match fact {
         tcl_registry::OoContextFact::DefiningClass => Some(class.to_owned()),
+        tcl_registry::OoContextFact::ClassOfObject => None,
     }
 }
 

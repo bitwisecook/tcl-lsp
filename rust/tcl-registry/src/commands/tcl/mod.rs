@@ -135,6 +135,7 @@ pub(crate) use oo_define::{dialect_definition_script_timing, oo_definer_arg_role
 mod oo_helpers;
 mod oo_link;
 mod oo_my;
+mod oo_myclass;
 mod oo_next;
 mod oo_objdefine;
 mod oo_object;
@@ -392,6 +393,7 @@ fn tcl_specs_m_through_z() -> Vec<CommandSpec> {
         oo_callback::mymethod_spec(),
         oo_callback::mymethod_spec_ooutil_86(),
         oo_my::spec(),
+        oo_myclass::spec(),
         oo_next::spec(),
         oo_objdefine::spec(),
         oo_object::spec(),

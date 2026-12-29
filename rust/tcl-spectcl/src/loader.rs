@@ -7002,8 +7002,10 @@ fn apply_command_stmt(
         }
         "object_class" => spec.object_class = object_class_row(stmt, tables, log).map(leak_one),
         "oo_context_fact" => {
-            const FACTS: &[tcl_registry::spec::OoContextFact] =
-                &[tcl_registry::spec::OoContextFact::DefiningClass];
+            const FACTS: &[tcl_registry::spec::OoContextFact] = &[
+                tcl_registry::spec::OoContextFact::DefiningClass,
+                tcl_registry::spec::OoContextFact::ClassOfObject,
+            ];
             if let Some(fact) =
                 enum_by_name(FACTS, stmt.word_text(2), "oo context fact", stmt.line, log)
             {

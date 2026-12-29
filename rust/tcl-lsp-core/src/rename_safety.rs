@@ -231,6 +231,88 @@ fn unproven_member_site(
     })
 }
 
+/// A word that may call the procedure though the analyser ties it to nothing:
+/// a word of a class definition that the grammar does not know, which Tcl
+/// looks up in the definition namespace, or a call by the same name in a
+/// program that sets a `namespace path` it computes.
+pub(crate) fn unproven_procedure_call(
+    source: &str,
+    analysis: &AnalysisResult,
+    proc_def: &tcl_compiler::analyser::ProcDef,
+    line_index: &LineIndex,
+) -> Option<RenameRefusal> {
+    let dialect = crate::profile_for_dialect(&analysis.dialect);
+    let document = crate::member_sites::Document::new(source, dialect, analysis);
+    let name = tcl_syntax::naming::key_tail(&proc_def.qualified_name);
+    let site = undefined_definition_word(document, name).or_else(|| {
+        let call = analysis
+            .command_invocations
+            .iter()
+            .find(|call| call.name == name && !document.is_known_command(name, call.range.start()))?
+            .range;
+        document
+            .commands()
+            .iter()
+            .any(|command| sets_computed_path(document, command))
+            .then_some(call)
+    })?;
+    Some(RenameRefusal::new(
+        format!(
+            "cannot rename `{name}`: another word `{name}` may call it, and nothing proves which \
+             command that word finds."
+        ),
+        source,
+        line_index,
+        Some(site),
+    ))
+}
+
+/// The first word `name` that stands where a class definition expects one of
+/// its own words, and is neither one nor a command that the document defines.
+fn undefined_definition_word(document: crate::member_sites::Document<'_>, name: &str) -> Option<Span> {
+    let analysis = document.analysis;
+    analysis.all_classes.iter().find_map(|(class_q, class)| {
+        let grammar = document.grammar(class_q);
+        crate::references::class_definition_statements(
+            document.source,
+            document.dialect,
+            analysis,
+            class,
+        )
+        .into_iter()
+        .filter_map(|(statement, at)| {
+            let (word, token) = crate::member_sites::literal(&statement, at)?;
+            (word == name
+                && grammar.is_none_or(|grammar| grammar.member(word).is_none())
+                && !document.is_known_command(word, token.span.start()))
+            .then_some(token.span)
+        })
+        .next()
+    })
+}
+
+/// Whether `command` is a `namespace path` whose list is not written out.
+fn sets_computed_path(
+    document: crate::member_sites::Document<'_>,
+    command: &SegmentedCommand,
+) -> bool {
+    let args: Vec<&str> = command.texts.iter().skip(1).map(String::as_str).collect();
+    document
+        .registry
+        .resolve_call(command.name(), &args, Some(document.dialect.surface_query()))
+        .is_some_and(|call| {
+            call.analyser_hook == Some(tcl_registry::hooks::AnalyserHookId::NamespacePath)
+        })
+        && command
+            .argv
+            .iter()
+            .skip(2)
+            .any(|token| token.kind != TokenType::Str)
+        && args[1..]
+            .iter()
+            .any(|word| tcl_compiler::naming::is_dynamic_word(word))
+}
+
 /// A declaration whose name word is computed (`method $m …` in a loop over
 /// `{start stop}`): rewriting that word would rename every method it declares.
 fn computed_member_declaration(
@@ -727,7 +809,7 @@ fn walk_self_dispatch(
     }
 }
 
-fn walk_body(
+pub(crate) fn walk_body(
     document: &DispatchScan<'_>,
     body_span: Span,
     visit: &mut impl FnMut(&SegmentedCommand),

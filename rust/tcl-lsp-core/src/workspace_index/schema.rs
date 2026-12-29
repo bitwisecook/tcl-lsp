@@ -656,6 +656,7 @@ row!(StoredPropertyDef for PropertyDef {
     kind: String,
     has_getter: bool,
     has_setter: bool,
+    accessor_bodies: Vec<Span>,
 } );
 
 // Receiver creation ordering comes from the live document.
