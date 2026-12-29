@@ -1018,10 +1018,9 @@ impl Analyser {
         scope_path: &[usize],
     ) {
         self.control_flow_body_depth += 1;
-        let enclosing = self.interpreter_execution;
-        self.interpreter_execution = InterpreterExecution::Possible.within(enclosing);
+        let enclosing = self.enter_body(InterpreterExecution::Possible);
         self.analyse_body(body_text, body_tok, scope_path);
-        self.interpreter_execution = enclosing;
+        self.leave_body(enclosing);
         self.control_flow_body_depth -= 1;
     }
 
@@ -2177,12 +2176,11 @@ impl Analyser {
         let transitions = self
             .source_call(cmd_name, args, arg_tokens, expanded)
             .state_transitions();
-        if self.interpreter_execution == InterpreterExecution::Skipped {
+        if self.execution() == InterpreterExecution::Skipped {
             return;
         }
         let at_load = !self.scope_path_in_proc_body(scope_path);
-        let proven =
-            at_load && self.current_event.is_none() && self.interpreter_execution.is_definite();
+        let proven = at_load && self.current_event.is_none() && self.execution().is_definite();
         let at = arg_tokens.first().map_or(0, |tok| tok.span.start());
         let body_site = (self.conditional_depth > 0 || !proven).then_some(at);
         if let Some(key) = self.created_interp_key(&transitions) {
@@ -2190,7 +2188,7 @@ impl Analyser {
                 key,
                 words_extent(arg_tokens),
                 !at_load,
-                InterpEventKind::Create(self.interpreter_execution),
+                InterpEventKind::Create(self.execution()),
             );
         }
         self.handle_interp_create_command(&transitions, body_site, proven);
@@ -3603,7 +3601,6 @@ impl Analyser {
                     control_owner.filter(|_| captures && arg_single.get(idx) == Some(&true));
                 let owner = self.or_eval_owner(owner, cmd_tok, body_cmd, arg_single);
                 let previous_control_body = self.set_event_control_body(owner, body_tok);
-                let enclosing = self.interpreter_execution;
                 let entry = entry.unwrap_or({
                     if conditional || control_flow || entered_event {
                         InterpreterExecution::Possible
@@ -3617,10 +3614,9 @@ impl Analyser {
                     idx,
                     Some(self.analysis_context().context().authoring_query()),
                 );
-                self.interpreter_execution =
-                    script_entry_execution(timing, entry).within(enclosing);
+                let enclosing = self.enter_body(script_entry_execution(timing, entry));
                 self.dispatch_one_body_argument(body_text, body_tok, scope_path, body_scope);
-                self.interpreter_execution = enclosing;
+                self.leave_body(enclosing);
                 self.event_control_body = previous_control_body;
                 if conditional {
                     self.conditional_depth -= 1;
@@ -5740,7 +5736,7 @@ impl Analyser {
     ) {
         use tcl_registry::hooks::AnalyserHookId as Hook;
 
-        if self.interpreter_execution == InterpreterExecution::Skipped {
+        if self.execution() == InterpreterExecution::Skipped {
             return;
         }
         let resolved = self
@@ -5825,7 +5821,7 @@ impl Analyser {
         site: &DispatchSite<'_>,
         hook: tcl_registry::hooks::AnalyserHookId,
     ) {
-        let may_not_run = self.interpreter_execution == InterpreterExecution::Possible;
+        let may_not_run = self.execution() == InterpreterExecution::Possible;
         self.control_flow_body_depth += u32::from(may_not_run);
         let offset = site.cmd_tok.span.start();
         if hook == tcl_registry::hooks::AnalyserHookId::Rename {
@@ -6480,6 +6476,7 @@ impl Analyser {
                 })
             });
             // A registry factory already bound above needs no user-class replay.
+            let execution = self.execution();
             if (shape_a || shape_b)
                 && !bound_registry_factory
                 && let Some(pending) = self.pending_instances.as_mut()
@@ -6489,7 +6486,7 @@ impl Analyser {
                     args: args.to_vec(),
                     namespace: creation_ns.to_owned(),
                     offset: site_offset,
-                    execution: self.interpreter_execution,
+                    execution,
                 });
             }
             return;
@@ -6598,7 +6595,7 @@ impl Analyser {
                             qualified_name: crate::naming::qualify(creation_ns, name),
                             class_q: class.class_name.to_owned(),
                             creation_offset: site_offset,
-                            definite: self.interpreter_execution == InterpreterExecution::Definite,
+                            definite: self.execution() == InterpreterExecution::Definite,
                         },
                     });
                 return true;
@@ -7180,7 +7177,7 @@ impl Analyser {
             qualified_name: crate::naming::qualify(creation_ns, name),
             class_q,
             creation_offset: site_offset,
-            definite: self.interpreter_execution == InterpreterExecution::Definite,
+            definite: self.execution() == InterpreterExecution::Definite,
         });
         true
     }

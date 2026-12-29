@@ -438,6 +438,22 @@ impl InterpreterExecution {
     }
 }
 
+/// A child's deletion in a branch the load may not run.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct BranchDeletion {
+    /// The deletion epoch before the branch.
+    pub(super) epoch_before: u32,
+    /// Where the branch last deleted the child.
+    pub(super) offset: u32,
+}
+
+/// What [`super::Analyser::leave_body`] restores.
+pub(super) struct EnclosingBody {
+    pub(super) execution: InterpreterExecution,
+    pub(super) branch: InterpreterExecution,
+    pub(super) depth: usize,
+}
+
 /// A conditional or deferred creation that may supply a later eval.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct PossibleInterpCreation {
@@ -517,6 +533,8 @@ pub struct PendingInterpEval {
     pub evaluated_arguments_at: u32,
     /// Definite load-time deletions for this path before the eval executes.
     pub load_deletion_epoch: u32,
+    /// Where a branch around the eval has surely deleted the child.
+    pub deleted_in_branch: Option<u32>,
     /// The eval sits in a procedure or method body, so it runs at call
     /// time and any creation in the document may precede it.
     pub in_body: bool,
@@ -1232,7 +1250,15 @@ pub struct Analyser {
     pub(super) created_interp_keys: HashSet<String>,
     /// An `interp create` without a path ran, so a child `interpN` may exist.
     pub(super) unnamed_interp_created: bool,
+    /// How surely the innermost branch being walked reaches the command, or the
+    /// load outside any ([`Self::execution`] gives the whole answer).
     pub(super) interpreter_execution: InterpreterExecution,
+    /// How surely the load enters that branch.
+    pub(super) branch_execution: InterpreterExecution,
+    /// For each branch around the command, the children it has deleted.
+    pub(super) interp_branches: Vec<HashMap<String, BranchDeletion>>,
+    /// The number of deletion epochs started.
+    pub(super) interp_load_deletions: u32,
     /// Per-interpreter **deletion epochs** (temporal identity): `interp
     /// delete` bumps the path's epoch, so a later
     /// re-creation of the same path is a *fresh* domain — its evaluation
@@ -2133,6 +2159,9 @@ impl Analyser {
             created_interp_keys: HashSet::new(),
             unnamed_interp_created: false,
             interpreter_execution: InterpreterExecution::Definite,
+            branch_execution: InterpreterExecution::Definite,
+            interp_branches: Vec::new(),
+            interp_load_deletions: 0,
             interp_epochs: HashMap::new(),
             interp_path_stack: Vec::new(),
             safe_interp_stack: Vec::new(),
@@ -4032,6 +4061,9 @@ impl Analyser {
         self.deferred_diagnostics.pending_w140.clear();
         self.deferred_diagnostics.interp_events.clear();
         self.interpreter_execution = InterpreterExecution::Definite;
+        self.branch_execution = InterpreterExecution::Definite;
+        self.interp_branches.clear();
+        self.interp_load_deletions = 0;
         self.load_time_ensemble_maps.clear();
         self.context = None;
         self.environment = None;

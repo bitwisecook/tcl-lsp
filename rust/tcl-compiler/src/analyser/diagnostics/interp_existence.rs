@@ -100,7 +100,7 @@ impl Analyser {
                     if !site.live
                         && !site.in_body
                         && let Some(end) = unit.and_then(|(cu, registry)| {
-                            repeated_until(&cu.ir_module, registry, site.span.start())
+                            repeated_until(&cu.ir_module, registry, &site)
                         })
                     {
                         site.evaluated_arguments_at = site.evaluated_arguments_at.max(end);

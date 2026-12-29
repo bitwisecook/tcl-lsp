@@ -125,6 +125,10 @@ foreach i {1 2} {
 
 Where the first pass surely runs the eval, the eval fails, and W140 fires.
 
+A deletion in the body of a loop or a branch holds up to the end of that body.
+After the body the interpreter may still exist, so W140 does not count the
+deletion there.
+
 ## Names that Tcl chooses
 
 `interp create` without a path names the interpreter `interp0`, `interp1` and

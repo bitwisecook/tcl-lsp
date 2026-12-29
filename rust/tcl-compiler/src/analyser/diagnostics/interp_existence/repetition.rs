@@ -26,12 +26,19 @@
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 
+use crate::analyser::state::PendingInterpEval;
 use crate::ir::{Module, Script, Statement};
 use crate::tcl_expr_eval::{FoldPolicy, constant_condition};
 
 /// The end of the outermost loop that may start another pass before it first
-/// reaches the command at `at`.
-pub(super) fn repeated_until(module: &Module, registry: &CommandRegistry, at: u32) -> Option<u32> {
+/// reaches the eval. One that deletes the child on the way to the eval keeps
+/// nothing an earlier pass created.
+pub(super) fn repeated_until(
+    module: &Module,
+    registry: &CommandRegistry,
+    site: &PendingInterpEval,
+) -> Option<u32> {
+    let at = site.span.start();
     let mut units: Vec<_> = module
         .body_units
         .values()
@@ -41,6 +48,7 @@ pub(super) fn repeated_until(module: &Module, registry: &CommandRegistry, at: u3
     let mut path = Path {
         registry,
         at,
+        deleted_at: site.deleted_in_branch,
         first_pass: true,
         until: None,
     };
@@ -55,6 +63,7 @@ pub(super) fn repeated_until(module: &Module, registry: &CommandRegistry, at: u3
 struct Path<'a> {
     registry: &'a CommandRegistry,
     at: u32,
+    deleted_at: Option<u32>,
     /// Whether the first pass of a loop around it reaches the eval.
     first_pass: bool,
     until: Option<u32>,
@@ -142,7 +151,10 @@ impl Path<'_> {
     }
 
     fn leave_loop(&mut self, statement: &Statement) {
-        if !self.first_pass {
+        let deletes = self
+            .deleted_at
+            .is_some_and(|at| holds(statement.span(), at));
+        if !self.first_pass && !deletes {
             self.until = Some(statement.span().end());
         }
     }

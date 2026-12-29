@@ -332,3 +332,73 @@ fn a_loop_that_creates_the_child_for_its_next_pass_is_left_alone_3607() {
         ),
     ]);
 }
+
+/// v2.2.7 gave these. A body that deletes the child leaves none for the rest
+/// of that body, and its deletion says nothing about what follows the body.
+#[test]
+fn a_deletion_in_a_loop_or_branch_holds_to_the_end_of_that_body() {
+    let created = "interp create c\n";
+    let looped = |body: &str| format!("{created}foreach i {{1 2}} {{\n{body}\n}}\n");
+    check(&[
+        (looped(&format!("interp delete c\n{EVAL}")), &[4]),
+        (looped(&format!("catch {{interp delete c}}\n{EVAL}")), &[4]),
+        (
+            looped(&format!(
+                "catch {{interp create c}}\ncatch {{interp delete c}}\nif {{$i == 2}} {{{EVAL}}}"
+            )),
+            &[5],
+        ),
+        (
+            format!("{created}if {{$argc}} {{\ninterp delete c\n{EVAL}\n}}\n"),
+            &[4],
+        ),
+        (
+            looped(&format!("interp delete c\ninterp create c\n{EVAL}")),
+            &[],
+        ),
+        (
+            looped(&format!(
+                "interp delete c\nif {{$i}} {{interp create c}}\n{EVAL}"
+            )),
+            &[],
+        ),
+        (
+            looped(&format!("catch {{foo; interp delete c}}\n{EVAL}")),
+            &[],
+        ),
+        (
+            looped(&format!("if {{$i == 3}} {{interp delete c}}\n{EVAL}")),
+            &[],
+        ),
+        (
+            format!("{created}if {{$argc}} {{interp delete c}}\n{EVAL}\n"),
+            &[],
+        ),
+        (
+            format!("{created}if {{$argc}} {{interp delete c}} else {{{EVAL}}}\n"),
+            &[],
+        ),
+        (
+            format!("if {{$argc}} {{interp create c; interp delete c; interp create c}}\n{EVAL}\n"),
+            &[],
+        ),
+        (
+            format!(
+                "if {{$argc}} {{interp create c}}\nif {{$argc > 1}} {{interp delete c}}\n{EVAL}\n"
+            ),
+            &[],
+        ),
+        (
+            looped(&format!(
+                "catch {{interp delete c}}\nif {{$i == 2}} {{{EVAL}}}\ncatch {{interp create c}}"
+            )),
+            &[4],
+        ),
+        (
+            looped(&format!(
+                "catch {{interp delete c}}\nforeach j {{1 2}} {{if {{$j == 2}} {{{EVAL}}}; catch {{interp create c}}}}"
+            )),
+            &[],
+        ),
+    ]);
+}
