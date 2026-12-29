@@ -85,10 +85,7 @@ pub(crate) fn append(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 interp.set_result(o);
                 Code::Ok
             }
-            None => {
-                let msg = interp.read_miss_msg(&base, elem.as_deref());
-                interp.set_error(&msg)
-            }
+            None => interp.report_read_miss(&base, elem.as_deref()),
         };
     }
 
@@ -112,7 +109,10 @@ pub(crate) fn append(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // fresh `result` before it becomes the result (a use-after-free).
     match interp.store_var_result(&base, elem.as_deref(), result) {
         Ok(()) => Code::Ok,
-        Err(e) => crate::builtins::var_error(interp, &name, e),
+        Err(e) => {
+            let lookup = interp.variable_lookup(argv, 1, &base);
+            crate::builtins::split_store_error(interp, lookup, &name, &base, elem.as_deref(), e)
+        }
     }
 }
 

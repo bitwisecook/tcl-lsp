@@ -436,6 +436,7 @@ fn store(interp: &mut Interp, name: &str, key: Option<&str>, value: &str) -> Res
         crate::interp::drop_fresh(obj);
         crate::builtins::split_store_error(
             interp,
+            tcl_cmd_core::VarLookup::Name,
             spelled.as_bytes(),
             &base,
             element.as_deref(),

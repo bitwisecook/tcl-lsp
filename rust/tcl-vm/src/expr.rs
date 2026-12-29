@@ -288,7 +288,10 @@ pub(crate) fn cvt_to_numeric(v: Value) -> Result<Value, TclError> {
         number::parse_whole(v.to_str().trim()),
         Some(Number::Nan { .. })
     ) {
-        return Err(TclError::new("domain error: argument not in valid range"));
+        return Err(TclError::with_error_code(
+            errors::DOMAIN_MESSAGE,
+            errors::DOMAIN_CODE,
+        ));
     }
     Ok(v)
 }
@@ -959,6 +962,8 @@ pub struct ExprEval<'a> {
     pub vm: &'a mut Vm,
     source: &'a str,
     operand_start: usize,
+    /// Whether a `[…]` takes the place of the command in `info frame`.
+    pub(crate) replaces_command: bool,
 }
 
 impl<'a> ExprEval<'a> {
@@ -968,6 +973,7 @@ impl<'a> ExprEval<'a> {
             vm,
             source,
             operand_start: 0,
+            replaces_command: false,
         }
     }
 
@@ -1042,7 +1048,9 @@ impl ExprOps for ExprEval<'_> {
         // propagate, not be taken as the value — otherwise `expr {[error msg]}`
         // would silently evaluate to the string "msg" (if-5.2). The error carries
         // the completion's code and options, so the enclosing construct sees it.
-        let c = self.vm.eval_source(script)?;
+        let c = self
+            .vm
+            .eval_expression_command(script, self.replaces_command)?;
         match c.code {
             Code::Ok => Ok(c.result),
             Code::Error => {

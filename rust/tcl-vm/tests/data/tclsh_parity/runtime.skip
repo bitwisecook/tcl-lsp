@@ -1,14 +1,21 @@
 # exec: the WASM runtime registers it as unsupported (no subprocesses).
 exec_child_failure
-# TclOO: the WASM runtime lacks `self filter` and `next` into the built-in `destroy`.
-tcloo_unknown_filter
-# Variable errors: the WASM runtime sets no C errorCode for a failed variable lookup or access, and words an unset of a missing element as a missing variable (#2342).
-variable_error_codes
-# Traced reads: the WASM runtime sets no C errorCode for a read its traces leave without a value (#2342).
-traced_read_miss
 # The WASM runtime stops at 128 nested native evaluations, which 30 nested method calls
 # pass (#3530).
 coroutine_methods
 method_errors
 # `regexp` in a procedure: the WASM runtime runs the command where C compiles it, and so reads a dynamic pattern's dash as a switch.
 regexp_switch_words
+# The interpreter has no bytecode, so the `INNER` entries of `-errorstack` lack C's opcode names.
+audit_sourced_errorstack 8.6
+audit_sourced_errorstack 9.0
+audit_sourced_errorstack 9.1
+audit_fold_failure 8.6
+audit_fold_failure 9.0
+audit_fold_failure 9.1
+# In Tcl 8.4 a builtin compiled into a running script outlives its rename; the interpreter runs commands and sees the rename at once.
+audit_loop_rebinding 8.4
+audit_nested_rebinding 8.4 stdin
+audit_nested_value_rebinding 8.4 stdin
+# A coroutine that `tclsh` resumes from standard input settles an unusual code as at the top level.
+audit_sourced_return stdin

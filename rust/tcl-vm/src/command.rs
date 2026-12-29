@@ -33,6 +33,7 @@ use tcl_runtime_api::error_stack::{ErrorStackValueError, validate_error_stack};
 use tcl_runtime_api::{Code, CommandEvaluation, Completion, NsId, OoId};
 use tcl_syntax::formal_params::{has_trailing_args, parse_formal_parameters};
 
+use crate::cmd_frames::ScriptFrame;
 use crate::error::TclError;
 use crate::interp::{
     IncrDispatch, Vm, canonical_ns_name, err, err_wrong_args, key_holder_and_tail_unrooted, ok,
@@ -321,6 +322,7 @@ fn cmd_exit(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 
 /// `set varName ?newValue?` — read or write a scalar.
 pub(crate) fn cmd_set(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let compiled = vm.pending.release_compiled.take().is_some();
     match args {
         [name] => {
             let n = name.to_str();
@@ -330,7 +332,14 @@ pub(crate) fn cmd_set(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             // initialises a constraint this way).
             match vm.read_var_traced_or_miss(&n) {
                 Ok(Ok(value)) => ok(value),
-                Ok(Err(miss)) => vm.traced_read_miss(&n, miss),
+                Ok(Err(miss)) => {
+                    let lookup = if compiled {
+                        vm.compiled_variable_lookup(&n)
+                    } else {
+                        tcl_cmd_core::VarLookup::Name
+                    };
+                    vm.traced_read_miss(&n, miss, lookup)
+                }
                 Err(c) => c,
             }
         }
@@ -542,7 +551,7 @@ pub(crate) fn build_lambda_proc(
         .len()
         .checked_sub(2)
         .and_then(|from_end| vm.literal_argument_location(from_end, lambda))
-        .and_then(|origin| origin.list_body(&lambda.to_str()));
+        .and_then(|origin| origin.list_element(&lambda.to_str(), 1));
     vm.define_proc(ProcDef {
         identity: Rc::default(),
         name: name.clone(),
@@ -1318,7 +1327,9 @@ fn cmd_subst(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // the pending catch request). The frame's accumulated result replaces this builtin's
     // placeholder; on the native `invoke_command` fallback it runs via a nested
     // drive (not yieldable, as before).
+    let first_line = vm.compiled_template_line(args.len() + 1);
     vm.pending.subst = Some(crate::exec::SubstReq {
+        first_line,
         template: string.to_text(),
         backslashes,
         commands,
@@ -1385,7 +1396,7 @@ fn cmd_expr(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         vm.pending.activation = Some(expression);
         return ok(Value::empty());
     }
-    match vm.eval_expr(&joined) {
+    match vm.eval_command_expr(&joined) {
         // C's `Tcl_ExprObj` finishes with the same normalisation the compiled
         // path gets from `INST_TRY_CVT_TO_NUMERIC`, which codegen already
         // emits over `Statement::ExprEval`. Applying it here too makes the
@@ -2156,8 +2167,11 @@ fn cmd_time(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     while i > 0 {
         match vm.eval_source(&script) {
             Ok(c) if c.code.is_ok() => {}
-            Ok(c) => return c,
-            Err(e) => return err(e.message),
+            result => {
+                // The script is a level of its own, whether or not it parses.
+                vm.clear_error_logged();
+                return result.unwrap_or_else(|e| err(e.message));
+            }
         }
         i -= 1;
     }
@@ -2448,7 +2462,11 @@ fn cmd_catch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 fatal_tail: prepared.fatal_tail,
                 compiled: compiled.is_some(),
                 evaluates_word,
-                location: vm.body_frame(args.len() - 1, script, evaluation),
+                location: if evaluates_word {
+                    ScriptFrame::Eval
+                } else {
+                    vm.command_body_frame(args, 0, compiled.is_some())
+                },
             });
             ok(Value::empty())
         }
@@ -2678,6 +2696,7 @@ impl Vm {
 
 /// `unset ?-nocomplain? ?--? name ...` — remove variables / array elements.
 fn cmd_unset(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let compiled = vm.pending.release_compiled.take().is_some();
     let is = |word: Option<&Value>, option: &str| word.is_some_and(|w| &*w.to_str() == option);
     // Each option is read once, in this order: any other word is a name.
     let nocomplain = is(args.first(), "-nocomplain");
@@ -2685,7 +2704,12 @@ fn cmd_unset(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let rest = &rest[usize::from(is(rest.first(), "--"))..];
     for n in rest {
         let name = n.to_str();
-        if let Err(c) = vm.unset_one(&name, !nocomplain) {
+        let lookup = if compiled && looks_like_element(&name) {
+            vm.compiled_variable_lookup(&name)
+        } else {
+            tcl_cmd_core::VarLookup::Name
+        };
+        if let Err(c) = vm.unset_one_as(&name, !nocomplain, lookup) {
             return c;
         }
     }

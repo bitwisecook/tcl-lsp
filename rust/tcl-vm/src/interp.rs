@@ -760,6 +760,26 @@ pub(crate) struct ProcedureBodyDispatch {
     pub(crate) deferred: bool,
 }
 
+/// Where the words of a command being dispatched come from.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum DispatchedWords {
+    /// An alias, an ensemble or a handler built them.
+    #[default]
+    Built,
+    /// The source command of the invoking instruction.
+    Source,
+}
+
+/// The `errorInfo` the `leave` traces of an unwinding procedure see.
+#[derive(Default)]
+pub(crate) enum LeavingErrorInfo {
+    /// The error's own trace.
+    #[default]
+    Current,
+    /// The trace as it was before the procedure's call was logged, or none.
+    Noted(Option<String>),
+}
+
 /// Control state shared by the interpreter's evaluations.
 #[derive(Default)]
 pub(crate) struct PendingControl {
@@ -803,6 +823,10 @@ pub(crate) struct PendingControl {
     /// The command being dispatched is invoked from the top-level script's
     /// own activation, with no other command active (C's `numLevels == 1`).
     pub(crate) top_level_command: bool,
+    /// What the `leave` traces of the procedure now unwinding see.
+    pub(crate) leaving_error_info: LeavingErrorInfo,
+    /// Where the words being dispatched come from.
+    pub(crate) dispatched_words: DispatchedWords,
     /// The line of the enclosing body before the one the command
     /// substitution `EVAL_STK` is about to run starts on.
     pub(crate) script_line_base: u32,
@@ -1280,6 +1304,9 @@ pub struct InterpState {
     /// Resolved variable cells whose traces are currently firing. Tcl's guard
     /// lives on each `Var`, so distinct elements of one array remain distinct.
     active_traces: Vec<VarTraceCell>,
+    /// The `errorCode` the last failing variable trace callback left, which the
+    /// global keeps where a command swallows the failure.
+    trace_callback_code: Value,
     /// Frame depths at which the currently-executing `namespace eval`/`inscope`
     /// bodies started (innermost last). A namespace body runs in the frame that
     /// invoked it, so when the current frame depth matches the innermost entry
@@ -1753,15 +1780,12 @@ impl VarTraceCell {
     }
 
     /// Whether `other` reaches the variable this one did when its traces
-    /// began to fire. An element that did not exist then had no identity to
-    /// go by, and may have gained one from its callback, so its array and key
-    /// decide.
+    /// began to fire. An element keeps its `Var` in C while they run, whether
+    /// it did not exist then or its callback unsets and sets it again, so its
+    /// array and key decide too.
     fn is_reached_by(&self, other: &Self) -> bool {
-        if self.id.is_some() {
-            self.id == other.id
-        } else {
-            self.elem.is_some() && self.elem == other.elem && self.array == other.array
-        }
+        (self.id.is_some() && self.id == other.id)
+            || (self.elem.is_some() && self.elem == other.elem && self.array == other.array)
     }
 }
 
@@ -2447,6 +2471,7 @@ impl InterpState {
             guards: std::cell::RefCell::new(Self::fail_closed_guards()),
             guarded_commands: GuardedCommands::default(),
             active_traces: Vec::new(),
+            trace_callback_code: Value::empty(),
             ns_script_frames: Vec::new(),
             out,
             compiler: None,
@@ -6909,15 +6934,13 @@ impl Vm {
             .unwrap_or_else(|| self.intern_ns_path(path.to_vec()))
     }
 
-    /// Whether at least one `enterstep`/`leavestep`-capable execution trace is
-    /// registered anywhere in this interp — C's "any trace forbidding inline
-    /// compilation exists" test (`iPtr->tracesForbiddingInline`). While true,
-    /// every proc entered compiles trace-visible (deoptimised) instead of
-    /// fast/inlined; see [`Vm::ensure_proc_compiled_for_tracing`].
+    /// Whether a command with an `enterstep`/`leavestep` trace is running. As
+    /// C creates its interpreter trace on entry to that command
+    /// (`iPtr->tracesForbiddingInline`), every script compiled while true is
+    /// trace-visible (deoptimised) instead of fast/inlined; see
+    /// [`Vm::ensure_proc_compiled_for_tracing`].
     pub(crate) fn step_trace_active(&self) -> bool {
-        self.exec_traces
-            .values()
-            .any(|list| list.iter().any(|t| is_step_capable(&t.ops)))
+        !self.exec_step_scopes.is_empty()
     }
 
     /// End the engine-owned command-registration phase. Every subsequent
@@ -9740,6 +9763,7 @@ impl Vm {
         &mut self,
         op: &str,
         array: Option<VarId>,
+        name: &str,
         key: Option<&str>,
         by_name: bool,
     ) -> Result<(), String> {
@@ -9768,7 +9792,7 @@ impl Vm {
                         && let Some(array) = array
                         && self.read_resolved_elem(array, key).is_some()
                     {
-                        self.remove_elem_raw_at(array, key);
+                        self.remove_elem_raw_at(array, name, key);
                     }
                     return Err("no such variable".to_owned());
                 };
@@ -9811,7 +9835,7 @@ impl Vm {
             _ => return,
         };
         for key in stale {
-            self.remove_elem_raw_at(array, &key);
+            self.remove_elem_raw_at(array, "env", &key);
         }
         for (key, value) in host {
             if self
@@ -9826,7 +9850,7 @@ impl Vm {
     /// Remove element `key` of the array cell `array` for a re-sync: the
     /// element's own unset traces run and go with it, the array's do not
     /// (C's `Tcl_UnsetVar2` from inside the array's trace, tclsh 8.6 and 9.0).
-    fn remove_elem_raw_at(&mut self, array: VarId, key: &str) {
+    fn remove_elem_raw_at(&mut self, array: VarId, name: &str, key: &str) {
         let raw = match self.var_arena.get(array).map(crate::vars::VarCell::state) {
             Some(Local::Array(elements)) => elements.get(key).copied(),
             _ => None,
@@ -9843,7 +9867,7 @@ impl Vm {
             array: Some(array),
             elem: Some(key.to_owned()),
         };
-        self.fire_taken_unset(&format!("env({key})"), Some("env"), cell, false);
+        self.fire_taken_unset(&format!("{name}({key})"), Some(name), cell, false);
     }
 
     /// Remove one `trace remove variable` callback matching `ops` + `command`.
@@ -10900,7 +10924,8 @@ impl Vm {
         };
         // Unset moves the trace list to a dummy `Var` and clears its active
         // bit, so unsetting the cell from its own write callback still fires
-        // that taken list. Other recursive operations on the cell stay gated.
+        // that taken list, and it is the dummy that is active meanwhile. Other
+        // recursive operations on the cell stay gated.
         let taken_unset = invocation.op == "unset" && taken.is_some();
         if self.traces_are_firing(&cell) && !taken_unset {
             return Ok(());
@@ -10908,6 +10933,9 @@ impl Vm {
         let array_active = cell
             .array_id()
             .is_some_and(|array| self.active_traces.iter().any(|at| at.id == Some(array)));
+        if taken_unset {
+            return self.fire_var_traces_inner(invocation, &cell, array_active, taken);
+        }
         self.active_traces.push(cell.clone());
         let r = self.fire_var_traces_inner(invocation, &cell, array_active, taken);
         let popped = self.active_traces.pop();
@@ -11041,7 +11069,8 @@ impl Vm {
                         // array's own cell.
                         let element =
                             (live_key.is_some() && live_key != cell.id).then_some(name2.as_str());
-                        let Err(message) = self.run_env_hook(op, live_key, element, element_access)
+                        let Err(message) =
+                            self.run_env_hook(op, live_key, name1, element, element_access)
                         else {
                             continue;
                         };
@@ -11114,6 +11143,8 @@ impl Vm {
             _ => "read",
         };
         let message = failure.result.to_str().to_string();
+        self.trace_callback_code =
+            crate::command::resolved_error_code(&failure, self.runtime_version);
         failure.code = Code::Error;
         failure.result = Value::string(format!("can't {verb} \"{name}\": {message}"));
         let code = if !self.runtime_version.has_var_trace_error_frames() {
@@ -11657,6 +11688,46 @@ impl Vm {
             })
     }
 
+    /// Where the literal body `args[word]` of the command running now is
+    /// written, unless the release `compiled` the command with it.
+    pub(crate) fn command_body_origin(
+        &self,
+        args: &[Value],
+        word: usize,
+        compiled: bool,
+    ) -> Option<crate::cmd_frames::FrameOrigin> {
+        if compiled {
+            return None;
+        }
+        self.literal_argument_location(args.len() - 1 - word, &args[word])
+    }
+
+    /// Where `info frame` places the script `args[word]` of the command
+    /// running now: in the code the release `compiled` the command into, or a
+    /// level down.
+    pub(crate) fn command_body_frame(
+        &self,
+        args: &[Value],
+        word: usize,
+        compiled: bool,
+    ) -> crate::cmd_frames::ScriptFrame {
+        use crate::cmd_frames::ScriptFrame;
+        if !compiled {
+            return self.command_body_origin(args, word, compiled).into();
+        }
+        self.command_frame
+            .as_ref()
+            .and_then(|frame| {
+                let line =
+                    frame.literal_word_line(self.lexer_config(), word + 1, args.len() + 1)?;
+                Some(ScriptFrame::Substitution {
+                    first_line: Some(frame.body_line(line)),
+                    display_file: None,
+                })
+            })
+            .unwrap_or_default()
+    }
+
     pub(crate) fn literal_argument_location(
         &self,
         from_end: usize,
@@ -11715,6 +11786,26 @@ impl Vm {
                 .and_then(|index| words.get(index))
                 .is_some_and(|word| body.lvt.is_source_local(&word.to_str()))
         })
+    }
+
+    /// How a script the release compiles in the current frame finds the
+    /// variable `name`, or the array of an element: by its slot where it is a
+    /// compiled local of the procedure.
+    pub(crate) fn compiled_variable_lookup(&self, name: &str) -> VarLookup {
+        let base = elem_ref(name).map_or(name, |(base, _)| base);
+        if self.frame_compiled_locals_named(1, &[Value::string(base)]) {
+            VarLookup::Slot
+        } else {
+            VarLookup::Name
+        }
+    }
+
+    /// Whether the current frame activates a compiled procedure body, whose
+    /// locals a script compiled in it finds.
+    pub(crate) fn in_compiled_frame(&self) -> bool {
+        self.frames
+            .last()
+            .is_some_and(|f| f.compiled_body.is_some())
     }
 
     /// Whether the current frame is a **procedure** activation.
@@ -13199,12 +13290,22 @@ impl Vm {
         name: &str,
         complain: bool,
     ) -> Result<(), Completion<Value>> {
+        self.unset_one_as(name, complain, VarLookup::Name)
+    }
+
+    /// [`Self::unset_one`] for a variable found by `lookup`.
+    pub(crate) fn unset_one_as(
+        &mut self,
+        name: &str,
+        complain: bool,
+        lookup: VarLookup,
+    ) -> Result<(), Completion<Value>> {
         // Confined stores refuse a removal outside the activation, whether
         // or not the variable is there to remove.
         self.confine_unset(name, self.current_level())?;
         if let Some((array, key)) = elem_ref(name) {
-            let miss = complain
-                .then(|| self.variable_error(VarOp::Unset, array, Some(key), VarLookup::Name));
+            let miss =
+                complain.then(|| self.variable_error(VarOp::Unset, array, Some(key), lookup));
             let existed = self.array_unset_elem_spelled(array, key);
             if !existed && let Some(miss) = miss {
                 return Err(completion_from_cmd_error(miss));
@@ -13219,12 +13320,12 @@ impl Vm {
                     name,
                     None,
                     VarMiss::Constant,
-                    VarLookup::Name,
+                    lookup,
                 )));
             }
             return Ok(());
         }
-        let miss = complain.then(|| self.variable_error(VarOp::Unset, name, None, VarLookup::Name));
+        let miss = complain.then(|| self.variable_error(VarOp::Unset, name, None, lookup));
         if !self.unset_var(name)
             && let Some(miss) = miss
         {
@@ -13380,18 +13481,17 @@ impl Vm {
         self.variable_error(VarOp::Read, base, key, VarLookup::Name)
     }
 
-    /// The error of a traced read of `name` by name, from the miss
+    /// The error of a traced read of `name` by `lookup`, from the miss
     /// [`Self::read_var_traced_or_miss`] reported or else the current state.
-    pub(crate) fn traced_read_miss(&self, name: &str, miss: Option<VarMiss>) -> Completion<Value> {
+    pub(crate) fn traced_read_miss(
+        &self,
+        name: &str,
+        miss: Option<VarMiss>,
+        lookup: VarLookup,
+    ) -> Completion<Value> {
         let (base, key) = elem_ref(name).map_or((name, None), |(base, key)| (base, Some(key)));
         let miss = miss.unwrap_or_else(|| self.variable_miss(VarOp::Read, base, key));
-        completion_from_cmd_error(CmdError::variable(
-            VarOp::Read,
-            base,
-            key,
-            miss,
-            VarLookup::Name,
-        ))
+        completion_from_cmd_error(CmdError::variable(VarOp::Read, base, key, miss, lookup))
     }
 
     /// [`Self::read_miss_error`] as an error completion.
@@ -14434,6 +14534,19 @@ impl Vm {
         self.error_logged = self.error_logged.past_frame();
     }
 
+    /// Keep the `errorInfo` so far for the unwinding procedure's `leave` traces.
+    pub(crate) fn note_leaving_error_info(&mut self) {
+        if !self.exec_traces.is_empty() {
+            let info = self.error_info.clone();
+            self.pending.leaving_error_info = LeavingErrorInfo::Noted(info);
+        }
+    }
+
+    /// Forget the `errorInfo` so far, so that the next command logged starts it.
+    pub(crate) fn drop_error_info(&mut self) {
+        self.error_info = None;
+    }
+
     /// Mark the current error's command logged (C's `ERR_ALREADY_LOGGED`).
     pub(crate) fn mark_error_logged(&mut self) {
         if self.error_logged == ErrorLogged::No {
@@ -14608,6 +14721,25 @@ impl Vm {
         self.publish_error_code(code);
     }
 
+    /// Publish `failure` as far as it has been logged, as C keeps `errorInfo`
+    /// and `errorCode` current while an error unwinds.
+    pub(crate) fn publish_unwinding_error(&mut self, failure: &Completion<Value>) {
+        if failure.code != Code::Error {
+            return;
+        }
+        let info = match &self.pending.leaving_error_info {
+            LeavingErrorInfo::Current => self.error_info.clone(),
+            LeavingErrorInfo::Noted(info) => info.clone(),
+        };
+        if let Some(info) = info {
+            let code =
+                crate::command::opt_get(&failure.options, "-errorcode").unwrap_or_else(|| {
+                    crate::command::resolved_error_code(failure, self.runtime_version)
+                });
+            self.publish_error(&info, &code);
+        }
+    }
+
     /// Publish the `errorCode` global alone; nothing while stores are
     /// confined, as [`Self::publish_error`].
     pub(crate) fn publish_error_code(&mut self, code: &Value) {
@@ -14777,6 +14909,33 @@ impl Vm {
     /// The parser and operator validation share the emulated release's
     /// grammar, or the F5 grammar when the VM is pinned to an F5 profile.
     pub fn eval_expr(&mut self, src: &str) -> Result<Value, TclError> {
+        self.eval_expr_in(src, false)
+    }
+
+    /// The line the last of the `argc` words of the `subst` running now
+    /// starts on, where the release compiles that `subst` (8.6).
+    pub(crate) fn compiled_template_line(&self, argc: usize) -> Option<u32> {
+        self.command_frame
+            .as_ref()
+            .filter(|frame| {
+                self.runtime_version >= tcl_dialect::TclVersion::V8_6
+                    && frame.runs_compiled_command()
+            })?
+            .last_literal_line(self.lexer_config(), argc)
+    }
+
+    /// Evaluate the expression of the `expr` command running now. 8.5 keeps no
+    /// `info frame` level for one it compiles.
+    pub(crate) fn eval_command_expr(&mut self, src: &str) -> Result<Value, TclError> {
+        let replaces = self.runtime_version < tcl_dialect::TclVersion::V8_6
+            && self
+                .command_frame
+                .as_ref()
+                .is_some_and(|frame| frame.runs_compiled_command());
+        self.eval_expr_in(src, replaces)
+    }
+
+    fn eval_expr_in(&mut self, src: &str, replaces: bool) -> Result<Value, TclError> {
         self.claim_number_grammar();
         let has_f5_grammar = self.pin.profile.f5_core_expr_grammar().is_some();
         // Stock 8.4 also needs its own parser's numeral and syntax checks.
@@ -14805,6 +14964,7 @@ impl Vm {
             });
         }
         let mut ops = ExprEval::new(self, src);
+        ops.replaces_command = replaces;
         eval(&node, &mut ops)
     }
 
@@ -14962,6 +15122,22 @@ impl Vm {
     /// (the runtime-`eval` / command-substitution path) in the *current* frame.
     pub fn eval_source(&mut self, src: &str) -> Result<Completion<Value>, TclError> {
         self.eval_source_as(src, CommandEvaluation::Compiled)
+    }
+
+    /// Run a `[…]` of an expression evaluated as code of its own, which takes
+    /// its command's `info frame` level where it `replaces` it.
+    pub(crate) fn eval_expression_command(
+        &mut self,
+        src: &str,
+        replaces: bool,
+    ) -> Result<Completion<Value>, TclError> {
+        let location = if replaces {
+            crate::cmd_frames::ScriptFrame::ReplacingExpression
+        } else {
+            crate::cmd_frames::ScriptFrame::Eval
+        };
+        let role = crate::exec::ActivationRole::Plain;
+        self.eval_source_in_role(src, CommandEvaluation::Compiled, role, None, location)
     }
 
     /// The commands `tclsh` reads from its stdin, as `tclvm` reads them: line
@@ -15335,9 +15511,9 @@ impl Vm {
         &mut self,
         src: &str,
         evaluation: CommandEvaluation,
+        location: crate::cmd_frames::ScriptFrame,
     ) -> Result<Box<crate::exec::Frame>, Completion<Value>> {
         let role = crate::exec::ActivationRole::Plain;
-        let location = crate::cmd_frames::ScriptFrame::Eval;
         match self.script_activation(src, evaluation, role, None, location) {
             Ok(ScriptStart::Run(mut activation, fatal_tail)) => {
                 activation.set_fatal_tail(fatal_tail);
@@ -15536,6 +15712,15 @@ impl Vm {
     /// ([`Self::take_direct_words`]), so the command receives those values
     /// themselves rather than ones read again from the text.
     pub(crate) fn script_evaluation(&mut self, words: &[Value]) -> CommandEvaluation {
+        // 8.4 looks for a list only in a script it does not compile.
+        if self.runtime_version < tcl_dialect::TclVersion::V8_5 {
+            self.pending.direct_script = None;
+            return CommandEvaluation::Compiled;
+        }
+        self.note_direct_script(words)
+    }
+
+    fn note_direct_script(&mut self, words: &[Value]) -> CommandEvaluation {
         let direct = crate::value::direct_script_words(words);
         let evaluation = if direct.is_some() {
             CommandEvaluation::Direct
@@ -15562,15 +15747,15 @@ impl Vm {
         command: &str,
         words: &[Value],
     ) -> CommandEvaluation {
-        let evaluation = self.script_evaluation(words);
         if tcl_registry::release_compilation::evaluates_script_directly(
             self.runtime_version,
             command,
             words.len(),
         ) {
+            self.note_direct_script(words);
             CommandEvaluation::Direct
         } else {
-            evaluation
+            self.script_evaluation(words)
         }
     }
 
@@ -15594,15 +15779,7 @@ impl Vm {
 
     /// Compile a deferred script in an explicit constructed namespace, carrying
     /// that provenance into the returned activation owner.
-    pub(crate) fn compile_script_cached_in_namespace(
-        &mut self,
-        src: &str,
-        namespace: &str,
-    ) -> Result<CompiledUnit, TclError> {
-        self.compile_script_cached_in_namespace_as(src, namespace, CommandEvaluation::Compiled)
-    }
-
-    fn compile_script_cached_in_namespace_as(
+    pub(crate) fn compile_script_cached_in_namespace_as(
         &mut self,
         src: &str,
         namespace: &str,
@@ -15881,7 +16058,12 @@ impl VarStore for Vm {
                     .take_error_info()
                     .unwrap_or_else(|| failure.result.to_str().to_string());
                 let line = i64::from(self.error_line());
-                self.publish_error(&info, &Value::string("TCL READ VARNAME"));
+                let code = if self.runtime_version >= tcl_dialect::TclVersion::V8_6 {
+                    Value::string("TCL READ VARNAME")
+                } else {
+                    self.trace_callback_code.clone()
+                };
+                self.publish_error(&info, &code);
                 ArrayElementRead::Missing(ArrayReadMiss::trace_error(Some(info.into_bytes()), line))
             }
             Ok(_) if let Some(invalidation) = invalidation => {

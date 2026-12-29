@@ -939,6 +939,16 @@ impl<'r> CodegenCtx<'r> {
     /// this dialect's grammar.
     fn space_after(&self, span: Span) -> &str {
         let separators = self.lexer_config().word_separators;
+        // A bare word's script ends with the word: `bad` in `if 1 bad ; list`.
+        let before = self.source.get(..span.start() as usize).unwrap_or("");
+        let before = before.trim_end_matches(|c: char| {
+            u8::try_from(c).is_ok_and(|byte| separators.is_separator(byte))
+        });
+        if before.ends_with("\\\n")
+            || !(before.is_empty() || before.ends_with(['\n', '\r', ';', '{', '[', '"']))
+        {
+            return "";
+        }
         let rest = self.source.get(self.command_end(span)..).unwrap_or("");
         let end = rest
             .bytes()

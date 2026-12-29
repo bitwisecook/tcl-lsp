@@ -126,7 +126,14 @@ fn store_error(
             return interp.set_error(&message);
         }
     }
-    crate::builtins::split_store_error(interp, name, base, element, error)
+    crate::builtins::split_store_error(
+        interp,
+        tcl_cmd_core::VarLookup::Name,
+        name,
+        base,
+        element,
+        error,
+    )
 }
 
 /// The words past `argv`'s switches (`-start` taking a word, `--` ending

@@ -37,7 +37,7 @@ use super::{
 };
 use crate::arity::texts;
 use crate::command::Command;
-use crate::interp::{CommandSidecarKey, Vm, ok};
+use crate::interp::{CommandSidecarKey, Vm, err, ok};
 use crate::value::Value;
 
 type Failure = Completion<Value>;
@@ -288,7 +288,7 @@ fn resolve_class(vm: &mut Vm, call: &NativeCall<'_>) -> Completion<Value> {
 
 /// `my method arg…` on `slot`, run to its end.
 fn call_my(vm: &mut Vm, slot: OoId, method: &str, args: &[Value]) -> Result<Value, Failure> {
-    let answer = oo_invoke(vm, slot, method, args, false, "my");
+    let answer = oo_invoke(vm, slot, Some(method), args, false, "my");
     let answer = vm.settle_native_invoke(answer);
     if answer.code.is_ok() {
         Ok(answer.result)
@@ -353,7 +353,7 @@ fn unknown(vm: &mut Vm, call: &NativeCall<'_>) -> Completion<Value> {
         .is_some_and(|word| word.to_str().starts_with('-'));
     if !names_operation {
         let default = "--default-operation";
-        return oo_invoke(vm, call.object, default, call.args, false, "my");
+        return oo_invoke(vm, call.object, Some(default), call.args, false, "my");
     }
     if call.index + 1 >= call.chain.len() {
         return ok(Value::empty());
