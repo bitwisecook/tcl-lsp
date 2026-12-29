@@ -786,6 +786,20 @@ fn a_nested_call_that_may_not_write_leaves_a_name_unset() {
     }
 }
 
+/// Each nested script is read once, not once for every script around it.
+/// Without that, 13 levels took over a minute.
+#[test]
+fn a_deeply_nested_script_is_read_once() {
+    let mut script = "scan $c %d a".to_owned();
+    for level in 0..18 {
+        script = format!("set q{level} [if {{$c}} {{{script}}}]");
+    }
+    let source = format!("set c 1\n{script}\nputs $a\n");
+    let found = diagnostics_at(&source, "tcl8.6", &[]);
+    let warned = found.iter().filter(|(_, _, code)| code == "W210").count();
+    assert_eq!(warned, 1, "{source}{found:?}");
+}
+
 /// A script known only at run time may write any name from there on, and says
 /// nothing of a read that comes before it.
 #[test]

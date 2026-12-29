@@ -64,6 +64,9 @@ pub(crate) struct ScriptMentions {
     texts: Vec<String>,
     /// A script is computed at run time, so it may read any variable.
     any: bool,
+    /// The scripts already read, and whether at the global level. A nested
+    /// script is reached from each script around it.
+    scripts: HashSet<(String, bool)>,
 }
 
 impl ScriptMentions {
@@ -299,6 +302,9 @@ impl ScriptMentions {
     fn add_script(&mut self, script: &str, reader: &Reader<'_>, depth: u32) {
         if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
             self.any = true;
+            return;
+        }
+        if !self.scripts.insert((script.to_owned(), reader.global)) {
             return;
         }
         for command in reader.commands(script) {
