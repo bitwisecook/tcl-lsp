@@ -3831,8 +3831,8 @@ impl Analyser {
     /// registry resolver scans the options as Tcl does (the scan continues
     /// past the path, `-safe` and `--` match by prefix, and a shape Tcl
     /// rejects states no creation). A computed path makes interpreter
-    /// existence unknowable file-wide; a missing path auto-generates a name
-    /// this file cannot reference literally, so nothing is recorded.
+    /// existence unknowable file-wide; a missing path makes Tcl choose the
+    /// name `interpN`, which [`Self::unnamed_interp_created`] records.
     ///
     /// Dispatched via [`tcl_registry::hooks::AnalyserHookId::InterpCreate`],
     /// with the transitions the call states over its source words.
@@ -3851,7 +3851,8 @@ impl Analyser {
             Some((Some(tcl_registry::TransitionSubject::Unknown { .. }), _)) => {
                 self.dynamic_interp_ops = true;
             }
-            Some((None, _)) | None => {}
+            Some((None, _)) => self.unnamed_interp_created = true,
+            None => {}
         }
     }
 

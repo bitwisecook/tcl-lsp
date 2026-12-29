@@ -1214,6 +1214,7 @@ impl Analyser {
         self.pending_w143.extend(frag.private_ns_calls);
         // A dynamic interp operation anywhere makes existence unknowable.
         self.dynamic_interp_ops |= frag.dynamic_interp_ops;
+        self.unnamed_interp_created |= frag.unnamed_interp_created;
         // Queue captured instance creations (offsets already rebased to
         // absolute) for the global post-graft replay
         // ([`Self::replay_deferred_instances`]), tagged with whether they
@@ -1418,6 +1419,7 @@ pub struct BodyFragment {
     var_literal_checks: Vec<(tcl_core_types::DiagCode, String, Token)>,
     /// The body used a dynamic interp path ([`super::state::Analyser::dynamic_interp_ops`]).
     dynamic_interp_ops: bool,
+    unnamed_interp_created: bool,
     creates_named_interpreter: bool,
     /// Deferred diagnostic sites, body-relative until the graft rebases them.
     deferred_diagnostics: super::state::DeferredDiagnostics,
@@ -1603,6 +1605,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         widget_sites: a.widget_dispatch_sites,
         var_literal_checks: a.pending_var_literal_checks,
         dynamic_interp_ops: a.dynamic_interp_ops,
+        unnamed_interp_created: a.unnamed_interp_created,
         creates_named_interpreter: !a.possible_interp_creates.is_empty(),
         deferred_diagnostics: a.deferred_diagnostics,
         minted_synthetics: a.minted_synthetic_names,

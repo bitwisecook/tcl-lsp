@@ -1193,6 +1193,8 @@ impl Analyser {
 }
 
 #[cfg(test)]
+mod interp_existence_reports;
+#[cfg(test)]
 mod oo_definition_arity_tests;
 #[cfg(test)]
 mod oo_definition_tests;

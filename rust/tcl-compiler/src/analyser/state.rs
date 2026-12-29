@@ -1207,6 +1207,8 @@ pub struct Analyser {
     pub(super) interp_load_deletion_epochs: HashMap<String, u32>,
     /// Every named child the document creates, wherever the creation sits.
     pub(super) created_interp_keys: HashSet<String>,
+    /// An `interp create` without a path ran, so a child `interpN` may exist.
+    pub(super) unnamed_interp_created: bool,
     pub(super) interpreter_execution: InterpreterExecution,
     /// Per-interpreter **deletion epochs** (temporal identity): `interp
     /// delete` bumps the path's epoch, so a later
@@ -2103,6 +2105,7 @@ impl Analyser {
             possible_interp_creates: HashMap::new(),
             interp_load_deletion_epochs: HashMap::new(),
             created_interp_keys: HashSet::new(),
+            unnamed_interp_created: false,
             interpreter_execution: InterpreterExecution::Definite,
             interp_epochs: HashMap::new(),
             interp_path_stack: Vec::new(),
@@ -3988,6 +3991,7 @@ impl Analyser {
         self.possible_interp_creates.clear();
         self.interp_load_deletion_epochs.clear();
         self.created_interp_keys.clear();
+        self.unnamed_interp_created = false;
         self.deferred_diagnostics.pending_w140.clear();
         self.deferred_diagnostics.interp_events.clear();
         self.interpreter_execution = InterpreterExecution::Definite;
