@@ -566,7 +566,12 @@ fn array_set(interp: &mut Interp, argv: &[*mut TclObj], compiled: bool) -> Code 
         // `var_set_elem` retains the live value obj (no fresh allocation).
         let key = obj_bytes(pair[0]);
         if let Err(e) = interp.var_set_elem(&name, &key, pair[1]) {
-            return crate::builtins::var_error(interp, &name, e);
+            // A refusal names the element whose write trace gave it.
+            let mut place = name;
+            if e == VarError::TraceError {
+                place = [&place[..], b"(", &key, b")"].concat();
+            }
+            return crate::builtins::var_error(interp, &place, e);
         }
     }
     interp.set_result_bytes(b"");

@@ -38,6 +38,7 @@ use std::time::Duration;
 use tcl_dialect::{PackagePrefer, model::SurfaceQuery};
 
 use tcl_bytecode::{FunctionAsm, ModuleAsm, ProcedureProvenance};
+use tcl_cmd_core::environ::Environ;
 use tcl_cmd_core::interp::{CHILD_BODY, UnsafeOperation, child_error_needs_frame};
 use tcl_cmd_core::interp_limit::{self, InterpLimits, LimitRequest, LimitType};
 use tcl_cmd_core::var::{VarShape, classify_miss};
@@ -60,6 +61,7 @@ use tcl_runtime_api::{
     VarStore, VarUnsetError,
 };
 use tcl_syntax::expr::{eval, parser::parse_expr_for_profile};
+use tcl_syntax::text::TclText;
 
 use crate::command::{
     BuiltinFn, Command, EnsembleDef, ProcDef, completion_from_cmd_error, err_with_code,
@@ -1805,11 +1807,6 @@ struct VarTraceInvocation<'a> {
 fn names_hooked_global(name: &str) -> bool {
     let base = name.split_once('(').map_or(name, |(base, _)| base);
     matches!(base.rsplit("::").next(), Some("env" | "tcl_precision"))
-}
-
-/// `text` up to its first NUL, as far as C's `environ` keeps it.
-fn before_nul(text: &str) -> &str {
-    text.split('\0').next().unwrap_or_default()
 }
 
 /// One `trace add command|execution` registration: the op set
@@ -9782,11 +9779,10 @@ impl Vm {
     /// removes the element. C stores through the name the access used, so a
     /// read through a link to the element (`by_name` false) changes nothing.
     /// A whole-array unset (`key` `None`) leaves the host alone. Every store into the array here
-    /// is raw: no script trace runs and nothing is written back. A name or
-    /// value reaches the host cut at its first NUL, as C's `environ` does.
+    /// is raw: no script trace runs and nothing is written back. [`Environ`]
+    /// converts between the host's bytes and the array's text.
     ///
-    /// Not modelled: 9.x's `encoding error` for a value the system encoding
-    /// cannot represent, and 8.4/8.5's re-sync deleting and re-creating the
+    /// Not modelled: 8.4/8.5's re-sync deleting and re-creating the
     /// whole variable (and with it every script trace on it).
     fn run_env_hook(
         &mut self,
@@ -9796,25 +9792,29 @@ impl Vm {
         by_name: bool,
     ) -> Result<(), String> {
         let host = self.host_rc();
-        let env = host.env();
+        let env = Environ {
+            env: host.env(),
+            encoding: self.system_encoding(),
+            release: self.runtime_version,
+        };
         if op == "array" {
             if let Some(array) = array {
-                self.resync_env_array(array, env);
+                self.resync_env_array(array, &env);
             }
             return Ok(());
         }
         let Some(key) = key else {
             return Ok(());
         };
-        let host_key = before_nul(key);
+        let host_key = TclText::from(key);
         match op {
             "write" => {
                 if let Some(value) = array.and_then(|array| self.read_resolved_elem(array, key)) {
-                    env.set(host_key, before_nul(&value.to_str()));
+                    env.set(&host_key, &value.to_text())?;
                 }
             }
             "read" => {
-                let Some(value) = env.get(host_key) else {
+                let Some(value) = env.get(&host_key) else {
                     if by_name
                         && self.runtime_version.failed_env_read_unsets_element()
                         && let Some(array) = array
@@ -9828,12 +9828,12 @@ impl Vm {
                     && let Some(array) = array
                     && self
                         .read_resolved_elem(array, key)
-                        .is_none_or(|current| *current.to_str() != *value)
+                        .is_none_or(|current| current.to_text() != value)
                 {
-                    let _ = self.write_elem_raw_at(array, key, Value::string(value));
+                    let _ = self.write_elem_raw_at(array, key, Value::text(value));
                 }
             }
-            "unset" => env.unset(host_key),
+            "unset" => env.unset(&host_key),
             _ => {}
         }
         Ok(())
@@ -9842,9 +9842,13 @@ impl Vm {
     /// `TclSetupEnv`'s in-place re-sync (8.6+): every host variable is
     /// written into the array and every defined element the host lacks is
     /// removed, with no traces and no write-back.
-    fn resync_env_array(&mut self, array: VarId, env: &dyn tcl_platform::Env) {
-        let mut host = env.vars();
-        host.sort_unstable();
+    fn resync_env_array(&mut self, array: VarId, env: &Environ<'_>) {
+        let mut host: Vec<(String, TclText)> = env
+            .vars()
+            .into_iter()
+            .map(|(name, value)| (name.to_unicode().to_string(), value))
+            .collect();
+        host.sort_unstable_by(|a, b| a.0.cmp(&b.0));
         let stale: Vec<String> = match self.var_arena.get(array).map(crate::vars::VarCell::state) {
             Some(Local::Array(elements)) => elements
                 .iter()
@@ -9868,9 +9872,9 @@ impl Vm {
         for (key, value) in host {
             if self
                 .read_resolved_elem(array, &key)
-                .is_none_or(|current| *current.to_str() != *value)
+                .is_none_or(|current| current.to_text() != value)
             {
-                let _ = self.write_elem_raw_at(array, &key, Value::string(value));
+                let _ = self.write_elem_raw_at(array, &key, Value::text(value));
             }
         }
     }

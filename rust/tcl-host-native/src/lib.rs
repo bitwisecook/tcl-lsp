@@ -36,7 +36,10 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::ffi::{OsStr, OsString};
 use std::io::Write;
+#[cfg(unix)]
+use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
 use std::rc::Rc;
 #[cfg(not(unix))]
 use std::time::Duration;
@@ -279,42 +282,81 @@ impl StdIo for NativeStdIo {
 /// shared with [`NativeProcess`], so a subprocess sees the same environment.
 #[derive(Default, Clone)]
 struct NativeEnv {
-    overrides: Rc<RefCell<HashMap<String, Option<String>>>>,
+    overrides: Rc<RefCell<HashMap<OsString, Option<OsString>>>>,
+}
+
+impl NativeEnv {
+    fn value(&self, key: &OsStr) -> Option<OsString> {
+        if let Some(value) = self.overrides.borrow().get(key) {
+            return value.clone();
+        }
+        std::env::var_os(key)
+    }
+
+    fn replace(&self, key: &OsStr, value: Option<&OsStr>) {
+        self.overrides
+            .borrow_mut()
+            .insert(key.to_owned(), value.map(OsStr::to_owned));
+    }
+
+    fn entries(&self) -> HashMap<OsString, OsString> {
+        let mut entries: HashMap<OsString, OsString> = std::env::vars_os().collect();
+        for (key, value) in self.overrides.borrow().iter() {
+            match value {
+                Some(value) => entries.insert(key.clone(), value.clone()),
+                None => entries.remove(key),
+            };
+        }
+        entries
+    }
+}
+
+#[cfg(unix)]
+impl tcl_platform::ByteEnv for NativeEnv {
+    fn get(&self, key: &[u8]) -> Option<Vec<u8>> {
+        self.value(OsStr::from_bytes(key)).map(OsString::into_vec)
+    }
+
+    fn set(&self, key: &[u8], val: &[u8]) {
+        self.replace(OsStr::from_bytes(key), Some(OsStr::from_bytes(val)));
+    }
+
+    fn unset(&self, key: &[u8]) {
+        self.replace(OsStr::from_bytes(key), None);
+    }
+
+    fn vars(&self) -> Vec<(Vec<u8>, Vec<u8>)> {
+        self.entries()
+            .into_iter()
+            .map(|(key, value)| (key.into_vec(), value.into_vec()))
+            .collect()
+    }
 }
 
 impl Env for NativeEnv {
     fn get(&self, key: &str) -> Option<String> {
-        if let Some(v) = self.overrides.borrow().get(key) {
-            return v.clone();
-        }
-        std::env::var(key).ok()
+        self.value(OsStr::new(key))?.into_string().ok()
     }
 
     fn set(&self, key: &str, val: &str) {
-        self.overrides
-            .borrow_mut()
-            .insert(key.to_string(), Some(val.to_string()));
+        self.replace(OsStr::new(key), Some(OsStr::new(val)));
     }
 
     fn unset(&self, key: &str) {
-        self.overrides.borrow_mut().insert(key.to_string(), None);
+        self.replace(OsStr::new(key), None);
     }
 
+    /// Leaves out an entry that is not Unicode; [`Env::as_bytes`] has it.
     fn vars(&self) -> Vec<(String, String)> {
-        // `Env` is deliberately a Unicode interface. Unix permits arbitrary
-        // bytes in process environment entries, so enumerate with `vars_os`
-        // and omit entries that cannot be represented without changing their
-        // key or value. `std::env::vars` would panic on the first such entry.
-        let mut map: HashMap<String, String> = std::env::vars_os()
+        self.entries()
+            .into_iter()
             .filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?)))
-            .collect();
-        for (key, value) in self.overrides.borrow().iter() {
-            match value {
-                Some(value) => map.insert(key.clone(), value.clone()),
-                None => map.remove(key),
-            };
-        }
-        map.into_iter().collect()
+            .collect()
+    }
+
+    #[cfg(unix)]
+    fn as_bytes(&self) -> Option<&dyn tcl_platform::ByteEnv> {
+        Some(self)
     }
 
     fn cwd(&self) -> Result<String, HostError> {

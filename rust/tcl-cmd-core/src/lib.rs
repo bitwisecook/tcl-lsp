@@ -46,6 +46,7 @@ pub mod clock;
 pub mod dict;
 pub mod encoding;
 pub mod ensemble;
+pub mod environ;
 pub mod error;
 pub mod event;
 pub mod files;
