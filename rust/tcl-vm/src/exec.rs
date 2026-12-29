@@ -33,6 +33,7 @@ use tcl_bytecode::{
     ErrorRegion, ErrorRegionFrame, ErrorStackContext, FunctionAsm, INDEX_END, INDEX_END_BAND,
     Instruction, ModuleAsm, Op, Operand,
 };
+use tcl_cmd_core::string::CaseMode;
 use tcl_cmd_core::{CmdError, VarLookup, VarMiss, VarOp};
 use tcl_registry::usage::CompiledCall;
 use tcl_runtime_api::{Code, CommandEvaluation, Completion, FatalTail, ScriptCompileTarget};
@@ -3621,7 +3622,8 @@ impl Vm {
                         .cloned()
                         .unwrap_or_else(Value::empty);
                     if let Err(c) = self.set_var(var, val) {
-                        return Tick::Return(c);
+                        let store = (st.name, k, var.as_str());
+                        return Tick::Return(self.loop_store_failed(c, store, st.compiled));
                     }
                 }
             }
@@ -5032,6 +5034,7 @@ impl Vm {
                 }
             }
             Op::FOREACH_STEP => {
+                let collect = f.foreach_stack.last().is_some_and(|loop_| loop_.collect);
                 let (binds, body, more) = {
                     match f.foreach_stack.last_mut() {
                         None => (Vec::new(), 0usize, false),
@@ -5057,7 +5060,16 @@ impl Vm {
                 if more {
                     f.last_options = Value::empty();
                     for (name, v) in binds {
-                        try_op!(self.set_var(&name, v));
+                        let stored = self.set_var(&name, v).map_err(|failed| {
+                            // The releases compile the loop in a procedure
+                            // only, over local scalars only.
+                            let compiled = self.in_proc_frame()
+                                && !name.contains("::")
+                                && !name.ends_with(')');
+                            let command = if collect { "lmap" } else { "foreach" };
+                            self.loop_store_failed(failed, (command, 0, &name), compiled)
+                        });
+                        try_op!(stored);
                     }
                     f.pc = body;
                 }
@@ -5410,34 +5422,18 @@ impl Vm {
             }
             // C `INST_STR_UPPER`/`INST_STR_LOWER`/`INST_STR_TITLE`
             // (`tclExecute.c:5284-5334`) call `Tcl_UtfToUpper`/`ToLower`/`ToTitle`,
-            // which map **one code point to one code point** through Tcl's own
-            // tables (`Tcl_UniCharToUpper` &co, `tclUtf.c:1777-1858`) and so never
-            // change the character count. Rust's `str::to_uppercase()` implements
-            // *full* Unicode mapping and expands (`ß` → `SS`, `İ` → `i` + U+0307),
-            // which changed `string length` of the result; the shared
-            // `simple_*` helpers restrict it to the 1:1 mapping and are the same
-            // ones the `string toupper`/`tolower`/`totitle` commands use.
-            Op::STR_UPPER | Op::STR_LOWER => {
-                let s = pop(f).to_str();
-                let map = if instr.op == Op::STR_UPPER {
-                    tcl_cmd_core::string::simple_upper
-                } else {
-                    tcl_cmd_core::string::simple_lower
+            // as `string toupper`/`tolower`/`totitle` do.
+            Op::STR_UPPER | Op::STR_LOWER | Op::STR_TITLE => {
+                let mode = match instr.op {
+                    Op::STR_UPPER => CaseMode::Upper,
+                    Op::STR_LOWER => CaseMode::Lower,
+                    _ => CaseMode::Title,
                 };
-                f.stack
-                    .push(Value::string(s.chars().map(map).collect::<String>()));
-            }
-            Op::STR_TITLE => {
-                let s = pop(f).to_str();
-                let mut out = String::with_capacity(s.len());
-                for (i, c) in s.chars().enumerate() {
-                    out.push(if i == 0 {
-                        tcl_cmd_core::string::simple_title(c)
-                    } else {
-                        tcl_cmd_core::string::simple_title_rest(c)
-                    });
-                }
-                f.stack.push(Value::string(out));
+                let model = self.runtime_version().string_character_model();
+                let text = pop(f).to_text();
+                f.stack.push(Value::text(tcl_cmd_core::string::convert_text(
+                    &text, model, mode,
+                )));
             }
             Op::STR_REVERSE => {
                 let s = pop(f);

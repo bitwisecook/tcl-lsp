@@ -29,6 +29,7 @@ use tcl_registry::usage::ArityError;
 use tcl_runtime_api::{Code, CommandEvaluation, Completion, NsId, OoId};
 
 use super::edit_methods::{delete_methods, rename_method};
+use super::helpers;
 use super::{
     Class, DefTarget, Method, MethodExit, define_properties, destroy_descendants, display,
     display_oo, err_code, exported_by_default, lookup_error, method_location, resolve_object,
@@ -155,7 +156,7 @@ pub(super) fn outer_object(vm: &mut Vm, written: &str) -> Option<OoId> {
 }
 
 /// Raise the argument-count error of the running definition command.
-fn usage(vm: &mut Vm, name: &str, operands: &str) -> Failure {
+pub(super) fn usage(vm: &mut Vm, name: &str, operands: &str) -> Failure {
     let called = vm.invoked_name().unwrap_or(name).to_owned();
     vm.raise_arity_error(ArityError::new(vec![called], operands))
 }
@@ -213,6 +214,9 @@ impl DefinitionExit {
         // The class's constructor ran the script, and fails unless it is OK.
         if !c.code.is_ok() && c.code != Code::Error {
             c = err(c.result.to_str().to_string());
+        }
+        if c.code.is_ok() {
+            helpers::mix_in_delegate(vm, self.object);
         }
         exit.settle(vm, c)
     }
@@ -324,12 +328,14 @@ fn run(vm: &mut Vm, definition: Definition<'_>) -> Completion<Value> {
     };
     if let [script] = words {
         exit.label = Some((definition.kind, display_oo(vm, object)));
-        return vm.enter_script(
+        let answer = vm.enter_script(
             &script.to_str(),
             CommandEvaluation::Compiled,
             definition.location,
             CommandExit::Definition(exit),
         );
+        // C runs the script to its end: it can't yield.
+        return vm.settle_native_invoke(answer);
     }
     let answer = invoke(vm, words);
     let answer = exit.settle(vm, answer);
@@ -826,6 +832,13 @@ pub(super) fn register(vm: &mut Vm) {
     });
     vm.register("oo::UnknownDefinition", unknown_definition);
 
+    vm.register("oo::define::classmethod", helpers::def_classmethod);
+    vm.register("oo::define::initialise", |vm, args| {
+        helpers::def_initialise(vm, "initialise", args)
+    });
+    vm.register("oo::define::initialize", |vm, args| {
+        helpers::def_initialise(vm, "initialize", args)
+    });
     vm.register("oo::define::constructor", define_constructor);
     vm.register("oo::define::definitionnamespace", define_namespace);
     vm.register("oo::define::deletemethod", |vm, args| {

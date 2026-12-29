@@ -94,9 +94,10 @@ fn time_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     // C reads the count as a C `int`, so `4294967295` is -1 iterations.
     let count = if argv.len() == 3 {
-        match crate::typed_value::int(argv[2]) {
+        let release = interp.runtime_version();
+        match tcl_cmd_core::index::read_c_int(interp, &argv[2], release) {
             Ok(n) => i64::from(n),
-            Err(error) => return interp.report_typed_error(&error),
+            Err(error) => return interp.report_cmd_error(error),
         }
     } else {
         1
@@ -468,9 +469,10 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
     let mut iterations = 0usize;
     let pairs = &argv[1..argv.len() - 1];
     for pair in pairs.chunks_exact(2) {
-        let vars = match crate::parse::split_list(&obj_bytes(pair[0])) {
+        let names = obj_bytes(pair[0]);
+        let vars = match crate::parse::split_list(&names) {
             Ok(v) => v,
-            Err(e) => return interp.set_error(e.message()),
+            Err(e) => return interp.set_error(&crate::parse::list_error_message(&names, e)),
         };
         if vars.is_empty() {
             let mut m = name.to_vec();
@@ -483,7 +485,10 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
         // The list's own elements, so each keeps the value it holds.
         let vals: Vec<Owned> = match crate::list::list_elements(pair[1]) {
             Ok(elements) => elements.into_iter().map(Owned::share).collect(),
-            Err(e) => return interp.set_error(e.message()),
+            Err(e) => {
+                let message = crate::parse::list_error_message(&obj_bytes(pair[1]), e);
+                return interp.set_error(&message);
+            }
         };
         iterations = iterations.max(vals.len().div_ceil(vars.len()));
         groups.push((vars, vals));
@@ -517,7 +522,9 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
                 };
                 if let Err(e) = stored {
                     drop_fresh(o);
-                    return crate::builtins::var_error(interp, var, e);
+                    let command = String::from_utf8_lossy(name);
+                    let store = (command.as_ref(), k, var.as_slice());
+                    return crate::builtins::loop_store_failed(interp, store, e, compiled);
                 }
             }
         }

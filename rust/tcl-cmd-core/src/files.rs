@@ -77,6 +77,22 @@ pub fn posix_error(error: &HostError, release: TclVersion) -> (Option<&'static s
     (errno, text.to_owned())
 }
 
+/// `message: reason` with the POSIX error code.
+pub(crate) fn posix_failure(message: &str, error: &HostError, release: TclVersion) -> CmdError {
+    let (errno, reason) = posix_error(error, release);
+    coded(format!("{message}: {reason}"), errno, &reason)
+}
+
+fn coded(message: String, errno: Option<&str>, reason: &str) -> CmdError {
+    match errno {
+        Some(errno) => CmdError::with_error_code(
+            message,
+            tcl_syntax::list::join_list(["POSIX", errno, reason]),
+        ),
+        None => CmdError::new(message),
+    }
+}
+
 /// `file type`'s word for an entry: from its mode, or from the kind flags on
 /// a host that has no modes.
 #[must_use]
@@ -331,15 +347,15 @@ impl<'h> Files<'h> {
     }
 
     /// `file owned name`: whether the interpreter's user owns the file. A
-    /// host without users owns whatever exists.
+    /// host without users owns whatever exists, and a `~user` that names no
+    /// user owns nothing.
     ///
     /// # Errors
-    /// Wrong arity, or a `~user` that names no user.
+    /// Wrong arity.
     pub fn owned<W: AsRef<str>>(&self, words: &[W]) -> Result<bool, CmdError> {
-        let native = self.native(one_name(words, "file owned name")?)?;
+        let name = one_name(words, "file owned name")?;
         Ok(self
-            .fs
-            .metadata(&native)
+            .metadata(name)
             .is_ok_and(|meta| self.env.effective_uid().is_none_or(|uid| uid == meta.uid)))
     }
 
@@ -411,10 +427,10 @@ impl<'h> Files<'h> {
         }
     }
 
-    /// `file system name`: every path is on the native filesystem.
+    /// `file system name`: every path but the empty one is on the native filesystem.
     ///
     /// # Errors
-    /// Wrong arity, or a `~user` that names no user.
+    /// Wrong arity, an empty path, or a `~user` that names no user.
     pub fn system<W: AsRef<str>>(&self, words: &[W]) -> Result<&'static str, CmdError> {
         // The ensemble rewrite names the implementation command from 8.6.
         let usage = if self.release >= TclVersion::V8_6 {
@@ -422,7 +438,15 @@ impl<'h> Files<'h> {
         } else {
             "file system name"
         };
-        self.native(one_name(words, usage)?)?;
+        let name = one_name(words, usage)?;
+        self.native(name)?;
+        if name.is_empty() {
+            return Err(if self.release < TclVersion::V8_6 {
+                CmdError::new("Unrecognised path")
+            } else {
+                CmdError::with_error_code("unrecognised path", "TCL LOOKUP FILESYSTEM {}")
+            });
+        }
         Ok("native")
     }
 
@@ -498,19 +522,7 @@ impl<'h> Files<'h> {
 
     /// `message: reason` with the POSIX error code.
     fn posix(&self, message: impl AsRef<str>, error: &HostError) -> CmdError {
-        let (errno, reason) = posix_error(error, self.release);
-        let message = format!("{}: {reason}", message.as_ref());
-        Self::coded(message, errno, &reason)
-    }
-
-    fn coded(message: String, errno: Option<&str>, reason: &str) -> CmdError {
-        match errno {
-            Some(errno) => CmdError::with_error_code(
-                message,
-                tcl_syntax::list::join_list(["POSIX", errno, reason]),
-            ),
-            None => CmdError::new(message),
-        }
+        posix_failure(message.as_ref(), error, self.release)
     }
 
     fn metadata(&self, name: &str) -> Result<Metadata, CmdError> {
@@ -565,7 +577,7 @@ impl<'h> Files<'h> {
             "error {}: target \"{target}\" is not a directory",
             transfer.verb()
         );
-        Err(Self::coded(message, errno, &reason))
+        Err(coded(message, errno, &reason))
     }
 
     /// `source`'s last element in the directory `target`; a root has none.
@@ -837,7 +849,7 @@ impl<'h> Files<'h> {
             return Ok(CmdError::new(message));
         }
         let (errno, reason) = posix_error(error, self.release);
-        Ok(Self::coded(message, errno, &reason))
+        Ok(coded(message, errno, &reason))
     }
 
     /// `StoreStatData`'s fields in its order. 8.4 has no block counts, and

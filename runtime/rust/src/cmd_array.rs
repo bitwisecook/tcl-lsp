@@ -474,12 +474,12 @@ fn array_for(
             continue; // element became undefined mid-iteration
         };
         let ko = new_string(key);
-        if let Err(e) = interp.var_set(&kvar, ko) {
+        if let Err(e) = interp.var_set_named(&kvar, ko) {
             crate::interp::drop_fresh(ko);
             return crate::builtins::var_error(interp, &kvar, e);
         }
         // `value` is borrowed from the store; `var_set` retains it (no drop here).
-        if let Err(e) = interp.var_set(&vvar, value) {
+        if let Err(e) = interp.var_set_named(&vvar, value) {
             return crate::builtins::var_error(interp, &vvar, e);
         }
         match interp.eval_compiled_control_body(body, false) {

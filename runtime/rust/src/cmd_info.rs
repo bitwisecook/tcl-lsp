@@ -536,7 +536,7 @@ fn info_default(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(pair) => pair,
         Err(e) => return interp.report_cmd_error(e),
     };
-    if let Err(e) = interp.var_set(&var, val) {
+    if let Err(e) = interp.var_set_named(&var, val) {
         crate::interp::drop_fresh(val);
         return crate::builtins::var_error(interp, &var, e);
     }

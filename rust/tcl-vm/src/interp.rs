@@ -26,6 +26,8 @@
 //! callbacks) exactly as C Tcl's shared-C-stack, different-`Tcl_Interp*`
 //! model does.
 
+mod object_vars;
+
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io::{self, Write};
@@ -233,7 +235,7 @@ proc auto_load_index {} {
     foreach dir $::auto_path {
         set f [file join $dir tclIndex]
         if {[file exists $f]} { source $f }
-    }
+    }@LIBRARY_INDEX@
 }
 proc auto_load {cmd args} {
     global auto_index
@@ -587,7 +589,7 @@ pub(crate) enum CommandSidecarKey {
 /// while the original token is being retired. The generation distinguishes
 /// that replacement so the outer deletion leaves it intact.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-struct CommandTokenIdentity {
+pub(crate) struct CommandTokenIdentity {
     key: CommandSidecarKey,
     generation: u64,
 }
@@ -2868,6 +2870,17 @@ impl Vm {
         );
         self.install_precision_hook();
         crate::cmd_oo::write_versions(self);
+        self.write_release_user();
+    }
+
+    fn write_release_user(&mut self) {
+        if self.runtime_version == tcl_dialect::TclVersion::V8_4
+            && !self.is_safe
+            && !self.limits.confined_stores
+        {
+            let user = tcl_platform::bootstrap::environment_user(&*self.host_rc());
+            let _ = self.write_array_raw("::tcl_platform", "user", Value::string(user));
+        }
     }
 
     /// Populate the predefined global variables a fresh interpreter exposes:
@@ -2924,6 +2937,7 @@ impl Vm {
             let _ = self.write_array_raw("::env", name, Value::string(value.as_str()));
         }
         self.install_env_hook();
+        self.write_release_user();
         self.limits.confined_stores = confined;
     }
 
@@ -2958,6 +2972,12 @@ impl Vm {
         } else {
             ""
         };
+        // The one entry of 8.6's own `tclIndex` that needs no library file.
+        let index = if version == tcl_dialect::TclVersion::V8_6 {
+            "\n    set auto_index(timerate) {namespace import ::tcl::unsupported::timerate}"
+        } else {
+            ""
+        };
         // The command a 9.0 `tclIndex` loads its files with.
         let pkg_source = if version >= tcl_dialect::TclVersion::V9_0 {
             "namespace eval ::tcl::Pkg {}\n\
@@ -2968,6 +2988,7 @@ impl Vm {
         AUTO_LOAD_BOOTSTRAP
             .replace("@PKG_SOURCE@", pkg_source)
             .replace("@LOOKUP_ERRORCODE@", errorcode)
+            .replace("@LIBRARY_INDEX@", index)
     }
 
     /// Initialise the selected Tcl script library through the same compiler and
@@ -3663,7 +3684,10 @@ impl Vm {
         })
     }
 
-    fn command_token_identity(&self, key: &CommandSidecarKey) -> Option<CommandTokenIdentity> {
+    pub(crate) fn command_token_identity(
+        &self,
+        key: &CommandSidecarKey,
+    ) -> Option<CommandTokenIdentity> {
         let generation = match key {
             CommandSidecarKey::Visible(name) => self.visible_command_generation(name),
             CommandSidecarKey::Hidden(name) => self.hidden_command_generations.get(name),
@@ -3684,6 +3708,18 @@ impl Vm {
         if let Some(token) = self.command_token_at_generation(generation) {
             self.retire_command_lifecycle_key(&token.key);
         }
+    }
+
+    /// The qualified name the command `token` names has now, if it still exists.
+    pub(crate) fn command_token_name(&self, token: &CommandTokenIdentity) -> Option<String> {
+        Some(match self.live_command_token(token)?.key {
+            CommandSidecarKey::Visible(key) => {
+                let slot = self.command_identity.slot_by_key.get(&key);
+                let name = slot.map(|slot| self.command_slot_display(slot));
+                display_namespace(&name.unwrap_or(key))
+            }
+            CommandSidecarKey::Hidden(name) => name,
+        })
     }
 
     /// Where the command `token` names is now, if it still exists: looked for
@@ -6736,6 +6772,22 @@ impl Vm {
         }
     }
 
+    /// Let the new object's namespace `written` find the commands of
+    /// `::oo::Helpers`, and a class's those of `::oo` as well. Nothing has
+    /// looked a command up in it yet.
+    pub(crate) fn set_object_namespace_path(&mut self, written: &str, is_class: bool) {
+        let Some(namespace) = self.namespace_token_for_written(written) else {
+            return;
+        };
+        let path = ["::oo::Helpers", "::oo"];
+        let path = &path[..=usize::from(is_class)];
+        let path = path
+            .iter()
+            .filter_map(|name| self.namespace_token_for_written(name));
+        let path = path.collect();
+        self.ns_paths.insert(namespace, path);
+    }
+
     /// Unlink a namespace token as both a path owner and a retained target in
     /// one path table. Values are exact `NsId`s, so a same-spelled recreation
     /// is never affected.
@@ -8520,6 +8572,9 @@ impl Vm {
             } else {
                 crate::cmd_oo::oo_command_deleted(self, *object);
             }
+        }
+        if let Command::Native(native) = command {
+            native.deleted(self);
         }
         if let Command::Ensemble(token) = command {
             self.untrack_namespace_ensemble(token);

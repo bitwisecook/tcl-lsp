@@ -1,0 +1,393 @@
+==== 8.4 file ====
+x
+    while executing
+"error x"
+    (file "parity.tcl" line 1)
+==== 8.4 stdin ====
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+--- stderr
+x
+x
+x
+x
+x
+x
+x
+x
+x
+x
+invalid command name "nosuch"
+x
+x
+==== 8.5 file ====
+x
+    while executing
+"error x"
+    invoked from within
+"if {[error x]} {}"
+    (file "parity.tcl" line 2)
+==== 8.5 stdin ====
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    invoked from within
+"if {[p]} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if {[p]} {}}"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+--- stderr
+x
+x
+x
+x
+x
+x
+x
+x
+x
+x
+invalid command name "nosuch"
+x
+x
+==== 8.6 file ====
+x
+    while executing
+"error x"
+    invoked from within
+"if {[error x]} {}"
+    (file "parity.tcl" line 2)
+==== 8.6 stdin ====
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval {if {[p]} {}}"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+--- stderr
+x
+x
+x
+x
+x
+x
+x
+x
+x
+x
+invalid command name "nosuch"
+x
+x
+==== 9.0 file ====
+x
+    while executing
+"error x"
+    invoked from within
+"if {[error x]} {}"
+    (file "parity.tcl" line 2)
+==== 9.0 stdin ====
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval {if {[p]} {}}"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+--- stderr
+x
+x
+x
+x
+x
+x
+x
+x
+x
+x
+invalid command name "nosuch"
+x
+x
+==== 9.1 file ====
+x
+    while executing
+"error x"
+    invoked from within
+"if {[error x]} {}"
+    (file "parity.tcl" line 2)
+==== 9.1 stdin ====
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval {if {[p]} {}}"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+--- stderr
+x
+x
+x
+x
+x
+x
+x
+x
+x
+x
+invalid command name "nosuch"
+x
+x

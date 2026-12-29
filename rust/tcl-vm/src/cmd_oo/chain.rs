@@ -28,9 +28,7 @@ use std::rc::Rc;
 
 use tcl_runtime_api::OoId;
 
-use super::{
-    CLASS_METHODS, FilterPass, FilterTag, Method, OBJECT_METHODS, OoState, Step, exported_builtin,
-};
+use super::{FilterPass, FilterTag, Method, OoState, Step, exported_builtin};
 
 /// Who may call a method.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -438,11 +436,10 @@ impl OoState {
 
     /// The names `step` has a record of.
     fn recorded_names(&self, step: &Step) -> BTreeSet<String> {
-        let builtin: &[&str] = match Some(step.provider) {
-            _ if step.is_object => &[],
-            root if root == self.object_root => OBJECT_METHODS,
-            root if root == self.class_root => CLASS_METHODS,
-            _ => &[],
+        let builtin = if step.is_object {
+            &[]
+        } else {
+            self.builtin_methods(step.provider)
         };
         let methods = self.methods_of(step).into_iter().flat_map(BTreeMap::keys);
         let exports = self.exports_of(step).into_iter();

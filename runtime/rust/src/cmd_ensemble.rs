@@ -57,10 +57,6 @@ const MEMBERS: &[Member] = members! {
         "set" "size" "startsearch" "statistics" "unset";
     "binary" crate::cmd_binary::binary_cmd:
         "format" "scan" "encode" "decode";
-    "chan" crate::cmd_chan::chan_cmd:
-        "blocked" "close" "copy" "create" "eof" "event" "flush" "gets" "isbinary"
-        "names" "pending" "pipe" "pop" "postevent" "push" "puts" "read" "seek" "tell"
-        "truncate";
     "clock" crate::cmd_clock::clock_cmd:
         "add" "clicks" "format" "microseconds" "milliseconds" "monotonic" "scan"
         "seconds";
@@ -157,7 +153,6 @@ mod tests {
         for ensemble in [
             "array",
             "binary",
-            "chan",
             "clock",
             "encoding",
             "file",

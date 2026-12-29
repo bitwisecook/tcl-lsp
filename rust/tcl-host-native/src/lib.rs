@@ -42,12 +42,15 @@ use std::rc::Rc;
 use std::time::Duration;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+mod process;
+
 #[cfg(unix)]
 use tcl_platform::{Access, Principal};
 use tcl_platform::{
-    Capabilities, ChildExit, Clock, Env, ExecOutput, Filesystem, Host, HostError, Metadata,
-    Process, StdIo, StderrMode, SystemEncoding,
+    Capabilities, Clock, Env, Filesystem, Host, HostError, Metadata, Process, StdIo, SystemEncoding,
 };
+
+use process::NativeProcess;
 
 /// The native, std-backed host. Holds its capability objects so the `Host`
 /// accessors can hand out `&dyn` references.
@@ -71,7 +74,7 @@ impl NativeHost {
             stdio: NativeStdIo,
             env: env.clone(),
             fs: NativeFs,
-            process: NativeProcess { env },
+            process: NativeProcess::new(env),
             allow_filesystem: true,
             allow_process: true,
         }
@@ -158,7 +161,9 @@ fn locale_system_encoding(locale: Option<&str>) -> SystemEncoding {
 }
 
 /// Map a `std::io::Error` onto the host-neutral [`HostError`].
-fn map_io(e: &std::io::Error) -> HostError {
+/// The host failure a standard library error stands for.
+#[must_use]
+pub fn map_io(e: &std::io::Error) -> HostError {
     use std::io::ErrorKind;
     if let Some(errno) = named_errno(e) {
         return HostError::Posix(errno);
@@ -192,6 +197,7 @@ fn named_errno(e: &std::io::Error) -> Option<&'static str> {
         Errno::ENAMETOOLONG => "ENAMETOOLONG",
         Errno::ENFILE => "ENFILE",
         Errno::ENOSPC => "ENOSPC",
+        Errno::EPIPE => "EPIPE",
         Errno::EPERM => "EPERM",
         Errno::EROFS => "EROFS",
         Errno::ETXTBSY => "ETXTBSY",
@@ -204,6 +210,7 @@ fn named_errno(e: &std::io::Error) -> Option<&'static str> {
 fn named_errno(e: &std::io::Error) -> Option<&'static str> {
     use std::io::ErrorKind;
     match e.kind() {
+        ErrorKind::BrokenPipe => Some("EPIPE"),
         ErrorKind::CrossesDevices => Some("EXDEV"),
         ErrorKind::InvalidInput => Some("EINVAL"),
         ErrorKind::ReadOnlyFilesystem => Some("EROFS"),
@@ -739,70 +746,36 @@ fn meta_from(m: &std::fs::Metadata) -> Metadata {
     }
 }
 
-/// Runs subprocesses in the host's environment: the process's own, with the
-/// [`NativeEnv`] overrides applied.
-struct NativeProcess {
-    env: NativeEnv,
-}
-
-impl Process for NativeProcess {
-    fn run(&self, args: &[&str], stderr: StderrMode) -> Result<ExecOutput, HostError> {
-        let (cmd, rest) = args.split_first().ok_or(HostError::NotFound)?;
-        let mut command = std::process::Command::new(cmd);
-        command.args(rest);
-        for (key, value) in self.env.overrides.borrow().iter() {
-            // A NUL cannot reach a child's environment: C's `environ` cuts
-            // there, and `Command` would refuse to spawn at all.
-            if key.contains('\0') {
-                continue;
-            }
-            match value {
-                Some(value) => command.env(key, value.split('\0').next().unwrap_or_default()),
-                None => command.env_remove(key),
-            };
-        }
-        let child = command
-            .stdin(std::process::Stdio::inherit())
-            .stdout(std::process::Stdio::piped())
-            .stderr(match stderr {
-                StderrMode::Capture => std::process::Stdio::piped(),
-                StderrMode::Inherit => std::process::Stdio::inherit(),
-            })
-            .spawn()
-            .map_err(|e| map_io(&e))?;
-        let pid = child.id();
-        let output = child.wait_with_output().map_err(|e| map_io(&e))?;
-        Ok(ExecOutput {
-            pid,
-            exit: child_exit(output.status),
-            stdout: output.stdout,
-            stderr: output.stderr,
-        })
-    }
-}
-
-#[cfg(unix)]
-fn child_exit(status: std::process::ExitStatus) -> ChildExit {
-    use std::os::unix::process::ExitStatusExt as _;
-    match status.signal() {
-        Some(signal) => ChildExit::Killed {
-            signal,
-            name: nix::sys::signal::Signal::try_from(signal)
-                .ok()
-                .map(nix::sys::signal::Signal::as_str),
-        },
-        None => ChildExit::Exited(status.code().unwrap_or(-1)),
-    }
-}
-
-#[cfg(not(unix))]
-fn child_exit(status: std::process::ExitStatus) -> ChildExit {
-    ChildExit::Exited(status.code().unwrap_or(-1))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tcl_platform::{ErrorStream, Pipeline, PipelineCommand};
+
+    fn command(words: &[&str]) -> Pipeline {
+        Pipeline {
+            commands: vec![PipelineCommand {
+                words: words.iter().map(|word| word.as_bytes().to_vec()).collect(),
+                joins_error: false,
+            }],
+            input: None,
+            output: None,
+            error: ErrorStream::Captured,
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn commands_run_side_by_side() {
+        let mut pipeline = command(&["yes"]);
+        pipeline.commands.extend(command(&["head", "-2"]).commands);
+        let out = NativeHost::new()
+            .process()
+            .expect("a process capability")
+            .run(pipeline)
+            .expect("both start");
+        assert_eq!(out.stdout, b"y\ny\n");
+        assert_eq!(out.children.len(), 2);
+    }
 
     #[test]
     fn an_unset_hides_the_process_variable_and_a_set_restores_it() {
@@ -826,7 +799,7 @@ mod tests {
         let out = host
             .process()
             .expect("a process capability")
-            .run(&["cat", "/proc/self/environ"], StderrMode::Capture)
+            .run(command(&["cat", "/proc/self/environ"]))
             .expect("cat runs");
         assert!(
             out.stdout
@@ -846,14 +819,11 @@ mod tests {
         let out = host
             .process()
             .expect("a process capability")
-            .run(
-                &[
-                    "sh",
-                    "-c",
-                    "echo \"$TCL_LSP_ENV_PROBE:${HOME-unset}:$TCL_LSP_NUL_VALUE\"",
-                ],
-                StderrMode::Capture,
-            )
+            .run(command(&[
+                "sh",
+                "-c",
+                "echo \"$TCL_LSP_ENV_PROBE:${HOME-unset}:$TCL_LSP_NUL_VALUE\"",
+            ]))
             .expect("sh runs despite NULs in the overrides");
         assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "seen:unset:a");
     }

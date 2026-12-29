@@ -186,6 +186,23 @@ pub(crate) fn read_c_int_84(text: &str) -> Result<i32, CmdError> {
     read_legacy_c_int(text, TclVersion::V8_4, || expected_integer_84(text))
 }
 
+/// Read the word `text` as [`read_c_int`] does, and from 9.0 as a wide integer.
+pub(crate) fn read_int_word(text: &str, release: TclVersion) -> Result<i64, CmdError> {
+    if Range::of_release(release) == Range::Wide {
+        let refused = || ValueError::NotInteger(text.to_owned());
+        return match crate::sort::parse_wide(text.as_bytes()) {
+            Some(value) => i64::try_from(value).map_err(|_| ValueError::IntegerOverflow.into()),
+            None => Err(refused().into()),
+        };
+    }
+    read_legacy_c_int(text, release, || match release {
+        TclVersion::V8_4 => expected_integer_84(text),
+        TclVersion::V8_5 => expected_integer_85(text),
+        _ => expected_integer_86(text, release),
+    })
+    .map(i64::from)
+}
+
 fn read_legacy_c_int(
     text: &str,
     release: TclVersion,
@@ -279,24 +296,30 @@ fn no_c_int<O: ValueOps>(
         TclVersion::V8_5 if matches!(ops.as_int(value), Err(ValueError::DoubleNotInteger(_))) => {
             CmdError::new(format!("expected integer but got \"{text}\""))
         }
-        TclVersion::V8_5 => CmdError::with_error_code(
-            format!("expected integer but got {}", quoted_head(text)),
-            "TCL VALUE NUMBER",
-        ),
-        _ => {
-            let flags = ParseFlags::for_syntax(release.number_syntax());
-            if matches!(
-                tcl_syntax::number::parse_whole_with(text, flags),
-                Some(Number::Nan { .. })
-            ) {
-                CmdError::with_error_code(IOVERFLOW_MESSAGE, IOVERFLOW_CODE)
-            } else {
-                CmdError::with_error_code(
-                    format!("expected integer but got \"{text}\""),
-                    "TCL VALUE INTEGER",
-                )
-            }
-        }
+        TclVersion::V8_5 => expected_integer_85(text),
+        _ => expected_integer_86(text, release),
+    }
+}
+
+fn expected_integer_85(text: &str) -> CmdError {
+    CmdError::with_error_code(
+        format!("expected integer but got {}", quoted_head(text)),
+        "TCL VALUE NUMBER",
+    )
+}
+
+fn expected_integer_86(text: &str, release: TclVersion) -> CmdError {
+    let flags = ParseFlags::for_syntax(release.number_syntax());
+    if matches!(
+        tcl_syntax::number::parse_whole_with(text, flags),
+        Some(Number::Nan { .. })
+    ) {
+        CmdError::with_error_code(IOVERFLOW_MESSAGE, IOVERFLOW_CODE)
+    } else {
+        CmdError::with_error_code(
+            format!("expected integer but got \"{text}\""),
+            "TCL VALUE INTEGER",
+        )
     }
 }
 

@@ -47,6 +47,15 @@ pub fn install(interp: &mut Interp) {
 
 // catch
 
+/// The error of a `catch` that could not store into its result (`position` 0)
+/// or options variable.
+fn store_failed(interp: &mut Interp, position: usize, name: &[u8], e: VarError) -> Code {
+    match tcl_cmd_core::var::catch_store_failure(position, interp.runtime_version()) {
+        Some(message) => crate::builtins::replaced_error(interp, message),
+        None => crate::builtins::var_error(interp, name, e),
+    }
+}
+
 /// `catch script ?resultVarName? ?optionsVarName?` — evaluate `script`, trap any
 /// completion code, and return it as an integer (0=ok … 4=continue).
 fn catch_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
@@ -104,7 +113,7 @@ fn catch_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             if let Some(opts) = options {
                 drop_fresh(opts);
             }
-            return crate::builtins::var_error(interp, &name, e);
+            return store_failed(interp, 0, &name, e);
         }
     }
     if let Some(&ov) = argv.get(3) {
@@ -112,7 +121,7 @@ fn catch_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         let name = obj_bytes(ov);
         if let Err(e) = set_var_or_elem(interp, &name, opts) {
             drop_fresh(opts);
-            return crate::builtins::var_error(interp, &name, e);
+            return store_failed(interp, 1, &name, e);
         }
     }
     // The error is now caught: publish the accumulated trace to the

@@ -1,5 +1,8 @@
 # exec: the WASM runtime registers it as unsupported (no subprocesses).
 exec_child_failure
+disk_exec_pipelines
+disk_open_pipelines
+process_names
 # The WASM runtime stops at 128 nested native evaluations, which 30 nested method calls
 # pass (#3530).
 coroutine_methods

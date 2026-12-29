@@ -288,6 +288,8 @@ struct Cell {
     constant: bool,
     /// A trace created an undefined cell without declaring the variable.
     trace_only: bool,
+    /// `variable`, or an object, declared the variable (C's `VAR_NAMESPACE_VAR`).
+    declared: bool,
     /// Why a link occupies this frame cell. `TclOO`'s automatic instance
     /// projections participate in `info consts`; ordinary aliases do not.
     link_origin: FrameLinkOrigin,
@@ -375,6 +377,7 @@ impl VarTable {
             array: None,
             constant: false,
             trace_only: false,
+            declared: false,
             link_origin: FrameLinkOrigin::Ordinary,
             holders: None,
             hold: None,
@@ -450,6 +453,7 @@ impl VarTable {
         }
         cell.hold = None;
         cell.trace_only = false;
+        cell.declared = false;
         cell.array = None;
         cell.var.take()
     }
@@ -500,6 +504,7 @@ impl VarTable {
         } else if !trace_only {
             self.cells[slot].trace_only = false;
         }
+        self.cells[slot].declared |= !trace_only;
     }
 
     pub(crate) fn discard_trace_marker(&mut self, name: &[u8]) {
@@ -985,9 +990,12 @@ impl VarTable {
         matches!(self.get(name), Some(Var::Scalar(_) | Var::Array(_)))
     }
 
-    /// The names of the variables with a value.
-    pub(crate) fn set_names(&self) -> impl Iterator<Item = &[u8]> {
-        self.names().into_iter().filter(|name| self.is_set(name))
+    /// The names of the declared variables with a value.
+    pub(crate) fn declared_names(&self) -> impl Iterator<Item = &[u8]> {
+        self.names().into_iter().filter(|name| {
+            let declared = |slot: &usize| self.cells[*slot].declared;
+            self.is_set(name) && self.slots.get(*name).is_some_and(declared)
+        })
     }
 
     /// Names of all variables in this table, sorted (`info vars`/`locals`/

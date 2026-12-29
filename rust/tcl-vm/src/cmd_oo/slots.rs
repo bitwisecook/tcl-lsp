@@ -23,8 +23,6 @@
 //! slot's own `Get`, `Set` and `Resolve`, so a script's subclass of `oo::Slot`
 //! can keep its list anywhere.
 
-use std::rc::Rc;
-
 use tcl_cmd_core::tcloo_slot::{Slot, SlotOp, check_declared_variable};
 use tcl_dialect::TclVersion;
 use tcl_registry::usage::ArityError;
@@ -32,7 +30,7 @@ use tcl_runtime_api::{Completion, OoId};
 
 use super::define::{Side, is_private, outer_object, target};
 use super::{
-    Class, DefTarget, Method, NativeCall, Object, display, display_oo, err_code, lookup_error,
+    Class, DefTarget, Method, NativeCall, Object, display_oo, err_code, lookup_error,
     not_an_object, oo_invoke, run_step,
 };
 use crate::arity::texts;
@@ -207,8 +205,7 @@ fn install(vm: &mut Vm, name: &str, class: OoId, number: u64) -> OoId {
         .command_keys
         .insert(id, CommandSidecarKey::visible(key));
     vm.declare_registry_object_root(name);
-    let my = Command::Native(Rc::new(super::ObjectMy(id)));
-    vm.register_written_command(&format!("{}::my", display(&namespace)), my);
+    super::register_private_commands(vm, id, &namespace);
     id
 }
 

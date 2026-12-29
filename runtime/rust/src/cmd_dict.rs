@@ -28,6 +28,7 @@
 //! See `list.rs` for the module-level `not_unsafe_ptr_arg_deref` rationale.
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
+use crate::builtins::var_error;
 use crate::dict;
 use crate::frame::VarError;
 use crate::interp::{obj_bytes, Code, Interp};
@@ -371,8 +372,8 @@ fn filter(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
     }
     let mut kept: Vec<(*mut TclObj, *mut TclObj)> = Vec::new();
     for (k, v) in pairs {
-        if interp.var_set(&vars[0], k).is_err() || interp.var_set(&vars[1], v).is_err() {
-            return interp.set_error(b"couldn't set dict filter variable");
+        if let Err(code) = store_pair(interp, "dict filter", &vars, (k, v), false) {
+            return code;
         }
         // The body's completion code drives the loop (C's `DictFilterCmd` script
         // case): OK ⇒ keep iff its result is true; CONTINUE ⇒ skip; BREAK ⇒ stop,
@@ -426,6 +427,25 @@ fn dict_var_get(interp: &Interp, name: &[u8]) -> Option<*mut TclObj> {
     }
 }
 
+/// Bind the pair a dictionary loop visits to its two variables.
+fn store_pair(
+    interp: &mut Interp,
+    command: &str,
+    names: &[Vec<u8>],
+    (key, value): (*mut TclObj, *mut TclObj),
+    compiled: bool,
+) -> Result<(), Code> {
+    for (position, (name, value)) in names.iter().zip([key, value]).enumerate() {
+        if let Err(e) = interp.var_set_named(name, value) {
+            let store = (command, position, name.as_slice());
+            return Err(crate::builtins::loop_store_failed(
+                interp, store, e, compiled,
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Write the dict-variable `name`, splitting an `arr(elem)` reference.
 fn dict_var_set(interp: &mut Interp, name: &[u8], obj: *mut TclObj) -> Result<(), VarError> {
     let (base, elem) = crate::frame::split_array_ref(name);
@@ -451,9 +471,11 @@ fn working_dict(interp: &mut Interp, name: &[u8]) -> Result<(*mut TclObj, bool),
 /// Store a freshly built dict back into `dictVar` (when `is_new`) and set it as
 /// the result.
 fn store_dict(interp: &mut Interp, name: &[u8], target: *mut TclObj, is_new: bool) -> Code {
-    if is_new && dict_var_set(interp, name, target).is_err() {
-        drop_fresh(target);
-        return cant_set(interp, name);
+    if is_new {
+        if let Err(e) = dict_var_set(interp, name, target) {
+            drop_fresh(target);
+            return var_error(interp, name, e);
+        }
     }
     interp.set_result(target);
     Code::Ok
@@ -611,9 +633,11 @@ fn set(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
         }
         return bad_dict(interp, e);
     }
-    if is_new && dict_var_set(interp, &name, target).is_err() {
-        drop_fresh(target);
-        return cant_set(interp, &name);
+    if is_new {
+        if let Err(e) = dict_var_set(interp, &name, target) {
+            drop_fresh(target);
+            return var_error(interp, &name, e);
+        }
     }
     interp.set_result(target);
     Code::Ok
@@ -752,9 +776,11 @@ fn unset(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
             return bad_dict(interp, e);
         }
     }
-    if is_new && dict_var_set(interp, &name, target).is_err() {
-        drop_fresh(target);
-        return cant_set(interp, &name);
+    if is_new {
+        if let Err(e) = dict_var_set(interp, &name, target) {
+            drop_fresh(target);
+            return var_error(interp, &name, e);
+        }
     }
     interp.set_result(target);
     Code::Ok
@@ -846,7 +872,6 @@ fn for_(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: bool)
     if vars.len() != 2 {
         return interp.set_error(b"must have exactly two variable names");
     }
-    let (kvar, vvar) = (vars[0].clone(), vars[1].clone());
     let pairs = match dict::dict_pairs(argv[3]) {
         Ok(p) => p,
         Err(e) => return bad_dict(interp, e),
@@ -856,11 +881,8 @@ fn for_(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: bool)
     interp.begin_control_options(policy);
     for (k, v) in pairs {
         interp.begin_control_options(policy);
-        if interp.var_set(&kvar, k).is_err() {
-            return cant_set(interp, &kvar);
-        }
-        if interp.var_set(&vvar, v).is_err() {
-            return cant_set(interp, &vvar);
+        if let Err(code) = store_pair(interp, "dict for", &vars, (k, v), compiled) {
+            return code;
         }
         match interp.eval_dict_body(argv[3], argv[4], compiled) {
             Code::Ok | Code::Continue => {}
@@ -907,9 +929,9 @@ fn map(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: bool) 
     interp.begin_control_options(policy);
     for (k, v) in pairs {
         interp.begin_control_options(policy);
-        if interp.var_set(&vars[0], k).is_err() || interp.var_set(&vars[1], v).is_err() {
+        if let Err(code) = store_pair(interp, "dict map", &vars, (k, v), compiled) {
             unsafe { obj::decr_ref_count(acc) };
-            return cant_set(interp, &vars[0]);
+            return code;
         }
         match interp.eval_dict_body(argv[3], argv[4], compiled) {
             // The key is what the body left in its variable.
@@ -978,15 +1000,18 @@ fn update(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: boo
         let var = obj_bytes(c[1]);
         match dict::dict_get(d, &key) {
             Ok(Some(val)) => {
-                if interp.var_set(&var, val).is_err() {
-                    return cant_set(interp, &var);
+                if let Err(e) = interp.var_set_named(&var, val) {
+                    return var_error(interp, &var, e);
                 }
             }
             Ok(None) => {
                 if interp.store_escapes(&var) {
                     return interp.confined_unset_error(&var);
                 }
-                interp.var_unset(&var);
+                match crate::frame::split_array_ref(&var) {
+                    (base, Some(element)) => interp.var_unset_elem(&base, &element),
+                    (base, None) => interp.var_unset(&base),
+                };
             }
             Err(e) => return bad_dict(interp, e),
         }
@@ -1014,8 +1039,8 @@ fn update(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: boo
         }
         let stored = dict_var_set(interp, &dict_var, acc);
         unsafe { obj::decr_ref_count(acc) };
-        if stored.is_err() {
-            return cant_set(interp, &dict_var);
+        if let Err(e) = stored {
+            return var_error(interp, &dict_var, e);
         }
         Code::Ok
     })
@@ -1074,8 +1099,8 @@ fn with(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: bool)
     // Map every key to a local var.
     let keys: Vec<Vec<u8>> = pairs.iter().map(|&(k, _)| obj_bytes(k)).collect();
     for (k, v) in &pairs {
-        if interp.var_set(&obj_bytes(*k), *v).is_err() {
-            return cant_set(interp, &obj_bytes(*k));
+        if let Err(e) = interp.var_set_named(&obj_bytes(*k), *v) {
+            return var_error(interp, &obj_bytes(*k), e);
         }
     }
 
@@ -1128,12 +1153,12 @@ fn with(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: bool)
                     let _ = dict_path_set(acc, path, newsub);
                     acc
                 };
-                if dict_var_set(interp, &dict_var, store).is_err() {
+                if let Err(e) = dict_var_set(interp, &dict_var, store) {
                     unsafe {
                         obj::decr_ref_count(newsub);
                         obj::decr_ref_count(acc);
                     }
-                    return cant_set(interp, &dict_var);
+                    return var_error(interp, &dict_var, e);
                 }
                 unsafe { obj::decr_ref_count(newsub) };
             }
@@ -1194,12 +1219,6 @@ fn key_not_known(interp: &mut Interp, key: &[u8]) -> Code {
     interp.error_with_code(&m, &code)
 }
 
-fn cant_set(interp: &mut Interp, name: &[u8]) -> Code {
-    let mut m = b"can't set \"".to_vec();
-    m.extend_from_slice(name);
-    m.extend_from_slice(b"\": variable is array");
-    interp.set_error(&m)
-}
 fn no_such_var(interp: &mut Interp, name: &[u8]) -> Code {
     let mut m = b"can't read \"".to_vec();
     m.extend_from_slice(name);

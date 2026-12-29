@@ -25,16 +25,23 @@
 //! sink.
 
 use tcl_dialect::TclVersion;
+use tcl_platform::HostError;
 use tcl_syntax::text::TclText;
 
 use crate::CmdError;
 use crate::encoding::{EncodeState, Encoding, encode_point};
+use crate::prefix::OptionTable;
 
 pub mod input;
 
 /// Tcl's structured POSIX identity for a channel conversion failure.
 pub const EILSEQ_ERROR_CODE: &str =
     "POSIX EILSEQ {invalid or incomplete multibyte or wide character}";
+
+/// The `-buffersize` of a new channel.
+const BUFFER_SIZE: u64 = 4096;
+/// The largest `-buffersize`; a larger one becomes this.
+const MAX_BUFFER_SIZE: i64 = 1024 * 1024;
 
 const EILSEQ_REASON: &str = "invalid or incomplete multibyte or wide character";
 
@@ -89,13 +96,17 @@ impl ChannelEncoding {
 }
 
 /// Resolve an exact name for `encoding system`; the empty name restores C's
-/// default.
+/// default, which was `identity` until 8.6.
 ///
 /// # Errors
 /// An encoding `version` does not have, with Tcl's structured lookup identity.
 pub fn resolve_system_encoding(version: TclVersion, value: &str) -> Result<Encoding, CmdError> {
     if value.is_empty() {
-        return Ok(Encoding::ISO8859_1);
+        return Ok(if version < TclVersion::V8_6 {
+            Encoding::Identity
+        } else {
+            Encoding::ISO8859_1
+        });
     }
     crate::encoding::resolve_encoding(version, value)
 }
@@ -472,7 +483,37 @@ impl OutputTranslation {
     }
 }
 
-/// The mutable output-affecting configuration of one Tcl channel.
+/// A channel's `-buffering`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Buffering {
+    Full,
+    Line,
+    None,
+}
+
+impl Buffering {
+    const ALL: [Self; 3] = [Self::Full, Self::Line, Self::None];
+
+    const fn as_str(self) -> &'static str {
+        match self {
+            Self::Full => "full",
+            Self::Line => "line",
+            Self::None => "none",
+        }
+    }
+
+    /// The mode `value` names or begins.
+    fn parse(value: &str) -> Result<Self, CmdError> {
+        Self::ALL
+            .into_iter()
+            .find(|mode| !value.is_empty() && mode.as_str().starts_with(value))
+            .ok_or_else(|| {
+                CmdError::new("bad value for -buffering: must be one of full, line, or none")
+            })
+    }
+}
+
+/// The configuration of one Tcl channel, which a script can change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ChannelConfig {
     pub encoding: ChannelEncoding,
@@ -481,6 +522,14 @@ pub struct ChannelConfig {
     pub input_translation: OutputTranslation,
     /// The output direction consumed by [`encode_output`].
     pub translation: OutputTranslation,
+    /// The `-eofchar` byte that ends the input.
+    pub input_end: Option<u8>,
+    /// The `-eofchar` byte written when the channel closes, before 9.0.
+    pub output_end: Option<u8>,
+    pub blocking: bool,
+    /// When the script expects output to appear; the runtimes write at once.
+    pub buffering: Buffering,
+    pub buffer_size: u64,
     /// The release whose conversions the channel applies.
     pub version: TclVersion,
     /// How far the output has come in an escape-driven encoding.
@@ -512,6 +561,15 @@ impl ChannelConfig {
             } else {
                 platform_translation()
             },
+            input_end: None,
+            output_end: None,
+            blocking: true,
+            buffering: if name == "stderr" {
+                Buffering::None
+            } else {
+                Buffering::Line
+            },
+            buffer_size: BUFFER_SIZE,
             version,
             output: EncodeState::default(),
         }
@@ -530,6 +588,11 @@ impl ChannelConfig {
             direction,
             input_translation: OutputTranslation::Auto,
             translation: platform_translation(),
+            input_end: None,
+            output_end: None,
+            blocking: true,
+            buffering: Buffering::Full,
+            buffer_size: BUFFER_SIZE,
             version,
             output: EncodeState::default(),
         }
@@ -562,6 +625,99 @@ impl ChannelConfig {
                 self.translation.as_str(),
             ]),
         }
+    }
+
+    /// Tcl's query form for `-eofchar`: before 9.0 an element for each open
+    /// direction, afterwards the character that ends the input.
+    #[must_use]
+    pub fn end_character_value(self) -> String {
+        let character =
+            |end: Option<u8>| end.map_or_else(String::new, |byte| char::from(byte).to_string());
+        if self.version >= TclVersion::V9_0 {
+            return character(self.input_end);
+        }
+        match self.direction {
+            ChannelDirection::Input => {
+                tcl_syntax::list::join_list([character(self.input_end).as_str()])
+            }
+            ChannelDirection::Output => {
+                tcl_syntax::list::join_list([character(self.output_end).as_str()])
+            }
+            ChannelDirection::Bidirectional => tcl_syntax::list::join_list([
+                character(self.input_end).as_str(),
+                character(self.output_end).as_str(),
+            ]),
+        }
+    }
+
+    /// Apply an `-eofchar` value. Before 9.0 it is a list with an element for
+    /// each direction or one for both, of which the first byte counts.
+    ///
+    /// # Errors
+    /// A malformed list, or a character the release refuses.
+    pub fn set_end_character(&mut self, value: &str) -> Result<(), CmdError> {
+        let refused = || CmdError::new("bad value for -eofchar: must be non-NUL ASCII character");
+        let first_byte = |text: &str| match text.as_bytes().first() {
+            // Tcl's own spelling of NUL.
+            Some(0) => Some(0xc0),
+            first => first.copied(),
+        };
+        let (input, output) = if self.version >= TclVersion::V9_0 {
+            let one = value.strip_suffix(" {}").unwrap_or(value);
+            if one.len() > 1 || first_byte(one).is_some_and(|byte| !byte.is_ascii()) {
+                return Err(refused());
+            }
+            (first_byte(one), None)
+        } else {
+            let elements = tcl_syntax::list::split_list(value)
+                .map_err(|error| CmdError::new(error.message().to_owned()))?;
+            let (input, output) = match elements.as_slice() {
+                [] => (None, None),
+                [both] => (first_byte(both), first_byte(both)),
+                [input, output] => (first_byte(input), first_byte(output)),
+                _ => {
+                    return Err(CmdError::new(
+                        "bad value for -eofchar: should be a list of zero, one, or two elements",
+                    ));
+                }
+            };
+            if self.version >= TclVersion::V8_5
+                && [input, output]
+                    .iter()
+                    .flatten()
+                    .any(|byte| !byte.is_ascii())
+            {
+                return Err(refused());
+            }
+            (input, output)
+        };
+        if self.direction != ChannelDirection::Output {
+            self.input_end = input;
+        }
+        if self.direction != ChannelDirection::Input {
+            self.output_end = output;
+        }
+        Ok(())
+    }
+
+    /// What closing the channel still has to write.
+    #[must_use]
+    pub fn closing_output(self) -> Vec<u8> {
+        let mut bytes = self.finish_output();
+        bytes.extend(self.output_end);
+        bytes
+    }
+
+    /// Whether the channel passes bytes through unchanged, as
+    /// `chan isbinary` asks.
+    #[must_use]
+    pub fn is_binary(self) -> bool {
+        self.encoding == ChannelEncoding::binary(self.version)
+            && self.input_end.is_none()
+            && (self.direction == ChannelDirection::Output
+                || self.input_translation == OutputTranslation::Lf)
+            && (self.direction == ChannelDirection::Input
+                || self.translation == OutputTranslation::Lf)
     }
 
     /// Apply an exact Tcl encoding name.
@@ -629,6 +785,7 @@ impl ChannelConfig {
         {
             self.input_translation = parse_translation(input, true)?;
             if input == "binary" {
+                self.input_end = None;
                 self.encoding = ChannelEncoding::binary(version);
                 self.output = EncodeState::default();
             }
@@ -638,6 +795,7 @@ impl ChannelConfig {
         {
             self.translation = parse_translation(output, false)?;
             if output == "binary" {
+                self.output_end = None;
                 self.encoding = ChannelEncoding::binary(version);
                 self.output = EncodeState::default();
             }
@@ -652,7 +810,10 @@ impl ChannelConfig {
 /// A malformed Tcl list, illegal simple spelling, unknown list flag, missing
 /// direction, or conflicting direction flags.
 pub fn resolve_open_access_mode(version: TclVersion, access: &str) -> Result<OpenAccess, CmdError> {
-    if let Some(simple) = resolve_simple_open_access(access) {
+    // Tcl 8.4's modes have no `b`.
+    if (version > TclVersion::V8_4 || !access.contains('b'))
+        && let Some(simple) = resolve_simple_open_access(access)
+    {
         return Ok(simple);
     }
     if access
@@ -884,8 +1045,8 @@ pub fn channel_not_found(name: &str) -> CmdError {
 }
 
 /// `pid ?channel?`, given the words after `pid`: the interpreter's process id
-/// on `host`, or nothing for a channel, as no channel here is a pipeline.
-/// `known` tells whether the interpreter has a channel of a name.
+/// on `host`, or those of a pipeline's commands. `children` gives the latter
+/// for a channel the interpreter has, none for one that is no pipeline.
 ///
 /// # Errors
 /// Wrong arity or an unknown channel.
@@ -893,29 +1054,146 @@ pub fn process_id<W: AsRef<str>>(
     host: &dyn tcl_platform::Host,
     words: &[W],
     release: TclVersion,
-    known: impl FnOnce(&str) -> bool,
+    children: impl FnOnce(&str) -> Option<Vec<u32>>,
 ) -> Result<String, CmdError> {
     match words {
         [] => Ok(host
             .env()
             .process_id()
             .map_or_else(String::new, |id| id.to_string())),
-        [name] if known(name.as_ref()) => Ok(String::new()),
-        [name] => Err(channel_not_found(name.as_ref())),
+        [name] => match children(name.as_ref()) {
+            Some(ids) => Ok(ids.iter().map(u32::to_string).collect::<Vec<_>>().join(" ")),
+            None => Err(channel_not_found(name.as_ref())),
+        },
         _ if release >= TclVersion::V9_0 => Err(CmdError::wrong_args("pid ?channel?")),
         _ => Err(CmdError::wrong_args("pid ?channelId?")),
     }
 }
 
+const DIRECTIONS: OptionTable<'static> = OptionTable::abbreviating("direction", &["read", "write"]);
+
+/// What `close channel side` does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SideClose {
+    /// It is the last open side, so the channel closes.
+    Channel,
+    /// The channel stays open the other way.
+    Leaves(ChannelDirection),
+}
+
+/// What closing the side `word` does to a channel open for `open`. Only a
+/// `pipeline` can close one side of two.
+///
+/// # Errors
+/// A word that is neither side, a side that is not open, or, with C's empty
+/// message, one side of a file open for both.
+pub fn close_side(
+    word: &str,
+    open: ChannelDirection,
+    pipeline: bool,
+) -> Result<SideClose, CmdError> {
+    let (side, only, other) = match DIRECTIONS.index_of_str(word)? {
+        0 => ("read", ChannelDirection::Input, ChannelDirection::Output),
+        _ => ("write", ChannelDirection::Output, ChannelDirection::Input),
+    };
+    if open == only {
+        Ok(SideClose::Channel)
+    } else if open != ChannelDirection::Bidirectional {
+        Err(CmdError::new(format!(
+            "Half-close of {side}-side not possible, side not opened or already closed"
+        )))
+    } else if pipeline {
+        Ok(SideClose::Leaves(other))
+    } else {
+        Err(CmdError::new(""))
+    }
+}
+
+const PENDING_MODES: OptionTable<'static> = OptionTable::abbreviating("mode", &["input", "output"]);
+
+/// The direction `chan pending` asks about.
+///
+/// # Errors
+/// A word that is neither mode.
+pub fn pending_mode(word: &str) -> Result<ChannelDirection, CmdError> {
+    Ok(match PENDING_MODES.index_of_str(word)? {
+        0 => ChannelDirection::Input,
+        _ => ChannelDirection::Output,
+    })
+}
+
+/// The bytes C's buffer still holds of a file of `total` bytes once it has
+/// read `consumed` of them.
+#[must_use]
+pub const fn buffered_input(consumed: u64, total: u64) -> u64 {
+    let filled = consumed.next_multiple_of(BUFFER_SIZE);
+    let filled = if filled < total { filled } else { total };
+    filled.saturating_sub(consumed)
+}
+
+/// What the word after the channel asks of `read`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReadCount {
+    Characters(usize),
+    /// 8.x's `read channel nonewline`: everything but a last newline.
+    NoNewline,
+}
+
+/// Read that word as `Tcl_ReadObjCmd` of `release` does.
+///
+/// # Errors
+/// A word that is no count.
+pub fn read_count(word: &str, release: TclVersion) -> Result<ReadCount, CmdError> {
+    let refused = || {
+        CmdError::with_error_code(
+            format!("expected non-negative integer but got \"{word}\""),
+            "TCL VALUE NUMBER",
+        )
+    };
+    if release < TclVersion::V9_0 && word == "nonewline" {
+        return Ok(ReadCount::NoNewline);
+    }
+    if release == TclVersion::V8_4 && !word.starts_with(|c: char| c.is_ascii_digit()) {
+        return Err(CmdError::new(format!(
+            "bad argument \"{word}\": should be \"nonewline\""
+        )));
+    }
+    let count = match crate::index::read_int_word(word, release) {
+        Err(error) if release < TclVersion::V8_6 => return Err(error),
+        read => read.map_err(|_| refused())?,
+    };
+    usize::try_from(count)
+        .map(ReadCount::Characters)
+        .map_err(|_| refused())
+}
+
+/// The length a `chan truncate` word gives, once it is read as an integer.
+///
+/// # Errors
+/// A length below zero.
+pub fn truncation_length(length: i64) -> Result<u64, CmdError> {
+    u64::try_from(length).map_err(|_| CmdError::new("cannot truncate to negative length of file"))
+}
+
+/// The failure of `chan truncate` on the channel `name`.
+#[must_use]
+pub fn truncation_error(name: &str, error: &HostError, release: TclVersion) -> CmdError {
+    crate::files::posix_failure(
+        &format!("error during truncate on \"{name}\""),
+        error,
+        release,
+    )
+}
+
 /// Query one resolved `fconfigure` option.
 #[must_use]
-pub fn config_value(option: ConfigOption, name: &str, config: ChannelConfig) -> String {
+pub fn config_value(option: ConfigOption, config: ChannelConfig) -> String {
     match option {
-        ConfigOption::Blocking => "1".to_owned(),
-        ConfigOption::Buffering => channel_buffering(name).to_owned(),
-        ConfigOption::BufferSize => "4096".to_owned(),
+        ConfigOption::Blocking => u8::from(config.blocking).to_string(),
+        ConfigOption::Buffering => config.buffering.as_str().to_owned(),
+        ConfigOption::BufferSize => config.buffer_size.to_string(),
         ConfigOption::Encoding => config.encoding.as_str().to_owned(),
-        ConfigOption::EofChar => String::new(),
+        ConfigOption::EofChar => config.end_character_value(),
         ConfigOption::Profile => config.profile.as_str().to_owned(),
         ConfigOption::Translation => config.translation_value(),
     }
@@ -923,11 +1201,19 @@ pub fn config_value(option: ConfigOption, name: &str, config: ChannelConfig) -> 
 
 /// Query the complete `fconfigure` option/value list for one channel.
 #[must_use]
-pub fn config_list(version: TclVersion, name: &str, config: ChannelConfig) -> String {
+pub fn config_list(version: TclVersion, config: ChannelConfig) -> String {
     let mut result = format!(
-        "-blocking 1 -buffering {} -buffersize 4096 -encoding {} -eofchar {{}}",
-        channel_buffering(name),
-        config.encoding.as_str()
+        "-blocking {} -buffering {} -buffersize {} -encoding {} -eofchar {}",
+        u8::from(config.blocking),
+        config.buffering.as_str(),
+        config.buffer_size,
+        config.encoding.as_str(),
+        // One direction's element stands by itself.
+        if version < TclVersion::V9_0 && config.direction != ChannelDirection::Bidirectional {
+            config.end_character_value()
+        } else {
+            tcl_syntax::list::list_element(&config.end_character_value())
+        }
     );
     if version >= TclVersion::V9_0 {
         result.push_str(" -profile ");
@@ -940,11 +1226,11 @@ pub fn config_list(version: TclVersion, name: &str, config: ChannelConfig) -> St
 
 /// Apply one resolved `fconfigure` option to the retained channel state.
 ///
-/// Options outside the byte-conversion subset are accepted for compatibility;
-/// their operational backing remains the adapter's responsibility.
+/// The runtimes read and write synchronously, so `-blocking`, `-buffering`
+/// and `-buffersize` are only remembered.
 ///
 /// # Errors
-/// An invalid encoding, conversion profile, or translation value.
+/// A value the option refuses.
 pub fn set_config_value(
     version: TclVersion,
     config: &mut ChannelConfig,
@@ -955,18 +1241,24 @@ pub fn set_config_value(
         ConfigOption::Encoding => config.set_encoding(version, value),
         ConfigOption::Profile => config.set_profile(value),
         ConfigOption::Translation => config.set_translation(version, value),
-        ConfigOption::Blocking
-        | ConfigOption::Buffering
-        | ConfigOption::BufferSize
-        | ConfigOption::EofChar => Ok(()),
-    }
-}
-
-fn channel_buffering(name: &str) -> &'static str {
-    match name {
-        "stdin" | "stdout" => "line",
-        "stderr" => "none",
-        _ => "full",
+        ConfigOption::EofChar => config.set_end_character(value),
+        ConfigOption::Blocking => {
+            config.blocking =
+                tcl_syntax::boolean::parse_boolean_strict(value).ok_or_else(|| {
+                    let error = tcl_syntax::value::ValueError::NotBoolean(value.to_owned());
+                    CmdError::with_error_code(error.message(), "TCL VALUE BOOLEAN")
+                })?;
+            Ok(())
+        }
+        ConfigOption::Buffering => {
+            config.buffering = Buffering::parse(value)?;
+            Ok(())
+        }
+        ConfigOption::BufferSize => {
+            let size = crate::index::read_int_word(value, version)?;
+            config.buffer_size = u64::try_from(size.clamp(1, MAX_BUFFER_SIZE)).unwrap_or(1);
+            Ok(())
+        }
     }
 }
 
@@ -1281,6 +1573,11 @@ mod tests {
             direction: ChannelDirection::Output,
             input_translation: OutputTranslation::Auto,
             translation: OutputTranslation::Lf,
+            input_end: None,
+            output_end: None,
+            blocking: true,
+            buffering: Buffering::Full,
+            buffer_size: BUFFER_SIZE,
             version: TclVersion::V9_0,
             output: EncodeState::default(),
         };
@@ -1416,6 +1713,11 @@ mod tests {
             direction: ChannelDirection::Output,
             input_translation: OutputTranslation::Auto,
             translation: OutputTranslation::CrLf,
+            input_end: None,
+            output_end: None,
+            blocking: true,
+            buffering: Buffering::Full,
+            buffer_size: BUFFER_SIZE,
             version: TclVersion::V9_0,
             output: EncodeState::default(),
         };
@@ -1435,10 +1737,7 @@ mod tests {
         config
             .set_encoding(TclVersion::V9_0, "ebcdic")
             .expect("ebcdic");
-        assert_eq!(
-            config_value(ConfigOption::Encoding, "file1", config),
-            "ebcdic"
-        );
+        assert_eq!(config_value(ConfigOption::Encoding, config), "ebcdic");
         config.profile = EncodingProfile::Replace;
         assert_eq!(
             encode_output("AB\u{4e2d}", false, &mut config).bytes,
@@ -1477,6 +1776,11 @@ mod tests {
             direction: ChannelDirection::Output,
             input_translation: OutputTranslation::Auto,
             translation: OutputTranslation::Lf,
+            input_end: None,
+            output_end: None,
+            blocking: true,
+            buffering: Buffering::Full,
+            buffer_size: BUFFER_SIZE,
             version: TclVersion::V9_0,
             output: EncodeState::default(),
         };
