@@ -117,18 +117,20 @@ impl Interp {
         self.env_trace_reaches(home) || self.precision_trace_reaches(home)
     }
 
-    /// Run the native trace `home` carries for `op`. Returns the message an
+    /// Run the native trace `home` carries for `op` on the variable the access
+    /// spells `reported`. Returns the message an
     /// access it refuses fails with.
     pub(crate) fn run_native_trace(
         &mut self,
         home: &TraceHome,
+        reported: &[u8],
         elem: Option<&[u8]>,
         op: &[u8],
         by_name: bool,
     ) -> Option<&'static str> {
         if self.env_trace_reaches(home) {
             return self
-                .run_env_trace(elem, op, by_name)
+                .run_env_trace(reported, elem, op, by_name)
                 .then_some("no such variable");
         }
         if elem.is_none() && self.precision_trace_reaches(home) {
@@ -163,7 +165,13 @@ impl Interp {
     /// Run the `env` trace for `op` on element `elem` (`None` for the array
     /// itself). Returns `true` when a read finds no such host variable, which
     /// fails the read as the trace's error.
-    fn run_env_trace(&mut self, elem: Option<&[u8]>, op: &[u8], by_name: bool) -> bool {
+    fn run_env_trace(
+        &mut self,
+        reported: &[u8],
+        elem: Option<&[u8]>,
+        op: &[u8],
+        by_name: bool,
+    ) -> bool {
         if op == b"array" {
             self.sync_env_array();
             return false;
@@ -189,7 +197,7 @@ impl Interp {
                         && self.runtime_version().failed_env_read_unsets_element()
                         && self.env_element(elem).is_some()
                     {
-                        self.var_unset_elem_reported(GLOBAL_ENV, Some(b"env"), elem);
+                        self.var_unset_elem_reported(GLOBAL_ENV, Some(reported), elem);
                     }
                     return true;
                 }

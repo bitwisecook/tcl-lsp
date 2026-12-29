@@ -165,7 +165,20 @@ pub(crate) fn lappend(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // `lappend` reads the current value (to append to it), firing the read trace
     // first — before the write, matching C's get-then-set order — and swallowing
     // a trace error (a missing element is then created; bug 3057639, append-9.0).
-    let cur = interp.lappend_read(&base, elem.as_deref());
+    // The instruction the release compiles for one value stores without reading.
+    let compiled = values.len() == 1
+        && interp.compiled_words(argv).is_some()
+        && (interp.compiles_locals()
+            || (interp.runtime_version().evaluated_scripts_compile_lappend()
+                && interp.in_compiled_frame()));
+    let cur = if compiled {
+        match &elem {
+            Some(key) => interp.var_get_elem(&base, key),
+            None => interp.var_get(&base),
+        }
+    } else {
+        interp.lappend_read(&base, elem.as_deref())
+    };
 
     // A `lappend` with values writes; reject a constant before the update.
     if let Some(c) = interp.const_write_check(&name) {
@@ -187,7 +200,10 @@ pub(crate) fn lappend(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // the variable can't free a fresh `result` before it becomes the result.
     match interp.store_var_result(&base, elem.as_deref(), result) {
         Ok(()) => Code::Ok,
-        Err(e) => crate::builtins::var_error(interp, &name, e),
+        Err(e) => {
+            let lookup = interp.variable_lookup(argv, 1, &base);
+            crate::builtins::split_store_error(interp, lookup, &name, &base, elem.as_deref(), e)
+        }
     }
 }
 
@@ -361,10 +377,7 @@ fn read_list_var(
         Some(k) => interp.var_get_elem(base, k),
         None => interp.var_get(base),
     };
-    cur.ok_or_else(|| {
-        let msg = interp.read_miss_msg(base, elem);
-        interp.set_error(&msg)
-    })
+    cur.ok_or_else(|| interp.report_read_miss(base, elem))
 }
 
 /// `lset listVar ?index ...? value` — set the element at the index path in the

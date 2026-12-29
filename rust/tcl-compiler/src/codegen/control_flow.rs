@@ -280,7 +280,7 @@ impl CodegenCtx<'_> {
         let binding = self
             .command_binding_identity(command, resolved.spec.name)
             .with_member(literal_member_word(resolved.spec.name, &arg_refs));
-        if resolved.lowering_hook == Some(LoweringHookId::Incr) {
+        if self.release_compiles_variable_command(&resolved, &words) {
             if !self.release_admits_arity(command, args.len()) {
                 return None;
             }
@@ -345,6 +345,28 @@ impl CodegenCtx<'_> {
             frame_local_words,
             in_procedure_only,
         })
+    }
+
+    /// Whether the release compiles an evaluated `set`, `unset`, `incr` or
+    /// `lappend` of `words` to instructions that find a variable of
+    /// the procedure by its slot, which the command then does too.
+    fn release_compiles_variable_command(
+        &self,
+        resolved: &tcl_registry::ResolvedCall<'_>,
+        words: &[ReleaseWord<'_>],
+    ) -> bool {
+        let literal = words.iter().all(|word| word.simple());
+        let release = self.vm_release();
+        match resolved.lowering_hook {
+            Some(LoweringHookId::Set) => words.len() == 1 && literal,
+            Some(LoweringHookId::Unset) => literal && release >= tcl_dialect::TclVersion::V8_6,
+            Some(LoweringHookId::Incr) => true,
+            _ => {
+                resolved.spec.codegen_hook == Some(CodegenHookId::Lappend)
+                    && words.len() == 2
+                    && release.evaluated_scripts_compile_lappend()
+            }
+        }
     }
 
     /// The command an `array set` runs, by either name of it, where the

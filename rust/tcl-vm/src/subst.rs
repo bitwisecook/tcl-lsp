@@ -48,6 +48,7 @@ use tcl_runtime_api::{Code, CommandEvaluation, Completion};
 use tcl_syntax::word_rules::whole_braced_word as whole_braced;
 
 use crate::cmd_control::ControlStep;
+use crate::cmd_frames::ScriptFrame;
 use crate::error::TclError;
 use crate::interp::Vm;
 use crate::value::Value;
@@ -131,6 +132,7 @@ fn eval_subst(
     inner: &str,
     evaluation: CommandEvaluation,
     first_line: Option<u32>,
+    procedure_body: bool,
 ) -> Result<Value, TclError> {
     let display_file = if evaluation == CommandEvaluation::Direct && vm.direct_source_frame_active()
     {
@@ -138,7 +140,10 @@ fn eval_subst(
     } else {
         None
     };
-    let c = vm.eval_command_substitution(inner, evaluation, first_line, display_file)?;
+    let outer = std::mem::replace(&mut vm.pending.procedure_body.dispatch, procedure_body);
+    let c = vm.eval_command_substitution(inner, evaluation, first_line, display_file);
+    vm.pending.procedure_body.dispatch = outer;
+    let c = c?;
     if evaluation == CommandEvaluation::Compiled {
         settle_substitution(vm, &c, first_line);
     }
@@ -229,6 +234,12 @@ pub(crate) struct SubstState {
     pub(crate) backslashes: bool,
     pub(crate) commands: bool,
     pub(crate) variables: bool,
+    /// [`crate::exec::SubstReq::first_line`].
+    first_line: Option<u32>,
+    /// The line of the template the last `[…]` is on, from zero.
+    bracket_line: u32,
+    /// Where that `[` is.
+    bracket_at: usize,
 }
 
 impl SubstState {
@@ -237,6 +248,7 @@ impl SubstState {
         backslashes: bool,
         commands: bool,
         variables: bool,
+        first_line: Option<u32>,
     ) -> Self {
         Self {
             template,
@@ -245,6 +257,23 @@ impl SubstState {
             backslashes,
             commands,
             variables,
+            first_line,
+            bracket_line: 0,
+            bracket_at: 0,
+        }
+    }
+
+    /// Where `info frame` places the commands of the `[…]` that runs: in the
+    /// command, or as code of its own, each `[…]` of which is a script counting
+    /// its own lines before 8.6.
+    pub(crate) fn bracket_location(&self, version: tcl_dialect::TclVersion) -> ScriptFrame {
+        match self.first_line {
+            Some(line) => ScriptFrame::Substitution {
+                first_line: Some(line.saturating_add(self.bracket_line)),
+                display_file: None,
+            },
+            None if version < tcl_dialect::TclVersion::V8_6 => ScriptFrame::Eval,
+            None => ScriptFrame::Expression(self.bracket_line + 1),
         }
     }
 }
@@ -301,6 +330,9 @@ pub(crate) fn subst_scan_step(vm: &mut Vm, st: &mut SubstState) -> SubstStep {
                     }
                 };
                 let inner = source[i + 1..end].to_owned();
+                let lines = source[st.bracket_at..i].matches('\n').count();
+                st.bracket_line += u32::try_from(lines).unwrap_or(0);
+                st.bracket_at = i;
                 st.out = out;
                 st.cursor = end + 1;
                 return SubstStep::Bracket(inner);
@@ -526,11 +558,14 @@ pub(crate) fn literal_word_value(word: &str, verbatim: bool) -> Option<&str> {
     whole_braced(word).or_else(|| (!word.contains("${") && !word.contains('[')).then_some(word))
 }
 
+/// Substitute a compiled word. `procedure_body` is for one compiled into a
+/// procedure body, whose command substitutions the release compiles with it.
 pub fn subst_word(
     word: &str,
     vm: &mut Vm,
     evaluation: CommandEvaluation,
     word_line: Option<u32>,
+    procedure_body: bool,
 ) -> Result<Value, TclError> {
     let b = word.as_bytes();
     let n = b.len();
@@ -552,7 +587,7 @@ pub fn subst_word(
         && let Ok(end) = command_end(b, 0, vm.lexer_config())
         && end == n - 1
     {
-        return eval_subst(vm, &word[1..end], evaluation, line_at(1));
+        return eval_subst(vm, &word[1..end], evaluation, line_at(1), procedure_body);
     }
     // Fast path: the whole word is one `${name}`.
     //
@@ -639,7 +674,7 @@ pub fn subst_word(
                 let offset = (script.as_ptr() as usize).saturating_sub(b.as_ptr() as usize);
                 let first_line = line_at(offset.min(n));
                 out.extend_from_slice(
-                    eval_subst(vm, &inner, evaluation, first_line)?
+                    eval_subst(vm, &inner, evaluation, first_line, procedure_body)?
                         .to_text()
                         .as_bytes(),
                 );

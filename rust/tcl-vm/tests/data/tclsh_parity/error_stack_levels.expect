@@ -1,0 +1,68 @@
+==== 8.4 file ====
+expected version number but got "8.6-"
+    while executing
+"package vsatisfies [info patchlevel] 8.6-"
+    (file "parity.tcl" line 1)
+==== 8.4 stdin ====
+--- stderr
+expected version number but got "8.6-"
+wrong # args: should be "catch command ?varName?"
+can't read "o": no such variable
+wrong # args: should be "catch command ?varName?"
+can't read "o": no such variable
+wrong # args: should be "catch command ?varName?"
+can't read "o": no such variable
+wrong # args: should be "catch command ?varName?"
+can't read "o": no such variable
+==== 8.5 file ====
+skipped
+==== 8.5 stdin ====
+skipped
+==== 8.6 file ====
+CALL k CALL {t 1}
+CALL k CALL {t 1}
+CALL k CALL {t 1}
+CALL k CALL {t 1}
+CALL k
+INNER {error y}
+UP 1 CALL u
+==== 8.6 stdin ====
+CALL k CALL {t 1}
+CALL k CALL {t 1}
+CALL k CALL {t 1}
+CALL k CALL {t 1}
+CALL k
+INNER {error y}
+UP 1 CALL u
+==== 9.0 file ====
+CALL k CALL {t 1}
+CALL k CALL {t 1}
+CALL k CALL {t 1}
+CALL k CALL {t 1}
+CALL k
+INNER {error y}
+UP 1 CALL u
+==== 9.0 stdin ====
+CALL k CALL {t 1}
+CALL k CALL {t 1}
+CALL k CALL {t 1}
+CALL k CALL {t 1}
+CALL k
+INNER {error y}
+UP 1 CALL u
+==== 9.1 file ====
+CALL k CALL {t 1}
+CALL k CALL {t 1}
+CALL k CALL {t 1}
+CALL k CALL {t 1}
+CALL k
+INNER {error y}
+UP 1 CALL u
+==== 9.1 stdin ====
+CALL k CALL {t 1}
+CALL k CALL {t 1}
+CALL k CALL {t 1}
+CALL k CALL {t 1}
+CALL k
+INNER {error y}
+UP 1 CALL u

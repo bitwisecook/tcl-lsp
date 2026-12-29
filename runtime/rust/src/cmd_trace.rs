@@ -77,6 +77,9 @@ pub struct VarTrace {
     pub ops: Vec<Vec<u8>>,
     /// The command prefix invoked when the trace fires.
     pub command: Vec<u8>,
+    /// The unset of its variable has taken it: it still runs for that unset,
+    /// but nothing reaches it through the variable's name any more.
+    pub taken: bool,
     /// For a trace on a **proc-local** variable, the call-frame level it lives
     /// at — the trace dies when that frame is popped (C frees the local var's
     /// trace list at frame teardown). `None` for global/namespace/qualified
@@ -326,6 +329,9 @@ pub fn same_variable(
 }
 
 pub(crate) fn same_trace_home(trace: &VarTrace, home: &TraceHome) -> bool {
+    if trace.taken {
+        return false;
+    }
     match (&trace.detached, &home.detached) {
         (Some(left), Some(right)) => left.ptr_eq(right),
         (_, None) => same_variable(trace, &home.base, home.ns, home.level),
@@ -338,12 +344,12 @@ pub(crate) fn matches(t: &VarTrace, home: &TraceHome, elem: Option<&[u8]>, op: &
     if !same_trace_home(t, home) {
         return false;
     }
-    if let Some(te) = &t.elem {
-        if elem != Some(te.as_slice()) {
-            return false;
-        }
-    }
-    t.ops.iter().any(|o| o == op)
+    fires_for(t, elem, op)
+}
+
+/// Whether `t`, a trace of the accessed variable, fires for `op` on `elem`.
+pub(crate) fn fires_for(t: &VarTrace, elem: Option<&[u8]>, op: &[u8]) -> bool {
+    (t.elem.is_none() || t.elem.as_deref() == elem) && t.ops.iter().any(|o| o == op)
 }
 
 /// Register `trace`.
@@ -746,6 +752,7 @@ fn var_trace_apply(
             base: home.base,
             elem,
             ops,
+            taken: false,
             command,
             frame_level: home.level.filter(|_| home.detached.is_none()),
             ns: home.ns.filter(|_| home.detached.is_none()),

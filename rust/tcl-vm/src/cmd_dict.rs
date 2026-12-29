@@ -563,7 +563,7 @@ fn each_pair(
     if ps.is_empty() {
         return finish_for();
     }
-    let (script, fatal_tail, location) = match prepare_body(vm, dict, body) {
+    let (script, fatal_tail, location) = match prepare_located_body(vm, dict, body) {
         Ok(prepared) => prepared,
         Err(c) => return c,
     };
@@ -587,14 +587,11 @@ fn each_pair(
     ok(Value::empty())
 }
 
-/// Compile a `dict` body, with the parse error to raise after its commands.
-/// Compile `body`, located by `before`, the word ahead of it: C counts the
-/// body's position without the subcommand word (`DictForNRCmd`).
-fn prepare_body(
+/// Compile a loop or `dict` body, with the parse error to raise after its commands.
+pub(crate) fn prepare_body(
     vm: &mut Vm,
-    before: &Value,
     body: &Value,
-) -> Result<(CompiledUnit, Option<FatalTail>, ScriptFrame), Completion<Value>> {
+) -> Result<(CompiledUnit, Option<FatalTail>), Completion<Value>> {
     let evaluation = vm.script_evaluation(std::slice::from_ref(body));
     let body = body.to_str();
     let prepared = vm
@@ -606,8 +603,20 @@ fn prepare_body(
             .compile_script_cached_as("", evaluation)
             .map_err(|e| err(e.message))?,
     };
+    Ok((script, prepared.fatal_tail))
+}
+
+/// [`prepare_body`], located by `before`, the word ahead of it: C counts the
+/// body's position without the subcommand word (`DictForNRCmd`).
+fn prepare_located_body(
+    vm: &mut Vm,
+    before: &Value,
+    body: &Value,
+) -> Result<(CompiledUnit, Option<FatalTail>, ScriptFrame), Completion<Value>> {
+    let evaluation = vm.script_evaluation(std::slice::from_ref(body));
     let location = vm.body_frame(1, before, evaluation);
-    Ok((script, prepared.fatal_tail, location))
+    let (script, fatal_tail) = prepare_body(vm, body)?;
+    Ok((script, fatal_tail, location))
 }
 
 /// The completion of a `dict for`, and of an empty or broken `dict map`.
@@ -677,7 +686,7 @@ fn defer_body(
     body: &Value,
     write_back: WriteBack,
 ) -> Completion<Value> {
-    match prepare_body(vm, before, body) {
+    match prepare_located_body(vm, before, body) {
         Ok((script, fatal_tail, location)) => {
             vm.pending.dict_body = Some(DictBodyReq {
                 script,

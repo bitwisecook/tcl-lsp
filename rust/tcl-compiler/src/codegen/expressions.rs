@@ -594,17 +594,18 @@ impl CodegenCtx<'_> {
                 // `exprStk` handed an unparsable expression back unchanged).
                 // A `catch` or `info exists` operand compiles in place, as C
                 // compiles it and as an assigned value does here.
-                if self.whole_cmd_subst_in_place_hook(text).is_some() {
+                if let Some(word) = node.substituted_word_source() {
+                    // `TclCompileExprWords`: the word's value is the expression.
+                    self.emit_cmd_word(&word, false);
+                    self.emit(Op::EXPR_STK, vec![]);
+                } else if self.whole_cmd_subst_in_place_hook(text).is_some() {
                     self.emit_condition_cmd_subst(text, site);
                 } else {
                     self.push_lit(text);
                     if let Some(site) = site {
                         self.instructions[begin].nested_script_line = self.source_line(site);
                     }
-                    // A substituted word's commands run before the expression.
-                    if node.substituted_word_source().is_none() {
-                        self.mark_expression_operand(begin, *start, text);
-                    }
+                    self.mark_expression_operand(begin, *start, text);
                 }
                 // Place the deferred `<cond>` startCommand
                 // end label after the command-substitution instructions

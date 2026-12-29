@@ -22,8 +22,6 @@
 //! lazy-reset and tag/value-pair invariants are identical. This owner keeps
 //! those rules below both engines; adapters only construct concrete values.
 
-use crate::Code;
-
 /// A rejected explicit `-errorstack` value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErrorStackValueError {
@@ -110,25 +108,6 @@ impl<T> ErrorStack<T> {
         self.entries.push(tag);
         self.entries.push(value);
         true
-    }
-
-    /// Append a procedure `CALL` only when an error unwound through its body.
-    ///
-    /// A positive-level `return -code error` reaches its settling procedure as
-    /// [`Code::Return`] and creates the error there, so that procedure is not a
-    /// frame the error unwound through. Outer procedures see [`Code::Error`]
-    /// and append normally.
-    pub fn push_proc_call(
-        &mut self,
-        body_code: Code,
-        settled_code: Code,
-        tag: T,
-        invocation: T,
-    ) -> bool {
-        if settled_code != Code::Error || body_code == Code::Return {
-            return false;
-        }
-        self.push_pair(tag, invocation)
     }
 
     /// Enter an `uplevel`-style redirect, identified by the concrete runtime's
@@ -225,15 +204,6 @@ mod tests {
             validate_error_stack::<_, ()>(Ok(vec![1, 2])),
             Ok(vec![1, 2])
         );
-    }
-
-    #[test]
-    fn return_boundary_suppresses_only_the_error_creating_proc() {
-        let mut stack = ErrorStack::default();
-        stack.adopt(Vec::<&str>::new()).unwrap();
-        assert!(!stack.push_proc_call(Code::Return, Code::Error, "CALL", "inner"));
-        assert!(stack.push_proc_call(Code::Error, Code::Error, "CALL", "outer"));
-        assert_eq!(stack.entries(), &["CALL", "outer"]);
     }
 
     #[test]

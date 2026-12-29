@@ -98,7 +98,13 @@ fn cmd_lappend(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // The dispatched `lappend` is C's `Tcl_LappendObjCmd`, which fetches
     // through `TclPtrGetVarIdx` in both its forms (`tclVar.c` 9.0.4:2895 and
     // :2944), so the read trace fires before the store.
-    let cur = vm.read_for_update(&n);
+    // The instruction a script compiled in a procedure's frame gets does not.
+    let compiled = vm.pending.release_compiled.take().is_some() && vm.in_compiled_frame();
+    let cur = if compiled {
+        vm.var_get(&n)
+    } else {
+        vm.read_for_update(&n)
+    };
     if vals.is_empty() {
         // `lappend var` with no values returns the variable's current value
         // *unchanged*: Tcl shimmer-validates it as a list (so a malformed value

@@ -73,14 +73,14 @@ struct Handler {
 struct TryPlan {
     handlers: Vec<Handler>,
     finally: Option<Value>,
+    /// Where `info frame` places each handler's script, then `finally`'s.
+    frames: Vec<ScriptFrame>,
     /// The release compiles this `try` (`TclCompileTryCmd`), whose matched
     /// clause binds its own variables before a `-` script falls through,
     /// where the command (`TryPostBody`) binds those of the clause whose
     /// script runs.
     compiled: bool,
     evaluates_word: bool,
-    /// Where the body, each handler and `finally` are, in that order.
-    locations: Vec<ScriptFrame>,
 }
 
 /// Which phase of a `try` an explicit-stack activation is running, and the
@@ -119,8 +119,8 @@ impl TryState {
 /// `Vm.pending.try_phase` by `cmd_try`/[`advance_try`], drained into a try activation
 /// (see [`Frame::new_try`](crate::exec::Frame::new_try)).
 pub(crate) struct TryReq {
-    pub(crate) script: crate::compiled::CompiledUnit,
     pub(crate) location: ScriptFrame,
+    pub(crate) script: crate::compiled::CompiledUnit,
     pub(crate) state: TryState,
 }
 
@@ -323,24 +323,30 @@ fn cmd_try(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Err(e) => return e,
     };
     let evaluation = vm.script_evaluation(std::slice::from_ref(body));
-    // The body is the first word, then each handler is the last of four.
-    let locations = std::iter::once(0)
-        .chain((1..=handlers.len()).map(|clause| clause * 4))
-        .chain(finally.is_some().then(|| args.len() - 1))
-        .map(|index| vm.body_frame(args.len() - 1 - index, &args[index], evaluation))
-        .collect();
+    let evaluates_word = compiled.is_some_and(|compiled| compiled.script_word.is_some());
+    let location = if evaluates_word {
+        ScriptFrame::Eval
+    } else {
+        vm.command_body_frame(args, 0, compiled.is_some())
+    };
+    // Each handler is four words, its script the last.
+    let mut scripts: Vec<usize> = (0..handlers.len()).map(|index| 4 * index + 4).collect();
+    scripts.extend(finally.is_some().then(|| args.len() - 1));
     let plan = Rc::new(TryPlan {
-        locations,
+        frames: scripts
+            .into_iter()
+            .map(|word| vm.command_body_frame(args, word, compiled.is_some()))
+            .collect(),
         handlers,
         finally,
         compiled: compiled.is_some(),
-        evaluates_word: compiled.is_some_and(|compiled| compiled.script_word.is_some()),
+        evaluates_word,
     });
     match vm.prepare_script_commands_as(&body.to_str(), evaluation) {
         Ok(prepared) if prepared.prefix.is_some() => {
             vm.pending.try_phase = Some(TryReq {
+                location,
                 script: prepared.prefix.expect("checked above"),
-                location: plan.locations[0].clone(),
                 state: TryState {
                     plan,
                     phase: TryPhase::Body,
@@ -451,8 +457,8 @@ fn advance_after_body(vm: &mut Vm, plan: &Rc<TryPlan>, body_comp: Completion<Val
             let evaluation = vm.script_evaluation(std::slice::from_ref(&plan.handlers[b].script));
             match vm.prepare_script_commands_as(&plan.handlers[b].script.to_str(), evaluation) {
                 Ok(prepared) if prepared.prefix.is_some() => TryOutcome::Push(Box::new(TryReq {
+                    location: plan.frames[b].clone(),
                     script: prepared.prefix.expect("checked above"),
-                    location: plan.locations[b + 1].clone(),
                     state: TryState {
                         plan: Rc::clone(plan),
                         phase: TryPhase::Handler { body_opts },
@@ -530,8 +536,8 @@ fn finish_body_or_handler(
         return advance_after_finally(vm, outcome, completion);
     };
     TryOutcome::Push(Box::new(TryReq {
+        location: plan.frames[plan.handlers.len()].clone(),
         script,
-        location: plan.locations.last().cloned().unwrap_or_default(),
         state: TryState {
             plan: Rc::clone(plan),
             phase: TryPhase::Finally { outcome },
