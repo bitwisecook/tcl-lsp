@@ -24,8 +24,8 @@ for partition in 1 2 3; do
   count=$(jq -r --arg p "$partition" '.partitions[$p] | length' "$manifest")
   test "$count" -gt 0
 done
-test "$(jq '[.partitions[][]] | length' "$manifest")" -eq 108
-test "$(jq '[.partitions[][]] | unique | length' "$manifest")" -eq 108
+test "$(jq '[.partitions[][]] | length' "$manifest")" -eq 109
+test "$(jq '[.partitions[][]] | unique | length' "$manifest")" -eq 109
 test "$(jq '.expected_tests.single_root.identities' "$manifest")" -eq 996
 test "$(jq '.expected_tests.single_root.passed' "$manifest")" -eq 995
 test "$(jq '.expected_tests.single_root.pending' "$manifest")" -eq 1
