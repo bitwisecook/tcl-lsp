@@ -1,1 +1,10 @@
 $ (cd run/wflow; python3 p.py 8.6 jt jtrev)
+8.6 1239 programs; neither run raises: 817 ; one raises: 240
+  jt rewrite wrong 0 []
+   false 19 {'E002 arity.if0': 5, 'E003 noarg.if0': 5, 'E002 swap2.if0': 5, 'W123 swap.catch': 1, 'W123 swap.if1': 1, 'W123 swap.ns': 1, 'W123 swap.plain': 1}
+   silent where both runs raise 54 {'arity': 2, 'away': 21, 'del': 21, 'noarg': 1, 'novar': 1, 'swap2': 8}
+  jtrev rewrite wrong 0 []
+   false 19 {'E002 arity.if0': 5, 'E003 noarg.if0': 5, 'E002 swap2.if0': 5, 'W123 swap.catch': 1, 'W123 swap.if1': 1, 'W123 swap.ns': 1, 'W123 swap.plain': 1}
+   silent where both runs raise 54 {'arity': 2, 'away': 21, 'del': 21, 'noarg': 1, 'novar': 1, 'swap2': 8}
+diag jt vs jtrev differs in 0
+[exit 0, 720 s]
