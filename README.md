@@ -44,6 +44,7 @@ Generators and comparison scripts. No CI, no pull request. Every script judges a
 | `i03 p.py 8.6` | 1,800 programs. 42f 360 wrong, v2.2.7 306, b29ddbe7d9 none |
 | `w3571 p.py 8.6` | 320 programs, no change between bbe and rt5 |
 | `wrt p.py 4/24` with rt5 | wrong in `tclvm` / standalone: 8.4 19/37, 8.5 11/38, 8.6 25/52, 9.0 23/56, 9.1 24/57. Other shares have no baseline: compare two builds. `T.te.ar` changes from run to run |
+| `wflow p.py 8.6` | About 4,950 programs that change a procedure in branches, loops and helpers. For a change that only makes the walk faster, `diag` must be equal to the build before it: 0 differences. `SHARE=3/12` with 12c4a3cd8f: 413 programs, rewrites 0 wrong, 5 false (4 in `if {0}`, 1 for a name that really is gone), 21 silent where both runs raise; bbe237a204 6 and 27, 24 programs differ |
 | `w2544 p.py 3/7` with rt5 | 8.5 7 wrong, 8.6 8 wrong (families A, P, E, D) |
 
 The standalone runtime is built apart: `cd runtime/rust && cargo build --release --example run_script`.
