@@ -164,3 +164,56 @@ fn a_method_that_no_definition_adds_stays_unknown() {
         ),
     ]);
 }
+
+/// A short or qualified definition word must get the reports of the full word.
+#[test]
+fn a_definition_word_is_read_however_it_is_spelt() {
+    const FULL: &str = "\
+oo::class create C {
+    variable n
+    constructor {} {set n 1; puts $undef1}
+    destructor {puts $undef2}
+    method speak {a} {set n 0; while {$n < 3} {my inc}; puts $n$undef3}
+    method inc {} {incr n}
+    forward go my speak
+}
+oo::define C method late {} {puts $undef4}
+oo::define C self method cls {} {puts $undef5}
+oo::define C {self {method cls2 {} {puts $undef6}}}
+oo::objdefine [C new] method own {} {puts $undef7}
+";
+    let short = [
+        ("variable", "vari"),
+        ("constructor", "constr"),
+        ("destructor", "dest"),
+        ("forward", "forw"),
+        ("self", "sel"),
+        ("method", "meth"),
+    ]
+    .iter()
+    .fold(FULL.to_owned(), |text, (full, word)| {
+        text.replace(full, word)
+    });
+    let qualified = FULL
+        .replace("\n    method", "\n    ::oo::define::method")
+        .replace("\n    constructor", "\n    ::oo::define::constructor");
+    for (series, tclsh) in tclshs_from("8.6") {
+        let dialect = format!("tcl{series}");
+        let reports = |source: &str| -> Vec<(u64, String)> {
+            diagnostics_at(source, &dialect, &[])
+                .into_iter()
+                .map(|(line, _, code)| (line, code))
+                .collect()
+        };
+        let expected = reports(FULL);
+        assert!(
+            expected.iter().any(|(_, code)| code == "W210"),
+            "{expected:?}"
+        );
+        for source in [short.as_str(), qualified.as_str()] {
+            let (ran, output) = run_tclsh(&tclsh, source).expect("run tclsh");
+            assert!(ran, "tclsh{series}: {output}\n{source}");
+            assert_eq!(reports(source), expected, "tcl{series}:\n{source}");
+        }
+    }
+}

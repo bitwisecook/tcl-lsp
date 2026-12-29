@@ -341,7 +341,7 @@ fn command_span_at(
             };
             let availability = Some(crate::document_context_for_profile(profile).authoring_query());
             let body_indices = definition_grammar
-                .filter(|grammar| grammar.is_member(head.written))
+                .filter(|grammar| crate::oo_body::is_member(grammar, head.written))
                 .map_or_else(
                     || {
                         registry.arg_indices_for_role(

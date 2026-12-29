@@ -27,7 +27,7 @@ use std::collections::{HashMap, HashSet};
 use tcl_lexer::TokenType;
 use tcl_registry::definer::{
     DefinitionBodyGrammar, InitTiming, MemberCurrentNamespace, MemberEffect, MemberReceiver,
-    MemberRow,
+    MemberRow, TclOoDefinitionSide,
 };
 use tcl_registry::events::{IrulesCommandPlacement, IrulesExecutionContext};
 use tcl_registry::frame_effect::FrameArgLayout;
@@ -243,7 +243,12 @@ impl Lowerer<'_> {
             return None;
         }
         let member = texts.get(2)?;
-        if texts.len() < 4 || is_dynamic_word(member) || grammar.member(member).is_none() {
+        if texts.len() < 4
+            || is_dynamic_word(member)
+            || grammar
+                .member_named(member, self.registry.own_surface_query())
+                .is_none()
+        {
             return None;
         }
         Some(DefinerCall {
@@ -4245,6 +4250,12 @@ impl<'r> Lowerer<'r> {
         segments: &[SegmentedCommand],
         namespace: &str,
     ) {
+        let side = if call.per_object {
+            TclOoDefinitionSide::Object
+        } else {
+            TclOoDefinitionSide::Class
+        };
+        let segments = &*self.with_own_member_names(call.grammar, side, segments);
         let class_qname = if call.per_object {
             // An `oo::objdefine` receiver is usually a substitution
             // (`oo::objdefine $obj { … }`) — that is the common shape and
@@ -4397,6 +4408,12 @@ impl<'r> Lowerer<'r> {
                         } else {
                             class_ivars
                         };
+                        let side = if call.per_object || moves_off_the_instances {
+                            TclOoDefinitionSide::Object
+                        } else {
+                            TclOoDefinitionSide::Class
+                        };
+                        let sub = self.with_own_member_names(call.grammar, side, &sub);
                         self.extract_members_from_wrapper_block(
                             &wrapped_call,
                             &sub,
@@ -4442,6 +4459,24 @@ impl<'r> Lowerer<'r> {
                 namespace,
             );
         }
+    }
+
+    /// `segments` with every shortened or qualified member word (`meth`,
+    /// `::oo::define::method`) replaced by the member's own name.
+    fn with_own_member_names<'s>(
+        &self,
+        grammar: &tcl_registry::definer::DefinitionBodyGrammar,
+        side: TclOoDefinitionSide,
+        segments: &'s [SegmentedCommand],
+    ) -> std::borrow::Cow<'s, [SegmentedCommand]> {
+        let dialect = self.registry.own_surface_query();
+        let mut named = std::borrow::Cow::Borrowed(segments);
+        for (at, segment) in segments.iter().enumerate() {
+            for (index, keyword) in grammar.respelled_members(&segment.texts, side, dialect) {
+                keyword.clone_into(&mut named.to_mut()[at].texts[index]);
+            }
+        }
+        named
     }
 
     /// Recurse into a wrapper's block form with the wrapper prefixed onto

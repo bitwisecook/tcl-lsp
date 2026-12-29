@@ -1297,23 +1297,14 @@ impl Analyser {
     /// every data word and source token as written.
     pub(super) fn canonical_definition_words<'a>(
         &self,
-        (grammar, mut side): (&DefinitionBodyGrammar, TclOoDefinitionSide),
+        (grammar, side): (&DefinitionBodyGrammar, TclOoDefinitionSide),
         texts: &'a [String],
     ) -> std::borrow::Cow<'a, [String]> {
         let context = self.analysis_context();
         let dialect = context.context().authoring_query();
         let mut words = std::borrow::Cow::Borrowed(texts);
-        for (i, word) in texts.iter().enumerate() {
-            let Some(member) = grammar.tcloo_definition_member(word, side, Some(dialect)) else {
-                break;
-            };
-            if member.keyword != word {
-                member.keyword.clone_into(&mut words.to_mut()[i]);
-            }
-            if member.kind != MemberKind::Wrapper {
-                break;
-            }
-            side = side.wrapped_by(member);
+        for (index, keyword) in grammar.respelled_members(texts, side, Some(dialect)) {
+            keyword.clone_into(&mut words.to_mut()[index]);
         }
         words
     }

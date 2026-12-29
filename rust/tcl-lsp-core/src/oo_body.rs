@@ -142,14 +142,14 @@ pub fn next_definition_grammar(
 /// the dispatch in [`wrapper_member_indices`] so the two stay in agreement.
 #[must_use]
 fn is_wrapper_block_form(grammar: &DefinitionBodyGrammar, command: &str, args: &[&str]) -> bool {
-    let Some(member) = grammar.member(command) else {
+    let Some(member) = grammar.member_named(command, None) else {
         return false;
     };
     if !member.wrapper_block_body {
         return false;
     }
     match args.split_first() {
-        Some((inner, _)) => grammar.member(inner).is_none(),
+        Some((inner, _)) => grammar.member_named(inner, None).is_none(),
         None => false,
     }
 }
@@ -160,7 +160,7 @@ fn is_wrapper_block_form(grammar: &DefinitionBodyGrammar, command: &str, args: &
 /// in the grammar like any other and dispatched specially by the index helpers.
 #[must_use]
 pub fn is_member(grammar: &DefinitionBodyGrammar, command: &str) -> bool {
-    grammar.is_member(command)
+    grammar.member_named(command, None).is_some()
 }
 
 /// Body-argument indices (into `args`, excluding the command head) for a member
@@ -386,7 +386,7 @@ pub fn member_ref_indices(
     command: &str,
     args: &[&str],
 ) -> Option<(MemberRefKind, Vec<usize>)> {
-    let member = grammar.member(command)?;
+    let member = grammar.member_named(command, None)?;
     match member.kind {
         MemberKind::Flat => {
             let kind = member.all_args_ref?;
@@ -485,7 +485,7 @@ fn member_role_indices(
     dialect: Option<SurfaceQuery<'_>>,
     role: ArgRole,
 ) -> Vec<usize> {
-    let Some(member) = grammar.member(command) else {
+    let Some(member) = grammar.member_named(command, dialect) else {
         return Vec::new();
     };
     if member.unavailable_option_for(args, dialect).is_some() {
@@ -574,7 +574,7 @@ fn wrapper_member_indices(
     let Some((inner, rest)) = args.split_first() else {
         return Vec::new();
     };
-    if let Some(m) = grammar.member(inner) {
+    if let Some(m) = grammar.member_named(inner, dialect) {
         // Shift the inner member's indices one place right, past the wrapper.
         return flat_member_indices(m, rest, dialect, role)
             .into_iter()
