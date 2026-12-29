@@ -257,6 +257,7 @@
 4	tcl-cli::unnamed_observers_cli_opt	test	tcl-cli	unnamed_observers_cli_opt
 4	tcl-cli::target_source_reads_cli	test	tcl-cli	target_source_reads_cli
 4	tcl-cli::tcltest_corpus_cli	test	tcl-cli	tcltest_corpus_cli
+4	tcl-cli::tcltest_suites	test	tcl-cli	tcltest_suites
 4	tcl-compiler::analyser	test	tcl-compiler	analyser
 4	tcl-compiler::caller_frame_effects	test	tcl-compiler	caller_frame_effects
 4	tcl-compiler::codegen_depth	test	tcl-compiler	codegen_depth
