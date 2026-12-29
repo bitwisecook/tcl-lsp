@@ -532,6 +532,53 @@ impl SharedStores {
 pub(super) fn positioned_read_taint<S: std::hash::BuildHasher>(
     read: SsaReadReference,
     point: SsaSourceView<'_>,
+    position: (&SourceSite, &str),
+    registry: FactView<'_>,
+    taints: &HashMap<ValueKey, TaintLattice, S>,
+) -> TaintLattice {
+    let after = read_after_writes_taint(read, point, position, registry, taints);
+    match version_before_word_writes(read.symbol, point, position, registry) {
+        Some(version) => after.join(
+            taints
+                .get(&(read.symbol, version))
+                .copied()
+                .unwrap_or_else(TaintLattice::clean),
+        ),
+        None => after,
+    }
+}
+
+/// The version `symbol` had before the statement's own substitutions replaced
+/// it, when one of those writes comes after the read, as in `"$a[set a 1]"`.
+fn version_before_word_writes(
+    symbol: Symbol,
+    point: SsaSourceView<'_>,
+    (site, spelling): (&SourceSite, &str),
+    registry: FactView<'_>,
+) -> Option<Version> {
+    let (block, index) = point.point()?;
+    let statements = &point.function().blocks.get(&block)?.statements;
+    let marker = index.checked_sub(1)?;
+    tcl_lowering::ssa::word_effects_host(statements, marker)?;
+    let marker = &statements[marker];
+    marker.defs.get(&symbol)?;
+    let before = marker.uses.get(&symbol).copied()?;
+    let contents = point.read_contents_at(site, spelling, registry);
+    let since_start = statements[index].statement.span().start()..site.span.start();
+    let precedes = |write: &u32| since_start.contains(write);
+    let is_replaced_first = contents.is_some_and(|contents| match &contents.origin {
+        ContentsOrigin::WrittenAt(at) => precedes(at),
+        ContentsOrigin::Alternatives { writes, .. } => {
+            !writes.is_empty() && writes.iter().all(precedes)
+        }
+        _ => false,
+    });
+    (!is_replaced_first).then_some(before)
+}
+
+fn read_after_writes_taint<S: std::hash::BuildHasher>(
+    read: SsaReadReference,
+    point: SsaSourceView<'_>,
     (site, spelling): (&SourceSite, &str),
     registry: FactView<'_>,
     taints: &HashMap<ValueKey, TaintLattice, S>,

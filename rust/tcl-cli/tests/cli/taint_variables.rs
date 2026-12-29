@@ -357,6 +357,9 @@ fn issue_3475_a_value_replaced_in_a_substitution_is_followed() {
         "set r [while {[incr n] < 3} {set b $n}]",
         "gets stdin a; set r [switch -- $a {x {set b 1} default {set b 2}}]",
         "if {[string length [set b 1]]} {}",
+        "gets stdin b; set r [catch {set b 1; set n 0; open f}]",
+        "gets stdin a; set b \"[set a 1]$a\"",
+        "gets stdin b; set r [catch {set b 1; eval $b}]",
     ] {
         check(&format!("proc p {{}} {{\n{clean}\neval $b\n}}\np\n"), &[]);
     }
@@ -372,6 +375,14 @@ fn issue_3475_a_value_replaced_in_a_substitution_is_followed() {
         "set r [string length [set b [read stdin]]]",
         "set r [string length [set b [q]]]",
         "gets stdin a; set n b; set r [if 1 {set b 1; set $n $a}]",
+        "gets stdin b; set r [catch {open f r; set b 1; set n 0}]",
+        "gets stdin a; set b \"$a[set a 1]\"",
+        "gets stdin a; set b [format %s%s $a [set a 1]]",
+        "gets stdin a; set r [set b \"$a[set a 1]\"]",
+        "gets stdin a; set r [set b \"[string trim $a][set a 1]\"]",
+        "gets stdin a; set r [set b [format %s%s $a [set a 1]]]",
+        "set r [set b [if 1 {gets stdin a; format %s%s $a [set a 1]}]]",
+        "gets stdin a; set r [foreach b \"$a[set a 1]\" {}]",
     ] {
         check_line(
             &format!(

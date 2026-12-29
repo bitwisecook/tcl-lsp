@@ -41,8 +41,12 @@ struct Walk<'a> {
     ctx: TaintCtx<'a>,
     /// What each variable held before the first command.
     before: HashMap<Symbol, TaintLattice>,
-    /// The join of every state in which a loop or a `catch` may end early.
-    early: State,
+    /// The join of every state in which a loop or a `catch` may end early, or
+    /// `None` when neither can.
+    early: Option<State>,
+    /// The join of every value stored since the current statement's first
+    /// substitution.
+    stored: State,
     catching: bool,
 }
 
@@ -63,7 +67,8 @@ pub(super) fn embedded_write_taint<S: std::hash::BuildHasher>(
     let mut walk = Walk {
         ctx,
         before,
-        early: State::new(),
+        early: None,
+        stored: State::new(),
         catching: false,
     };
     let mut state = State::new();
@@ -124,13 +129,20 @@ impl Walk<'_> {
     }
 
     fn may_end_here(&mut self, state: &State) {
-        let mut early = std::mem::take(&mut self.early);
-        if early.is_empty() {
-            early.clone_from(state);
-        } else {
-            self.join(&mut early, state);
+        let early = match self.early.take() {
+            Some(mut early) => {
+                self.join(&mut early, state);
+                early
+            }
+            None => state.clone(),
+        };
+        self.early = Some(early);
+    }
+
+    fn join_early(&self, state: &mut State) {
+        if let Some(early) = &self.early {
+            self.join(state, early);
         }
-        self.early = early;
     }
 
     fn substitutions(
@@ -177,25 +189,26 @@ impl Walk<'_> {
     }
 
     fn statement(&mut self, statement: &Statement, state: &mut State, depth: u32) -> Option<()> {
-        if self.catching {
+        let is_constant = matches!(statement, Statement::AssignConst { .. });
+        if self.catching && !is_constant {
             self.may_end_here(state);
         }
-        match statement {
+        let read = match statement {
             Statement::While { body, .. } => {
-                return self.repeat(statement, &[body], state, depth);
+                return self.repeat(statement, &[body], None, state, depth);
             }
             Statement::For {
                 init, body, next, ..
             } => {
                 self.script(init, state, depth)?;
-                return self.repeat(statement, &[body, next], state, depth);
+                return self.repeat(statement, &[body, next], None, state, depth);
             }
             Statement::Foreach { body, .. } => {
-                self.own_substitutions(statement, state, depth)?;
-                return self.repeat(statement, &[body], state, depth);
+                let read = self.own_substitutions(statement, state, depth)?;
+                return self.repeat(statement, &[body], Some(&read), state, depth);
             }
             _ => self.own_substitutions(statement, state, depth)?,
-        }
+        };
         match statement {
             Statement::If {
                 clauses, else_body, ..
@@ -215,25 +228,42 @@ impl Walk<'_> {
                 let outer = std::mem::replace(&mut self.catching, true);
                 self.script(body, state, depth)?;
                 self.catching = outer;
-                let early = self.early.clone();
-                self.join(state, &early);
-                self.store(statement, state)
+                self.join_early(state);
+                self.store(statement, &read, state)
             }
-            _ => self.store(statement, state),
+            _ => self.store(statement, &read, state),
         }
     }
 
+    /// Run the substitutions in the words of `statement`. The words may read a
+    /// variable before, between and after them, so the answer has every value
+    /// that each variable they store held.
     fn own_substitutions(
         &mut self,
         statement: &Statement,
         state: &mut State,
         depth: u32,
-    ) -> Option<()> {
+    ) -> Option<State> {
         let surfaces = evaluated_command_substitution_surfaces(statement, self.ctx.registry);
         if surfaces.opaque {
             return None;
         }
-        self.substitutions(&surfaces.texts, surfaces.conditional, state, depth)
+        let start = state.clone();
+        let outer = std::mem::take(&mut self.stored);
+        self.substitutions(&surfaces.texts, surfaces.conditional, state, depth)?;
+        let mut read = std::mem::replace(&mut self.stored, outer);
+        for (name, value) in &mut read {
+            self.record(name, *value);
+            *value = value.join(self.held(&start, name));
+        }
+        Some(read)
+    }
+
+    fn record(&mut self, name: &str, value: TaintLattice) {
+        self.stored
+            .entry(name.to_owned())
+            .and_modify(|stored| *stored = stored.join(value))
+            .or_insert(value);
     }
 
     fn one_of<'s>(
@@ -261,43 +291,43 @@ impl Walk<'_> {
         &mut self,
         statement: &Statement,
         bodies: &[&Script],
+        foreach_read: Option<&State>,
         state: &mut State,
         depth: u32,
     ) -> Option<()> {
-        let is_foreach = matches!(statement, Statement::Foreach { .. });
-        if !is_foreach {
+        if foreach_read.is_none() {
             self.own_substitutions(statement, state, depth)?;
         }
         loop {
             let start = state.clone();
             let mut pass = start.clone();
-            if is_foreach {
-                self.store(statement, &mut pass)?;
+            if let Some(read) = foreach_read {
+                self.store(statement, read, &mut pass)?;
             }
             for body in bodies {
                 self.script(body, &mut pass, depth)?;
             }
-            if !is_foreach {
+            if foreach_read.is_none() {
                 self.own_substitutions(statement, &mut pass, depth)?;
             }
             self.join(state, &pass);
-            let early = self.early.clone();
-            self.join(state, &early);
+            self.join_early(state);
             if *state == start {
                 return Some(());
             }
         }
     }
 
-    /// Apply what `statement` stores itself.
-    fn store(&mut self, statement: &Statement, state: &mut State) -> Option<()> {
+    /// Apply what `statement` stores itself. `read` has the values that its
+    /// words may have read instead of the ones in `state`.
+    fn store(&mut self, statement: &Statement, read: &State, state: &mut State) -> Option<()> {
         let replaces = match statement {
             Statement::AssignConst { name, .. } => {
-                return Self::put(state, name, TaintLattice::clean());
+                return self.put(state, name, TaintLattice::clean());
             }
             Statement::AssignExpr { expr, name, .. } => {
                 if expr_yields_boolean(expr) {
-                    return Self::put(state, name, TaintLattice::clean());
+                    return self.put(state, name, TaintLattice::clean());
                 }
                 if expr_has_command(expr) {
                     return None;
@@ -307,7 +337,7 @@ impl Walk<'_> {
             Statement::AssignValue { .. } => true,
             Statement::Incr { name, .. } => {
                 let value = self.held(state, name);
-                return Self::put(state, name, value);
+                return self.put(state, name, value);
             }
             Statement::ExprEval { .. } | Statement::Return { .. } => return Some(()),
             Statement::Foreach { .. } | Statement::Catch { .. } => false,
@@ -318,14 +348,14 @@ impl Walk<'_> {
             _ => return None,
         };
         for write in Write::statement(statement, None, self.ctx) {
-            let value = self.value(&write, state);
+            let value = self.value(&write, read, state);
             for name in &write.names {
                 let value = if replaces {
                     value
                 } else {
                     value.join(self.held(state, name))
                 };
-                Self::put(state, name, value)?;
+                self.put(state, name, value)?;
             }
         }
         Some(())
@@ -376,21 +406,24 @@ impl Walk<'_> {
         Some(())
     }
 
-    fn put(state: &mut State, name: &str, value: TaintLattice) -> Option<()> {
+    fn put(&mut self, state: &mut State, name: &str, value: TaintLattice) -> Option<()> {
         if name.contains(['$', '[', '(']) {
             return None;
         }
+        self.record(name, value);
         state.insert(name.to_owned(), value);
         Some(())
     }
 
-    fn value(&self, write: &Write<'_>, state: &State) -> TaintLattice {
+    fn value(&self, write: &Write<'_>, read: &State, state: &State) -> TaintLattice {
+        let mut state = state.clone();
+        state.extend(read.iter().map(|(name, &taint)| (name.clone(), taint)));
         let mut held: HashMap<ValueKey, TaintLattice> = self
             .before
             .iter()
             .map(|(&symbol, &taint)| ((symbol, ANY_VERSION), taint))
             .collect();
-        for (name, &taint) in state {
+        for (name, &taint) in &state {
             if let Some(symbol) = self.ctx.ssa.var_symbol(name) {
                 held.insert((symbol, ANY_VERSION), taint);
             }
@@ -399,6 +432,6 @@ impl Walk<'_> {
             .keys()
             .map(|&(symbol, _)| (symbol, ANY_VERSION))
             .collect();
-        write.value_taint(&versions, &held, state, self.ctx)
+        write.value_taint(&versions, &held, &state, self.ctx)
     }
 }
