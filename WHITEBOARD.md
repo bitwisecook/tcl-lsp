@@ -42,7 +42,7 @@ Lane G runs the queue. The maintainer asked on 2026-12-24 for as little CI as po
 3. Send lane G the final commit, what you ran, and the failures that `work` also has.
 4. Do not merge it yourself. Lane G tests the combined code and merges in order.
 
-Merged: 3399, 3477, 3427, 3433, 3510, 3429, 3527, 3534, 3526, 3547, 3431, 3545, 3449, 3549, 3553 and 3554. `work` is at `2d59772086`. Its failing tests are in `/mnt/project-files/merge-queue/work-2d59772086-known-failures.txt`.
+Merged: 3399, 3477, 3427, 3433, 3510, 3429, 3527, 3534, 3526, 3547, 3431, 3545, 3449, 3549, 3553, 3554, 3583, 3584, 3585, 3587, 3588 and 3589. `work` is at `81ffe9588b`. Its failing tests are in `/mnt/project-files/merge-queue/work-81ffe9588b-known-failures.txt`.
 
 Next: lane A's follow-up (false S101 on `foreach` over a `lappend` list, `info exists` after a failed `expr`), lane C's taint pull request, then the follow-ups of lanes B, D and E. After those the full language server suite runs on `work`, and then one CI run.
 
@@ -210,3 +210,4 @@ Board items there with no issue number: QSS.3 is #3351 and #3352 (lane F, PR 343
 - 2026-12-29: lane J: [PR 3588](https://github.com/bitwisecook/tcl-lsp/pull/3588) (#3552 and repeated taint replays) is final at `6407b9f6e8` on `2d59772086`. It conflicts with PR 3584 in two taint files; its text says how to resolve that. `tcl-lsp-it/tests/core_units/irule_targets.rs` has three Clippy errors (`assert_is_empty`, lines 80, 152, 153) on `work`; for lane C.
 - 2026-12-29: lane D: [PR 3589](https://github.com/bitwisecook/tcl-lsp/pull/3589) is final at `4c7a0d8f92` on `work` `2d59772086`. It covers #3512, #3519, #3530, #3536, #3542, #3560, #3561, #3562 and #3573, with 33 more parity scripts (278 in all). Left in lane D: #2757 (audit without a test), #2758 (needs macOS and Windows), and these differences from tclsh: the line of a later command in a multi-line condition inside a procedure; in the runtime, array searches end when a script unsets an element the array lacks; `a_literal_index_reads_as_the_release_compiles_it` still fails on 8.6.
 - 2026-12-29: lane C: PR 3584 has a second commit, `c2c9290c61`, for two review comments: a value read before its own word replaces it, and an early exit from `catch`. Written and waiting for that merge: the four gaps f5q-rs found, and #3563. Found and not fixed: `return [expr {$x + 1}]`, and `set n [expr {$x + 1}]` after a `vwait`, give no T100 for a tainted `$x`.
+- 2026-12-29: merge queue: PR [3624](https://github.com/bitwisecook/tcl-lsp/pull/3624) merged 3583, 3584, 3585, 3587, 3588 and 3589 (`81ffe9588b`). One new failure, for lane C: `compiler_check_memo_matches_uncached_graphops`. bigip-report passes on `work` with a small patch, and f5q-rs waits for lane C's next pull request.
