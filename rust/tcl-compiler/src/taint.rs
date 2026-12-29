@@ -1355,9 +1355,8 @@ fn writes_other_elements(
     others
 }
 
-/// The taint of the variable a word spells. An element (`$x(1)`) has its own,
-/// and its array's, which may be that of another element: a nested script, which
-/// enters with both, reads the first alone.
+/// The taint of the variable a word spells. An element (`$x(1)`) has its own:
+/// that of its array may be another element's.
 fn read_taint<S: std::hash::BuildHasher>(
     spelled: &str,
     uses: &HashMap<Symbol, u32>,
@@ -1365,22 +1364,13 @@ fn read_taint<S: std::hash::BuildHasher>(
     ctx: TaintCtx<'_>,
 ) -> TaintLattice {
     let element = element_var_name(spelled);
-    let array = normalise_var_name(spelled);
     let symbol = ctx.ssa.var_symbol(element);
-    let recorded = symbol.is_some_and(|symbol| uses.contains_key(&symbol));
-    if !recorded || element == array {
-        return var_taint(array, uses, taints, ctx.ssa);
-    }
-    let own = var_taint(element, uses, taints, ctx.ssa);
-    if ctx.depth > 0 {
-        return own;
-    }
-    let of_array = var_taint(array, uses, taints, ctx.ssa);
-    if of_array.is_tainted() {
-        own.join(of_array.with(TaintColour::OTHER_ELEMENT))
+    let name = if symbol.is_some_and(|symbol| uses.contains_key(&symbol)) {
+        element
     } else {
-        own
-    }
+        normalise_var_name(spelled)
+    };
+    var_taint(name, uses, taints, ctx.ssa)
 }
 
 /// Look up taint for a named variable at its current SSA version. A name not
@@ -2132,6 +2122,8 @@ fn propagate_statement_taints(
             .filter(|_| !matches!(stmt, Statement::Incr { .. }))
             .map(|(placed, run)| placed.view(run, &ssa_stmt.uses, (ssa, solve.taints), true));
         let seen = view.as_ref().unwrap_or(solve.taints);
+        let mut links = ssa.frame_links.iter();
+        let links_here = links.any(|link| link.at == (bn, index) && !link.writes_value);
         let mut inferences = Vec::with_capacity(ssa_stmt.defs.len());
         for (&var, &ver) in &ssa_stmt.defs {
             if ctx
@@ -2140,7 +2132,12 @@ fn propagate_statement_taints(
             {
                 continue;
             }
+            // `upvar #0 $token state` puts nothing of `$token` in an element.
+            let is_linked = links_here && ssa.var_name(var).contains('(');
             let mut own = || {
+                if is_linked {
+                    return TaintLattice::clean();
+                }
                 let mut evaluate =
                     || evaluate_taint_def(stmt, var, &ssa_stmt.uses, seen, ctx, ssa, &mut shared);
                 let called = calls
