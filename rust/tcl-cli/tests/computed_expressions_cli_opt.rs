@@ -260,6 +260,9 @@ fn an_unbraced_condition_is_replaced_whole() {
             "!$e(x)",
             "!${e(x)}",
             "\"![info exists a]\"",
+            "\"$a == 3\"",
+            "\"3 == $a\"",
+            "\"3 == ${a}\"",
             "[info exists a]",
         ] {
             for command in [

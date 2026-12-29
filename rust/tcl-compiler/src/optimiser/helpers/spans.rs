@@ -115,6 +115,10 @@ pub fn full_rewrite_span(source: &str, span: Span) -> Span {
 #[must_use]
 pub fn condition_word_span(source: &str, span: Span, config: tcl_lexer::LexerConfig) -> Span {
     let start = span.start();
+    // The closer of a quoted or braced word is the word's, not a fragment's.
+    if matches!(source.as_bytes().get(start as usize), Some(b'"' | b'{')) {
+        return tcl_lexer::word_span_at(source, span);
+    }
     let range = start as usize..(span.end() as usize + 1).min(source.len());
     source
         .get(range)
@@ -308,6 +312,9 @@ mod tests {
             "![f]&&1",
             r#"![f "]"]"#,
             "\"[f]\"",
+            "\"$b == 2\"",
+            "\"2 == $b\"",
+            "\"2 == ${b}\"",
         ] {
             let source = format!("if {word} {{}}");
             let commands = crate::segmenter::segment_commands(&source);
