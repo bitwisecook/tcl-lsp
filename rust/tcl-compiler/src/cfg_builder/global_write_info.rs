@@ -843,14 +843,13 @@ fn own_body_global_writes(
     collect_qualified_reads(body, substitutions, &mut info.observed);
     let computed = computed_reads(body, substitutions, aliases, namespace);
     info.observes_computed = computed.names;
-    collect_global_frame_effects(
-        body,
+    GlobalFrameWalk {
         registry,
-        substitutions.links,
+        links: substitutions.links,
         aliases,
-        namespace,
-        &mut info,
-    );
+        depth: 0,
+    }
+    .script(body, namespace, FrameLevel::Relative(0), &mut info);
     (info, computed.text)
 }
 
@@ -1127,142 +1126,158 @@ fn script_invokes_unknown_binding(
 /// [`super::upvar_info`]'s table exactly: only the **global** frame lands
 /// here — caller-relative levels are the caller-frame summary's business,
 /// and `uplevel 0` stays in the callee's own frame.
-fn collect_global_frame_effects(
-    script: &Script,
-    registry: &tcl_registry::CommandRegistry,
-    links: Option<CallerLinks<'_>>,
-    aliases: &ModuleCommandBindings,
-    namespace: &str,
-    info: &mut GlobalWriteInfo,
-) {
-    collect_global_frame_effects_in_frame(
-        script,
-        registry,
-        links,
-        aliases,
-        namespace,
-        FrameLevel::Relative(0),
-        info,
-    );
+#[derive(Clone, Copy)]
+struct GlobalFrameWalk<'a> {
+    registry: &'a tcl_registry::CommandRegistry,
+    links: Option<CallerLinks<'a>>,
+    aliases: &'a ModuleCommandBindings,
+    /// How many scripts were read from text on the way here.
+    depth: u32,
 }
 
-/// Continue the global-frame pass using the same frame composition as
-/// the caller-frame summary. A relative step from an absolute frame can
-/// land in the global frame even when neither level word is `#0`.
-fn collect_global_frame_effects_in_frame(
-    script: &Script,
-    registry: &tcl_registry::CommandRegistry,
-    links: Option<CallerLinks<'_>>,
-    aliases: &ModuleCommandBindings,
-    namespace: &str,
-    current: FrameLevel,
-    info: &mut GlobalWriteInfo,
-) {
-    for stmt in &script.statements {
-        if !stmt.is_executable_invocation() {
-            continue;
-        }
-        match stmt {
-            Statement::UpFrame {
-                absolute,
-                frame_shift,
-                body,
-                ..
-            } => {
-                let Some(selected) =
-                    compose_frame(current, ir_frame_level(*absolute, *frame_shift))
-                else {
-                    continue;
-                };
-                let body_namespace = if selected.is_global_frame() {
-                    record_global_upframe_body(body, registry, links, aliases, info);
-                    record_global_frame_reads(body, registry, links, aliases, info);
-                    "::"
-                } else {
-                    namespace
-                };
-                collect_global_frame_effects_in_frame(
-                    body,
-                    registry,
-                    links,
-                    aliases,
-                    body_namespace,
-                    selected,
-                    info,
-                );
+impl GlobalFrameWalk<'_> {
+    /// Uses the same frame composition as the caller-frame summary. A relative
+    /// step from an absolute frame can land in the global frame even when
+    /// neither level word is `#0`.
+    fn script(
+        self,
+        script: &Script,
+        namespace: &str,
+        current: FrameLevel,
+        info: &mut GlobalWriteInfo,
+    ) {
+        for stmt in &script.statements {
+            self.substituted_commands(stmt, namespace, current, info);
+            if !stmt.is_executable_invocation() {
                 continue;
             }
-            Statement::Call { .. } | Statement::Barrier { .. } => {
-                let execution_namespace = ExecutionNamespace::exact(namespace);
-                for invocation in aliases.resolve_statement(stmt, registry, namespace) {
-                    use crate::command_binding::ResolvedFrameBody;
-                    use tcl_registry::{SemanticOperationId, hooks::LoweringHookId};
-
-                    // Namespace bodies execute outside the procedure's variable frame.
-                    if invocation.facts.operation
-                        == SemanticOperationId::StructuredLowering(LoweringHookId::NamespaceEval)
-                    {
-                        info.opaque_global_frame = true;
-                        info.observes_computed = true;
-                    }
-                    let body =
-                        invocation.resolved_frame_body(registry, aliases, &execution_namespace);
-                    let selected_global = |selection| {
-                        selected_frame_context(current, selection)
-                            .is_some_and(FrameLevel::is_global_frame)
+            match stmt {
+                Statement::UpFrame {
+                    absolute,
+                    frame_shift,
+                    body,
+                    ..
+                } => {
+                    let Some(selected) =
+                        compose_frame(current, ir_frame_level(*absolute, *frame_shift))
+                    else {
+                        continue;
                     };
-                    match body {
-                        ResolvedFrameBody::Readable { source, selection }
-                            if selected_global(selection) =>
-                        {
-                            let module = lower_frame_body(&source, registry);
-                            record_global_frame_reads(
-                                &module.top_level,
-                                registry,
-                                links,
-                                aliases,
-                                info,
-                            );
-                            record_global_upframe_body(
-                                &with_called_bodies(&module.top_level, registry, aliases, "::"),
-                                registry,
-                                links,
-                                aliases,
-                                info,
-                            );
-                        }
-                        ResolvedFrameBody::Opaque { selection } if selected_global(selection) => {
-                            info.opaque_global_frame = true;
-                            info.observes_computed = true;
-                        }
-                        ResolvedFrameBody::NotApplicable
-                        | ResolvedFrameBody::KnownError
-                        | ResolvedFrameBody::Readable { .. }
-                        | ResolvedFrameBody::Opaque { .. } => {}
+                    let body_namespace = if selected.is_global_frame() {
+                        self.global_body(body, body, info);
+                        "::"
+                    } else {
+                        namespace
+                    };
+                    self.script(body, body_namespace, selected, info);
+                    continue;
+                }
+                Statement::Call { .. } | Statement::Barrier { .. } => {
+                    for invocation in self
+                        .aliases
+                        .resolve_statement(stmt, self.registry, namespace)
+                    {
+                        self.invocation(&invocation, namespace, current, info);
                     }
                 }
+                _ => {}
             }
-            _ => {}
+            let execution_namespace = ExecutionNamespace::exact(namespace);
+            for (body, body_namespace) in nested_execution_bodies(stmt, &execution_namespace) {
+                let ExecutionNamespace::Exact(body_namespace) = body_namespace else {
+                    info.opaque_global_frame = true;
+                    continue;
+                };
+                self.script(body, &body_namespace, current, info);
+            }
         }
-        let execution_namespace = crate::ir_helpers::ExecutionNamespace::exact(namespace);
-        for (body, body_namespace) in
-            crate::ir_helpers::nested_execution_bodies(stmt, &execution_namespace)
+    }
+
+    /// The commands the words and conditions of `stmt` substitute
+    /// (`set z [uplevel #0 {expr {$x + 1}}]`).
+    fn substituted_commands(
+        self,
+        stmt: &Statement,
+        namespace: &str,
+        current: FrameLevel,
+        info: &mut GlobalWriteInfo,
+    ) {
+        let conditions = super::inert_text::conditions_of(stmt).map(|condition| {
+            crate::ir_helpers::expression_command_substitutions(condition, self.registry, None)
+        });
+        for embedded in
+            std::iter::once(evaluated_command_substitutions(stmt, self.registry)).chain(conditions)
         {
-            let crate::ir_helpers::ExecutionNamespace::Exact(body_namespace) = body_namespace
-            else {
-                info.opaque_global_frame = true;
-                continue;
-            };
-            collect_global_frame_effects_in_frame(
-                body,
-                registry,
-                links,
-                aliases,
-                &body_namespace,
-                current,
-                info,
-            );
+            for words in embedded.all_commands() {
+                for invocation in self.aliases.resolve_embedded_command(
+                    words,
+                    stmt.span(),
+                    self.registry,
+                    namespace,
+                ) {
+                    self.invocation(&invocation, namespace, current, info);
+                }
+            }
         }
+    }
+
+    fn invocation(
+        self,
+        invocation: &crate::command_binding::ResolvedBindingInvocation,
+        namespace: &str,
+        current: FrameLevel,
+        info: &mut GlobalWriteInfo,
+    ) {
+        use crate::command_binding::ResolvedFrameBody;
+        use tcl_registry::{SemanticOperationId, hooks::LoweringHookId};
+
+        // Namespace bodies execute outside the procedure's variable frame.
+        if invocation.facts.operation
+            == SemanticOperationId::StructuredLowering(LoweringHookId::NamespaceEval)
+        {
+            info.opaque_global_frame = true;
+            info.observes_computed = true;
+        }
+        let body = invocation.resolved_frame_body(
+            self.registry,
+            self.aliases,
+            &ExecutionNamespace::exact(namespace),
+        );
+        let (ResolvedFrameBody::Readable { selection, .. }
+        | ResolvedFrameBody::Opaque { selection }) = &body
+        else {
+            return;
+        };
+        let Some(selected) = selected_frame_context(current, *selection)
+            .filter(|selected| selected.is_global_frame())
+        else {
+            return;
+        };
+        match body {
+            ResolvedFrameBody::Readable { source, .. }
+                if !crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(self.depth) =>
+            {
+                let script = lower_frame_body(&source, self.registry).top_level;
+                let with_called = with_called_bodies(&script, self.registry, self.aliases, "::");
+                self.global_body(&script, &with_called, info);
+                let inner = Self {
+                    depth: self.depth + 1,
+                    ..self
+                };
+                inner.script(&script, "::", selected, info);
+            }
+            _ => {
+                info.opaque_global_frame = true;
+                info.observes_computed = true;
+            }
+        }
+    }
+
+    /// Record what `body`, run at the global frame, reads there, and what it
+    /// writes together with the bodies its commands call.
+    fn global_body(self, body: &Script, with_called: &Script, info: &mut GlobalWriteInfo) {
+        record_global_frame_reads(body, self.registry, self.links, self.aliases, info);
+        record_global_upframe_body(with_called, self.registry, self.links, self.aliases, info);
     }
 }
 
