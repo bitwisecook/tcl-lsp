@@ -835,6 +835,9 @@ pub struct ObjectMemberState {
     /// cross-block table is then not order-provable, and the per-object
     /// W315 abstains rather than judge retractions against it.
     pub conditional: bool,
+    /// Whether a block gave the object members this record cannot name: a
+    /// computed name or body, or a mixin.
+    pub members_unread: bool,
 }
 
 /// `TclOO` property definition.
