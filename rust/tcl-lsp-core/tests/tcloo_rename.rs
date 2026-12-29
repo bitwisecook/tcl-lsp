@@ -89,8 +89,8 @@ fn refused(program: &str) {
 }
 
 #[test]
-fn a_class_made_inside_another_command() {
-    changes("oo::define [oo::class create C] method #b# {} {return b}\nputs [[C new] #b#]\n");
+fn a_method_for_a_class_the_program_computes() {
+    refused("oo::define [oo::class create C] method |b {} {return b}\nputs [[C new] b]\n");
 }
 
 #[test]
@@ -151,4 +151,15 @@ fn a_command_found_through_the_path_of_an_object() {
 #[test]
 fn a_class_created_twice() {
     changes("oo::class create #C# {method a {} {return 1}}\n#C# destroy\noo::class create #C# {method b {x} {return $x}}\nputs [[#C# new] b 2]\n");
+}
+
+#[test]
+fn a_call_in_a_namespace_body() {
+    changes("namespace eval ::app {\n    oo::class create Kid {method #k# {} {return k}}\n    set o [Kid new]; puts [$o #k#]\n}\n");
+    changes("oo::class create Kid {method #k# {} {return k}}\noo::class create Other {method k {} {return o}}\nset o [Other new]; puts [$o k]\nnamespace eval app {\n    variable o [Kid new]; puts [$o #k#]\n}\n");
+}
+
+#[test]
+fn a_lambda_does_not_see_the_variable_around_it() {
+    refused("oo::class create Kid {method |k {} {return k}}\nproc f {} {\n    set o [Kid new]\n    apply {{o} {$o k}} $o\n}\nputs [f]\n");
 }

@@ -449,7 +449,7 @@ fn external_call_sites(
         lattice_family: &lattice_family,
         receivers: &receivers,
         method: &record.def.name,
-        var_receivers_in_scope: true,
+        shifted_region: None,
         callback_dispatch_allowed: record.def.visibility
             == DeclaredMemberVisibility::Public.as_str(),
         callbacks_only: false,

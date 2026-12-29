@@ -3993,7 +3993,7 @@ fn obj_method_sites(
         lattice_family: &lattice_family,
         receivers: &receivers,
         method,
-        var_receivers_in_scope: true,
+        shifted_region: None,
         callback_dispatch_allowed: externally_exported(analysis, class_q, method, is_classmethod),
         callbacks_only,
         object_overrides: ObjectOverrides::Exclude,
@@ -4368,13 +4368,12 @@ struct ObjMethodScan<'a> {
     lattice_family: &'a FxHashSet<String>,
     receivers: &'a CommandReceivers,
     method: &'a str,
-    /// `false` once the scan has descended through a frame-shifting region
-    /// ([`frame_shifted_dispatch_regions`]), where a `$var` receiver's bare
-    /// name no longer names the enclosing frame's variable — so `var_set`
-    /// (and the lattice lookup, which resolves the same frame's names)
-    /// stops matching while `receivers` (ordinary commands, resolvable from
-    /// any frame) keep going.
-    var_receivers_in_scope: bool,
+    /// Start of the innermost frame-shifting region the scan has descended
+    /// through ([`frame_shifted_dispatch_regions`]). There a `$var` receiver's
+    /// bare name no longer names the enclosing frame's variable, so `var_set`
+    /// stops matching, and the lattice answers only when it knows the region
+    /// itself (a `namespace eval` body) as a scope of its own.
+    shifted_region: Option<u32>,
     /// Whether the method is exported, so a callback that captures an object
     /// receiver (`[list $o m]`) really reaches it: the deferred call goes
     /// through the object command's external dispatch, which rejects an
@@ -4395,9 +4394,9 @@ struct ObjMethodScan<'a> {
 
 impl ObjMethodScan<'_> {
     /// This context as it applies inside a frame-shifting region.
-    fn frame_shifted(self) -> Self {
+    fn frame_shifted(self, start: usize) -> Self {
         Self {
-            var_receivers_in_scope: false,
+            shifted_region: Some(u32::try_from(start).unwrap_or(u32::MAX)),
             ..self
         }
     }
@@ -4406,8 +4405,8 @@ impl ObjMethodScan<'_> {
     /// with no command receivers to look for has nothing left to do.
     fn has_receivers(&self) -> bool {
         self.receivers.has_any()
-            || (self.var_receivers_in_scope
-                && !(self.var_set.is_empty() && self.lattice_family.is_empty()))
+            || !self.lattice_family.is_empty()
+            || (self.shifted_region.is_none() && !self.var_set.is_empty())
     }
 
     /// Whether the `$var` receiver `name` at `offset` dispatches the method:
@@ -4417,8 +4416,15 @@ impl ObjMethodScan<'_> {
     /// the scan inside the rename-grade soundness bar: a multi-class binding
     /// abstains rather than rewrite a site it cannot prove.
     fn var_receiver_matches(&self, name: &str, offset: u32) -> bool {
-        self.var_set.contains(name)
+        let lattice_knows_scope = self.shifted_region.is_none_or(|start| {
+            self.analysis
+                .object_handle_facts
+                .owner_at(offset)
+                .is_some_and(|owner| owner.span.start() + 1 >= start)
+        });
+        (self.shifted_region.is_none() && self.var_set.contains(name))
             || (!self.lattice_family.is_empty()
+                && lattice_knows_scope
                 && crate::definition::lattice_singleton_class(self.analysis, name, offset)
                     .is_some_and(|c| self.lattice_family.contains(c)))
     }
@@ -4512,10 +4518,10 @@ fn scan_obj_method_region(
         ) {
             scan_obj_method_region(ctx, inner_start, inner_end, depth + 1, sink);
         }
-        let shifted = ctx.frame_shifted();
-        if shifted.has_receivers() {
+        if ctx.frame_shifted(0).has_receivers() {
             for (inner_start, inner_end) in frame_shifted_dispatch_regions(source, ctx.dialect, cmd)
             {
+                let shifted = ctx.frame_shifted(inner_start);
                 scan_obj_method_region(shifted, inner_start, inner_end, depth + 1, sink);
             }
         }
@@ -4572,9 +4578,8 @@ fn direct_object_method_span(
             }
         }
         TokenType::Var => {
-            if !ctx.var_receivers_in_scope
-                || !strip_var_decoration(raw)
-                    .is_some_and(|name| ctx.var_receiver_matches(name, offset))
+            if !strip_var_decoration(raw)
+                .is_some_and(|name| ctx.var_receiver_matches(name, offset))
             {
                 return None;
             }
@@ -4739,11 +4744,8 @@ fn object_receiver_method_word(
     }
     let raw = source_span_text(ctx.source, receiver.span);
     let matches = match receiver.kind {
-        TokenType::Var => {
-            ctx.var_receivers_in_scope
-                && strip_var_decoration(raw)
-                    .is_some_and(|name| ctx.var_receiver_matches(name, receiver.span.start()))
-        }
+        TokenType::Var => strip_var_decoration(raw)
+            .is_some_and(|name| ctx.var_receiver_matches(name, receiver.span.start())),
         TokenType::Esc => ctx.command_receiver_matches(raw, receiver.span.start()),
         _ => false,
     };
