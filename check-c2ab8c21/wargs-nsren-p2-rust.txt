@@ -1,0 +1,15 @@
+$ (cd run/wargs; python3 nsren.py 8.6 p2 rust)
+8.6 p2 6480 runs 618 arity FALSE 14 {'b': 14} {'ar': 2, 'blt': 6, 'bltp': 6} {'pr': 3, 'prc': 3, 'ex': 2, 'ne': 2, 'nem': 2, 'top': 2} {'o': 14} ['b.ar.pr.o.14', 'b.ar.prc.o.14', 'b.blt.ex.o.14', 'b.blt.ne.o.14', 'b.blt.nem.o.14'] MISSED 430 of 1578
+8.6 rust 6480 runs 618 arity FALSE 90 {'b': 68, 'g': 2, 'l': 14, 'nn': 6} {'aa': 18, 'ar': 3, 'blt': 6, 'bltp': 14, 'qq': 13, 'ra': 28, 'rr': 8} {'ex': 16, 'ne': 15, 'nem': 9, 'pr': 16, 'prc': 16, 'top': 18} {'new': 53, 'o': 37} ['b.aa.ex.new.10', 'b.aa.ex.new.3', 'b.aa.ne.new.10', 'b.aa.ne.new.3', 'b.aa.nem.new.10'] MISSED 594 of 1578
+vs rust ADDED ('E002', 'wrong#') 132 ['b.qq.ex.new.2', 'b.qq.ex.o.2', 'b.qq.ne.new.2', 'b.qq.ne.o.2', 'b.qq.nem.new.8', 'b.qq.nem.o.8', 'b.qq.pr.new.2', 'b.qq.pr.o.2']
+vs rust ADDED ('E003', 'wrong#') 141 ['b.ar.ex.new.10', 'b.ar.ex.new.3', 'b.ar.ex.o.10', 'b.ar.ex.o.3', 'b.ar.ne.new.10', 'b.ar.ne.new.3', 'b.ar.ne.o.10', 'b.ar.ne.o.3']
+vs rust ADDED ('W123', 'other error') 1910 ['b.aa.ex.new.0', 'b.aa.ex.new.1', 'b.aa.ex.new.9', 'b.aa.ex.o.0', 'b.aa.ex.o.1', 'b.aa.ex.o.6', 'b.aa.ex.o.7', 'b.aa.ex.o.9']
+vs rust ADDED ('W123', 'runs') 90 ['b.aa.ex.new.12', 'b.aa.ex.o.12', 'b.aa.ne.new.12', 'b.aa.ne.o.12', 'b.aa.nem.new.12', 'b.aa.nem.o.12', 'b.aa.pr.new.12', 'b.aa.pr.o.12']
+vs rust ADDED ('W123', 'wrong#') 294 ['b.aa.ex.new.11', 'b.aa.ex.o.11', 'b.aa.ne.new.11', 'b.aa.ne.o.11', 'b.aa.nem.new.11', 'b.aa.nem.o.11', 'b.aa.pr.new.11', 'b.aa.pr.o.11']
+vs rust GONE ('E002', 'other error') 244 ['b.aa.ex.o.6', 'b.qq.ex.new.0', 'b.qq.ex.new.1', 'b.qq.ex.new.9', 'b.qq.ex.o.0', 'b.qq.ex.o.6', 'b.qq.ne.new.0', 'b.qq.ne.new.1']
+vs rust GONE ('E002', 'runs') 35 ['b.aa.ex.new.10', 'b.aa.ex.new.3', 'b.aa.ne.new.10', 'b.aa.ne.new.3', 'b.aa.nem.new.10', 'b.aa.nem.new.3', 'b.aa.pr.new.10', 'b.aa.pr.new.3']
+vs rust GONE ('E002', 'wrong#') 75 ['b.qq.ex.new.11', 'b.qq.ex.o.11', 'b.qq.ne.new.11', 'b.qq.ne.o.11', 'b.qq.pr.new.11', 'b.qq.pr.o.11', 'b.qq.prc.new.11', 'b.qq.prc.o.11']
+vs rust GONE ('E003', 'other error') 172 ['b.ar.ex.new.1', 'b.ar.ex.new.5', 'b.ar.ex.new.9', 'b.ar.ex.o.1', 'b.ar.ex.o.5', 'b.ar.ex.o.9', 'b.ar.ne.new.1', 'b.ar.ne.new.9']
+vs rust GONE ('E003', 'runs') 41 ['b.ar.ex.o.14', 'b.bltp.top.new.9', 'b.bltp.top.o.9', 'b.ra.ex.new.1', 'b.ra.ex.new.12', 'b.ra.ex.new.9', 'b.ra.ex.o.1', 'b.ra.ex.o.12']
+vs rust GONE ('E003', 'wrong#') 34 ['b.ar.ex.new.12', 'b.ar.ex.new.14', 'b.ar.ex.o.12', 'b.ar.ne.new.12', 'b.ar.ne.o.12', 'b.ar.pr.new.12', 'b.ar.pr.o.12', 'b.ar.prc.new.12']
+[exit 0, 280 s]

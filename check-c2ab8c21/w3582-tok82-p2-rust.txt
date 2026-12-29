@@ -1,0 +1,26 @@
+$ (cd run/w3582; python3 tok82.py p2 rust)
+p2 obj method 33 same
+p2 obj oo::objdefine::method 33 same
+p2 obj ::oo::objdefine::method 33 same
+p2 objbody method 33 same
+p2 objbody oo::objdefine::method 33 same
+p2 objbody ::oo::objdefine::method 33 same
+p2 cls method 33 same
+p2 cls oo::define::method 33 same
+p2 cls ::oo::define::method 33 same
+p2 clsbody method 33 same
+p2 clsbody oo::define::method 33 same
+p2 clsbody ::oo::define::method 33 same
+rust obj method 33 same
+rust obj oo::objdefine::method 10 DIFF
+rust obj ::oo::objdefine::method 10 DIFF
+rust objbody method 33 same
+rust objbody oo::objdefine::method 10 DIFF
+rust objbody ::oo::objdefine::method 10 DIFF
+rust cls method 33 same
+rust cls oo::define::method 10 DIFF
+rust cls ::oo::define::method 10 DIFF
+rust clsbody method 33 same
+rust clsbody oo::define::method 10 DIFF
+rust clsbody ::oo::define::method 10 DIFF
+[exit 0, 1 s]

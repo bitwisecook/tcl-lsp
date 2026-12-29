@@ -1,0 +1,7 @@
+$ (cd run/w3544; python3 rt.py p2 rust)
+2400 raises 1572 {'p2': 1362, 'rust': 1390}
+ADDED vs rust raises 84 {'ca': 42, 'try': 42} {'bef': 20, 'befif': 20, 'befl': 20, 'unset': 20, 'same': 4} ['ca.arg.bef.n', 'ca.arg.bef.w', 'ca.arg.befif.n', 'ca.arg.befif.w']
+ADDED vs rust runs 0 {} {} []
+LOST vs rust raises 60 {'cat': 4, 'dfor': 4, 'fe': 4, 'for': 4, 'if1': 4, 'ifc': 4, 'ifel': 4, 'lm': 4, 'lst': 8, 'sw': 4, 'swb': 4, 'sws': 4, 'ti': 4, 'wh': 4} {'aft': 60} ['cat.arg.aft.n', 'cat.loop.aft.n', 'cat.put.aft.n', 'cat.set.aft.n']
+LOST vs rust runs 52 {'cat': 4, 'dfor': 4, 'fe': 4, 'for': 4, 'if1': 4, 'ifc': 4, 'ifel': 4, 'lm': 4, 'sw': 4, 'swb': 4, 'sws': 4, 'ti': 4, 'wh': 4} {'aft': 52} ['cat.arg.aft.w', 'cat.loop.aft.w', 'cat.put.aft.w', 'cat.set.aft.w']
+[exit 0, 126 s]

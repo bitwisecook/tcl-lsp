@@ -1,0 +1,15 @@
+$ (cd run/w3582; python3 tok82.py p2)
+p2 obj method 33 same
+p2 obj oo::objdefine::method 33 same
+p2 obj ::oo::objdefine::method 33 same
+p2 objbody method 33 same
+p2 objbody oo::objdefine::method 33 same
+p2 objbody ::oo::objdefine::method 33 same
+p2 cls method 33 same
+p2 cls oo::define::method 33 same
+p2 cls ::oo::define::method 33 same
+p2 clsbody method 33 same
+p2 clsbody oo::define::method 33 same
+p2 clsbody ::oo::define::method 33 same
+Exception in thread Thread-1 (rd):
+[exit 0, 1 s]

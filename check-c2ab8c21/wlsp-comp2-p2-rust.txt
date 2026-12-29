@@ -1,0 +1,4 @@
+$ (cd run/wlsp; python3 comp2.py p2 rust)
+p2 66 wrong 0 []
+rust 66 wrong 5 [('expr {[string le|', ''), ('expr {[string le|', 'more'), ('oo::define C method q {} {puts [string le|]}', ''), ('oo::define C method q {} {puts [string le|]}', 'more'), ('namespace eval n {proc r {} {puts "a [string le|] b"}}', '')]
+[exit 0, 6 s]

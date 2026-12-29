@@ -1,0 +1,7 @@
+$ (cd run/own; python3 wtopb.py 8.6 w210 b3442)
+8.6 3780 {'raises': 2730, 'runs': 750, 'other': 300}
+w210 false 65 {'cat': 5, 'catv': 5, 'catup': 5, 'time': 40, 'if': 10} {'cb': 15, 'seta': 25, 'setg': 5, 'glob': 10, 'var': 10} silent 1035 {'none': 50, 'up0': 50, 'ns': 65, 'nsg': 45, 'inq': 65, 'ev': 50, 'cat': 60, 'catv': 60, 'catup': 65, 'catns': 70, 'ap': 50, 'fe': 50, 'if': 50, 'ups': 85, 'nss': 65, 'up1': 45, 'af': 70, 'time': 40}
+b3442 false 175 {'up0': 15, 'ns': 5, 'nsg': 25, 'inq': 5, 'cat': 15, 'catv': 15, 'catup': 20, 'catns': 5, 'ap': 15, 'time': 40, 'if': 10, 'nss': 5} {'seta': 35, 'setg': 40, 'var': 40, 'glob': 35, 'cb': 25} silent 970 {'none': 50, 'ev': 50, 'fe': 50, 'if': 50, 'ups': 85, 'up0': 45, 'up1': 45, 'cat': 55, 'catv': 55, 'ns': 60, 'nsg': 40, 'inq': 60, 'catup': 45, 'catns': 65, 'af': 70, 'ap': 45, 'time': 40, 'nss': 60}
+vs b3442 raises LOST 65 {'top': 50, 'proc': 15} {'up0': 5, 'ns': 5, 'nsg': 5, 'inq': 5, 'cat': 5, 'catv': 5, 'catup': 20, 'catns': 5, 'ap': 5, 'nss': 5} {'upv': 55, 'glob': 5, 'var': 5} ['top.up0.upv.puts', 'top.up0.upv.cond', 'top.up0.upv.incr2', 'top.up0.upv.late'] NEW 0 {} {} []
+vs b3442 runs LOST 110 {'top': 110} {'up0': 15, 'ns': 5, 'nsg': 25, 'inq': 5, 'cat': 10, 'catv': 10, 'catup': 15, 'catns': 5, 'ap': 15, 'nss': 5} {'seta': 10, 'setg': 35, 'var': 30, 'glob': 25, 'cb': 10} ['top.up0.seta.puts', 'top.up0.seta.cond', 'top.up0.seta.incr2', 'top.up0.seta.late'] NEW 0 {} {} []
+[exit 0, 162 s]

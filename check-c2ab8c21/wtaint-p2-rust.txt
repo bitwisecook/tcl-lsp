@@ -1,0 +1,5 @@
+$ (cd run/wtaint; python3 p.py p2 rust)
+p2 864 warn w/o flow 70 {'app': 7, 'aset': 17, 'dyn': 15, 'foreach': 4, 'lapp': 7, 'lass': 7, 'otht': 7, 'clr': 6} silent with flow 36 {'appj': 3, 'asetc': 9, 'dync': 9, 'proc': 15} {'tm': 3, 'ev': 9, 'loop': 9, 'pl': 9, 'evif': 3, 'sub': 3}
+rust 864 warn w/o flow 86 {'app': 15, 'aset': 15, 'dyn': 15, 'foreach': 4, 'lapp': 15, 'lass': 5, 'otht': 5, 'clr': 12} silent with flow 45 {'appj': 9, 'appc': 9, 'asetc': 9, 'dync': 9, 'proc': 9} {'evif': 3, 'sub': 3, 'tm': 3, 'ev': 12, 'loop': 12, 'pl': 12}
+vs rust ADDED 25 ['cl.app.evif.ev', 'cl.app.sub.ev', 'cl.appj.evif.ev', 'cl.appj.evif.ex', 'cl.appj.evif.sub', 'cl.appj.sub.ev', 'cl.appj.sub.ex', 'cl.appj.sub.sub'] GONE 32 ['ta.proc.evif.ev', 'ta.proc.evif.ex', 'ta.proc.evif.sub', 'ta.proc.sub.ev', 'ta.proc.sub.ex', 'ta.proc.sub.sub'] 6 with flow
+[exit 0, 58 s]

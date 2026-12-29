@@ -1,0 +1,1 @@
+$ (cd run/own; python3 ns.py 8.6 p2 b3442)

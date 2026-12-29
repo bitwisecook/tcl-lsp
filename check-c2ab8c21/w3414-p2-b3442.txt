@@ -1,0 +1,4 @@
+$ (cd run/w3414; python3 p.py 6/9 p2 b3442)
+8.6 p2 2611 290 run 281 wrong 0 {} skip {'R.idxn': 8, 'W.reg': 1}
+8.6 b3442 2611 290 run 281 wrong 0 {} skip {'R.idxn': 8, 'W.reg': 1}
+[exit 0, 211 s]

@@ -1,0 +1,10 @@
+$ (cd run/wrt; python3 p.py 7/24 vm-p2 vm-rt12 vm-b3442 rs-p2 rs-rt12 rs-b3442)
+8.5 7338 306 skip 1
+  vm-p2 wrong 9 [('C.clock foo', 2), ('C.chan foo', 2), ('C.::tcl::mathop::+', 2), ('C.linsert {a b c}', 1), ('C.::tcl::mathop::+ 1', 1), ('U.ap', 1)]
+  vm-rt12 wrong 9 [('C.clock foo', 2), ('C.chan foo', 2), ('C.::tcl::mathop::+', 2), ('C.linsert {a b c}', 1), ('C.::tcl::mathop::+ 1', 1), ('U.ap', 1)]
+  vm-b3442 wrong 34 [('C.namespace current', 2), ('C.clock foo', 2), ('C.file foo', 2), ('C.chan foo', 2), ('C.lreplace {a b c}', 2), ('C.::tcl::mathop::+', 2), ('U.ch', 2), ('C.format %b', 1), ('C.scan', 1), ('C.binary format i', 1), ('C.namespace foo', 1), ('C.namespace', 1), ('C.regsub -all a', 1), ('C.encoding foo', 1), ('C.interp foo', 1), ('C.after foo', 1), ('C.lassign', 1), ('C.lrepeat', 1), ('C.linsert {a b c}', 1), ('C.::tcl::mathop::+ 1', 1), ('U.ali', 1), ('U.ap', 1), ('U.du', 1), ('A.ren', 1), ('A.ali', 1), ('A.ns', 1), ('A.ch', 1)]
+  rs-p2 wrong 6 [('C.clock foo', 2), ('C.linsert {a b c}', 1), ('F.acos', 1), ('F.fmod', 1), ('U.te', 1)]
+  rs-rt12 wrong 6 [('C.clock foo', 2), ('C.linsert {a b c}', 1), ('F.acos', 1), ('F.fmod', 1), ('U.te', 1)]
+  rs-b3442 wrong 34 [('C.info', 2), ('C.clock foo', 2), ('C.file foo', 2), ('C.chan foo', 2), ('C.lreplace {a b c}', 2), ('U.ch', 2), ('C.format %b', 1), ('C.scan', 1), ('C.binary format i', 1), ('C.info foo', 1), ('C.namespace foo', 1), ('C.namespace', 1), ('C.regsub -all a', 1), ('C.encoding foo', 1), ('C.interp foo', 1), ('C.after foo', 1), ('C.lassign', 1), ('C.lrepeat', 1), ('C.linsert {a b c}', 1), ('C.time', 1), ('F.acos', 1), ('F.fmod', 1), ('U.te', 1), ('U.du', 1), ('A.ren', 1), ('A.ali', 1), ('A.ns', 1), ('A.ch', 1)]
+  worse than rs-b3442 4 ['C.193.1', 'C.193.25', 'C.194.19', 'U.ap.ret']
+[exit 0, 169 s]

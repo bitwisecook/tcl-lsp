@@ -1,0 +1,7 @@
+$ (cd run/own; python3 wtopb.py 8.6 p2 rust)
+8.6 3780 {'raises': 2730, 'runs': 750, 'other': 300}
+p2 false 175 {'up0': 15, 'ns': 5, 'nsg': 25, 'inq': 5, 'cat': 15, 'catv': 15, 'catup': 20, 'catns': 5, 'ap': 15, 'time': 40, 'if': 10, 'nss': 5} {'seta': 35, 'setg': 40, 'var': 40, 'glob': 35, 'cb': 25} silent 970 {'none': 50, 'ev': 50, 'fe': 50, 'if': 50, 'ups': 85, 'up0': 45, 'up1': 45, 'cat': 55, 'catv': 55, 'ns': 60, 'nsg': 40, 'inq': 60, 'catup': 45, 'catns': 65, 'af': 70, 'ap': 45, 'time': 40, 'nss': 60}
+rust false 175 {'up0': 15, 'ns': 5, 'nsg': 25, 'inq': 5, 'cat': 15, 'catv': 15, 'catup': 20, 'catns': 5, 'ap': 15, 'time': 40, 'if': 10, 'nss': 5} {'seta': 35, 'setg': 40, 'var': 40, 'glob': 35, 'cb': 25} silent 970 {'none': 50, 'ev': 50, 'fe': 50, 'if': 50, 'ups': 85, 'up0': 45, 'up1': 45, 'cat': 55, 'catv': 55, 'ns': 60, 'nsg': 40, 'inq': 60, 'catup': 45, 'catns': 65, 'af': 70, 'ap': 45, 'time': 40, 'nss': 60}
+vs rust raises LOST 0 {} {} {} [] NEW 0 {} {} []
+vs rust runs LOST 0 {} {} {} [] NEW 0 {} {} []
+[exit 0, 152 s]

@@ -1,0 +1,16 @@
+$ (cd run/own; python3 rt.py 8.4 p2 rt12 b3442)
+8.4 379
+tclvm p2 wrong 28 {'F.': 1, 'T.aft': 13, 'T.top': 1, 'T.proc': 1, 'T.if': 1, 'T.fe': 1, 'T.ev': 1, 'T.ul': 1, 'T.sub': 1, 'T.wh': 1, 'T.sw': 1, 'T.tm': 1, 'T.ns': 1, 'T.al': 1, 'T.ch': 1, 'S.': 1}
+tclvm rt12 wrong 28 {'F.': 1, 'T.aft': 13, 'T.top': 1, 'T.proc': 1, 'T.if': 1, 'T.fe': 1, 'T.ev': 1, 'T.ul': 1, 'T.sub': 1, 'T.wh': 1, 'T.sw': 1, 'T.tm': 1, 'T.ns': 1, 'T.al': 1, 'T.ch': 1, 'S.': 1}
+tclvm b3442 wrong 120 {'F.': 53, 'T.al': 14, 'T.ch': 13, 'T.aft': 13, 'T.proc': 2, 'T.if': 2, 'T.top': 1, 'T.fe': 1, 'T.ev': 1, 'T.ul': 1, 'T.sub': 1, 'T.wh': 1, 'T.sw': 1, 'T.tm': 1, 'T.ns': 1, 'S.': 14}
+  tclvm WORSE than rt12 0 []
+  tclvm WORSE than b3442 1 ['S.27']
+     S.27 'proc t {} {regexp -all \\\\y {a b c}}\nputs [catch {t} m]:$m\nputs $errorInfo\nputs $errorCode\nputs [catch {regexp -all \\\\y {a b c}} m]:$m\n' 
+        want '0:5\n\n\n0:5\n' 
+        got  '0:3\n\n\n0:3\n'
+run_script p2 wrong 154 {'F.': 48, 'T.aft': 12, 'T.top': 3, 'T.ev': 3, 'T.cat': 2, 'T.sub': 3, 'T.wh': 3, 'T.sw': 3, 'T.tm': 3, 'T.ns': 3, 'T.fe': 2, 'T.ch': 2, 'T.proc': 1, 'T.if': 1, 'T.ul': 1, 'T.al': 1, 'S.': 63}
+run_script rt12 wrong 154 {'F.': 48, 'T.aft': 12, 'T.top': 3, 'T.ev': 3, 'T.cat': 2, 'T.sub': 3, 'T.wh': 3, 'T.sw': 3, 'T.tm': 3, 'T.ns': 3, 'T.fe': 2, 'T.ch': 2, 'T.proc': 1, 'T.if': 1, 'T.ul': 1, 'T.al': 1, 'S.': 63}
+run_script b3442 wrong 225 {'F.': 78, 'T.tm': 14, 'T.ch': 14, 'T.aft': 12, 'T.top': 4, 'T.ev': 4, 'T.cat': 3, 'T.sub': 4, 'T.wh': 4, 'T.sw': 4, 'T.ns': 4, 'T.fe': 3, 'T.proc': 2, 'T.if': 2, 'T.ul': 2, 'T.al': 2, 'S.': 69}
+  run_script WORSE than rt12 0 []
+  run_script WORSE than b3442 0 []
+[exit 0, 198 s]

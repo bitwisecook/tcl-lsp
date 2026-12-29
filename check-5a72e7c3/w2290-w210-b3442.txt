@@ -1,0 +1,5 @@
+$ (cd run/w2290; python3 p.py 8.6 w210 b3442)
+8.6 w210 2160 {'runs': 950, 'other': 402, 'raises': 808} false 5 {'up': 5} silent 340 {'arr': 61, 'ulx': 61, 'uv': 54, 'hd': 30, 'src': 6, 'evu': 19, 'exp': 19, 'la': 19, 'two': 19, 'ulf': 19, 'uls': 19, 'upif': 6, 'upu': 7, 'up': 1}
+8.6 b3442 2160 {'runs': 950, 'other': 402, 'raises': 808} false 5 {'up': 5} silent 448 {'arr': 61, 'inf': 54, 'ulff': 54, 'ulx': 61, 'uv': 54, 'hd': 30, 'src': 6, 'evu': 19, 'exp': 19, 'la': 19, 'two': 19, 'ulf': 19, 'uls': 19, 'upif': 6, 'upu': 7, 'up': 1}
+vs b3442 NEW raises 108 {'inf': 54, 'ulff': 54} ['a.ieg.br.inf', 'a.ieg.br.ulff', 'a.ieg.c.inf', 'a.ieg.c.ulff', 'a.ieg.d.inf', 'a.ieg.d.ulff']
+[exit 0, 112 s]

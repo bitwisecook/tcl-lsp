@@ -1,0 +1,12 @@
+$ (cd run/walias; python3 p.py p2 rust)
+3612 {'p2': 1138, 'rust': 1091}
+ADDED vs rust 52
+   W211 v myc 15 ['bri.hm.after', 'bri.hm.before', 'bri.name.after', 'bri.name.before', 'bri.no.after']
+   W211 v myl 15 ['bri.hm.after', 'bri.hm.before', 'bri.name.after', 'bri.name.before', 'bri.no.after']
+   W211 v myv 10 ['bri.hm.before', 'bri.name.before', 'bri.no.before', 'bri.rw.before', 'bri.wr.before']
+   W211 w myc 4 ['bri.wr.after', 'bri.wr.before', 'lpt.wr.after', 'lpt.wr.before']
+   W211 w myl 4 ['bri.wr.after', 'bri.wr.before', 'lpt.wr.after', 'lpt.wr.before']
+   W211 w myv 4 ['bri.wr.after', 'bri.wr.before', 'lpt.wr.after', 'lpt.wr.before']
+LOST vs rust 5
+   W211 v myv 5 ['bru.hm.after', 'bru.name.after', 'bru.no.after', 'bru.rw.after', 'bru.wr.after']
+[exit 0, 212 s]

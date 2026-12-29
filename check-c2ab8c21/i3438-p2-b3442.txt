@@ -1,0 +1,4 @@
+$ (cd run/i3438; python3 n.py 8.6 p2 b3442)
+8.6 p2 592 wrong 14 {'rd.ap': 7, 'rd.run': 7}
+8.6 b3442 592 wrong 14 {'rd.ap': 7, 'rd.run': 7}
+[exit 0, 857 s]

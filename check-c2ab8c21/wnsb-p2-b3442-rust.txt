@@ -1,0 +1,9 @@
+$ (cd run/wnsb; python3 p.py 8.6 p2 b3442 rust)
+8.6 349 Counter({'-': 229, 'U': 82, 'E': 38})
+  p2 false 70 {'E002': 12, 'W123': 58} by form {'abs': 5, 'ev': 4, 'nest': 5, 'up': 4, 'deep': 6, 'if1': 5, 'quo': 6, 'cat': 7, 'if': 7, 'puts': 7, 'plain': 4, 'ine': 5, 'ex': 5} | true 48 | W123 for a known command 15 | rewrite wrong 0 []
+     ['ar.f1.abs.p', 'ar.f1.ev.t', 'ar.f1.nest.p', 'ar.f1.up.t', 'ar.set.deep.p', 'ar.set.if1.t', 'ar.set.quo.p', 'ar.two.cat.p']
+  b3442 false 70 {'E002': 12, 'W123': 58} by form {'abs': 5, 'ev': 4, 'nest': 5, 'up': 4, 'deep': 6, 'if1': 5, 'quo': 6, 'cat': 7, 'if': 7, 'puts': 7, 'plain': 4, 'ine': 5, 'ex': 5} | true 48 | W123 for a known command 15 | rewrite wrong 0 []
+     ['ar.f1.abs.p', 'ar.f1.ev.t', 'ar.f1.nest.p', 'ar.f1.up.t', 'ar.set.deep.p', 'ar.set.if1.t', 'ar.set.quo.p', 'ar.two.cat.p']
+  rust false 12 {'E002': 12} by form {'abs': 1, 'ev': 1, 'nest': 1, 'up': 1, 'deep': 1, 'if1': 1, 'quo': 1, 'cat': 1, 'if': 2, 'puts': 1, 'plain': 1} | true 31 | W123 for a known command 0 | rewrite wrong 0 []
+     ['ar.f1.abs.p', 'ar.f1.ev.t', 'ar.f1.nest.p', 'ar.f1.up.t', 'ar.set.deep.p', 'ar.set.if1.t', 'ar.set.quo.p', 'ar.two.cat.p']
+[exit 0, 1778 s]

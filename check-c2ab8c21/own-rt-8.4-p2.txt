@@ -1,0 +1,5 @@
+$ (cd run/own; python3 rt.py 8.4 p2)
+8.4 379
+tclvm p2 wrong 28 {'F.': 1, 'T.aft': 13, 'T.top': 1, 'T.proc': 1, 'T.if': 1, 'T.fe': 1, 'T.ev': 1, 'T.ul': 1, 'T.sub': 1, 'T.wh': 1, 'T.sw': 1, 'T.tm': 1, 'T.ns': 1, 'T.al': 1, 'T.ch': 1, 'S.': 1}
+run_script p2 wrong 155 {'F.': 48, 'T.aft': 13, 'T.top': 3, 'T.ev': 3, 'T.cat': 2, 'T.sub': 3, 'T.wh': 3, 'T.sw': 3, 'T.tm': 3, 'T.ns': 3, 'T.fe': 2, 'T.ch': 2, 'T.proc': 1, 'T.if': 1, 'T.ul': 1, 'T.al': 1, 'S.': 63}
+[exit 0, 35 s]

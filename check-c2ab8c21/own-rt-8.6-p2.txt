@@ -1,0 +1,5 @@
+$ (cd run/own; python3 rt.py 8.6 p2)
+8.6 522
+tclvm p2 wrong 40 {'F.': 2, 'T.try': 12, 'T.aft': 4, 'T.cat': 2, 'T.ap': 2, 'T.top': 1, 'T.proc': 1, 'T.if': 1, 'T.fe': 1, 'T.ev': 1, 'T.ul': 1, 'T.sub': 1, 'T.wh': 1, 'T.sw': 1, 'T.tm': 1, 'T.ns': 1, 'T.al': 1, 'T.ch': 1, 'T.dw': 1, 'T.oo': 1, 'S.': 3}
+run_script p2 wrong 69 {'F.': 2, 'Y.plain': 1, 'Y.loop': 1, 'Y.cond': 1, 'Y.sub': 1, 'Y.ns': 1, 'Y.ev': 1, 'Y.cat': 1, 'Y.try': 1, 'Y.dict': 1, 'Y.dw': 1, 'Y.lm': 1, 'Y.apl': 1, 'Y.tc': 1, 'Y.ytc': 3, 'Y.up': 1, 'Y.call': 1, 'Y.ex': 1, 'Y.sw': 1, 'Y.err': 1, 'Y.errc': 1, 'Y.wh': 1, 'Y.info': 1, 'Y.src': 1, 'T.try': 12, 'T.proc': 2, 'T.if': 2, 'T.fe': 2, 'T.al': 2, 'T.ap': 2, 'T.oo': 2, 'T.aft': 3, 'T.cat': 2, 'T.top': 1, 'T.ev': 1, 'T.ul': 1, 'T.sub': 1, 'T.wh': 1, 'T.sw': 1, 'T.tm': 1, 'T.ns': 1, 'T.ch': 1, 'T.dw': 1, 'S.': 3}
+[exit 0, 55 s]

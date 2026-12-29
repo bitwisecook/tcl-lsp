@@ -1,0 +1,3 @@
+$ (cd run/wlsp; python3 comp2.py p2)
+p2 66 wrong 0 []
+[exit 0, 3 s]

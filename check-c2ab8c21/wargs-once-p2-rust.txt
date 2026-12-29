@@ -1,0 +1,5 @@
+$ (cd run/wargs; python3 once.py 8.6 p2 rust)
+8.6 p2 3190 FALSE 12 [('two.ae', 1), ('two.cf', 1), ('two.for0', 1), ('two.if0', 1), ('two.ifv', 1), ('two.l0', 1), ('two.sub2', 1), ('two.subn', 1), ('two.sw', 1), ('two.trc', 1), ('two.un', 1), ('two.w0', 1)] ['two.ae.o.f1', 'two.cf.o.f1', 'two.for0.o.f1', 'two.if0.o.f1', 'two.ifv.o.f1', 'two.l0.o.f1'] MISSED 64 of 1258
+8.6 rust 3190 FALSE 132 [('two.a', 2), ('two.al', 2), ('two.ap', 2), ('two.c', 2), ('two.cc', 2), ('two.ev', 2), ('two.if1', 2), ('two.ifo', 2), ('two.l1', 2), ('two.l2', 2), ('two.ns', 2), ('two.par', 2), ('two.sub', 2), ('two.top', 2), ('two.trw', 2), ('two.two', 2), ('two.v', 2), ('arg.a', 1), ('if1.a', 1), ('if1.al', 1), ('if1.ap', 1), ('if1.c', 1), ('if1.cc', 1), ('if1.ev', 1), ('if1.if1', 1), ('if1.ifo', 1), ('if1.l1', 1), ('if1.l2', 1), ('if1.ns', 1), ('if1.par', 1), ('if1.sub', 1), ('if1.top', 1), ('if1.trw', 1), ('if1.two', 1), ('if1.v', 1), ('q.a', 1), ('q.al', 1), ('q.ap', 1), ('q.c', 1), ('q.cc', 1)] ['arg.a.n2.g1', 'if1.a.n2.g1', 'if1.al.n2.g1', 'if1.ap.n2.g1', 'if1.c.n2.g1', 'if1.cc.n2.g1'] MISSED 115 of 1258
+vs rust NEWFALSE 0 [] LOST 0 []
+[exit 0, 130 s]

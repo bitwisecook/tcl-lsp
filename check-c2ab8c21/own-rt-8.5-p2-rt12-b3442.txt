@@ -1,0 +1,22 @@
+$ (cd run/own; python3 rt.py 8.5 p2 rt12 b3442)
+8.5 421
+tclvm p2 wrong 22 {'F.': 1, 'T.aft': 4, 'T.ap': 2, 'T.top': 1, 'T.proc': 1, 'T.if': 1, 'T.fe': 1, 'T.ev': 1, 'T.ul': 1, 'T.sub': 1, 'T.wh': 1, 'T.sw': 1, 'T.tm': 1, 'T.ns': 1, 'T.al': 1, 'T.ch': 1, 'T.dw': 1, 'S.': 1}
+tclvm rt12 wrong 22 {'F.': 1, 'T.aft': 4, 'T.ap': 2, 'T.top': 1, 'T.proc': 1, 'T.if': 1, 'T.fe': 1, 'T.ev': 1, 'T.ul': 1, 'T.sub': 1, 'T.wh': 1, 'T.sw': 1, 'T.tm': 1, 'T.ns': 1, 'T.al': 1, 'T.ch': 1, 'T.dw': 1, 'S.': 1}
+tclvm b3442 wrong 141 {'F.': 54, 'T.al': 14, 'T.ch': 13, 'T.dw': 12, 'T.aft': 6, 'T.ap': 4, 'T.proc': 3, 'T.if': 3, 'T.top': 2, 'T.fe': 2, 'T.ev': 2, 'T.ul': 2, 'T.sub': 2, 'T.wh': 2, 'T.sw': 2, 'T.tm': 2, 'T.ns': 2, 'S.': 14}
+  tclvm WORSE than rt12 1 ['T.aft.pk']
+     T.aft.pk 'proc inner {} {error deep}\nputs [catch {\nafter 0 {package require nosuchpkg 9}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\ncan\'t find package nosuchpkg 9\n    while executing\n"package require nosuchpkg 9"\n    ("after" script)\nNONE\n' 
+        got  '0:\n'
+  tclvm WORSE than b3442 1 ['T.aft.pk']
+     T.aft.pk 'proc inner {} {error deep}\nputs [catch {\nafter 0 {package require nosuchpkg 9}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\ncan\'t find package nosuchpkg 9\n    while executing\n"package require nosuchpkg 9"\n    ("after" script)\nNONE\n' 
+        got  '0:\n'
+run_script p2 wrong 20 {'F.': 1, 'T.ev': 2, 'T.aft': 2, 'T.top': 1, 'T.proc': 1, 'T.if': 1, 'T.fe': 1, 'T.ul': 1, 'T.sub': 1, 'T.wh': 1, 'T.sw': 1, 'T.tm': 1, 'T.ns': 1, 'T.al': 1, 'T.ch': 1, 'T.ap': 1, 'T.dw': 1, 'S.': 1}
+run_script rt12 wrong 20 {'F.': 1, 'T.ev': 2, 'T.aft': 2, 'T.top': 1, 'T.proc': 1, 'T.if': 1, 'T.fe': 1, 'T.ul': 1, 'T.sub': 1, 'T.wh': 1, 'T.sw': 1, 'T.tm': 1, 'T.ns': 1, 'T.al': 1, 'T.ch': 1, 'T.ap': 1, 'T.dw': 1, 'S.': 1}
+run_script b3442 wrong 129 {'F.': 36, 'T.tm': 12, 'T.ch': 13, 'T.dw': 12, 'T.ev': 4, 'T.aft': 5, 'T.top': 3, 'T.proc': 3, 'T.if': 3, 'T.fe': 3, 'T.ul': 3, 'T.cat': 1, 'T.sub': 3, 'T.wh': 3, 'T.sw': 3, 'T.ns': 3, 'T.al': 3, 'T.ap': 3, 'S.': 13}
+  run_script WORSE than rt12 0 []
+  run_script WORSE than b3442 1 ['T.aft.arg']
+     T.aft.arg 'proc inner {} {error deep}\nputs [catch {\nafter 0 {string length}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\nwrong # args: should be "string length string"\n    while executing\n"string length"\n    ("after" script)\nNONE\n' 
+        got  '0:\n'
+[exit 0, 277 s]

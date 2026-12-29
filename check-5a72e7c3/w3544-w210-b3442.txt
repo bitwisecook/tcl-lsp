@@ -1,0 +1,7 @@
+$ (cd run/w3544; python3 rt.py w210 b3442)
+2400 raises 1572 {'w210': 1362, 'b3442': 1362}
+ADDED vs b3442 raises 0 {} {} []
+ADDED vs b3442 runs 0 {} {} []
+LOST vs b3442 raises 0 {} {} []
+LOST vs b3442 runs 0 {} {} []
+[exit 0, 133 s]
