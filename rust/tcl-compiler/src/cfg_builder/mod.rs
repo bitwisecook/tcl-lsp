@@ -1618,9 +1618,20 @@ impl<'a> CfgBuilder<'a> {
         let mut passed = BTreeSet::new();
         let mut links = crate::var_observability::State::new();
         let mut unbinds = BTreeSet::new();
+        let mut in_another_frame: FxHashSet<*const Statement> = FxHashSet::default();
         for script in scripts {
             crate::ir::for_each_statement(script, &mut |inner| {
-                crate::var_observability::stmt_gen(inner, &mut links, self.registry);
+                if let Statement::UpFrame { body, .. } = inner
+                    && self.is_proc_body
+                    && global_write_info::runs_in_another_frame(inner)
+                {
+                    crate::ir::for_each_statement(body, &mut |inner| {
+                        in_another_frame.insert(inner);
+                    });
+                }
+                if !in_another_frame.contains(&std::ptr::from_ref(inner)) {
+                    crate::var_observability::stmt_gen(inner, &mut links, self.registry);
+                }
                 let own: &[String] = match inner {
                     Statement::Call { defs, .. } => defs,
                     _ => &[],
