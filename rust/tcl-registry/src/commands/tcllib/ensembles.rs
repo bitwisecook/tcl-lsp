@@ -46,6 +46,7 @@ const GENERATOR_SUBS: &[SubCommand] = &[
         // recursion (semantic tokens, folding, diagnostics) descends into the
         // generator body, as it does for `proc` / `lambda`.
         arg_roles: &[(1, ArgRole::ParamList), (2, ArgRole::Body)],
+        body_kind: BodyKind::Structural,
         ..SubCommand::DEFAULT
     },
     SubCommand {

@@ -795,6 +795,7 @@ impl<'a> ModuleProcedures<'a> {
                     dynamic_trace: trace.has_dynamic_variable_trace || trace.deferred_writes.any,
                     config: self.config,
                     caller_places: Some(&caller_places),
+                    host_places: None,
                 }),
             },
             folds: Some(BuiltinFoldInputs {
@@ -1165,6 +1166,7 @@ impl<'a> ModuleProcedures<'a> {
                     SyntheticMarker::UnseenCall
                     | SyntheticMarker::GlobalFrameScript
                     | SyntheticMarker::CallerFrameOpaque
+                    | SyntheticMarker::GlobalFrameOpaque
                     | SyntheticMarker::ArmWrites,
                 ) => return None,
                 Some(_) => {}
@@ -1609,6 +1611,7 @@ impl<'a> ModuleProcedures<'a> {
                     dynamic_trace: trace.has_dynamic_variable_trace || trace.deferred_writes.any,
                     config: inputs.config,
                     caller_places: Some(&places),
+                    host_places: None,
                 }),
             },
             folds: Some(BuiltinFoldInputs {
