@@ -468,7 +468,12 @@ fn context_aware_completions(
         return Some(scoped_op_completions(scoped, partial));
     }
 
-    let spec = registry.get(&cmd)?;
+    let offset = crate::definition::byte_offset_at(&line_index, source, line, character);
+    let Some((_, spec)) = crate::command_head::spec_at(registry, &cmd, analysis, offset) else {
+        return continued_switch_completions(
+            source, line, character, analysis, registry, partial, profile,
+        );
+    };
 
     // Switch completion fires when the identifier
     // partial is preceded by a literal `-` on the
@@ -550,6 +555,39 @@ fn context_aware_completions(
         return Some(items);
     }
     None
+}
+
+/// Options for a command written over several lines (`test a b -body {` …
+/// `} -re<cursor>`), whose head is not on the cursor's own line.
+fn continued_switch_completions(
+    source: &str,
+    line: u32,
+    character: u32,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    partial: &str,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> Option<Vec<CompletionItem>> {
+    let switch_partial = switch_partial_at_position(source, line, character, partial)?;
+    let line_index = tcl_lexer::LineIndex::new(source);
+    let offset = crate::definition::byte_offset_at(&line_index, source, line, character);
+    let at = crate::cursor_command::command_at(source, offset as usize, registry, profile)?;
+    let (_, spec) = crate::command_head::spec_at(registry, &at.head, analysis, offset)?;
+    if at.word == 0 || !spec.subcommands.is_empty() {
+        return None;
+    }
+    switch_completion_items(
+        &SwitchCompletionCtx {
+            spec,
+            source,
+            line,
+            character,
+            word_idx: at.word,
+            analysis,
+            profile,
+        },
+        &switch_partial,
+    )
 }
 
 /// Option-value completion — when the word immediately before the cursor is a
@@ -4133,6 +4171,60 @@ mod tests {
         let mut sorted = labels.clone();
         sorted.sort_unstable();
         assert_eq!(labels, sorted);
+    }
+
+    /// The labels offered at the `|` in `marked`, after tcltest's import.
+    fn tcltest_labels(import: &str, marked: &str) -> Vec<String> {
+        let marked = format!("package require tcltest\n{import}\n{marked}");
+        let offset = marked.find('|').expect("a cursor");
+        let source = marked.replacen('|', "", 1);
+        let line = source[..offset].matches('\n').count();
+        let column = offset - source[..offset].rfind('\n').map_or(0, |at| at + 1);
+        completions(
+            &source,
+            u32::try_from(line).expect("a line"),
+            u32::try_from(column).expect("a column"),
+            &analyse(&source),
+            Some(&CommandRegistry::build_default()),
+            None,
+            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+        )
+        .into_iter()
+        .map(|item| item.label)
+        .collect()
+    }
+
+    #[test]
+    fn an_imported_command_offers_what_its_qualified_name_offers() {
+        let import = "namespace import ::tcltest::*";
+        for (words, wanted) in [
+            ("test a b -bo|", "-body"),
+            ("test a b -returnCodes e|", "error"),
+            ("test a b -setup {\n    set x 1\n} -bo|", "-body"),
+            ("test a b \\\n    -setup {set x 1} \\\n    -bo|", "-body"),
+            ("configure -verb|", "-verbose"),
+        ] {
+            let imported = tcltest_labels(import, words);
+            assert!(
+                imported.iter().any(|label| label == wanted),
+                "{words}: {imported:?}"
+            );
+            let qualified = tcltest_labels("", &format!("::tcltest::{words}"));
+            assert_eq!(imported, qualified, "{words}");
+        }
+    }
+
+    #[test]
+    fn a_name_no_import_holds_offers_no_options() {
+        for import in [
+            "",
+            "namespace import ::tcltest::*\nnamespace forget ::tcltest::*",
+            "namespace import ::tcltest::*\nproc test {args} {}",
+            "namespace eval other {namespace import ::tcltest::*}",
+        ] {
+            let labels = tcltest_labels(import, "test a b -bo|");
+            assert!(!labels.iter().any(|label| label == "-body"), "{import}");
+        }
     }
 
     #[test]

@@ -48,6 +48,7 @@ pub mod call_hierarchy;
 mod caller_frame;
 pub mod code_actions;
 pub mod code_lens;
+mod command_head;
 pub mod completion;
 pub mod config_ini;
 pub mod cross_file_calls;

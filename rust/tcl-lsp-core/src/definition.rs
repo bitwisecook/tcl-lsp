@@ -2111,6 +2111,22 @@ fn imported_command_at(
         .map(|_| ImportedAt::Unproven)
 }
 
+/// Whether an import may still hold `name` in `namespace` at `offset`: `false`
+/// after a `namespace forget`, a redefinition or a deletion took it away.
+pub(crate) fn import_may_hold(
+    analysis: &AnalysisResult,
+    namespace: &str,
+    name: &str,
+    offset: u32,
+) -> bool {
+    imported_command_at(
+        analysis,
+        &tcl_syntax::naming::qualify(namespace, name),
+        offset,
+    )
+    .is_some()
+}
+
 /// The one class the object-type lattice's scope-keyed map binds `receiver`
 /// to in the scope containing `offset`, or `None` when there is no binding or
 /// the binding is ambiguous (multi-class).  The lattice's "no evidence is not

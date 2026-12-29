@@ -7851,6 +7851,31 @@ mod tests {
     /// The gate is about expansion, not about the shape around it: the same
     /// prefix written as a sole substitution still resolves.
     #[test]
+    fn references_reach_imported_matchers_and_tests_in_one_word() {
+        // tclsh 8.6-9.1 run each last line, which calls `near`.
+        for call in [
+            "customMatch close near",
+            "::tcltest::customMatch close near",
+            "customMatch close [namespace code near]",
+            "test a b {-body {near 1 2} -result 1}",
+            "test a b {\n    -setup {set q 1}\n    -body {near $q 2}\n    -result 1\n}",
+        ] {
+            let src = format!(
+                "package require tcltest\nnamespace import ::tcltest::*\nproc near {{e a}} {{return 1}}\n{call}\n"
+            );
+            let refs = references(
+                &src,
+                tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+                2,
+                6,
+                &analyse(&src),
+                true,
+            );
+            assert_eq!(refs.len(), 2, "{call}: {refs:?}");
+        }
+    }
+
+    #[test]
     fn references_reach_a_list_built_self_command_prefix() {
         // CommandPrefix is distinct from Body: the registry says this word is
         // a partial command and the consumer appends its own arguments. The

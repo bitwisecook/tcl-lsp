@@ -3727,10 +3727,9 @@ impl<'r> Lowerer<'r> {
             && let crate::realm::HeadVerdict::Builtin(target) =
                 self.root_bindings.verdict_at(cmd_name, seg.span.start())
             && target != cmd_name
-            && self
-                .registry
-                .get(&target)
-                .is_some_and(|spec| spec.ordered_caller_scripts.is_some())
+            && self.registry.get(&target).is_some_and(|spec| {
+                spec.ordered_caller_scripts.is_some() || !spec.command_prefixes.is_empty()
+            })
             && !self
                 .cmd_tokens(seg)
                 .word_exprs

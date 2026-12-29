@@ -1074,45 +1074,6 @@ fn hover_impl(
     None
 }
 
-/// Resolve an unqualified command `name` at byte offset `cursor_offset` to its
-/// qualified registry spec via the document's `namespace import`s
-/// (`namespace import ::tcltest::*` → `test` resolves to `tcltest::test`).
-/// Mirrors the analyser's imported-command body resolution, respecting the
-/// import's **scope** and **source order**: only an import made at global scope
-/// (`ns == "::"`, in effect everywhere via Tcl's unqualified-name fallback) and
-/// positioned *before* the hovered word applies — a nested-namespace import
-/// (e.g. inside `namespace eval ns { … }`) or one appearing after the cursor
-/// must not retroactively resolve a bare name here.  Returns the qualified name
-/// and its spec, or `None`.  Only unqualified names are resolved.
-fn resolve_imported_command<'r>(
-    registry: &'r CommandRegistry,
-    name: &str,
-    analysis: &AnalysisResult,
-    cursor_offset: u32,
-) -> Option<(String, &'r tcl_registry::CommandSpec)> {
-    if name.contains("::") {
-        return None;
-    }
-    // Iterate imports newest-first (`namespace_imports` is in source order): when
-    // several in-scope imports could provide the same bare name, Tcl's later
-    // `namespace import` (notably `-force`) wins, so the most recent one before
-    // the cursor is the effective binding.
-    for imp in analysis.namespace_imports.iter().rev() {
-        if imp.ns != "::" || imp.range.end() > cursor_offset {
-            continue;
-        }
-        let Some(candidate) =
-            tcl_cmd_core::namespace::imported_command_candidate(&imp.pattern, name)
-        else {
-            continue;
-        };
-        if let Some(spec) = registry.get(&candidate) {
-            return Some((candidate, spec));
-        }
-    }
-    None
-}
-
 /// Render a hover snippet for a built-in command name.
 /// Looks up `name` in the registry, uses the matched spec's
 /// `hover.summary` / `synopsis` to produce a markdown block.
@@ -1122,18 +1083,12 @@ fn builtin_command_hover_text(
     analysis: &AnalysisResult,
     cursor_offset: u32,
 ) -> Option<String> {
-    use std::borrow::Cow;
     use std::fmt::Write;
     // Resolve the head through the document's `namespace import`s: a bare
     // `test` under `namespace import ::tcltest::*` hovers as `tcltest::test`
     // (mirrors the analyser's imported-command body resolution, scoped + ordered
     // to imports actually in effect at the cursor).
-    let (name, spec): (Cow<'_, str>, _) = if let Some(spec) = registry.get(name) {
-        (Cow::Borrowed(name), spec)
-    } else {
-        let (qual, spec) = resolve_imported_command(registry, name, analysis, cursor_offset)?;
-        (Cow::Owned(qual), spec)
-    };
+    let (name, spec) = crate::command_head::spec_at(registry, name, analysis, cursor_offset)?;
     let name = name.as_ref();
     // A command whose *bare* spelling only works inside a `TclOO` method
     // context (`link` / `my` / `next` / `nextto` / `self` /
