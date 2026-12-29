@@ -15,11 +15,11 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | C | 2 | 1 | 5 | 13 | 1 | 22 |
 | D | 6 | 0 | 4 | 3 | 122 | 135 |
 | E | 12 | 3 | 12 | 6 | 58 | 91 |
-| F | 2 | 4 | 16 | 3 | 156 | 181 |
+| F | 1 | 4 | 16 | 1 | 159 | 181 |
 | G | 0 | 0 | 18 | 1 | 0 | 19 |
 | H | 0 | 1 | 12 | 3 | 0 | 16 |
 | J | 2 | 0 | 0 | 0 | 0 | 2 |
-| all | 48 | 29 | 82 | 222 | 389 | 770 |
+| all | 47 | 29 | 82 | 220 | 392 | 770 |
 
 ## Lane A
 
@@ -604,10 +604,10 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | --- | --- | --- | --- |
 | [#3557](https://github.com/bitwisecook/tcl-lsp/issues/3557) False E002 when a procedure is renamed and then wrapped: the renamed one is checked against the new definition's arguments | open | passes | no E002; `g 1 2` gives E003. Needs a named test |
 | [#3548](https://github.com/bitwisecook/tcl-lsp/issues/3548) Optimise and taint-check scripts inside tcltest tests | open | fails | a feature for after 2.2.8. `tcl opt` leaves the `expr` in the test body, and `tcl diag` gives T100 only in the procedure |
-| [#3551](https://github.com/bitwisecook/tcl-lsp/issues/3551) W140 is missing for an eval inside `if`, a loop or `catch` after a called procedure deletes the child | open | fails | `work` also warns when the deleting procedure is never called or is called later (139 false warnings in 291 programs checked against Tcl 8.6). Lane F has a replacement in progress |
-| [#3546](https://github.com/bitwisecook/tcl-lsp/issues/3546) vivado dialect doesn't appropriately handle set_property with -dict arg. | open | passes | reported by a user. No diagnostics for `set_property -dict {…}`, `-dict [list …]` or the plain form with `--dialect vivado`. Needs a named test |
+| [#3551](https://github.com/bitwisecook/tcl-lsp/issues/3551) W140 is missing for an eval inside `if`, a loop or `catch` after a called procedure deletes the child | open | covered | [PR 3583](https://github.com/bitwisecook/tcl-lsp/pull/3583): decided from what surely ran before the call. No false warning in 291 programs checked against Tcl 8.6 (139 before), 33 failures not reported (16 before) |
+| [#3546](https://github.com/bitwisecook/tcl-lsp/issues/3546) vivado dialect doesn't appropriately handle set_property with -dict arg. | open | covered | [PR 3583](https://github.com/bitwisecook/tcl-lsp/pull/3583): named test |
 | [#3515](https://github.com/bitwisecook/tcl-lsp/issues/3515) S101 on a `foreach` element of an integer list when the loop body calls unseen code (2.2.8) | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): already right; named test |
-| [#3498](https://github.com/bitwisecook/tcl-lsp/issues/3498) `tcl minify` writes `proc p {n}{…}`, and BIG-IP refuses that iRule over REST (2.2.8) | open | passes | `tcl minify` keeps the space between the arguments and the body; needs a named test |
+| [#3498](https://github.com/bitwisecook/tcl-lsp/issues/3498) `tcl minify` writes `proc p {n}{…}`, and BIG-IP refuses that iRule over REST (2.2.8) | open | covered | [PR 3583](https://github.com/bitwisecook/tcl-lsp/pull/3583): named test |
 | [#3494](https://github.com/bitwisecook/tcl-lsp/issues/3494) `tcl minify` loses the meaning of a backslash at the very end of a file | open | covered | covered by `tcl-cli/tests/cli/issue_regressions.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#3490](https://github.com/bitwisecook/tcl-lsp/issues/3490) Miscompile: `tcl minify` shortens iRule words that BIG-IP does not accept (`class m`, `HTTP::header e`, `lsearch -e`) (2.2.8) | open | covered | covered by `tcl-cli/tests/cli/issue_regressions.rs`, `tcl-registry-it/tests/it_4/keyword_abbreviations.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#3224](https://github.com/bitwisecook/tcl-lsp/issues/3224) W123 misses a TclOO receiver removed by the inherited destroy method | open | covered | covered by `tcl-cli/tests/cli/issue_regressions.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
