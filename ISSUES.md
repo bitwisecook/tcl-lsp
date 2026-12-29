@@ -15,11 +15,11 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | C | 1 | 1 | 5 | 11 | 4 | 22 |
 | D | 0 | 0 | 4 | 0 | 131 | 135 |
 | E | 4 | 2 | 7 | 4 | 74 | 91 |
-| F | 1 | 4 | 15 | 1 | 160 | 181 |
+| F | 2 | 3 | 14 | 0 | 162 | 181 |
 | G | 0 | 0 | 18 | 1 | 0 | 19 |
 | H | 0 | 1 | 12 | 3 | 0 | 16 |
 | J | 2 | 0 | 0 | 1 | 0 | 3 |
-| all | 17 | 25 | 73 | 211 | 445 | 771 |
+| all | 18 | 24 | 72 | 210 | 447 | 771 |
 
 ## Lane A
 
@@ -602,7 +602,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
-| [#3557](https://github.com/bitwisecook/tcl-lsp/issues/3557) False E002 when a procedure is renamed and then wrapped: the renamed one is checked against the new definition's arguments | open | passes | no E002; `g 1 2` gives E003. Needs a named test |
+| [#3557](https://github.com/bitwisecook/tcl-lsp/issues/3557) False E002 when a procedure is renamed and then wrapped: the renamed one is checked against the new definition's arguments | open | covered | [PR 3583](https://github.com/bitwisecook/tcl-lsp/pull/3583): named test, four forms |
 | [#3548](https://github.com/bitwisecook/tcl-lsp/issues/3548) Optimise and taint-check scripts inside tcltest tests | open | fails | a feature for after 2.2.8. `tcl opt` leaves the `expr` in the test body, and `tcl diag` gives T100 only in the procedure |
 | [#3551](https://github.com/bitwisecook/tcl-lsp/issues/3551) W140 is missing for an eval inside `if`, a loop or `catch` after a called procedure deletes the child | open | covered | [PR 3583](https://github.com/bitwisecook/tcl-lsp/pull/3583): decided from what surely ran before the call. No false warning in 291 programs checked against Tcl 8.6 (139 before), 33 failures not reported (16 before) |
 | [#3546](https://github.com/bitwisecook/tcl-lsp/issues/3546) vivado dialect doesn't appropriately handle set_property with -dict arg. | open | covered | [PR 3583](https://github.com/bitwisecook/tcl-lsp/pull/3583): named test |
@@ -650,7 +650,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#3295](https://github.com/bitwisecook/tcl-lsp/issues/3295) tcl opt forwards a stale value past a command substitution in an array index | open | covered | covered by `tcl-cli/tests/cli/issue_regressions.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433); more forms in PR 3431 |
 | [#3203](https://github.com/bitwisecook/tcl-lsp/issues/3203) nix support | open | covered | [PR 3549](https://github.com/bitwisecook/tcl-lsp/pull/3549): flake builds the CLI, server and MCP server; `nix build` (without optimisation) succeeds and the installed programs run; no binary cache |
 | [#3202](https://github.com/bitwisecook/tcl-lsp/issues/3202) Class-factory fall-through walk abstains on an existing apply/inscope namespace (follow-up to #1655) | open | covered | covered by `tcl-compiler-it/tests/it_4/analyser/class_factories/defined_by_then.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
-| [#3196](https://github.com/bitwisecook/tcl-lsp/issues/3196) Import fallback misses an alias that a later alias on the same slot overwrote | open | unproven | not judged |
+| [#3196](https://github.com/bitwisecook/tcl-lsp/issues/3196) Import fallback misses an alias that a later alias on the same slot overwrote | open | fails | the first example is right; after a forced import over the source, references listed the wrong procedure. Fixed and tested on lane F's side, pull request after 3583 merges |
 | [#3192](https://github.com/bitwisecook/tcl-lsp/issues/3192) tcl symbols output order is nondeterministic for procs defined in a foreach loop | open | covered | covered by `tcl-cli/tests/cli/issue_regressions.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#3188](https://github.com/bitwisecook/tcl-lsp/issues/3188) W001 suppressed when an ensemble map write or -subcommands clear sits in a deferred or loop body (since #3061) (2.2.8) | closed | covered | covered by `tcl-cli/tests/cli/issue_regressions.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#3181](https://github.com/bitwisecook/tcl-lsp/issues/3181) TclOO and Clay class-body analysis cost: per-method-unit CU, CFG/SSA and command analysis | open | check | PR 3534: `httpd.tcl` written with `oo::class` takes 2.7 s instead of 7.5 s (release). `file_scaling` tests the growth. More can be saved |
@@ -781,7 +781,7 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | [#3492](https://github.com/bitwisecook/tcl-lsp/issues/3492) Miscompile: `tcl minify --aggressive` turns `"\x4$l"` into `x41` when `l` is a constant | open | covered | covered by `tcl-lsp-it/tests/it_5/minify_tclsh_parity.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#3491](https://github.com/bitwisecook/tcl-lsp/issues/3491) Miscompile: `tcl minify --aggressive` ends a string at the wrong character when a non-ASCII constant is put before `\}` or `\{` | open | covered | covered by `tcl-lsp-it/tests/it_5/minify_tclsh_parity.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 | [#3455](https://github.com/bitwisecook/tcl-lsp/issues/3455) Miscompile: two files from `tcl minify --aggressive` overwrite each other's alias variables | open | covered | covered by `tcl-lsp-it/tests/it_5/minify_tclsh_parity.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
-| [#3421](https://github.com/bitwisecook/tcl-lsp/issues/3421) False E002/E003 on a call of a coroutine or child interpreter that has a builtin's name | open | check | child interpreter example covered in PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433); the coroutine example needs PR 3431, then a named test |
+| [#3421](https://github.com/bitwisecook/tcl-lsp/issues/3421) False E002/E003 on a call of a coroutine or child interpreter that has a builtin's name | open | covered | [PR 3583](https://github.com/bitwisecook/tcl-lsp/pull/3583): named test for the coroutine; the child interpreter was covered in PR 3433 |
 | [#3409](https://github.com/bitwisecook/tcl-lsp/issues/3409) Miscompile: `tcl minify --compact --dialect jim` renames a local but not its use in `$(…)` | open | covered | covered by `tcl-lsp-it/tests/it_5/minify_tclsh_parity.rs`, PR [3433](https://github.com/bitwisecook/tcl-lsp/pull/3433) |
 
 ## Lane G
