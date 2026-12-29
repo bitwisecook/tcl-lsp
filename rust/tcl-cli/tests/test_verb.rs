@@ -114,6 +114,7 @@ fn each_shell_reports_the_same_tests() {
             "{shown}"
         );
         assert_eq!((found[0].2, found[1].2), (Some(4), Some(5)), "{shown}");
+        assert_eq!((found[4].2, found[5].2), (Some(9), Some(9)), "{shown}");
         let named = |name: &str| {
             events
                 .iter()
@@ -152,7 +153,47 @@ fn each_shell_reports_the_same_tests() {
             .and_then(|event| event["error"].as_str())
             .expect("an error");
         assert!(error.starts_with("gone"), "{shown}: {error}");
-        assert!(!error.contains("source $argv0"), "{shown}: {error}");
+        assert!(error.contains("dead.test\" line 3)"), "{shown}: {error}");
+    }
+}
+
+#[test]
+fn a_test_sees_nothing_around_its_file() {
+    let dir = tempfile::tempdir().expect("a directory");
+    let file = dir.path().join("frames.test");
+    std::fs::write(
+        &file,
+        "package require tcltest
+catch {info frame} frames
+catch {info frame 1} frame
+puts [list seen [info level] $frames $frame [info script] $argv0]
+puts [list seen [fconfigure stdout]]
+::tcltest::test f-1 {} -body {
+    catch {info frame} frames
+    puts [list seen [info level] $frames]
+} -output {} -match glob
+",
+    )
+    .expect("the tests");
+    for shell in tcl_test_support::available_tclshs() {
+        let plain = Command::new(&shell.path)
+            .arg(&file)
+            .output()
+            .expect("the shell runs");
+        let plain = String::from_utf8_lossy(&plain.stdout).into_owned();
+        let plain: Vec<&str> = plain.lines().filter(|l| l.starts_with("seen ")).collect();
+        let (_, events) = run(&shell.path, &file, &[]);
+        let seen: Vec<&str> = events
+            .iter()
+            .flat_map(|event| {
+                let failed = event["failures"][0]["actual"].as_str();
+                event["text"].as_str().or(failed).into_iter()
+            })
+            .flat_map(str::lines)
+            .filter(|line| line.starts_with("seen "))
+            .collect();
+        assert_eq!(seen.len(), 3, "{}", shell.patchlevel);
+        assert_eq!(seen, plain, "{}", shell.patchlevel);
     }
 }
 
