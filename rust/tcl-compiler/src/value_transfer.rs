@@ -1359,6 +1359,59 @@ fn answer_label(answer: &LiftedAnswer) -> String {
     }
 }
 
+/// What the values at `uses` are where the words of statement `index` of
+/// `block` are read. A template that is run-time data may write any variable,
+/// which leaves none known in the function, but it runs after the words of its
+/// own command: a constant stored in the block since the last such script holds
+/// for them.
+fn values_before_own_script<S: std::hash::BuildHasher>(
+    (cfg_block, block): (Option<&crate::cfg::Block>, &crate::ssa::SsaBlock),
+    index: usize,
+    uses: &HashMap<Symbol, Version>,
+    values: &HashMap<ValueKey, LatticeValue, S>,
+) -> HashMap<ValueKey, LatticeValue> {
+    let own = block.statements.get(index).map_or_else(
+        || cfg_block?.terminator.as_ref()?.span(),
+        |at| Some(at.statement.span()),
+    );
+    let script = |at: &crate::ssa::SsaStatement| match at.statement {
+        Statement::Barrier { span, .. } | Statement::UpFrame { span, .. } => Some(span),
+        _ => None,
+    };
+    let before = &block.statements[..index.min(block.statements.len())];
+    let mut found: HashMap<_, _> = uses
+        .iter()
+        .filter_map(|(&symbol, &version)| {
+            let key = (symbol, version);
+            values.get(&key).map(|value| (key, value.clone()))
+        })
+        .collect();
+    // The script of a condition has the span of the whole `if`.
+    let runs_after =
+        |span: Span| own.is_some_and(|own| span.start() <= own.start() && own.end() <= span.end());
+    if !before.iter().any(|at| script(at).is_some_and(runs_after)) {
+        return found;
+    }
+    let since = before
+        .iter()
+        .rev()
+        .take_while(|at| script(at).is_none_or(runs_after));
+    for at in since {
+        let stored = match &at.statement {
+            Statement::AssignConst { value, .. } => value,
+            Statement::AssignValue { value, .. } if !value.contains(['$', '[', '\\']) => value,
+            _ => continue,
+        };
+        for (&symbol, &version) in &at.defs {
+            let value = found.get_mut(&(symbol, version));
+            if let Some(value) = value.filter(|value| **value == LatticeValue::Overdefined) {
+                *value = LatticeValue::Const(ConstValue::String(stored.clone()));
+            }
+        }
+    }
+    found
+}
+
 impl<'a> LatticeDriver<'a> {
     /// The driver for one SCCP run over `trace`'s registry and facts.
     pub(crate) fn new(
@@ -2438,7 +2491,7 @@ impl<'a> LatticeDriver<'a> {
         values: &HashMap<ValueKey, LatticeValue, S>,
     ) -> Vec<crate::sccp::TemplatePlanRecord> {
         let mut records = Vec::new();
-        for stmt_ssa in &block.statements {
+        for (index, stmt_ssa) in block.statements.iter().enumerate() {
             if let Statement::Call {
                 command,
                 args,
@@ -2453,7 +2506,7 @@ impl<'a> LatticeDriver<'a> {
                     (args, tokens),
                     &stmt_ssa.uses,
                     ssa,
-                    values,
+                    &values_before_own_script((cfg_block, block), index, &stmt_ssa.uses, values),
                 ));
             }
         }
@@ -2461,9 +2514,13 @@ impl<'a> LatticeDriver<'a> {
         let hosts = (0..block.statements.len())
             .map(|index| SubstitutionHost::Statement(StatementId { block: id, index }))
             .chain(std::iter::once(SubstitutionHost::Terminator(id)));
-        for host in hosts {
+        for at in hosts {
+            let index = match at {
+                SubstitutionHost::Statement(at) => at.index,
+                SubstitutionHost::Terminator(_) => block.statements.len(),
+            };
             let Some(host) =
-                HostSubstitutions::of((cfg_block, block), host, self.lexer_config, Some(&surface))
+                HostSubstitutions::of((cfg_block, block), at, self.lexer_config, Some(&surface))
             else {
                 continue;
             };
@@ -2472,7 +2529,8 @@ impl<'a> LatticeDriver<'a> {
                     continue;
                 };
                 let uses = host.versions_at(words.argv.last().map(|span| span.start()));
-                records.extend(self.lifted_template_plan(call, words, &uses, ssa, values));
+                let values = values_before_own_script((cfg_block, block), index, &uses, values);
+                records.extend(self.lifted_template_plan(call, words, &uses, ssa, &values));
             }
         }
         records
