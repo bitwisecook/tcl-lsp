@@ -40,8 +40,8 @@ proc next {names} {
 ```
 
 Where the variable may hold an integer that is still text, the rewrite first
-converts it as `expr` does: `expr {+$count}; incr count`. Where the new value is
-itself known, as after `set count 0`, it is written out instead (`O101`).
+converts it as `expr` does: `expr {+$count}; incr count`. A step straight after
+`set count 0` is left to constant folding (`O101`).
 An amount other than 1 or -1 is written as `incr count [expr {5}]`.
 
 This shows O114 in isolation (`tcl opt --profile off --enable O114`).

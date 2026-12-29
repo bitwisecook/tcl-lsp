@@ -649,6 +649,21 @@ impl crate::var_resolve::ResolveContext {
         )
     }
 
+    /// Whether the contents are a stock literal whose current cache is unknown.
+    /// Its bytes still read as an integer.
+    #[must_use]
+    pub fn contents_stock_cache_unknown_at(&self, place: &tcl_names::place::Place) -> bool {
+        crate::var_resolve::canonical_binding_value_key(place)
+            .and_then(|key| self.value_representations.get(&key))
+            .is_some_and(|representation| {
+                matches!(
+                    representation,
+                    StoredNativeRepresentation::StockLiteralObject(object)
+                        if object.container_alternatives().is_none()
+                )
+            })
+    }
+
     /// Closed integer spelling for the numeric branch of a reached C number
     /// getter. A pre-existing Double cache may be retained, so this supplies
     /// neither Integer cache subtype nor Increment acceptance or a value.

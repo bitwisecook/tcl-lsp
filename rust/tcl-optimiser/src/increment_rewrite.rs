@@ -265,6 +265,9 @@ fn prove_observed_integer_conversion(
     {
         return Some(OperandNormalisation::AlreadyInteger);
     }
+    if before.contents_stock_cache_unknown_at(place) {
+        return None;
+    }
     if before
         .contents_integer_increment_conversion_at(place, registry)
         .is_some()
