@@ -1197,9 +1197,9 @@ impl Namespaces {
             .collect()
     }
 
-    /// The names of the variables in `ns` that have a value.
-    pub(crate) fn set_var_names(&self, ns: NsId) -> Vec<Vec<u8>> {
-        let names = self.arena[ns].vars.set_names();
+    /// The names of the declared variables in `ns` that have a value.
+    pub(crate) fn declared_var_names(&self, ns: NsId) -> Vec<Vec<u8>> {
+        let names = self.arena[ns].vars.declared_names();
         names.map(<[u8]>::to_vec).collect()
     }
 

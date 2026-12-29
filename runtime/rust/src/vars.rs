@@ -562,62 +562,88 @@ pub(crate) fn trace_home(
     }
 }
 
-/// The fully-qualified name `name` ultimately resolves to, following
-/// `global`/`variable`/`upvar`/`namespace upvar` links to the target variable
-/// (and array element). `Some("::ns::var")` / `Some("::ns::arr(elem)")` for a
-/// namespace target; `None` if it resolves to a proc-frame local. Used by the
-/// `varname` object method, which reports the real variable a link points at.
-pub(crate) fn resolved_full_name(
+/// Why [`make_variable_mapped`] may not link a name.
+pub(crate) enum LinkConflict {
+    /// It is the variable itself.
+    Itself,
+    /// It is a variable of the running frame.
+    Exists,
+}
+
+pub(crate) fn link_conflict(
     frames: &FrameStack,
     ns: &Namespaces,
-    base_ns: NsId,
-    name: &[u8],
-) -> Option<Vec<u8>> {
-    // Resolve as a variable of `base_ns` (the object's namespace), *not* the
-    // current proc frame — `varname` reports the object's variable regardless of
-    // where it is called from. Then follow links to the real target.
-    let (home, key) = if is_qualified(name) {
-        match ns.var_home(base_ns, name) {
-            Some((id, simple)) => (VarHome::Namespace(id), simple),
-            None => return None,
-        }
-    } else {
-        (VarHome::Namespace(base_ns), name.to_vec())
-    };
-    let mut place = Place {
-        home,
-        name: key,
+    current_ns: NsId,
+    target_ns: NsId,
+    local: &[u8],
+    target: &[u8],
+) -> Option<LinkConflict> {
+    let here = current_home(frames, current_ns);
+    if here == VarHome::Namespace(target_ns) && local == target {
+        return Some(LinkConflict::Itself);
+    }
+    let set = table(frames, ns, here).is_some_and(|table| table.is_set(local));
+    set.then_some(LinkConflict::Exists)
+}
+
+/// The full name of the variable that the absolute name `written` leads to,
+/// across links. It exists afterwards, unset if it is new.
+///
+/// # Errors
+///
+/// Why there can be no such variable.
+pub(crate) fn object_variable_name(
+    frames: &mut FrameStack,
+    ns: &mut Namespaces,
+    written: &[u8],
+    links_to_elements: bool,
+) -> Result<Vec<u8>, &'static str> {
+    let (base, key) = crate::frame::split_array_ref(written);
+    let (home, name) = ns
+        .var_home(crate::namespace::GLOBAL, &base)
+        .ok_or("parent namespace doesn't exist")?;
+    let place = Place {
+        home: VarHome::Namespace(home),
+        name,
         elem: None,
     };
-    for _ in 0..LINK_LIMIT {
-        let link = match table(frames, ns, place.home).and_then(|t| t.cell(&place.name)) {
-            Some(Var::Link(l)) => l.clone(),
-            _ => break,
+    let Place { home, name, elem } = follow_links(frames, ns, place).place;
+    let full = |ns: &Namespaces, elem: Option<&[u8]>| {
+        let mut full = match home {
+            VarHome::Namespace(id) => ns.qualified_name(id),
+            VarHome::Frame(_) => Vec::new(),
         };
-        let elem = match (place.elem.take(), link.elem) {
-            (None, e) => e,
-            (outer @ Some(_), _) => outer,
-        };
-        place = Place {
-            home: link.home,
-            name: link.name,
-            elem,
-        };
-    }
-    let VarHome::Namespace(id) = place.home else {
-        return None;
+        if !full.is_empty() && full != b"::" {
+            full.extend_from_slice(b"::");
+        }
+        full.extend_from_slice(&name);
+        if let Some(elem) = elem {
+            full.push(b'(');
+            full.extend_from_slice(elem);
+            full.push(b')');
+        }
+        full
     };
-    let mut fqn = ns.qualified_name(id);
-    if id != GLOBAL {
-        fqn.extend_from_slice(b"::"); // global's qualified name is already `::`
+    match (key, elem) {
+        (Some(_), Some(_)) => Err("variable isn't array"),
+        (Some(key), None) => {
+            let table = table_mut(frames, ns, home);
+            if table.is_set(&name) && !table.is_array(&name) {
+                return Err("variable isn't array");
+            }
+            table
+                .ensure_array(&name)
+                .map_err(|_| "variable isn't array")?;
+            Ok(full(ns, Some(&key)))
+        }
+        // Before 9.0 a link to an element reports the link.
+        (None, Some(_)) if !links_to_elements => Ok(base),
+        (None, Some(elem)) => Ok(full(ns, Some(&elem))),
+        (None, None) => {
+            table_mut(frames, ns, home).ensure_undefined(&name, home, false);
+            Ok(full(ns, None))
+        }
     }
-    fqn.extend_from_slice(&place.name);
-    if let Some(elem) = &place.elem {
-        fqn.push(b'(');
-        fqn.extend_from_slice(elem);
-        fqn.push(b')');
-    }
-    Some(fqn)
 }
 
 // the public coordinator API (mirrors the old FrameStack surface)

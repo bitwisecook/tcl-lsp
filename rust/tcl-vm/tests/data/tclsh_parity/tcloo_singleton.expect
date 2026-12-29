@@ -1,0 +1,208 @@
+==== 8.4 file ====
+no TIP 478
+==== 8.4 stdin ====
+no TIP 478
+==== 8.5 file ====
+no TIP 478
+==== 8.5 stdin ====
+no TIP 478
+==== 8.6 file ====
+no TIP 478
+==== 8.6 stdin ====
+no TIP 478
+==== 9.0 file ====
+o m: 1|wrong # args: should be "myclass methodName ?arg ...?"|TCL WRONGARGS
+    wrong # args: should be "myclass methodName ?arg ...?"|    while executing|"myclass {*}$args"|    (class "::C" method "m" line 1)|    invoked from within|"o m"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+o n: 1|wrong # args: should be "my method ?arg ...?"|TCL WRONGARGS
+    wrong # args: should be "my method ?arg ...?"|    while executing|"my {*}$args"|    (class "::C" method "n" line 1)|    invoked from within|"o n"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+o m foo: 1|unknown method "foo": must be <cloned>, create, createWithNamespace, destroy, eval, new, unknown, variable or varname|TCL LOOKUP METHOD foo
+    unknown method "foo": must be <cloned>, create, createWithNamespace, destroy, eval, new, unknown, variable or varname|    while executing|"myclass {*}$args"|    (class "::C" method "m" line 1)|    invoked from within|"o m foo"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+o n foo: 1|unknown method "foo": must be <cloned>, destroy, eval, m, n, unknown, variable or varname|TCL LOOKUP METHOD foo
+    unknown method "foo": must be <cloned>, destroy, eval, m, n, unknown, variable or varname|    while executing|"my {*}$args"|    (class "::C" method "n" line 1)|    invoked from within|"o n foo"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+foo: 1|invalid command name "foo"|TCL LOOKUP COMMAND foo
+    invalid command name "foo"|    while executing|"foo"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::class create E {classmethod a {} {error b}; method q {} {[self class] a}; method cv {} {classvariable x y; error z}; method li {} {link foo; foo}; method foo {} {error w}}: 0|::E|
+E a: 1|b|NONE
+    b|    while executing|"error b"|    (class "::oo::Obj23:: oo ::delegate" method "a" line 1)|    invoked from within|"E a"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+[E new] q: 1|b|NONE
+    b|    while executing|"error b"|    (class "::oo::Obj23:: oo ::delegate" method "a" line 1)|    invoked from within|"[self class] a"|    (class "::E" method "q" line 1)|    invoked from within|"[E new] q"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+[E new] cv: 1|z|NONE
+    z|    while executing|"error z"|    (class "::E" method "cv" line 1)|    invoked from within|"[E new] cv"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+[E new] li: 1|w|NONE
+    w|    while executing|"error w"|    (class "::E" method "foo" line 1)|    invoked from within|"foo"|    (class "::E" method "li" line 1)|    invoked from within|"[E new] li"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::singleton create S {constructor {} {error noo}}: 0|::S|
+S new: 1|noo|NONE
+    noo|    while executing|"error noo"|    (class "::S" constructor line 1)|    invoked from within|"S new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+S new: 1|noo|NONE
+    noo|    while executing|"error noo"|    (class "::S" constructor line 1)|    invoked from within|"S new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+S create foo: 1|unknown method "create": must be destroy or new|TCL LOOKUP METHOD create
+    unknown method "create": must be destroy or new|    while executing|"S create foo"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+S createWithNamespace foo bar: 1|unknown method "createWithNamespace": must be destroy or new|TCL LOOKUP METHOD createWithNamespace
+    unknown method "createWithNamespace": must be destroy or new|    while executing|"S createWithNamespace foo bar"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::define S constructor args {}: 0||
+set s [S new]; expr {$s eq [S new]}: 0|1|
+S new 1 2: 0|::oo::Obj32|
+$s destroy: 1|may not destroy a singleton object|TCL OO SINGLETON
+    may not destroy a singleton object|    while executing|"$s destroy"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::copy $s: 1|may not clone a singleton object|TCL OO SINGLETON
+    may not clone a singleton object|    (while performing post-copy callback)|    invoked from within|"oo::copy $s"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+info object mixins $s: 0|::oo::SingletonInstance|
+info object isa object $s: 0|1|
+T new: 0|::oo::Obj36|
+expr {[T new] eq [T new]}: 0|1|
+oo::class create U {superclass S}; U new; U create x: 0|::x|
+rename $s {}; expr {[S new] ne $s}: 0|1|
+oo::singleton new {method x {} {}}: 0|::oo::Obj42|
+oo::singleton: 1|wrong # args: should be "oo::singleton method ?arg ...?"|TCL WRONGARGS
+    wrong # args: should be "oo::singleton method ?arg ...?"|    while executing|"oo::singleton"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::singleton foo: 1|unknown method "foo": must be create, destroy or new|TCL LOOKUP METHOD foo
+    unknown method "foo": must be create, destroy or new|    while executing|"oo::singleton foo"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::objdefine E mixin; E a: 1|unknown method "a": must be create, destroy or new|TCL LOOKUP METHOD a
+    unknown method "a": must be create, destroy or new|    while executing|"E a"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+==== 9.0 stdin ====
+o m: 1|wrong # args: should be "myclass methodName ?arg ...?"|TCL WRONGARGS
+    wrong # args: should be "myclass methodName ?arg ...?"|    while executing|"myclass {*}$args"|    (class "::C" method "m" line 1)|    invoked from within|"o m"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+o n: 1|wrong # args: should be "my method ?arg ...?"|TCL WRONGARGS
+    wrong # args: should be "my method ?arg ...?"|    while executing|"my {*}$args"|    (class "::C" method "n" line 1)|    invoked from within|"o n"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+o m foo: 1|unknown method "foo": must be <cloned>, create, createWithNamespace, destroy, eval, new, unknown, variable or varname|TCL LOOKUP METHOD foo
+    unknown method "foo": must be <cloned>, create, createWithNamespace, destroy, eval, new, unknown, variable or varname|    while executing|"myclass {*}$args"|    (class "::C" method "m" line 1)|    invoked from within|"o m foo"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+o n foo: 1|unknown method "foo": must be <cloned>, destroy, eval, m, n, unknown, variable or varname|TCL LOOKUP METHOD foo
+    unknown method "foo": must be <cloned>, destroy, eval, m, n, unknown, variable or varname|    while executing|"my {*}$args"|    (class "::C" method "n" line 1)|    invoked from within|"o n foo"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+foo: 1|invalid command name "foo"|TCL LOOKUP COMMAND foo
+    invalid command name "foo"|    while executing|"foo"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::class create E {classmethod a {} {error b}; method q {} {[self class] a}; method cv {} {classvariable x y; error z}; method li {} {link foo; foo}; method foo {} {error w}}: 0|::E|
+E a: 1|b|NONE
+    b|    while executing|"error b"|    (class "::oo::Obj23:: oo ::delegate" method "a" line 1)|    invoked from within|"E a"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+[E new] q: 1|b|NONE
+    b|    while executing|"error b"|    (class "::oo::Obj23:: oo ::delegate" method "a" line 1)|    invoked from within|"[self class] a"|    (class "::E" method "q" line 1)|    invoked from within|"[E new] q"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+[E new] cv: 1|z|NONE
+    z|    while executing|"error z"|    (class "::E" method "cv" line 1)|    invoked from within|"[E new] cv"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+[E new] li: 1|w|NONE
+    w|    while executing|"error w"|    (class "::E" method "foo" line 1)|    invoked from within|"foo"|    (class "::E" method "li" line 1)|    invoked from within|"[E new] li"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::singleton create S {constructor {} {error noo}}: 0|::S|
+S new: 1|noo|NONE
+    noo|    while executing|"error noo"|    (class "::S" constructor line 1)|    invoked from within|"S new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+S new: 1|noo|NONE
+    noo|    while executing|"error noo"|    (class "::S" constructor line 1)|    invoked from within|"S new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+S create foo: 1|unknown method "create": must be destroy or new|TCL LOOKUP METHOD create
+    unknown method "create": must be destroy or new|    while executing|"S create foo"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+S createWithNamespace foo bar: 1|unknown method "createWithNamespace": must be destroy or new|TCL LOOKUP METHOD createWithNamespace
+    unknown method "createWithNamespace": must be destroy or new|    while executing|"S createWithNamespace foo bar"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::define S constructor args {}: 0||
+set s [S new]; expr {$s eq [S new]}: 0|1|
+S new 1 2: 0|::oo::Obj32|
+$s destroy: 1|may not destroy a singleton object|TCL OO SINGLETON
+    may not destroy a singleton object|    while executing|"$s destroy"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::copy $s: 1|may not clone a singleton object|TCL OO SINGLETON
+    may not clone a singleton object|    (while performing post-copy callback)|    invoked from within|"oo::copy $s"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+info object mixins $s: 0|::oo::SingletonInstance|
+info object isa object $s: 0|1|
+T new: 0|::oo::Obj36|
+expr {[T new] eq [T new]}: 0|1|
+oo::class create U {superclass S}; U new; U create x: 0|::x|
+rename $s {}; expr {[S new] ne $s}: 0|1|
+oo::singleton new {method x {} {}}: 0|::oo::Obj42|
+oo::singleton: 1|wrong # args: should be "oo::singleton method ?arg ...?"|TCL WRONGARGS
+    wrong # args: should be "oo::singleton method ?arg ...?"|    while executing|"oo::singleton"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::singleton foo: 1|unknown method "foo": must be create, destroy or new|TCL LOOKUP METHOD foo
+    unknown method "foo": must be create, destroy or new|    while executing|"oo::singleton foo"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::objdefine E mixin; E a: 1|unknown method "a": must be create, destroy or new|TCL LOOKUP METHOD a
+    unknown method "a": must be create, destroy or new|    while executing|"E a"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+==== 9.1 file ====
+o m: 1|wrong # args: should be "myclass methodName ?arg ...?"|TCL WRONGARGS
+    wrong # args: should be "myclass methodName ?arg ...?"|    while executing|"myclass {*}$args"|    (class "::C" method "m" line 1)|    invoked from within|"o m"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+o n: 1|wrong # args: should be "my method ?arg ...?"|TCL WRONGARGS
+    wrong # args: should be "my method ?arg ...?"|    while executing|"my {*}$args"|    (class "::C" method "n" line 1)|    invoked from within|"o n"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+o m foo: 1|unknown method "foo": must be <cloned>, create, createWithNamespace, destroy, eval, new, unknown, variable or varname|TCL LOOKUP METHOD foo
+    unknown method "foo": must be <cloned>, create, createWithNamespace, destroy, eval, new, unknown, variable or varname|    while executing|"myclass {*}$args"|    (class "::C" method "m" line 1)|    invoked from within|"o m foo"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+o n foo: 1|unknown method "foo": must be <cloned>, destroy, eval, m, n, unknown, variable or varname|TCL LOOKUP METHOD foo
+    unknown method "foo": must be <cloned>, destroy, eval, m, n, unknown, variable or varname|    while executing|"my {*}$args"|    (class "::C" method "n" line 1)|    invoked from within|"o n foo"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+foo: 1|invalid command name "foo"|TCL LOOKUP COMMAND foo
+    invalid command name "foo"|    while executing|"foo"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::class create E {classmethod a {} {error b}; method q {} {[self class] a}; method cv {} {classvariable x y; error z}; method li {} {link foo; foo}; method foo {} {error w}}: 0|::E|
+E a: 1|b|NONE
+    b|    while executing|"error b"|    (class "::oo::Obj23:: oo ::delegate" method "a" line 1)|    invoked from within|"E a"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+[E new] q: 1|b|NONE
+    b|    while executing|"error b"|    (class "::oo::Obj23:: oo ::delegate" method "a" line 1)|    invoked from within|"[self class] a"|    (class "::E" method "q" line 1)|    invoked from within|"[E new] q"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+[E new] cv: 1|z|NONE
+    z|    while executing|"error z"|    (class "::E" method "cv" line 1)|    invoked from within|"[E new] cv"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+[E new] li: 1|w|NONE
+    w|    while executing|"error w"|    (class "::E" method "foo" line 1)|    invoked from within|"foo"|    (class "::E" method "li" line 1)|    invoked from within|"[E new] li"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::singleton create S {constructor {} {error noo}}: 0|::S|
+S new: 1|noo|NONE
+    noo|    while executing|"error noo"|    (class "::S" constructor line 1)|    invoked from within|"S new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+S new: 1|noo|NONE
+    noo|    while executing|"error noo"|    (class "::S" constructor line 1)|    invoked from within|"S new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+S create foo: 1|unknown method "create": must be destroy or new|TCL LOOKUP METHOD create
+    unknown method "create": must be destroy or new|    while executing|"S create foo"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+S createWithNamespace foo bar: 1|unknown method "createWithNamespace": must be destroy or new|TCL LOOKUP METHOD createWithNamespace
+    unknown method "createWithNamespace": must be destroy or new|    while executing|"S createWithNamespace foo bar"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::define S constructor args {}: 0||
+set s [S new]; expr {$s eq [S new]}: 0|1|
+S new 1 2: 0|::oo::Obj32|
+$s destroy: 1|may not destroy a singleton object|TCL OO SINGLETON
+    may not destroy a singleton object|    while executing|"$s destroy"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::copy $s: 1|may not clone a singleton object|TCL OO SINGLETON
+    may not clone a singleton object|    (while performing post-copy callback)|    invoked from within|"oo::copy $s"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+info object mixins $s: 0|::oo::SingletonInstance|
+info object isa object $s: 0|1|
+T new: 0|::oo::Obj36|
+expr {[T new] eq [T new]}: 0|1|
+oo::class create U {superclass S}; U new; U create x: 0|::x|
+rename $s {}; expr {[S new] ne $s}: 0|1|
+oo::singleton new {method x {} {}}: 0|::oo::Obj42|
+oo::singleton: 1|wrong # args: should be "oo::singleton method ?arg ...?"|TCL WRONGARGS
+    wrong # args: should be "oo::singleton method ?arg ...?"|    while executing|"oo::singleton"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::singleton foo: 1|unknown method "foo": must be create, destroy or new|TCL LOOKUP METHOD foo
+    unknown method "foo": must be create, destroy or new|    while executing|"oo::singleton foo"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::objdefine E mixin; E a: 1|unknown method "a": must be create, destroy or new|TCL LOOKUP METHOD a
+    unknown method "a": must be create, destroy or new|    while executing|"E a"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+==== 9.1 stdin ====
+o m: 1|wrong # args: should be "myclass methodName ?arg ...?"|TCL WRONGARGS
+    wrong # args: should be "myclass methodName ?arg ...?"|    while executing|"myclass {*}$args"|    (class "::C" method "m" line 1)|    invoked from within|"o m"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+o n: 1|wrong # args: should be "my method ?arg ...?"|TCL WRONGARGS
+    wrong # args: should be "my method ?arg ...?"|    while executing|"my {*}$args"|    (class "::C" method "n" line 1)|    invoked from within|"o n"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+o m foo: 1|unknown method "foo": must be <cloned>, create, createWithNamespace, destroy, eval, new, unknown, variable or varname|TCL LOOKUP METHOD foo
+    unknown method "foo": must be <cloned>, create, createWithNamespace, destroy, eval, new, unknown, variable or varname|    while executing|"myclass {*}$args"|    (class "::C" method "m" line 1)|    invoked from within|"o m foo"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+o n foo: 1|unknown method "foo": must be <cloned>, destroy, eval, m, n, unknown, variable or varname|TCL LOOKUP METHOD foo
+    unknown method "foo": must be <cloned>, destroy, eval, m, n, unknown, variable or varname|    while executing|"my {*}$args"|    (class "::C" method "n" line 1)|    invoked from within|"o n foo"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+foo: 1|invalid command name "foo"|TCL LOOKUP COMMAND foo
+    invalid command name "foo"|    while executing|"foo"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::class create E {classmethod a {} {error b}; method q {} {[self class] a}; method cv {} {classvariable x y; error z}; method li {} {link foo; foo}; method foo {} {error w}}: 0|::E|
+E a: 1|b|NONE
+    b|    while executing|"error b"|    (class "::oo::Obj23:: oo ::delegate" method "a" line 1)|    invoked from within|"E a"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+[E new] q: 1|b|NONE
+    b|    while executing|"error b"|    (class "::oo::Obj23:: oo ::delegate" method "a" line 1)|    invoked from within|"[self class] a"|    (class "::E" method "q" line 1)|    invoked from within|"[E new] q"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+[E new] cv: 1|z|NONE
+    z|    while executing|"error z"|    (class "::E" method "cv" line 1)|    invoked from within|"[E new] cv"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+[E new] li: 1|w|NONE
+    w|    while executing|"error w"|    (class "::E" method "foo" line 1)|    invoked from within|"foo"|    (class "::E" method "li" line 1)|    invoked from within|"[E new] li"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::singleton create S {constructor {} {error noo}}: 0|::S|
+S new: 1|noo|NONE
+    noo|    while executing|"error noo"|    (class "::S" constructor line 1)|    invoked from within|"S new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+S new: 1|noo|NONE
+    noo|    while executing|"error noo"|    (class "::S" constructor line 1)|    invoked from within|"S new"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+S create foo: 1|unknown method "create": must be destroy or new|TCL LOOKUP METHOD create
+    unknown method "create": must be destroy or new|    while executing|"S create foo"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+S createWithNamespace foo bar: 1|unknown method "createWithNamespace": must be destroy or new|TCL LOOKUP METHOD createWithNamespace
+    unknown method "createWithNamespace": must be destroy or new|    while executing|"S createWithNamespace foo bar"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::define S constructor args {}: 0||
+set s [S new]; expr {$s eq [S new]}: 0|1|
+S new 1 2: 0|::oo::Obj32|
+$s destroy: 1|may not destroy a singleton object|TCL OO SINGLETON
+    may not destroy a singleton object|    while executing|"$s destroy"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::copy $s: 1|may not clone a singleton object|TCL OO SINGLETON
+    may not clone a singleton object|    (while performing post-copy callback)|    invoked from within|"oo::copy $s"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+info object mixins $s: 0|::oo::SingletonInstance|
+info object isa object $s: 0|1|
+T new: 0|::oo::Obj36|
+expr {[T new] eq [T new]}: 0|1|
+oo::class create U {superclass S}; U new; U create x: 0|::x|
+rename $s {}; expr {[S new] ne $s}: 0|1|
+oo::singleton new {method x {} {}}: 0|::oo::Obj42|
+oo::singleton: 1|wrong # args: should be "oo::singleton method ?arg ...?"|TCL WRONGARGS
+    wrong # args: should be "oo::singleton method ?arg ...?"|    while executing|"oo::singleton"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::singleton foo: 1|unknown method "foo": must be create, destroy or new|TCL LOOKUP METHOD foo
+    unknown method "foo": must be create, destroy or new|    while executing|"oo::singleton foo"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"
+oo::objdefine E mixin; E a: 1|unknown method "a": must be create, destroy or new|TCL LOOKUP METHOD a
+    unknown method "a": must be create, destroy or new|    while executing|"E a"|    ("uplevel" body line 1)|    invoked from within|"uplevel #0 $script"

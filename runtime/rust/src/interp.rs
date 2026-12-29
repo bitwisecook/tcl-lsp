@@ -2595,6 +2595,10 @@ impl Interp {
             Some(Command::OoObject(id)) => Some(*id),
             _ => None,
         };
+        let oo_my = match &bound_before {
+            Some(Command::OoMy(id)) => Some(*id),
+            _ => None,
+        };
         // The token whose trace list this deletion frees, captured before the
         // callbacks can bind a replacement at the same name.
         let dying_token = self.resolve_cmd_token(old);
@@ -2680,6 +2684,9 @@ impl Interp {
             self.remove_imports_for_deleted_origins(origins, &tokens);
             if let Some(object) = oo_object {
                 self.oo_command_renamed(object, None);
+            }
+            if let Some(object) = oo_my {
+                self.oo_my_deleted(object);
             }
         }
         outcome
@@ -3167,7 +3174,7 @@ impl Interp {
 
     /// Current visible, retained, and hidden locations of an owner's exact
     /// command tokens, optionally restricted to one TclOO dispatcher role.
-    fn oo_command_locations(
+    pub(crate) fn oo_command_locations(
         &self,
         owner: OoId,
         role: Option<OoCommandRole>,
@@ -4877,27 +4884,6 @@ impl Interp {
         );
     }
 
-    /// The call-frame level a variable trace on `base` should be tied to, so it
-    /// dies with the frame (C frees a local var's trace list at frame teardown).
-    /// `Some(level)` for an unqualified name resolving frame-local in a proc;
-    /// `None` (persistent) for qualified / global / `global`-or-`upvar`-linked
-    /// names, which outlive the frame.
-    /// The home namespace a variable trace on `base` is scoped to — `Some(ns)`
-    /// for a trace on a namespace variable (registered at namespace/global scope,
-    /// or a qualified name), so it fires only for that namespace's variable and
-    /// dies with the namespace; `None` for a proc-local trace, which matches by
-    /// raw name. Used at both trace-add and trace-fire time so they agree.
-    /// The fully-qualified name `name` (resolved from namespace `base_ns`,
-    /// following links) ultimately points at — for the `varname` object method.
-    pub(crate) fn resolved_var_full_name(&self, base_ns: NsId, name: &[u8]) -> Option<Vec<u8>> {
-        crate::vars::resolved_full_name(
-            &self.frames.borrow(),
-            &self.namespaces.borrow(),
-            base_ns,
-            name,
-        )
-    }
-
     /// The `(home namespace, home frame level, simple name)` identity a variable
     /// trace on `base` belongs to.
     ///
@@ -6269,6 +6255,38 @@ impl Interp {
             local,
             target,
         );
+    }
+
+    /// Why [`Self::make_variable_mapped`] may not link `local`.
+    pub(crate) fn object_variable_conflict(
+        &self,
+        target_ns: NsId,
+        local: &[u8],
+        target: &[u8],
+    ) -> Option<crate::vars::LinkConflict> {
+        crate::vars::link_conflict(
+            &self.frames.borrow(),
+            &self.namespaces.borrow(),
+            self.current_ns.get(),
+            target_ns,
+            local,
+            target,
+        )
+    }
+
+    /// The name of the variable that the absolute name `written` leads to.
+    ///
+    /// # Errors
+    ///
+    /// Why there can be no such variable.
+    pub(crate) fn object_variable_name(&mut self, written: &[u8]) -> Result<Vec<u8>, &'static str> {
+        let modern = self.runtime_version() >= tcl_dialect::TclVersion::V9_0;
+        crate::vars::object_variable_name(
+            &mut self.frames.borrow_mut(),
+            &mut self.namespaces.borrow_mut(),
+            written,
+            modern,
+        )
     }
 
     /// Install an automatic `TclOO` instance-variable projection in the active
@@ -9857,6 +9875,22 @@ impl Interp {
     ) -> Code {
         let code = self.dispatch_command(argv, prebound);
         self.run_tailcalls(code)
+    }
+
+    /// Dispatch the command that `name` finds, given the words `argv`.
+    pub(crate) fn dispatch_as(&mut self, name: &[u8], argv: &[*mut TclObj]) -> Code {
+        let bound = self
+            .resolve_dispatchable(self.current_ns.get(), name)
+            .zip(self.resolve_cmd_fqn(name))
+            .zip(self.resolve_cmd_token(name))
+            .map(|((command, fqn), generation)| {
+                let binding = CommandBinding {
+                    generation,
+                    command,
+                };
+                (fqn, binding)
+            });
+        self.dispatch_prebound(argv, bound)
     }
 
     /// Schedule `argv` in place of the active procedure; no words drop what is

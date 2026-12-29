@@ -2483,9 +2483,12 @@ impl CommandRegistry {
     ) -> bool {
         let (visible, declared) = self.lookup_for_surface(name, dialect);
         if declared || visible.is_some() {
-            // A command the library loads on first use is not built in.
-            return visible
-                .is_some_and(|spec| !spec.traits.contains(Traits::AUTOLOADED_LIBRARY_PROC));
+            // A command the library loads on first use is not built in, nor is
+            // Tcllib's stand-in for a command of a later release.
+            return visible.is_some_and(|spec| {
+                !spec.traits.contains(Traits::AUTOLOADED_LIBRARY_PROC)
+                    && (spec.tcllib_package.is_none() || !self.has_core_spec(name))
+            });
         }
         let Some((ensemble, member, member_surface)) =
             crate::commands::tcl::release_gated_runtime_member(name)
@@ -2498,6 +2501,16 @@ impl CommandRegistry {
         self.get_for_surface(ensemble, dialect)
             .and_then(|spec| spec.resolve_subcommand_for_dialect(member, dialect))
             .is_some_and(|sub| sub.name == member)
+    }
+
+    /// Whether Tcl itself has `name` in any release.
+    fn has_core_spec(&self, name: &str) -> bool {
+        let bare = name.strip_prefix("::").unwrap_or(name);
+        let mut specs = [name, bare]
+            .into_iter()
+            .filter_map(|name| self.by_name.get(name))
+            .flatten();
+        specs.any(|spec| spec.tcllib_package.is_none())
     }
 
     /// Resolve the visible spec and distinguish a hidden declaration from an unknown name.

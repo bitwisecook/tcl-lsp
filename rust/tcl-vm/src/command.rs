@@ -60,6 +60,9 @@ pub trait NativeCommand {
     /// Run the command. `args` excludes the command name, exactly as
     /// [`BuiltinFn`] receives it.
     fn invoke(&self, vm: &mut Vm, args: &[Value]) -> Completion<Value>;
+
+    /// The command is gone.
+    fn deleted(&self, _vm: &mut Vm) {}
 }
 
 /// A procedure parameter: a name with an optional default.
@@ -579,6 +582,16 @@ fn cmd_apply(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let mut call_identity = Vec::with_capacity(args.len() + 1);
     call_identity.push(Value::string(vm.invoked_name().unwrap_or("apply")));
     call_identity.extend_from_slice(args);
+    call_lambda(vm, lambda, call_args, call_identity)
+}
+
+/// Call `lambda` for the command whose words are `call_identity`.
+pub(crate) fn call_lambda(
+    vm: &mut Vm,
+    lambda: &Value,
+    call_args: &[Value],
+    call_identity: Vec<Value>,
+) -> Completion<Value> {
     let name = match build_lambda_proc(vm, lambda, call_identity) {
         Ok(n) => n,
         Err(c) => return c,
