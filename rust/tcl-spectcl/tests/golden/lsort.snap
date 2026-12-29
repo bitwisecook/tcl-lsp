@@ -11,4 +11,4 @@ dialects []
 registrations 1
 notices 0
 commands 1
-command lsort line 9 overrides false degraded false spec aaf48a3b0d1e8a03 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
+command lsort line 9 overrides false degraded false spec 8250155e9bbe6f92 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9

@@ -145,7 +145,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-proxyrelief",
-        value: OptionValue::enumerated(super::common::RELIEF, true, "relief"),
+        value: OptionValue::keyword(super::common::RELIEF, "relief"),
         detail: "Relief of the sash proxy.",
         surface: None,
         aliases: &[],
@@ -275,7 +275,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-relief",
-        value: OptionValue::enumerated(super::common::RELIEF, true, "relief"),
+        value: OptionValue::keyword(super::common::RELIEF, "relief"),
         detail: "3-D effect: flat, groove, raised, ridge, solid, or sunken.",
         surface: None,
         aliases: &[],
