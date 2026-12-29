@@ -1,0 +1,1610 @@
+==== 8.4 file ====
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"}
+1 {invoked "continue" outside of a loop} {invoked "continue" outside of a loop
+    (procedure "continues" line 1)
+    invoked from within
+"continues"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "evaluates" line 1)
+    invoked from within
+"evaluates"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    (procedure "nested" line 3)
+    invoked from within
+"nested"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "after_error" line 4)
+    invoked from within
+"after_error"}
+1 {bad option "-level": must be -code, -errorcode, or -errorinfo} {bad option "-level": must be -code, -errorcode, or -errorinfo
+    while executing
+"return -level 0 -code break"
+    (procedure "returns_code" line 4)
+    invoked from within
+"returns_code"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("eval" body line 3)
+    invoked from within
+"eval {
+        set y 1
+        breaks}"}
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+breaks {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    invoked from within
+"catch $script"}
+{set a 1; breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    invoked from within
+"catch $script"}
+{eval breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("eval" body line 1)
+    invoked from within
+"eval breaks"
+    invoked from within
+"catch $script"}
+{uplevel #0 breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 breaks"
+    invoked from within
+"catch $script"}
+{namespace eval :: breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: breaks"
+    invoked from within
+"catch $script"}
+a
+    while executing
+"error a"
+    (procedure "substitution" line 4)
+    invoked from within
+"substitution"
+    invoked from within
+"catch $script"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "expression" line 5)
+    invoked from within
+"expression"
+    invoked from within
+"catch $script"
+a
+    while executing
+"error a"
+    ("1" arm line 2)
+    invoked from within
+"switch $a {
+                1 {
+                    error a}}"
+    (procedure "bodies" line 4)
+    invoked from within
+"bodies"
+    invoked from within
+"catch $script"
+==== 8.4 stdin ====
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"}
+1 {invoked "continue" outside of a loop} {invoked "continue" outside of a loop
+    (procedure "continues" line 1)
+    invoked from within
+"continues"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "evaluates" line 1)
+    invoked from within
+"evaluates"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    (procedure "nested" line 3)
+    invoked from within
+"nested"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "after_error" line 4)
+    invoked from within
+"after_error"}
+1 {bad option "-level": must be -code, -errorcode, or -errorinfo} {bad option "-level": must be -code, -errorcode, or -errorinfo
+    while executing
+"return -level 0 -code break"
+    (procedure "returns_code" line 4)
+    invoked from within
+"returns_code"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("eval" body line 3)
+    invoked from within
+"eval {
+        set y 1
+        breaks}"}
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+breaks {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    invoked from within
+"catch $script"}
+{set a 1; breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    invoked from within
+"catch $script"}
+{eval breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("eval" body line 1)
+    invoked from within
+"eval breaks"
+    invoked from within
+"catch $script"}
+{uplevel #0 breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 breaks"
+    invoked from within
+"catch $script"}
+{namespace eval :: breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: breaks"
+    invoked from within
+"catch $script"}
+a
+    while executing
+"error a"
+    (procedure "substitution" line 4)
+    invoked from within
+"substitution"
+    invoked from within
+"catch $script"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "expression" line 5)
+    invoked from within
+"expression"
+    invoked from within
+"catch $script"
+a
+    while executing
+"error a"
+    ("1" arm line 2)
+    invoked from within
+"switch $a {
+                1 {
+                    error a}}"
+    (procedure "bodies" line 4)
+    invoked from within
+"bodies"
+    invoked from within
+"catch $script"
+--- stderr
+wrong # args: should be "catch command ?varName?"
+==== 8.5 file ====
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"}
+1 {invoked "continue" outside of a loop} {invoked "continue" outside of a loop
+    (procedure "continues" line 1)
+    invoked from within
+"continues"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "evaluates" line 1)
+    invoked from within
+"evaluates"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    (procedure "nested" line 3)
+    invoked from within
+"nested"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "after_error" line 4)
+    invoked from within
+"after_error"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "returns_code" line 1)
+    invoked from within
+"returns_code"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("eval" body line 3)
+    invoked from within
+"eval {
+        set y 1
+        breaks}"}
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+breaks {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    invoked from within
+"catch $script"}
+{set a 1; breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    invoked from within
+"catch $script"}
+{eval breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("eval" body line 1)
+    invoked from within
+"eval breaks"
+    invoked from within
+"catch $script"}
+{uplevel #0 breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 breaks"
+    invoked from within
+"catch $script"}
+{namespace eval :: breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: breaks"
+    invoked from within
+"catch $script"}
+{error a} 1 a {-code -level -errorcode -errorinfo -errorline}
+1 a {-errorcode -errorinfo -errorline -code -level}
+{error a b} 1 a {-errorinfo -code -level -errorcode -errorline}
+1 a {-errorinfo -errorcode -errorline -code -level}
+{error a {}} 1 a {-errorinfo -code -level -errorcode -errorline}
+1 a {-errorinfo -errorcode -errorline -code -level}
+{error a b {c d}} 1 a {-errorinfo -errorcode -code -level -errorline}
+1 a {-errorinfo -errorcode -errorline -code -level}
+{error a {} {c d}} 1 a {-errorinfo -errorcode -code -level -errorline}
+1 a {-errorinfo -errorcode -errorline -code -level}
+{error a b {}} 1 a {-errorinfo -errorcode -code -level -errorline}
+1 a {-errorinfo -errorcode -errorline -code -level}
+set 1 {wrong # args: should be "set varName ?newValue?"} {-code -level -errorcode -errorinfo -errorline}
+1 {wrong # args: should be "set varName ?newValue?"} {-errorcode -errorinfo -errorline -code -level}
+breaks 1 {invoked "break" outside of a loop} {-code -level -errorcode -errorinfo -errorline}
+1 {invoked "break" outside of a loop} {-errorcode -errorinfo -errorline -code -level}
+return 2 {} {-code -level}
+2 {} {-code -level}
+{return -code error a} 2 a {-code -level -errorcode}
+2 a {-errorcode -code -level}
+{return -code error -errorcode {c d} a} 2 a {-errorcode -code -level}
+2 a {-errorcode -code -level}
+{return -code error -errorinfo b -errorcode {c d} a} 2 a {-errorinfo -errorcode -code -level -errorline}
+2 a {-errorinfo -errorcode -errorline -code -level}
+{return -errorcode {c d} -k v -code error -level 0 a} 1 a {-errorcode -k -code -level -errorinfo -errorline}
+1 a {-errorcode -k -errorinfo -errorline -code -level}
+{return -level 0 -code error -errorline 7 -errorinfo b a} 1 a {-errorline -errorinfo -code -level -errorcode}
+1 a {-errorline -errorinfo -errorcode -code -level}
+{return -level 0 -code error -errorline 7 a} 1 a {-errorline -code -level -errorcode -errorinfo}
+1 a {-errorline -errorcode -errorinfo -code -level}
+{return -level 0 -code 5 -errorcode {c d} -k v a} 5 a {-errorcode -k -code -level}
+5 a {-errorcode -k -code -level}
+{return -options {-k v -code error -level 0 -j w} a} 1 a {-k -j -code -level -errorcode -errorinfo -errorline}
+1 a {-k -j -errorcode -errorinfo -errorline -code -level}
+{lindex {a b} x} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {-code -level -errorcode -errorinfo -errorline}
+1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {-errorcode -errorinfo -errorline -code -level}
+{array get nosuch x y} 1 {wrong # args: should be "array get arrayName ?pattern?"} {-code -level -errorcode -errorinfo -errorline}
+1 {wrong # args: should be "array get arrayName ?pattern?"} {-errorcode -errorinfo -errorline -code -level}
+0 z {-k -errorcode -errorinfo -code -level} 1
+0 z {-k -errorcode -errorinfo -code -level}
+1 z {-k -errorcode -errorinfo -code -level -errorline} 1
+1 z {-k -errorcode -errorinfo -code -level -errorline}
+2 z {-k -errorcode -errorinfo -code -level} 1
+2 z {-k -errorcode -errorinfo -code -level}
+3 {invoked "break" outside of a loop} {-code -level -errorcode -errorinfo -errorline} 0
+3 {invoked "break" outside of a loop} {-code -level -errorcode -errorinfo -errorline}
+4 {invoked "continue" outside of a loop} {-code -level -errorcode -errorinfo -errorline} 0
+4 {invoked "continue" outside of a loop} {-code -level -errorcode -errorinfo -errorline}
+5 z {-k -errorcode -errorinfo -code -level} 1
+5 z {-k -errorcode -errorinfo -code -level}
+{invoked "break" outside of a loop} {-code -level -errorcode -errorinfo -errorline} {invoked "break" outside of a loop
+    (procedure "own" line 1)
+    invoked from within
+"own 3"}
+a {-errorinfo -errorcode -code -level -errorline}
+8
+3 7 7 13 17 20 22
+a
+    while executing
+"error a"
+    (procedure "substitution" line 4)
+    invoked from within
+"substitution"
+    invoked from within
+"catch $script"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "expression" line 5)
+    invoked from within
+"expression"
+    invoked from within
+"catch $script"
+a
+    while executing
+"error a"
+    (procedure "bodies" line 6)
+    invoked from within
+"bodies"
+    invoked from within
+"catch $script"
+==== 8.5 stdin ====
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"}
+1 {invoked "continue" outside of a loop} {invoked "continue" outside of a loop
+    (procedure "continues" line 1)
+    invoked from within
+"continues"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "evaluates" line 1)
+    invoked from within
+"evaluates"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    (procedure "nested" line 3)
+    invoked from within
+"nested"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "after_error" line 4)
+    invoked from within
+"after_error"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "returns_code" line 1)
+    invoked from within
+"returns_code"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("eval" body line 3)
+    invoked from within
+"eval {
+        set y 1
+        breaks}"}
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+breaks {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    invoked from within
+"catch $script"}
+{set a 1; breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    invoked from within
+"catch $script"}
+{eval breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("eval" body line 1)
+    invoked from within
+"eval breaks"
+    invoked from within
+"catch $script"}
+{uplevel #0 breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 breaks"
+    invoked from within
+"catch $script"}
+{namespace eval :: breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: breaks"
+    invoked from within
+"catch $script"}
+{error a} 1 a {-code -level -errorcode -errorinfo -errorline}
+1 a {-errorcode -errorinfo -errorline -code -level}
+{error a b} 1 a {-errorinfo -code -level -errorcode -errorline}
+1 a {-errorinfo -errorcode -errorline -code -level}
+{error a {}} 1 a {-errorinfo -code -level -errorcode -errorline}
+1 a {-errorinfo -errorcode -errorline -code -level}
+{error a b {c d}} 1 a {-errorinfo -errorcode -code -level -errorline}
+1 a {-errorinfo -errorcode -errorline -code -level}
+{error a {} {c d}} 1 a {-errorinfo -errorcode -code -level -errorline}
+1 a {-errorinfo -errorcode -errorline -code -level}
+{error a b {}} 1 a {-errorinfo -errorcode -code -level -errorline}
+1 a {-errorinfo -errorcode -errorline -code -level}
+set 1 {wrong # args: should be "set varName ?newValue?"} {-code -level -errorcode -errorinfo -errorline}
+1 {wrong # args: should be "set varName ?newValue?"} {-errorcode -errorinfo -errorline -code -level}
+breaks 1 {invoked "break" outside of a loop} {-code -level -errorcode -errorinfo -errorline}
+1 {invoked "break" outside of a loop} {-errorcode -errorinfo -errorline -code -level}
+return 2 {} {-code -level}
+2 {} {-code -level}
+{return -code error a} 2 a {-code -level -errorcode}
+2 a {-errorcode -code -level}
+{return -code error -errorcode {c d} a} 2 a {-errorcode -code -level}
+2 a {-errorcode -code -level}
+{return -code error -errorinfo b -errorcode {c d} a} 2 a {-errorinfo -errorcode -code -level -errorline}
+2 a {-errorinfo -errorcode -errorline -code -level}
+{return -errorcode {c d} -k v -code error -level 0 a} 1 a {-errorcode -k -code -level -errorinfo -errorline}
+1 a {-errorcode -k -errorinfo -errorline -code -level}
+{return -level 0 -code error -errorline 7 -errorinfo b a} 1 a {-errorline -errorinfo -code -level -errorcode}
+1 a {-errorline -errorinfo -errorcode -code -level}
+{return -level 0 -code error -errorline 7 a} 1 a {-errorline -code -level -errorcode -errorinfo}
+1 a {-errorline -errorcode -errorinfo -code -level}
+{return -level 0 -code 5 -errorcode {c d} -k v a} 5 a {-errorcode -k -code -level}
+5 a {-errorcode -k -code -level}
+{return -options {-k v -code error -level 0 -j w} a} 1 a {-k -j -code -level -errorcode -errorinfo -errorline}
+1 a {-k -j -errorcode -errorinfo -errorline -code -level}
+{lindex {a b} x} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {-code -level -errorcode -errorinfo -errorline}
+1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {-errorcode -errorinfo -errorline -code -level}
+{array get nosuch x y} 1 {wrong # args: should be "array get arrayName ?pattern?"} {-code -level -errorcode -errorinfo -errorline}
+1 {wrong # args: should be "array get arrayName ?pattern?"} {-errorcode -errorinfo -errorline -code -level}
+0 z {-k -errorcode -errorinfo -code -level} 1
+0 z {-k -errorcode -errorinfo -code -level}
+1 z {-k -errorcode -errorinfo -code -level -errorline} 1
+1 z {-k -errorcode -errorinfo -code -level -errorline}
+2 z {-k -errorcode -errorinfo -code -level} 1
+2 z {-k -errorcode -errorinfo -code -level}
+3 {invoked "break" outside of a loop} {-code -level -errorcode -errorinfo -errorline} 0
+3 {invoked "break" outside of a loop} {-code -level -errorcode -errorinfo -errorline}
+4 {invoked "continue" outside of a loop} {-code -level -errorcode -errorinfo -errorline} 0
+4 {invoked "continue" outside of a loop} {-code -level -errorcode -errorinfo -errorline}
+5 z {-k -errorcode -errorinfo -code -level} 1
+5 z {-k -errorcode -errorinfo -code -level}
+{invoked "break" outside of a loop} {-code -level -errorcode -errorinfo -errorline} {invoked "break" outside of a loop
+    (procedure "own" line 1)
+    invoked from within
+"own 3"}
+a {-errorinfo -errorcode -code -level -errorline}
+8
+3 7 7 13 17 20 22
+a
+    while executing
+"error a"
+    (procedure "substitution" line 4)
+    invoked from within
+"substitution"
+    invoked from within
+"catch $script"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "expression" line 5)
+    invoked from within
+"expression"
+    invoked from within
+"catch $script"
+a
+    while executing
+"error a"
+    (procedure "bodies" line 6)
+    invoked from within
+"bodies"
+    invoked from within
+"catch $script"
+==== 8.6 file ====
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"}
+1 {invoked "continue" outside of a loop} {invoked "continue" outside of a loop
+    (procedure "continues" line 1)
+    invoked from within
+"continues"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "evaluates" line 1)
+    invoked from within
+"evaluates"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    (procedure "nested" line 3)
+    invoked from within
+"nested"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "after_error" line 4)
+    invoked from within
+"after_error"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "returns_code" line 1)
+    invoked from within
+"returns_code"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("eval" body line 3)
+    invoked from within
+"eval {
+        set y 1
+        breaks}"}
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+breaks {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    invoked from within
+"catch $script"}
+{set a 1; breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    invoked from within
+"catch $script"}
+{eval breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("eval" body line 1)
+    invoked from within
+"eval breaks"
+    invoked from within
+"catch $script"}
+{uplevel #0 breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 breaks"
+    invoked from within
+"catch $script"}
+{namespace eval :: breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: breaks"
+    invoked from within
+"catch $script"}
+{error a} 1 a {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 a {-errorstack -errorcode -errorinfo -errorline -code -level}
+{error a b} 1 a {-errorinfo -code -level -errorstack -errorcode -errorline}
+1 a {-errorinfo -errorstack -errorcode -errorline -code -level}
+{error a {}} 1 a {-errorinfo -code -level -errorstack -errorcode -errorline}
+1 a {-errorinfo -errorstack -errorcode -errorline -code -level}
+{error a b {c d}} 1 a {-errorinfo -errorcode -code -level -errorstack -errorline}
+1 a {-errorinfo -errorcode -errorstack -errorline -code -level}
+{error a {} {c d}} 1 a {-errorinfo -errorcode -code -level -errorstack -errorline}
+1 a {-errorinfo -errorcode -errorstack -errorline -code -level}
+{error a b {}} 1 a {-errorinfo -errorcode -code -level -errorstack -errorline}
+1 a {-errorinfo -errorcode -errorstack -errorline -code -level}
+set 1 {wrong # args: should be "set varName ?newValue?"} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {wrong # args: should be "set varName ?newValue?"} {-errorstack -errorcode -errorinfo -errorline -code -level}
+breaks 1 {invoked "break" outside of a loop} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {invoked "break" outside of a loop} {-errorstack -errorcode -errorinfo -errorline -code -level}
+return 2 {} {-code -level}
+2 {} {-code -level}
+{return -code error a} 2 a {-code -level -errorcode}
+2 a {-errorcode -code -level}
+{return -code error -errorcode {c d} a} 2 a {-errorcode -code -level}
+2 a {-errorcode -code -level}
+{return -code error -errorinfo b -errorcode {c d} a} 2 a {-errorinfo -errorcode -code -level -errorline}
+2 a {-errorinfo -errorcode -errorline -code -level}
+{return -errorcode {c d} -k v -code error -level 0 a} 1 a {-errorcode -k -code -level -errorstack -errorinfo -errorline}
+1 a {-errorcode -k -errorstack -errorinfo -errorline -code -level}
+{return -level 0 -code error -errorline 7 -errorinfo b a} 1 a {-errorline -errorinfo -code -level -errorstack -errorcode}
+1 a {-errorline -errorinfo -errorstack -errorcode -code -level}
+{return -level 0 -code error -errorline 7 a} 1 a {-errorline -code -level -errorstack -errorcode -errorinfo}
+1 a {-errorline -errorstack -errorcode -errorinfo -code -level}
+{return -level 0 -code 5 -errorcode {c d} -k v a} 5 a {-errorcode -k -code -level}
+5 a {-errorcode -k -code -level}
+{return -options {-k v -code error -level 0 -j w} a} 1 a {-k -j -code -level -errorstack -errorcode -errorinfo -errorline}
+1 a {-k -j -errorstack -errorcode -errorinfo -errorline -code -level}
+{lindex {a b} x} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {-errorstack -errorcode -errorinfo -errorline -code -level}
+{array get nosuch x y} 1 {wrong # args: should be "array get arrayName ?pattern?"} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {wrong # args: should be "array get arrayName ?pattern?"} {-errorstack -errorcode -errorinfo -errorline -code -level}
+0 z {-k -errorcode -errorinfo -code -level} 1
+0 z {-k -errorcode -errorinfo -code -level}
+1 z {-k -errorcode -errorinfo -code -level -errorstack -errorline} 1
+1 z {-k -errorcode -errorinfo -code -level -errorstack -errorline}
+2 z {-k -errorcode -errorinfo -code -level} 1
+2 z {-k -errorcode -errorinfo -code -level}
+3 {invoked "break" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline} 1
+3 {invoked "break" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline}
+4 {invoked "continue" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline} 1
+4 {invoked "continue" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline}
+5 z {-k -errorcode -errorinfo -code -level} 1
+5 z {-k -errorcode -errorinfo -code -level}
+{invoked "break" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline} {invoked "break" outside of a loop
+    (procedure "own" line 1)
+    invoked from within
+"own 3"}
+a {-errorinfo -errorcode -code -level -errorstack -errorline}
+8
+a {-errorcode -code -level -errorstack -errorinfo -errorline}
+x {-errorinfo -errorcode -errorstack -errorline -during -code -level} {-errorinfo -errorcode -code -level -errorstack -errorline}
+x {-errorinfo -errorcode -errorstack -errorline -during -code -level} {-code -level -errorstack -errorcode -errorinfo -errorline}
+3 7 7 13 17 20 22
+a
+    while executing
+"error a"
+    (procedure "substitution" line 4)
+    invoked from within
+"substitution"
+    invoked from within
+"catch $script"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "expression" line 5)
+    invoked from within
+"expression"
+    invoked from within
+"catch $script"
+a
+    while executing
+"error a"
+    (procedure "bodies" line 6)
+    invoked from within
+"bodies"
+    invoked from within
+"catch $script"
+==== 8.6 stdin ====
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"}
+1 {invoked "continue" outside of a loop} {invoked "continue" outside of a loop
+    (procedure "continues" line 1)
+    invoked from within
+"continues"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "evaluates" line 1)
+    invoked from within
+"evaluates"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    (procedure "nested" line 3)
+    invoked from within
+"nested"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "after_error" line 4)
+    invoked from within
+"after_error"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "returns_code" line 1)
+    invoked from within
+"returns_code"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("eval" body line 3)
+    invoked from within
+"eval {
+        set y 1
+        breaks}"}
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+breaks {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    invoked from within
+"catch $script"}
+{set a 1; breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    invoked from within
+"catch $script"}
+{eval breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("eval" body line 1)
+    invoked from within
+"eval breaks"
+    invoked from within
+"catch $script"}
+{uplevel #0 breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 breaks"
+    invoked from within
+"catch $script"}
+{namespace eval :: breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: breaks"
+    invoked from within
+"catch $script"}
+{error a} 1 a {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 a {-errorstack -errorcode -errorinfo -errorline -code -level}
+{error a b} 1 a {-errorinfo -code -level -errorstack -errorcode -errorline}
+1 a {-errorinfo -errorstack -errorcode -errorline -code -level}
+{error a {}} 1 a {-errorinfo -code -level -errorstack -errorcode -errorline}
+1 a {-errorinfo -errorstack -errorcode -errorline -code -level}
+{error a b {c d}} 1 a {-errorinfo -errorcode -code -level -errorstack -errorline}
+1 a {-errorinfo -errorcode -errorstack -errorline -code -level}
+{error a {} {c d}} 1 a {-errorinfo -errorcode -code -level -errorstack -errorline}
+1 a {-errorinfo -errorcode -errorstack -errorline -code -level}
+{error a b {}} 1 a {-errorinfo -errorcode -code -level -errorstack -errorline}
+1 a {-errorinfo -errorcode -errorstack -errorline -code -level}
+set 1 {wrong # args: should be "set varName ?newValue?"} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {wrong # args: should be "set varName ?newValue?"} {-errorstack -errorcode -errorinfo -errorline -code -level}
+breaks 1 {invoked "break" outside of a loop} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {invoked "break" outside of a loop} {-errorstack -errorcode -errorinfo -errorline -code -level}
+return 2 {} {-code -level}
+2 {} {-code -level}
+{return -code error a} 2 a {-code -level -errorcode}
+2 a {-errorcode -code -level}
+{return -code error -errorcode {c d} a} 2 a {-errorcode -code -level}
+2 a {-errorcode -code -level}
+{return -code error -errorinfo b -errorcode {c d} a} 2 a {-errorinfo -errorcode -code -level -errorline}
+2 a {-errorinfo -errorcode -errorline -code -level}
+{return -errorcode {c d} -k v -code error -level 0 a} 1 a {-errorcode -k -code -level -errorstack -errorinfo -errorline}
+1 a {-errorcode -k -errorstack -errorinfo -errorline -code -level}
+{return -level 0 -code error -errorline 7 -errorinfo b a} 1 a {-errorline -errorinfo -code -level -errorstack -errorcode}
+1 a {-errorline -errorinfo -errorstack -errorcode -code -level}
+{return -level 0 -code error -errorline 7 a} 1 a {-errorline -code -level -errorstack -errorcode -errorinfo}
+1 a {-errorline -errorstack -errorcode -errorinfo -code -level}
+{return -level 0 -code 5 -errorcode {c d} -k v a} 5 a {-errorcode -k -code -level}
+5 a {-errorcode -k -code -level}
+{return -options {-k v -code error -level 0 -j w} a} 1 a {-k -j -code -level -errorstack -errorcode -errorinfo -errorline}
+1 a {-k -j -errorstack -errorcode -errorinfo -errorline -code -level}
+{lindex {a b} x} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {-errorstack -errorcode -errorinfo -errorline -code -level}
+{array get nosuch x y} 1 {wrong # args: should be "array get arrayName ?pattern?"} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {wrong # args: should be "array get arrayName ?pattern?"} {-errorstack -errorcode -errorinfo -errorline -code -level}
+0 z {-k -errorcode -errorinfo -code -level} 1
+0 z {-k -errorcode -errorinfo -code -level}
+1 z {-k -errorcode -errorinfo -code -level -errorstack -errorline} 1
+1 z {-k -errorcode -errorinfo -code -level -errorstack -errorline}
+2 z {-k -errorcode -errorinfo -code -level} 1
+2 z {-k -errorcode -errorinfo -code -level}
+3 {invoked "break" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline} 1
+3 {invoked "break" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline}
+4 {invoked "continue" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline} 1
+4 {invoked "continue" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline}
+5 z {-k -errorcode -errorinfo -code -level} 1
+5 z {-k -errorcode -errorinfo -code -level}
+{invoked "break" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline} {invoked "break" outside of a loop
+    (procedure "own" line 1)
+    invoked from within
+"own 3"}
+a {-errorinfo -errorcode -code -level -errorstack -errorline}
+8
+a {-errorcode -code -level -errorstack -errorinfo -errorline}
+x {-errorinfo -errorcode -errorstack -errorline -during -code -level} {-errorinfo -errorcode -code -level -errorstack -errorline}
+x {-errorinfo -errorcode -errorstack -errorline -during -code -level} {-code -level -errorstack -errorcode -errorinfo -errorline}
+3 7 7 13 17 20 22
+a
+    while executing
+"error a"
+    (procedure "substitution" line 4)
+    invoked from within
+"substitution"
+    invoked from within
+"catch $script"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "expression" line 5)
+    invoked from within
+"expression"
+    invoked from within
+"catch $script"
+a
+    while executing
+"error a"
+    (procedure "bodies" line 6)
+    invoked from within
+"bodies"
+    invoked from within
+"catch $script"
+==== 9.0 file ====
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"}
+1 {invoked "continue" outside of a loop} {invoked "continue" outside of a loop
+    (procedure "continues" line 1)
+    invoked from within
+"continues"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "evaluates" line 1)
+    invoked from within
+"evaluates"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    (procedure "nested" line 3)
+    invoked from within
+"nested"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "after_error" line 4)
+    invoked from within
+"after_error"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "returns_code" line 1)
+    invoked from within
+"returns_code"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("eval" body line 3)
+    invoked from within
+"eval {
+        set y 1
+        breaks}"}
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+breaks {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    invoked from within
+"catch $script"}
+{set a 1; breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    invoked from within
+"catch $script"}
+{eval breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("eval" body line 1)
+    invoked from within
+"eval breaks"
+    invoked from within
+"catch $script"}
+{uplevel #0 breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 breaks"
+    invoked from within
+"catch $script"}
+{namespace eval :: breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: breaks"
+    invoked from within
+"catch $script"}
+{error a} 1 a {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 a {-errorstack -errorcode -errorinfo -errorline -code -level}
+{error a b} 1 a {-errorinfo -code -level -errorstack -errorcode -errorline}
+1 a {-errorinfo -errorstack -errorcode -errorline -code -level}
+{error a {}} 1 a {-errorinfo -code -level -errorstack -errorcode -errorline}
+1 a {-errorinfo -errorstack -errorcode -errorline -code -level}
+{error a b {c d}} 1 a {-errorinfo -errorcode -code -level -errorstack -errorline}
+1 a {-errorinfo -errorcode -errorstack -errorline -code -level}
+{error a {} {c d}} 1 a {-errorinfo -errorcode -code -level -errorstack -errorline}
+1 a {-errorinfo -errorcode -errorstack -errorline -code -level}
+{error a b {}} 1 a {-errorinfo -errorcode -code -level -errorstack -errorline}
+1 a {-errorinfo -errorcode -errorstack -errorline -code -level}
+set 1 {wrong # args: should be "set varName ?newValue?"} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {wrong # args: should be "set varName ?newValue?"} {-errorstack -errorcode -errorinfo -errorline -code -level}
+breaks 1 {invoked "break" outside of a loop} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {invoked "break" outside of a loop} {-errorstack -errorcode -errorinfo -errorline -code -level}
+return 2 {} {-code -level}
+2 {} {-code -level}
+{return -code error a} 2 a {-code -level -errorcode}
+2 a {-errorcode -code -level}
+{return -code error -errorcode {c d} a} 2 a {-errorcode -code -level}
+2 a {-errorcode -code -level}
+{return -code error -errorinfo b -errorcode {c d} a} 2 a {-errorinfo -errorcode -code -level -errorline}
+2 a {-errorinfo -errorcode -errorline -code -level}
+{return -errorcode {c d} -k v -code error -level 0 a} 1 a {-errorcode -k -code -level -errorstack -errorinfo -errorline}
+1 a {-errorcode -k -errorstack -errorinfo -errorline -code -level}
+{return -level 0 -code error -errorline 7 -errorinfo b a} 1 a {-errorline -errorinfo -code -level -errorstack -errorcode}
+1 a {-errorline -errorinfo -errorstack -errorcode -code -level}
+{return -level 0 -code error -errorline 7 a} 1 a {-errorline -code -level -errorstack -errorcode -errorinfo}
+1 a {-errorline -errorstack -errorcode -errorinfo -code -level}
+{return -level 0 -code 5 -errorcode {c d} -k v a} 5 a {-errorcode -k -code -level}
+5 a {-errorcode -k -code -level}
+{return -options {-k v -code error -level 0 -j w} a} 1 a {-k -j -code -level -errorstack -errorcode -errorinfo -errorline}
+1 a {-k -j -errorstack -errorcode -errorinfo -errorline -code -level}
+{lindex {a b} x} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {-errorstack -errorcode -errorinfo -errorline -code -level}
+{array get nosuch x y} 1 {wrong # args: should be "array get arrayName ?pattern?"} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {wrong # args: should be "array get arrayName ?pattern?"} {-errorstack -errorcode -errorinfo -errorline -code -level}
+0 z {-k -errorcode -errorinfo -code -level} 1
+0 z {-k -errorcode -errorinfo -code -level}
+1 z {-k -errorcode -errorinfo -code -level -errorstack -errorline} 1
+1 z {-k -errorcode -errorinfo -code -level -errorstack -errorline}
+2 z {-k -errorcode -errorinfo -code -level} 1
+2 z {-k -errorcode -errorinfo -code -level}
+3 {invoked "break" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline} 1
+3 {invoked "break" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline}
+4 {invoked "continue" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline} 1
+4 {invoked "continue" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline}
+5 z {-k -errorcode -errorinfo -code -level} 1
+5 z {-k -errorcode -errorinfo -code -level}
+{invoked "break" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline} {invoked "break" outside of a loop
+    (procedure "own" line 1)
+    invoked from within
+"own 3"}
+a {-errorinfo -errorcode -code -level -errorstack -errorline}
+8
+a {-errorcode -code -level -errorstack -errorinfo -errorline}
+x {-errorinfo -errorcode -errorstack -errorline -during -code -level} {-errorinfo -errorcode -code -level -errorstack -errorline}
+x {-errorinfo -errorcode -errorstack -errorline -during -code -level} {-code -level -errorstack -errorcode -errorinfo -errorline}
+3 7 7 13 17 20 22
+a
+    while executing
+"error a"
+    (procedure "substitution" line 4)
+    invoked from within
+"substitution"
+    invoked from within
+"catch $script"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "expression" line 5)
+    invoked from within
+"expression"
+    invoked from within
+"catch $script"
+a
+    while executing
+"error a"
+    (procedure "bodies" line 6)
+    invoked from within
+"bodies"
+    invoked from within
+"catch $script"
+==== 9.0 stdin ====
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"}
+1 {invoked "continue" outside of a loop} {invoked "continue" outside of a loop
+    (procedure "continues" line 1)
+    invoked from within
+"continues"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "evaluates" line 1)
+    invoked from within
+"evaluates"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    (procedure "nested" line 3)
+    invoked from within
+"nested"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "after_error" line 4)
+    invoked from within
+"after_error"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "returns_code" line 1)
+    invoked from within
+"returns_code"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("eval" body line 3)
+    invoked from within
+"eval {
+        set y 1
+        breaks}"}
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+breaks {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    invoked from within
+"catch $script"}
+{set a 1; breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    invoked from within
+"catch $script"}
+{eval breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("eval" body line 1)
+    invoked from within
+"eval breaks"
+    invoked from within
+"catch $script"}
+{uplevel #0 breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 breaks"
+    invoked from within
+"catch $script"}
+{namespace eval :: breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: breaks"
+    invoked from within
+"catch $script"}
+{error a} 1 a {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 a {-errorstack -errorcode -errorinfo -errorline -code -level}
+{error a b} 1 a {-errorinfo -code -level -errorstack -errorcode -errorline}
+1 a {-errorinfo -errorstack -errorcode -errorline -code -level}
+{error a {}} 1 a {-errorinfo -code -level -errorstack -errorcode -errorline}
+1 a {-errorinfo -errorstack -errorcode -errorline -code -level}
+{error a b {c d}} 1 a {-errorinfo -errorcode -code -level -errorstack -errorline}
+1 a {-errorinfo -errorcode -errorstack -errorline -code -level}
+{error a {} {c d}} 1 a {-errorinfo -errorcode -code -level -errorstack -errorline}
+1 a {-errorinfo -errorcode -errorstack -errorline -code -level}
+{error a b {}} 1 a {-errorinfo -errorcode -code -level -errorstack -errorline}
+1 a {-errorinfo -errorcode -errorstack -errorline -code -level}
+set 1 {wrong # args: should be "set varName ?newValue?"} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {wrong # args: should be "set varName ?newValue?"} {-errorstack -errorcode -errorinfo -errorline -code -level}
+breaks 1 {invoked "break" outside of a loop} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {invoked "break" outside of a loop} {-errorstack -errorcode -errorinfo -errorline -code -level}
+return 2 {} {-code -level}
+2 {} {-code -level}
+{return -code error a} 2 a {-code -level -errorcode}
+2 a {-errorcode -code -level}
+{return -code error -errorcode {c d} a} 2 a {-errorcode -code -level}
+2 a {-errorcode -code -level}
+{return -code error -errorinfo b -errorcode {c d} a} 2 a {-errorinfo -errorcode -code -level -errorline}
+2 a {-errorinfo -errorcode -errorline -code -level}
+{return -errorcode {c d} -k v -code error -level 0 a} 1 a {-errorcode -k -code -level -errorstack -errorinfo -errorline}
+1 a {-errorcode -k -errorstack -errorinfo -errorline -code -level}
+{return -level 0 -code error -errorline 7 -errorinfo b a} 1 a {-errorline -errorinfo -code -level -errorstack -errorcode}
+1 a {-errorline -errorinfo -errorstack -errorcode -code -level}
+{return -level 0 -code error -errorline 7 a} 1 a {-errorline -code -level -errorstack -errorcode -errorinfo}
+1 a {-errorline -errorstack -errorcode -errorinfo -code -level}
+{return -level 0 -code 5 -errorcode {c d} -k v a} 5 a {-errorcode -k -code -level}
+5 a {-errorcode -k -code -level}
+{return -options {-k v -code error -level 0 -j w} a} 1 a {-k -j -code -level -errorstack -errorcode -errorinfo -errorline}
+1 a {-k -j -errorstack -errorcode -errorinfo -errorline -code -level}
+{lindex {a b} x} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {-errorstack -errorcode -errorinfo -errorline -code -level}
+{array get nosuch x y} 1 {wrong # args: should be "array get arrayName ?pattern?"} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {wrong # args: should be "array get arrayName ?pattern?"} {-errorstack -errorcode -errorinfo -errorline -code -level}
+0 z {-k -errorcode -errorinfo -code -level} 1
+0 z {-k -errorcode -errorinfo -code -level}
+1 z {-k -errorcode -errorinfo -code -level -errorstack -errorline} 1
+1 z {-k -errorcode -errorinfo -code -level -errorstack -errorline}
+2 z {-k -errorcode -errorinfo -code -level} 1
+2 z {-k -errorcode -errorinfo -code -level}
+3 {invoked "break" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline} 1
+3 {invoked "break" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline}
+4 {invoked "continue" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline} 1
+4 {invoked "continue" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline}
+5 z {-k -errorcode -errorinfo -code -level} 1
+5 z {-k -errorcode -errorinfo -code -level}
+{invoked "break" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline} {invoked "break" outside of a loop
+    (procedure "own" line 1)
+    invoked from within
+"own 3"}
+a {-errorinfo -errorcode -code -level -errorstack -errorline}
+8
+a {-errorcode -code -level -errorstack -errorinfo -errorline}
+x {-errorinfo -errorcode -errorstack -errorline -during -code -level} {-errorinfo -errorcode -code -level -errorstack -errorline}
+x {-errorinfo -errorcode -errorstack -errorline -during -code -level} {-code -level -errorstack -errorcode -errorinfo -errorline}
+3 7 7 13 17 20 22
+a
+    while executing
+"error a"
+    (procedure "substitution" line 4)
+    invoked from within
+"substitution"
+    invoked from within
+"catch $script"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "expression" line 5)
+    invoked from within
+"expression"
+    invoked from within
+"catch $script"
+a
+    while executing
+"error a"
+    (procedure "bodies" line 6)
+    invoked from within
+"bodies"
+    invoked from within
+"catch $script"
+==== 9.1 file ====
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"}
+1 {invoked "continue" outside of a loop} {invoked "continue" outside of a loop
+    (procedure "continues" line 1)
+    invoked from within
+"continues"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "evaluates" line 1)
+    invoked from within
+"evaluates"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    (procedure "nested" line 3)
+    invoked from within
+"nested"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "after_error" line 4)
+    invoked from within
+"after_error"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "returns_code" line 1)
+    invoked from within
+"returns_code"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("eval" body line 3)
+    invoked from within
+"eval {
+        set y 1
+        breaks}"}
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+breaks {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    invoked from within
+"catch $script"}
+{set a 1; breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    invoked from within
+"catch $script"}
+{eval breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("eval" body line 1)
+    invoked from within
+"eval breaks"
+    invoked from within
+"catch $script"}
+{uplevel #0 breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 breaks"
+    invoked from within
+"catch $script"}
+{namespace eval :: breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: breaks"
+    invoked from within
+"catch $script"}
+{error a} 1 a {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 a {-errorstack -errorcode -errorinfo -errorline -code -level}
+{error a b} 1 a {-errorinfo -code -level -errorstack -errorcode -errorline}
+1 a {-errorinfo -errorstack -errorcode -errorline -code -level}
+{error a {}} 1 a {-errorinfo -code -level -errorstack -errorcode -errorline}
+1 a {-errorinfo -errorstack -errorcode -errorline -code -level}
+{error a b {c d}} 1 a {-errorinfo -errorcode -code -level -errorstack -errorline}
+1 a {-errorinfo -errorcode -errorstack -errorline -code -level}
+{error a {} {c d}} 1 a {-errorinfo -errorcode -code -level -errorstack -errorline}
+1 a {-errorinfo -errorcode -errorstack -errorline -code -level}
+{error a b {}} 1 a {-errorinfo -errorcode -code -level -errorstack -errorline}
+1 a {-errorinfo -errorcode -errorstack -errorline -code -level}
+set 1 {wrong # args: should be "set varName ?newValue?"} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {wrong # args: should be "set varName ?newValue?"} {-errorstack -errorcode -errorinfo -errorline -code -level}
+breaks 1 {invoked "break" outside of a loop} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {invoked "break" outside of a loop} {-errorstack -errorcode -errorinfo -errorline -code -level}
+return 2 {} {-code -level}
+2 {} {-code -level}
+{return -code error a} 2 a {-code -level -errorcode}
+2 a {-errorcode -code -level}
+{return -code error -errorcode {c d} a} 2 a {-errorcode -code -level}
+2 a {-errorcode -code -level}
+{return -code error -errorinfo b -errorcode {c d} a} 2 a {-errorinfo -errorcode -code -level -errorline}
+2 a {-errorinfo -errorcode -errorline -code -level}
+{return -errorcode {c d} -k v -code error -level 0 a} 1 a {-errorcode -k -code -level -errorstack -errorinfo -errorline}
+1 a {-errorcode -k -errorstack -errorinfo -errorline -code -level}
+{return -level 0 -code error -errorline 7 -errorinfo b a} 1 a {-errorline -errorinfo -code -level -errorstack -errorcode}
+1 a {-errorline -errorinfo -errorstack -errorcode -code -level}
+{return -level 0 -code error -errorline 7 a} 1 a {-errorline -code -level -errorstack -errorcode -errorinfo}
+1 a {-errorline -errorstack -errorcode -errorinfo -code -level}
+{return -level 0 -code 5 -errorcode {c d} -k v a} 5 a {-errorcode -k -code -level}
+5 a {-errorcode -k -code -level}
+{return -options {-k v -code error -level 0 -j w} a} 1 a {-k -j -code -level -errorstack -errorcode -errorinfo -errorline}
+1 a {-k -j -errorstack -errorcode -errorinfo -errorline -code -level}
+{lindex {a b} x} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {-errorstack -errorcode -errorinfo -errorline -code -level}
+{array get nosuch x y} 1 {wrong # args: should be "array get arrayName ?pattern?"} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {wrong # args: should be "array get arrayName ?pattern?"} {-errorstack -errorcode -errorinfo -errorline -code -level}
+0 z {-k -errorcode -errorinfo -code -level} 1
+0 z {-k -errorcode -errorinfo -code -level}
+1 z {-k -errorcode -errorinfo -code -level -errorstack -errorline} 1
+1 z {-k -errorcode -errorinfo -code -level -errorstack -errorline}
+2 z {-k -errorcode -errorinfo -code -level} 1
+2 z {-k -errorcode -errorinfo -code -level}
+3 {invoked "break" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline} 1
+3 {invoked "break" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline}
+4 {invoked "continue" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline} 1
+4 {invoked "continue" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline}
+5 z {-k -errorcode -errorinfo -code -level} 1
+5 z {-k -errorcode -errorinfo -code -level}
+{invoked "break" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline} {invoked "break" outside of a loop
+    (procedure "own" line 1)
+    invoked from within
+"own 3"}
+a {-errorinfo -errorcode -code -level -errorstack -errorline}
+8
+a {-errorcode -code -level -errorstack -errorinfo -errorline}
+x {-errorinfo -errorcode -errorstack -errorline -during -code -level} {-errorinfo -errorcode -code -level -errorstack -errorline}
+x {-errorinfo -errorcode -errorstack -errorline -during -code -level} {-code -level -errorstack -errorcode -errorinfo -errorline}
+3 7 7 13 17 20 22
+a
+    while executing
+"error a"
+    (procedure "substitution" line 4)
+    invoked from within
+"substitution"
+    invoked from within
+"catch $script"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "expression" line 5)
+    invoked from within
+"expression"
+    invoked from within
+"catch $script"
+a
+    while executing
+"error a"
+    (procedure "bodies" line 6)
+    invoked from within
+"bodies"
+    invoked from within
+"catch $script"
+==== 9.1 stdin ====
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"}
+1 {invoked "continue" outside of a loop} {invoked "continue" outside of a loop
+    (procedure "continues" line 1)
+    invoked from within
+"continues"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "evaluates" line 1)
+    invoked from within
+"evaluates"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    (procedure "nested" line 3)
+    invoked from within
+"nested"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "after_error" line 4)
+    invoked from within
+"after_error"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "returns_code" line 1)
+    invoked from within
+"returns_code"}
+1 {invoked "break" outside of a loop} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("eval" body line 3)
+    invoked from within
+"eval {
+        set y 1
+        breaks}"}
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+breaks {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    invoked from within
+"catch $script"}
+{set a 1; breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    invoked from within
+"catch $script"}
+{eval breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("eval" body line 1)
+    invoked from within
+"eval breaks"
+    invoked from within
+"catch $script"}
+{uplevel #0 breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 breaks"
+    invoked from within
+"catch $script"}
+{namespace eval :: breaks} {invoked "break" outside of a loop
+    (procedure "breaks" line 1)
+    invoked from within
+"breaks"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: breaks"
+    invoked from within
+"catch $script"}
+{error a} 1 a {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 a {-errorstack -errorcode -errorinfo -errorline -code -level}
+{error a b} 1 a {-errorinfo -code -level -errorstack -errorcode -errorline}
+1 a {-errorinfo -errorstack -errorcode -errorline -code -level}
+{error a {}} 1 a {-errorinfo -code -level -errorstack -errorcode -errorline}
+1 a {-errorinfo -errorstack -errorcode -errorline -code -level}
+{error a b {c d}} 1 a {-errorinfo -errorcode -code -level -errorstack -errorline}
+1 a {-errorinfo -errorcode -errorstack -errorline -code -level}
+{error a {} {c d}} 1 a {-errorinfo -errorcode -code -level -errorstack -errorline}
+1 a {-errorinfo -errorcode -errorstack -errorline -code -level}
+{error a b {}} 1 a {-errorinfo -errorcode -code -level -errorstack -errorline}
+1 a {-errorinfo -errorcode -errorstack -errorline -code -level}
+set 1 {wrong # args: should be "set varName ?newValue?"} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {wrong # args: should be "set varName ?newValue?"} {-errorstack -errorcode -errorinfo -errorline -code -level}
+breaks 1 {invoked "break" outside of a loop} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {invoked "break" outside of a loop} {-errorstack -errorcode -errorinfo -errorline -code -level}
+return 2 {} {-code -level}
+2 {} {-code -level}
+{return -code error a} 2 a {-code -level -errorcode}
+2 a {-errorcode -code -level}
+{return -code error -errorcode {c d} a} 2 a {-errorcode -code -level}
+2 a {-errorcode -code -level}
+{return -code error -errorinfo b -errorcode {c d} a} 2 a {-errorinfo -errorcode -code -level -errorline}
+2 a {-errorinfo -errorcode -errorline -code -level}
+{return -errorcode {c d} -k v -code error -level 0 a} 1 a {-errorcode -k -code -level -errorstack -errorinfo -errorline}
+1 a {-errorcode -k -errorstack -errorinfo -errorline -code -level}
+{return -level 0 -code error -errorline 7 -errorinfo b a} 1 a {-errorline -errorinfo -code -level -errorstack -errorcode}
+1 a {-errorline -errorinfo -errorstack -errorcode -code -level}
+{return -level 0 -code error -errorline 7 a} 1 a {-errorline -code -level -errorstack -errorcode -errorinfo}
+1 a {-errorline -errorstack -errorcode -errorinfo -code -level}
+{return -level 0 -code 5 -errorcode {c d} -k v a} 5 a {-errorcode -k -code -level}
+5 a {-errorcode -k -code -level}
+{return -options {-k v -code error -level 0 -j w} a} 1 a {-k -j -code -level -errorstack -errorcode -errorinfo -errorline}
+1 a {-k -j -errorstack -errorcode -errorinfo -errorline -code -level}
+{lindex {a b} x} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {-errorstack -errorcode -errorinfo -errorline -code -level}
+{array get nosuch x y} 1 {wrong # args: should be "array get arrayName ?pattern?"} {-code -level -errorstack -errorcode -errorinfo -errorline}
+1 {wrong # args: should be "array get arrayName ?pattern?"} {-errorstack -errorcode -errorinfo -errorline -code -level}
+0 z {-k -errorcode -errorinfo -code -level} 1
+0 z {-k -errorcode -errorinfo -code -level}
+1 z {-k -errorcode -errorinfo -code -level -errorstack -errorline} 1
+1 z {-k -errorcode -errorinfo -code -level -errorstack -errorline}
+2 z {-k -errorcode -errorinfo -code -level} 1
+2 z {-k -errorcode -errorinfo -code -level}
+3 {invoked "break" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline} 1
+3 {invoked "break" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline}
+4 {invoked "continue" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline} 1
+4 {invoked "continue" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline}
+5 z {-k -errorcode -errorinfo -code -level} 1
+5 z {-k -errorcode -errorinfo -code -level}
+{invoked "break" outside of a loop} {-k -errorcode -errorinfo -code -level -errorstack -errorline} {invoked "break" outside of a loop
+    (procedure "own" line 1)
+    invoked from within
+"own 3"}
+a {-errorinfo -errorcode -code -level -errorstack -errorline}
+8
+a {-errorcode -code -level -errorstack -errorinfo -errorline}
+x {-errorinfo -errorcode -errorstack -errorline -during -code -level} {-errorinfo -errorcode -code -level -errorstack -errorline}
+x {-errorinfo -errorcode -errorstack -errorline -during -code -level} {-code -level -errorstack -errorcode -errorinfo -errorline}
+3 7 7 13 17 20 22
+a
+    while executing
+"error a"
+    (procedure "substitution" line 4)
+    invoked from within
+"substitution"
+    invoked from within
+"catch $script"
+invalid command name "nosuch"
+    while executing
+"nosuch"
+    (procedure "expression" line 5)
+    invoked from within
+"expression"
+    invoked from within
+"catch $script"
+a
+    while executing
+"error a"
+    (procedure "bodies" line 6)
+    invoked from within
+"bodies"
+    invoked from within
+"catch $script"

@@ -92,6 +92,11 @@ impl<P> AliasTokens<P> {
         }
     }
 
+    /// The command generation of every alias.
+    pub fn generations(&self) -> impl Iterator<Item = u64> {
+        self.by_generation.keys().copied()
+    }
+
     /// Look up the alias by its registration token.
     #[must_use]
     pub fn get(&self, token: &[u8]) -> Option<(u64, &P)> {

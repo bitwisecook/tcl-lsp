@@ -100,8 +100,8 @@ use salsa::Setter as _;
 
 use tcl_compiler::analyser::NonAsciiMode;
 use tcl_lsp_db::{
-    AnalyserConfig, EvaluatorEpoch, SourceFile, TclDatabase, compiler_check_diagnostics,
-    file_analysis_incremental,
+    AnalyserConfig, EvaluatorEpoch, SessionSourceEncoding, SourceFile, TclDatabase,
+    compiler_check_diagnostics, file_analysis_incremental,
 };
 
 /// The interned structs whose key contains per-revision content — the ones the
@@ -330,9 +330,13 @@ fn drive_edit_session(durability: InputDurability, max_edits: u32) -> Session {
 
     let (file, config) = make_inputs(&db, durability);
     if durability == InputDurability::RaisedToHigh {
-        // The third input the deep tier reads, which the database creates at
-        // `LOW`: left there, its read would stamp every key `LOW` again and
-        // the control would not leak.
+        // The other inputs the queries read, which the database creates at
+        // `LOW`: left there, their reads would stamp every key `LOW` again
+        // and the control would not leak.
+        SessionSourceEncoding::get(&db)
+            .set_encoding(&mut db)
+            .with_durability(salsa::Durability::HIGH)
+            .to(None);
         EvaluatorEpoch::get(&db)
             .set_generation(&mut db)
             .with_durability(salsa::Durability::HIGH)

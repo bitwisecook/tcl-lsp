@@ -235,6 +235,8 @@ pub struct PassContext<'a> {
     /// for `"f5-irules"` without threading it through every
     /// entry point.
     pub dialect: Option<&'static tcl_dialect::DialectProfile>,
+    /// The encoding the user declared for the document.
+    pub source_encoding: Option<tcl_dialect::DeclaredEncoding>,
     /// Accumulator for produced optimisations.
     pub optimisations: Vec<Optimisation>,
     /// Accumulator for the **O109 dead stores** the elimination pass
@@ -594,7 +596,7 @@ fn drop_rewrites(optimisations: &mut Vec<Optimisation>, unwanted: impl Fn(&Optim
 /// bytes, and nothing tells it from text the program spelled (#2248). A
 /// group goes as one.
 fn drop_non_ascii_folds(ctx: &mut PassContext<'_>) {
-    let source = tcl_registry::value_transfer::TargetSemantics::of(ctx.dialect).source;
+    let source = tcl_dialect::SourceReading::of(ctx.dialect).declaring(ctx.source_encoding);
     drop_rewrites(&mut ctx.optimisations, |opt| {
         opt.code.opt_category() == Some(tcl_core_types::OptCategory::ConstantFolding)
             && !source.round_trips(&opt.replacement)

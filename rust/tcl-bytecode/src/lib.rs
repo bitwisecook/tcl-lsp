@@ -224,6 +224,12 @@ pub enum Op {
     FOREACH_START,
     FOREACH_STEP,
     FOREACH_END,
+    /// `foreach_start4 <aux>`: begin the loop of a release before 8.6 over the
+    /// lists its [`Instruction::foreach_lists`] locals hold.
+    FOREACH_START4,
+    /// `foreach_step4 <aux>`: bind the next elements and push whether there
+    /// were any.
+    FOREACH_STEP4,
     /// `lmap_collect` — pop the top of stack and append it to the *collecting*
     /// `foreach`/`lmap` loop's VM-side accumulator (`ForeachState.accum`). Emitted
     /// on the body's fall-through path only (a `break`/`continue` redirect skips
@@ -400,6 +406,17 @@ pub enum Op {
     PUSH_RETURN_OPTS,
     RETURN_STK,
     REVERSE,
+    /// Tcl 9.1's `swap`: exchange the top two items.
+    SWAP,
+    /// Tcl 9.1's `dictPut`: replace `dict key value` on the stack by the
+    /// dictionary with that entry.
+    DICT_PUT,
+    /// Tcl 9.1's `errorPrefixEq <n>`: whether the two lists on the stack agree
+    /// in their first `n` elements, a missing one read as empty.
+    ERROR_PREFIX_EQ,
+    /// Tcl 9.1's `jumpTableNum`: pop an integer and jump to its entry of
+    /// [`Instruction::jump_table`], or fall through when it has none.
+    JUMP_TABLE_NUM,
     NUMERIC_TYPE,
     TRY_CVT_TO_BOOLEAN,
     STR_CLASS,
@@ -568,6 +585,8 @@ impl Op {
             Self::FOREACH_START => "foreach_start",
             Self::FOREACH_STEP => "foreach_step",
             Self::FOREACH_END => "foreach_end",
+            Self::FOREACH_START4 => "foreach_start4",
+            Self::FOREACH_STEP4 => "foreach_step4",
             Self::LMAP_COLLECT => "lmap_collect",
             Self::DICT_FIRST => "dictFirst",
             Self::DICT_NEXT => "dictNext",
@@ -779,11 +798,29 @@ impl Op {
             Self::VARIABLE => "variable",
             Self::OVER => "over",
             Self::REVERSE => "reverse",
+            Self::SWAP => "swap",
+            Self::DICT_PUT => "dictPut",
+            Self::ERROR_PREFIX_EQ => "errorPrefixEq",
+            Self::JUMP_TABLE_NUM => "jumpTableNum",
             Self::PUSH_RETURN_OPTS => "pushReturnOpts",
             Self::SYNTAX => "syntax",
             // Every other opcode is routed into a family helper above; the
             // `opcode_family_partition_total` test proves this by construction.
             _ => unreachable!(),
+        }
+    }
+
+    /// The index of the operand that is an LVT slot, where there is one.
+    #[must_use]
+    pub const fn slot_operand(self) -> Option<usize> {
+        match self {
+            Self::DICT_SET
+            | Self::DICT_UNSET
+            | Self::DICT_INCR_IMM
+            | Self::UNSET_SCALAR
+            | Self::UNSET_ARRAY => Some(1),
+            _ if self.is_lvt_op() => Some(0),
+            _ => None,
         }
     }
 
@@ -903,6 +940,8 @@ impl Op {
                 | Self::RETURN_CODE_BRANCH
                 | Self::PUSH_RETURN_OPTS
                 | Self::RETURN_STK
+                | Self::SWAP
+                | Self::DICT_PUT
                 | Self::FOREACH_STEP
                 | Self::FOREACH_END
                 | Self::LMAP_COLLECT
@@ -1096,10 +1135,14 @@ impl Op {
             | Self::LINDEX_MULTI
             | Self::BEGIN_CATCH4
             | Self::FOREACH_START
+            | Self::FOREACH_START4
+            | Self::FOREACH_STEP4
             | Self::DICT_FIRST
             | Self::DICT_NEXT
             | Self::DICT_RECOMBINE_IMM
             | Self::JUMP_TABLE
+            | Self::JUMP_TABLE_NUM
+            | Self::ERROR_PREFIX_EQ
             | Self::LAPPEND_LIST
             | Self::APPEND_SCALAR4
             | Self::LAPPEND_SCALAR4
@@ -1335,20 +1378,26 @@ pub struct Instruction {
     pub comment: String,
     /// Byte offset (filled by the layout pass; -1 before layout).
     pub offset: i32,
-    /// Pattern → label map for `JUMP_TABLE` only.
+    /// Pattern → label map for `JUMP_TABLE`, completion code → label for
+    /// `JUMP_TABLE_NUM`.
     pub jump_table: Option<HashMap<String, String>>,
-    /// Prevent push-pop folding (jump target result).
-    pub no_fold: bool,
+    /// Where the command that begins here ends, for one whose `startCommand`
+    /// was dropped: the label the marker held.
+    pub command_end: Option<String>,
     /// 1-based source line for `errorInfo`.
     pub source_line: u32,
     /// Original command text for `errorInfo`.
     pub source_cmd_text: String,
     /// The source line of a nested script or substituting word, counted like
-    /// [`Self::source_line`]. A generic compiled invoke records its last
-    /// argument for loops that run that word as their body. Zero when the
-    /// site is unavailable.
+    /// [`Self::source_line`]. A generic compiled invoke records the script a
+    /// `catch` runs, or its last argument for the loops that run that word as
+    /// their body. Zero when the site is unavailable.
     #[serde(rename = "substitution_line")]
     pub nested_script_line: u32,
+    /// The line, counted within its expression, of the operand this instruction
+    /// evaluates, where the release evaluates the expression as code of its
+    /// own: its commands then run an `info frame` level down. Zero elsewhere.
+    pub expression_line: u32,
     /// Runtime-only recipe for structured error-stack logging.
     pub error_stack_context: Option<ErrorStackContext>,
     /// The command `errorInfo` names for this instruction where C's differs
@@ -1395,6 +1444,8 @@ pub struct Instruction {
     /// alongside `foreach_vars` so the 5-byte operand form and disassembly stay
     /// byte-stable. `false` for a plain `foreach` and every other opcode.
     pub foreach_collect: bool,
+    /// `FOREACH_START4` only: the locals that hold the value list of each group.
+    pub foreach_lists: Vec<String>,
     /// Target variable names for `DICT_UPDATE_START`/`DICT_UPDATE_END` only — the
     /// analogue of C Tcl's `DictUpdateInfo.varIndices`. One name per key in the
     /// key list on the stack; the VM stores/reads each named local. Carried
@@ -1496,10 +1547,11 @@ impl Instruction {
             comment: String::new(),
             offset: -1,
             jump_table: None,
-            no_fold: false,
+            command_end: None,
             source_line: 0,
             source_cmd_text: String::new(),
             nested_script_line: 0,
+            expression_line: 0,
             error_stack_context: None,
             error_info_command: None,
             error_origin: ErrorOrigin::Execution,
@@ -1509,6 +1561,7 @@ impl Instruction {
             source_span: None,
             foreach_vars: None,
             foreach_collect: false,
+            foreach_lists: Vec::new(),
             dict_vars: None,
             literal_rep: LiteralRep::Word,
             evaluation: tcl_runtime_api::CommandEvaluation::Compiled,
@@ -1542,6 +1595,9 @@ pub enum LiteralRep {
     /// Source escapes for a value containing isolated surrogates. The literal
     /// table stores Rust strings, so the VM decodes these to Tcl UTF on push.
     BackslashWord,
+    /// The integer a constant expression folded to, which C pushes as the
+    /// integer object its folding computed.
+    Integer,
 }
 
 /// A statically literal command entered before its remaining words perform
@@ -1648,6 +1704,21 @@ impl LocalVarTable {
         slot
     }
 
+    /// Allocate each compiler slot again behind all the others, in order, the
+    /// old one left unused. Returns each old slot and its new one.
+    pub fn renew_synthetic(&mut self) -> Vec<(usize, usize)> {
+        let mut old: Vec<usize> = self.synthetic.iter().copied().collect();
+        old.sort_unstable();
+        old.into_iter()
+            .map(|slot| {
+                let name = std::mem::take(&mut self.slots[slot]);
+                self.index.remove(&name);
+                self.slots[slot] = format!("{name}#");
+                (slot, self.intern_synthetic(&name))
+            })
+            .collect()
+    }
+
     /// Whether the compiled source names a local called `name`.
     ///
     /// False both for a name with no slot at all and for one whose only slot
@@ -1657,6 +1728,14 @@ impl LocalVarTable {
         self.index
             .get(name)
             .is_some_and(|slot| !self.synthetic.contains(slot))
+    }
+
+    /// Whether `name` is a local of the compiler's own, which no script sees.
+    #[must_use]
+    pub fn is_synthetic(&self, name: &str) -> bool {
+        self.index
+            .get(name)
+            .is_some_and(|slot| self.synthetic.contains(slot))
     }
 
     /// Get or create a slot index for `name`.
@@ -1764,6 +1843,31 @@ pub struct FunctionAsm {
 }
 
 impl FunctionAsm {
+    /// An instruction line of this function counted from its body's first
+    /// line, as an error reports it.
+    #[must_use]
+    pub const fn body_line(&self, line: u32) -> u32 {
+        if self.body_base_line == 0 || line == 0 {
+            line
+        } else {
+            line.saturating_sub(self.body_base_line).saturating_add(1)
+        }
+    }
+
+    /// The command `errorInfo` names for `instruction`, its line, and the
+    /// commands logged after it ([`Instruction::error_info_enclosing`]), the
+    /// lines counted as [`Self::body_line`] does.
+    #[must_use]
+    pub fn error_info(&self, instruction: &Instruction) -> (String, u32, Vec<(String, u32)>) {
+        let (text, line) = instruction.error_info_text();
+        let enclosing = instruction
+            .error_info_enclosing()
+            .iter()
+            .map(|(text, line)| (text.clone(), self.body_line(*line)))
+            .collect();
+        (text.to_owned(), self.body_line(line), enclosing)
+    }
+
     /// The rungs this function's sites rest on, read off what it records.
     ///
     /// Generic dispatch, rung 0, is always among them: every function's words
@@ -2209,6 +2313,8 @@ mod tests {
                 Op::FOREACH_START => (Op::FOREACH_START.mnemonic(), Op::FOREACH_START.size()),
                 Op::FOREACH_STEP => (Op::FOREACH_STEP.mnemonic(), Op::FOREACH_STEP.size()),
                 Op::FOREACH_END => (Op::FOREACH_END.mnemonic(), Op::FOREACH_END.size()),
+                Op::FOREACH_START4 => (Op::FOREACH_START4.mnemonic(), Op::FOREACH_START4.size()),
+                Op::FOREACH_STEP4 => (Op::FOREACH_STEP4.mnemonic(), Op::FOREACH_STEP4.size()),
                 Op::LMAP_COLLECT => (Op::LMAP_COLLECT.mnemonic(), Op::LMAP_COLLECT.size()),
                 Op::DICT_FIRST => (Op::DICT_FIRST.mnemonic(), Op::DICT_FIRST.size()),
                 Op::DICT_NEXT => (Op::DICT_NEXT.mnemonic(), Op::DICT_NEXT.size()),
@@ -2347,6 +2453,10 @@ mod tests {
                 }
                 Op::RETURN_STK => (Op::RETURN_STK.mnemonic(), Op::RETURN_STK.size()),
                 Op::REVERSE => (Op::REVERSE.mnemonic(), Op::REVERSE.size()),
+                Op::SWAP => (Op::SWAP.mnemonic(), Op::SWAP.size()),
+                Op::DICT_PUT => (Op::DICT_PUT.mnemonic(), Op::DICT_PUT.size()),
+                Op::ERROR_PREFIX_EQ => (Op::ERROR_PREFIX_EQ.mnemonic(), Op::ERROR_PREFIX_EQ.size()),
+                Op::JUMP_TABLE_NUM => (Op::JUMP_TABLE_NUM.mnemonic(), Op::JUMP_TABLE_NUM.size()),
                 Op::NUMERIC_TYPE => (Op::NUMERIC_TYPE.mnemonic(), Op::NUMERIC_TYPE.size()),
                 Op::TRY_CVT_TO_BOOLEAN => (
                     Op::TRY_CVT_TO_BOOLEAN.mnemonic(),
@@ -2474,6 +2584,8 @@ mod tests {
             Op::FOREACH_START,
             Op::FOREACH_STEP,
             Op::FOREACH_END,
+            Op::FOREACH_START4,
+            Op::FOREACH_STEP4,
             Op::LMAP_COLLECT,
             Op::DICT_FIRST,
             Op::DICT_NEXT,
@@ -2573,6 +2685,10 @@ mod tests {
             Op::PUSH_RETURN_OPTS,
             Op::RETURN_STK,
             Op::REVERSE,
+            Op::SWAP,
+            Op::DICT_PUT,
+            Op::ERROR_PREFIX_EQ,
+            Op::JUMP_TABLE_NUM,
             Op::NUMERIC_TYPE,
             Op::TRY_CVT_TO_BOOLEAN,
             Op::STR_CLASS,
@@ -2655,7 +2771,6 @@ mod tests {
         let instr = Instruction::new(Op::PUSH1, vec![Operand::Imm(5)]);
         assert_eq!(instr.op, Op::PUSH1);
         assert_eq!(instr.offset, -1);
-        assert!(!instr.no_fold);
     }
 
     fn pack_stamp(pack: &str, content_hash: u64) -> tcl_runtime_api::PackFactStamp {

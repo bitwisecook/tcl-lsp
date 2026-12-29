@@ -395,7 +395,7 @@ pub(crate) fn scan_dict_pairs(bytes: &[u8]) -> Result<BytePairs, DictError> {
         if el.literal {
             raw.to_vec()
         } else {
-            tcl_syntax::backslash::decode_bytes(raw).into_owned()
+            tcl_syntax::backslash::decode_value_bytes(raw, tcl_syntax::backslash::runtime_escapes())
         }
     };
     let next =

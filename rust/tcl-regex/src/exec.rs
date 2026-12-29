@@ -33,14 +33,14 @@
 //! matched by a backtracking path ([`Matcher::bt`]) that threads capture state
 //! and is ordered to honour the same longest/shortest preferences.
 
-use crate::ast::{Anchor, CharSet, Node, Pref, case_variants};
-use crate::defs::{Chr, DUPINF, REG_ICASE, REG_NLANCH, REG_NOTBOL, REG_NOTEOL};
+use crate::ast::{Anchor, CharSet, Node, Pref};
+use crate::defs::{self, Chr, DUPINF, REG_ICASE, REG_NLANCH, REG_NOTBOL, REG_NOTEOL};
 use std::cell::{Cell, RefCell};
 // A `BTreeMap` (not `HashMap`) keeps the engine free of any RNG/entropy
 // dependency, so it embeds cleanly in freestanding / wasm / C-linked builds.
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use tcl_core_types::RecursionLimit;
+use tcl_core_types::{CharacterClass, Characters, RecursionLimit};
 
 /// Half-open character span `[start, end)`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -207,12 +207,8 @@ pub(crate) struct Matcher<'a> {
     stop: Option<ExecStop>,
 }
 
-fn is_word(c: Chr) -> bool {
-    char::from_u32(c).is_some_and(|c| c.is_alphanumeric() || c == '_')
-        || matches!(
-            c,
-            0x203F | 0x2040 | 0x2054 | 0xFE33 | 0xFE34 | 0xFE4D | 0xFE4E | 0xFE4F | 0xFF3F
-        )
+fn is_word(cflags: i32, c: Chr) -> bool {
+    defs::characters(cflags).regex_is(CharacterClass::Word, c)
 }
 
 impl<'a> Matcher<'a> {
@@ -349,8 +345,8 @@ impl<'a> Matcher<'a> {
     /// Is the zero-width `anchor` satisfied at character position `pos`?
     fn anchor_ok(&self, anchor: Anchor, pos: usize) -> bool {
         let len = self.len();
-        let left_word = pos > 0 && is_word(self.subj[pos - 1]);
-        let right_word = pos < len && is_word(self.subj[pos]);
+        let left_word = pos > 0 && is_word(self.cflags, self.subj[pos - 1]);
+        let right_word = pos < len && is_word(self.cflags, self.subj[pos]);
         match anchor {
             Anchor::Bol => {
                 if pos == 0 {
@@ -551,14 +547,21 @@ impl<'a> Matcher<'a> {
     /// Find the leftmost-longest match at or after `from`: the capture spans
     /// (index 0 = whole match; `None` = non-participating), a completed
     /// no-match, or the stop that left the search incomplete — a partial
-    /// reachable set proves neither the extent nor its absence.
-    pub(crate) fn search(&mut self, root: &Node, nsub: usize, from: usize) -> ExecOutcome {
+    /// reachable set proves neither the extent nor its absence. `program` is
+    /// `root`'s start scan, where it has one.
+    pub(crate) fn search(
+        &mut self,
+        root: &Node,
+        program: Option<&crate::nfa::Program>,
+        nsub: usize,
+        from: usize,
+    ) -> ExecOutcome {
         // A regular pattern is first scanned for where its leftmost match
         // starts: no start before it can match, so none is simulated, and a
         // pattern that matches nowhere is answered by the scan alone.
-        let from = match crate::nfa::Program::compile(root) {
+        let from = match program {
             Some(program) => {
-                let start = self.leftmost_start(&program, from);
+                let start = self.leftmost_start(program, from);
                 self.start_scan = self.spent();
                 match start {
                     Some(start) => start,
@@ -612,7 +615,7 @@ impl<'a> Matcher<'a> {
     /// each an instruction and the start it came from, advance a character at
     /// a time, ordered by start so the earliest start claims an instruction,
     /// and a new thread starts at each position until a match is seen.
-    fn leftmost_start(&mut self, program: &crate::nfa::Program<'_>, from: usize) -> Option<usize> {
+    fn leftmost_start(&mut self, program: &crate::nfa::Program, from: usize) -> Option<usize> {
         use crate::nfa::Inst;
         let mut claimed = vec![usize::MAX; program.insts.len()];
         let mut live: Vec<(usize, usize)> = Vec::new();
@@ -636,7 +639,7 @@ impl<'a> Matcher<'a> {
             let mut next = Vec::with_capacity(live.len());
             for &(pc, start) in &live {
                 if let Inst::Set(set) = program.insts[pc]
-                    && set.matches(self.subj[pos])
+                    && program.sets[set].matches(self.subj[pos])
                 {
                     self.close(program, &mut claimed, &mut next, pc + 1, start, pos + 1);
                 }
@@ -651,7 +654,7 @@ impl<'a> Matcher<'a> {
     /// already claimed at `pos` keeps its earlier start.
     fn close(
         &self,
-        program: &crate::nfa::Program<'_>,
+        program: &crate::nfa::Program,
         claimed: &mut [usize],
         threads: &mut Vec<(usize, usize)>,
         pc: usize,
@@ -905,15 +908,17 @@ fn dedup_sorted(mut v: Vec<usize>) -> Vec<usize> {
     v
 }
 
-/// Compare two codepoint slices, optionally case-insensitively (for `-nocase`
-/// backreferences).
-fn chr_eq(a: &[Chr], b: &[Chr], nocase: bool) -> bool {
-    if a.len() != b.len() {
-        return false;
-    }
-    a.iter()
-        .zip(b)
-        .all(|(&x, &y)| x == y || (nocase && case_variants(x).contains(&y)))
+/// Compare two codepoint slices, for `-nocase` backreferences by the lower
+/// case of the release `nocase` names (`casecmp`).
+fn chr_eq(a: &[Chr], b: &[Chr], nocase: Option<Characters>) -> bool {
+    let lower = |characters: Characters, c| char::from_u32(c).map(|c| characters.to_lower(c));
+    a.len() == b.len()
+        && a.iter().zip(b).all(|(&x, &y)| {
+            x == y
+                || nocase.is_some_and(|characters| {
+                    lower(characters, x).is_some_and(|x| lower(characters, y) == Some(x))
+                })
+        })
 }
 
 impl Matcher<'_> {
@@ -1046,8 +1051,8 @@ impl Bt<'_> {
 
     fn anchor_ok(&self, anchor: Anchor, pos: usize) -> bool {
         let len = self.subj.len();
-        let left_word = pos > 0 && is_word(self.subj[pos - 1]);
-        let right_word = pos < len && is_word(self.subj[pos]);
+        let left_word = pos > 0 && is_word(self.cflags, self.subj[pos - 1]);
+        let right_word = pos < len && is_word(self.cflags, self.subj[pos]);
         match anchor {
             Anchor::Bol => {
                 if pos == 0 {
@@ -1338,7 +1343,7 @@ impl Bt<'_> {
             return k(pos);
         }
         let l = text.len();
-        let nocase = self.cflags & REG_ICASE != 0;
+        let nocase = (self.cflags & REG_ICASE != 0).then(|| defs::characters(self.cflags));
         // Greedily count the maximum further repetitions possible from `pos`,
         // capped by `max` (DUPINF means unbounded).
         let mut max_reps = 0i32;

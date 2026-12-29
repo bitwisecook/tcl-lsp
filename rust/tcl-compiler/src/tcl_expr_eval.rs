@@ -3668,6 +3668,10 @@ mod tests {
     #[test]
     fn pow_integer() {
         assert_eq!(eval_str("2 ** 10"), Some(TclValue::Int(1024)));
+        // An integer to the first power keeps its spelling, which a folded
+        // number has not (tclsh 8.5 to 9.1: `0x10`, `010`).
+        assert_eq!(eval_str("0x10 ** 1"), None);
+        assert_eq!(eval_str("(0x10 + 0) ** 1"), Some(TclValue::Int(16)));
         assert_eq!(eval_str("2 ** 0"), Some(TclValue::Int(1)));
         assert_eq!(eval_str("0 ** 5"), Some(TclValue::Int(0)));
         assert_eq!(eval_str("(-1) ** 3"), Some(TclValue::Int(-1)));

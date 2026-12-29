@@ -821,6 +821,7 @@ impl Context {
                 config.bigip_version(db),
                 config.targets(db),
                 config.package_provides(db),
+                tcl_lsp_db::session_source_encoding(db).map(tcl_dialect::DeclaredEncoding::name),
                 format!("{:?}", file.workspace_class_factories(db)),
                 format!("{:?}", file.workspace_subclass_methods(db)),
                 classes,
