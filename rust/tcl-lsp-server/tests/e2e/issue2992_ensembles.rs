@@ -471,7 +471,7 @@ puts [dict alpha x]
 const TOOL: &str = "namespace eval tool {\n    proc work {} { return w }\n    namespace export wo*\n    namespace ensemble create\n}\n";
 
 /// `(document, line, character)` of every edit in a rename result.
-fn edit_sites(result: &Value) -> Vec<(String, u64, u64)> {
+pub(crate) fn edit_sites(result: &Value) -> Vec<(String, u64, u64)> {
     let mut sites: Vec<_> = rename_edits(result)
         .into_iter()
         .flat_map(|(uri, edits)| {
@@ -489,7 +489,7 @@ fn edit_sites(result: &Value) -> Vec<(String, u64, u64)> {
     sites
 }
 
-fn reference_sites(result: &Value) -> Vec<(String, u64, u64)> {
+pub(crate) fn reference_sites(result: &Value) -> Vec<(String, u64, u64)> {
     let mut sites: Vec<_> = locations(result)
         .into_iter()
         .map(|l| {
@@ -720,6 +720,50 @@ fn a_call_beside_the_proc_through_an_ensemble_elsewhere_c202() {
     }
 }
 
+/// A procedure body runs after the file that sources it has made the
+/// ensemble; a call at load level runs before. tclsh 8.6.18 and 9.0.4 print
+/// `111` for `main.tcl`.
+#[test]
+fn a_body_calls_the_ensemble_of_the_file_that_sources_it_3539() {
+    let root = std::env::temp_dir().join(format!("tcl-lsp-e2e-3539-{}", std::process::id()));
+    std::fs::create_dir_all(&root).expect("create workspace root");
+    let lib_src = "namespace eval e {proc helper {} {return 1}; proc w {} {return [e helper]}}\n\
+                   proc out {} {return [e helper][::e::helper]}\n\
+                   catch {e helper}\n";
+    let main_src = "source lib.tcl\n\
+                    namespace eval e {namespace export helper; namespace ensemble create}\n\
+                    puts [e::w][out]\n";
+    let uri = |name: &str| format!("file://{}", root.join(name).to_string_lossy());
+    let (lib, main) = (uri("lib.tcl"), uri("main.tcl"));
+    std::fs::write(root.join("lib.tcl"), lib_src).expect("write lib.tcl");
+    std::fs::write(root.join("main.tcl"), main_src).expect("write main.tcl");
+    let mut lsp = Lsp::at_workspace_root(&root);
+    lsp.open_ready(&lib, lib_src);
+    lsp.open_ready(&main, main_src);
+    let want = [
+        (lib.clone(), 0, 23),
+        (lib.clone(), 0, 66),
+        (lib.clone(), 1, 23),
+        (lib.clone(), 1, 31),
+        (main.clone(), 1, 35),
+    ];
+    let from: Vec<_> = [(0, 24), (0, 67), (1, 24), (1, 37)]
+        .into_iter()
+        .map(|(line, ch)| {
+            let renamed = lsp.await_query_settled(
+                std::time::Duration::from_secs(20),
+                |lsp| lsp.rename(&lib, line, ch, "fresh"),
+                |result| edit_sites(result).len() == want.len(),
+            );
+            edit_sites(&renamed)
+        })
+        .collect();
+    let _ = std::fs::remove_dir_all(&root);
+    for sites in from {
+        assert_eq!(sites, want);
+    }
+}
+
 /// A caller the editor never opened is read by the workspace scan.
 #[test]
 fn an_ensemble_call_in_an_unopened_file_c202() {
@@ -857,6 +901,119 @@ fn a_delimited_export_word_keeps_its_delimiters() {
                 })],
                 "{word}: {renamed}"
             );
+        }
+    }
+}
+
+/// Every `@` marks one spelling of the proc's name. A rename from any of them
+/// rewrites them all and nothing else, and references list the same places.
+fn assert_marked_sites(marked: &str) {
+    let source = marked.replace('@', "");
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, &source);
+    let mut want = Vec::new();
+    for (line, text) in (0u32..).zip(marked.lines()) {
+        for (seen, (at, _)) in text.match_indices('@').enumerate() {
+            want.push((line, u32::try_from(at - seen).unwrap()));
+        }
+    }
+    let sites: Vec<_> = want
+        .iter()
+        .map(|&(line, ch)| (uri.clone(), u64::from(line), u64::from(ch)))
+        .collect();
+    for &(line, ch) in &want {
+        let renamed = lsp.rename(&uri, line, ch, "fresh");
+        assert_eq!(edit_sites(&renamed), sites, "from {line}:{ch} of\n{source}");
+        let found = lsp.references(&uri, line, ch, true);
+        for site in &sites {
+            assert!(
+                reference_sites(&found).contains(site),
+                "{site:?} from {line}:{ch} of\n{source}"
+            );
+        }
+    }
+}
+
+/// The subcommand of an ensemble can be an ensemble itself.
+/// tclsh 8.5.19 to 9.1.0 run each program before and after the rename.
+#[test]
+fn a_call_through_nested_ensembles_is_renamed_3539() {
+    for marked in [
+        "namespace eval a {namespace eval b {proc @work {} {return w}; namespace export *; namespace ensemble create}; namespace export b; namespace ensemble create}\nputs [a b @work]\nputs [a::b @work]\n",
+        "namespace eval a::b::c {proc @work {x} {return $x}; namespace export @work; namespace ensemble create}\nnamespace eval a::b {namespace export c; namespace ensemble create}\nnamespace eval a {namespace export b; namespace ensemble create}\nproc main {} {a b c @work 1}\nputs [main][a b c {@work} 2]\n",
+        "namespace eval a {namespace eval b {proc @work {} {return w}; namespace ensemble create -subcommands {@work}}; namespace ensemble create -map {go ::a::b}}\nputs [a go @work]\n",
+    ] {
+        assert_marked_sites(marked);
+    }
+}
+
+/// `-map` and `-subcommands` values can be built where they are given. A key
+/// of a map is not the proc's name.
+#[test]
+fn an_ensemble_list_built_in_place_is_renamed_3539() {
+    let tool = "namespace eval tool {proc @work {args} {return w}; namespace ensemble create";
+    for marked in [
+        format!(
+            "{tool}}}\nnamespace ensemble configure tool -map [list work ::tool::@work]\nputs [tool work]\n"
+        ),
+        format!("{tool} -map [dict create work ::tool::@work]}}\nputs [tool work]\n"),
+        format!(
+            "{tool} -map [list go [list ::tool::@work 1] at {{::tool::@work 2}}]}}\nputs [tool go][tool at]\n"
+        ),
+        format!(
+            "{tool} -map {{at ::tool::other}}}}\nproc tool::other {{}} {{}}\nnamespace ensemble configure tool -map [dict replace [namespace ensemble configure tool -map] go ::tool::@work]\nputs [tool go]\n"
+        ),
+        format!("{tool} -subcommands [list @work]}}\nputs [tool @work]\n"),
+    ] {
+        assert_marked_sites(&marked.replace("::tool::@work", "@::tool::work"));
+    }
+}
+
+/// With `-parameters` the subcommand comes after them (tclsh 8.6.18 to 9.1.0).
+#[test]
+fn a_subcommand_after_ensemble_parameters_is_renamed_3539() {
+    for marked in [
+        "namespace eval tool {proc @work {p x} {return $p$x}; namespace export *; namespace ensemble create -parameters {p}}\nputs [tool 1 @work 2]\nputs [tool work @work work]\n",
+        "namespace eval tool {proc @work {p q} {return $p$q}; namespace export *; namespace ensemble create -parameters [list p q]}\nset v 1\nputs [tool $v [clock seconds] @work]\n",
+        "namespace eval a {namespace eval b {proc @work {p} {return $p}; namespace export *; namespace ensemble create -parameters p}; namespace export *; namespace ensemble create -parameters p}\nputs [a b b @work]\n",
+    ] {
+        assert_marked_sites(marked);
+    }
+}
+
+/// Another file does not know where the subcommand is in these calls, so the
+/// rename says so instead of missing them.
+#[test]
+fn a_call_that_cannot_be_followed_elsewhere_refuses_the_rename_3539() {
+    for (tool, call, follows) in [
+        (
+            "namespace eval a {namespace eval b {proc work {} {return w}; namespace export *; namespace ensemble create}; namespace export b; namespace ensemble create}\n",
+            "puts [a b work]\n",
+            false,
+        ),
+        (
+            "namespace eval a {namespace eval b {proc work {} {return w}; namespace export *; namespace ensemble create}; namespace export b; namespace ensemble create}\n",
+            "puts [a::b work]\n",
+            true,
+        ),
+        (
+            "namespace eval a {proc zz {} {}; proc work {p} {return w}; namespace export *; namespace ensemble create -parameters p}\n",
+            "set v 1\nputs [a $v work]\n",
+            false,
+        ),
+    ] {
+        let mut lsp = Lsp::tcl();
+        let (lib, main) = (unique_uri("tcl"), unique_uri("tcl"));
+        lsp.open_ready(&lib, tool);
+        lsp.open_ready(&main, call);
+        let ch = u32::try_from(tool.find("work").unwrap()).unwrap();
+        if follows {
+            let renamed = lsp.rename(&lib, 0, ch, "fresh");
+            assert_eq!(edit_sites(&renamed).len(), 2, "{call}: {renamed}");
+        } else {
+            let refused = lsp.rename_error(&lib, 0, ch, "fresh").to_string();
+            assert!(refused.contains("cannot be followed"), "{call}: {refused}");
         }
     }
 }

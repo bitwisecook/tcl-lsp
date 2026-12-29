@@ -60,9 +60,26 @@ pub(super) struct PrefixWalkCommands {
     /// each may or may not be bound, so neither it nor a fallback past it
     /// resolves.
     pub(super) maybe: std::collections::HashSet<String>,
+    /// The namespaces a statement the walk has passed created, with their
+    /// ancestors. A deletion makes the whole walk [`Self::opaque`].
+    pub(super) namespaces: std::collections::HashSet<String>,
 }
 
 impl PrefixWalkCommands {
+    /// Record that `namespace`, fully qualified, exists from here on.
+    pub(super) fn create_namespace(&mut self, namespace: &str) {
+        let mut name = namespace;
+        while !name.is_empty() {
+            self.namespaces.insert(name.to_owned());
+            name = name.rsplit_once("::").map_or("", |(parent, _)| parent);
+        }
+    }
+
+    /// Whether `namespace` exists on every path to this point of the walk.
+    pub(super) fn namespace_exists(&self, namespace: &str) -> bool {
+        !self.opaque && self.namespaces.contains(namespace)
+    }
+
     pub(super) fn invalidate(&mut self, name: Option<String>) {
         if let Some(name) = name {
             self.maybe.insert(name);
@@ -1202,6 +1219,8 @@ pub struct Analyser {
     /// An `interp hide` of the main interpreter has been walked, so a
     /// command name may no longer be visible there (#3110).
     pub(super) main_interp_hides: bool,
+    /// The commands a `rename` onto a taken name was refused for (#3204).
+    pub(super) refused_renames: std::collections::HashSet<String>,
     /// Creations of each named child in a procedure, method or conditional
     /// script, with their positions in the load-time deletion history.
     pub(super) possible_interp_creates: HashMap<String, Vec<PossibleInterpCreation>>,
@@ -2108,6 +2127,7 @@ impl Analyser {
             interpreters: HashMap::new(),
             dynamic_interp_ops: false,
             main_interp_hides: false,
+            refused_renames: std::collections::HashSet::new(),
             possible_interp_creates: HashMap::new(),
             interp_load_deletion_epochs: HashMap::new(),
             created_interp_keys: HashSet::new(),
@@ -3403,7 +3423,14 @@ impl Analyser {
             // put` E002) loses every cross-file class it was given.
             .with_workspace_class_factories(self.workspace_class_factories.clone())
             .with_workspace_subclass_methods(self.workspace_subclass_methods.clone())
-            .with_workspace_class_defs(self.workspace_class_defs.clone());
+            .with_workspace_class_defs(self.workspace_class_defs.clone())
+            .with_workspace_bare_word_classes(self.workspace_bare_word_classes.clone())
+            .with_bigip_version(self.library_versions.bigip_version.clone())
+            .with_declared_targets(self.declared_targets.clone())
+            .with_irule_module(self.irule_module)
+            .with_file_path(self.file_path.clone());
+        // The host's unit carries its cross-file call evidence.
+        fresh.cu_override.clone_from(&self.cu_override);
         fresh.capture_event_substitutions = self.capture_event_substitutions;
         fresh.analyse(new_text, dialect)
     }

@@ -908,6 +908,56 @@ fn diag_knows_the_procedure_a_factory_call_materialises() {
     assert_eq!(unknown, [(6, 7), (8, 13)]);
 }
 
+/// A factory with a literal body, one that computes several names, and a
+/// second factory call over the same name (#2143). The unknown calls, and only
+/// those, raise `invalid command name` in tclsh 8.4 to 9.1.
+#[test]
+fn diag_knows_the_procedures_any_literal_factory_call_makes() {
+    let scratch = Scratch::new("factory-made-procs");
+    let make = "proc Make {name} {proc $name {x} {return $x}}\n";
+    let cases = [
+        (format!("{make}Make port\nputs [port hi]\n"), vec![]),
+        (
+            "proc Make {name default} {\n  proc $name {} [subst -nocommands {return $default}]\n}\n\
+             Make port 1\nputs [port]\nMake port 2\nputs [port]\n"
+                .to_owned(),
+            vec![],
+        ),
+        (
+            "proc Make {n} {\n  proc get_$n {} {return 1}\n  proc set_$n {v} {return $v}\n}\n\
+             Make a\nputs [get_a][set_a 2]\nputs [get_b]\n"
+                .to_owned(),
+            vec![7],
+        ),
+        (
+            format!("proc user {{}} {{return [port hi]}}\n{make}Make port\nputs [user]\n"),
+            vec![],
+        ),
+        (format!("{make}if 0 {{Make port}}\nputs [port 1]\n"), vec![3]),
+        (format!("{make}set l {{port q}}\ncatch {{Make {{*}}$l}}\nputs [port 1]\n"), vec![4]),
+        (
+            "proc Make {name} {\n  if {$name eq {port}} return\n  proc $name {x} {return $x}\n}\n\
+             Make port\nputs [port 1]\n"
+                .to_owned(),
+            vec![6],
+        ),
+        (
+            format!("{make}proc Make {{name}} {{}}\nMake port\nputs [port 1]\n"),
+            vec![4],
+        ),
+    ];
+    for (index, (source, unknown)) in cases.iter().enumerate() {
+        let file = format!("made{index}.tcl");
+        scratch.write(&file, source);
+        let rows: Vec<u64> = diag_rows_in(&scratch, &[&file])
+            .into_iter()
+            .filter(|(_, code, _, _)| code == "W123")
+            .map(|(_, _, line, _)| line)
+            .collect();
+        assert_eq!(&rows, unknown, "{source}");
+    }
+}
+
 #[test]
 fn diag_resolves_literal_regex_arguments_and_flags() {
     let scratch = Scratch::new("regex-compile-diagnostics");
@@ -2341,8 +2391,28 @@ fn diag_reads_a_proven_option_before_an_unread_callback_is_stored() {
     let written = conflicts("::bibtex::parse -command handle -recordcommand rec\n");
     assert!(written > 0);
     assert_eq!(conflicts(&format!("{option}{parse}")), written);
+    // Each body holds the value until a command that may run the callback.
+    let option = "set o -recordcommand\n";
+    for held in [
+        format!("proc f {{}} {{\n{option}{parse}}}\n"),
+        format!("namespace eval n {{\n{option}{parse}}}\n"),
+        format!("oo::class create C {{method f {{}} {{\n{option}{parse}}}}}\n"),
+        format!("proc f x {{\n{option}if {{$x}} {{puts a}}\nputs [string length b]\n{parse}}}\n"),
+        format!("proc arm {{}} {{after 1 other}}\n{option}puts hi\n{parse}"),
+    ] {
+        assert_eq!(conflicts(&held), written, "{held}");
+    }
     // The callback, a loop's earlier turn or a called body may have changed it.
     for unknown in [
+        format!("namespace eval n {{\n{option}after 1 other\nupdate\n{parse}}}\n"),
+        format!("proc arm {{}} {{after 1 other; update}}\n{option}set x [arm]\n{parse}"),
+        format!(
+            "proc arm {{}} {{after 1 other; update}}\n{option}if {{[arm] eq {{}}}} {{\n{parse}}}\n"
+        ),
+        format!(
+            "proc arm {{}} {{after 1 other; update}}\n{option}::bibtex::parse -command [arm] $o rec\n"
+        ),
+        format!("trace add execution puts enter $h\n{option}puts hi\n{parse}"),
         format!("{option}after 100 other\nupdate\n{parse}"),
         format!("{option}while {{[incr n] < 3}} {{\n{parse}update\n}}\n"),
         format!("proc arm {{}} {{after 1 other; update}}\n{option}arm\n{parse}"),
@@ -5871,6 +5941,8 @@ fn irules_a_store_for_the_next_request_is_kept_3390() {
         ),
         when("HTTP_REQUEST", seen) + &when("HTTP_RESPONSE", "set v 1"),
         when("HTTP_REQUEST", "if {[catch {pool $v}]} { reject }") + &when("LB_SELECTED", "set v a"),
+        // Another iRule on the virtual server may read it (#3453).
+        when("CLIENT_ACCEPTED", &format!("{seen}; set v 1")),
     ] {
         let out = irules_opt(&source);
         assert!(!out.contains("# O"), "{source}: {out}");
@@ -5880,7 +5952,6 @@ fn irules_a_store_for_the_next_request_is_kept_3390() {
         );
     }
     for source in [
-        when("CLIENT_ACCEPTED", &format!("{seen}; set v 1")),
         when("HTTP_REQUEST", "set v 1; set v 2; log local0. $v"),
         when("HTTP_REQUEST", "log local0. hi") + &when("HTTP_RESPONSE", "set v 1"),
     ] {

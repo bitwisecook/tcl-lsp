@@ -1085,10 +1085,12 @@ impl CommandSurface {
     }
 }
 
-/// The runtime context and effective command surface captured at the same time.
+/// The runtime context, spec-pack facts and effective command surface captured
+/// at the same time.
 #[derive(Clone)]
 pub(crate) struct InheritedPin {
     pin: PinnedContext,
+    pack_facts: Vec<tcl_runtime_api::PackFactStamp>,
     command_surface: CommandSurface,
 }
 
@@ -2069,6 +2071,7 @@ impl Vm {
     pub(crate) fn inherited_pin(&self) -> InheritedPin {
         InheritedPin {
             pin: self.pin.clone(),
+            pack_facts: self.pack_facts.clone(),
             command_surface: self.command_surface,
         }
     }
@@ -2079,8 +2082,10 @@ impl Vm {
             profile,
             profile.vm_runtime_version,
         );
+        let pack_facts = self.pack_facts.clone();
         self.inherit_pin(InheritedPin {
             pin,
+            pack_facts,
             command_surface: CommandSurface::new(profile, point),
         });
     }
@@ -2089,16 +2094,18 @@ impl Vm {
     pub(crate) fn inherit_pin(&mut self, inherited: InheritedPin) {
         let InheritedPin {
             mut pin,
+            pack_facts,
             command_surface,
         } = inherited;
         let profile = pin.profile;
         let profile_changed = !std::ptr::eq(self.pin.profile, profile);
-        pin.restate(&self.pack_facts);
-        if pin.context != self.pin.context {
+        pin.restate(&pack_facts);
+        if pin.context != self.pin.context || pack_facts != self.pack_facts {
             // A unit admitted under the old context is checked again at its
             // next entry.
             self.bump_trace_deopt_epoch();
         }
+        self.pack_facts = pack_facts;
         self.pin = pin;
         // The 8.4 `namespace path` tier gate (M10.1) and the availability
         // gate change resolution outcomes, so the command-resolution memo
