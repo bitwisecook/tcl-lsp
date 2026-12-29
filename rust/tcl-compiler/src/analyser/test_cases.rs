@@ -18,7 +18,7 @@
 
 //! The record of every test a document writes ([`TestCase`]).
 
-use tcl_lexer::{Span, Token, TokenType};
+use tcl_lexer::{Span, Token, TokenType, word_span_at};
 use tcl_registry::test_call::{TestPart, constraint_names};
 use tcl_registry::{InvocationArguments, InvocationWord};
 
@@ -74,9 +74,7 @@ impl Analyser {
             command,
             span: Span::new(
                 head.span.start(),
-                tokens
-                    .last()
-                    .map_or(head.span.end(), |token| token.span.end()),
+                word_span_at(&self.source, tokens.last().unwrap_or(&head).span).end(),
             ),
             namespace: self.command_resolution_namespace(scope_path),
             words: Vec::new(),
@@ -104,7 +102,7 @@ impl Analyser {
             .zip(tokens)
             .enumerate()
             .map(|(index, (value, token))| TestWord {
-                span: token.span,
+                span: word_span_at(&self.source, token.span),
                 value: value.filter(|_| !is_script(call, index)),
             })
             .collect();
@@ -120,7 +118,7 @@ impl Analyser {
         let at = |offset: usize| u32::try_from(start + offset).ok();
         match (written, at(range.start), at(range.end)) {
             (true, Some(from), Some(to)) => Span::new(from, to),
-            _ => token.span,
+            _ => word_span_at(&self.source, token.span),
         }
     }
 }

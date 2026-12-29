@@ -924,6 +924,7 @@ impl Analyser {
             ps.procs = proc_scope.procs;
             ps.classes = proc_scope.classes;
             ps.children = proc_scope.children;
+            ps.defined_symbols = proc_scope.defined_symbols;
         }
         let r = std::mem::take(&mut frag.result);
         self.merge_fragment_result(r, shell_var_keys);

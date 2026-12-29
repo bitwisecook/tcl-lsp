@@ -39,7 +39,7 @@ foreach i {1 2} {
 test {a[5]} {
     one word
 } {
-    -body {return -code error -errorcode {A B} oops}
+    -body {error oops {} {A B}}
     -returnCodes error
     -result oops
 }
