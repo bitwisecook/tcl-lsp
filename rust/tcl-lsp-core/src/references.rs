@@ -5897,9 +5897,10 @@ mod tests {
     /// scan of every command reads them once, however many methods there are.
     #[test]
     fn a_method_scan_reads_the_document_identities_once_3552() {
-        let methods: String = (0..50)
+        let methods: Vec<String> = (0..50)
             .map(|i| format!("method m{i} {{}} {{ if {{1}} {{ C target }} }}\n"))
             .collect();
+        let methods = methods.concat();
         let source = format!("oo::class create D {{\n{methods}}}\n");
         let dialect = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
         let analysis = analyse(&source);

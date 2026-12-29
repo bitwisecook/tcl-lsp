@@ -72,7 +72,7 @@ impl DiagWorkspace {
         index.set_source_resolver(resolve_source_edge, fold_document_constants);
         index.set_source_entry_path(source_entry_path);
         let inputs: Vec<_> = documents.iter().zip(profiles.iter().copied()).collect();
-        let analyses = in_parallel(&inputs, |(document, dialect)| {
+        let read = in_parallel(&inputs, |(document, dialect)| {
             (sole.is_none() && !is_bigip_dialect(dialect.name)).then(|| {
                 let file_path = document.path.as_deref().and_then(Path::to_str);
                 analyse(&document.analysis_source(), file_path, dialect, encoding)
@@ -80,8 +80,8 @@ impl DiagWorkspace {
         })?;
         let mut keys = Vec::with_capacity(documents.len());
         let mut dialects = HashMap::new();
-        for (i, ((document, dialect), analysis)) in inputs.iter().zip(&analyses).enumerate() {
-            let Some(analysis) = sole.or(analysis.as_ref()) else {
+        for (i, ((document, dialect), own)) in inputs.iter().zip(&read).enumerate() {
+            let Some(analysis) = sole.or(own.as_ref()) else {
                 keys.push(None);
                 continue;
             };
