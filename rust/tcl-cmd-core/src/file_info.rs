@@ -104,10 +104,12 @@ impl<'a> Files<'a> {
         use FileAnswer::{Integer, List, Nothing, Text, Truth};
 
         Some(match (member, words) {
-            ("exists", [name]) => self.reached(name).map(|name| Truth(self.fs.exists(&name))),
-            ("readable", [name]) => self.allows(name, FileAccess::Read).map(Truth),
-            ("writable", [name]) => self.allows(name, FileAccess::Write).map(Truth),
-            ("executable", [name]) => self.allows(name, FileAccess::Execute).map(Truth),
+            ("exists", [name]) => Ok(Truth(
+                self.reached(name).is_ok_and(|name| self.fs.exists(&name)),
+            )),
+            ("readable", [name]) => Ok(Truth(self.allows(name, FileAccess::Read))),
+            ("writable", [name]) => Ok(Truth(self.allows(name, FileAccess::Write))),
+            ("executable", [name]) => Ok(Truth(self.allows(name, FileAccess::Execute))),
             ("isdirectory", [name]) => Ok(Truth(self.is(name, |entry| entry.is_dir))),
             ("isfile", [name]) => Ok(Truth(self.is(name, |entry| entry.is_file))),
             ("owned", [name]) => {
@@ -153,9 +155,9 @@ impl<'a> Files<'a> {
         PathReading::of_release(self.release)
     }
 
-    fn allows(&self, name: &str, access: FileAccess) -> Result<bool, CmdError> {
+    fn allows(&self, name: &str, access: FileAccess) -> bool {
         self.reached(name)
-            .map(|name| self.fs.allows_access(&name, access))
+            .is_ok_and(|name| self.fs.allows_access(&name, access))
     }
 
     /// Whether `name` is an entry for which `test` holds.
