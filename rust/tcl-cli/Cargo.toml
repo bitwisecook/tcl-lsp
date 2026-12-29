@@ -38,6 +38,11 @@ tcl-lowering = { path = "../tcl-lowering" }
 tcl-binding = { path = "../tcl-binding" }
 # `tcl report` hosts the language server in-process.
 tcl-lsp-server = { path = "../tcl-lsp-server" }
+# `tcl diag` settles calls between its inputs as the editor's workspace does.
+tcl-lsp-diagnostics = { path = "../tcl-lsp-diagnostics" }
+tcl-lsp-documents = { path = "../tcl-lsp-documents" }
+tcl-lsp-session = { path = "../tcl-lsp-session" }
+tcl-lsp-workspace = { path = "../tcl-lsp-workspace" }
 tcl-db = { path = "../tcl-db" }
 tcl-session = { path = "../tcl-session" }
 tcl-ide-edit = { path = "../tcl-ide-edit" }
@@ -49,6 +54,7 @@ tcl-source = { path = "../tcl-source" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-version = { path = "../tcl-version" }
 tcl-diagram = { path = "../tcl-diagram" }
+ls-types = "0.0.6"
 clap = { version = "4", features = ["derive", "wrap_help"] }
 clap_complete = "4"
 anyhow = "1"

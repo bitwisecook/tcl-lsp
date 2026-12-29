@@ -19,6 +19,7 @@
 //! Retained metadata for source lattice projection, independently of execution.
 
 use crate::compilation_unit::FunctionUnit;
+use std::collections::HashMap;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_binding::registry_invocation::InvocationMetadataContext;
@@ -105,9 +106,41 @@ pub(crate) struct TaintSourceContext<'a> {
     body_id: Option<tcl_binding::command_binding::ir::ProcedureId>,
     module_owner: Option<&'a tcl_binding::command_binding::RetainedSourceModuleBindings>,
     authored_body: Option<authored_body::AuthoredBodyTaintContext<'a>>,
-    procedure_summaries: Option<&'a ProcedureSummaries>,
-    /// How many replayed scripts hold the function.
-    script_depth: u32,
+    solved: Option<&'a crate::taint_interproc::InterprocTaintResult>,
+    /// The innermost replayed script that holds the function.
+    replayed: Option<&'a ReplayedScript<'a>>,
+}
+
+/// A script that is being read again, inside any others.
+pub(super) struct ReplayedScript<'a> {
+    source: &'a str,
+    seeds: &'a HashMap<String, super::TaintLattice>,
+    outer: Option<&'a Self>,
+    depth: u32,
+}
+
+impl<'a> ReplayedScript<'a> {
+    /// `None` when an enclosing replay already reads `source` with the same
+    /// values, so that reading it once more finds nothing new.
+    pub(super) fn within(
+        outer: Option<&'a Self>,
+        source: &'a str,
+        seeds: &'a HashMap<String, super::TaintLattice>,
+    ) -> Option<Self> {
+        let mut enclosing = outer;
+        while let Some(replay) = enclosing {
+            if replay.source == source && replay.seeds == seeds {
+                return None;
+            }
+            enclosing = replay.outer;
+        }
+        Some(Self {
+            source,
+            seeds,
+            outer,
+            depth: outer.map_or(1, |outer| outer.depth + 1),
+        })
+    }
 }
 
 pub(crate) type ProcedureSummaries = std::collections::HashMap<
@@ -116,6 +149,16 @@ pub(crate) type ProcedureSummaries = std::collections::HashMap<
 >;
 
 impl<'a> TaintSourceContext<'a> {
+    /// Whether the document defines a procedure whose simple name is `name`.
+    pub(super) fn defines_command(self, name: &str) -> bool {
+        self.module.is_some_and(|module| {
+            module
+                .procedures
+                .values()
+                .any(|procedure| tcl_syntax::naming::key_tail(&procedure.name) == name)
+        })
+    }
+
     pub(crate) const fn metadata_context(self) -> Option<InvocationMetadataContext<'a>> {
         self.metadata
     }
@@ -167,8 +210,8 @@ impl<'a> TaintSourceContext<'a> {
             body_id: None,
             module_owner: None,
             authored_body: None,
-            procedure_summaries: None,
-            script_depth: 0,
+            solved: None,
+            replayed: None,
         }
     }
 
@@ -305,8 +348,8 @@ impl<'a> TaintSourceContext<'a> {
             body_id: None,
             module_owner,
             authored_body: None,
-            procedure_summaries: None,
-            script_depth: 0,
+            solved: None,
+            replayed: None,
         }
     }
 
@@ -352,36 +395,41 @@ impl<'a> TaintSourceContext<'a> {
             body_id: None,
             module_owner: None,
             authored_body: None,
-            procedure_summaries: None,
-            script_depth: 0,
+            solved: None,
+            replayed: None,
         }
     }
 
     /// Attach the return summaries the supplied taints were solved under.
-    pub(crate) const fn with_procedure_summaries(
+    pub(crate) const fn with_solved_taints(
         self,
-        summaries: Option<&'a ProcedureSummaries>,
+        solved: Option<&'a crate::taint_interproc::InterprocTaintResult>,
     ) -> Self {
-        Self {
-            procedure_summaries: summaries,
-            ..self
-        }
+        Self { solved, ..self }
     }
 
-    /// State how many replayed scripts hold the function.
-    pub(super) const fn at_script_depth(self, script_depth: u32) -> Self {
-        Self {
-            script_depth,
-            ..self
-        }
+    pub(super) const fn within_replay(self, replayed: Option<&'a ReplayedScript<'a>>) -> Self {
+        Self { replayed, ..self }
     }
 
+    pub(super) const fn replayed(self) -> Option<&'a ReplayedScript<'a>> {
+        self.replayed
+    }
+
+    /// How many replayed scripts hold the function.
     pub(super) const fn script_depth(self) -> u32 {
-        self.script_depth
+        match self.replayed {
+            Some(replay) => replay.depth,
+            None => 0,
+        }
     }
 
-    pub(crate) const fn procedure_summaries(self) -> Option<&'a ProcedureSummaries> {
-        self.procedure_summaries
+    pub(crate) fn procedure_summaries(self) -> Option<&'a ProcedureSummaries> {
+        Some(&self.solved?.summaries)
+    }
+
+    pub(crate) fn instance_classes(self) -> Option<&'a super::LocalInstanceClasses> {
+        self.solved?.instance_classes.get(&self.body_id)
     }
 
     pub(crate) const fn module(self) -> Option<&'a tcl_binding::command_binding::ir::Module> {
@@ -470,7 +518,7 @@ pub(crate) struct TaintPropagationInputs<'a> {
     >,
     pub(crate) interproc: Option<&'a crate::interprocedural::InterproceduralAnalysis>,
     pub(crate) source: TaintSourceContext<'a>,
-    pub(crate) param_taints: Option<&'a std::collections::HashMap<String, super::TaintLattice>>,
+    pub(crate) param_taints: Option<&'a HashMap<String, super::TaintLattice>>,
     pub(crate) taint_summaries: Option<
         &'a std::collections::HashMap<
             tcl_binding::command_binding::ir::ProcedureId,

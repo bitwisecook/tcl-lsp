@@ -18,7 +18,7 @@
 
 //! Child interpreters: `interp create`, `delete`, `hide`, `expose` and the scripts `interp eval` runs in a child.
 
-use super::super::state::Analyser;
+use super::super::state::{Analyser, InterpEvent, InterpEventKind};
 use tcl_lexer::Token;
 
 /// The child an invocation's transitions create: its path (`None` for an
@@ -78,6 +78,15 @@ impl Analyser {
                     Some(Some(p)) => self.qualified_interp_key(p),
                     _ => self.mint_synthetic_offset_name("@autoname@", value_tok.span.start()),
                 };
+                if written.is_none() {
+                    // The walk of the substituted command records a named child.
+                    self.note_interp_event(
+                        key.clone(),
+                        value_tok,
+                        &[value_tok],
+                        InterpEventKind::Create,
+                    );
+                }
                 self.interpreters.insert(
                     key.clone(),
                     super::super::state::InterpState {
@@ -88,6 +97,21 @@ impl Analyser {
                 self.set_original_logical_interp_var_binding(name, key, value_tok, scope_path);
             }
         }
+    }
+
+    /// Record what the command from `head` to the last of `arguments` does to
+    /// the child at `key`.
+    pub(in super::super) fn note_interp_event(
+        &mut self,
+        key: String,
+        head: Token,
+        arguments: &[Token],
+        kind: InterpEventKind,
+    ) {
+        let end = arguments.last().unwrap_or(&head).span.end();
+        // A braced or bracketed word's token leaves out its closing byte.
+        let span = tcl_lexer::Span::new(head.span.start(), end.saturating_add(1));
+        self.interp_events.push(InterpEvent { key, span, kind });
     }
 
     /// Handle `interp eval PATH SCRIPT`: the script runs in a **child**
@@ -160,7 +184,7 @@ impl Analyser {
     }
 
     /// The state key of the interpreter `interp eval PATH …` names and
-    /// whether that path is known, reporting a child nothing creates (W140).
+    /// whether that path is known, recording the evaluation for W140.
     pub(in super::super) fn check_interp_eval_target(
         &mut self,
         args: &[String],
@@ -192,28 +216,14 @@ impl Analyser {
             (None, None, _) => self.qualified_interp_key(&args[1]),
         };
         if literal_path || resolved_dynamic.is_some() {
-            // Interpreter existence: evaluating into a
-            // known-but-never-created child raises `could not find
-            // interpreter` at run time.  Abstains when any interp operation
-            // in the file used a dynamic, *unresolvable* path (existence
-            // then unknowable).
-            if !self.interpreters.contains_key(&key)
-                && !self.dynamic_interp_ops
-                && !self.possible_interp_creates.contains(&key)
-                && let Some(tok) = arg_tokens.get(1)
-            {
-                self.result
-                    .diagnostics
-                    .push(crate::analyser::types::Diagnostic::new(
-                        tcl_core_types::DiagCode::W140,
-                        tok.span,
-                        format!(
-                            "interpreter '{}' is never created in this file — \
-                         `interp eval` will raise `could not find interpreter`",
-                            args[1]
-                        ),
-                        super::super::types::Severity::Warning,
-                    ));
+            // Whether the child exists is decided once the whole document is
+            // known ([`Self::emit_missing_interpreters`]).
+            if let Some(path) = arg_tokens.get(1) {
+                let kind = InterpEventKind::Eval {
+                    path: args[1].clone(),
+                    path_span: path.span,
+                };
+                self.note_interp_event(key.clone(), head.unwrap_or(*path), arg_tokens, kind);
             }
         }
         (key, literal_path || resolved_dynamic.is_some())

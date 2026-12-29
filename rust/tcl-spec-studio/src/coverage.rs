@@ -1436,6 +1436,7 @@ pub fn witness_member_spec(member: &MemberSpec) {
         visibility_effect: _,
         effect: _,
         wrapper_shift: _,
+        word_count: _,
     } = member;
 }
 
@@ -1456,6 +1457,7 @@ pub const MEMBER_SPEC: &[Field] = &[
     f("visibility_effect", Surface::Key("visibility_effect")),
     f("effect", Surface::Key("effect")),
     f("wrapper_shift", Surface::Key("wrapper_shift")),
+    f("word_count", Surface::Key("word_count")),
 ];
 
 /// Compile-time witness for [`OPTIONAL_MEMBER_ARGUMENT`].

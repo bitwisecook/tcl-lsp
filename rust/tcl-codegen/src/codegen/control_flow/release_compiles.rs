@@ -123,6 +123,8 @@ impl CodegenCtx<'_> {
             Some(LoweringHookId::For) => matches!(words.as_slice(), [_, test, next, body]
                     if test.simple() && next.simple() && body.simple())
             .then_some(0),
+            // `TclCompileIncrCmd` compiles a computed name too.
+            Some(LoweringHookId::Incr) => matches!(words.len(), 1 | 2).then_some(0),
             // `TclCompileWhileCmd` compiles a braced test with any body.
             Some(LoweringHookId::While) => {
                 matches!(words.as_slice(), [test, _] if test.simple()).then_some(0)
@@ -141,6 +143,15 @@ impl CodegenCtx<'_> {
                 .then_some(1),
             frame_local_words,
             in_procedure_only,
+            local_element: self.compiles_locals()
+                && words.first().is_some_and(|name| {
+                    !name.braced
+                        && tcl_syntax::naming::split_element_ref_bytes(name.text.as_bytes())
+                            .is_some_and(|(array, _)| {
+                                !tcl_syntax::naming::is_qualified(array)
+                                    && !array.iter().any(|byte| b"$[\\".contains(byte))
+                            })
+                }),
         })
     }
 

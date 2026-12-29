@@ -276,8 +276,7 @@ pub fn taint_warning_report_for_module_function<
         taints,
         executable_blocks,
         registry,
-        TaintSourceContext::for_module_function(registry, module, fu)
-            .with_procedure_summaries(solved.map(|solved| &solved.summaries)),
+        TaintSourceContext::for_module_function(registry, module, fu).with_solved_taints(solved),
         shadowed_builtins,
         (
             module_traces,
@@ -413,7 +412,7 @@ fn taint_warning_report_impl<
             dialect: context.dialect,
             source: context.source,
             taint_summaries: None,
-            instance_classes: None,
+            instance_classes: context.source.instance_classes(),
             source_position: None,
             source_tokens: None,
             word_offset: None,

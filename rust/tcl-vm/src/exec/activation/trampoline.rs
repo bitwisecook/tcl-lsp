@@ -19,12 +19,14 @@
 //! The NRE trampoline: driving an activation stack tick by tick, pushing frames and installing what a tick requests.
 
 use super::super::{
-    DriveMode, Frame, OriginalExecutionOwner, RunExit, ScriptNamespace, Tick, TickAction,
+    CommandEntry, DriveMode, Frame, OriginalExecutionOwner, RunExit, ScriptNamespace, Tick,
+    TickAction,
 };
-use crate::cmd_frames::{CommandFrame, ScriptFrame};
+use crate::cmd_frames::{CommandFrame, FrameOrigin, ScriptFrame};
 use crate::exec::ActivationUnit;
 use crate::interp::{Vm, err};
 use crate::value::Value;
+use std::ops::ControlFlow;
 use std::rc::Rc;
 use tcl_bytecode::Op;
 use tcl_runtime_api::{Code, CommandEvaluation, Completion};
@@ -37,7 +39,7 @@ impl Vm {
     /// `true` for [`invoke_command`](Self::invoke_command) running a proc body.
     ///
     /// The frame is boxed so no copy of it stays in this frame (or the
-    /// caller's) while the activation runs: a `TclOO` method call recurses
+    /// caller's) while the activation runs: a host callback recurses
     /// natively through here (see `OO_DISPATCH_DEPTH_LIMIT`).
     pub(in super::super) fn run_activation(&mut self, initial: Box<Frame>) -> Completion<Value> {
         let mut acts = Vec::new();
@@ -222,9 +224,7 @@ impl Vm {
                 frame.chunk_commands.insert(binding.clone(), captured);
             }
         }
-        if let Some(ctx) = self.pending_exec_leave.take() {
-            frame.exec_leave.push(ctx);
-        }
+        frame.exec_leave.append(&mut self.pending_exec_leave);
         let in_procedure = std::mem::take(&mut self.pending.procedure_body)
             || acts.last().is_some_and(|parent| {
                 parent.unit == ActivationUnit::WithinProcedure
@@ -234,6 +234,35 @@ impl Vm {
             frame.unit = ActivationUnit::WithinProcedure;
         }
         acts.push(frame);
+    }
+
+    fn install_call(
+        &mut self,
+        acts: &mut Vec<Frame>,
+        proc: crate::command::PreparedProcedureActivation,
+        (invoked, argv): (Value, Vec<Value>),
+        lambda_registration: Option<crate::interp::CommandSidecarHandle>,
+        usage: &[crate::command::NativeArgumentUsageRewrite],
+    ) -> TickAction {
+        match self.enter_proc_with_usage(usage, &proc.proc, &proc.body, &invoked, &argv) {
+            Ok(()) => {
+                self.install_native_procedure_binding(proc.declaration_binding);
+                let mut frame = Frame::new_procedure(proc.body, &proc.proc, None);
+                // The C bytecode caller keeps its operand stack until
+                // TclNREvalObjv returns (tclExecute.c doInvocation/cleanupV).
+                // Move those same owning references with this activation.
+                frame.procedure_invocation = Some((invoked, argv));
+                frame.lambda_registration = lambda_registration;
+                self.push_frame(acts, frame);
+                TickAction::Resume
+            }
+            Err(completion) => {
+                if let Some(registration) = lambda_registration {
+                    self.retire_original_lambda_registration(&registration);
+                }
+                TickAction::Complete(self.settle_pending_exec_leave(completion))
+            }
+        }
     }
 
     /// Consume every tick shape at the single activation-install boundary.
@@ -253,25 +282,8 @@ impl Vm {
                 lambda_registration,
                 usage,
             } => {
-                match self.enter_proc_with_usage(&usage, &proc.proc, &proc.body, &invoked, &argv) {
-                    Ok(()) => {
-                        self.install_native_procedure_binding(proc.declaration_binding);
-                        let mut frame = Frame::new_procedure(proc.body, &proc.proc, None);
-                        // The C bytecode caller keeps its operand stack until
-                        // TclNREvalObjv returns (tclExecute.c doInvocation/cleanupV).
-                        // Move those same owning references with this activation.
-                        frame.procedure_invocation = Some((invoked, argv));
-                        frame.lambda_registration = lambda_registration;
-                        self.push_frame(acts, frame);
-                        TickAction::Resume
-                    }
-                    Err(completion) => {
-                        if let Some(registration) = lambda_registration {
-                            self.retire_original_lambda_registration(&registration);
-                        }
-                        TickAction::Complete(self.settle_pending_exec_leave(completion))
-                    }
-                }
+                let registration = lambda_registration;
+                self.install_call(acts, *proc, (invoked, argv), registration, &usage)
             }
             Tick::PushScript {
                 script,
@@ -338,6 +350,20 @@ impl Vm {
             } => {
                 self.push_frame(acts, Frame::new_try(*req, initial_options));
                 TickAction::Resume
+            }
+            Tick::Enter(enter) => {
+                let leaves = std::mem::take(&mut self.pending_exec_leave);
+                let entered = enter(self);
+                self.pending_exec_leave = leaves;
+                match entered {
+                    CommandEntry::Run(frame) => {
+                        self.push_boxed_frame(acts, frame);
+                        TickAction::Resume
+                    }
+                    CommandEntry::Finished(completion) => {
+                        TickAction::Deliver(self.settle_pending_exec_leave(completion))
+                    }
+                }
             }
             Tick::Tailcall(request) => {
                 TickAction::Complete(match self.schedule_tailcall(request) {
@@ -409,7 +435,16 @@ impl Vm {
                         && instruction.evaluation == CommandEvaluation::Compiled
                 })
             });
-        computed_expression.then_some(ScriptFrame::InPlaceOfCaller)
+        if computed_expression {
+            return Some(ScriptFrame::InPlaceOfCaller);
+        }
+        let line_base = parent.expression.as_ref()?.leading_lines;
+        (line_base != 0).then(|| {
+            ScriptFrame::Source(FrameOrigin {
+                file: None,
+                line_base,
+            })
+        })
     }
 
     /// Unwind from a limit reached between instructions; the completion that
@@ -480,6 +515,28 @@ impl Vm {
         }
     }
 
+    /// Settle a cancellation or an exceeded limit in place of the next tick:
+    /// break with the completion that ends the drive, or none where a frame
+    /// took it.
+    fn interrupted_before_tick(
+        &mut self,
+        acts: &mut Vec<Frame>,
+    ) -> ControlFlow<Option<Completion<Value>>> {
+        if let Some(completion) = self.canceled_before_tick(acts) {
+            return ControlFlow::Break(self.settle_completion(acts, completion));
+        }
+        // Enforce `interp limit $i time` for unbounded bytecode loops: the
+        // counter is Vm-scoped so it survives the short activations a
+        // command-driven loop re-enters (see `limit_check_tick`).
+        match self
+            .limit_check_tick()
+            .or_else(|| self.charge_built_value(acts))
+        {
+            Some(exceeded) => ControlFlow::Break(self.unwind_limit(acts, exceeded)),
+            None => ControlFlow::Continue(()),
+        }
+    }
+
     pub(in super::super) fn drive_loop(
         &mut self,
         acts: &mut Vec<Frame>,
@@ -498,23 +555,10 @@ impl Vm {
             if let Some(exit) = self.refused_before_tick(acts) {
                 return exit;
             }
-            if let Some(completion) = self.canceled_before_tick(acts) {
-                if let Some(done) = self.settle_completion(acts, completion) {
-                    return RunExit::Done(done);
-                }
-                continue;
-            }
-            // Enforce `interp limit $i time` for unbounded bytecode loops: the
-            // counter is Vm-scoped so it survives the short activations a
-            // command-driven loop re-enters (see `limit_check_tick`).
-            if let Some(c) = self
-                .limit_check_tick()
-                .or_else(|| self.charge_built_value(acts))
-            {
-                if let Some(done) = self.unwind_limit(acts, c) {
-                    return RunExit::Done(done);
-                }
-                continue;
+            match self.interrupted_before_tick(acts) {
+                ControlFlow::Break(Some(done)) => return RunExit::Done(done),
+                ControlFlow::Break(None) => continue,
+                ControlFlow::Continue(()) => {}
             }
             if fresh.is_none_or(|fresh| Some(fresh) != top) {
                 match self.unwind_stale_compilation_frame(acts, None) {
@@ -532,7 +576,7 @@ impl Vm {
                 continue;
             }
             self.refresh_jim_evaluation_frames(acts);
-            self.pending.bottom_activation = acts.len() == 1 && self.activation_depth == 1;
+            self.pending.level_zero.activation = acts.len() == 1 && self.activation_depth == 1;
             let mut tick = {
                 let top = acts.last_mut().expect("activation stack is non-empty");
                 self.tick(top)
@@ -582,18 +626,24 @@ impl Vm {
                 .is_none()
                 .then(|| acts.last().map(|frame| (acts.len(), frame.serial)))
                 .flatten();
-            match self.install_tick(acts, tick) {
-                TickAction::Resume => fresh_top = checked_top,
-                TickAction::Complete(completion) => {
-                    if let Some(done) = self.settle_completion(acts, completion) {
-                        return RunExit::Done(done);
-                    }
+            let done = match self.install_tick(acts, tick) {
+                TickAction::Resume => {
+                    fresh_top = checked_top;
+                    None
+                }
+                TickAction::Complete(completion) => self.settle_completion(acts, completion),
+                TickAction::Deliver(completion) => {
+                    self.deliver_tailcall_completion(acts, completion)
                 }
                 TickAction::Suspend(req) => {
                     if let Some(exit) = self.handle_suspend(acts, mode, req) {
                         return exit;
                     }
+                    None
                 }
+            };
+            if let Some(done) = done {
+                return RunExit::Done(done);
             }
         }
     }

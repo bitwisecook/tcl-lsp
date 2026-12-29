@@ -20,7 +20,7 @@
 
 use super::super::{
     HashMap, SinkCall, SourceWarningRead, TaintLattice, TaintScan, ValueKey, WordExpr,
-    propagation::read_reference_taint, var_taint,
+    propagation::positioned_read_taint, var_taint,
 };
 use tcl_lowering::ssa::SsaReadReference;
 
@@ -173,12 +173,18 @@ impl<'a> SourceWarningRead<'a> {
         OriginalReadTaintProjection::Value(reads.into_iter().fold(
             TaintLattice::clean(),
             |taint, (reference, site)| {
-                let value = self
-                    .point
-                    .read_reference(site, reference)
-                    .map_or_else(TaintLattice::tainted, |read| {
-                        read_reference_taint(self.point.function(), read, taints)
-                    });
+                let value = self.point.read_reference(site, reference).map_or_else(
+                    TaintLattice::tainted,
+                    |read| {
+                        positioned_read_taint(
+                            read,
+                            self.point,
+                            (site, reference),
+                            self.registry,
+                            taints,
+                        )
+                    },
+                );
                 taint.join(value)
             },
         ))
@@ -318,7 +324,7 @@ impl<'a> SourceWarningRead<'a> {
             SourceWarningMetadata::WithOriginalReads { .. } => return None,
         };
         Some(read.map_or_else(TaintLattice::tainted, |read| {
-            read_reference_taint(self.point.function(), read, taints)
+            positioned_read_taint(read, self.point, (site, reference), self.registry, taints)
         }))
     }
 }

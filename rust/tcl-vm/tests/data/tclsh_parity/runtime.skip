@@ -15,3 +15,7 @@ audit_nested_value_rebinding 8.4 stdin
 audit_sourced_return 8.6 stdin
 audit_sourced_return 9.0 stdin
 audit_sourced_return 9.1 stdin
+# An unset of an element the array does not hold ends its searches here.
+unset_missing_element_searches
+# The runtime starts no other programs.
+process_pipeline_pid

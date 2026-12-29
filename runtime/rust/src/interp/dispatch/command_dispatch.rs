@@ -18,7 +18,7 @@
 
 //! The central dispatch boundary: lookup, the selected binding, and the `unknown` path for a missing command.
 
-use super::super::limits::NATIVE_EVAL_DEPTH_LIMIT;
+use super::super::limits::evaluation_too_deep;
 #[cfg(debug_assertions)]
 use super::super::trace_native_depth_refusal;
 use super::super::{
@@ -160,7 +160,7 @@ impl Interp {
             // dispatch frames between script-body activations. Bound this shared
             // entry before lookup/rewrite effects, using the existing native-stack
             // budget independently of the body evaluator's depth.
-            if NATIVE_EVAL_DEPTH_LIMIT.exceeded(depth) {
+            if evaluation_too_deep(depth) {
                 #[cfg(debug_assertions)]
                 trace_native_depth_refusal("command-dispatch", self.eval_depth.get(), previous);
                 return self.error(b"too many nested evaluations (infinite loop?)");

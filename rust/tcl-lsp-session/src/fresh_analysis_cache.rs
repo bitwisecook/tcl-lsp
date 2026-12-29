@@ -68,6 +68,7 @@ pub struct FreshAnalyserInputs {
     pub resource: ResourceAnalyserInputs,
     pub workspace_declared_commands: Option<Arc<tcl_registry::model::DeclaredSurface>>,
     pub workspace_source_modules: Option<Arc<Vec<tcl_model::input::TrustedSourceModuleLoader>>>,
+    pub workspace_class_defs: Option<Arc<tcl_binding::declarations::WorkspaceClassDefs>>,
 }
 
 /// Everything a fresh analysis of one document depends on.

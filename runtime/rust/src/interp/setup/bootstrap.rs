@@ -100,6 +100,7 @@ impl Interp {
             &*self.host(),
             "treewalk",
             env!("CARGO_PKG_VERSION"),
+            tcl_cmd_core::platform::user_source(self.runtime_version()),
             || scope.currency().ensure_current_or_refuse(),
         )
         .map_err(|first| self.refuse_native_execution(first))?;
@@ -312,6 +313,7 @@ impl Interp {
             &*self.host(),
             "treewalk",
             env!("CARGO_PKG_VERSION"),
+            tcl_cmd_core::platform::user_source(self.runtime_version()),
             || scope.currency().ensure_current_or_refuse(),
         )
         .map_err(|first| self.refuse_native_execution(first))?;

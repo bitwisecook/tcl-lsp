@@ -484,3 +484,37 @@ fn opt_folds_a_hex_escape_with_the_digits_the_dialect_takes() {
         "{optimised}"
     );
 }
+
+/// `end` counts the release's own characters: UTF-16 units in 8.6, where
+/// `string first b` on the same text gives 3, and code points from 9.0.
+#[test]
+fn opt_counts_an_astral_character_as_the_release_does() {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("astral-count");
+    std::fs::create_dir_all(&dir).expect("scratch dir");
+    let file = dir.join("astral.tcl");
+    let source = "puts [string range \"a\u{1F600}bcd\" 1 end-1]\n\
+                  puts [string range \"a\u{1F600}bcd\" end-1 end]\n\
+                  set at [string first b \"a\u{1F600}bcd\"]\nputs $at\n\
+                  set none [string first b \"a\u{1F600}bcd\" end-1]\nputs $none\n";
+    std::fs::write(&file, source).expect("fixture");
+    for (dialect, first) in [("tcl8.6", "3"), ("tcl9.0", "2")] {
+        let output = tcl()
+            .args(["opt", "--dialect", dialect, "--source-encoding", "utf-8"])
+            .arg("--no-colour")
+            .arg(&file)
+            .reused_output()
+            .expect("tcl opt runs");
+        let printed = String::from_utf8(output.stdout).expect("UTF-8 output");
+        let lines: Vec<&str> = printed
+            .lines()
+            .filter(|line| line.starts_with("puts"))
+            .collect();
+        let want = [
+            "puts \u{1F600}bc".to_owned(),
+            "puts cd".to_owned(),
+            format!("puts {first}"),
+            "puts -1".to_owned(),
+        ];
+        assert_eq!(lines, want, "{dialect}");
+    }
+}

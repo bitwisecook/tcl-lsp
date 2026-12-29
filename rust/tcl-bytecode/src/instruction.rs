@@ -390,6 +390,9 @@ pub struct ReleaseCompiled {
     /// a script compiled apart from one compiles it only where it runs as the
     /// body of a command the release compiled into a procedure body.
     pub in_procedure_only: bool,
+    /// Whether the first argument names an element of an array the release
+    /// makes a procedure local, whatever the element's index holds.
+    pub local_element: bool,
 }
 
 impl Instruction {

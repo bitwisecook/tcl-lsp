@@ -189,7 +189,7 @@ use scalar_types::native_word_boolean_origin;
 pub(crate) use scalar_types::{
     adopt_native_numeric_representation, adopt_native_scalar_cache,
     adopt_native_scalar_cache_with_stage_check, cache_double_rep, cache_wide_rep, double_of,
-    double_precision, install_double_string_policy, native_scalar_cache,
+    double_precision, install_double_string_policy, is_c84_wide, native_scalar_cache,
     native_scalar_descriptor_origin, restore_jim_coerced_integer, set_double_precision,
     stock_list_input_class, wide_of, NativeNumericRepresentation, JIM_COERCED_DOUBLE_TYPE,
     TCL_LONG84_TYPE, TCL_WIDE84_TYPE,

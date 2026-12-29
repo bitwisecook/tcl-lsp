@@ -16,7 +16,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::file_permissions;
 use crate::interp::{Code, Interp};
 #[cfg(unix)]
 use crate::obj;
@@ -261,7 +260,7 @@ fn file_path_ops() {
 }
 
 #[test]
-fn file_surface_and_permissions_follow_the_runtime_profile() {
+fn file_surface_follows_the_runtime_profile() {
     let mut i = Interp::new();
     i.set_runtime_version(TclVersion::V8_6);
     assert_eq!(i.eval_str(b"file tempdir"), Code::Error);
@@ -275,10 +274,6 @@ fn file_surface_and_permissions_follow_the_runtime_profile() {
         "8.6 visible subcommands must exclude tempdir: {}",
         String::from_utf8_lossy(&old_error)
     );
-    assert_eq!(file_permissions(&i, 0o100755), b"0100755");
-
-    i.set_runtime_version(TclVersion::V9_0);
-    assert_eq!(file_permissions(&i, 0o100755), b"0o100755");
 }
 
 #[test]

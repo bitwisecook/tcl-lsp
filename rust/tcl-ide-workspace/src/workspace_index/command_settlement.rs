@@ -1057,6 +1057,20 @@ impl WorkspaceIndex {
             .contains(unroot_rooted_key(qualified_name).unwrap_or(qualified_name))
     }
 
+    /// Whether the document `uri` itself declares or links `qualified_name`,
+    /// also when it removes the command later.
+    #[must_use]
+    pub fn command_exists_in_document(&self, qualified_name: &str, uri: &str) -> bool {
+        let target = unroot_rooted_key(qualified_name).unwrap_or(qualified_name);
+        let same = |name: &str| unroot_rooted_key(name).unwrap_or(name) == target;
+        self.slots.get(uri).is_some_and(|&slot| {
+            let document = &self.docs[slot];
+            document.procs.iter().any(|p| same(&p.qualified_name))
+                || document.classes.iter().any(|c| same(&c.qualified_name))
+                || document.command_links.iter().any(|l| same(&l.linked_qname))
+        })
+    }
+
     /// [`Self::workspace_command_exists`], but a proc, or an `interp alias` /
     /// `rename` / `namespace import` link, whose own declaration is nested
     /// inside another proc's or class's body (so it exists only

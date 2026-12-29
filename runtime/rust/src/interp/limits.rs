@@ -80,6 +80,13 @@ pub(super) const RECURSION_LIMIT: usize = 1000;
 /// native-safety reasons independent of the user-configurable budget.
 pub(super) const NATIVE_EVAL_DEPTH_LIMIT: RecursionLimit = RecursionLimit(128);
 
+/// Whether an evaluation may not run at `depth`. Every thread allows
+/// [`NATIVE_EVAL_DEPTH_LIMIT`] levels, and one with a larger stack goes on
+/// while that has room, so that a script reaches its own `interp recursionlimit`.
+pub(super) fn evaluation_too_deep(depth: u32) -> bool {
+    NATIVE_EVAL_DEPTH_LIMIT.exceeded(depth) && !super::native_stack::has_room()
+}
+
 #[cfg(debug_assertions)]
 pub(super) fn trace_native_depth_refusal(phase: &str, eval: u32, dispatch: u32) {
     if std::env::var("TCL_LSP_NATIVE_ADMISSION_DIAGNOSTIC").as_deref() == Ok("first-decline-v1") {

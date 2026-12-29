@@ -232,4 +232,5 @@ fn rehome_member(
 /// or an assigned factory result, `set w [ttk::entry .e]`) and the classes
 /// that bound it. Conflicting bindings are retained as a set; a consumer
 /// abstains unless the set is a singleton.
+/// A name with no class was destroyed and is no command.
 pub type InstanceClassState = std::collections::HashMap<String, std::collections::HashSet<String>>;

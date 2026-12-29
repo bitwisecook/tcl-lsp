@@ -185,6 +185,53 @@ impl OriginalOoCleanup {
             retain_error(vm, &error);
         }
     }
+    fn retire_selected_method(&self, vm: &mut Vm, selected: &OriginalOoCleanupFrame) {
+        if let Err(error) = self.check(vm) {
+            retain_error(vm, &error);
+        }
+        let position = selected.position();
+        let description = self.oo_mut(vm).map(|oo| {
+            oo.call_stack
+                .get(position)
+                .is_some_and(|frame| selected.matches_description(frame))
+        });
+        if matches!(description, Ok(false)) {
+            let error = self.refuse(vm, "original OO cleanup frame description");
+            retain_error(vm, &error);
+        }
+        let retired = self.oo_mut(vm).map(|oo| {
+            if oo
+                .call_stack
+                .get(position)
+                .is_some_and(|frame| selected.matches_birth(frame))
+            {
+                let last = position + 1 == oo.call_stack.len();
+                Some((oo.call_stack.remove(position), last))
+            } else {
+                None
+            }
+        });
+        match retired {
+            Ok(Some((frame, last))) => {
+                drop(frame);
+                if let Err(error) = self.check(vm) {
+                    retain_error(vm, &error);
+                }
+                if !last {
+                    let error = self.refuse(vm, "original OO method cleanup stack");
+                    retain_error(vm, &error);
+                }
+            }
+            Ok(None) => {
+                let error = self.refuse(vm, "original OO method cleanup activation");
+                retain_error(vm, &error);
+            }
+            Err(error) => retain_error(vm, &error),
+        }
+        if let Err(error) = self.check_cleanup(vm) {
+            retain_error(vm, &error);
+        }
+    }
     pub(crate) fn capture_dispatch_depth(&self, vm: &mut Vm) -> Result<usize, CmdError> {
         Ok(self.state_mut(vm)?.oo_dispatch_depth)
     }
@@ -281,6 +328,47 @@ impl OriginalOoCallExit {
         }
         original.retire_selected_namespace(vm, &self.namespace, true);
     }
+    /// Leave the method context, the activation having completed or been
+    /// abandoned.
+    pub(crate) fn retire_method(&self, vm: &mut Vm) {
+        let Some(selected) = &self.method else {
+            return;
+        };
+        let retired = self.in_original(vm, |vm, original| {
+            original.retire_selected_method(vm, selected);
+        });
+        if let Err(error) = retired {
+            retain_error(vm, &error);
+        }
+    }
+    /// Leave every context the activation entered.
+    pub(crate) fn retire_entered(&self, vm: &mut Vm) {
+        self.retire_method(vm);
+        let retired = self.in_original(vm, |vm, original| self.retire(vm, original));
+        if let Err(error) = retired {
+            retain_error(vm, &error);
+        }
+    }
+}
+
+/// The method context and namespace a forward method entered, which has no
+/// call frame.
+pub(crate) struct OriginalOoScopeExit {
+    original: super::SavedOriginalOoCleanup,
+    namespace: NamespaceActivationObservation,
+    method: OriginalOoCleanupFrame,
+}
+impl OriginalOoScopeExit {
+    pub(crate) fn retire(&self, vm: &mut Vm) {
+        let original = self.original.attach(vm);
+        let retired = original.in_original(vm, |vm| {
+            original.retire_selected_namespace(vm, &self.namespace, false);
+            original.retire_selected_method(vm, &self.method);
+        });
+        if let Err(error) = retired {
+            retain_error(vm, &error);
+        }
+    }
 }
 
 /// The pushed descriptive OO context and optional real call/namespace activations.
@@ -344,6 +432,13 @@ impl OriginalOoActivation {
             procedure_only: false,
         })
     }
+    pub(crate) fn saved_scope_exit(&self) -> Option<OriginalOoScopeExit> {
+        Some(OriginalOoScopeExit {
+            original: self.original.saved(),
+            namespace: self.namespace.as_ref()?.clone(),
+            method: self.method.clone()?,
+        })
+    }
     pub(crate) fn push_method(&mut self, vm: &mut Vm, frame: OoFrame) -> Result<(), CmdError> {
         self.original.check(vm)?;
         let selected = OriginalOoCleanupFrame::capture(vm.oo.call_stack.len(), &frame);
@@ -352,56 +447,9 @@ impl OriginalOoActivation {
         Ok(())
     }
     pub(crate) fn retire_method(&mut self, vm: &mut Vm) {
-        if let Err(error) = self.original.check(vm) {
-            retain_error(vm, &error);
-        }
-        let Some(selected) = self.method.take() else {
-            return;
-        };
-        let position = selected.position();
-        let description = self.original.oo_mut(vm).map(|oo| {
-            oo.call_stack
-                .get(position)
-                .is_some_and(|frame| selected.matches_description(frame))
-        });
-        if matches!(description, Ok(false)) {
-            let error = self
-                .original
-                .refuse(vm, "original OO cleanup frame description");
-            retain_error(vm, &error);
-        }
-        let retired = self.original.oo_mut(vm).map(|oo| {
-            if oo
-                .call_stack
-                .get(position)
-                .is_some_and(|frame| selected.matches_birth(frame))
-            {
-                let last = position + 1 == oo.call_stack.len();
-                Some((oo.call_stack.remove(position), last))
-            } else {
-                None
-            }
-        });
-        match retired {
-            Ok(Some((frame, last))) => {
-                drop(frame);
-                if let Err(error) = self.original.check(vm) {
-                    retain_error(vm, &error);
-                }
-                if !last {
-                    let error = self.original.refuse(vm, "original OO method cleanup stack");
-                    retain_error(vm, &error);
-                }
-            }
-            Ok(None) => {
-                let error = self
-                    .original
-                    .refuse(vm, "original OO method cleanup activation");
-                retain_error(vm, &error);
-            }
-            Err(error) => retain_error(vm, &error),
-        }
-        if let Err(error) = self.original.check_cleanup(vm) {
+        if let Some(selected) = self.method.take() {
+            self.original.retire_selected_method(vm, &selected);
+        } else if let Err(error) = self.original.check(vm) {
             retain_error(vm, &error);
         }
     }

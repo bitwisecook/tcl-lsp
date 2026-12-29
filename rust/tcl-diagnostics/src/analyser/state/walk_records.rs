@@ -141,6 +141,58 @@ pub(in super::super) struct InterpState {
 /// Source-only child visibility snapshots retain complete original inputs.
 pub(in super::super) type SafeInterpCtx = super::super::SourceInterpreterVisibilitySnapshot;
 
+/// What one command does to the child interpreter it names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(in super::super) enum InterpEventKind {
+    Create,
+    /// An `interp create` that names no child: it picks a name itself, or its
+    /// words are an error.
+    CreateUnnamed,
+    /// `first` where no other path precedes the child's: a path that names no
+    /// interpreter ends the command.
+    Delete {
+        first: bool,
+    },
+    Eval {
+        path: String,
+        path_span: Span,
+    },
+}
+
+/// One creation, deletion or evaluation in a named child interpreter.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(in super::super) struct InterpEvent {
+    /// The child's key in `Analyser::interpreters`.
+    pub(in super::super) key: String,
+    /// The whole command.
+    pub(in super::super) span: Span,
+    pub(in super::super) kind: InterpEventKind,
+}
+
+impl InterpEvent {
+    pub(in super::super) fn creates(&self, key: &str) -> bool {
+        self.kind == InterpEventKind::Create && self.key == key
+    }
+
+    /// Whether this deletes the child at `key`, itself or with a parent.
+    pub(in super::super) fn deletes(&self, key: &str) -> bool {
+        matches!(self.kind, InterpEventKind::Delete { .. })
+            && key
+                .strip_prefix(self.key.as_str())
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
+    }
+
+    /// Whether a name written at `at` is one the walk read as a path, or
+    /// stands in a script that the child at `key` runs itself.
+    pub(in super::super) fn reads_name_at(&self, key: &str, at: u32) -> bool {
+        let span = match &self.kind {
+            InterpEventKind::Eval { path_span, .. } if self.key != key => *path_span,
+            _ => self.span,
+        };
+        span.start() <= at && at < span.end()
+    }
+}
+
 /// One `interp eval` body on the walk stack — the interpreter-domain
 /// identity of the script currently being analysed.
 ///

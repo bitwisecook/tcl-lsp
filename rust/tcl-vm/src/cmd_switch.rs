@@ -36,6 +36,7 @@ use tcl_runtime_api::completion_options::ControlOptionPolicy;
 
 use crate::cmd_regexp::CrateEngine;
 use crate::command::settle_control_options;
+use crate::exec::{CommandEntry, SuspendedCommand};
 use crate::interp::{Vm, ok};
 use crate::value::Value;
 
@@ -50,22 +51,62 @@ fn cmd_case(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Ok(None) => return ok(Value::empty()),
         Err(error) => return crate::command::completion_from_cmd_error(vm, error),
     };
-    let completion = match vm.eval_original_script_value(
-        &body,
-        tcl_native_model::native_eval_object::EvalObjectPurpose::ControlBody,
-        None,
-    ) {
-        Ok(completion) => completion,
-        Err(error) => crate::command::completion_from_tcl_error(vm, error),
-    };
-    if completion.code == tcl_runtime_api::Code::Error {
-        // `case` keeps the arm text of 8.4's `switch` in every release.
-        vm.append_clause_frame_line(&core_switch::arm_frame_text(
-            &pattern.string_bytes(),
-            tcl_dialect::TclVersion::V8_4,
-        ));
+    // `case` keeps the arm text of 8.4's `switch` in every release.
+    defer_arm(
+        vm,
+        body,
+        SuspendedArm {
+            pattern,
+            version: tcl_dialect::TclVersion::V8_4,
+            compiled: false,
+        },
+    )
+}
+
+fn defer_arm(vm: &mut Vm, body: Value, arm: SuspendedArm) -> Completion<Value> {
+    vm.defer_entry(move |vm| {
+        vm.enter_original_script_value(
+            &body,
+            tcl_native_model::native_eval_object::EvalObjectPurpose::ControlBody,
+            None,
+            None,
+            Box::new(arm),
+        )
+    })
+}
+
+/// A `switch` or `case` whose matched arm is running.
+struct SuspendedArm {
+    pattern: Value,
+    /// The release whose arm text an error adds.
+    version: tcl_dialect::TclVersion,
+    /// The release compiles the command, so the arm is part of the caller and
+    /// has no frame of its own.
+    compiled: bool,
+}
+
+impl SuspendedCommand for SuspendedArm {
+    /// C's `SwitchPostProc` adds the `("PATTERN" arm line N)` frame.
+    fn settle(self: Box<Self>, vm: &mut Vm, completion: Completion<Value>) -> CommandEntry {
+        if completion.code == tcl_runtime_api::Code::Error {
+            if self.compiled {
+                vm.mark_error_logged();
+            } else {
+                match tcl_syntax::value::ValueOps::native_string_bytes(vm, &self.pattern) {
+                    Ok(pattern) => vm.append_clause_frame_line(&core_switch::arm_frame_text(
+                        &pattern,
+                        self.version,
+                    )),
+                    Err(error) => {
+                        return crate::command::completion_from_cmd_error(vm, error.into()).into();
+                    }
+                }
+            }
+        }
+        settle_control_options(vm, completion, ControlOptionPolicy::FRESH_FORWARDED).into()
     }
-    settle_control_options(vm, completion, ControlOptionPolicy::FRESH_FORWARDED)
+
+    fn abandon(self: Box<Self>, _vm: &mut Vm) {}
 }
 
 fn original_switch_pairs(
@@ -210,29 +251,11 @@ fn cmd_switch(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             Err(error) => return crate::command::completion_from_cmd_error(vm, error),
         }
     }
-    let completion = match vm.eval_original_script_value(
-        &pairs[b].1,
-        tcl_native_model::native_eval_object::EvalObjectPurpose::ControlBody,
-        None,
-    ) {
-        Ok(c) => c,
-        Err(e) => crate::command::completion_from_tcl_error(vm, e),
+    let (pattern, _) = &pairs[index];
+    let arm = SuspendedArm {
+        pattern: pattern.clone(),
+        version,
+        compiled,
     };
-    // C's `SwitchPostProc` adds the matched arm's `("PATTERN" arm line N)`
-    // frame; a compiled `switch` has none, its arm being part of the caller.
-    if completion.code == tcl_runtime_api::Code::Error {
-        if compiled {
-            vm.mark_error_logged();
-        } else {
-            let pattern =
-                match tcl_syntax::value::ValueOps::native_string_bytes(vm, &pairs[index].0) {
-                    Ok(bytes) => bytes,
-                    Err(error) => {
-                        return crate::command::completion_from_cmd_error(vm, error.into());
-                    }
-                };
-            vm.append_clause_frame_line(&core_switch::arm_frame_text(&pattern, version));
-        }
-    }
-    settle_control_options(vm, completion, ControlOptionPolicy::FRESH_FORWARDED)
+    defer_arm(vm, pairs[b].1.clone(), arm)
 }

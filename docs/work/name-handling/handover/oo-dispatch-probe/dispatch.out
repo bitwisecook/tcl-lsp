@@ -1,7 +1,7 @@
 PROBE b01-property-90.tcl tcl8.6: [W002 L1 "oo::configurab" 'oo::configurable' is disabled in the active dialect profile (availabl]
 PROBE b01-property-90.tcl tcl9.0: [W127 L7 "-colour" Unknown property '-colour' for class '::C'; must be -size]
-PROBE b02-slots.tcl tcl8.6: [W307 L4 "[C new]" Non-literal command name — cannot statically analyse] [W307 L6 "[C new]" Non-literal command name — cannot statically analyse]
-PROBE b02-slots.tcl tcl9.0: [W307 L4 "[C new]" Non-literal command name — cannot statically analyse] [W307 L6 "[C new]" Non-literal command name — cannot statically analyse]
+PROBE b02-slots.tcl tcl8.6: [W308 L6 "b" Unknown method 'b' on class '::C']
+PROBE b02-slots.tcl tcl9.0: [W308 L6 "b" Unknown method 'b' on class '::C']
 PROBE b03-copy.tcl tcl8.6: 
 PROBE b03-copy.tcl tcl9.0: 
 PROBE b04-class-change.tcl tcl8.6: 

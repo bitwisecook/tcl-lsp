@@ -368,22 +368,33 @@ impl Interp {
 
     /// Evaluate a `[…]` operand of an expression, which the release compiles
     /// with the expression wherever that stands.
-    pub(crate) fn eval_expression_substitution(&mut self, src: &[u8]) -> Code {
+    pub(crate) fn eval_expression_substitution(&mut self, src: &[u8], shared: bool) -> Code {
         self.next_evaluation.set(Some(CommandEvaluation::Compiled));
-        let code = self.eval_str(src);
+        let (code, logged) =
+            self.eval_str_boundary(src, CommandEvaluation::Direct, |interp, code| {
+                (code, interp.exc.borrow().already_logged)
+            });
         self.next_evaluation.set(None);
+        if shared
+            || self
+                .runtime_version()
+                .keeps_expression_substitution_errors_logged()
+        {
+            self.exc.borrow_mut().already_logged = logged;
+        }
         code
     }
 
     /// Evaluate the script a callback assembled, in an `info frame` level of
     /// its own.
     pub(in super::super) fn eval_callback(&mut self, src: &[u8]) -> Code {
+        let eval = |interp: &mut Self| crate::cmd_coro::without_yield(|| interp.eval_str(src));
         if self.cmd_frames.borrow().is_empty() {
-            return self.eval_str(src);
+            return eval(self);
         }
         let frame = self.unlocated_frame();
         self.cmd_frames.borrow_mut().push(frame);
-        let code = self.eval_str(src);
+        let code = eval(self);
         self.cmd_frames.borrow_mut().pop();
         code
     }

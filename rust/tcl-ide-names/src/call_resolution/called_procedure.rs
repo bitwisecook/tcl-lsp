@@ -76,6 +76,16 @@ fn proc_visible_from_namespace<'a>(
         .find_map(|qname| analysis.all_procs.get(&qname))
 }
 
+/// Whether an object the script creates under this call's bare name may answer
+/// from a namespace Tcl searches before the global one (#3101).
+#[must_use]
+pub fn object_may_answer_first(
+    analysis: &AnalysisResult,
+    call: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
+) -> bool {
+    call.resolution_candidates.len() > 1 && analysis.created_instance_commands.contains(&call.name)
+}
+
 /// The procedure that a call reaches under the name a `rename` gave it, with
 /// that name. A command of the document that Tcl finds first is the answer
 /// instead (#3070).
@@ -98,6 +108,10 @@ pub fn renamed_procedure_called<'a>(
         namespace, path, word,
     );
     for (position, qualified) in candidates.into_iter().enumerate() {
+        // An object of that name may answer from a nearer namespace (#3101).
+        if position > 0 && analysis.created_instance_commands.contains(word) {
+            return None;
+        }
         if let Some(moved) = procedure_moved_to(analysis, &qualified, call_off) {
             let imported = position > 0
                 && wildcard_import_source_namespace(analysis, ctx, namespace, word, call_off)

@@ -22,6 +22,12 @@ Nothing to enable — this is on by default and needs no configuration.
   sibling file are recognised, and a call with the wrong number of arguments
   is reported (`E002` too few, `E003` too many), exactly as it would be if the
   proc were in the same file.
+- An object of a TclOO class that a sibling file creates is checked against that
+  class: an unknown method is reported (`W308`), and so is a wrong number of
+  arguments (`E002`, `E003`). Methods that another file adds with `oo::define`
+  count as methods of the class.
+- `tcl diag` shares the definitions of the files you give it, and of the files
+  they `source`, in the same way.
 - A file that does `source other.tcl`, where `other.tcl` does
   `package require Tk`, may use Tk commands without a `package require` of its
   own.

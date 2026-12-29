@@ -866,3 +866,76 @@ fn issue_2990_neighbouring_folds_keep_the_word() {
         );
     }
 }
+
+/// BIG-IP's REST service refuses `proc p {n}{...}`.
+#[test]
+fn issue_3498_minify_keeps_the_space_before_a_procedure_body() {
+    let source = "proc shorten {value} { return [string range $value 0 3] }\n\
+                  when HTTP_REQUEST { log local0. [call shorten [HTTP::host]] }\n";
+    for level in [&[][..], &["--compact"], &["--aggressive"]] {
+        let args = [
+            &["minify"],
+            level,
+            &["--dialect", "f5-irules", "--source", source],
+        ]
+        .concat();
+        let minified = String::from_utf8(run_tcl_allow_failure(&args)).expect("utf-8 output");
+        assert!(minified.contains("proc shorten {"), "{level:?}: {minified}");
+        assert!(!minified.contains("}{"), "{level:?}: {minified}");
+    }
+}
+
+/// Vivado's `set_property -dict` takes the names and values as one word.
+#[test]
+fn issue_3546_set_property_takes_a_dictionary() {
+    assert_silent(
+        "vivado",
+        "set_property -dict {PACKAGE_PIN A1 IOSTANDARD LVCMOS33} [get_ports clk]\n\
+         set_property -dict [list PACKAGE_PIN A1] [get_ports clk]\n\
+         set_property -quiet -dict {PACKAGE_PIN A1} [get_ports clk]\n\
+         set_property -quiet -verbose PACKAGE_PIN A1 [get_ports clk]\n",
+        &["E00", "W1"],
+    );
+    assert_reported("vivado", "set_property -dict\n", "E002", "set_property");
+}
+
+/// A renamed procedure keeps its own arguments when a new one takes its name.
+#[test]
+fn issue_3557_a_renamed_procedure_keeps_its_arguments() {
+    let wrapper = "rename f g\nproc f {a b} {return n[g $a]$b}\nputs [f 1 2]\nputs [g 1]\n";
+    for (origin, line) in [
+        ("proc f {a} {return o$a}\n", 6),
+        (
+            "namespace eval m {proc f {a} {return o$a}}\ninterp alias {} f {} m::f\n",
+            7,
+        ),
+        (
+            "namespace eval m {proc f {a} {return o$a}; namespace export f}\n\
+             namespace import m::f\n",
+            7,
+        ),
+    ] {
+        let source = format!("{origin}{wrapper}");
+        assert_silent("tcl8.6", &source, &["E002", "E003"]);
+        let source = format!("{source}g 1 2\n");
+        assert_eq!(source.lines().count(), line, "{source}");
+        assert_reported("tcl8.6", &source, "E003", "'g'");
+    }
+}
+
+/// `coroutine NAME` replaces a builtin called NAME, from there on.
+#[test]
+fn issue_3421_a_coroutine_takes_the_name_of_a_builtin() {
+    let generator = "proc gen {args} {while 1 {yield ok}}\n";
+    assert_silent(
+        "tcl8.6",
+        &format!("{generator}coroutine llength gen\nputs [llength]\n"),
+        &["E002", "E003"],
+    );
+    assert_reported(
+        "tcl8.6",
+        &format!("{generator}puts [llength]\ncoroutine llength gen\n"),
+        "E002",
+        "'llength'",
+    );
+}

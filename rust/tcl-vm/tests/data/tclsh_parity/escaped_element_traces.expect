@@ -1,0 +1,260 @@
+==== 8.4 file ====
+  trace: ::a K
+0: 0:
+  trace: ::a {}
+  trace: ::a K
+1: 0:
+  trace: ::a {}
+  trace: ::a K
+2: 0:
+  trace: ::a {}
+  trace: ::a K
+3: 0:
+  trace: ::a {}
+  trace: ::a K
+4: 0:
+  trace: ::a {}
+  trace: ::a K
+5: 0:
+  trace: ::a {}
+  trace: ::a K
+6: 0:
+  trace: ::a {}
+7: 1:can't unset "::a(KK K)": no such element in array
+  trace: ::a {}
+  trace: ::a K
+8: 0:
+==== 8.4 stdin ====
+  trace: ::a K
+0: 0:
+  trace: ::a {}
+  trace: ::a K
+1: 0:
+  trace: ::a {}
+  trace: ::a K
+2: 0:
+  trace: ::a {}
+  trace: ::a K
+3: 0:
+  trace: ::a {}
+  trace: ::a K
+4: 0:
+  trace: ::a {}
+  trace: ::a K
+5: 0:
+  trace: ::a {}
+  trace: ::a K
+6: 0:
+  trace: ::a {}
+7: 1:can't unset "::a(KK K)": no such element in array
+  trace: ::a {}
+  trace: ::a K
+8: 0:
+==== 8.5 file ====
+  trace: ::a K
+0: 0:
+  trace: ::a {}
+  trace: ::a K
+1: 0:
+  trace: ::a {}
+  trace: ::a K
+2: 0:
+  trace: ::a {}
+  trace: ::a K
+3: 0:
+  trace: ::a {}
+  trace: ::a K
+4: 0:
+  trace: ::a {}
+  trace: ::a K
+5: 0:
+  trace: ::a {}
+  trace: ::a K
+6: 0:
+  trace: ::a {}
+7: 1:can't unset "::a(KK K)": no such element in array
+  trace: ::a {}
+  trace: ::a K
+8: 0:
+==== 8.5 stdin ====
+  trace: ::a K
+0: 0:
+  trace: ::a {}
+  trace: ::a K
+1: 0:
+  trace: ::a {}
+  trace: ::a K
+2: 0:
+  trace: ::a {}
+  trace: ::a K
+3: 0:
+  trace: ::a {}
+  trace: ::a K
+4: 0:
+  trace: ::a {}
+  trace: ::a K
+5: 0:
+  trace: ::a {}
+  trace: ::a K
+6: 0:
+  trace: ::a {}
+7: 1:can't unset "::a(KK K)": no such element in array
+  trace: ::a {}
+  trace: ::a K
+8: 0:
+==== 8.6 file ====
+  trace: ::a K
+0: 0:
+  trace: ::a {}
+  trace: ::a K
+1: 0:
+  trace: ::a {}
+  trace: ::a K
+2: 0:
+  trace: ::a {}
+  trace: ::a K
+3: 0:
+  trace: ::a {}
+  trace: ::a K
+4: 0:
+  trace: ::a {}
+  trace: ::a K
+5: 0:
+  trace: ::a {}
+  trace: ::a K
+6: 0:
+  trace: ::a {}
+7: 1:can't unset "::a(KK K)": no such element in array
+  trace: ::a {}
+  trace: ::a K
+8: 0:
+==== 8.6 stdin ====
+  trace: ::a K
+0: 0:
+  trace: ::a {}
+  trace: ::a K
+1: 0:
+  trace: ::a {}
+  trace: ::a K
+2: 0:
+  trace: ::a {}
+  trace: ::a K
+3: 0:
+  trace: ::a {}
+  trace: ::a K
+4: 0:
+  trace: ::a {}
+  trace: ::a K
+5: 0:
+  trace: ::a {}
+  trace: ::a K
+6: 0:
+  trace: ::a {}
+7: 1:can't unset "::a(KK K)": no such element in array
+  trace: ::a {}
+  trace: ::a K
+8: 0:
+==== 9.0 file ====
+  trace: ::a K
+0: 0:
+  trace: ::a {}
+  trace: ::a(K) K
+1: 0:
+  trace: ::a {}
+  trace: ::a(K) K
+2: 0:
+  trace: ::a {}
+  trace: ::a K
+3: 0:
+  trace: ::a {}
+  trace: ::a(K) K
+4: 0:
+  trace: ::a {}
+  trace: ::a(K) K
+5: 0:
+  trace: ::a {}
+  trace: ::a(K) K
+6: 0:
+  trace: ::a {}
+7: 1:can't unset "::a(KK K)": no such element in array
+  trace: ::a {}
+  trace: ::a(K) K
+8: 0:
+==== 9.0 stdin ====
+  trace: ::a K
+0: 0:
+  trace: ::a {}
+  trace: ::a(K) K
+1: 0:
+  trace: ::a {}
+  trace: ::a(K) K
+2: 0:
+  trace: ::a {}
+  trace: ::a K
+3: 0:
+  trace: ::a {}
+  trace: ::a(K) K
+4: 0:
+  trace: ::a {}
+  trace: ::a(K) K
+5: 0:
+  trace: ::a {}
+  trace: ::a(K) K
+6: 0:
+  trace: ::a {}
+7: 1:can't unset "::a(KK K)": no such element in array
+  trace: ::a {}
+  trace: ::a(K) K
+8: 0:
+==== 9.1 file ====
+  trace: ::a K
+0: 0:
+  trace: ::a {}
+  trace: ::a(K) K
+1: 0:
+  trace: ::a {}
+  trace: ::a(K) K
+2: 0:
+  trace: ::a {}
+  trace: ::a K
+3: 0:
+  trace: ::a {}
+  trace: ::a(K) K
+4: 0:
+  trace: ::a {}
+  trace: ::a(K) K
+5: 0:
+  trace: ::a {}
+  trace: ::a(K) K
+6: 0:
+  trace: ::a {}
+7: 1:can't unset "::a(KK K)": no such element in array
+  trace: ::a {}
+  trace: ::a(K) K
+8: 0:
+==== 9.1 stdin ====
+  trace: ::a K
+0: 0:
+  trace: ::a {}
+  trace: ::a(K) K
+1: 0:
+  trace: ::a {}
+  trace: ::a(K) K
+2: 0:
+  trace: ::a {}
+  trace: ::a K
+3: 0:
+  trace: ::a {}
+  trace: ::a(K) K
+4: 0:
+  trace: ::a {}
+  trace: ::a(K) K
+5: 0:
+  trace: ::a {}
+  trace: ::a(K) K
+6: 0:
+  trace: ::a {}
+7: 1:can't unset "::a(KK K)": no such element in array
+  trace: ::a {}
+  trace: ::a(K) K
+8: 0:

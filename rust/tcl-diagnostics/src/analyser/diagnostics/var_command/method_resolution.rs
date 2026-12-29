@@ -155,6 +155,7 @@ impl Analyser {
         cd: Option<&tcl_binding::declarations::ClassDef>,
         hierarchy: Option<&super::super::class_hierarchy::ClassHierarchy>,
         (reach, receiver): (tcl_registry::definer::MethodReach, ReceiverKind),
+        at: u32,
     ) -> bool {
         let hidden = hierarchy.is_some_and(|h| {
             self.hidden_method(class_name, method, h, reach, MemberSide::Instance)
@@ -170,7 +171,9 @@ impl Analyser {
         if !hidden && (cd.methods.contains_key(method) || cd.class_methods.contains_key(method)) {
             return true;
         }
-        if self.builtin_object_method_reachable(cd, method, (reach, receiver), hierarchy) {
+        if self.builtin_object_method_reachable(cd, method, (reach, receiver), hierarchy)
+            || self.provided_before_a_drop(class_name, cd, method, hierarchy, at)
+        {
             return true;
         }
         // A method the class system generates from declared properties —
@@ -295,6 +298,33 @@ impl Analyser {
                         }),
                         None => self.definition_grammar(ancestor).is_some(),
                     })
+            })
+    }
+
+    /// Whether `method` comes from a superclass or mixin that a member written
+    /// after `at` takes out of the class, or from one that cannot be read.
+    fn provided_before_a_drop(
+        &self,
+        class_name: &str,
+        class: &tcl_binding::declarations::ClassDef,
+        method: &str,
+        hierarchy: Option<&super::super::class_hierarchy::ClassHierarchy>,
+        at: u32,
+    ) -> bool {
+        class
+            .dropped_relations
+            .iter()
+            .filter(|dropped| at < dropped.span.start())
+            .any(|dropped| {
+                super::super::class_hierarchy::resolved_relation(
+                    class_name,
+                    class,
+                    &dropped.written,
+                    &self.result.all_classes,
+                )
+                .is_none_or(|ancestor| {
+                    hierarchy.is_none_or(|h| h.method_target(&ancestor, method).is_some())
+                })
             })
     }
 

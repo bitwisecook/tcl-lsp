@@ -919,8 +919,8 @@ fn subst_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         SubstitutionFrame::Own
     };
     let entered = interp.enter_substitution_frame(frame, &src);
-    let shared_line = match (&entered, interp.arg_location(last)) {
-        (EnteredSubstitutionFrame::Shared, Some((_, line))) => interp.push_cond_line_base(line),
+    let shared_line = match (&entered, interp.compiled_arg_line(last)) {
+        (EnteredSubstitutionFrame::Shared, Some(line)) => interp.push_cond_line_base(line, b""),
         _ => None,
     };
     let code = substitute_template(interp, last, &src, flags);
@@ -981,6 +981,8 @@ fn substitute_template(
 #[cfg(have_tommath)]
 struct InterpExprCtx<'a> {
     interp: &'a mut Interp,
+    /// The expression is compiled with the command holding it.
+    shared: bool,
     /// Set when a completion code propagated out of a sub-evaluation (`[cmd]`, a
     /// math function, or a `$arr(idx)` index subst) rather than originating in
     /// `expr` itself. For an *error* the inner command already built the
@@ -1007,6 +1009,7 @@ pub(crate) fn eval_binary_operands(
 ) -> Result<crate::obj::Owned, crate::expr_error::ExprError> {
     let mut context = InterpExprCtx {
         interp,
+        shared: false,
         propagated: false,
         propagated_code: Code::Error,
     };
@@ -1021,6 +1024,7 @@ pub(crate) fn math_operation(
 ) -> Result<crate::expr::MathOperation, crate::expr_error::ExprError> {
     crate::expr::MathOperation::enter(&mut InterpExprCtx {
         interp,
+        shared: false,
         propagated: false,
         propagated_code: Code::Error,
     })
@@ -1171,7 +1175,9 @@ impl crate::expr::ExprCtx for InterpExprCtx<'_> {
         // returns the code, which unwinds the `expr`-bearing command. For an
         // error the interp result already holds the message + `::errorInfo`; for
         // the others it holds the substitution's result value.
-        let code = self.interp.eval_expression_substitution(script);
+        let code = self
+            .interp
+            .eval_expression_substitution(script, self.shared);
         if code != Code::Ok {
             return Err(self.propagated_error(code));
         }
@@ -1311,7 +1317,21 @@ fn expr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let cached_on = (argv.len() == 2).then(|| argv[1]);
     let frame = interp.substitution_frame(argv);
     let entered = interp.enter_substitution_frame(frame, &src);
-    let code = eval_expr_prepared_source(interp, cached_on, &src);
+    let line = match (&entered, interp.compiled_arg_line(argv[1])) {
+        (EnteredSubstitutionFrame::Shared, Some(line)) if argv.len() == 2 => {
+            interp.push_cond_line_base(line, &src)
+        }
+        _ => None,
+    };
+    let folds =
+        frame == SubstitutionFrame::Shared && !interp.runtime_version().parses_expressions_as_8_4();
+    let code = eval_expr_prepared_source(interp, cached_on, &src, &entered, folds);
+    if let Some(line) = line {
+        interp.restore_line_base(line);
+    }
+    if code == Code::Error {
+        interp.settle_expression_substitution_error(&entered);
+    }
     interp.leave_substitution_frame(entered);
     code
 }
@@ -1324,7 +1344,10 @@ pub(crate) fn eval_expr_original(interp: &mut Interp, original: *mut TclObj) -> 
         Err(error) => return interp.report_cmd_error(error.into()),
     };
     let entered = interp.enter_substitution_frame(interp.computed_expression_frame(), &bytes);
-    let code = eval_expr_prepared_source(interp, Some(original), &bytes);
+    let code = eval_expr_prepared_source(interp, Some(original), &bytes, &entered, false);
+    if code == Code::Error {
+        interp.settle_expression_substitution_error(&entered);
+    }
     interp.leave_substitution_frame(entered);
     code
 }
@@ -1334,6 +1357,8 @@ fn eval_expr_prepared_source(
     interp: &mut Interp,
     cached_on: Option<*mut TclObj>,
     src: &[u8],
+    entered: &EnteredSubstitutionFrame,
+    folds_constants: bool,
 ) -> Code {
     let node = match parse_runtime_expr_cached(interp, cached_on, src) {
         Ok(node) => node,
@@ -1343,12 +1368,16 @@ fn eval_expr_prepared_source(
     };
     let mut ctx = InterpExprCtx {
         interp: &mut *interp,
+        shared: entered.is_shared(),
         propagated: false,
         propagated_code: Code::Error,
     };
     let _lease = cached_on.and_then(crate::expr::retain_expression_primary);
     let result = match cached_on.and_then(crate::expr::native_jim_expression_objects) {
         Some(objects) => crate::expr::eval_jim_expr(&node, &mut ctx, objects, false),
+        None if folds_constants && node.is_parenthesised_constant(src) => {
+            crate::expr::eval_compiled_expression_node(&node, &mut ctx)
+        }
         None => crate::expr::eval_expr(&node, &mut ctx),
     };
     drop(_lease);
@@ -1402,6 +1431,7 @@ fn eval_expr_obj_at_original(
         .map_err(|e| raise_expr_parse_error(interp, src, e))?;
     let mut ctx = InterpExprCtx {
         interp: &mut *interp,
+        shared: false,
         propagated: false,
         propagated_code: Code::Error,
     };
@@ -1535,6 +1565,7 @@ fn raise_expr_error(
         && folded_operations(node).into_iter().any(|operation| {
             let mut ctx = InterpExprCtx {
                 interp: &mut *interp,
+                shared: false,
                 propagated: false,
                 propagated_code: Code::Error,
             };
@@ -1599,14 +1630,15 @@ pub(crate) fn eval_bool_expr(
         Err(e) => return Err(raise_expr_parse_error(interp, &src, e)),
     };
     let entered = interp.enter_substitution_frame(frame, &src);
-    let saved = match (&entered, interp.arg_location(cond)) {
-        (crate::interp::EnteredSubstitutionFrame::Shared, Some((_, line))) => {
-            interp.push_cond_line_base(line)
+    let saved = match (&entered, interp.compiled_arg_line(cond)) {
+        (crate::interp::EnteredSubstitutionFrame::Shared, Some(line)) => {
+            interp.push_cond_line_base(line, &src)
         }
         _ => None,
     };
     let mut ctx = InterpExprCtx {
         interp: &mut *interp,
+        shared: entered.is_shared(),
         propagated: false,
         propagated_code: Code::Error,
     };
@@ -1620,6 +1652,9 @@ pub(crate) fn eval_bool_expr(
     let propagated_code = ctx.propagated_code;
     if let Some(old) = saved {
         interp.restore_line_base(old);
+    }
+    if propagated && propagated_code == Code::Error {
+        interp.settle_expression_substitution_error(&entered);
     }
     interp.leave_substitution_frame(entered);
     // Keep the entry world across effectful raw evaluation. A changed-and-

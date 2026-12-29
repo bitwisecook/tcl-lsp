@@ -34,6 +34,7 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::RwLock;
 
 use tcl_dialect::TclVersion;
 use tcl_host_native::NativeHost;
@@ -219,6 +220,23 @@ fn runtime_output(script: &str, release: TclVersion, entry: Entry) -> String {
 /// failure lists each mismatch. `runtime.skip` lists what the runtime does not
 /// answer as C does: a vector by name, or by name, release and entry when only
 /// that run differs.
+/// Held by each running script. One that changes the working directory, which
+/// the whole process shares, runs alone.
+static WORKING_DIRECTORY: RwLock<()> = RwLock::new(());
+
+fn in_working_directory<T>(script: &str, run: impl FnOnce() -> T) -> T {
+    if script
+        .lines()
+        .any(|line| line.trim_start().starts_with("cd "))
+    {
+        let _alone = WORKING_DIRECTORY.write().expect("working directory");
+        run()
+    } else {
+        let _shared = WORKING_DIRECTORY.read().expect("working directory");
+        run()
+    }
+}
+
 #[test]
 fn the_runtime_reads_each_script_as_each_tclsh_does() {
     let skip = std::fs::read_to_string(data_dir().join("runtime.skip")).expect("skip list");
@@ -235,13 +253,15 @@ fn the_runtime_reads_each_script_as_each_tclsh_does() {
                     }
                     // A thread of its own per script, as a script may set
                     // `tcl_precision`, which C keeps per thread.
-                    let actual = std::thread::scope(|scope| {
-                        std::thread::Builder::new()
-                            .stack_size(WORKER_STACK)
-                            .spawn_scoped(scope, || runtime_output(script, release, entry))
-                            .expect("script thread")
-                            .join()
-                            .unwrap_or_else(|_| "panicked\n".to_owned())
+                    let actual = in_working_directory(script, || {
+                        std::thread::scope(|scope| {
+                            std::thread::Builder::new()
+                                .stack_size(WORKER_STACK)
+                                .spawn_scoped(scope, || runtime_output(script, release, entry))
+                                .expect("script thread")
+                                .join()
+                                .unwrap_or_else(|_| "panicked\n".to_owned())
+                        })
                     });
                     let expected = expected(name, release, entry);
                     if actual != expected {

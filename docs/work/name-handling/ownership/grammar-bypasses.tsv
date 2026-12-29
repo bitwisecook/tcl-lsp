@@ -1,8 +1,8 @@
 # Source path	Fact or grammar	Declaration and operation	Waiver reason	Occurrences
-runtime/rust/src/cmd_control.rs	scripts	timerate_cmd:trim	-	1
 runtime/rust/src/cmd_info.rs	scripts	hostname:trim	-	1
 runtime/rust/src/cmd_string.rs	encodings	compiled_string_replace:chars	-	1
 runtime/rust/src/interp.rs	scripts	parse_completion_int:trim	-	1
+runtime/rust/src/interp/evaluation/control_bodies.rs	scripts	expression_line:trim_ascii_start	-	1
 runtime/rust/src/interp/native_jim_increment.rs	elements	is_native_jim_dictionary_name:contains	-	1
 runtime/rust/src/typed_value.rs	scripts	scalar_number_impl:trim	-	1
 rust/tcl-analysis/src/value_transfer/procedure_calls.rs	elements	link_completes:contains	-	1
@@ -70,6 +70,11 @@ rust/tcl-diagnostics/src/analyser/commands/site_diagnostics.rs	scripts	emit_w151
 rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/dead_stores.rs	elements	dead_store_has_visible_or_synthetic_effects:contains	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/dead_stores.rs	elements	def_is_element_write:contains	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/dataflow/signed_scans.rs	scripts	comparisons:trim	-	2
+rust/tcl-diagnostics/src/analyser/diagnostics/missing_interpreters.rs	scripts	clause:trim	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/missing_interpreters.rs	scripts	mentions:trim_start	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/missing_interpreters.rs	scripts	runs_unreadable_code:trim_start	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/missing_interpreters.rs	scripts	starts_a_body:trim	-	1
+rust/tcl-diagnostics/src/analyser/diagnostics/missing_interpreters.rs	scripts	starts_a_substituted_body:trim	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/usage/expression_rewrites.rs	scripts	w114_original_unwrap_fix:trim	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/usage/variable_arguments.rs	elements	build_w216_replacement:contains	-	1
 rust/tcl-diagnostics/src/analyser/diagnostics/validity/expr_operators.rs	scripts	emit_w003_dialect_invalid_expr_words:trim	-	1
@@ -410,8 +415,7 @@ rust/tcl-registry/src/profiles.rs	scripts	profile_directive_payload:trim	-	1
 rust/tcl-registry/src/profiles.rs	scripts	profile_directive_payload:trim_start	-	2
 rust/tcl-registry/src/registry/irules.rs	scripts	event_info:trim	-	1
 rust/tcl-registry/src/spec/arguments.rs	lists	optional_trailing_placeholders:split_whitespace	-	1
-rust/tcl-dialect-tcl/src/value_transfer/builtins.rs	encodings	evaluate:chars	-	4
-rust/tcl-dialect-tcl/src/value_transfer/builtins.rs	encodings	evaluate_range:chars	-	1
+rust/tcl-dialect-tcl/src/value_transfer/builtins.rs	encodings	evaluate:chars	-	3
 rust/tcl-registry/src/value_transfer/reference_body.rs	scripts	expression_text:trim_start	-	1
 rust/tcl-registry/src/version.rs	scripts	requirement_lower_bound:trim	-	1
 rust/tcl-registry/src/version.rs	scripts	requirement_upper_bound:trim	-	1

@@ -40,21 +40,29 @@ pub(super) fn closed_at(
     let bracket = closers.iter().position(|&closer| closer == ']')?;
     // The text after the cursor may already hold the outer delimiters, as it
     // does in an editor that writes closing quotes and braces.
-    let closed = (bracket + 1..=closers.len())
-        .map(|count| {
-            let written: String = closers[..count].iter().collect();
-            format!("{before}{written}{after}")
+    let parses = |closed: &String| {
+        u32::try_from(closed.len()).is_ok_and(|end| {
+            tcl_lexer::native_script_words_in(
+                SourceImage::document(closed),
+                Span::new(0, end),
+                input.lexer_config(),
+            )
+            .is_ok_and(|plan| plan.fatal_tail.is_none())
         })
-        .find(|closed| {
-            u32::try_from(closed.len()).is_ok_and(|end| {
-                tcl_lexer::native_script_words_in(
-                    SourceImage::document(closed),
-                    Span::new(0, end),
-                    input.lexer_config(),
-                )
-                .is_ok_and(|plan| plan.fatal_tail.is_none())
-            })
-        })?;
+    };
+    let written = |count: usize| {
+        let written: String = closers[..count].iter().collect();
+        format!("{before}{written}{after}")
+    };
+    let counts = bracket + 1..=closers.len();
+    // A bracket left open inside a braced body is no error of the script around
+    // it, so prefer the count whose other delimiters the text after can supply.
+    let closed = counts
+        .clone()
+        .filter(|&count| supplies(after, &closers[count..]))
+        .chain(counts)
+        .map(written)
+        .find(parses)?;
     let result = Analyser::new()
         .with_resolved_input(input.clone())
         .analyse(&closed, analysis.resolved_profile()?.name);
@@ -64,6 +72,14 @@ pub(super) fn closed_at(
         result
     };
     Some((closed, result))
+}
+
+/// Whether `closers` occur in `text` in that order.
+fn supplies(text: &str, closers: &[char]) -> bool {
+    let mut chars = text.chars();
+    closers
+        .iter()
+        .all(|closer| chars.any(|character| character == *closer))
 }
 
 /// The closing delimiters `text` still needs, innermost first. A brace word
@@ -108,7 +124,7 @@ fn last_command_cut(text: &str, config: LexerConfig) -> Option<ParseCut> {
 
 #[cfg(test)]
 mod tests {
-    use super::{LexerConfig, open_closers};
+    use super::{LexerConfig, open_closers, supplies};
 
     #[test]
     fn open_delimiters_are_listed_innermost_first() {
@@ -131,5 +147,12 @@ mod tests {
                 "{text}"
             );
         }
+    }
+
+    #[test]
+    fn the_text_after_supplies_delimiters_only_in_order() {
+        assert!(supplies("}", &['}']));
+        assert!(supplies("]} x }", &[']', '}', '}']));
+        assert!(!supplies("}", &[']', '}']));
     }
 }

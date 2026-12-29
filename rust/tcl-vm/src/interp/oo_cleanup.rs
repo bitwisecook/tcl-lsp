@@ -28,7 +28,7 @@ use tcl_runtime_api::OoId;
 use tcl_syntax::value::ValueError;
 
 mod active_frame;
-pub(crate) use active_frame::{OriginalOoActivation, OriginalOoCallExit};
+pub(crate) use active_frame::{OriginalOoActivation, OriginalOoCallExit, OriginalOoScopeExit};
 
 pub(crate) fn retain_error(vm: &mut Vm, error: &CmdError) {
     if let Some(first) = error.native_execution_refusal() {
@@ -53,7 +53,7 @@ pub(crate) struct OriginalOoCleanup {
 /// Readonly original cleanup currency on an authentic OO procedure continuation.
 /// It creates no entered invocation and owns no frame, Method or Native payload.
 #[derive(Clone)]
-struct SavedOriginalOoCleanup {
+pub(crate) struct SavedOriginalOoCleanup {
     target: SavedExecutionTarget,
     interpreter: InterpId,
     currency: Option<NativeOperationCurrency>,
@@ -63,7 +63,7 @@ struct SavedOriginalOoCleanup {
     property_recipe: Option<tcl_native_model::native_property_lookup::NativePropertyLookupProtocol>,
 }
 impl SavedOriginalOoCleanup {
-    fn attach(&self, vm: &mut Vm) -> OriginalOoCleanup {
+    pub(crate) fn attach(&self, vm: &mut Vm) -> OriginalOoCleanup {
         // Check before selecting the saved physical target. Returning to that
         // target cannot erase a callback's foreign-interpreter first cause.
         if let Some(currency) = &self.currency
@@ -161,7 +161,7 @@ impl OriginalOoCleanup {
         }
     }
 
-    fn saved(&self) -> SavedOriginalOoCleanup {
+    pub(crate) fn saved(&self) -> SavedOriginalOoCleanup {
         SavedOriginalOoCleanup {
             target: self.target.clone(),
             interpreter: self.interpreter,

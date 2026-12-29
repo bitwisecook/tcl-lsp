@@ -365,6 +365,17 @@ fn member_row(member: &Value, lost: &mut bool, algebra: bool) -> Vec<String> {
         row.push("-visibility".to_owned());
         row.push(visibility.to_owned());
     }
+    if !member["word_count"].is_null() {
+        // The `arity` row's shape words, braced into one when they are
+        // several (`-words {1..3 -step 2}`).
+        let shape = super::argument_rows::arity_word(&member["word_count"]);
+        let spelled = if shape.contains(' ') {
+            braced(&shape)
+        } else {
+            Some(shape)
+        };
+        push_flag(&mut row, lost, "-words", spelled);
+    }
     push_flag(
         &mut row,
         lost,

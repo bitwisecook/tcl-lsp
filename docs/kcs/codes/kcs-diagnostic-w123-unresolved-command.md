@@ -54,6 +54,15 @@ The analyser reports **`W123`** on `helper` inside `caller`. Defining a
 fresh `helper` (or `rename`-ing a different command to that name) after
 the deletion re-establishes it and clears the warning.
 
+A word in a TclOO definition that is neither a definition word nor a command
+is unresolved too. `methodd` below fails with `invalid command name "methodd"`:
+
+```tcl
+oo::class create C { methodd m {} {} }
+```
+
+A shortened word that Tcl accepts, such as `meth`, draws no warning.
+
 ## Expression functions in an iRule
 
 BIG-IP can load a rule that calls an expression function it does not have. The

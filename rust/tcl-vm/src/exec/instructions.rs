@@ -284,27 +284,20 @@ impl Vm {
             return Tick::Return(first);
         }
         match &reached {
-            Tick::Call { .. }
-            | Tick::PushScript { .. }
-            | Tick::PushCatch(_)
-            | Tick::PushEval(_)
-            | Tick::PushSubst { .. }
-            | Tick::PushEachLoop { .. }
-            | Tick::PushControl { .. }
-            | Tick::PushExpression { .. }
-            | Tick::PushTry { .. } => {
-                if let Some(context) = &mut self.pending_exec_leave {
+            tick if tick.pushes_activation() => {
+                if let Some(context) = self.pending_exec_leave.first_mut() {
                     context
                         .original_scopes
                         .push(OriginalExecutionOwner::Entered(original));
                 } else {
-                    self.pending_exec_leave = Some(Self::original_scope_context(original));
+                    self.pending_exec_leave
+                        .push(Self::original_scope_context(original));
                 }
             }
             Tick::Return(_) | Tick::Suspend(_) => {
                 f.exec_leave.push(Self::original_scope_context(original));
             }
-            Tick::Continue | Tick::Tailcall(_) => {}
+            _ => {}
         }
         reached
     }
@@ -352,7 +345,7 @@ impl Vm {
             ControlFlow::Break(tick) => return tick,
         };
         let instr = &asm.instructions[f.pc - 1];
-        // Command invocation recurses natively for a TclOO method call (see
+        // Command invocation can recurse natively through a host callback (see
         // `OO_DISPATCH_DEPTH_LIMIT`), so it runs in its own small frame rather
         // than in the frame of the whole opcode match.
         if is_invoke_op(instr.op) {

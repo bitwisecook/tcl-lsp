@@ -251,6 +251,7 @@ impl Analyser {
             Some(class_def),
             hierarchy,
             (reach, ReceiverKind::Either),
+            cmd_span.start(),
         ) {
             return None;
         }

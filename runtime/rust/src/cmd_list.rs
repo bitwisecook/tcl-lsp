@@ -799,12 +799,12 @@ fn lsort_compare_original(
 ) -> Result<core::cmp::Ordering, Code> {
     use tcl_cmd_core::index::NativeIndexOps;
     let code = if interp.index_jim_sort_selected() {
-        interp.eval_body_obj(*command)
+        crate::cmd_coro::without_yield(|| interp.eval_body_obj(*command))
     } else {
         let words = interp
             .index_list_elements(command)
             .map_err(|error| interp.report_cmd_error(error))?;
-        interp.eval_original_object_vector(&words)
+        crate::cmd_coro::without_yield(|| interp.eval_original_object_vector(&words))
     };
     interp
         .check_index_operation(original)
@@ -884,7 +884,7 @@ fn lsort_cmd_compare(
     for &o in &call {
         unsafe { obj::incr_ref_count(o) };
     }
-    let code = interp.dispatch(&call);
+    let code = crate::cmd_coro::without_yield(|| interp.dispatch(&call));
     for &o in &call {
         unsafe { obj::decr_ref_count(o) };
     }

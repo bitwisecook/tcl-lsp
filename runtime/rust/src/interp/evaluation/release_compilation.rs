@@ -300,7 +300,14 @@ impl Interp {
         {
             return Some(location);
         }
+        self.recorded_arg_loc(|location| location.file.is_some() && location.object == obj)
+    }
+
+    /// The line of an argument to a command compiled where it stands, whether
+    /// or not its script came from a file.
+    pub(crate) fn compiled_arg_line(&self, obj: *mut TclObj) -> Option<u32> {
         self.recorded_arg_loc(|location| location.object == obj)
+            .map(|(_, line)| line)
     }
 
     /// [`Self::arg_loc`] of an argument to a command evaluated directly.
@@ -311,7 +318,9 @@ impl Interp {
         if self.uses_jim_error_stack() {
             return self.arg_loc(obj);
         }
-        self.recorded_arg_loc(|location| location.direct && location.object == obj)
+        self.recorded_arg_loc(|location| {
+            location.file.is_some() && location.direct && location.object == obj
+        })
     }
 
     fn recorded_arg_loc(

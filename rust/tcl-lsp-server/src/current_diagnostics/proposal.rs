@@ -634,6 +634,9 @@ impl Backend {
             workspace_source_modules: file
                 .workspace_source_modules(&*context.captured.snapshot)
                 .clone(),
+            workspace_class_defs: file
+                .workspace_class_defs(&*context.captured.snapshot)
+                .clone(),
             config: proposal_diagnostics::ConfigInput {
                 disabled_diagnostics: config
                     .disabled_diagnostics(&*context.captured.snapshot)

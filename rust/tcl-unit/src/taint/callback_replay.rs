@@ -690,7 +690,7 @@ pub(super) fn taint_callback_substitution_report(
             registry,
             dialect,
             Some(&replay_seed),
-            0,
+            None,
         );
         retain_callback_replay_report(
             cu,

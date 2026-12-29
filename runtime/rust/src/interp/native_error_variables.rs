@@ -384,6 +384,18 @@ impl Interp {
         }
     }
 
+    /// Reports the error in progress below the trace that `saved` holds.
+    pub(super) fn keep_error_trace(&self, saved: &NativeErrorTraceState) {
+        if saved.info.is_none() {
+            return;
+        }
+        let mut exc = self.exc.borrow_mut();
+        exc.native.info = saved.originals.info.clone();
+        exc.native.info_len = saved.originals.info_len;
+        exc.info.clone_from(&saved.info);
+        exc.already_logged = saved.logged;
+    }
+
     pub(super) fn restore_native_error_trace_state(
         &self,
         saved: NativeErrorTraceState,

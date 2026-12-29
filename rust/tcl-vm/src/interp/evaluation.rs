@@ -31,7 +31,7 @@ use tcl_bytecode::ModuleAsm;
 use tcl_runtime_api::{Code, Completion, FatalTail, ScriptCompileTarget};
 
 /// What [`Vm::eval_original_script_value`] runs, prepared out of line.
-enum OriginalScriptRun {
+pub(crate) enum OriginalScriptRun {
     /// A pure list evaluated as one command's words.
     Words(crate::NativeListItems),
     /// A compiled script unit.
@@ -952,7 +952,7 @@ impl Vm {
 
     /// What [`Self::eval_original_script_value`] runs for `value`.
     #[inline(never)]
-    fn prepare_original_script_run(
+    pub(crate) fn prepare_original_script_run(
         &mut self,
         value: &Value,
         purpose: tcl_native_model::native_eval_object::EvalObjectPurpose,

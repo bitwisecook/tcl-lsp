@@ -20,8 +20,9 @@
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
+use tcl_binding::declarations::WorkspaceClassDefs;
 use tcl_core_types::DiagCode;
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult, Diagnostic};
 use tcl_dialect::DialectProfile;
 use tcl_ide_diagnostics::diagnostic_policy::{Directives, Finding, Policy, Report, apply};
 use tcl_ide_diagnostics::diagnostic_report::brace_expr_hints;
@@ -53,6 +54,14 @@ pub struct StandaloneDocument<'a> {
     /// `Analyser::with_deferred_file_suppressions`: keep the findings a
     /// top-of-file directive names, for a policy that ignores or lists them.
     pub defer_file_suppressions: bool,
+}
+
+/// What the other documents of one program tell a [`StandaloneDocument`].
+pub struct StandaloneWorkspace<'a> {
+    /// The classes other documents write that this one can meet.
+    pub class_defs: Option<Arc<WorkspaceClassDefs>>,
+    /// Settles the analyser's findings against the other documents' commands.
+    pub refine: &'a dyn Fn(&AnalysisResult, Vec<Diagnostic>) -> Vec<Diagnostic>,
 }
 
 /// What [`standalone_findings`] produced.
@@ -127,7 +136,17 @@ pub fn standalone_findings(
     doc: &StandaloneDocument<'_>,
     skip: &BTreeSet<DiagCode>,
 ) -> StandaloneFindings {
-    analyse_document(doc, skip, IruleTarget::default())
+    analyse_document(doc, skip, IruleTarget::default(), None)
+}
+
+/// [`standalone_findings`] for one document of a program of several.
+#[must_use]
+pub fn standalone_findings_in_workspace(
+    doc: &StandaloneDocument<'_>,
+    skip: &BTreeSet<DiagCode>,
+    workspace: Option<&StandaloneWorkspace<'_>>,
+) -> StandaloneFindings {
+    analyse_document(doc, skip, IruleTarget::default(), workspace)
 }
 
 /// Where an iRule runs, as far as the caller knows it.
@@ -193,7 +212,7 @@ pub fn irule_source_report_for(
     };
     let StandaloneFindings {
         analysis, produced, ..
-    } = analyse_document(&document, &BTreeSet::new(), target);
+    } = analyse_document(&document, &BTreeSet::new(), target, None);
     let directives = if ignore_source_suppressions {
         Directives::none()
     } else {
@@ -212,6 +231,7 @@ fn analyse_document(
     doc: &StandaloneDocument<'_>,
     skip: &BTreeSet<DiagCode>,
     target: IruleTarget<'_>,
+    workspace: Option<&StandaloneWorkspace<'_>>,
 ) -> StandaloneFindings {
     let environment = tcl_registry::model::resolve_environment(doc.dialect.name);
     let context = match environment.context_registry(
@@ -245,6 +265,7 @@ fn analyse_document(
             .with_bigip_version(target.bigip_version.map(str::to_owned))
             .with_irule_module(target.module)
             .with_pack_overlay(doc.pack_overlay)
+            .with_workspace_class_defs(workspace.and_then(|shared| shared.class_defs.clone()))
             .with_script_encoding(doc.script_encoding)
             .with_deferred_file_suppressions(doc.defer_file_suppressions)
             .with_resolved_input(input.clone());
@@ -277,12 +298,11 @@ fn analyse_document(
     );
     analyser.set_cu_override(Arc::clone(&unit));
     let analysis = analyser.analyse(doc.source, doc.dialect.name);
-    let mut produced: Vec<Finding> = analysis
-        .diagnostics
-        .iter()
-        .cloned()
-        .map(Finding::from)
-        .collect();
+    let mut diagnostics = analysis.diagnostics.clone();
+    if let Some(workspace) = workspace {
+        diagnostics = (workspace.refine)(&analysis, diagnostics);
+    }
+    let mut produced: Vec<Finding> = diagnostics.into_iter().map(Finding::from).collect();
     let hints = brace_expr_hints(&produced);
     produced.extend(hints);
     produced.extend(

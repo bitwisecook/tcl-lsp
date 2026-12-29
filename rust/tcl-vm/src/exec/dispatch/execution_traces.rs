@@ -193,20 +193,18 @@ impl Vm {
                 match &tick {
                     // The body runs on a pushed frame: the context rides
                     // along and settles when that frame completes.
-                    Tick::Call { .. }
-                    | Tick::PushScript { .. }
-                    | Tick::PushCatch(_)
-                    | Tick::PushEval(_)
-                    | Tick::PushSubst { .. }
-                    | Tick::PushEachLoop { .. }
-                    | Tick::PushControl { .. }
-                    | Tick::PushExpression { .. }
-                    | Tick::PushTry { .. } => {
-                        if let Some(mut prior) = self.pending_exec_leave.take() {
+                    tick if tick.pushes_activation() => {
+                        // An inner traced command settles before this one.
+                        if self
+                            .pending_exec_leave
+                            .first()
+                            .is_some_and(|prior| !prior.traces)
+                        {
+                            let mut prior = self.pending_exec_leave.remove(0);
                             ctx.jim_commands.append(&mut prior.jim_commands);
                             ctx.original_scopes.append(&mut prior.original_scopes);
                         }
-                        self.pending_exec_leave = Some(ctx);
+                        self.pending_exec_leave.insert(0, ctx);
                     }
                     // Control shapes with no owning frame (a traced `yield` /
                     // `tailcall` builtin itself): settle with an empty ok —
@@ -231,7 +229,7 @@ impl Vm {
                         }
                         f.exec_leave.push(ctx);
                     }
-                    Tick::Continue | Tick::Return(_) | Tick::Tailcall(_) => {
+                    _ => {
                         let settled = self.settle_original_exec_leave(ctx, ok(Value::empty()));
                         let _ = settled;
                         if let Some(refused) = self.refused_completion() {

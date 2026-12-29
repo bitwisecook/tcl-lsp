@@ -194,7 +194,7 @@ impl Interp {
     ) -> Option<Code> {
         if path.is_empty() {
             self.reset_idle_descendant_cancellations();
-            let code = self.eval_body_obj(script.as_ptr());
+            let code = crate::cmd_coro::without_yield(|| self.eval_body_obj(script.as_ptr()));
             self.exc.borrow_mut().already_logged = false;
             return Some(code);
         }
@@ -202,7 +202,9 @@ impl Interp {
         let code = self.call_at_child_path(path, |child| {
             let idle = child.eval_depth.get() == 0;
             child.reset_idle_descendant_cancellations();
-            let code = child.eval_body_obj_at(script.as_ptr(), location);
+            let code = crate::cmd_coro::without_yield(|| {
+                child.eval_body_obj_at(script.as_ptr(), location)
+            });
             // C settles a `return` where the interpreter's own evaluation ends.
             if idle {
                 child.settle_return(code)

@@ -36,7 +36,7 @@ use tower_lsp_server::ls_types::{MessageType, Uri};
 
 use super::class_factories::{reindex_unopened_factory_consumers, sync_workspace_class_factories};
 use super::project_inputs::{
-    sync_workspace_declared_commands, sync_workspace_source_modules,
+    sync_workspace_class_defs, sync_workspace_declared_commands, sync_workspace_source_modules,
     sync_workspace_subclass_methods,
 };
 use super::source_files::WORKSPACE_SCAN_DIR_CAP;
@@ -662,6 +662,7 @@ impl Backend {
         sync_workspace_subclass_methods(handles).await;
         sync_workspace_declared_commands(handles).await;
         sync_workspace_source_modules(handles).await;
+        sync_workspace_class_defs(handles).await;
         workspace_scan_trace!(
             "scan.subclass.end elapsed_ms={}",
             scan_started.elapsed().as_millis()
@@ -695,6 +696,7 @@ impl Backend {
         if !factory_sync.affected_names.is_empty() {
             sync_workspace_subclass_methods(handles).await;
             sync_workspace_source_modules(handles).await;
+            sync_workspace_class_defs(handles).await;
         }
         factory_sync
     }

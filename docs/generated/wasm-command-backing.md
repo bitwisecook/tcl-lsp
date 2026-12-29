@@ -247,7 +247,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `open` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `package` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `parray` | 9.0 | tcl-body parray.tcl | stdlib parray.tcl | absent |  |
-| `pid` | 9.0 | shipped-builtin | builtin | absent |  |
+| `pid` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `pkg::create` | 9.0 | tcl-body package.tcl | stdlib package.tcl | absent |  |
 | `proc` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `puts` | 9.0 | shipped-builtin | builtin | builtin |  |
@@ -376,7 +376,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `throw` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `time` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `timer` | 9.1 | shipped-builtin | builtin | builtin |  |
-| `timerate` | 9.0 | shipped-builtin | builtin | absent |  |
+| `timerate` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `trace` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `try` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `unicode` | 9.1 | shipped-builtin | builtin | builtin |  |

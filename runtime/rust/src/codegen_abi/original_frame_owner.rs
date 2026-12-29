@@ -402,6 +402,7 @@ mod tests {
             tcl_codegen_native_body_entry_status(),
             NATIVE_PROC_STATUS_RAN
         );
+        let _full = crate::interp::native_stack::full_stack::pretend();
         for _ in 0..128 {
             assert_eq!(tcl_codegen_activation_enter(), 0);
         }

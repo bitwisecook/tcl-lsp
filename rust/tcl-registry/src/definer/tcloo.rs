@@ -18,9 +18,13 @@
 
 //! `TclOO`: the `oo::class` / `oo::define` member table, built-in object methods, manufacturers and grammars.
 
-use super::{DeclaredMemberVisibility, MemberOptionValue, OptionalMemberArgument};
+use super::{
+    DeclaredMemberVisibility, DefinerFamily, DefinitionBodyGrammar, MemberKind, MemberOptionValue,
+    MemberReceiver, MemberSpec, OptionalMemberArgument,
+};
 use crate::ArgRole;
-use tcl_dialect::model::SpecSurface;
+use crate::abbrev::{KeywordTable, PrefixMatching};
+use tcl_dialect::model::{SpecSurface, SurfaceQuery, surface_admits};
 
 /// Tcl 9's `method NAME ?EXPORT-FLAG? PARAMS BODY` declaration flags.
 ///
@@ -67,3 +71,91 @@ pub const TCLOO_MEMBER_BODY_NAMESPACE_PATH: &[&str] = &["::oo::Helpers"];
 /// and `my myclass` on 9.0 and 9.1. Both are listed, so a consumer that does
 /// not separate the releases still treats `myclass` as possibly local.
 pub const TCLOO_RECEIVER_NAMESPACE_COMMANDS: &[&str] = &["my", "myclass"];
+
+/// Which of the two `TclOO` definition vocabularies a word is read in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TclOoDefinitionSide {
+    /// `oo::define` and a class body.
+    Class,
+    /// `oo::objdefine`, and `self` inside a class definition.
+    Object,
+}
+
+impl TclOoDefinitionSide {
+    /// The side on which `wrapper` runs the member it wraps.
+    #[must_use]
+    pub fn wrapped_by(self, wrapper: &MemberSpec) -> Self {
+        let receiver = wrapper.wrapper_shift.and_then(|shift| shift.receiver);
+        if receiver == Some(MemberReceiver::TypeObject) {
+            Self::Object
+        } else {
+            self
+        }
+    }
+
+    /// The grammar holds one table for both sides; these words exist on one.
+    fn admits(self, member: &MemberSpec) -> bool {
+        match member.keyword {
+            "class" => self == Self::Object,
+            "classmethod"
+            | "constructor"
+            | "definitionnamespace"
+            | "destructor"
+            | "initialise"
+            | "initialize"
+            | "superclass" => self == Self::Class,
+            _ => true,
+        }
+    }
+}
+
+impl DefinitionBodyGrammar {
+    /// The member `word` runs: its exact spelling, or for `TclOO` a unique
+    /// prefix (`meth m {} {}`), which `oo::define`'s unknown handler accepts
+    /// in 8.6.18 and 9.0.4.
+    ///
+    /// An exact member the release lacks is still returned, for its W002, but
+    /// takes no part in the prefix search. A class made by
+    /// `oo::configurable` reads its words in another namespace, which has no
+    /// prefix form and also spells `property` as `properties`.
+    #[must_use]
+    pub fn definition_member(
+        &self,
+        word: &str,
+        side: TclOoDefinitionSide,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> Option<&'static MemberSpec> {
+        if self.family != DefinerFamily::TclOo {
+            return self.member(word);
+        }
+        let on_side = || self.members.iter().filter(|member| side.admits(member));
+        if let Some(exact) = on_side().find(|member| member.keyword == word) {
+            return self.member(exact.keyword);
+        }
+        if !self.property_accessor_methods.is_empty() {
+            return (word == "properties")
+                .then(|| {
+                    self.members
+                        .iter()
+                        .find(|m| m.kind == MemberKind::FlagKeyed)
+                })
+                .flatten();
+        }
+        if word.is_empty() {
+            return None;
+        }
+        let available = on_side()
+            .filter(|member| member.kind != MemberKind::FlagKeyed)
+            .filter(|member| {
+                member
+                    .surface
+                    .is_none_or(|surface| surface_admits(surface, dialect.as_ref()))
+            })
+            .map(|member| member.keyword);
+        self.member(
+            KeywordTable::new(available, PrefixMatching::Enabled)
+                .resolve(word)
+                .unique()?,
+        )
+    }
+}

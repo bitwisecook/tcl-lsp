@@ -22,6 +22,7 @@ use super::super::super::state::Analyser;
 use tcl_core_types::DiagCode;
 use tcl_lexer::Token;
 use tcl_model::receipts::ClassLedger as _;
+use tcl_registry::definer::TclOoDefinitionSide;
 
 /// Where a class-manufacturing call's words sit, and what its manufacturer
 /// contributes on top of the written body.
@@ -423,7 +424,7 @@ impl Analyser {
                 body_tok,
                 object_class,
                 scope_path,
-                Some(grammar),
+                Some((grammar, TclOoDefinitionSide::Object)),
                 layout.definer_disabled,
             );
         }

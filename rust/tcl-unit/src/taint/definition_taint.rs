@@ -334,6 +334,27 @@ fn call_source_colour(ctx: TaintCtx<'_>, command: &str, arg_refs: &[&str]) -> Op
     )
 }
 
+/// Whether the call stores outside input in `defined_var`, or may do so unseen.
+fn call_writes_input(
+    (command, args, tokens): (&str, &[&str], Option<&CommandTokens>),
+    defined_var: Symbol,
+    ssa: &SsaFunction,
+    ctx: TaintCtx<'_>,
+    point: Option<(BlockId, usize)>,
+) -> bool {
+    if ctx.source.allows_nominal_metadata() {
+        let name = ssa.var_name(defined_var);
+        let dialect = dialect_to_point(ctx.dialect);
+        return tcl_registry::taint::taints_var_write(ctx.registry, command, args, dialect, name)
+            || instance_taints_var_write(ctx, command, args, name);
+    }
+    tokens
+        .and_then(|tokens| {
+            selected_source_write_targets_definition(tokens, defined_var, ssa, ctx, point)
+        })
+        .unwrap_or(true)
+}
+
 fn call_definition_taint<S: std::hash::BuildHasher>(
     stmt: &Statement,
     defined_var: Symbol,
@@ -357,10 +378,16 @@ fn call_definition_taint<S: std::hash::BuildHasher>(
         return TaintLattice::tainted();
     }
 
+    // `append` and its like keep what the variable held.
+    let kept = uses
+        .get(&defined_var)
+        .map_or_else(TaintLattice::clean, |&version| {
+            use_taint((defined_var, version), taints)
+        });
     if tokens.is_some_and(CommandTokens::has_unproved_source_binding) {
         // A same-spelled sanitizer/source is not implementation proof.
         // Preserve ordinary argument taint without granting mitigation.
-        return written_arguments_taint(args, tokens, uses, taints, ctx);
+        return kept.join(written_arguments_taint(args, tokens, uses, taints, ctx));
     }
     let resolved =
         tcl_binding::registry_invocation::resolved_statement_invocation_with_metadata_context(
@@ -372,7 +399,7 @@ fn call_definition_taint<S: std::hash::BuildHasher>(
         || !ctx.source.allows_nominal_metadata())
         && resolved.is_none()
     {
-        return written_arguments_taint(args, tokens, uses, taints, ctx);
+        return kept.join(written_arguments_taint(args, tokens, uses, taints, ctx));
     }
     let command = resolved.as_ref().map_or(command.as_str(), |resolved| {
         resolved.facts.canonical_command.as_str()
@@ -396,24 +423,7 @@ fn call_definition_taint<S: std::hash::BuildHasher>(
     };
     let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
     let defined_name = ssa.var_name(defined_var);
-    let writes_tainted_target = if ctx.source.allows_nominal_metadata() {
-        tcl_registry::taint::taints_var_write(
-            ctx.registry,
-            command,
-            &arg_refs,
-            dialect_to_point(ctx.dialect),
-            defined_name,
-        ) || instance_taints_var_write(ctx, command, &arg_refs, defined_name)
-    } else {
-        let Some(tokens) = tokens else {
-            return TaintLattice::tainted();
-        };
-        match selected_source_write_targets_definition(tokens, defined_var, ssa, ctx, point) {
-            Some(selected) => selected,
-            None => return TaintLattice::tainted(),
-        }
-    };
-    if writes_tainted_target {
+    if call_writes_input((command, &arg_refs, tokens), defined_var, ssa, ctx, point) {
         return TaintLattice::tainted();
     }
     if interproc_call_taints_global(command, defined_name, ctx) {
@@ -434,13 +444,13 @@ fn call_definition_taint<S: std::hash::BuildHasher>(
         return t;
     }
     // Binding prefixes are literal values, never a fresh source eval.
-    call_arguments_taint(
+    kept.join(call_arguments_taint(
         args,
         resolved.as_ref().map(|resolved| &resolved.effective),
         uses,
         taints,
         ctx,
-    )
+    ))
 }
 
 /// Apply rendered-property-derived colours to a taint lattice.
@@ -470,20 +480,19 @@ pub(super) fn join_uses<S: std::hash::BuildHasher>(
     uses: &HashMap<Symbol, u32>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
 ) -> TaintLattice {
-    let mut t = TaintLattice::clean();
-    for (&sym, &ver) in uses {
-        if ver > 0 {
-            t = t.join(
-                taints
-                    .get(&(sym, ver))
-                    .copied()
-                    .unwrap_or(TaintLattice::clean()),
-            );
-        } else if let Some(&v0) = taints.get(&(sym, 0))
-            && !v0.is_conservative_global_seed_only()
-        {
-            t = t.join(v0);
-        }
-    }
-    t
+    uses.iter()
+        .fold(TaintLattice::clean(), |joined, (&symbol, &version)| {
+            joined.join(use_taint((symbol, version), taints))
+        })
+}
+
+fn use_taint<S: std::hash::BuildHasher>(
+    key: ValueKey,
+    taints: &HashMap<ValueKey, TaintLattice, S>,
+) -> TaintLattice {
+    taints
+        .get(&key)
+        .copied()
+        .filter(|taint| key.1 > 0 || !taint.is_conservative_global_seed_only())
+        .unwrap_or_else(TaintLattice::clean)
 }

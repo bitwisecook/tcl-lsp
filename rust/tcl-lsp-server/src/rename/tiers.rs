@@ -402,12 +402,13 @@ impl Backend {
                 .await?
                 .map_or(ControlFlow::Continue(()), ControlFlow::Break),
             GuardedRenameTier::OriginalCommand => {
-                let proved = self
+                let mut proved = self
                     .original_command_rename_tier(ctx.uri, doc, ctx.analysis, ctx.pos, ctx.new_name)
                     .await?;
-                if matches!(&proved, ControlFlow::Break(Err(refusal))
-                    if super::advised::refused_for_coverage(refusal))
-                    && let Some(edit) = self
+                if let ControlFlow::Break(Err(refusal)) = &mut proved
+                    && super::advised::refused_for_coverage(refusal)
+                {
+                    let advice = self
                         .advised_command_rename(
                             ctx.uri,
                             doc,
@@ -415,11 +416,18 @@ impl Backend {
                             (ctx.pos, ctx.new_name),
                             ctx.registry,
                         )
-                        .await?
-                {
-                    // Listing references can settle the index, so this plan
-                    // carries its own snapshot check.
-                    return Ok(ControlFlow::Break(edit.map(Some)));
+                        .await?;
+                    match advice {
+                        // Listing references can settle the index, so this
+                        // plan carries its own snapshot check.
+                        super::advised::CommandAdvice::Answer(edit) => {
+                            return Ok(ControlFlow::Break(edit.map(Some)));
+                        }
+                        super::advised::CommandAdvice::Blocked(reason) => {
+                            refusal.message = reason.into();
+                        }
+                        super::advised::CommandAdvice::None => {}
+                    }
                 }
                 let proved = match proved {
                     ControlFlow::Break(Ok(Some(edit))) => ControlFlow::Break(Ok(self

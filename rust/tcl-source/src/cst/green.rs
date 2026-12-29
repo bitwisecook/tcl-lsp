@@ -362,8 +362,6 @@ impl GreenElement {
 /// expanded word; they precede the word's fragments in document order
 /// but are *not* `children` (the segmenter reports the expanded word's
 /// representative token as the first real fragment, not a `{*}` marker).
-/// Normally there is one, but `{*}{*}x` lexes as two adjacent markers,
-/// so it is a list.
 ///
 /// `trailing` carries document-level dangling trivia — a trailing
 /// comment with no following command (`puts hi ;# bye`) attaches to

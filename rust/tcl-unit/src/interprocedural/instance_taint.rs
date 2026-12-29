@@ -133,8 +133,14 @@ pub(crate) fn global_instance_classes_with(
         // before the constructor fails at the lookup, before any sink, so it
         // withdraws nothing a later invocation proves; a class that differs
         // between invocations joins to a mixed set the consumers abstain on.
+        // A name counts as destroyed only when every invocation sees it so.
+        let first = !out.contains_key(&id);
         let joined = out.entry(id).or_default();
+        joined.retain(|name, known| !known.is_empty() || classes.contains_key(name));
         for (name, class) in &classes {
+            if class.is_empty() && !first && !joined.contains_key(name) {
+                continue;
+            }
             joined
                 .entry(name.clone())
                 .or_default()

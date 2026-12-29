@@ -27,12 +27,23 @@
 //! intends.
 
 use tcl_dialect::TclVersion;
+use tcl_platform::bootstrap::UserSource;
 use tcl_platform::{Host, ProcessExit, StderrMode};
 use tcl_syntax::list::join_list;
 use tcl_syntax::value::ValueOps;
 
 use crate::error::CmdError;
 use crate::path::PathReading;
+
+/// Where `version` reads `tcl_platform(user)`.
+#[must_use]
+pub fn user_source(version: TclVersion) -> UserSource {
+    if version >= TclVersion::V8_5 {
+        UserSource::Account
+    } else {
+        UserSource::Environment
+    }
+}
 
 /// Installation directories appended to `auto_path`, in Tcl lookup order,
 /// with paths read as `reading`'s release reads them.
