@@ -1253,6 +1253,188 @@ fn a_link_alone_sets_nothing_3538() {
     check_from("8.5", LAMBDA_CASES);
 }
 
+const PEER_CASES: &[Case] = &[
+    right(
+        r"uplevel #0 {global a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"proc l {} {upvar #0 b a}
+namespace eval q {l}
+puts $b",
+        &["b"],
+    ),
+    right(
+        r"proc l {} {uplevel #0 {upvar 0 b a}}
+namespace eval q {l}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a}
+puts $b",
+        &["b"],
+    ),
+    right(
+        r"upvar 0 b a
+puts $b",
+        &["b"],
+    ),
+    right(
+        r"upvar #0 b a
+puts $b",
+        &["b"],
+    ),
+    right(
+        r"upvar 0 b a
+puts $b
+set a 1",
+        &["b"],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a}
+set a 1
+puts $b",
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+set a 1
+puts $b",
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+proc w {} {global a; set a 2}
+w
+puts $b",
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+gets stdin a
+puts $b",
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+foreach i {1 2} {if {$i==2} {puts $b}; set a 1}",
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+set a(k) 1
+puts $b(k)",
+        &[],
+    ),
+    right(
+        r"upvar 0 b(k) a
+set a 1
+puts $b(k)",
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+set a 1
+unset b
+set a 2
+puts $b",
+        &[],
+    ),
+    right(
+        r#"upvar 0 b a
+eval "set a 1"
+puts $b"#,
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+namespace eval q {set ::a 3}
+puts $b",
+        &[],
+    ),
+    right(
+        r"set n a
+upvar 0 b $n
+set a 1
+puts $b",
+        &[],
+    ),
+    right(
+        r"global b
+proc w n {upvar 1 $n v; set v 1}
+w b
+puts $b",
+        &[],
+    ),
+    right(
+        r"proc l {} {upvar 1 b a; set a 1}
+namespace eval q {l; puts $b}",
+        &[],
+    ),
+    right(
+        r"proc l {n} {upvar #0 $n a; set a 1}
+namespace eval q {l b}
+puts $b",
+        &[],
+    ),
+    right(
+        r"proc l {} {uplevel 1 {upvar #0 b a}}
+namespace eval q {l; set a 1}
+puts $b",
+        &[],
+    ),
+    right(
+        r"proc l {} {uplevel 1 {global b}; m}
+proc m {} {uplevel #0 {set b 1}}
+namespace eval q {l}
+puts $b",
+        &[],
+    ),
+    right(
+        r"proc p {} {catch {uplevel #0 {uplevel #1 {global a; set a 1}}}; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"proc p {} {catch {uplevel 1 {uplevel #0 {global a; set a 1}}}; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"proc p {} {catch {uplevel 0 {uplevel #1 {global a; set a 1}}}; puts $a}
+p",
+        &[],
+    ),
+    right(
+        r"proc p {} {catch {uplevel #1 {global a; set a 1}}; puts $a}
+p",
+        &[],
+    ),
+    missed(
+        r"uplevel #0 {global ::a}
+puts $a",
+        &["a"],
+    ),
+    missed(
+        r"upvar 0 b(k) a
+puts $b(k)",
+        &["b(k)"],
+    ),
+    missed(
+        r"proc l {n} {upvar #0 $n a}
+namespace eval q {l b}
+puts $b",
+        &["b"],
+    ),
+];
+
+#[test]
+fn a_link_leaves_the_name_behind_it_unset_3642() {
+    check(PEER_CASES);
+}
+
 const CASES_3265: &[Case] = &[
     right(
         r"package require tcltest
