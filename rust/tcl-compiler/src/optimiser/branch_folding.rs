@@ -57,6 +57,7 @@ use super::helpers::expr_simplify::{
     try_strength_reduce_expr_typed, try_strlen_simplify_expr, try_unwrap_expr_in_expr,
 };
 use super::helpers::literals::quoted_text;
+use super::helpers::spans::condition_word_span;
 use super::propagation::{render_propagation_word, sccp_constants_for, simple_var_ref};
 use super::{Optimisation, PassContext};
 
@@ -142,11 +143,13 @@ fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
         // The condition span is the lexer's own word span, so a braced
         // condition stops one byte short of its closing `}` (`while {1 < 2}`
         // slices as `{1 < 2`), and the brace unwrap below would then strip an
-        // opener with no matching closer. `word_span_at` owns that widening:
-        // deciding it here from the slice's last byte reads `{$x eq {}}` —
-        // which already ends in the *inner* pair's `}` — as already whole, and
-        // drops the outer brace from the rewrite target.
-        let span = tcl_lexer::word_span_at(ctx.source, span);
+        // opener with no matching closer. So does one that ends in a `[…]` or
+        // `${…}`, whose closer the rewrite would leave behind (#3570).
+        let span = condition_word_span(
+            ctx.source,
+            span,
+            tcl_lexer::LexerConfig::for_profile(ctx.dialect),
+        );
         let range = span.as_range();
         if range.end > ctx.source.len() {
             continue;
@@ -376,11 +379,13 @@ fn fold_constant_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
         // The condition span is the lexer's own word span, so a braced
         // condition stops one byte short of its closing `}` (`while {1 < 2}`
         // slices as `{1 < 2`), and the brace unwrap below would then strip an
-        // opener with no matching closer. `word_span_at` owns that widening:
-        // deciding it here from the slice's last byte reads `{$x eq {}}` —
-        // which already ends in the *inner* pair's `}` — as already whole, and
-        // drops the outer brace from the rewrite target.
-        let span = tcl_lexer::word_span_at(ctx.source, span);
+        // opener with no matching closer. So does one that ends in a `[…]` or
+        // `${…}`, whose closer the rewrite would leave behind (#3570).
+        let span = condition_word_span(
+            ctx.source,
+            span,
+            tcl_lexer::LexerConfig::for_profile(ctx.dialect),
+        );
         let source = ctx.source;
         let range = span.as_range();
         if range.end > source.len() {

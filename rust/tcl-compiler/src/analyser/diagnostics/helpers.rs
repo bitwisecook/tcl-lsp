@@ -271,6 +271,9 @@ pub(super) struct PhiUndefCtx<'a> {
     pub may_defs: &'a MayDefMap,
     pub considered: &'a HashSet<BlockId>,
     pub executable_edges: &'a HashSet<(BlockId, BlockId)>,
+    /// The edges only a loop jump not written as one takes, which reach no
+    /// undef origin ([`crate::cfg::Function::possible_jumps`]).
+    pub possible_jumps: &'a FxHashSet<(BlockId, BlockId)>,
     /// The function's solver result, whose existence guards
     /// ([`crate::sccp::SccpResult::guarded`]) prove a place bound in the
     /// region a guard's edge enters: an incoming whose predecessor, or a
@@ -494,8 +497,9 @@ impl PhiUndefIndex {
                 // This filter is only applied when SCCP edge info is available
                 // (a non-empty set).
                 if let Some(block) = this_block
-                    && !ctx.executable_edges.is_empty()
-                    && !ctx.executable_edges.contains(&(pred, block))
+                    && (ctx.possible_jumps.contains(&(pred, block))
+                        || (!ctx.executable_edges.is_empty()
+                            && !ctx.executable_edges.contains(&(pred, block))))
                 {
                     continue;
                 }
@@ -1847,6 +1851,7 @@ pub(super) fn build_undef_suppression(
         may_defs: &may_defs,
         considered,
         executable_edges: &fu.sccp.executable_edges,
+        possible_jumps: &fu.cfg.possible_jumps,
         sccp: &fu.sccp,
         initial_global,
         global_aliases,
@@ -1921,6 +1926,58 @@ pub(super) fn build_undef_suppression(
     s
 }
 
+/// Add to `out` each phi that joins such a loop's exit with a
+/// [possible jump](crate::cfg::Function::possible_jumps) out of it: apart from
+/// that jump it holds what the exit does. So does a later phi of one in
+/// `extended`, where the added ones are noted. Whether any was added.
+fn extend_over_possible_jumps(
+    fu: &crate::compilation_unit::FunctionUnit,
+    can_undef: &FxHashSet<(String, crate::ssa::Version)>,
+    ctx: &PhiUndefCtx<'_>,
+    memo: &mut PhiUndefMemo,
+    extended: &mut FxHashSet<(crate::ssa::Symbol, crate::ssa::Version)>,
+    out: &mut FxHashMap<(String, crate::ssa::Version), FxHashSet<String>>,
+) -> bool {
+    if ctx.possible_jumps.is_empty() {
+        return false;
+    }
+    let joins: FxHashSet<BlockId> = ctx.possible_jumps.iter().map(|edge| edge.1).collect();
+    let mut changed = false;
+    for (&join, block) in &fu.ssa.blocks {
+        for phi in &block.phis {
+            let carries = |&version: &crate::ssa::Version| {
+                extended.contains(&(phi.name, fu.ssa.binding_version(phi.name, version)))
+            };
+            if !joins.contains(&join) && !phi.incoming.values().any(carries) {
+                continue;
+            }
+            let name = fu.ssa.var_name(phi.name);
+            let key = (name.to_owned(), phi.version);
+            if out.contains_key(&key) || !can_undef.contains(&key) {
+                continue;
+            }
+            let mut body = FxHashSet::default();
+            let all = phi.incoming.iter().all(|(&pred, &version)| {
+                if !ctx.considered.contains(&pred) || ctx.possible_jumps.contains(&(pred, join)) {
+                    return true;
+                }
+                let binding = fu.ssa.binding_version(phi.name, version);
+                if let Some(blocks) = out.get(&(name.to_owned(), binding)) {
+                    body.extend(blocks.iter().cloned());
+                    return true;
+                }
+                !phi_can_undef(name, version, ctx, memo)
+            });
+            if all && !body.is_empty() && !body.contains(fu.cfg.block_name(join)) {
+                extended.insert((phi.name, phi.version));
+                out.insert(key, body);
+                changed = true;
+            }
+        }
+    }
+    changed
+}
+
 /// Build the [`UndefSuppression::loop_entry_only_undef`] map: loop-header phi
 /// versions whose sole undef origin is the loop's zero-trip entry edge.
 ///
@@ -1950,6 +2007,7 @@ fn build_loop_entry_only_undef(
     // loops run). Innermost loops are marked first; a pass that marks nothing
     // new terminates. Bounded by the forest size (each pass marks ≥1 phi or
     // stops), so at most `loops.len()` passes.
+    let mut extended = FxHashSet::default();
     loop {
         let mut changed = false;
         for natural in &forest.loops {
@@ -1981,7 +2039,9 @@ fn build_loop_entry_only_undef(
                     // Only in-loop (back-edge) predecessors gate the verdict;
                     // the pre-header entry edge carries the zero-trip undef we
                     // assume away. Non-executable predecessors never read.
-                    if !ctx.considered.contains(&pred) {
+                    if !ctx.considered.contains(&pred)
+                        || ctx.possible_jumps.contains(&(pred, header_id))
+                    {
                         return true;
                     }
                     if !body_blocks.contains(fu.cfg.block_name(pred)) {
@@ -1999,6 +2059,7 @@ fn build_loop_entry_only_undef(
                 }
             }
         }
+        changed |= extend_over_possible_jumps(fu, can_undef, ctx, memo, &mut extended, &mut out);
         if !changed {
             break;
         }

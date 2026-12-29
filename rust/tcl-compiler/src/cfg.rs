@@ -43,6 +43,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::Span;
 
+use crate::dynamic_names::DynamicNameBarrier;
 use crate::expr_ast::ExprNode;
 use crate::ir::{CommandBindingSite, Statement, WordExpr};
 
@@ -430,6 +431,11 @@ pub struct Function {
     /// → O107).  `(from_block, handler_block)` pairs; empty in codegen
     /// builds so the default bytecode is unchanged.
     pub exception_edges: Vec<(BlockId, BlockId)>,
+    /// The edges control takes only if a statement makes a loop jump that is
+    /// not written as one (`set r [step]`, where `step` may do `return -code
+    /// break`). What they carry is live, but a read is not reported as unset
+    /// for a path that takes one.
+    pub possible_jumps: FxHashSet<(BlockId, BlockId)>,
     /// The exception edges that run from the block before a flattened `catch`
     /// or `try` body, each with the block that holds the body's first
     /// command. The body may fail at that command before it has stored
@@ -456,6 +462,10 @@ pub struct Function {
     pub(crate) rebound_command_bindings: FxHashSet<Span>,
     /// Post-dispatch effects of literal calls for the read-before-set verdict.
     pub(crate) diagnostic_call_frames: FxHashMap<Span, DiagnosticCallFrame>,
+    /// The calls marked as reaching code the module cannot see only for a
+    /// script the callee hands on
+    /// ([`crate::cfg_builder::upvar_info::ComputedCommand::Handed`]).
+    pub(crate) handed_script_calls: FxHashSet<Span>,
     /// The names of this frame that a procedure each statement reaches writes
     /// through `upvar`.
     pub(crate) callee_writes: FxHashMap<Span, std::collections::BTreeSet<String>>,
@@ -474,6 +484,9 @@ pub struct Function {
     /// point. Such a read keeps the store before it, and uses the value only
     /// where something reads what the write leaves.
     pub(crate) kept_reads: FxHashMap<Span, std::collections::BTreeSet<String>>,
+    /// What the words of a loop or a `try` that name its variables, or select
+    /// a handler, may do through a computed name, by the statement's span.
+    pub(crate) computed_binders: FxHashMap<Span, DynamicNameBarrier>,
     /// Exact user-procedure definitions whose bodies were inlined into this
     /// function and therefore no longer have a surviving call instruction.
     pub procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
@@ -526,6 +539,11 @@ pub struct Function {
     /// such a call may set another name only through code the module cannot
     /// see, which [`crate::unseen_effects::Policy::Lenient`] does not assume.
     pub caller_frame_unspelled_writes: bool,
+    /// Code this function runs in another frame may read a global only a value
+    /// spells (`proc r a {expr $a}`, `uplevel #0 {if $c {…}}`), so no store of
+    /// a global frame is dead to a rewrite. A diagnostic does not assume it
+    /// ([`crate::unseen_effects::Policy::Lenient`]).
+    pub callee_reads_by_value: bool,
     /// The spans of the statements whose words run a script that is run-time
     /// data (`puts [if 1 $script]`): it may write any name, from there on.
     /// [`Self::caller_frame_unspelled_writes`] leaves these out.
@@ -566,17 +584,20 @@ impl Function {
             loop_nodes: HashMap::new(),
             opaque_catch_bodies: HashMap::new(),
             exception_edges: Vec::new(),
+            possible_jumps: FxHashSet::default(),
             region_entries: Vec::new(),
             catch_ends: Vec::new(),
             inline_body_error_sites: Vec::new(),
             command_binding_sites: Vec::new(),
             rebound_command_bindings: FxHashSet::default(),
             diagnostic_call_frames: FxHashMap::default(),
+            handed_script_calls: FxHashSet::default(),
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
             arm_unbinds: FxHashMap::default(),
             script_words: FxHashMap::default(),
             kept_reads: FxHashMap::default(),
+            computed_binders: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),
             command_boundary_sites: HashMap::new(),
@@ -588,6 +609,7 @@ impl Function {
             caller_frame_barrier_except_computed_heads:
                 crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_unspelled_writes: false,
+            callee_reads_by_value: false,
             opaque_scripts: rustc_hash::FxHashSet::default(),
             declared_frame_effects: std::sync::Arc::default(),
             rebound_builtins: std::sync::Arc::default(),

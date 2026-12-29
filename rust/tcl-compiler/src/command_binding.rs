@@ -47,6 +47,7 @@ mod source_proof;
 use crate::alias::is_current_interpreter;
 use crate::cfg::BlockId;
 use crate::cfg::Function as CfgFunction;
+use crate::cfg_builder::jumps::ModuleJumps;
 use crate::ir::{Module, Procedure, Script, Statement};
 use crate::ir_helpers::{evaluated_command_substitutions_with_replay, nested_bodies};
 use crate::naming::is_dynamic_word;
@@ -339,6 +340,8 @@ pub struct ModuleCommandBindings {
     /// per-script analysis, so allocation sharing is the natural ownership
     /// model.
     root_boundary_bindings: Arc<HashMap<String, BTreeSet<MayBinding>>>,
+    /// The loop jumps of the module's commands that a call does not name.
+    jumps: ModuleJumps,
     /// Immutable registry facts. Kept separate from `bindings` so the sparse
     /// may-state only publishes names that a module transition actually
     /// affects.
@@ -461,6 +464,7 @@ impl PartialEq for ModuleCommandBindings {
             && self.has_redefined_procedures == other.has_redefined_procedures
             && self.source_order_user_call_effects == other.source_order_user_call_effects
             && self.existing_namespaces == other.existing_namespaces
+            && self.jumps == other.jumps
     }
 }
 
@@ -832,6 +836,7 @@ impl std::hash::Hash for ModuleCommandBindings {
         self.has_redefined_procedures.hash(state);
         self.source_order_user_call_effects.hash(state);
         self.existing_namespaces.hash(state);
+        self.jumps.hash(state);
     }
 }
 
@@ -1626,20 +1631,47 @@ impl ModuleCommandBindings {
         else {
             return;
         };
+        let rest: Vec<_> = words[1..]
+            .iter()
+            .map(crate::ir_helpers::CommandWord::invocation_word)
+            .collect();
+        self.for_each_resolved_words(command, &rest, namespace, &mut visit);
+    }
+
+    /// [`Self::for_each_resolved_command_words`] of the command a call's own
+    /// arguments spell, as `tailcall`'s do.
+    pub(crate) fn for_each_resolved_command_in_arguments<F>(
+        &self,
+        args: tcl_registry::InvocationArguments<'_>,
+        namespace: &str,
+        mut visit: F,
+    ) where
+        F: for<'w> FnMut(&'w ResolvedCommandTarget, tcl_registry::InvocationWords<'w>),
+    {
+        let Some(tcl_registry::InvocationWord::Literal(command)) = args.get(0) else {
+            return;
+        };
+        let rest: Vec<_> = (1..args.len()).filter_map(|at| args.get(at)).collect();
+        self.for_each_resolved_words(command, &rest, namespace, &mut visit);
+    }
+
+    fn for_each_resolved_words<F>(
+        &self,
+        command: &str,
+        rest: &[tcl_registry::InvocationWord<'_>],
+        namespace: &str,
+        visit: &mut F,
+    ) where
+        F: for<'w> FnMut(&'w ResolvedCommandTarget, tcl_registry::InvocationWords<'w>),
+    {
         for target in self.targets(command, namespace) {
             let mut arguments: Vec<_> = target
                 .prepended
                 .iter()
                 .map(|word| tcl_registry::InvocationWord::Literal(word.as_str()))
                 .collect();
-            arguments.extend(
-                words
-                    .get(1..)
-                    .unwrap_or_default()
-                    .iter()
-                    .map(crate::ir_helpers::CommandWord::invocation_word),
-            );
-            self.visit_invocation(&target, &arguments, namespace, &mut visit);
+            arguments.extend(rest);
+            self.visit_invocation(&target, &arguments, namespace, visit);
         }
     }
 
@@ -1750,6 +1782,14 @@ impl ModuleCommandBindings {
     #[must_use]
     pub(crate) fn declared_frame_effects(&self) -> Arc<crate::ir::DeclaredFrameEffects> {
         Arc::clone(&self.baseline.declared)
+    }
+
+    pub(crate) fn jumps(&self) -> &ModuleJumps {
+        &self.jumps
+    }
+
+    pub(crate) fn set_jumps(&mut self, jumps: ModuleJumps) {
+        self.jumps = jumps;
     }
 
     /// Whether this state holds a command table to resolve against: the

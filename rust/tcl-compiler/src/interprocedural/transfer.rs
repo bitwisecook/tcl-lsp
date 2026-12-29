@@ -1167,7 +1167,8 @@ impl<'a> ModuleProcedures<'a> {
                     | SyntheticMarker::GlobalFrameScript
                     | SyntheticMarker::CallerFrameOpaque
                     | SyntheticMarker::GlobalFrameOpaque
-                    | SyntheticMarker::ArmWrites,
+                    | SyntheticMarker::ArmWrites
+                    | SyntheticMarker::FrameLink,
                 ) => return None,
                 Some(_) => {}
                 None => {
@@ -2145,7 +2146,7 @@ fn linked_cleanly(
 }
 
 /// The variable aliases one statement declares.
-fn alias_facts(
+pub(crate) fn alias_facts(
     statement: &Statement,
     registry: &CommandRegistry,
 ) -> Vec<tcl_registry::VariableCellAliasTransition> {

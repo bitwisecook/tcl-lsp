@@ -6216,6 +6216,33 @@ fn diag_interval_w230_reads_only_substituted_words_in_order_2954() {
     }
 }
 
+/// A call that may leave the loop keeps a store alive, but a read after it is
+/// not reported as unset (#3371).
+#[test]
+fn a_possible_jump_reports_no_unset_variable() {
+    let set_up = "proc rd {ch} {set c [catch {gets $ch} l]; return -code $c $l}\n";
+    for body in [
+        "foreach x {a b} {set line [rd $f]; lappend r $line}; return $line$r",
+        "while 1 {set line [rd $f]; if {$line eq {}} break}; return $line",
+        "for {set i 0} {$i < 3} {incr i} {set line [rd $f]}; return $line",
+        "foreach x $f {set line [rd $f]}; if {$line < 3} {set line 4}; return $line",
+        "foreach x $f {lappend r [uplevel 1 $x]}; return $r",
+        "for {set i 0} {$i < $f} {incr i} {set r $i; uplevel 1 $f}; return $r",
+        "foreach x $f {foreach y $x {set r [uplevel 1 $y]}}; return $r",
+        "foreach i {1 2} {set n 1; try {try {set r [break]} finally {set m $n}} finally {puts $m}}",
+    ] {
+        let source = format!("{set_up}proc main {{f}} {{{body}}}\n");
+        let found = run_tcl_allow_failure(&["diag", "--source", &source]);
+        let found = String::from_utf8_lossy(&found);
+        assert!(!found.contains("W210"), "{source}\n{found}");
+    }
+    // A pass that may not store still leaves the variable unset.
+    let source = "proc main {f} {foreach x $f {if {$x} {set r [uplevel 1 $x]}}; return $r}\n";
+    let found = run_tcl_allow_failure(&["diag", "--source", source]);
+    let found = String::from_utf8_lossy(&found);
+    assert!(found.contains("W210"), "{source}\n{found}");
+}
+
 /// `-dict` takes the place of the name and value words of `set_property` and
 /// `add_hw_probe_enum`, and of the objects of `apply_bd_automation` (UG835).
 /// The calls are the guide's own (#3546).
