@@ -824,6 +824,145 @@ fn a_script_run_in_another_frame_3253() {
     check(CASES_3253);
 }
 
+const CASES_3538: &[Case] = &[
+    right(
+        r"uplevel #0 {set x 1}
+puts $x",
+        &[],
+    ),
+    right(
+        r"namespace eval q {uplevel #0 {set x 1}}
+puts $x",
+        &[],
+    ),
+    right(
+        r"namespace eval q {uplevel 1 {set x 1}}
+puts $x",
+        &[],
+    ),
+    right(
+        r"namespace eval q {namespace eval :: {set x 1}}
+puts $x",
+        &[],
+    ),
+    right(
+        r"namespace eval q {upvar #0 x z; set z 1}
+puts $x",
+        &[],
+    ),
+    right(
+        r"uplevel #0 set x 1
+puts $x",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {set x(a) 1; set x(b) 1; unset x; set x 1}
+puts $x",
+        &[],
+    ),
+    right(
+        r"proc g {} {uplevel 1 {set x 1}}; uplevel #0 {g}
+puts $x",
+        &[],
+    ),
+    right(
+        r"proc g a {set ::x 1}; uplevel #0 g a
+puts $x",
+        &[],
+    ),
+    right(
+        r"set r [uplevel #0 {set x 1}]
+puts $x",
+        &[],
+    ),
+    right(
+        r"if {[uplevel #0 {set x 1}] > 3} {puts a}
+puts $x",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {}
+puts $x",
+        &["x"],
+    ),
+    right(
+        r"uplevel #0 {puts hi}
+puts $x",
+        &["x"],
+    ),
+    right(
+        r"uplevel #0 {set y 1}
+puts $x",
+        &["x"],
+    ),
+    right(
+        r"uplevel #0 set y 1
+puts $x",
+        &["x"],
+    ),
+    right(
+        r"uplevel #0 {proc g {} {return 1}; g}
+puts $x",
+        &["x"],
+    ),
+    right(
+        r"uplevel #0 {namespace eval q {set x 1}}
+puts $x",
+        &["x"],
+    ),
+    right(
+        r"namespace eval q {set x 1}
+puts $x",
+        &["x"],
+    ),
+    right(
+        r"namespace eval q {if {1} {set x 1}}
+puts $x",
+        &["x"],
+    ),
+    right(
+        r"namespace eval q {uplevel 1 {puts hi}}
+puts $x",
+        &["x"],
+    ),
+    right(
+        r"namespace eval q {upvar #0 w z; set z 1}
+puts $x",
+        &["x"],
+    ),
+    right(
+        r"namespace eval q {foreach n {x y} {variable $n}}
+puts $x",
+        &["x"],
+    ),
+    right(
+        r"namespace eval q {foreach n {x y} {set $n 1}}
+puts $x",
+        &["x"],
+    ),
+    right(
+        r"namespace eval q {}; namespace inscope q {set x 1}
+puts $x",
+        &["x"],
+    ),
+    right(
+        r"set r [namespace eval q {set x 1}]
+puts $x",
+        &["x"],
+    ),
+    right(
+        r"if {[namespace eval q {set x 1}] > 3} {puts a}
+puts $x",
+        &["x"],
+    ),
+];
+
+/// Only a script that may create the global of that name answers for a later read of it.
+#[test]
+fn a_script_in_another_frame_sets_only_what_it_names_3538() {
+    check(CASES_3538);
+}
+
 const CASES_3265: &[Case] = &[
     right(
         r"package require tcltest

@@ -136,7 +136,12 @@ frame runs in a frame of its own and may still set the root's variables
 (`set ::x 1`, a sourced file, a procedure that does so).
 `Guards::script_elsewhere_may_set` answers that per name, for a read in a test
 script and for any other read of the root frame. A script that cannot set the
-name leaves the read's fact alone.
+name leaves the read's fact alone: a bare name in a namespace's script creates
+no global (`namespace eval q {set x 1}`), and `uplevel #0 {…}` answers only for
+the names it or a procedure it calls writes. One that sources a file, or writes
+a global by a computed name, may set any. Such a script counts wherever the
+document runs it before the read: as a command, or in a substitution or an `if`
+condition.
 
 A script that runs before a read, in an earlier test, may have bound the name
 it reads (`Replays::may_have_bound`): where it bound that name, or may write any
