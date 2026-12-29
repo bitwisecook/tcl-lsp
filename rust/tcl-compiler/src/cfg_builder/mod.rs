@@ -320,6 +320,8 @@ struct ConditionEffects {
     unseen: bool,
     /// [`ResolvedUpvarEffects::passed_names`] of the embedded commands.
     passed_names: BTreeSet<String>,
+    /// [`CfgBuilder::substituted_links`] of the condition.
+    links: Option<Statement>,
 }
 
 /// The caller-frame effects a statement's `[…]` substitutions contribute.
@@ -1364,10 +1366,28 @@ impl<'a> CfgBuilder<'a> {
                 .or_default()
                 .extend(reached);
         }
+        let links = self.substituted_links(stmt.span(), &embedded);
         let invalidated =
             self.upvar_invalidated(stmt, &embedded, &direct_effects, &embedded_effects);
         self.record_rebound_barrier(invalidated.rebound_barrier);
-        invalidated.statements
+        let mut statements = invalidated.statements;
+        statements.splice(0..0, links);
+        statements
+    }
+
+    /// The marker of the links that `stmt`'s `[…]` make, if they make any.
+    fn substituted_links(
+        &self,
+        span: Span,
+        embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+    ) -> Option<Statement> {
+        let commands = embedded.all_commands();
+        let links = crate::var_observability::links_of_commands(
+            commands,
+            !self.is_proc_body,
+            self.registry,
+        );
+        (!links.is_empty()).then(|| crate::var_observability::script_links_marker(span, links))
     }
 
     /// Record the names a builtin reached under another name computes, which
@@ -1637,7 +1657,12 @@ impl<'a> CfgBuilder<'a> {
                     });
                 }
                 if !in_another_frame.contains(&std::ptr::from_ref(inner)) {
-                    crate::var_observability::stmt_gen(inner, &mut links, self.registry);
+                    let generate = if self.is_proc_body {
+                        crate::var_observability::stmt_gen
+                    } else {
+                        crate::var_observability::root_stmt_gen
+                    };
+                    generate(inner, &mut links, self.registry);
                 }
                 let own: &[String] = match inner {
                     Statement::Call { defs, .. } => defs,
@@ -1651,6 +1676,14 @@ impl<'a> CfgBuilder<'a> {
                 for produced in self.apply_upvar_invalidation(inner.clone()) {
                     match &produced {
                         _ if crate::ssa::is_unseen_call_marker(&produced) => unseen = true,
+                        _ if crate::var_observability::script_links(&produced)
+                            .next()
+                            .is_some() =>
+                        {
+                            for (name, flag) in crate::var_observability::script_links(&produced) {
+                                *links.entry(name.to_owned()).or_default() |= flag;
+                            }
+                        }
                         Statement::Call { defs, .. }
                             if crate::ssa::is_passed_names_marker(&produced) =>
                         {
@@ -3014,6 +3047,7 @@ impl<'a> CfgBuilder<'a> {
             opaque_global,
             unseen: unseen || rebound.runs_script,
             passed_names,
+            links: self.substituted_links(span, &embedded),
         }
     }
 
@@ -3050,7 +3084,9 @@ impl<'a> CfgBuilder<'a> {
             opaque_global,
             unseen,
             passed_names,
+            links,
         } = self.condition_out_vars(condition, span);
+        self.block_mut(block).statements.extend(links);
         if !passed_names.is_empty() {
             self.block_mut(block)
                 .statements
@@ -3860,6 +3896,8 @@ impl<'a> CfgBuilder<'a> {
             opaque_script,
         );
         self.record_alias_observed(stmt, &embedded, &direct_effects, &embedded_effects);
+        let links = self.substituted_links(stmt.span(), &embedded);
+        self.block_mut(current).statements.extend(links);
         let EmbeddedSubstExtras {
             defs: extras,
             reads: mut extra_reads,

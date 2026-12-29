@@ -4284,7 +4284,7 @@ fn a_computed_definition_keeps_an_existence_guard_3644() {
         "proc p {b} {\n    if {$b ne {}} {W}\n    if {[info exists m]} {puts $m}\n}\n\
                    proc q {b} {\n    if {$b ne {}} {W}\n    if {![info exists m]} {return}\n    puts $m\n}\n\
                    proc r {b} {\n    if {$b ne {}} {W}\n    puts $m\n}\n"
-        .replace("W", write)
+        .replace('W', write)
     };
     for release in RELEASES {
         let dialect = format!("tcl{release}");
