@@ -17975,3 +17975,48 @@ fn a_return_value_reads_its_array_index_3337() {
         assert_eq!(codes, Vec::from_iter(expected), "{body}");
     }
 }
+
+/// tclsh 8.5.19 to 9.1.0 run the calls without a code.
+#[test]
+fn an_expanded_word_is_not_read_as_one_word() {
+    let watched = [
+        "E002", "E003", "E004", "E005", "W100", "W105", "W123", "W125", "W126", "W127",
+    ];
+    for (source, expected) in [
+        ("if 0 {puts y} {*}{else {puts n}}", &[][..]),
+        ("if {*}$words", &[]),
+        ("if {*}$words elseif $x {puts y}", &[]),
+        ("if $x {*}$rest", &["W100"]),
+        ("while {*}$words {nosuch}", &["W123"]),
+        ("expr {*}$words", &["W100"]),
+        ("fileevent {*}{stdin readable} foo", &[]),
+        ("fileevent {*}{stdin bogus} foo", &["W127"]),
+        ("fileevent {*}$call foo", &[]),
+        ("fileevent stdin bogus {*}$script", &["W127"]),
+        ("chan event {*}{stdin readable} foo", &[]),
+        ("string is {*}{integer -strict} 5", &[]),
+        ("string is {*}{bogus -strict} 5", &["W127"]),
+        ("fconfigure stdout -buffering {*}{line -blocking 0}", &[]),
+        ("fconfigure stdout {*}{-buffering bogus}", &["W127"]),
+        ("fconfigure stdout {*}$options -buffering bogus", &["W127"]),
+        ("fconfigure stdout -buffering {*}$options", &[]),
+        ("proc p s {puts bogus {*}$s}", &["W126"]),
+        ("eval {*}{undefined_command}", &["W123"]),
+        ("uplevel 1 [list namespace upvar $ns {*}$vs]", &[]),
+        ("uplevel 1 [list foreach {*}$vs]", &[]),
+        ("uplevel 1 [list if {*}$vs]", &[]),
+        ("eval [list string equal {*}$vs]", &[]),
+        ("after 10 [list string equal {*}$vs]", &[]),
+        ("namespace eval ::a [list string equal {*}$vs]", &[]),
+        ("uplevel 1 [list fileevent stdin {*}{r x}]", &[]),
+        ("proc p {a b} {}; uplevel 1 [list p {*}$vs]", &[]),
+        ("proc p {a b} {}; uplevel 1 [list p 1]", &["E002"]),
+        ("uplevel 1 [list string index a b c {*}$vs]", &["E003"]),
+    ] {
+        let found: Vec<String> = codes_for_dialect(source, "tcl9.0")
+            .into_iter()
+            .filter(|found| watched.contains(&found.as_str()))
+            .collect();
+        assert_eq!(found, expected, "{source}");
+    }
+}
