@@ -241,32 +241,8 @@ Use braces: {{ \u{2026} }}"
         cmd_name: &str,
         args: &[String],
         arg_tokens: &[tcl_lexer::Token],
+        (indices, is_expr): (&[usize], bool),
     ) {
-        let Some(registry) = self.registry.as_deref() else {
-            return;
-        };
-        let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
-        // The document's surface, not the bare catalogue: a declared
-        // `cond:expr` word is an expression operand, so an unbraced one
-        // draws W100 exactly as a registry command's does.
-        let mut indices = self.command_surface(registry).arg_indices_for_role(
-            cmd_name,
-            &arg_strs,
-            tcl_registry::arg_role::ArgRole::Expr,
-        );
-        if indices.is_empty() {
-            return;
-        }
-        indices.sort_unstable();
-
-        // Whether this command concatenates its whole argument tail into
-        // one expression (the registry's `EXPR_CONCATENATES_ARGS` trait —
-        // `expr`), so W100 anchors at the full tail span rather than one
-        // argument.
-        let is_expr = registry.get(cmd_name).is_some_and(|s| {
-            s.traits
-                .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
-        });
         // The whole-`expr` argument span (used when the command is
         // `expr`, whose expression is the remaining words).
         let expr_full_span = (!arg_tokens.is_empty()).then(|| {
@@ -283,7 +259,7 @@ Use braces: {{ \u{2026} }}"
         });
 
         let mut pending = Vec::new();
-        for idx in indices {
+        for &idx in indices {
             let (Some(tok), Some(arg_text)) = (arg_tokens.get(idx), args.get(idx)) else {
                 continue;
             };

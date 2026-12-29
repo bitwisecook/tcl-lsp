@@ -1316,12 +1316,53 @@ or use explicit I/O commands."
             ));
     }
 
+    /// **W127** over the arguments Tcl delivers for the written words.
+    ///
+    /// A positional value needs a known position. An option's value stands
+    /// beside its option, so an option after a computed expansion still counts.
+    pub(in crate::analyser) fn emit_w127_closed_values(
+        &mut self,
+        cmd_name: &str,
+        args: &[String],
+        arg_tokens: &[tcl_lexer::Token],
+        arg_expand: &[bool],
+        cmd_tok: tcl_lexer::Token,
+    ) {
+        let config = self.lexer_config();
+        let Some(delivered) =
+            super::delivered::DeliveredWords::read(args, arg_tokens, arg_expand, &config)
+        else {
+            self.emit_w127_closed_value_args(cmd_name, args, arg_tokens, cmd_tok);
+            self.emit_w127_closed_option_values(cmd_name, args, arg_tokens, cmd_tok);
+            return;
+        };
+        let first = self.result.diagnostics.len();
+        let known = delivered.known();
+        self.emit_w127_closed_value_args(
+            cmd_name,
+            &delivered.args[..known],
+            &delivered.tokens[..known],
+            cmd_tok,
+        );
+        self.emit_w127_closed_option_values(cmd_name, &delivered.args, &delivered.tokens, cmd_tok);
+        // An edit would replace the whole expanded word, not the element.
+        for diagnostic in &mut self.result.diagnostics[first..] {
+            let expanded = arg_tokens
+                .iter()
+                .zip(arg_expand)
+                .any(|(token, &expand)| expand && token.span == diagnostic.span);
+            if expanded {
+                diagnostic.fixes.clear();
+            }
+        }
+    }
+
     /// **W127.** A literal at a closed-value argument index is not in the
     /// command's allowed set.  Only fires
     /// for indices the spec marks `closed_value_args` (the `arg_values`
     /// are exhaustive, not hints).  Dynamic values (`$var` / `[cmd]`) and
     /// declared option flags are skipped.
-    pub(in crate::analyser) fn emit_w127_closed_value_args(
+    fn emit_w127_closed_value_args(
         &mut self,
         cmd_name: &str,
         args: &[String],
@@ -1468,7 +1509,7 @@ or use explicit I/O commands."
     /// are honoured via `value_indices`, and dynamic values (`$var` /
     /// `[cmd]`) are skipped for both checks — mirroring the positional path
     /// without overloading it.
-    pub(in crate::analyser) fn emit_w127_closed_option_values(
+    fn emit_w127_closed_option_values(
         &mut self,
         cmd_name: &str,
         args: &[String],
@@ -1726,18 +1767,7 @@ fn w127_closed_hit(
     {
         return None;
     }
-    let valid = if accept_prefix {
-        // C Tcl's abbreviation rule (`Tcl_GetIndexFromObj`): an exact match
-        // always wins; otherwise the value must be a *unique* prefix — an
-        // abbreviation matching exactly one allowed value. An ambiguous prefix
-        // (matching two or more, e.g. `a` → alnum/alpha/ascii) is a runtime
-        // error, so it must NOT be treated as valid.
-        allowed.contains(&value)
-            || (!value.is_empty() && allowed.iter().filter(|a| a.starts_with(value)).count() == 1)
-    } else {
-        allowed.contains(&value)
-    };
-    if valid {
+    if in_closed_set(value, allowed, accept_prefix) {
         return None;
     }
     let allowed_list = allowed.join(", ");
@@ -1749,6 +1779,18 @@ fn w127_closed_hit(
         span,
         fixes,
     })
+}
+
+/// Whether `value` is one of `allowed` or, with `accept_prefix`, abbreviates
+/// exactly one of them.
+///
+/// C Tcl's rule (`Tcl_GetIndexFromObj`): an exact match always wins, and an
+/// ambiguous prefix (`a` → alnum/alpha/ascii) is a runtime error.
+fn in_closed_set(value: &str, allowed: &[&str], accept_prefix: bool) -> bool {
+    allowed.contains(&value)
+        || (accept_prefix
+            && !value.is_empty()
+            && allowed.iter().filter(|a| a.starts_with(value)).count() == 1)
 }
 
 /// One W127 finding: the message, its anchor, and the "did you mean…?"
@@ -1796,6 +1838,7 @@ fn w127_domain_hits(
     if !has_closed_set && integer_domain.is_none() {
         return Vec::new();
     }
+    let allowed_names: Vec<&str> = allowed.iter().map(|av| av.value).collect();
     let mut hits = Vec::new();
     for &vi in occ.vals {
         let Some(value) = occ.args.get(vi) else {
@@ -1804,7 +1847,7 @@ fn w127_domain_hits(
         if value.contains('$') || value.contains('[') {
             continue;
         }
-        let matches_literal = allowed.iter().any(|av| av.value == value.as_str());
+        let matches_literal = in_closed_set(value, &allowed_names, occ.opt.value_accepts_prefix());
         let matches_integer = integer_domain.is_some_and(|dom| {
             match tcl_syntax::number::parse_whole_with(
                 value,
@@ -1828,7 +1871,6 @@ fn w127_domain_hits(
         }
         let span = occ.arg_tokens.get(vi).map_or(occ.cmd_tok.span, |t| t.span);
         let (message, fixes) = if has_closed_set {
-            let allowed_names: Vec<&str> = allowed.iter().map(|av| av.value).collect();
             let mut allowed_list = allowed_names.join(", ");
             if let Some(dom) = integer_domain {
                 allowed_list.push_str(", or ");

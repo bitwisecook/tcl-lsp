@@ -75,7 +75,7 @@ Additive only, so nothing written against 1.0 has to change.
 | **2.1** | `arg_role_resolver_roles {ROLE …}` at command and subcommand scope; the non-empty closed set is required whenever `arg_role_resolver` is present so every consumer can conservatively cache the roles a dynamic resolver may emit |
 | **2.2** | the value-transfer statements at command, subcommand, and `refine` scope, innermost winning: `semantics -native ID` / `semantics { effects … result … stores … iterate … }` / `semantics none`; `evaluate -direct ID` / `-expression ID` / `-native ID` / `-implementation ID -host bounded_tcl { inputs … depends … budget … body {params} {…} }` / `-implementation ID -host wasm_extension { extension FILE PREFIX inputs … depends … budget … }` / `evaluate none`; `facts -native ID` / `facts { … }` / `facts none`; the option-row flags `-evaluate none` and `-evaluate-reason WORD`; the three lifecycle flags on `codegen_hook`, `inline_codegen_hook` and `semantic_operation` at command and subcommand scope, each flagged row one window of the stamp |
 | **2.3** | the `arg N -plus-appends` row flag at command and subcommand scope: a script at that index may begin with `+` to append to the existing script (Tk `bind tag sequence +script`) |
-| **2.4** | `arg_values_accept_prefix` at command scope (it was subcommand-only): a closed value may be a unique prefix; and `reserved_trailing_words` / `reserved_trailing_surface` at subcommand scope (the first was command-only) |
+| **2.4** | `arg_values_accept_prefix` at command scope (it was subcommand-only): a closed value may be a unique prefix; and `reserved_trailing_words` / `reserved_trailing_surface` at subcommand scope (the first was command-only); and the option-row flag `-accept-prefix`: a unique prefix selects one of the option's closed values |
 
 Every 1.1 word is one the option row already spelled, moved outward: the
 flags are `Lifecycle`'s own three releases, on the entity's own package
@@ -237,7 +237,7 @@ option is a flag. The value's own fields are flags on the same row:
 `-script-timing SameInvocation|ConditionalInvocation|Deferred|ReferenceOnly`,
 `-callback-taint-inputs {%P …}`,
 `-variable-scope CurrentFrame|Global`,
-`-values` / `-values-from`, `-closed`, `-integer`, `-appends`,
+`-values` / `-values-from`, `-closed`, `-accept-prefix`, `-integer`, `-appends`,
 `-taints-var-write`. The last flag marks only a variable-valued option whose
 linked variable can receive external input; it does not taint display-only
 links. `-script-timing` applies to `Body`, `LambdaLiteral`, and

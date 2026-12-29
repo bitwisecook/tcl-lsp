@@ -1983,8 +1983,14 @@ file; this call falls through to the 'unknown' handler."
                 if channel_indices.is_empty() {
                     continue;
                 }
+                // No position is known from a `{*}` word on.
+                let known = tokens
+                    .as_ref()
+                    .and_then(|tokens| tokens.expand_word.as_deref())
+                    .and_then(|marks| marks.iter().skip(1).position(|&expand| expand))
+                    .unwrap_or(args.len());
                 for idx in channel_indices {
-                    if idx >= args.len() {
+                    if idx >= known {
                         continue;
                     }
                     let arg_text = &args[idx];

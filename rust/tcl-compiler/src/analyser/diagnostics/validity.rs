@@ -3864,44 +3864,19 @@ impl Analyser {
             let error = registry.clause_shape_defect(cmd_name, &words)?;
             return Some((error, args.iter().cloned().enumerate().collect()));
         }
-        let config = self.lexer_config();
-        let rules = tcl_syntax::word_rules::WordValueRules::from_config(&config);
-        let mut words: Vec<(usize, String)> = Vec::new();
-        let mut open_ended = false;
-        for (index, text) in args.iter().enumerate() {
-            if arg_expand.get(index) != Some(&true) {
-                words.push((index, text.clone()));
-                continue;
-            }
-            let value = arg_tokens
-                .get(index)
-                .filter(|token| {
-                    matches!(
-                        token.kind,
-                        tcl_lexer::TokenType::Esc | tcl_lexer::TokenType::Str
-                    )
-                })
-                .and_then(|token| {
-                    crate::value_transfer::recorded_word_value(
-                        text,
-                        token.kind == tcl_lexer::TokenType::Str,
-                        &config,
-                    )
-                });
-            let Some(elements) = value
-                .as_deref()
-                .and_then(|value| rules.split_list(value).ok())
-            else {
-                open_ended = true;
-                break;
-            };
-            words.extend(elements.into_iter().map(|word| (index, word.into_owned())));
-        }
-        let texts: Vec<&str> = words.iter().map(|(_, text)| text.as_str()).collect();
+        let delivered = super::delivered::DeliveredWords::read(
+            args,
+            arg_tokens,
+            arg_expand,
+            &self.lexer_config(),
+        )?;
+        let known = delivered.known();
+        let texts: Vec<&str> = delivered.args[..known].iter().map(String::as_str).collect();
         let error = registry.clause_shape_defect(cmd_name, &texts)?;
-        let certain =
-            !open_ended || matches!(error, tcl_registry::ClauseShapeError::ExtraWords { .. });
-        certain.then_some((error, words))
+        let certain = delivered.is_complete()
+            || matches!(error, tcl_registry::ClauseShapeError::ExtraWords { .. });
+        let words = delivered.written.into_iter().zip(delivered.args);
+        certain.then(|| (error, words.take(known).collect()))
     }
 
     /// **W142.** Runs a resolved command's [`tcl_registry::CommandSpec::context_gate`]

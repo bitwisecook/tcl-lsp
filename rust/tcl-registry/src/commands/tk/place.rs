@@ -152,7 +152,7 @@ const CONFIGURE_OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-anchor",
-        value: OptionValue::enumerated(super::common::ANCHOR, true, "anchor"),
+        value: OptionValue::keyword(super::common::ANCHOR, "anchor"),
         detail: "Specifies which point of the slave is positioned at the (x,y) location.",
         surface: None,
         aliases: &[],
@@ -265,7 +265,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-anchor",
-        value: OptionValue::enumerated(super::common::ANCHOR, true, "anchor"),
+        value: OptionValue::keyword(super::common::ANCHOR, "anchor"),
         detail: "Specifies which point of the slave is positioned at the (x,y) location.",
         surface: None,
         aliases: &[],
