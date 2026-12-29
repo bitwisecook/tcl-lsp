@@ -302,6 +302,8 @@ mod tests {
         assert!(is_exempt("editors/vscode/testFixture/a.tcl"));
         assert!(is_exempt("grammars/tree-sitter-apl/src/parser.c"));
         assert!(!is_exempt("grammars/tree-sitter-apl/grammar.js"));
-        assert!(!is_exempt("rust/tcl-registry/src/event_facts/generated.rs"));
+        assert!(!is_exempt(
+            "rust/tcl-registry/src/traffic_map/event_categories.rs"
+        ));
     }
 }

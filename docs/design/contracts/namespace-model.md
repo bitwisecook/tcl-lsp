@@ -28,7 +28,8 @@ home, and a conformance-vector gate:
 `HTTP::`, `SSL::`, `TCP::` and friends are **not** Tcl `namespace eval`
 namespaces. They are command prefixes whose availability depends on which
 profiles are attached to the virtual server and which events have fired. The
-model is static data in `rust/tcl-registry/src/profiles.rs`, read through
+model is defined in [bigip-traffic-map](https://github.com/bitwisecook/bigip-traffic-map).
+The registry reads the tables pinned in `rust/bigip-traffic-map.rev` through
 `ProfileRegistry`.
 
 ### `ProfileSpec` — a profile type
