@@ -1653,7 +1653,10 @@ pub(super) fn lower_frame_body(source: &str, registry: &CommandRegistry) -> crat
         .map_or_else(tcl_lexer::LexerConfig::default, |profile| {
             tcl_lexer::LexerConfig::from_grammar(profile.grammar)
         });
-    crate::lowering::lower_to_ir_with_dialect(source, registry, config, registry.profile())
+    let mut lowerer =
+        crate::lowering::Lowerer::with_config(registry, config).with_dialect(registry.profile());
+    lowerer.lower(source);
+    lowerer.finish_module_before_callbacks(source)
 }
 
 #[allow(clippy::too_many_arguments)]

@@ -83,9 +83,16 @@ use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 /// method and every `namespace eval` / `apply` body, and over each `[…]`
 /// substitution one of their words carries: a callback registered as
 /// `set id [after 100 { … }]` is as real as a bare one.
+///
+/// `prepared` is the context of this very module where the caller has it.
 #[must_use]
-pub(crate) fn scan_module(module: &Module, registry: &CommandRegistry) -> DeferredWrites {
+pub(crate) fn scan_module(
+    module: &Module,
+    registry: &CommandRegistry,
+    prepared: Option<&PreparedCfgContext>,
+) -> DeferredWrites {
     let mut scan = Scan::new(module, registry);
+    scan.prepared = prepared;
     scan.registrations(&module.top_level);
     for script in called_scripts(module) {
         scan.registrations(script);
@@ -396,6 +403,8 @@ struct Scan<'r> {
     /// What the module binds each command name to and what each procedure
     /// writes, taken the first time a callback command needs either.
     context: OnceCell<PreparedCfgContext>,
+    /// The same, from a caller that has it.
+    prepared: Option<&'r PreparedCfgContext>,
     out: DeferredWrites,
 }
 
@@ -407,8 +416,19 @@ impl<'r> Scan<'r> {
             config: LexerConfig::for_profile(registry.profile()),
             var_refs: VarReferenceScanner::for_registry(VarScanOptions::default(), registry),
             context: OnceCell::new(),
+            prepared: None,
             out: DeferredWrites::default(),
         }
+    }
+
+    fn prepared<'s>(
+        prepared: Option<&'s PreparedCfgContext>,
+        context: &'s OnceCell<PreparedCfgContext>,
+        module: &Module,
+        registry: &CommandRegistry,
+    ) -> &'s PreparedCfgContext {
+        prepared
+            .unwrap_or_else(|| context.get_or_init(|| prepare_cfg_context_bundle(module, registry)))
     }
 
     /// Every command `script` runs, its nested bodies and substitutions
@@ -827,10 +847,8 @@ impl<'r> Scan<'r> {
             self.config,
             self.registry.profile(),
         );
-        let context = &self
-            .context
-            .get_or_init(|| prepare_cfg_context_bundle(self.module, self.registry))
-            .context;
+        let context =
+            &Self::prepared(self.prepared, &self.context, self.module, self.registry).context;
         // The lambdas the body applies are body units of its own lowering,
         // each run in a frame of its own in the namespace its name holds.
         let frames = std::iter::once((&lowered.top_level, namespace)).chain(
@@ -910,10 +928,8 @@ impl<'r> Scan<'r> {
             self.out.any |= !self.is_unbound_registry_command(head);
             return;
         }
-        let context = &self
-            .context
-            .get_or_init(|| prepare_cfg_context_bundle(self.module, self.registry))
-            .context;
+        let context =
+            &Self::prepared(self.prepared, &self.context, self.module, self.registry).context;
         let mut linked = LinkedWrites::default();
         for target in context.3.targets(head, "::") {
             let prepended = target.prepended.iter().map(String::as_str);
@@ -950,9 +966,7 @@ impl<'r> Scan<'r> {
     /// the registry's own descriptor of that spelling, with no argument an
     /// `interp alias` prepends.
     fn is_unbound_registry_command(&self, head: &str) -> bool {
-        let bindings = self
-            .context
-            .get_or_init(|| prepare_cfg_context_bundle(self.module, self.registry))
+        let bindings = Self::prepared(self.prepared, &self.context, self.module, self.registry)
             .command_bindings();
         if bindings.target_resolution_may_be_unknown(head, "::") {
             return false;
@@ -1094,7 +1108,7 @@ mod tests {
             LexerConfig::for_profile(registry.profile()),
             registry.profile(),
         );
-        scan_module(&module, &registry)
+        scan_module(&module, &registry, None)
     }
 
     fn names(source: &str) -> Vec<String> {
@@ -1239,7 +1253,7 @@ mod tests {
                 .with_declared_commands(Some(&declared)),
                 &source,
             );
-            scan_module(&module, &registry)
+            scan_module(&module, &registry, None)
         };
         assert!(declared_writes("db_bind {spec} -frame caller").any);
         assert!(declared_writes("db_bind {spec}").any);
