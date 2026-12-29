@@ -16,7 +16,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Which implementations a method call runs, and which methods a caller sees.
 //! `oo::Slot` and its instances, the definition commands that hold a list.
 //!
 //! A slot's operations are methods that read and write the list through the

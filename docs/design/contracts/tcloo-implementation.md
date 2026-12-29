@@ -297,15 +297,14 @@ The VM manages the object/class registry at runtime:
 - **Introspection** — `info object` / `info class` subcommands
   (`rust/tcl-vm/src/cmd_info.rs`).
 
-In `tclvm` a definition script runs as in C (`cmd_oo/define.rs`): in a call
+In both runtimes a definition script runs as in C (`cmd_oo/define.rs`): in a call
 frame and namespace of its own, `::oo::define` or `::oo::objdefine`, whose
 commands are ordinary ones. `oo::UnknownDefinition`, the `namespace unknown`
 handler of both, completes a unique prefix. A class can name other namespaces
 (TIP 524, `definitionnamespace`); `oo::configurable` classes use
 `::oo::configuresupport::configurableclass` and `configurableobject`. Names that
 a definition mentions resolve in the namespace that `oo::define` was called from
-(C's `GetClassInOuterContext`). The standalone runtime still runs the script in
-the caller's frame and namespace.
+(C's `GetClassInOuterContext`).
 
 `superclass`, `mixin`, `filter`, `variable` and the property lists are slots:
 objects of the class `oo::Slot` with native methods (`cmd_oo/slots.rs`), so a
@@ -376,6 +375,8 @@ Reference results captured from real tclsh 8.4–9.0 are queryable via the
 | `rust/tcl-vm/src/cmd_oo/helpers.rs` | Class delegates, `oo::Helpers`, `oo::singleton` |
 | `rust/tcl-vm/src/cmd_info.rs` | `info object` / `info class` introspection |
 | `runtime/rust/src/cmd_oo.rs` | Standalone OO registry, lifecycle, dispatch, and introspection |
+| `runtime/rust/src/cmd_oo/define.rs` | Standalone definition commands and definition frames |
+| `runtime/rust/src/cmd_oo/slots.rs` | Standalone `oo::Slot` and the built-in slots |
 | `runtime/rust/src/interp.rs` | Standalone command identity and namespace-finalisation integration |
 | `rust/tcl-syntax/src/mro.rs` | MRO linearisation (shared analyser ↔ VM; also each mixin-free branch spine) |
 | `rust/tcl-lsp-core/src/oo_dispatch.rs` | In-document dispatch entry + effective export state |

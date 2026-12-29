@@ -22,25 +22,14 @@
 
 use tcl_core_types::OoId;
 
+use super::define::{default_visibility, target_class, usage};
 use super::{
-    build_list, def_target, default_vis, err, install_method_on, not_object, obj_bytes, Class,
-    DefTarget, Method, MethodVis, NativeMethod, Object,
+    build_list, err, install_method_on, not_object, obj_bytes, Class, DefTarget, Method, MethodVis,
+    NativeMethod, Object,
 };
 use crate::interp::{Code, Command, Interp, OoCommandRole};
 use crate::namespace::NsId;
 use crate::obj::{self, TclObj};
-
-/// The definition words that Tcl 9.0 added with this.
-pub(super) const DEFINITION_WORDS: [&[u8]; 3] = [b"classmethod", b"initialise", b"initialize"];
-
-/// Run one of [`DEFINITION_WORDS`].
-pub(super) fn define(interp: &mut Interp, word: &[u8], argv: &[*mut TclObj]) -> Code {
-    if word == b"classmethod" {
-        def_classmethod(interp, argv)
-    } else {
-        def_initialise(interp, word, argv)
-    }
-}
 
 /// Bind the commands of `::oo::Helpers`.
 pub(super) fn install(interp: &mut Interp) {
@@ -267,7 +256,7 @@ pub(super) fn clone_delegate(interp: &mut Interp, source: OoId, class: OoId) -> 
 }
 
 /// Call `run` with objects of `words`.
-fn with_words<T>(words: &[Vec<u8>], run: impl FnOnce(&[*mut TclObj]) -> T) -> T {
+pub(super) fn with_words<T>(words: &[Vec<u8>], run: impl FnOnce(&[*mut TclObj]) -> T) -> T {
     let argv: Vec<*mut TclObj> = words
         .iter()
         .map(|word| {
@@ -284,16 +273,16 @@ fn with_words<T>(words: &[Vec<u8>], run: impl FnOnce(&[*mut TclObj]) -> T) -> T 
 }
 
 /// `classmethod name ?args body?`
-fn def_classmethod(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(super) fn def_classmethod(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() != 2 && argv.len() != 4 {
-        return super::wrong_args(interp, b"classmethod name ?args body?");
+        return usage(interp, argv, "name ?args body?");
     }
-    let class = match def_target(interp) {
-        Ok(DefTarget::Class(class) | DefTarget::Object(class)) => class,
+    let class = match target_class(interp) {
+        Ok(class) => class,
         Err(code) => return code,
     };
     let name = obj_bytes(argv[1]);
-    let vis = match default_vis(interp, &name) {
+    let vis = match default_visibility(interp, &name) {
         MethodVis::Private => MethodVis::Unexported,
         vis => vis,
     };
@@ -318,16 +307,17 @@ fn def_classmethod(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
     }
     let prefix = vec![b"myclass".to_vec(), name.clone()];
-    super::install_method_vis(interp, name, Method::Forward { prefix }, vis)
+    let target = DefTarget::Class(class);
+    install_method_on(interp, &target, name, Method::Forward { prefix }, vis)
 }
 
 /// `initialise body`: run `body` as a procedure of the class's namespace.
-fn def_initialise(interp: &mut Interp, word: &[u8], argv: &[*mut TclObj]) -> Code {
+pub(super) fn def_initialise(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() != 2 {
-        return super::wrong_args(interp, &[word, b" body"].concat());
+        return usage(interp, argv, "body");
     }
-    let class = match def_target(interp) {
-        Ok(DefTarget::Class(class) | DefTarget::Object(class)) => class,
+    let class = match target_class(interp) {
+        Ok(class) => class,
         Err(code) => return code,
     };
     let Some(namespace) = interp.oo.borrow().objects.get(&class).map(|o| o.var_ns) else {

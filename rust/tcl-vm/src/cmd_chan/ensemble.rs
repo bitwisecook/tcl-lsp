@@ -68,7 +68,7 @@ pub(super) fn register(vm: &mut Vm) {
 fn cmd_chan(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let name = vm.invoked_name().unwrap_or("chan").to_owned();
     match crate::cmd_ensemble::shipped_token(vm, "chan", "chan") {
-        Some(token) => vm.dispatch_ensemble(&name, &token, args),
+        Some(token) => vm.dispatch_ensemble(&name, &token, args, Vec::new()),
         None => err(format!("invalid command name \"{name}\"")),
     }
 }

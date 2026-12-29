@@ -77,6 +77,7 @@ pub mod string;
 pub mod string_is;
 pub mod subst;
 pub mod switch;
+pub mod tcloo_define;
 pub mod tcloo_slot;
 pub mod timerate;
 pub mod trace;

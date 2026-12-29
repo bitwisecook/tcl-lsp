@@ -1850,6 +1850,7 @@ impl Interp {
                     name,
                     self.runtime_version(),
                 )
+                && tcl_cmd_core::tcloo_define::command_exists(name, self.runtime_version())
                 && self.profile_admits_registry_builtin(name)
         })
     }
@@ -2048,6 +2049,7 @@ impl Interp {
             self.write_release_global(name, val);
         }
         self.write_tcloo_versions();
+        self.oo_select_slot_release();
     }
 
     /// Set `::oo::version` and `::oo::patchlevel`, once TclOO is installed.
@@ -3611,6 +3613,14 @@ impl Interp {
         self.current_ns.get()
     }
 
+    /// Run `f` with names resolved in the namespace `ns`.
+    pub(crate) fn in_namespace<T>(&mut self, ns: NsId, f: impl FnOnce(&mut Self) -> T) -> T {
+        let caller = self.current_ns.replace(ns);
+        let result = f(self);
+        self.current_ns.set(caller);
+        result
+    }
+
     /// Enter a **compiled activation** — the eval-loop activation a generated
     /// function or ABI dispatch stands in for.
     ///
@@ -4211,6 +4221,12 @@ impl Interp {
         self.clear_return_options();
         let mut frame = self.inherited_cmd_frame();
         frame.oo = None;
+        frame.proc = None;
+        {
+            let frames = self.frames.borrow();
+            frame.level = frames.current_level();
+            frame.frame_index = frames.current_frame_index();
+        }
         (frame.kind, frame.file, frame.line_base) = match src {
             Some((file, line_base)) => (FrameKind::Source, Some(file), line_base),
             None => (FrameKind::Eval, None, 0),
@@ -6955,23 +6971,6 @@ impl Interp {
             .words_at(level)
             .filter(|w| !w.is_empty())
             .cloned()
-    }
-
-    /// Simple command names in the namespace named `qualifier` (absolute or
-    /// relative to the current namespace), or empty if it does not exist. Used by
-    /// `cmd_oo` for ensemble/method enumeration. (`info commands`/`procs` listing
-    /// is the shared `tcl_cmd_core::info::command_list` core.)
-    pub(crate) fn commands_in_namespace(&self, qualifier: &[u8]) -> Vec<Vec<u8>> {
-        let target = {
-            let ns = self.namespaces.borrow();
-            // An empty qualifier (a leading `::pattern`) addresses the global ns.
-            if qualifier.is_empty() {
-                Some(GLOBAL)
-            } else {
-                ns.find_namespace(self.current_ns.get(), qualifier)
-            }
-        };
-        target.map_or_else(Vec::new, |id| self.visible_command_names_in(id))
     }
 
     /// The directly-bound command names that the selected runtime surface
@@ -10370,14 +10369,6 @@ impl Interp {
 
     /// Offer the command `name`, which there is not, to what may stand in for it.
     fn dispatch_unknown(&mut self, name: &[u8], argv: &[*mut TclObj]) -> Code {
-        // Inside an `oo::define`/`oo::objdefine` body, an unresolved leading word
-        // may be a definition subcommand (an abbreviation, or one without a
-        // global builtin); resolve it as C's define ensemble would.
-        if self.in_oo_define() {
-            if let Some(code) = self.oo_define_command(name, argv) {
-                return code;
-            }
-        }
         // A custom unknown handler is a command *prefix* (a list), invoked as
         // `handler… name args…`. The current namespace's handler wins; a
         // namespace with none falls back to the global namespace's (which a

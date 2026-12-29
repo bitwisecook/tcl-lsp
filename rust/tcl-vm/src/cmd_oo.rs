@@ -64,8 +64,8 @@ mod define;
 mod slots;
 
 use chain::{Caller, Scope, Subject};
+pub(crate) use define::DefinitionExit;
 use define::{DefScope, DefinitionNamespaces};
-pub(crate) use define::{DefinitionExit, exists_in};
 use edit_methods::MethodTable;
 
 use crate::command::{Command, Param, ProcDef, lookup_error, parse_params};
@@ -2942,7 +2942,8 @@ fn names_matching(vm: &Vm, ids: impl Iterator<Item = OoId>, pattern: Option<&Val
         let pattern = pattern.as_ref();
         pattern.is_none_or(|pattern| tcl_syntax::glob::string_match(pattern, name))
     };
-    let exists = |name: &String| exists_in(name, vm.runtime_version());
+    let exists =
+        |name: &String| tcl_cmd_core::tcloo_define::command_exists(name, vm.runtime_version());
     let names = ids.map(|id| display_oo(vm, id)).filter(exists);
     Value::list(names.filter(matches).map(Value::string).collect())
 }

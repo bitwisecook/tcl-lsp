@@ -1120,6 +1120,16 @@ fn code_holder(acts: &[Frame]) -> Option<&Frame> {
         .find(|holder| !holder.asm.instructions.is_empty())
 }
 
+/// The list `current`, or an empty one, with `items` appended.
+fn appended_list(current: Option<Value>, items: &[Value]) -> Result<Value, crate::error::TclError> {
+    let mut list = match current {
+        Some(current) => (*current.as_list()?).clone(),
+        None => Vec::new(),
+    };
+    list.extend_from_slice(items);
+    Ok(Value::list(list))
+}
+
 impl Vm {
     /// The dict's canonical ordered `(key-string, value)` pairs.
     ///
@@ -4638,16 +4648,18 @@ impl Vm {
             Op::LAPPEND_SCALAR1 | Op::LAPPEND_SCALAR4 => {
                 let name = lvt_name(imm0(instr));
                 let v = pop(f);
-                let mut items = match self.get_var(&name) {
-                    Some(cur) => match cur.as_list() {
-                        Ok(l) => (*l).clone(),
+                let stored = if let Some(stored) =
+                    self.extend_held_list(&name, None, std::slice::from_ref(&v))
+                {
+                    stored
+                } else {
+                    let cur = self.get_var(&name);
+                    let nv = match appended_list(cur, std::slice::from_ref(&v)) {
+                        Ok(list) => list,
                         Err(e) => return Tick::Return(err(e.message)),
-                    },
-                    None => Vec::new(),
+                    };
+                    try_op!(self.store_var_result(&name, nv))
                 };
-                items.push(v);
-                let nv = Value::list(items);
-                let stored = try_op!(self.store_var_result(&name, nv));
                 f.stack.push(stored);
             }
             Op::LAPPEND_ARRAY1 | Op::LAPPEND_ARRAY4 => {
@@ -4655,16 +4667,18 @@ impl Vm {
                 let v = pop(f);
                 let key = pop(f).to_str();
                 try_op!(self.slot_element_lookup(&name, &key, VarOp::Set));
-                let mut items = match self.get_array_elem(&name, &key) {
-                    Some(cur) => match cur.as_list() {
-                        Ok(l) => (*l).clone(),
+                let stored = if let Some(stored) =
+                    self.extend_held_list(&name, Some(&key), std::slice::from_ref(&v))
+                {
+                    stored
+                } else {
+                    let cur = self.get_array_elem(&name, &key);
+                    let nv = match appended_list(cur, std::slice::from_ref(&v)) {
+                        Ok(list) => list,
                         Err(e) => return Tick::Return(err(e.message)),
-                    },
-                    None => Vec::new(),
+                    };
+                    try_op!(self.store_elem_result(&name, &key, nv))
                 };
-                items.push(v);
-                let nv = Value::list(items);
-                let stored = try_op!(self.store_elem_result(&name, &key, nv));
                 f.stack.push(stored);
             }
             Op::LAPPEND_LIST => {
@@ -4678,16 +4692,16 @@ impl Vm {
                     Ok(l) => l,
                     Err(e) => return Tick::Return(err(e.message)),
                 };
-                let mut items = match self.read_for_update(&name) {
-                    Some(cur) => match cur.as_list() {
-                        Ok(l) => (*l).clone(),
+                let stored = if let Some(stored) = self.extend_held_list(&name, None, &add_items) {
+                    stored
+                } else {
+                    let cur = self.read_for_update(&name);
+                    let nv = match appended_list(cur, &add_items) {
+                        Ok(list) => list,
                         Err(e) => return Tick::Return(err(e.message)),
-                    },
-                    None => Vec::new(),
+                    };
+                    try_op!(self.store_var_result(&name, nv))
                 };
-                items.extend(add_items.iter().cloned());
-                let nv = Value::list(items);
-                let stored = try_op!(self.store_var_result(&name, nv));
                 f.stack.push(stored);
             }
 
@@ -4705,16 +4719,18 @@ impl Vm {
             Op::LAPPEND_STK => {
                 let v = pop(f);
                 let name = pop(f).to_str();
-                let mut items = match self.get_var(&name) {
-                    Some(cur) => match cur.as_list() {
-                        Ok(l) => (*l).clone(),
+                let stored = if let Some(stored) =
+                    self.extend_held_list(&name, None, std::slice::from_ref(&v))
+                {
+                    stored
+                } else {
+                    let cur = self.get_var(&name);
+                    let nv = match appended_list(cur, std::slice::from_ref(&v)) {
+                        Ok(list) => list,
                         Err(e) => return Tick::Return(err(e.message)),
-                    },
-                    None => Vec::new(),
+                    };
+                    try_cmd!(self.store_var_result(&name, nv))
                 };
-                items.push(v);
-                let nv = Value::list(items);
-                let stored = try_cmd!(self.store_var_result(&name, nv));
                 f.stack.push(stored);
             }
             Op::APPEND_ARRAY_STK => {
@@ -4730,16 +4746,18 @@ impl Vm {
                 let v = pop(f);
                 let key = pop(f).to_str();
                 let name = pop(f).to_str();
-                let mut items = match self.get_array_elem(&name, &key) {
-                    Some(cur) => match cur.as_list() {
-                        Ok(l) => (*l).clone(),
+                let stored = if let Some(stored) =
+                    self.extend_held_list(&name, Some(&key), std::slice::from_ref(&v))
+                {
+                    stored
+                } else {
+                    let cur = self.get_array_elem(&name, &key);
+                    let nv = match appended_list(cur, std::slice::from_ref(&v)) {
+                        Ok(list) => list,
                         Err(e) => return Tick::Return(err(e.message)),
-                    },
-                    None => Vec::new(),
+                    };
+                    try_op!(self.store_elem_result(&name, &key, nv))
                 };
-                items.push(v);
-                let nv = Value::list(items);
-                let stored = try_op!(self.store_elem_result(&name, &key, nv));
                 f.stack.push(stored);
             }
             // The `lappendList*` family appends *each* element of the popped list
@@ -4751,16 +4769,16 @@ impl Vm {
                     Ok(l) => l,
                     Err(e) => return Tick::Return(err(e.message)),
                 };
-                let mut items = match self.read_for_update(&name) {
-                    Some(cur) => match cur.as_list() {
-                        Ok(l) => (*l).clone(),
+                let stored = if let Some(stored) = self.extend_held_list(&name, None, &add_items) {
+                    stored
+                } else {
+                    let cur = self.read_for_update(&name);
+                    let nv = match appended_list(cur, &add_items) {
+                        Ok(list) => list,
                         Err(e) => return Tick::Return(err(e.message)),
-                    },
-                    None => Vec::new(),
+                    };
+                    try_cmd!(self.store_var_result(&name, nv))
                 };
-                items.extend(add_items.iter().cloned());
-                let nv = Value::list(items);
-                let stored = try_cmd!(self.store_var_result(&name, nv));
                 f.stack.push(stored);
             }
             Op::LAPPEND_LIST_ARRAY => {
@@ -4771,16 +4789,17 @@ impl Vm {
                     Ok(l) => l,
                     Err(e) => return Tick::Return(err(e.message)),
                 };
-                let mut items = match self.read_elem_for_update(&name, &key) {
-                    Some(cur) => match cur.as_list() {
-                        Ok(l) => (*l).clone(),
-                        Err(e) => return Tick::Return(err(e.message)),
-                    },
-                    None => Vec::new(),
-                };
-                items.extend(add_items.iter().cloned());
-                let nv = Value::list(items);
-                let stored = try_op!(self.store_elem_result(&name, &key, nv));
+                let stored =
+                    if let Some(stored) = self.extend_held_list(&name, Some(&key), &add_items) {
+                        stored
+                    } else {
+                        let cur = self.read_elem_for_update(&name, &key);
+                        let nv = match appended_list(cur, &add_items) {
+                            Ok(list) => list,
+                            Err(e) => return Tick::Return(err(e.message)),
+                        };
+                        try_op!(self.store_elem_result(&name, &key, nv))
+                    };
                 f.stack.push(stored);
             }
             Op::LAPPEND_LIST_ARRAY_STK => {
@@ -4791,16 +4810,17 @@ impl Vm {
                     Ok(l) => l,
                     Err(e) => return Tick::Return(err(e.message)),
                 };
-                let mut items = match self.read_elem_for_update(&name, &key) {
-                    Some(cur) => match cur.as_list() {
-                        Ok(l) => (*l).clone(),
-                        Err(e) => return Tick::Return(err(e.message)),
-                    },
-                    None => Vec::new(),
-                };
-                items.extend(add_items.iter().cloned());
-                let nv = Value::list(items);
-                let stored = try_op!(self.store_elem_result(&name, &key, nv));
+                let stored =
+                    if let Some(stored) = self.extend_held_list(&name, Some(&key), &add_items) {
+                        stored
+                    } else {
+                        let cur = self.read_elem_for_update(&name, &key);
+                        let nv = match appended_list(cur, &add_items) {
+                            Ok(list) => list,
+                            Err(e) => return Tick::Return(err(e.message)),
+                        };
+                        try_op!(self.store_elem_result(&name, &key, nv))
+                    };
                 f.stack.push(stored);
             }
 

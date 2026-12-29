@@ -596,6 +596,26 @@ impl Value {
         Ok(items)
     }
 
+    /// Append `items` in place, as `Tcl_ListObjAppendElement` does to an
+    /// unshared list. `false`, with nothing changed, for a shared value or one
+    /// that does not hold a list.
+    pub(crate) fn extend_list(&mut self, items: &[Self]) -> bool {
+        let Some(obj) = Rc::get_mut(&mut self.0) else {
+            return false;
+        };
+        let intrep = obj.intrep.get_mut();
+        let (IntRep::List(held) | IntRep::ParsedList(held)) = intrep else {
+            return false;
+        };
+        let mut held = std::mem::take(held);
+        Rc::make_mut(&mut held).extend_from_slice(items);
+        *intrep = IntRep::List(held);
+        *obj.string.get_mut() = None;
+        obj.measure.set(UNMEASURED);
+        obj.string_typed.set(false);
+        true
+    }
+
     fn list_rep(&self) -> Result<Rc<Vec<Value>>, TclError> {
         if let IntRep::List(items) | IntRep::ParsedList(items) = &*self.0.intrep.borrow() {
             return Ok(Rc::clone(items));

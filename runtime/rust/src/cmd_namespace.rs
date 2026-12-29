@@ -571,7 +571,7 @@ fn ns_path(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// The `TclGetNamespaceFromObj` not-found error: a *relative* name names the
 /// current namespace context (`… not found in "::ns"`), an absolute one does not
 /// (`… not found`). Sets `-errorcode TCL LOOKUP NAMESPACE <name>`.
-fn ns_not_found(interp: &mut Interp, name: &[u8]) -> Code {
+pub(crate) fn ns_not_found(interp: &mut Interp, name: &[u8]) -> Code {
     let mut m = b"namespace \"".to_vec();
     m.extend_from_slice(name);
     if name.starts_with(b"::") {

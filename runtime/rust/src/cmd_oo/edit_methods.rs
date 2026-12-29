@@ -20,7 +20,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{def_target, wrong_args, DefTarget, Method, OoState};
+use super::{DefTarget, Method, OoState};
 use crate::interp::{error_code_list, obj_bytes, Code, Interp};
 use crate::obj::TclObj;
 
@@ -102,17 +102,14 @@ fn edit<T>(
 }
 
 /// `deletemethod name ?name ...?`: those ahead of an unknown name are gone.
-pub(super) fn delete_methods(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    if argv.len() < 2 {
-        return wrong_args(interp, b"deletemethod name ?name ...?");
-    }
-    let target = match def_target(interp) {
-        Ok(target) => target,
-        Err(code) => return code,
-    };
-    for &name in &argv[1..] {
+pub(super) fn delete_methods(
+    interp: &mut Interp,
+    target: &DefTarget,
+    names: &[*mut TclObj],
+) -> Code {
+    for &name in names {
         let name = obj_bytes(name);
-        if let Err(code) = edit(interp, &target, &name, |table| table.remove(&name)) {
+        if let Err(code) = edit(interp, target, &name, |table| table.remove(&name)) {
             return code;
         }
     }
@@ -121,16 +118,14 @@ pub(super) fn delete_methods(interp: &mut Interp, argv: &[*mut TclObj]) -> Code 
 }
 
 /// `renamemethod oldName newName`.
-pub(super) fn rename_method(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    let &[_, from, to] = argv else {
-        return wrong_args(interp, b"renamemethod oldName newName");
-    };
-    let target = match def_target(interp) {
-        Ok(target) => target,
-        Err(code) => return code,
-    };
+pub(super) fn rename_method(
+    interp: &mut Interp,
+    target: &DefTarget,
+    from: *mut TclObj,
+    to: *mut TclObj,
+) -> Code {
     let (from, to) = (obj_bytes(from), obj_bytes(to));
-    let taken = edit(interp, &target, &from, |table| {
+    let taken = edit(interp, target, &from, |table| {
         let taken = table.has(&to);
         if !taken {
             table.rename(&from, &to);

@@ -16,8 +16,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Which implementations a method call runs, and which methods a caller sees.
-//!
 //! `oo::define` and `oo::objdefine`: the call frame a definition runs in and
 //! the commands of the definition namespaces (`tclOODefineCmds.c`).
 
@@ -34,7 +32,7 @@ use super::{
     Class, DefTarget, Method, MethodExit, define_properties, destroy_descendants, display,
     display_oo, err_code, exported_by_default, lookup_error, method_location, resolve_object,
 };
-use crate::arity::texts;
+use crate::arity::{Rewrite, texts};
 use crate::cmd_frames::{CommandFrame, FrameOrigin};
 use crate::exec::CommandExit;
 use crate::interp::{Vm, err, ok};
@@ -339,7 +337,13 @@ fn run(vm: &mut Vm, definition: Definition<'_>) -> Completion<Value> {
     }
     let answer = invoke(vm, words);
     let answer = exit.settle(vm, answer);
-    vm.redirected_answer(head, 1, answer)
+    vm.rewritten_answer(
+        vec![Rewrite {
+            source: head,
+            inserted: 1,
+        }],
+        answer,
+    )
 }
 
 /// `MagicDefinitionInvoke`: run the definition command `words`, whose name may
@@ -545,7 +549,13 @@ fn define_private(vm: &mut Vm, side: Side, args: &[Value]) -> Completion<Value> 
     let head = texts(&called(vm, "private", &args[..1]));
     let answer = invoke(vm, args);
     let answer = exit.settle(vm, answer);
-    vm.redirected_answer(head, 1, answer)
+    vm.rewritten_answer(
+        vec![Rewrite {
+            source: head,
+            inserted: 1,
+        }],
+        answer,
+    )
 }
 
 /// The export flags of `method` (9.0).
@@ -824,7 +834,7 @@ fn define_renaming(vm: &mut Vm, side: Side, args: &[Value]) -> Completion<Value>
 }
 
 /// Register the definition commands. Those of a later release than the
-/// interpreter's are hidden by [`exists_in`].
+/// interpreter's are hidden by [`command_exists`].
 pub(super) fn register(vm: &mut Vm) {
     vm.register("oo::define", |vm, args| oo_define(vm, Side::Class, args));
     vm.register("oo::objdefine", |vm, args| {
@@ -920,26 +930,4 @@ fn in_namespace(vm: &mut Vm, namespace: &str, f: impl FnOnce(&mut Vm)) {
     vm.push_ns(namespace.to_owned());
     f(vm);
     vm.pop_ns();
-}
-
-/// Whether `release` has the command `name` of the namespaces that `TclOO`
-/// makes for definitions.
-pub(crate) fn exists_in(name: &str, release: TclVersion) -> bool {
-    let name = name.strip_prefix("::").unwrap_or(name);
-    let Some(member) = name.strip_prefix("oo::") else {
-        return true;
-    };
-    let since_9 = match member {
-        "Slot" | "UnknownDefinition" => false,
-        _ if member.starts_with("configuresupport::") => true,
-        _ => match member.split_once("::") {
-            Some(("define", word)) => matches!(
-                word,
-                "classmethod" | "definitionnamespace" | "initialise" | "initialize" | "private"
-            ),
-            Some(("objdefine", word)) => matches!(word, "private" | "self"),
-            _ => return true,
-        },
-    };
-    release >= TclVersion::V9_0 || (!since_9 && release >= TclVersion::V8_6)
 }

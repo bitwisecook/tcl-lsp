@@ -26,6 +26,7 @@
 //! callbacks) exactly as C Tcl's shared-C-stack, different-`Tcl_Interp*`
 //! model does.
 
+mod held_list;
 mod object_vars;
 
 use std::cell::RefCell;
@@ -2378,7 +2379,7 @@ impl InterpState {
                 current.name().to_owned()
             });
         if !tcl_registry::shipped_ensembles::member_command_exists(&origin, self.runtime_version)
-            || !crate::cmd_oo::exists_in(&origin, self.runtime_version)
+            || !tcl_cmd_core::tcloo_define::command_exists(&origin, self.runtime_version)
         {
             return false;
         }
