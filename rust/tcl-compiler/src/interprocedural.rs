@@ -3149,6 +3149,15 @@ fn scan_source_for_calls(source: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts,
         let resolved: &str = identities.resolve_unpositioned(name).spec_name();
         let texts = cmd.args();
         scan_call_facts(name, texts, ctx, facts);
+        // `[prefix] word` runs `prefix` to find the command.
+        if name.contains('[')
+            && cmd
+                .argv
+                .first()
+                .is_some_and(|head| head.kind != tcl_lexer::TokenType::Str)
+        {
+            scan_value_substitutions(name, ctx, facts, depth + 1);
+        }
         // Recurse into BODY-role args (e.g. `catch {p}` → `{p}` is
         // BODY).  The registry resolves the role using the same
         // logic as the top-level scanner.
@@ -3158,7 +3167,7 @@ fn scan_source_for_calls(source: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts,
             &arg_strs,
             tcl_registry::arg_role::ArgRole::Body,
         );
-        for idx in body_indices {
+        for &idx in &body_indices {
             if let Some(body_text) = texts.get(idx) {
                 scan_source_for_calls(body_text, ctx, facts, depth + 1);
             }
@@ -3222,7 +3231,7 @@ fn scan_source_for_calls(source: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts,
             &arg_strs,
             tcl_registry::arg_role::ArgRole::Expr,
         );
-        for idx in expr_indices {
+        for &idx in &expr_indices {
             if let Some(arg) = texts.get(idx) {
                 scan_value_substitutions(strip_one_brace_layer(arg), ctx, facts, depth + 1);
             }
@@ -3232,11 +3241,11 @@ fn scan_source_for_calls(source: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts,
         // `if {[matchclass [HTTP::uri] …]}`), so its nested effects and edges
         // propagate too. This worker is reached
         // only from value/return/expr scanning (plain statements go through the
-        // `Statement::Call` arm, which does *not* propagate). Braced args are
-        // inert (no `Cmd` token inside `{…}`); the
-        // body/expr args handled above are idempotent under a re-scan.
-        for arg in texts {
-            if arg.contains('[') {
+        // `Statement::Call` arm, which does *not* propagate). The words read
+        // above as a script or an expression are done: a second scan of each
+        // would double the work at every nesting level (#3586).
+        for (idx, arg) in texts.iter().enumerate() {
+            if arg.contains('[') && !body_indices.contains(&idx) && !expr_indices.contains(&idx) {
                 scan_value_substitutions(arg, ctx, facts, depth + 1);
             }
         }
@@ -4525,6 +4534,47 @@ mod tests {
             "a braced word is not a call site; got {:?}",
             s.direct_calls
         );
+    }
+
+    /// Every nested script is read once: at two readings a level, 40 levels
+    /// would never finish (#3586).
+    #[test]
+    fn a_deeply_nested_call_is_found_in_one_reading_3586() {
+        let dialect = tcl_dialect::DialectProfile::find("tcl8.6").expect("tcl8.6");
+        for wrap in [
+            ["if {$c} {", "}"],
+            ["if {$c} {} else {", "}"],
+            ["catch {", "}"],
+            ["expr {[", "]}"],
+        ] {
+            let mut script = "helper".to_owned();
+            for _ in 0..40 {
+                script = format!("set q [{}{script}{}]", wrap[0], wrap[1]);
+            }
+            let source = format!("proc helper {{}} {{}}\nproc f {{c}} {{{script}}}\n");
+            assert_eq!(calls_of(&source, "::f", dialect), ["::helper"], "{wrap:?}");
+        }
+    }
+
+    /// A substitution in a nested script's words is a call, also where it
+    /// gives the command's name.
+    #[test]
+    fn a_nested_script_calls_what_its_words_substitute() {
+        let dialect = tcl_dialect::DialectProfile::find("tcl8.6").expect("tcl8.6");
+        for value in [
+            "[if {$c} {[helper] x}]",
+            "[[helper] x]",
+            "[if {$c} {puts [helper]}]",
+            "[if {[helper]} {puts x}]",
+            "[if 1 [helper]]",
+            "[eval \"puts [helper]\"]",
+            "[expr [helper]]",
+            "[expr {1 + [helper]}]",
+            "[if {$c} {set a([helper]) 1}]",
+        ] {
+            let source = format!("proc helper {{}} {{}}\nproc f {{c}} {{set q {value}}}\n");
+            assert_eq!(calls_of(&source, "::f", dialect), ["::helper"], "{value}");
+        }
     }
 
     #[test]
