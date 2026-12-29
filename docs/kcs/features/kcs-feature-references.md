@@ -160,6 +160,11 @@ A read counts wherever Tcl substitutes it: as the command word (`$obj method`,
 and in the braced template of `subst`, for the substitutions its switches leave
 on. `${a($i)}` names one variable literally, so it reads no `i`.
 
+The name in `unset v` is a reference too, and so is a read written above the
+first command that sets the variable, as a loop body often has it
+(`if {[info exists v]} {…}; set v $x`). The variable after `switch -matchvar` or
+`-indexvar` is bound there. Not found: the `v` of `upvar 0 v w`.
+
 ### Variable-name arguments
 
 A variable is read by more than `$name`. Any command whose registry spec puts

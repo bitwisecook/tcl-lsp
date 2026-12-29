@@ -1912,6 +1912,27 @@ impl Analyser {
             if let Some(e) = element {
                 var.array_indices.insert(e);
             }
+        } else if !base_owned.contains("::") {
+            self.early_var_reads.push(EarlyVarRead {
+                scope_path: path,
+                name: base_owned,
+                element,
+                span: read_span,
+            });
+        }
+    }
+
+    /// Attach each read written above the first command that binds its
+    /// variable (`if {[info exists v]} {…}; set v 1` in a loop), once the walk
+    /// has bound every variable of the frame.
+    pub(super) fn attach_early_var_reads(&mut self) {
+        for read in std::mem::take(&mut self.early_var_reads) {
+            if let Some(var) = scope_at_mut(&mut self.result.global_scope, &read.scope_path)
+                .and_then(|scope| scope.variables.get_mut(&read.name))
+            {
+                var.push_reference(read.span);
+                var.array_indices.extend(read.element);
+            }
         }
     }
 
@@ -2356,6 +2377,15 @@ pub(super) fn inner_of(source: &str, tok: Token) -> Option<(&str, u32)> {
     Some((&source[s..e], tok.span.start() + off))
 }
 
+/// A read of a name its frame had not bound yet when the walk reached it.
+#[derive(Debug)]
+pub(in crate::analyser) struct EarlyVarRead {
+    scope_path: Vec<usize>,
+    name: String,
+    element: Option<String>,
+    span: Span,
+}
+
 /// One collected read site: the variable word as written, where it is, and
 /// whether its braces make the content a literal name (`[set {$n}]` reads the
 /// cell called `$n`, not `n`).
@@ -2395,7 +2425,8 @@ impl VarReadSite {
 /// contributes its use sites to `VarDef::references`, which is what
 /// Find References / document-highlight / the minifier's rename pass consume.
 /// Write roles are excluded — a write is a *declaration* site, recorded by
-/// the declaring handler, not a reference.
+/// the declaring handler, not a reference — but for a command that destroys
+/// the variable (`unset m`), which declares nothing.
 ///
 /// [`ArgRole::VarRead`]: tcl_registry::ArgRole::VarRead
 fn collect_name_role_reads(
@@ -2403,10 +2434,14 @@ fn collect_name_role_reads(
     registry: &tcl_registry::CommandRegistry,
     out: &mut Vec<VarReadSite>,
 ) {
+    let destroys = registry.get(cmd.name()).is_some_and(|spec| {
+        spec.traits
+            .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
+    });
     let words = crate::var_refs::variable_name_role_words(cmd, registry).into_iter();
     out.extend(
         words
-            .filter(|word| word.role == tcl_registry::ArgRole::VarRead)
+            .filter(|word| destroys || word.role == tcl_registry::ArgRole::VarRead)
             .map(VarReadSite::named),
     );
 }
