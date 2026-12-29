@@ -136,6 +136,8 @@ mod issue3110_failed_rename;
 mod issue3196_import_history;
 #[path = "e2e/issue3582_qualified_definition_commands.rs"]
 mod issue3582_qualified_definition_commands;
+#[path = "e2e/issue3606_command_word_variables.rs"]
+mod issue3606_command_word_variables;
 #[path = "e2e/issue923_class_refs.rs"]
 mod issue923_class_refs;
 #[path = "e2e/issue923_crossdoc.rs"]

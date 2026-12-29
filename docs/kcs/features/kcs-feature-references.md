@@ -153,6 +153,13 @@ When nothing binds the name, Find All References returns nothing rather than
 falling back to a command or method of the same name — a `$`-led token can
 only ever be the variable.
 
+### Where a variable is read
+
+A read counts wherever Tcl substitutes it: as the command word (`$obj method`,
+`[$cmd $x]`, `$w.frame configure`), in an array index (`$a($i)`, `$a([f $i])`),
+and in the braced template of `subst`, for the substitutions its switches leave
+on. `${a($i)}` names one variable literally, so it reads no `i`.
+
 ### Variable-name arguments
 
 A variable is read by more than `$name`. Any command whose registry spec puts
