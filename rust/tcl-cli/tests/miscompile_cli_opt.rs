@@ -1847,6 +1847,8 @@ fn a_store_before_a_jump_that_takes_running_code_to_see_is_kept() {
     for (setup, jump) in [
         ("proc stop {c} {eval \"return -code $c\"}", "stop break"),
         ("proc stop {} {set r return; $r -code break}", "stop"),
+        ("proc stop args {eval return $args}", "stop -code break"),
+        ("proc stop {c} {uplevel 1 return -code $c}", "stop break"),
         ("proc wrap {c} {$c -code break}", "wrap return"),
         (
             "proc wrap {s} {return [uplevel 1 $s]}",
@@ -2175,4 +2177,37 @@ fn only_a_local_variable_makes_a_method_branch_unreachable() {
     };
     assert_eq!(reports("variable d"), [false, false]);
     assert_eq!(reports("variable other"), [true, true]);
+}
+
+/// A parenthesised number is a compiled `expr`'s result as it was written
+/// from 8.5 (#3626), and the base of `** 1` is that operand (#3323).
+#[test]
+fn a_grouped_number_keeps_its_spelling() {
+    assert_rewrites(
+        "8.5",
+        &[
+            ("proc p {} {expr {(1.50)}}\nputs [p]\n", "1.50\n", ""),
+            (
+                "proc p {} {set x [expr {(0x10)}]; return $x-$x}\nputs [p]\n",
+                "0x10-0x10\n",
+                "",
+            ),
+            (
+                "proc p a {return [expr {$a ? (0x10) : (7)}]}\nputs [p 1][p 0]\n",
+                "0x107\n",
+                "",
+            ),
+            (
+                "proc p {} {set x [expr {(1.50)}]; string length $x}\nputs [p]\n",
+                "4\n",
+                "",
+            ),
+            (
+                "proc p {} {set x [expr {1 ? 0x10 ** 1 : 1 + 1}]; string length $x}\nputs [p]\n",
+                "4\n",
+                "",
+            ),
+            ("set x [expr {(1.50)}]\nputs $x\n", "1.5\n", ""),
+        ],
+    );
 }

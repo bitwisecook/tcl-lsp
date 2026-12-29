@@ -65,7 +65,10 @@ fn num_or_nan(v: &Value) -> Result<f64, String> {
         Some(Number::Big { .. }) => {
             Ok(crate::expr::value_as_bigint(v).map_or(f64::NAN, |b| crate::expr::big_to_f64(&b)))
         }
-        _ => Err(format!("expected number but got \"{}\"", v.to_str())),
+        _ => Err(format!(
+            "expected number but got {}",
+            tcl_syntax::list::describe_bad_number(&v.to_str(), number::runtime_release())
+        )),
     }
 }
 
@@ -260,7 +263,7 @@ fn classic_argument(v: &Value) -> Option<NumValue<BigInt>> {
         {
             v.as_double().ok().map(NumValue::Float)
         }
-        _ => None,
+        _ => number::classic_nan(&s).map(NumValue::Float),
     }
 }
 
@@ -298,6 +301,10 @@ fn classic_mathfunc(vm: &mut Vm, name: &str, args: &[Value]) -> Completion<Value
         );
         return err_with_code(message, code);
     };
+    let is_nan = |number: &NumValue<BigInt>| matches!(number, NumValue::Float(f) if f.is_nan());
+    if name != "srand" && nums.iter().any(is_nan) {
+        return domain_err();
+    }
     let overflow = || {
         err_with_code(
             tcl_syntax::expr::errors::IOVERFLOW_MESSAGE,
@@ -325,11 +332,16 @@ fn classic_mathfunc(vm: &mut Vm, name: &str, args: &[Value]) -> Completion<Value
             to_long(d.trunc()).map_or_else(overflow, |i| ok(Value::int(i)))
         }
         ("round", [NumValue::Float(d)]) => {
-            let rounded = if *d < 0.0 { d - 0.5 } else { d + 0.5 };
+            let away = if d.fract().abs() >= 0.5 {
+                d.signum()
+            } else {
+                0.0
+            };
+            let rounded = d.trunc() + away;
             if rounded <= -LIMIT - 1.0 || rounded >= LIMIT {
                 return overflow();
             }
-            to_long(rounded.trunc()).map_or_else(overflow, |i| ok(Value::int(i)))
+            to_long(rounded).map_or_else(overflow, |i| ok(Value::int(i)))
         }
         ("double", [NumValue::Int(i)]) =>
         {
@@ -464,6 +476,11 @@ fn m_abs(args: &[Value]) -> Completion<Value> {
         Ok(v) => v,
         Err(c) => return c,
     };
+    if read_number(x)
+        .is_some_and(|n| tcl_syntax::expr::mathfunc::abs_returns_operand(&n, &x.to_str()))
+    {
+        return ok(x.clone());
+    }
     if let Ok(n) = x.as_int() {
         return ok(crate::expr::int_value(i128::from(n).abs()));
     }

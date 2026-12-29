@@ -359,6 +359,36 @@ fn other_frame_scripts(
     scripts
 }
 
+/// The commands `command` joins from its words and runs in the frame it stands
+/// in, where it names the first itself and not every argument is known (`eval
+/// return $args`).
+fn begun_commands(
+    command: &str,
+    args: InvocationArguments<'_>,
+    registry: &CommandRegistry,
+) -> Vec<Vec<CommandWord>> {
+    let joins = registry
+        .frame_effect(command.trim_start_matches(':'))
+        .is_some_and(|effect| effect.layout == FrameArgLayout::ScriptInCurrentFrame);
+    if !joins || args.are_all_literals() || args.literal_at(0).is_none() {
+        return Vec::new();
+    }
+    let words: Vec<&str> = (0..args.len())
+        .map(|at| args.literal_at(at).unwrap_or("$_"))
+        .collect();
+    let commands = crate::ir_helpers::commands_of_script(&words.join(" "), registry, None);
+    commands
+        .all_commands()
+        .map(|words| {
+            let mut words = words.clone();
+            for word in &mut words {
+                word.expanded |= word.literal().is_none();
+            }
+            words
+        })
+        .collect()
+}
+
 /// The scripts `target` runs in the frame it stands in (`eval`, `if`), where
 /// their text is known and a jump leaves them.
 fn own_frame_scripts(
@@ -536,6 +566,9 @@ impl BodyJumps<'_> {
         self.computed |= self
             .classes
             .runs_computed_script(command, args, self.registry);
+        for words in begun_commands(command, args, self.registry) {
+            self.run_words(&words, within, calls, depth + 1);
+        }
         if let Some(calls) = self.classes.tailcall_depth(command, calls) {
             let (bindings, namespace) = (self.bindings, within.unwrap_or(self.namespace));
             bindings.for_each_resolved_command_in_arguments(args, namespace, |target, words| {
@@ -653,6 +686,11 @@ impl CfgBuilder<'_> {
         jumps.add(self.command_classes.completion_jumps(command, args, calls));
         if calls == 0 {
             jumps.add(self.callback_jumps(command, args, within));
+        }
+        for words in begun_commands(command, args, self.registry) {
+            self.for_each_target(&words, within, |target, args| {
+                jumps.add(self.target_jumps(target, args, within, calls, depth + 1));
+            });
         }
         if let Some(calls) = self.command_classes.tailcall_depth(command, calls)
             && let Some(namespace) = within.or_else(|| self.invocation_namespace.for_head(""))

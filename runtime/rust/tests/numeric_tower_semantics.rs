@@ -573,9 +573,7 @@ fn boolean_prefixes_are_accepted_in_every_boolean_context() {
 /// tclsh 8.6.16/9.0.4: `o` is shared by `on` and `off`, so it is refused —
 /// with the same message and `TCL VALUE NUMBER` in every boolean context —
 /// and a NaN is `TCL VALUE DOUBLE NAN`. A multi-element list is described as
-/// `a list` at 9.0 (8.6.16 quotes it, `"a b"`; that wording axis is not
-/// something `describe_bad_value` carries yet, so only the 9.0 row is
-/// pinned).
+/// `a list` at 9.0 (8.6.16 quotes it, `"a b"`).
 #[test]
 fn the_ambiguous_prefix_and_nan_are_refused_in_every_boolean_context() {
     for script in [
@@ -589,7 +587,7 @@ fn the_ambiguous_prefix_and_nan_are_refused_in_every_boolean_context() {
         assert_eq!(result, "expected boolean value but got \"o\"", "{script}");
         assert_eq!(error_code, "TCL VALUE NUMBER", "{script}");
     }
-    let (code, result, error_code) = run("set x NaN; if {$x} {}");
+    let (code, result, error_code) = run("proc p x {if {$x} {}}; p NaN");
     assert_eq!(
         (code, result.as_str(), error_code.as_str()),
         (
@@ -597,6 +595,14 @@ fn the_ambiguous_prefix_and_nan_are_refused_in_every_boolean_context() {
             "floating point value is Not a Number",
             "TCL VALUE DOUBLE NAN"
         )
+    );
+    // A condition that is not compiled is an expression of its own.
+    let (code, result, error_code) = run("set x NaN; if {$x} {}");
+    assert_eq!(code, Code::Error);
+    assert_eq!(result, "domain error: argument not in valid range");
+    assert_eq!(
+        error_code,
+        "ARITH DOMAIN {domain error: argument not in valid range}"
     );
     let (code, result, error_code) = run("set x {a b}; if {$x} {}");
     assert_eq!(

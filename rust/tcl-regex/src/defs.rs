@@ -21,6 +21,8 @@
 //! (`chr` = 32-bit codepoint, `CHR_MAX = 0x10FFFF`, `color` = a small signed
 //! integer, `DUPMAX = 255`).
 
+use tcl_core_types::Characters;
+
 /// A character: a Unicode codepoint. (`Tcl_UniChar` / `chr` in the C engine,
 /// built with `CHRBITS == 32`.)
 pub type Chr = u32;
@@ -77,6 +79,30 @@ pub const REG_PROGRESS: i32 = 0o020000;
 /// reject it as an invalid escape, so the one engine here gates it on a bit C
 /// never assigns.
 pub const REG_ZANCHOR: i32 = 0o040000;
+/// Project-local: read numeric escapes as the Tcl 8.4 and 8.5 `regc_lex.c`
+/// does. `\x` takes up to 255 digits, `\u` exactly four and `\U` exactly
+/// eight, and a character keeps the low 16 bits.
+pub const REG_ESC84: i32 = 0o100000;
+/// Project-local: read `\U` past the BMP as U+FFFD, as Tcl 8.6 does.
+pub const REG_ESC86: i32 = 0o200000;
+/// Project-local: classify and case-fold characters by the tables of Tcl 8.4,
+/// 8.5, 8.6 or 9.0. With none of these, the engine reads Tcl 9.1's.
+pub const REG_CHARS84: i32 = 0o400000;
+pub const REG_CHARS85: i32 = 0o1000000;
+pub const REG_CHARS86: i32 = 0o1400000;
+pub const REG_CHARS90: i32 = 0o2000000;
+
+/// The character tables `cflags` selects.
+#[must_use]
+pub const fn characters(cflags: i32) -> Characters {
+    match cflags & (REG_CHARS86 | REG_CHARS90) {
+        REG_CHARS84 => Characters::Tcl84,
+        REG_CHARS85 => Characters::Tcl85,
+        REG_CHARS86 => Characters::Tcl86,
+        REG_CHARS90 => Characters::Tcl90,
+        _ => Characters::Tcl91,
+    }
+}
 
 // execution flags (eflags) — regex.h
 
@@ -217,14 +243,15 @@ impl Err {
         }
     }
 
-    /// The human-readable message (`regerror.c` / `regerrs.h`), used as the
-    /// detail in `cannot compile regular expression pattern: <msg>`.
+    /// The human-readable message in Tcl 9's `regerrs.h`, used as the detail
+    /// in `cannot compile regular expression pattern: <msg>`. The command
+    /// adapter restores an older release's wording.
     #[must_use]
     pub fn message(self) -> &'static str {
         match self {
             Err::Okay => "no errors detected",
             Err::Nomatch => "failed to match",
-            Err::Badpat => "invalid regular expression",
+            Err::Badpat => "invalid regexp (reg version 0.8)",
             Err::Ecollate => "invalid collating element",
             Err::Ectype => "invalid character class",
             Err::Eescape => "invalid escape \\ sequence",
@@ -236,11 +263,11 @@ impl Err {
             Err::Erange => "invalid character range",
             Err::Espace => "out of memory",
             Err::Badrpt => "invalid quantifier operand",
-            Err::Assert => "\"can't happen\" -- you found a bug",
-            Err::Invarg => "invalid argument to regex routine",
+            Err::Assert => "\"cannot happen\" -- you found a bug",
+            Err::Invarg => "invalid argument to regex function",
             Err::Mixed => "character widths of regex and string differ",
             Err::Badopt => "invalid embedded option",
-            Err::Etoobig => "nfa has too many states",
+            Err::Etoobig => "regular expression is too complex",
             Err::Ecolors => "too many colors",
         }
     }

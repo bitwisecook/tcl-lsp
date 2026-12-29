@@ -258,6 +258,31 @@ impl VarArena {
         }
     }
 
+    /// [`tcl_cmd_core::array::search::ArrayState::look_up_absent`] on the
+    /// array `id`.
+    pub(crate) fn look_up_absent_element(&mut self, id: VarId, key: &str) {
+        if let Some(state) = self
+            .cells
+            .get_mut(&id)
+            .and_then(|cell| cell.array_state.as_mut())
+        {
+            state.search.look_up_absent(key.as_bytes());
+        }
+    }
+
+    /// The physical element names of the array `id`, in hash-table order.
+    pub(crate) fn ordered_element_keys(&self, id: VarId) -> Option<Vec<String>> {
+        let state = self.cells.get(&id)?.array_state.as_ref()?;
+        Some(
+            state
+                .search
+                .ordered_keys()
+                .into_iter()
+                .map(|key| String::from_utf8_lossy(key).into_owned())
+                .collect(),
+        )
+    }
+
     pub(crate) fn set_array_default(&mut self, id: VarId, value: Option<Value>) {
         if let Some(array) = self
             .cells

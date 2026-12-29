@@ -1,0 +1,2180 @@
+==== 8.4 file ====
+{lsort -index -2 {{1 . c} {2 . b} {3 . a}}} 0 {{3 . a} {2 . b} {1 . c}} {}
+{lsort -stride 2 -index -2 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index -2 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -2 {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index -2 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index -1-1 {{1 . c} {2 . b} {3 . a}}} 1 {bad index "-1-1": must be integer or end?-integer?} {bad index "-1-1": must be integer or end?-integer?
+    while executing
+"lsort -index -1-1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -1-1 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index -1-1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -1-1 {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index -1-1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end--1 {{1 . c} {2 . b} {3 . a}}} 0 {{1 . c} {2 . b} {3 . a}} {}
+{lsort -stride 2 -index end--1 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index end--1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end--1 {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index end--1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end+1 {{1 . c} {2 . b} {3 . a}}} 1 {bad index "end+1": must be integer or end?-integer?} {bad index "end+1": must be integer or end?-integer?
+    while executing
+"lsort -index end+1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end+1 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index end+1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end+1 {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index end+1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end+2 {{1 . c} {2 . b} {3 . a}}} 1 {bad index "end+2": must be integer or end?-integer?} {bad index "end+2": must be integer or end?-integer?
+    while executing
+"lsort -index end+2 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end+2 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index end+2 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end+2 {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index end+2 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index -1 {{1 . c} {2 . b} {3 . a}}} 0 {{1 . c} {2 . b} {3 . a}} {}
+{lsort -stride 2 -index -1 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index -1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -1 {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index -1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end-9 {{1 . c} {2 . b} {3 . a}}} 1 {element -11 missing from sublist "1 . c"} {element -11 missing from sublist "1 . c"
+    while executing
+"lsort -index end-9 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end-9 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index end-9 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end-9 {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index end-9 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {} {{1 . c} {2 . b} {3 . a}}} 1 {bad index "": must be integer or end?-integer?} {bad index "": must be integer or end?-integer?
+    while executing
+"lsort -index {} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {} {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index {} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {} {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index {} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index x {{1 . c} {2 . b} {3 . a}}} 1 {bad index "x": must be integer or end?-integer?} {bad index "x": must be integer or end?-integer?
+    while executing
+"lsort -index x {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index x {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index x {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index x {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index x {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {1 -2} {{1 . c} {2 . b} {3 . a}}} 1 {bad index "1 -2": must be integer or end?-integer?} {bad index "1 -2": must be integer or end?-integer?
+    while executing
+"lsort -index {1 -2} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {1 -2} {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index {1 -2} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {1 -2} {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index {1 -2} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {end+1 x} {{1 . c} {2 . b} {3 . a}}} 1 {bad index "end+1 x": must be integer or end?-integer?} {bad index "end+1 x": must be integer or end?-integer?
+    while executing
+"lsort -index {end+1 x} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {end+1 x} {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index {end+1 x} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {end+1 x} {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index {end+1 x} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {0 1} {{1 . c} {2 . b} {3 . a}}} 1 {bad index "0 1": must be integer or end?-integer?} {bad index "0 1": must be integer or end?-integer?
+    while executing
+"lsort -index {0 1} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {0 1} {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index {0 1} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {0 1} {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index {0 1} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index 0 "{b 1} {a 2} \\\{"} 1 {unmatched open brace in list} {unmatched open brace in list
+    while executing
+"lsort -index 0 "{b 1} {a 2} \\\{""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+==== 8.4 stdin ====
+{lsort -index -2 {{1 . c} {2 . b} {3 . a}}} 0 {{3 . a} {2 . b} {1 . c}} {}
+{lsort -stride 2 -index -2 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index -2 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -2 {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index -2 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index -1-1 {{1 . c} {2 . b} {3 . a}}} 1 {bad index "-1-1": must be integer or end?-integer?} {bad index "-1-1": must be integer or end?-integer?
+    while executing
+"lsort -index -1-1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -1-1 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index -1-1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -1-1 {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index -1-1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end--1 {{1 . c} {2 . b} {3 . a}}} 0 {{1 . c} {2 . b} {3 . a}} {}
+{lsort -stride 2 -index end--1 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index end--1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end--1 {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index end--1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end+1 {{1 . c} {2 . b} {3 . a}}} 1 {bad index "end+1": must be integer or end?-integer?} {bad index "end+1": must be integer or end?-integer?
+    while executing
+"lsort -index end+1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end+1 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index end+1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end+1 {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index end+1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end+2 {{1 . c} {2 . b} {3 . a}}} 1 {bad index "end+2": must be integer or end?-integer?} {bad index "end+2": must be integer or end?-integer?
+    while executing
+"lsort -index end+2 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end+2 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index end+2 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end+2 {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index end+2 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index -1 {{1 . c} {2 . b} {3 . a}}} 0 {{1 . c} {2 . b} {3 . a}} {}
+{lsort -stride 2 -index -1 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index -1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -1 {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index -1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end-9 {{1 . c} {2 . b} {3 . a}}} 1 {element -11 missing from sublist "1 . c"} {element -11 missing from sublist "1 . c"
+    while executing
+"lsort -index end-9 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end-9 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index end-9 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end-9 {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index end-9 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {} {{1 . c} {2 . b} {3 . a}}} 1 {bad index "": must be integer or end?-integer?} {bad index "": must be integer or end?-integer?
+    while executing
+"lsort -index {} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {} {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index {} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {} {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index {} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index x {{1 . c} {2 . b} {3 . a}}} 1 {bad index "x": must be integer or end?-integer?} {bad index "x": must be integer or end?-integer?
+    while executing
+"lsort -index x {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index x {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index x {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index x {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index x {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {1 -2} {{1 . c} {2 . b} {3 . a}}} 1 {bad index "1 -2": must be integer or end?-integer?} {bad index "1 -2": must be integer or end?-integer?
+    while executing
+"lsort -index {1 -2} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {1 -2} {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index {1 -2} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {1 -2} {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index {1 -2} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {end+1 x} {{1 . c} {2 . b} {3 . a}}} 1 {bad index "end+1 x": must be integer or end?-integer?} {bad index "end+1 x": must be integer or end?-integer?
+    while executing
+"lsort -index {end+1 x} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {end+1 x} {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index {end+1 x} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {end+1 x} {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index {end+1 x} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {0 1} {{1 . c} {2 . b} {3 . a}}} 1 {bad index "0 1": must be integer or end?-integer?} {bad index "0 1": must be integer or end?-integer?
+    while executing
+"lsort -index {0 1} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {0 1} {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique
+    while executing
+"lsort -stride 2 -index {0 1} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {0 1} {{1 . c} {2 . b} {3 . a}} 1} 1 {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start} {bad option "-index": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start
+    while executing
+"lsearch -index {0 1} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index 0 "{b 1} {a 2} \\\{"} 1 {unmatched open brace in list} {unmatched open brace in list
+    while executing
+"lsort -index 0 "{b 1} {a 2} \\\{""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+==== 8.5 file ====
+{lsort -index -2 {{1 . c} {2 . b} {3 . a}}} 0 {{3 . a} {2 . b} {1 . c}} {}
+{lsort -stride 2 -index -2 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index -2 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -2 {{1 . c} {2 . b} {3 . a}} 1} 0 -1 {}
+{lsort -index -1-1 {{1 . c} {2 . b} {3 . a}}} 0 {{3 . a} {2 . b} {1 . c}} {}
+{lsort -stride 2 -index -1-1 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index -1-1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -1-1 {{1 . c} {2 . b} {3 . a}} 1} 0 -1 {}
+{lsort -index end--1 {{1 . c} {2 . b} {3 . a}}} 1 {element -1 missing from sublist "1 . c"} {element -1 missing from sublist "1 . c"
+    while executing
+"lsort -index end--1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end--1 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index end--1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end--1 {{1 . c} {2 . b} {3 . a}} 1} 1 {element -1 missing from sublist "1 . c"} {element -1 missing from sublist "1 . c"
+    while executing
+"lsearch -index end--1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end+1 {{1 . c} {2 . b} {3 . a}}} 1 {element -1 missing from sublist "1 . c"} {element -1 missing from sublist "1 . c"
+    while executing
+"lsort -index end+1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end+1 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index end+1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end+1 {{1 . c} {2 . b} {3 . a}} 1} 1 {element -1 missing from sublist "1 . c"} {element -1 missing from sublist "1 . c"
+    while executing
+"lsearch -index end+1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end+2 {{1 . c} {2 . b} {3 . a}}} 0 {{1 . c} {2 . b} {3 . a}} {}
+{lsort -stride 2 -index end+2 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index end+2 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end+2 {{1 . c} {2 . b} {3 . a}} 1} 0 0 {}
+{lsort -index -1 {{1 . c} {2 . b} {3 . a}}} 1 {element -1 missing from sublist "1 . c"} {element -1 missing from sublist "1 . c"
+    while executing
+"lsort -index -1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -1 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index -1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -1 {{1 . c} {2 . b} {3 . a}} 1} 1 {element -1 missing from sublist "1 . c"} {element -1 missing from sublist "1 . c"
+    while executing
+"lsearch -index -1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end-9 {{1 . c} {2 . b} {3 . a}}} 1 {element -7 missing from sublist "1 . c"} {element -7 missing from sublist "1 . c"
+    while executing
+"lsort -index end-9 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end-9 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index end-9 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end-9 {{1 . c} {2 . b} {3 . a}} 1} 1 {element -7 missing from sublist "1 . c"} {element -7 missing from sublist "1 . c"
+    while executing
+"lsearch -index end-9 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {} {{1 . c} {2 . b} {3 . a}}} 0 {{1 . c} {2 . b} {3 . a}} {}
+{lsort -stride 2 -index {} {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index {} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {} {{1 . c} {2 . b} {3 . a}} 1} 0 -1 {}
+{lsort -index x {{1 . c} {2 . b} {3 . a}}} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsort -index x {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index x {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index x {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index x {{1 . c} {2 . b} {3 . a}} 1} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsearch -index x {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {1 -2} {{1 . c} {2 . b} {3 . a}}} 0 {{1 . c} {2 . b} {3 . a}} {}
+{lsort -stride 2 -index {1 -2} {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index {1 -2} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {1 -2} {{1 . c} {2 . b} {3 . a}} 1} 0 -1 {}
+{lsort -index {end+1 x} {{1 . c} {2 . b} {3 . a}}} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 1)
+    invoked from within
+"lsort -index {end+1 x} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {end+1 x} {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index {end+1 x} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {end+1 x} {{1 . c} {2 . b} {3 . a}} 1} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 1)
+    invoked from within
+"lsearch -index {end+1 x} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {0 1} {{1 . c} {2 . b} {3 . a}}} 1 {element 1 missing from sublist "1"} {element 1 missing from sublist "1"
+    while executing
+"lsort -index {0 1} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {0 1} {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index {0 1} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {0 1} {{1 . c} {2 . b} {3 . a}} 1} 1 {element 1 missing from sublist "1"} {element 1 missing from sublist "1"
+    while executing
+"lsearch -index {0 1} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index 0 "{b 1} {a 2} \\\{"} 1 {unmatched open brace in list} {unmatched open brace in list
+    while executing
+"lsort -index 0 "{b 1} {a 2} \\\{""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+==== 8.5 stdin ====
+{lsort -index -2 {{1 . c} {2 . b} {3 . a}}} 0 {{3 . a} {2 . b} {1 . c}} {}
+{lsort -stride 2 -index -2 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index -2 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -2 {{1 . c} {2 . b} {3 . a}} 1} 0 -1 {}
+{lsort -index -1-1 {{1 . c} {2 . b} {3 . a}}} 0 {{3 . a} {2 . b} {1 . c}} {}
+{lsort -stride 2 -index -1-1 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index -1-1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -1-1 {{1 . c} {2 . b} {3 . a}} 1} 0 -1 {}
+{lsort -index end--1 {{1 . c} {2 . b} {3 . a}}} 1 {element -1 missing from sublist "1 . c"} {element -1 missing from sublist "1 . c"
+    while executing
+"lsort -index end--1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end--1 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index end--1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end--1 {{1 . c} {2 . b} {3 . a}} 1} 1 {element -1 missing from sublist "1 . c"} {element -1 missing from sublist "1 . c"
+    while executing
+"lsearch -index end--1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end+1 {{1 . c} {2 . b} {3 . a}}} 1 {element -1 missing from sublist "1 . c"} {element -1 missing from sublist "1 . c"
+    while executing
+"lsort -index end+1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end+1 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index end+1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end+1 {{1 . c} {2 . b} {3 . a}} 1} 1 {element -1 missing from sublist "1 . c"} {element -1 missing from sublist "1 . c"
+    while executing
+"lsearch -index end+1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end+2 {{1 . c} {2 . b} {3 . a}}} 0 {{1 . c} {2 . b} {3 . a}} {}
+{lsort -stride 2 -index end+2 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index end+2 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end+2 {{1 . c} {2 . b} {3 . a}} 1} 0 0 {}
+{lsort -index -1 {{1 . c} {2 . b} {3 . a}}} 1 {element -1 missing from sublist "1 . c"} {element -1 missing from sublist "1 . c"
+    while executing
+"lsort -index -1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -1 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index -1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -1 {{1 . c} {2 . b} {3 . a}} 1} 1 {element -1 missing from sublist "1 . c"} {element -1 missing from sublist "1 . c"
+    while executing
+"lsearch -index -1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end-9 {{1 . c} {2 . b} {3 . a}}} 1 {element -7 missing from sublist "1 . c"} {element -7 missing from sublist "1 . c"
+    while executing
+"lsort -index end-9 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end-9 {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index end-9 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end-9 {{1 . c} {2 . b} {3 . a}} 1} 1 {element -7 missing from sublist "1 . c"} {element -7 missing from sublist "1 . c"
+    while executing
+"lsearch -index end-9 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {} {{1 . c} {2 . b} {3 . a}}} 0 {{1 . c} {2 . b} {3 . a}} {}
+{lsort -stride 2 -index {} {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index {} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {} {{1 . c} {2 . b} {3 . a}} 1} 0 -1 {}
+{lsort -index x {{1 . c} {2 . b} {3 . a}}} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsort -index x {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index x {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index x {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index x {{1 . c} {2 . b} {3 . a}} 1} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsearch -index x {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {1 -2} {{1 . c} {2 . b} {3 . a}}} 0 {{1 . c} {2 . b} {3 . a}} {}
+{lsort -stride 2 -index {1 -2} {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index {1 -2} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {1 -2} {{1 . c} {2 . b} {3 . a}} 1} 0 -1 {}
+{lsort -index {end+1 x} {{1 . c} {2 . b} {3 . a}}} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 1)
+    invoked from within
+"lsort -index {end+1 x} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {end+1 x} {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index {end+1 x} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {end+1 x} {{1 . c} {2 . b} {3 . a}} 1} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 1)
+    invoked from within
+"lsearch -index {end+1 x} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {0 1} {{1 . c} {2 . b} {3 . a}}} 1 {element 1 missing from sublist "1"} {element 1 missing from sublist "1"
+    while executing
+"lsort -index {0 1} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {0 1} {a 2 b 1}} 1 {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique} {bad option "-stride": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique
+    while executing
+"lsort -stride 2 -index {0 1} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {0 1} {{1 . c} {2 . b} {3 . a}} 1} 1 {element 1 missing from sublist "1"} {element 1 missing from sublist "1"
+    while executing
+"lsearch -index {0 1} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index 0 "{b 1} {a 2} \\\{"} 1 {unmatched open brace in list} {unmatched open brace in list
+    while executing
+"lsort -index 0 "{b 1} {a 2} \\\{""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+==== 8.6 file ====
+{lsort -index -2 {{1 . c} {2 . b} {3 . a}}} 1 {index "-2" cannot select an element from any list} {index "-2" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -index -2 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -2 {a 2 b 1}} 1 {index "-2" cannot select an element from any list} {index "-2" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index -2 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -2 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-2" cannot select an element from any list} {index "-2" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsearch -index -2 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index -1-1 {{1 . c} {2 . b} {3 . a}}} 1 {index "-1-1" cannot select an element from any list} {index "-1-1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -index -1-1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -1-1 {a 2 b 1}} 1 {index "-1-1" cannot select an element from any list} {index "-1-1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index -1-1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -1-1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-1-1" cannot select an element from any list} {index "-1-1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsearch -index -1-1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end--1 {{1 . c} {2 . b} {3 . a}}} 1 {index "end--1" cannot select an element from any list} {index "end--1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -index end--1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end--1 {a 2 b 1}} 1 {index "end--1" cannot select an element from any list} {index "end--1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index end--1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end--1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end--1" cannot select an element from any list} {index "end--1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsearch -index end--1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end+1 {{1 . c} {2 . b} {3 . a}}} 1 {index "end+1" cannot select an element from any list} {index "end+1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -index end+1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end+1 {a 2 b 1}} 1 {index "end+1" cannot select an element from any list} {index "end+1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index end+1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end+1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end+1" cannot select an element from any list} {index "end+1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsearch -index end+1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end+2 {{1 . c} {2 . b} {3 . a}}} 1 {index "end+2" cannot select an element from any list} {index "end+2" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -index end+2 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end+2 {a 2 b 1}} 1 {index "end+2" cannot select an element from any list} {index "end+2" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index end+2 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end+2 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end+2" cannot select an element from any list} {index "end+2" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsearch -index end+2 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index -1 {{1 . c} {2 . b} {3 . a}}} 1 {index "-1" cannot select an element from any list} {index "-1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -index -1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -1 {a 2 b 1}} 1 {index "-1" cannot select an element from any list} {index "-1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index -1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-1" cannot select an element from any list} {index "-1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsearch -index -1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end-9 {{1 . c} {2 . b} {3 . a}}} 1 {element -7 missing from sublist "1 . c"} {element -7 missing from sublist "1 . c"
+    while executing
+"lsort -index end-9 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end-9 {a 2 b 1}} 1 {when used with "-stride", the leading "-index" value must be within the group} {when used with "-stride", the leading "-index" value must be within the group
+    while executing
+"lsort -stride 2 -index end-9 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end-9 {{1 . c} {2 . b} {3 . a}} 1} 1 {element -7 missing from sublist "1 . c"} {element -7 missing from sublist "1 . c"
+    while executing
+"lsearch -index end-9 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {} {{1 . c} {2 . b} {3 . a}}} 0 {{1 . c} {2 . b} {3 . a}} {}
+{lsort -stride 2 -index {} {a 2 b 1}} 0 {a 2 b 1} {}
+{lsearch -index {} {{1 . c} {2 . b} {3 . a}} 1} 0 -1 {}
+{lsort -index x {{1 . c} {2 . b} {3 . a}}} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsort -index x {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index x {a 2 b 1}} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index x {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index x {{1 . c} {2 . b} {3 . a}} 1} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsearch -index x {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {1 -2} {{1 . c} {2 . b} {3 . a}}} 1 {index "-2" cannot select an element from any list} {index "-2" cannot select an element from any list
+    (-index option item number 1)
+    invoked from within
+"lsort -index {1 -2} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {1 -2} {a 2 b 1}} 1 {index "-2" cannot select an element from any list} {index "-2" cannot select an element from any list
+    (-index option item number 1)
+    invoked from within
+"lsort -stride 2 -index {1 -2} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {1 -2} {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-2" cannot select an element from any list} {index "-2" cannot select an element from any list
+    (-index option item number 1)
+    invoked from within
+"lsearch -index {1 -2} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {end+1 x} {{1 . c} {2 . b} {3 . a}}} 1 {index "end+1" cannot select an element from any list} {index "end+1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -index {end+1 x} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {end+1 x} {a 2 b 1}} 1 {index "end+1" cannot select an element from any list} {index "end+1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index {end+1 x} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {end+1 x} {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end+1" cannot select an element from any list} {index "end+1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsearch -index {end+1 x} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {0 1} {{1 . c} {2 . b} {3 . a}}} 1 {element 1 missing from sublist "1"} {element 1 missing from sublist "1"
+    while executing
+"lsort -index {0 1} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {0 1} {a 2 b 1}} 1 {element 1 missing from sublist "a"} {element 1 missing from sublist "a"
+    while executing
+"lsort -stride 2 -index {0 1} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {0 1} {{1 . c} {2 . b} {3 . a}} 1} 1 {element 1 missing from sublist "1"} {element 1 missing from sublist "1"
+    while executing
+"lsearch -index {0 1} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index 0 "{b 1} {a 2} \\\{"} 1 {unmatched open brace in list} {unmatched open brace in list
+    while executing
+"lsort -index 0 "{b 1} {a 2} \\\{""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+==== 8.6 stdin ====
+{lsort -index -2 {{1 . c} {2 . b} {3 . a}}} 1 {index "-2" cannot select an element from any list} {index "-2" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -index -2 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -2 {a 2 b 1}} 1 {index "-2" cannot select an element from any list} {index "-2" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index -2 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -2 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-2" cannot select an element from any list} {index "-2" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsearch -index -2 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index -1-1 {{1 . c} {2 . b} {3 . a}}} 1 {index "-1-1" cannot select an element from any list} {index "-1-1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -index -1-1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -1-1 {a 2 b 1}} 1 {index "-1-1" cannot select an element from any list} {index "-1-1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index -1-1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -1-1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-1-1" cannot select an element from any list} {index "-1-1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsearch -index -1-1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end--1 {{1 . c} {2 . b} {3 . a}}} 1 {index "end--1" cannot select an element from any list} {index "end--1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -index end--1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end--1 {a 2 b 1}} 1 {index "end--1" cannot select an element from any list} {index "end--1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index end--1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end--1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end--1" cannot select an element from any list} {index "end--1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsearch -index end--1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end+1 {{1 . c} {2 . b} {3 . a}}} 1 {index "end+1" cannot select an element from any list} {index "end+1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -index end+1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end+1 {a 2 b 1}} 1 {index "end+1" cannot select an element from any list} {index "end+1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index end+1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end+1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end+1" cannot select an element from any list} {index "end+1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsearch -index end+1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end+2 {{1 . c} {2 . b} {3 . a}}} 1 {index "end+2" cannot select an element from any list} {index "end+2" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -index end+2 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end+2 {a 2 b 1}} 1 {index "end+2" cannot select an element from any list} {index "end+2" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index end+2 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end+2 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end+2" cannot select an element from any list} {index "end+2" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsearch -index end+2 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index -1 {{1 . c} {2 . b} {3 . a}}} 1 {index "-1" cannot select an element from any list} {index "-1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -index -1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -1 {a 2 b 1}} 1 {index "-1" cannot select an element from any list} {index "-1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index -1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-1" cannot select an element from any list} {index "-1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsearch -index -1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end-9 {{1 . c} {2 . b} {3 . a}}} 1 {element -7 missing from sublist "1 . c"} {element -7 missing from sublist "1 . c"
+    while executing
+"lsort -index end-9 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end-9 {a 2 b 1}} 1 {when used with "-stride", the leading "-index" value must be within the group} {when used with "-stride", the leading "-index" value must be within the group
+    while executing
+"lsort -stride 2 -index end-9 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end-9 {{1 . c} {2 . b} {3 . a}} 1} 1 {element -7 missing from sublist "1 . c"} {element -7 missing from sublist "1 . c"
+    while executing
+"lsearch -index end-9 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {} {{1 . c} {2 . b} {3 . a}}} 0 {{1 . c} {2 . b} {3 . a}} {}
+{lsort -stride 2 -index {} {a 2 b 1}} 0 {a 2 b 1} {}
+{lsearch -index {} {{1 . c} {2 . b} {3 . a}} 1} 0 -1 {}
+{lsort -index x {{1 . c} {2 . b} {3 . a}}} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsort -index x {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index x {a 2 b 1}} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index x {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index x {{1 . c} {2 . b} {3 . a}} 1} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsearch -index x {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {1 -2} {{1 . c} {2 . b} {3 . a}}} 1 {index "-2" cannot select an element from any list} {index "-2" cannot select an element from any list
+    (-index option item number 1)
+    invoked from within
+"lsort -index {1 -2} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {1 -2} {a 2 b 1}} 1 {index "-2" cannot select an element from any list} {index "-2" cannot select an element from any list
+    (-index option item number 1)
+    invoked from within
+"lsort -stride 2 -index {1 -2} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {1 -2} {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-2" cannot select an element from any list} {index "-2" cannot select an element from any list
+    (-index option item number 1)
+    invoked from within
+"lsearch -index {1 -2} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {end+1 x} {{1 . c} {2 . b} {3 . a}}} 1 {index "end+1" cannot select an element from any list} {index "end+1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -index {end+1 x} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {end+1 x} {a 2 b 1}} 1 {index "end+1" cannot select an element from any list} {index "end+1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index {end+1 x} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {end+1 x} {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end+1" cannot select an element from any list} {index "end+1" cannot select an element from any list
+    (-index option item number 0)
+    invoked from within
+"lsearch -index {end+1 x} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {0 1} {{1 . c} {2 . b} {3 . a}}} 1 {element 1 missing from sublist "1"} {element 1 missing from sublist "1"
+    while executing
+"lsort -index {0 1} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {0 1} {a 2 b 1}} 1 {element 1 missing from sublist "a"} {element 1 missing from sublist "a"
+    while executing
+"lsort -stride 2 -index {0 1} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {0 1} {{1 . c} {2 . b} {3 . a}} 1} 1 {element 1 missing from sublist "1"} {element 1 missing from sublist "1"
+    while executing
+"lsearch -index {0 1} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index 0 "{b 1} {a 2} \\\{"} 1 {unmatched open brace in list} {unmatched open brace in list
+    while executing
+"lsort -index 0 "{b 1} {a 2} \\\{""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+==== 9.0 file ====
+{lsort -index -2 {{1 . c} {2 . b} {3 . a}}} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index -2 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -2 {a 2 b 1}} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index -2 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -2 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index -2 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index -1-1 {{1 . c} {2 . b} {3 . a}}} 1 {index "-1-1" out of range} {index "-1-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index -1-1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -1-1 {a 2 b 1}} 1 {index "-1-1" out of range} {index "-1-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index -1-1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -1-1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-1-1" out of range} {index "-1-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index -1-1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end--1 {{1 . c} {2 . b} {3 . a}}} 1 {index "end--1" out of range} {index "end--1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index end--1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end--1 {a 2 b 1}} 1 {index "end--1" out of range} {index "end--1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index end--1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end--1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end--1" out of range} {index "end--1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index end--1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end+1 {{1 . c} {2 . b} {3 . a}}} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index end+1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end+1 {a 2 b 1}} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index end+1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end+1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index end+1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end+2 {{1 . c} {2 . b} {3 . a}}} 1 {index "end+2" out of range} {index "end+2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index end+2 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end+2 {a 2 b 1}} 1 {index "end+2" out of range} {index "end+2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index end+2 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end+2 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end+2" out of range} {index "end+2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index end+2 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index -1 {{1 . c} {2 . b} {3 . a}}} 1 {index "-1" out of range} {index "-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index -1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -1 {a 2 b 1}} 1 {index "-1" out of range} {index "-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index -1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-1" out of range} {index "-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index -1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end-9 {{1 . c} {2 . b} {3 . a}}} 1 {element end-9 missing from sublist "1 . c"} {element end-9 missing from sublist "1 . c"
+    while executing
+"lsort -index end-9 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end-9 {a 2 b 1}} 1 {when used with "-stride", the leading "-index" value must be within the group} {when used with "-stride", the leading "-index" value must be within the group
+    while executing
+"lsort -stride 2 -index end-9 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end-9 {{1 . c} {2 . b} {3 . a}} 1} 1 {element end-9 missing from sublist "1 . c"} {element end-9 missing from sublist "1 . c"
+    while executing
+"lsearch -index end-9 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {} {{1 . c} {2 . b} {3 . a}}} 0 {{1 . c} {2 . b} {3 . a}} {}
+{lsort -stride 2 -index {} {a 2 b 1}} 0 {a 2 b 1} {}
+{lsearch -index {} {{1 . c} {2 . b} {3 . a}} 1} 0 -1 {}
+{lsort -index x {{1 . c} {2 . b} {3 . a}}} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsort -index x {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index x {a 2 b 1}} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index x {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index x {{1 . c} {2 . b} {3 . a}} 1} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsearch -index x {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {1 -2} {{1 . c} {2 . b} {3 . a}}} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 1)
+    invoked from within
+"lsort -index {1 -2} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {1 -2} {a 2 b 1}} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 1)
+    invoked from within
+"lsort -stride 2 -index {1 -2} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {1 -2} {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 1)
+    invoked from within
+"lsearch -index {1 -2} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {end+1 x} {{1 . c} {2 . b} {3 . a}}} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index {end+1 x} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {end+1 x} {a 2 b 1}} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index {end+1 x} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {end+1 x} {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index {end+1 x} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {0 1} {{1 . c} {2 . b} {3 . a}}} 1 {element 1 missing from sublist "1"} {element 1 missing from sublist "1"
+    while executing
+"lsort -index {0 1} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {0 1} {a 2 b 1}} 1 {element 1 missing from sublist "a"} {element 1 missing from sublist "a"
+    while executing
+"lsort -stride 2 -index {0 1} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {0 1} {{1 . c} {2 . b} {3 . a}} 1} 1 {element 1 missing from sublist "1"} {element 1 missing from sublist "1"
+    while executing
+"lsearch -index {0 1} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index 0 "{b 1} {a 2} \\\{"} 1 {unmatched open brace in list} {unmatched open brace in list
+    while executing
+"lsort -index 0 "{b 1} {a 2} \\\{""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+==== 9.0 stdin ====
+{lsort -index -2 {{1 . c} {2 . b} {3 . a}}} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index -2 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -2 {a 2 b 1}} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index -2 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -2 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index -2 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index -1-1 {{1 . c} {2 . b} {3 . a}}} 1 {index "-1-1" out of range} {index "-1-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index -1-1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -1-1 {a 2 b 1}} 1 {index "-1-1" out of range} {index "-1-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index -1-1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -1-1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-1-1" out of range} {index "-1-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index -1-1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end--1 {{1 . c} {2 . b} {3 . a}}} 1 {index "end--1" out of range} {index "end--1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index end--1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end--1 {a 2 b 1}} 1 {index "end--1" out of range} {index "end--1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index end--1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end--1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end--1" out of range} {index "end--1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index end--1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end+1 {{1 . c} {2 . b} {3 . a}}} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index end+1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end+1 {a 2 b 1}} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index end+1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end+1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index end+1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end+2 {{1 . c} {2 . b} {3 . a}}} 1 {index "end+2" out of range} {index "end+2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index end+2 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end+2 {a 2 b 1}} 1 {index "end+2" out of range} {index "end+2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index end+2 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end+2 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end+2" out of range} {index "end+2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index end+2 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index -1 {{1 . c} {2 . b} {3 . a}}} 1 {index "-1" out of range} {index "-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index -1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -1 {a 2 b 1}} 1 {index "-1" out of range} {index "-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index -1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-1" out of range} {index "-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index -1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end-9 {{1 . c} {2 . b} {3 . a}}} 1 {element end-9 missing from sublist "1 . c"} {element end-9 missing from sublist "1 . c"
+    while executing
+"lsort -index end-9 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end-9 {a 2 b 1}} 1 {when used with "-stride", the leading "-index" value must be within the group} {when used with "-stride", the leading "-index" value must be within the group
+    while executing
+"lsort -stride 2 -index end-9 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end-9 {{1 . c} {2 . b} {3 . a}} 1} 1 {element end-9 missing from sublist "1 . c"} {element end-9 missing from sublist "1 . c"
+    while executing
+"lsearch -index end-9 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {} {{1 . c} {2 . b} {3 . a}}} 0 {{1 . c} {2 . b} {3 . a}} {}
+{lsort -stride 2 -index {} {a 2 b 1}} 0 {a 2 b 1} {}
+{lsearch -index {} {{1 . c} {2 . b} {3 . a}} 1} 0 -1 {}
+{lsort -index x {{1 . c} {2 . b} {3 . a}}} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsort -index x {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index x {a 2 b 1}} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index x {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index x {{1 . c} {2 . b} {3 . a}} 1} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsearch -index x {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {1 -2} {{1 . c} {2 . b} {3 . a}}} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 1)
+    invoked from within
+"lsort -index {1 -2} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {1 -2} {a 2 b 1}} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 1)
+    invoked from within
+"lsort -stride 2 -index {1 -2} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {1 -2} {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 1)
+    invoked from within
+"lsearch -index {1 -2} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {end+1 x} {{1 . c} {2 . b} {3 . a}}} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index {end+1 x} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {end+1 x} {a 2 b 1}} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index {end+1 x} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {end+1 x} {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index {end+1 x} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {0 1} {{1 . c} {2 . b} {3 . a}}} 1 {element 1 missing from sublist "1"} {element 1 missing from sublist "1"
+    while executing
+"lsort -index {0 1} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {0 1} {a 2 b 1}} 1 {element 1 missing from sublist "a"} {element 1 missing from sublist "a"
+    while executing
+"lsort -stride 2 -index {0 1} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {0 1} {{1 . c} {2 . b} {3 . a}} 1} 1 {element 1 missing from sublist "1"} {element 1 missing from sublist "1"
+    while executing
+"lsearch -index {0 1} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index 0 "{b 1} {a 2} \\\{"} 1 {unmatched open brace in list} {unmatched open brace in list
+    while executing
+"lsort -index 0 "{b 1} {a 2} \\\{""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+==== 9.1 file ====
+{lsort -index -2 {{1 . c} {2 . b} {3 . a}}} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index -2 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -2 {a 2 b 1}} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index -2 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -2 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index -2 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index -1-1 {{1 . c} {2 . b} {3 . a}}} 1 {index "-1-1" out of range} {index "-1-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index -1-1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -1-1 {a 2 b 1}} 1 {index "-1-1" out of range} {index "-1-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index -1-1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -1-1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-1-1" out of range} {index "-1-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index -1-1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end--1 {{1 . c} {2 . b} {3 . a}}} 1 {index "end--1" out of range} {index "end--1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index end--1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end--1 {a 2 b 1}} 1 {index "end--1" out of range} {index "end--1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index end--1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end--1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end--1" out of range} {index "end--1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index end--1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end+1 {{1 . c} {2 . b} {3 . a}}} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index end+1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end+1 {a 2 b 1}} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index end+1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end+1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index end+1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end+2 {{1 . c} {2 . b} {3 . a}}} 1 {index "end+2" out of range} {index "end+2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index end+2 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end+2 {a 2 b 1}} 1 {index "end+2" out of range} {index "end+2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index end+2 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end+2 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end+2" out of range} {index "end+2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index end+2 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index -1 {{1 . c} {2 . b} {3 . a}}} 1 {index "-1" out of range} {index "-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index -1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -1 {a 2 b 1}} 1 {index "-1" out of range} {index "-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index -1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-1" out of range} {index "-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index -1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end-9 {{1 . c} {2 . b} {3 . a}}} 1 {element end-9 missing from sublist "1 . c"} {element end-9 missing from sublist "1 . c"
+    while executing
+"lsort -index end-9 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end-9 {a 2 b 1}} 1 {when used with "-stride", the leading "-index" value must be within the group} {when used with "-stride", the leading "-index" value must be within the group
+    while executing
+"lsort -stride 2 -index end-9 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end-9 {{1 . c} {2 . b} {3 . a}} 1} 1 {element end-9 missing from sublist "1 . c"} {element end-9 missing from sublist "1 . c"
+    while executing
+"lsearch -index end-9 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {} {{1 . c} {2 . b} {3 . a}}} 0 {{1 . c} {2 . b} {3 . a}} {}
+{lsort -stride 2 -index {} {a 2 b 1}} 0 {a 2 b 1} {}
+{lsearch -index {} {{1 . c} {2 . b} {3 . a}} 1} 0 -1 {}
+{lsort -index x {{1 . c} {2 . b} {3 . a}}} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsort -index x {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index x {a 2 b 1}} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index x {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index x {{1 . c} {2 . b} {3 . a}} 1} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsearch -index x {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {1 -2} {{1 . c} {2 . b} {3 . a}}} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 1)
+    invoked from within
+"lsort -index {1 -2} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {1 -2} {a 2 b 1}} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 1)
+    invoked from within
+"lsort -stride 2 -index {1 -2} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {1 -2} {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 1)
+    invoked from within
+"lsearch -index {1 -2} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {end+1 x} {{1 . c} {2 . b} {3 . a}}} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index {end+1 x} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {end+1 x} {a 2 b 1}} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index {end+1 x} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {end+1 x} {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index {end+1 x} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {0 1} {{1 . c} {2 . b} {3 . a}}} 1 {element 1 missing from sublist "1"} {element 1 missing from sublist "1"
+    while executing
+"lsort -index {0 1} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {0 1} {a 2 b 1}} 1 {element 1 missing from sublist "a"} {element 1 missing from sublist "a"
+    while executing
+"lsort -stride 2 -index {0 1} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {0 1} {{1 . c} {2 . b} {3 . a}} 1} 1 {element 1 missing from sublist "1"} {element 1 missing from sublist "1"
+    while executing
+"lsearch -index {0 1} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index 0 "{b 1} {a 2} \\\{"} 1 {unmatched open brace in list} {unmatched open brace in list
+    while executing
+"lsort -index 0 "{b 1} {a 2} \\\{""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+==== 9.1 stdin ====
+{lsort -index -2 {{1 . c} {2 . b} {3 . a}}} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index -2 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -2 {a 2 b 1}} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index -2 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -2 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index -2 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index -1-1 {{1 . c} {2 . b} {3 . a}}} 1 {index "-1-1" out of range} {index "-1-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index -1-1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -1-1 {a 2 b 1}} 1 {index "-1-1" out of range} {index "-1-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index -1-1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -1-1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-1-1" out of range} {index "-1-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index -1-1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end--1 {{1 . c} {2 . b} {3 . a}}} 1 {index "end--1" out of range} {index "end--1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index end--1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end--1 {a 2 b 1}} 1 {index "end--1" out of range} {index "end--1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index end--1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end--1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end--1" out of range} {index "end--1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index end--1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end+1 {{1 . c} {2 . b} {3 . a}}} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index end+1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end+1 {a 2 b 1}} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index end+1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end+1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index end+1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end+2 {{1 . c} {2 . b} {3 . a}}} 1 {index "end+2" out of range} {index "end+2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index end+2 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end+2 {a 2 b 1}} 1 {index "end+2" out of range} {index "end+2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index end+2 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end+2 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end+2" out of range} {index "end+2" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index end+2 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index -1 {{1 . c} {2 . b} {3 . a}}} 1 {index "-1" out of range} {index "-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index -1 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index -1 {a 2 b 1}} 1 {index "-1" out of range} {index "-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index -1 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index -1 {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-1" out of range} {index "-1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index -1 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index end-9 {{1 . c} {2 . b} {3 . a}}} 1 {element end-9 missing from sublist "1 . c"} {element end-9 missing from sublist "1 . c"
+    while executing
+"lsort -index end-9 {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index end-9 {a 2 b 1}} 1 {when used with "-stride", the leading "-index" value must be within the group} {when used with "-stride", the leading "-index" value must be within the group
+    while executing
+"lsort -stride 2 -index end-9 {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index end-9 {{1 . c} {2 . b} {3 . a}} 1} 1 {element end-9 missing from sublist "1 . c"} {element end-9 missing from sublist "1 . c"
+    while executing
+"lsearch -index end-9 {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {} {{1 . c} {2 . b} {3 . a}}} 0 {{1 . c} {2 . b} {3 . a}} {}
+{lsort -stride 2 -index {} {a 2 b 1}} 0 {a 2 b 1} {}
+{lsearch -index {} {{1 . c} {2 . b} {3 . a}} 1} 0 -1 {}
+{lsort -index x {{1 . c} {2 . b} {3 . a}}} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsort -index x {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index x {a 2 b 1}} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index x {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index x {{1 . c} {2 . b} {3 . a}} 1} 1 {bad index "x": must be integer?[+-]integer? or end?[+-]integer?} {bad index "x": must be integer?[+-]integer? or end?[+-]integer?
+    (-index option item number 0)
+    invoked from within
+"lsearch -index x {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {1 -2} {{1 . c} {2 . b} {3 . a}}} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 1)
+    invoked from within
+"lsort -index {1 -2} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {1 -2} {a 2 b 1}} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 1)
+    invoked from within
+"lsort -stride 2 -index {1 -2} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {1 -2} {{1 . c} {2 . b} {3 . a}} 1} 1 {index "-2" out of range} {index "-2" out of range
+    (-index option item number 1)
+    invoked from within
+"lsearch -index {1 -2} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {end+1 x} {{1 . c} {2 . b} {3 . a}}} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -index {end+1 x} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {end+1 x} {a 2 b 1}} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsort -stride 2 -index {end+1 x} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {end+1 x} {{1 . c} {2 . b} {3 . a}} 1} 1 {index "end+1" out of range} {index "end+1" out of range
+    (-index option item number 0)
+    invoked from within
+"lsearch -index {end+1 x} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index {0 1} {{1 . c} {2 . b} {3 . a}}} 1 {element 1 missing from sublist "1"} {element 1 missing from sublist "1"
+    while executing
+"lsort -index {0 1} {{1 . c} {2 . b} {3 . a}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -stride 2 -index {0 1} {a 2 b 1}} 1 {element 1 missing from sublist "a"} {element 1 missing from sublist "a"
+    while executing
+"lsort -stride 2 -index {0 1} {a 2 b 1}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsearch -index {0 1} {{1 . c} {2 . b} {3 . a}} 1} 1 {element 1 missing from sublist "1"} {element 1 missing from sublist "1"
+    while executing
+"lsearch -index {0 1} {{1 . c} {2 . b} {3 . a}} 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}
+{lsort -index 0 "{b 1} {a 2} \\\{"} 1 {unmatched open brace in list} {unmatched open brace in list
+    while executing
+"lsort -index 0 "{b 1} {a 2} \\\{""
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $script"}

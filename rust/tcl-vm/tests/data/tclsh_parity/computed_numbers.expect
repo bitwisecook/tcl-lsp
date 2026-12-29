@@ -1,0 +1,1882 @@
+==== 8.4 file ====
+expr $v -> <16>
+expr {$v} -> <16>
+expr {1?$v:2} -> <16>
+expr {[set v]} -> <16>
+expr {"$v"} -> <16>
+expr {($v)} -> <16>
+expr $v -> <5>
+expr {$v} -> <5>
+expr {1?$v:2} -> <5>
+expr {[set v]} -> <5>
+expr {"$v"} -> <5>
+expr {($v)} -> <5>
+expr $v -> <1.5>
+expr {$v} -> <1.5>
+expr {1?$v:2} -> <1.5>
+expr {[set v]} -> <1.5>
+expr {"$v"} -> <1.5>
+expr {($v)} -> <1.5>
+expr $v -> <1000.0>
+expr {$v} -> <1000.0>
+expr {1?$v:2} -> <1000.0>
+expr {[set v]} -> <1000.0>
+expr {"$v"} -> <1000.0>
+expr {($v)} -> <1000.0>
+expr $v -> <7>
+expr {$v} -> <7>
+expr {1?$v:2} -> <7>
+expr {[set v]} -> <7>
+expr {"$v"} -> <7>
+expr {($v)} -> <7>
+expr $v -> <7>
+expr {$v} -> <7>
+expr {1?$v:2} -> <7>
+expr {[set v]} -> <7>
+expr {"$v"} -> <7>
+expr {($v)} -> <7>
+expr $v -> E syntax error in expression "0b11": extra tokens at end of expression
+expr {$v} -> <0b11>
+expr {1?$v:2} -> <0b11>
+expr {[set v]} -> <0b11>
+expr {"$v"} -> <0b11>
+expr {($v)} -> <0b11>
+expr $v -> E syntax error in expression "0o17": extra tokens at end of expression
+expr {$v} -> <0o17>
+expr {1?$v:2} -> <0o17>
+expr {[set v]} -> <0o17>
+expr {"$v"} -> <0o17>
+expr {($v)} -> <0o17>
+expr $v -> <true>
+expr {$v} -> <true>
+expr {1?$v:2} -> <true>
+expr {[set v]} -> <true>
+expr {"$v"} -> <true>
+expr {($v)} -> <true>
+expr $v -> <yes>
+expr {$v} -> <yes>
+expr {1?$v:2} -> <yes>
+expr {[set v]} -> <yes>
+expr {"$v"} -> <yes>
+expr {($v)} -> <yes>
+expr $v -> E syntax error in expression "1_000": extra tokens at end of expression
+expr {$v} -> <1_000>
+expr {1?$v:2} -> <1_000>
+expr {[set v]} -> <1_000>
+expr {"$v"} -> <1_000>
+expr {($v)} -> <1_000>
+expr $v -> E expected integer but got "08" (looks like invalid octal number)
+expr {$v} -> <08>
+expr {1?$v:2} -> <08>
+expr {[set v]} -> <08>
+expr {"$v"} -> <08>
+expr {($v)} -> <08>
+expr $v -> E syntax error in expression "abc": variable references require preceding $
+expr {$v} -> <abc>
+expr {1?$v:2} -> <abc>
+expr {[set v]} -> <abc>
+expr {"$v"} -> <abc>
+expr {($v)} -> <abc>
+expr $v -> E syntax error in expression "": premature end of expression
+expr {$v} -> <>
+expr {1?$v:2} -> <>
+expr {[set v]} -> <>
+expr {"$v"} -> <>
+expr {($v)} -> <>
+expr $v -> E floating-point value too large to represent
+expr {$v} -> <1e400>
+expr {1?$v:2} -> <1e400>
+expr {[set v]} -> <1e400>
+expr {"$v"} -> <1e400>
+expr {($v)} -> <1e400>
+expr $v -> E syntax error in expression "0x1p3": extra tokens at end of expression
+expr {$v} -> <0x1p3>
+expr {1?$v:2} -> <0x1p3>
+expr {[set v]} -> <0x1p3>
+expr {"$v"} -> <0x1p3>
+expr {($v)} -> <0x1p3>
+expr $v -> <0.5>
+expr {$v} -> <0.5>
+expr {1?$v:2} -> <0.5>
+expr {[set v]} -> <0.5>
+expr {"$v"} -> <0.5>
+expr {($v)} -> <0.5>
+expr $v -> <5.0>
+expr {$v} -> <5.0>
+expr {1?$v:2} -> <5.0>
+expr {[set v]} -> <5.0>
+expr {"$v"} -> <5.0>
+expr {($v)} -> <5.0>
+expr $v -> <0>
+expr {$v} -> <0>
+expr {1?$v:2} -> <0>
+expr {[set v]} -> <0>
+expr {"$v"} -> <0>
+expr {($v)} -> <0>
+expr $v -> <-0.0>
+expr {$v} -> <-0.0>
+expr {1?$v:2} -> <-0.0>
+expr {[set v]} -> <-0.0>
+expr {"$v"} -> <-0.0>
+expr {($v)} -> <-0.0>
+expr $v -> E domain error: argument not in valid range
+expr {$v} -> E domain error: argument not in valid range
+expr {1?$v:2} -> E domain error: argument not in valid range
+expr {[set v]} -> E domain error: argument not in valid range
+expr {"$v"} -> E domain error: argument not in valid range
+expr {($v)} -> E domain error: argument not in valid range
+expr $v -> E floating-point value too large to represent
+expr {$v} -> E floating-point value too large to represent
+expr {1?$v:2} -> E floating-point value too large to represent
+expr {[set v]} -> E floating-point value too large to represent
+expr {"$v"} -> E floating-point value too large to represent
+expr {($v)} -> E floating-point value too large to represent
+expr $v -> E floating-point value too small to represent
+expr {$v} -> <1e-400>
+expr {1?$v:2} -> <1e-400>
+expr {[set v]} -> <1e-400>
+expr {"$v"} -> <1e-400>
+expr {($v)} -> <1e-400>
+expr $v -> E syntax error in expression "1 2": extra tokens at end of expression
+expr {$v} -> <1 2>
+expr {1?$v:2} -> <1 2>
+expr {[set v]} -> <1 2>
+expr {"$v"} -> <1 2>
+expr {($v)} -> <1 2>
+expr $v -> <-6101065172474983726>
+expr {$v} -> <-6101065172474983726>
+expr {1?$v:2} -> <-6101065172474983726>
+expr {[set v]} -> <-6101065172474983726>
+expr {"$v"} -> <-6101065172474983726>
+expr {($v)} -> <-6101065172474983726>
+expr $v -> <0.1>
+expr {$v} -> <0.1>
+expr {1?$v:2} -> <0.1>
+expr {[set v]} -> <0.1>
+expr {"$v"} -> <0.1>
+expr {($v)} -> <0.1>
+expr {0x10} -> <16>
+expr {1.50} -> <1.5>
+expr {"0x10"} -> <16>
+expr {{0x10}} -> <16>
+expr 1.50 -> <1.5>
+expr {+0x10} -> <16>
+expr {1e3} -> <1000.0>
+16
+16 0x10
+1.5 1.50
+010+1: 0 9
+0o17: 1 syntax error in expression "0o17": extra tokens at end of expression
+1/3.0: 0 0.333333333333
+1+"a": 1 can't use non-numeric string as operand of "+"
+08.5: 0 8.5
+1couldn't compile regular expression pattern: invalid escape \ sequence
+0 8
+==== 8.4 stdin ====
+expr $v -> <16>
+expr {$v} -> <16>
+expr {1?$v:2} -> <16>
+expr {[set v]} -> <16>
+expr {"$v"} -> <16>
+expr {($v)} -> <16>
+expr $v -> <5>
+expr {$v} -> <5>
+expr {1?$v:2} -> <5>
+expr {[set v]} -> <5>
+expr {"$v"} -> <5>
+expr {($v)} -> <5>
+expr $v -> <1.5>
+expr {$v} -> <1.5>
+expr {1?$v:2} -> <1.5>
+expr {[set v]} -> <1.5>
+expr {"$v"} -> <1.5>
+expr {($v)} -> <1.5>
+expr $v -> <1000.0>
+expr {$v} -> <1000.0>
+expr {1?$v:2} -> <1000.0>
+expr {[set v]} -> <1000.0>
+expr {"$v"} -> <1000.0>
+expr {($v)} -> <1000.0>
+expr $v -> <7>
+expr {$v} -> <7>
+expr {1?$v:2} -> <7>
+expr {[set v]} -> <7>
+expr {"$v"} -> <7>
+expr {($v)} -> <7>
+expr $v -> <7>
+expr {$v} -> <7>
+expr {1?$v:2} -> <7>
+expr {[set v]} -> <7>
+expr {"$v"} -> <7>
+expr {($v)} -> <7>
+expr $v -> E syntax error in expression "0b11": extra tokens at end of expression
+expr {$v} -> <0b11>
+expr {1?$v:2} -> <0b11>
+expr {[set v]} -> <0b11>
+expr {"$v"} -> <0b11>
+expr {($v)} -> <0b11>
+expr $v -> E syntax error in expression "0o17": extra tokens at end of expression
+expr {$v} -> <0o17>
+expr {1?$v:2} -> <0o17>
+expr {[set v]} -> <0o17>
+expr {"$v"} -> <0o17>
+expr {($v)} -> <0o17>
+expr $v -> <true>
+expr {$v} -> <true>
+expr {1?$v:2} -> <true>
+expr {[set v]} -> <true>
+expr {"$v"} -> <true>
+expr {($v)} -> <true>
+expr $v -> <yes>
+expr {$v} -> <yes>
+expr {1?$v:2} -> <yes>
+expr {[set v]} -> <yes>
+expr {"$v"} -> <yes>
+expr {($v)} -> <yes>
+expr $v -> E syntax error in expression "1_000": extra tokens at end of expression
+expr {$v} -> <1_000>
+expr {1?$v:2} -> <1_000>
+expr {[set v]} -> <1_000>
+expr {"$v"} -> <1_000>
+expr {($v)} -> <1_000>
+expr $v -> E expected integer but got "08" (looks like invalid octal number)
+expr {$v} -> <08>
+expr {1?$v:2} -> <08>
+expr {[set v]} -> <08>
+expr {"$v"} -> <08>
+expr {($v)} -> <08>
+expr $v -> E syntax error in expression "abc": variable references require preceding $
+expr {$v} -> <abc>
+expr {1?$v:2} -> <abc>
+expr {[set v]} -> <abc>
+expr {"$v"} -> <abc>
+expr {($v)} -> <abc>
+expr $v -> E syntax error in expression "": premature end of expression
+expr {$v} -> <>
+expr {1?$v:2} -> <>
+expr {[set v]} -> <>
+expr {"$v"} -> <>
+expr {($v)} -> <>
+expr $v -> E floating-point value too large to represent
+expr {$v} -> <1e400>
+expr {1?$v:2} -> <1e400>
+expr {[set v]} -> <1e400>
+expr {"$v"} -> <1e400>
+expr {($v)} -> <1e400>
+expr $v -> E syntax error in expression "0x1p3": extra tokens at end of expression
+expr {$v} -> <0x1p3>
+expr {1?$v:2} -> <0x1p3>
+expr {[set v]} -> <0x1p3>
+expr {"$v"} -> <0x1p3>
+expr {($v)} -> <0x1p3>
+expr $v -> <0.5>
+expr {$v} -> <0.5>
+expr {1?$v:2} -> <0.5>
+expr {[set v]} -> <0.5>
+expr {"$v"} -> <0.5>
+expr {($v)} -> <0.5>
+expr $v -> <5.0>
+expr {$v} -> <5.0>
+expr {1?$v:2} -> <5.0>
+expr {[set v]} -> <5.0>
+expr {"$v"} -> <5.0>
+expr {($v)} -> <5.0>
+expr $v -> <0>
+expr {$v} -> <0>
+expr {1?$v:2} -> <0>
+expr {[set v]} -> <0>
+expr {"$v"} -> <0>
+expr {($v)} -> <0>
+expr $v -> <-0.0>
+expr {$v} -> <-0.0>
+expr {1?$v:2} -> <-0.0>
+expr {[set v]} -> <-0.0>
+expr {"$v"} -> <-0.0>
+expr {($v)} -> <-0.0>
+expr $v -> E domain error: argument not in valid range
+expr {$v} -> E domain error: argument not in valid range
+expr {1?$v:2} -> E domain error: argument not in valid range
+expr {[set v]} -> E domain error: argument not in valid range
+expr {"$v"} -> E domain error: argument not in valid range
+expr {($v)} -> E domain error: argument not in valid range
+expr $v -> E floating-point value too large to represent
+expr {$v} -> E floating-point value too large to represent
+expr {1?$v:2} -> E floating-point value too large to represent
+expr {[set v]} -> E floating-point value too large to represent
+expr {"$v"} -> E floating-point value too large to represent
+expr {($v)} -> E floating-point value too large to represent
+expr $v -> E floating-point value too small to represent
+expr {$v} -> <1e-400>
+expr {1?$v:2} -> <1e-400>
+expr {[set v]} -> <1e-400>
+expr {"$v"} -> <1e-400>
+expr {($v)} -> <1e-400>
+expr $v -> E syntax error in expression "1 2": extra tokens at end of expression
+expr {$v} -> <1 2>
+expr {1?$v:2} -> <1 2>
+expr {[set v]} -> <1 2>
+expr {"$v"} -> <1 2>
+expr {($v)} -> <1 2>
+expr $v -> <-6101065172474983726>
+expr {$v} -> <-6101065172474983726>
+expr {1?$v:2} -> <-6101065172474983726>
+expr {[set v]} -> <-6101065172474983726>
+expr {"$v"} -> <-6101065172474983726>
+expr {($v)} -> <-6101065172474983726>
+expr $v -> <0.1>
+expr {$v} -> <0.1>
+expr {1?$v:2} -> <0.1>
+expr {[set v]} -> <0.1>
+expr {"$v"} -> <0.1>
+expr {($v)} -> <0.1>
+expr {0x10} -> <16>
+expr {1.50} -> <1.5>
+expr {"0x10"} -> <16>
+expr {{0x10}} -> <16>
+expr 1.50 -> <1.5>
+expr {+0x10} -> <16>
+expr {1e3} -> <1000.0>
+16
+16 0x10
+1.5 1.50
+010+1: 0 9
+0o17: 1 syntax error in expression "0o17": extra tokens at end of expression
+1/3.0: 0 0.333333333333
+1+"a": 1 can't use non-numeric string as operand of "+"
+08.5: 0 8.5
+1couldn't compile regular expression pattern: invalid escape \ sequence
+0 8
+==== 8.5 file ====
+expr $v -> <16>
+expr {$v} -> <16>
+expr {1?$v:2} -> <16>
+expr {[set v]} -> <16>
+expr {"$v"} -> <16>
+expr {($v)} -> <16>
+expr $v -> <5>
+expr {$v} -> <5>
+expr {1?$v:2} -> <5>
+expr {[set v]} -> <5>
+expr {"$v"} -> <5>
+expr {($v)} -> <5>
+expr $v -> <1.5>
+expr {$v} -> <1.5>
+expr {1?$v:2} -> <1.5>
+expr {[set v]} -> <1.5>
+expr {"$v"} -> <1.5>
+expr {($v)} -> <1.5>
+expr $v -> <1000.0>
+expr {$v} -> <1000.0>
+expr {1?$v:2} -> <1000.0>
+expr {[set v]} -> <1000.0>
+expr {"$v"} -> <1000.0>
+expr {($v)} -> <1000.0>
+expr $v -> <7>
+expr {$v} -> <7>
+expr {1?$v:2} -> <7>
+expr {[set v]} -> <7>
+expr {"$v"} -> <7>
+expr {($v)} -> <7>
+expr $v -> <7>
+expr {$v} -> <7>
+expr {1?$v:2} -> <7>
+expr {[set v]} -> <7>
+expr {"$v"} -> <7>
+expr {($v)} -> <7>
+expr $v -> <3>
+expr {$v} -> <3>
+expr {1?$v:2} -> <3>
+expr {[set v]} -> <3>
+expr {"$v"} -> <3>
+expr {($v)} -> <3>
+expr $v -> <15>
+expr {$v} -> <15>
+expr {1?$v:2} -> <15>
+expr {[set v]} -> <15>
+expr {"$v"} -> <15>
+expr {($v)} -> <15>
+expr $v -> <true>
+expr {$v} -> <true>
+expr {1?$v:2} -> <true>
+expr {[set v]} -> <true>
+expr {"$v"} -> <true>
+expr {($v)} -> <true>
+expr $v -> <yes>
+expr {$v} -> <yes>
+expr {1?$v:2} -> <yes>
+expr {[set v]} -> <yes>
+expr {"$v"} -> <yes>
+expr {($v)} -> <yes>
+expr $v -> E invalid bareword "1_000"
+in expression "1_000";
+should be "$1_000" or "{1_000}" or "1_000(...)" or ...
+expr {$v} -> <1_000>
+expr {1?$v:2} -> <1_000>
+expr {[set v]} -> <1_000>
+expr {"$v"} -> <1_000>
+expr {($v)} -> <1_000>
+expr $v -> E invalid bareword "08"
+in expression "08";
+should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)
+expr {$v} -> <08>
+expr {1?$v:2} -> <08>
+expr {[set v]} -> <08>
+expr {"$v"} -> <08>
+expr {($v)} -> <08>
+expr $v -> E invalid bareword "abc"
+in expression "abc";
+should be "$abc" or "{abc}" or "abc(...)" or ...
+expr {$v} -> <abc>
+expr {1?$v:2} -> <abc>
+expr {[set v]} -> <abc>
+expr {"$v"} -> <abc>
+expr {($v)} -> <abc>
+expr $v -> E empty expression
+in expression ""
+expr {$v} -> <>
+expr {1?$v:2} -> <>
+expr {[set v]} -> <>
+expr {"$v"} -> <>
+expr {($v)} -> <>
+expr $v -> <Inf>
+expr {$v} -> <Inf>
+expr {1?$v:2} -> <Inf>
+expr {[set v]} -> <Inf>
+expr {"$v"} -> <Inf>
+expr {($v)} -> <Inf>
+expr $v -> E invalid bareword "0x1p3"
+in expression "0x1p3";
+should be "$0x1p3" or "{0x1p3}" or "0x1p3(...)" or ...
+expr {$v} -> <0x1p3>
+expr {1?$v:2} -> <0x1p3>
+expr {[set v]} -> <0x1p3>
+expr {"$v"} -> <0x1p3>
+expr {($v)} -> <0x1p3>
+expr $v -> <0.5>
+expr {$v} -> <0.5>
+expr {1?$v:2} -> <0.5>
+expr {[set v]} -> <0.5>
+expr {"$v"} -> <0.5>
+expr {($v)} -> <0.5>
+expr $v -> <5.0>
+expr {$v} -> <5.0>
+expr {1?$v:2} -> <5.0>
+expr {[set v]} -> <5.0>
+expr {"$v"} -> <5.0>
+expr {($v)} -> <5.0>
+expr $v -> <0>
+expr {$v} -> <0>
+expr {1?$v:2} -> <0>
+expr {[set v]} -> <0>
+expr {"$v"} -> <0>
+expr {($v)} -> <0>
+expr $v -> <-0.0>
+expr {$v} -> <-0.0>
+expr {1?$v:2} -> <-0.0>
+expr {[set v]} -> <-0.0>
+expr {"$v"} -> <-0.0>
+expr {($v)} -> <-0.0>
+expr $v -> E domain error: argument not in valid range
+expr {$v} -> E domain error: argument not in valid range
+expr {1?$v:2} -> E domain error: argument not in valid range
+expr {[set v]} -> E domain error: argument not in valid range
+expr {"$v"} -> E domain error: argument not in valid range
+expr {($v)} -> E domain error: argument not in valid range
+expr $v -> <Inf>
+expr {$v} -> <Inf>
+expr {1?$v:2} -> <Inf>
+expr {[set v]} -> <Inf>
+expr {"$v"} -> <Inf>
+expr {($v)} -> <Inf>
+expr $v -> <0.0>
+expr {$v} -> <0.0>
+expr {1?$v:2} -> <0.0>
+expr {[set v]} -> <0.0>
+expr {"$v"} -> <0.0>
+expr {($v)} -> <0.0>
+expr $v -> E missing operator at _@_
+in expression "1 _@_2"
+expr {$v} -> <1 2>
+expr {1?$v:2} -> <1 2>
+expr {[set v]} -> <1 2>
+expr {"$v"} -> <1 2>
+expr {($v)} -> <1 2>
+expr $v -> <12345678901234567890>
+expr {$v} -> <12345678901234567890>
+expr {1?$v:2} -> <12345678901234567890>
+expr {[set v]} -> <12345678901234567890>
+expr {"$v"} -> <12345678901234567890>
+expr {($v)} -> <12345678901234567890>
+expr $v -> <0.1>
+expr {$v} -> <0.1>
+expr {1?$v:2} -> <0.1>
+expr {[set v]} -> <0.1>
+expr {"$v"} -> <0.1>
+expr {($v)} -> <0.1>
+expr {0x10} -> <16>
+expr {1.50} -> <1.5>
+expr {"0x10"} -> <16>
+expr {{0x10}} -> <16>
+expr 1.50 -> <1.5>
+expr {+0x10} -> <16>
+expr {1e3} -> <1000.0>
+16
+16 0x10
+1.5 1.50
+010+1: 0 9
+0o17: 0 15
+1/3.0: 0 0.3333333333333333
+1+"a": 1 can't use non-numeric string as operand of "+"
+08.5: 0 8.5
+1couldn't compile regular expression pattern: invalid escape \ sequence
+0 8
+==== 8.5 stdin ====
+expr $v -> <16>
+expr {$v} -> <16>
+expr {1?$v:2} -> <16>
+expr {[set v]} -> <16>
+expr {"$v"} -> <16>
+expr {($v)} -> <16>
+expr $v -> <5>
+expr {$v} -> <5>
+expr {1?$v:2} -> <5>
+expr {[set v]} -> <5>
+expr {"$v"} -> <5>
+expr {($v)} -> <5>
+expr $v -> <1.5>
+expr {$v} -> <1.5>
+expr {1?$v:2} -> <1.5>
+expr {[set v]} -> <1.5>
+expr {"$v"} -> <1.5>
+expr {($v)} -> <1.5>
+expr $v -> <1000.0>
+expr {$v} -> <1000.0>
+expr {1?$v:2} -> <1000.0>
+expr {[set v]} -> <1000.0>
+expr {"$v"} -> <1000.0>
+expr {($v)} -> <1000.0>
+expr $v -> <7>
+expr {$v} -> <7>
+expr {1?$v:2} -> <7>
+expr {[set v]} -> <7>
+expr {"$v"} -> <7>
+expr {($v)} -> <7>
+expr $v -> <7>
+expr {$v} -> <7>
+expr {1?$v:2} -> <7>
+expr {[set v]} -> <7>
+expr {"$v"} -> <7>
+expr {($v)} -> <7>
+expr $v -> <3>
+expr {$v} -> <3>
+expr {1?$v:2} -> <3>
+expr {[set v]} -> <3>
+expr {"$v"} -> <3>
+expr {($v)} -> <3>
+expr $v -> <15>
+expr {$v} -> <15>
+expr {1?$v:2} -> <15>
+expr {[set v]} -> <15>
+expr {"$v"} -> <15>
+expr {($v)} -> <15>
+expr $v -> <true>
+expr {$v} -> <true>
+expr {1?$v:2} -> <true>
+expr {[set v]} -> <true>
+expr {"$v"} -> <true>
+expr {($v)} -> <true>
+expr $v -> <yes>
+expr {$v} -> <yes>
+expr {1?$v:2} -> <yes>
+expr {[set v]} -> <yes>
+expr {"$v"} -> <yes>
+expr {($v)} -> <yes>
+expr $v -> E invalid bareword "1_000"
+in expression "1_000";
+should be "$1_000" or "{1_000}" or "1_000(...)" or ...
+expr {$v} -> <1_000>
+expr {1?$v:2} -> <1_000>
+expr {[set v]} -> <1_000>
+expr {"$v"} -> <1_000>
+expr {($v)} -> <1_000>
+expr $v -> E invalid bareword "08"
+in expression "08";
+should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)
+expr {$v} -> <08>
+expr {1?$v:2} -> <08>
+expr {[set v]} -> <08>
+expr {"$v"} -> <08>
+expr {($v)} -> <08>
+expr $v -> E invalid bareword "abc"
+in expression "abc";
+should be "$abc" or "{abc}" or "abc(...)" or ...
+expr {$v} -> <abc>
+expr {1?$v:2} -> <abc>
+expr {[set v]} -> <abc>
+expr {"$v"} -> <abc>
+expr {($v)} -> <abc>
+expr $v -> E empty expression
+in expression ""
+expr {$v} -> <>
+expr {1?$v:2} -> <>
+expr {[set v]} -> <>
+expr {"$v"} -> <>
+expr {($v)} -> <>
+expr $v -> <Inf>
+expr {$v} -> <Inf>
+expr {1?$v:2} -> <Inf>
+expr {[set v]} -> <Inf>
+expr {"$v"} -> <Inf>
+expr {($v)} -> <Inf>
+expr $v -> E invalid bareword "0x1p3"
+in expression "0x1p3";
+should be "$0x1p3" or "{0x1p3}" or "0x1p3(...)" or ...
+expr {$v} -> <0x1p3>
+expr {1?$v:2} -> <0x1p3>
+expr {[set v]} -> <0x1p3>
+expr {"$v"} -> <0x1p3>
+expr {($v)} -> <0x1p3>
+expr $v -> <0.5>
+expr {$v} -> <0.5>
+expr {1?$v:2} -> <0.5>
+expr {[set v]} -> <0.5>
+expr {"$v"} -> <0.5>
+expr {($v)} -> <0.5>
+expr $v -> <5.0>
+expr {$v} -> <5.0>
+expr {1?$v:2} -> <5.0>
+expr {[set v]} -> <5.0>
+expr {"$v"} -> <5.0>
+expr {($v)} -> <5.0>
+expr $v -> <0>
+expr {$v} -> <0>
+expr {1?$v:2} -> <0>
+expr {[set v]} -> <0>
+expr {"$v"} -> <0>
+expr {($v)} -> <0>
+expr $v -> <-0.0>
+expr {$v} -> <-0.0>
+expr {1?$v:2} -> <-0.0>
+expr {[set v]} -> <-0.0>
+expr {"$v"} -> <-0.0>
+expr {($v)} -> <-0.0>
+expr $v -> E domain error: argument not in valid range
+expr {$v} -> E domain error: argument not in valid range
+expr {1?$v:2} -> E domain error: argument not in valid range
+expr {[set v]} -> E domain error: argument not in valid range
+expr {"$v"} -> E domain error: argument not in valid range
+expr {($v)} -> E domain error: argument not in valid range
+expr $v -> <Inf>
+expr {$v} -> <Inf>
+expr {1?$v:2} -> <Inf>
+expr {[set v]} -> <Inf>
+expr {"$v"} -> <Inf>
+expr {($v)} -> <Inf>
+expr $v -> <0.0>
+expr {$v} -> <0.0>
+expr {1?$v:2} -> <0.0>
+expr {[set v]} -> <0.0>
+expr {"$v"} -> <0.0>
+expr {($v)} -> <0.0>
+expr $v -> E missing operator at _@_
+in expression "1 _@_2"
+expr {$v} -> <1 2>
+expr {1?$v:2} -> <1 2>
+expr {[set v]} -> <1 2>
+expr {"$v"} -> <1 2>
+expr {($v)} -> <1 2>
+expr $v -> <12345678901234567890>
+expr {$v} -> <12345678901234567890>
+expr {1?$v:2} -> <12345678901234567890>
+expr {[set v]} -> <12345678901234567890>
+expr {"$v"} -> <12345678901234567890>
+expr {($v)} -> <12345678901234567890>
+expr $v -> <0.1>
+expr {$v} -> <0.1>
+expr {1?$v:2} -> <0.1>
+expr {[set v]} -> <0.1>
+expr {"$v"} -> <0.1>
+expr {($v)} -> <0.1>
+expr {0x10} -> <16>
+expr {1.50} -> <1.5>
+expr {"0x10"} -> <16>
+expr {{0x10}} -> <16>
+expr 1.50 -> <1.5>
+expr {+0x10} -> <16>
+expr {1e3} -> <1000.0>
+16
+16 0x10
+1.5 1.50
+010+1: 0 9
+0o17: 0 15
+1/3.0: 0 0.3333333333333333
+1+"a": 1 can't use non-numeric string as operand of "+"
+08.5: 0 8.5
+1couldn't compile regular expression pattern: invalid escape \ sequence
+0 8
+==== 8.6 file ====
+expr $v -> <16>
+expr {$v} -> <16>
+expr {1?$v:2} -> <16>
+expr {[set v]} -> <16>
+expr {"$v"} -> <16>
+expr {($v)} -> <16>
+expr $v -> <5>
+expr {$v} -> <5>
+expr {1?$v:2} -> <5>
+expr {[set v]} -> <5>
+expr {"$v"} -> <5>
+expr {($v)} -> <5>
+expr $v -> <1.5>
+expr {$v} -> <1.5>
+expr {1?$v:2} -> <1.5>
+expr {[set v]} -> <1.5>
+expr {"$v"} -> <1.5>
+expr {($v)} -> <1.5>
+expr $v -> <1000.0>
+expr {$v} -> <1000.0>
+expr {1?$v:2} -> <1000.0>
+expr {[set v]} -> <1000.0>
+expr {"$v"} -> <1000.0>
+expr {($v)} -> <1000.0>
+expr $v -> <7>
+expr {$v} -> <7>
+expr {1?$v:2} -> <7>
+expr {[set v]} -> <7>
+expr {"$v"} -> <7>
+expr {($v)} -> <7>
+expr $v -> <7>
+expr {$v} -> <7>
+expr {1?$v:2} -> <7>
+expr {[set v]} -> <7>
+expr {"$v"} -> <7>
+expr {($v)} -> <7>
+expr $v -> <3>
+expr {$v} -> <3>
+expr {1?$v:2} -> <3>
+expr {[set v]} -> <3>
+expr {"$v"} -> <3>
+expr {($v)} -> <3>
+expr $v -> <15>
+expr {$v} -> <15>
+expr {1?$v:2} -> <15>
+expr {[set v]} -> <15>
+expr {"$v"} -> <15>
+expr {($v)} -> <15>
+expr $v -> <true>
+expr {$v} -> <true>
+expr {1?$v:2} -> <true>
+expr {[set v]} -> <true>
+expr {"$v"} -> <true>
+expr {($v)} -> <true>
+expr $v -> <yes>
+expr {$v} -> <yes>
+expr {1?$v:2} -> <yes>
+expr {[set v]} -> <yes>
+expr {"$v"} -> <yes>
+expr {($v)} -> <yes>
+expr $v -> E invalid bareword "1_000"
+in expression "1_000";
+should be "$1_000" or "{1_000}" or "1_000(...)" or ...
+expr {$v} -> <1_000>
+expr {1?$v:2} -> <1_000>
+expr {[set v]} -> <1_000>
+expr {"$v"} -> <1_000>
+expr {($v)} -> <1_000>
+expr $v -> E invalid bareword "08"
+in expression "08";
+should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)
+expr {$v} -> <08>
+expr {1?$v:2} -> <08>
+expr {[set v]} -> <08>
+expr {"$v"} -> <08>
+expr {($v)} -> <08>
+expr $v -> E invalid bareword "abc"
+in expression "abc";
+should be "$abc" or "{abc}" or "abc(...)" or ...
+expr {$v} -> <abc>
+expr {1?$v:2} -> <abc>
+expr {[set v]} -> <abc>
+expr {"$v"} -> <abc>
+expr {($v)} -> <abc>
+expr $v -> E empty expression
+in expression ""
+expr {$v} -> <>
+expr {1?$v:2} -> <>
+expr {[set v]} -> <>
+expr {"$v"} -> <>
+expr {($v)} -> <>
+expr $v -> <Inf>
+expr {$v} -> <Inf>
+expr {1?$v:2} -> <Inf>
+expr {[set v]} -> <Inf>
+expr {"$v"} -> <Inf>
+expr {($v)} -> <Inf>
+expr $v -> E invalid bareword "0x1p3"
+in expression "0x1p3";
+should be "$0x1p3" or "{0x1p3}" or "0x1p3(...)" or ...
+expr {$v} -> <0x1p3>
+expr {1?$v:2} -> <0x1p3>
+expr {[set v]} -> <0x1p3>
+expr {"$v"} -> <0x1p3>
+expr {($v)} -> <0x1p3>
+expr $v -> <0.5>
+expr {$v} -> <0.5>
+expr {1?$v:2} -> <0.5>
+expr {[set v]} -> <0.5>
+expr {"$v"} -> <0.5>
+expr {($v)} -> <0.5>
+expr $v -> <5.0>
+expr {$v} -> <5.0>
+expr {1?$v:2} -> <5.0>
+expr {[set v]} -> <5.0>
+expr {"$v"} -> <5.0>
+expr {($v)} -> <5.0>
+expr $v -> <0>
+expr {$v} -> <0>
+expr {1?$v:2} -> <0>
+expr {[set v]} -> <0>
+expr {"$v"} -> <0>
+expr {($v)} -> <0>
+expr $v -> <-0.0>
+expr {$v} -> <-0.0>
+expr {1?$v:2} -> <-0.0>
+expr {[set v]} -> <-0.0>
+expr {"$v"} -> <-0.0>
+expr {($v)} -> <-0.0>
+expr $v -> E domain error: argument not in valid range
+expr {$v} -> E domain error: argument not in valid range
+expr {1?$v:2} -> E domain error: argument not in valid range
+expr {[set v]} -> E domain error: argument not in valid range
+expr {"$v"} -> E domain error: argument not in valid range
+expr {($v)} -> E domain error: argument not in valid range
+expr $v -> <Inf>
+expr {$v} -> <Inf>
+expr {1?$v:2} -> <Inf>
+expr {[set v]} -> <Inf>
+expr {"$v"} -> <Inf>
+expr {($v)} -> <Inf>
+expr $v -> <0.0>
+expr {$v} -> <0.0>
+expr {1?$v:2} -> <0.0>
+expr {[set v]} -> <0.0>
+expr {"$v"} -> <0.0>
+expr {($v)} -> <0.0>
+expr $v -> E missing operator at _@_
+in expression "1 _@_2"
+expr {$v} -> <1 2>
+expr {1?$v:2} -> <1 2>
+expr {[set v]} -> <1 2>
+expr {"$v"} -> <1 2>
+expr {($v)} -> <1 2>
+expr $v -> <12345678901234567890>
+expr {$v} -> <12345678901234567890>
+expr {1?$v:2} -> <12345678901234567890>
+expr {[set v]} -> <12345678901234567890>
+expr {"$v"} -> <12345678901234567890>
+expr {($v)} -> <12345678901234567890>
+expr $v -> <0.1>
+expr {$v} -> <0.1>
+expr {1?$v:2} -> <0.1>
+expr {[set v]} -> <0.1>
+expr {"$v"} -> <0.1>
+expr {($v)} -> <0.1>
+expr {0x10} -> <16>
+expr {1.50} -> <1.5>
+expr {"0x10"} -> <16>
+expr {{0x10}} -> <16>
+expr 1.50 -> <1.5>
+expr {+0x10} -> <16>
+expr {1e3} -> <1000.0>
+16
+16 0x10
+1.5 1.50
+010+1: 0 9
+0o17: 0 15
+1/3.0: 0 0.3333333333333333
+1+"a": 1 can't use non-numeric string as operand of "+"
+08.5: 0 8.5
+1couldn't compile regular expression pattern: invalid escape \ sequence
+0 8
+010+1: 0 9
+0o17: 0 15
+1/3.0: 0 0.3333333333333333
+1+"a": 1 can't use non-numeric string as operand of "+"
+08.5: 0 8.5
+1couldn't compile regular expression pattern: invalid escape \ sequence
+0 8
+if {$x} {}: 1 floating point value is Not a Number
+if $x {}: 1 domain error: argument not in valid range
+while {$x} {}: 1 floating point value is Not a Number
+for {} {$x} {} {}: 1 floating point value is Not a Number
+expr {$x ? 1 : 0}: 1 floating point value is Not a Number
+expr {$x && 1}: 1 floating point value is Not a Number
+==== 8.6 stdin ====
+expr $v -> <16>
+expr {$v} -> <16>
+expr {1?$v:2} -> <16>
+expr {[set v]} -> <16>
+expr {"$v"} -> <16>
+expr {($v)} -> <16>
+expr $v -> <5>
+expr {$v} -> <5>
+expr {1?$v:2} -> <5>
+expr {[set v]} -> <5>
+expr {"$v"} -> <5>
+expr {($v)} -> <5>
+expr $v -> <1.5>
+expr {$v} -> <1.5>
+expr {1?$v:2} -> <1.5>
+expr {[set v]} -> <1.5>
+expr {"$v"} -> <1.5>
+expr {($v)} -> <1.5>
+expr $v -> <1000.0>
+expr {$v} -> <1000.0>
+expr {1?$v:2} -> <1000.0>
+expr {[set v]} -> <1000.0>
+expr {"$v"} -> <1000.0>
+expr {($v)} -> <1000.0>
+expr $v -> <7>
+expr {$v} -> <7>
+expr {1?$v:2} -> <7>
+expr {[set v]} -> <7>
+expr {"$v"} -> <7>
+expr {($v)} -> <7>
+expr $v -> <7>
+expr {$v} -> <7>
+expr {1?$v:2} -> <7>
+expr {[set v]} -> <7>
+expr {"$v"} -> <7>
+expr {($v)} -> <7>
+expr $v -> <3>
+expr {$v} -> <3>
+expr {1?$v:2} -> <3>
+expr {[set v]} -> <3>
+expr {"$v"} -> <3>
+expr {($v)} -> <3>
+expr $v -> <15>
+expr {$v} -> <15>
+expr {1?$v:2} -> <15>
+expr {[set v]} -> <15>
+expr {"$v"} -> <15>
+expr {($v)} -> <15>
+expr $v -> <true>
+expr {$v} -> <true>
+expr {1?$v:2} -> <true>
+expr {[set v]} -> <true>
+expr {"$v"} -> <true>
+expr {($v)} -> <true>
+expr $v -> <yes>
+expr {$v} -> <yes>
+expr {1?$v:2} -> <yes>
+expr {[set v]} -> <yes>
+expr {"$v"} -> <yes>
+expr {($v)} -> <yes>
+expr $v -> E invalid bareword "1_000"
+in expression "1_000";
+should be "$1_000" or "{1_000}" or "1_000(...)" or ...
+expr {$v} -> <1_000>
+expr {1?$v:2} -> <1_000>
+expr {[set v]} -> <1_000>
+expr {"$v"} -> <1_000>
+expr {($v)} -> <1_000>
+expr $v -> E invalid bareword "08"
+in expression "08";
+should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)
+expr {$v} -> <08>
+expr {1?$v:2} -> <08>
+expr {[set v]} -> <08>
+expr {"$v"} -> <08>
+expr {($v)} -> <08>
+expr $v -> E invalid bareword "abc"
+in expression "abc";
+should be "$abc" or "{abc}" or "abc(...)" or ...
+expr {$v} -> <abc>
+expr {1?$v:2} -> <abc>
+expr {[set v]} -> <abc>
+expr {"$v"} -> <abc>
+expr {($v)} -> <abc>
+expr $v -> E empty expression
+in expression ""
+expr {$v} -> <>
+expr {1?$v:2} -> <>
+expr {[set v]} -> <>
+expr {"$v"} -> <>
+expr {($v)} -> <>
+expr $v -> <Inf>
+expr {$v} -> <Inf>
+expr {1?$v:2} -> <Inf>
+expr {[set v]} -> <Inf>
+expr {"$v"} -> <Inf>
+expr {($v)} -> <Inf>
+expr $v -> E invalid bareword "0x1p3"
+in expression "0x1p3";
+should be "$0x1p3" or "{0x1p3}" or "0x1p3(...)" or ...
+expr {$v} -> <0x1p3>
+expr {1?$v:2} -> <0x1p3>
+expr {[set v]} -> <0x1p3>
+expr {"$v"} -> <0x1p3>
+expr {($v)} -> <0x1p3>
+expr $v -> <0.5>
+expr {$v} -> <0.5>
+expr {1?$v:2} -> <0.5>
+expr {[set v]} -> <0.5>
+expr {"$v"} -> <0.5>
+expr {($v)} -> <0.5>
+expr $v -> <5.0>
+expr {$v} -> <5.0>
+expr {1?$v:2} -> <5.0>
+expr {[set v]} -> <5.0>
+expr {"$v"} -> <5.0>
+expr {($v)} -> <5.0>
+expr $v -> <0>
+expr {$v} -> <0>
+expr {1?$v:2} -> <0>
+expr {[set v]} -> <0>
+expr {"$v"} -> <0>
+expr {($v)} -> <0>
+expr $v -> <-0.0>
+expr {$v} -> <-0.0>
+expr {1?$v:2} -> <-0.0>
+expr {[set v]} -> <-0.0>
+expr {"$v"} -> <-0.0>
+expr {($v)} -> <-0.0>
+expr $v -> E domain error: argument not in valid range
+expr {$v} -> E domain error: argument not in valid range
+expr {1?$v:2} -> E domain error: argument not in valid range
+expr {[set v]} -> E domain error: argument not in valid range
+expr {"$v"} -> E domain error: argument not in valid range
+expr {($v)} -> E domain error: argument not in valid range
+expr $v -> <Inf>
+expr {$v} -> <Inf>
+expr {1?$v:2} -> <Inf>
+expr {[set v]} -> <Inf>
+expr {"$v"} -> <Inf>
+expr {($v)} -> <Inf>
+expr $v -> <0.0>
+expr {$v} -> <0.0>
+expr {1?$v:2} -> <0.0>
+expr {[set v]} -> <0.0>
+expr {"$v"} -> <0.0>
+expr {($v)} -> <0.0>
+expr $v -> E missing operator at _@_
+in expression "1 _@_2"
+expr {$v} -> <1 2>
+expr {1?$v:2} -> <1 2>
+expr {[set v]} -> <1 2>
+expr {"$v"} -> <1 2>
+expr {($v)} -> <1 2>
+expr $v -> <12345678901234567890>
+expr {$v} -> <12345678901234567890>
+expr {1?$v:2} -> <12345678901234567890>
+expr {[set v]} -> <12345678901234567890>
+expr {"$v"} -> <12345678901234567890>
+expr {($v)} -> <12345678901234567890>
+expr $v -> <0.1>
+expr {$v} -> <0.1>
+expr {1?$v:2} -> <0.1>
+expr {[set v]} -> <0.1>
+expr {"$v"} -> <0.1>
+expr {($v)} -> <0.1>
+expr {0x10} -> <16>
+expr {1.50} -> <1.5>
+expr {"0x10"} -> <16>
+expr {{0x10}} -> <16>
+expr 1.50 -> <1.5>
+expr {+0x10} -> <16>
+expr {1e3} -> <1000.0>
+16
+16 0x10
+1.5 1.50
+010+1: 0 9
+0o17: 0 15
+1/3.0: 0 0.3333333333333333
+1+"a": 1 can't use non-numeric string as operand of "+"
+08.5: 0 8.5
+1couldn't compile regular expression pattern: invalid escape \ sequence
+0 8
+010+1: 0 9
+0o17: 0 15
+1/3.0: 0 0.3333333333333333
+1+"a": 1 can't use non-numeric string as operand of "+"
+08.5: 0 8.5
+1couldn't compile regular expression pattern: invalid escape \ sequence
+0 8
+if {$x} {}: 1 floating point value is Not a Number
+if $x {}: 1 domain error: argument not in valid range
+while {$x} {}: 1 floating point value is Not a Number
+for {} {$x} {} {}: 1 floating point value is Not a Number
+expr {$x ? 1 : 0}: 1 floating point value is Not a Number
+expr {$x && 1}: 1 floating point value is Not a Number
+==== 9.0 file ====
+expr $v -> <16>
+expr {$v} -> <16>
+expr {1?$v:2} -> <16>
+expr {[set v]} -> <16>
+expr {"$v"} -> <16>
+expr {($v)} -> <16>
+expr $v -> <5>
+expr {$v} -> <5>
+expr {1?$v:2} -> <5>
+expr {[set v]} -> <5>
+expr {"$v"} -> <5>
+expr {($v)} -> <5>
+expr $v -> <1.5>
+expr {$v} -> <1.5>
+expr {1?$v:2} -> <1.5>
+expr {[set v]} -> <1.5>
+expr {"$v"} -> <1.5>
+expr {($v)} -> <1.5>
+expr $v -> <1000.0>
+expr {$v} -> <1000.0>
+expr {1?$v:2} -> <1000.0>
+expr {[set v]} -> <1000.0>
+expr {"$v"} -> <1000.0>
+expr {($v)} -> <1000.0>
+expr $v -> <7>
+expr {$v} -> <7>
+expr {1?$v:2} -> <7>
+expr {[set v]} -> <7>
+expr {"$v"} -> <7>
+expr {($v)} -> <7>
+expr $v -> <7>
+expr {$v} -> <7>
+expr {1?$v:2} -> <7>
+expr {[set v]} -> <7>
+expr {"$v"} -> <7>
+expr {($v)} -> <7>
+expr $v -> <3>
+expr {$v} -> <3>
+expr {1?$v:2} -> <3>
+expr {[set v]} -> <3>
+expr {"$v"} -> <3>
+expr {($v)} -> <3>
+expr $v -> <15>
+expr {$v} -> <15>
+expr {1?$v:2} -> <15>
+expr {[set v]} -> <15>
+expr {"$v"} -> <15>
+expr {($v)} -> <15>
+expr $v -> <true>
+expr {$v} -> <true>
+expr {1?$v:2} -> <true>
+expr {[set v]} -> <true>
+expr {"$v"} -> <true>
+expr {($v)} -> <true>
+expr $v -> <yes>
+expr {$v} -> <yes>
+expr {1?$v:2} -> <yes>
+expr {[set v]} -> <yes>
+expr {"$v"} -> <yes>
+expr {($v)} -> <yes>
+expr $v -> <1000>
+expr {$v} -> <1000>
+expr {1?$v:2} -> <1000>
+expr {[set v]} -> <1000>
+expr {"$v"} -> <1000>
+expr {($v)} -> <1000>
+expr $v -> <8>
+expr {$v} -> <8>
+expr {1?$v:2} -> <8>
+expr {[set v]} -> <8>
+expr {"$v"} -> <8>
+expr {($v)} -> <8>
+expr $v -> E invalid bareword "abc"
+in expression "abc";
+should be "$abc" or "{abc}" or "abc(...)" or ...
+expr {$v} -> <abc>
+expr {1?$v:2} -> <abc>
+expr {[set v]} -> <abc>
+expr {"$v"} -> <abc>
+expr {($v)} -> <abc>
+expr $v -> E empty expression
+in expression ""
+expr {$v} -> <>
+expr {1?$v:2} -> <>
+expr {[set v]} -> <>
+expr {"$v"} -> <>
+expr {($v)} -> <>
+expr $v -> <Inf>
+expr {$v} -> <Inf>
+expr {1?$v:2} -> <Inf>
+expr {[set v]} -> <Inf>
+expr {"$v"} -> <Inf>
+expr {($v)} -> <Inf>
+expr $v -> E invalid bareword "0x1p3"
+in expression "0x1p3";
+should be "$0x1p3" or "{0x1p3}" or "0x1p3(...)" or ...
+expr {$v} -> <0x1p3>
+expr {1?$v:2} -> <0x1p3>
+expr {[set v]} -> <0x1p3>
+expr {"$v"} -> <0x1p3>
+expr {($v)} -> <0x1p3>
+expr $v -> <0.5>
+expr {$v} -> <0.5>
+expr {1?$v:2} -> <0.5>
+expr {[set v]} -> <0.5>
+expr {"$v"} -> <0.5>
+expr {($v)} -> <0.5>
+expr $v -> <5.0>
+expr {$v} -> <5.0>
+expr {1?$v:2} -> <5.0>
+expr {[set v]} -> <5.0>
+expr {"$v"} -> <5.0>
+expr {($v)} -> <5.0>
+expr $v -> <0>
+expr {$v} -> <0>
+expr {1?$v:2} -> <0>
+expr {[set v]} -> <0>
+expr {"$v"} -> <0>
+expr {($v)} -> <0>
+expr $v -> <-0.0>
+expr {$v} -> <-0.0>
+expr {1?$v:2} -> <-0.0>
+expr {[set v]} -> <-0.0>
+expr {"$v"} -> <-0.0>
+expr {($v)} -> <-0.0>
+expr $v -> E domain error: argument not in valid range
+expr {$v} -> E domain error: argument not in valid range
+expr {1?$v:2} -> E domain error: argument not in valid range
+expr {[set v]} -> E domain error: argument not in valid range
+expr {"$v"} -> E domain error: argument not in valid range
+expr {($v)} -> E domain error: argument not in valid range
+expr $v -> <Inf>
+expr {$v} -> <Inf>
+expr {1?$v:2} -> <Inf>
+expr {[set v]} -> <Inf>
+expr {"$v"} -> <Inf>
+expr {($v)} -> <Inf>
+expr $v -> <0.0>
+expr {$v} -> <0.0>
+expr {1?$v:2} -> <0.0>
+expr {[set v]} -> <0.0>
+expr {"$v"} -> <0.0>
+expr {($v)} -> <0.0>
+expr $v -> E missing operator at _@_
+in expression "1 _@_2"
+expr {$v} -> <1 2>
+expr {1?$v:2} -> <1 2>
+expr {[set v]} -> <1 2>
+expr {"$v"} -> <1 2>
+expr {($v)} -> <1 2>
+expr $v -> <12345678901234567890>
+expr {$v} -> <12345678901234567890>
+expr {1?$v:2} -> <12345678901234567890>
+expr {[set v]} -> <12345678901234567890>
+expr {"$v"} -> <12345678901234567890>
+expr {($v)} -> <12345678901234567890>
+expr $v -> <0.1>
+expr {$v} -> <0.1>
+expr {1?$v:2} -> <0.1>
+expr {[set v]} -> <0.1>
+expr {"$v"} -> <0.1>
+expr {($v)} -> <0.1>
+expr {0x10} -> <16>
+expr {1.50} -> <1.5>
+expr {"0x10"} -> <16>
+expr {{0x10}} -> <16>
+expr 1.50 -> <1.5>
+expr {+0x10} -> <16>
+expr {1e3} -> <1000.0>
+16
+16 0x10
+1.5 1.50
+010+1: 0 11
+0o17: 0 15
+1/3.0: 0 0.3333333333333333
+1+"a": 1 cannot use non-numeric string "a" as right operand of "+"
+08.5: 0 8.5
+1cannot compile regular expression pattern: invalid escape \ sequence
+1 10
+010+1: 0 11
+0o17: 0 15
+1/3.0: 0 0.3333333333333333
+1+"a": 1 cannot use non-numeric string "a" as right operand of "+"
+08.5: 0 8.5
+1cannot compile regular expression pattern: invalid escape \ sequence
+1 10
+if {$x} {}: 1 floating point value is Not a Number
+if $x {}: 1 domain error: argument not in valid range
+while {$x} {}: 1 floating point value is Not a Number
+for {} {$x} {} {}: 1 floating point value is Not a Number
+expr {$x ? 1 : 0}: 1 floating point value is Not a Number
+expr {$x && 1}: 1 floating point value is Not a Number
+==== 9.0 stdin ====
+expr $v -> <16>
+expr {$v} -> <16>
+expr {1?$v:2} -> <16>
+expr {[set v]} -> <16>
+expr {"$v"} -> <16>
+expr {($v)} -> <16>
+expr $v -> <5>
+expr {$v} -> <5>
+expr {1?$v:2} -> <5>
+expr {[set v]} -> <5>
+expr {"$v"} -> <5>
+expr {($v)} -> <5>
+expr $v -> <1.5>
+expr {$v} -> <1.5>
+expr {1?$v:2} -> <1.5>
+expr {[set v]} -> <1.5>
+expr {"$v"} -> <1.5>
+expr {($v)} -> <1.5>
+expr $v -> <1000.0>
+expr {$v} -> <1000.0>
+expr {1?$v:2} -> <1000.0>
+expr {[set v]} -> <1000.0>
+expr {"$v"} -> <1000.0>
+expr {($v)} -> <1000.0>
+expr $v -> <7>
+expr {$v} -> <7>
+expr {1?$v:2} -> <7>
+expr {[set v]} -> <7>
+expr {"$v"} -> <7>
+expr {($v)} -> <7>
+expr $v -> <7>
+expr {$v} -> <7>
+expr {1?$v:2} -> <7>
+expr {[set v]} -> <7>
+expr {"$v"} -> <7>
+expr {($v)} -> <7>
+expr $v -> <3>
+expr {$v} -> <3>
+expr {1?$v:2} -> <3>
+expr {[set v]} -> <3>
+expr {"$v"} -> <3>
+expr {($v)} -> <3>
+expr $v -> <15>
+expr {$v} -> <15>
+expr {1?$v:2} -> <15>
+expr {[set v]} -> <15>
+expr {"$v"} -> <15>
+expr {($v)} -> <15>
+expr $v -> <true>
+expr {$v} -> <true>
+expr {1?$v:2} -> <true>
+expr {[set v]} -> <true>
+expr {"$v"} -> <true>
+expr {($v)} -> <true>
+expr $v -> <yes>
+expr {$v} -> <yes>
+expr {1?$v:2} -> <yes>
+expr {[set v]} -> <yes>
+expr {"$v"} -> <yes>
+expr {($v)} -> <yes>
+expr $v -> <1000>
+expr {$v} -> <1000>
+expr {1?$v:2} -> <1000>
+expr {[set v]} -> <1000>
+expr {"$v"} -> <1000>
+expr {($v)} -> <1000>
+expr $v -> <8>
+expr {$v} -> <8>
+expr {1?$v:2} -> <8>
+expr {[set v]} -> <8>
+expr {"$v"} -> <8>
+expr {($v)} -> <8>
+expr $v -> E invalid bareword "abc"
+in expression "abc";
+should be "$abc" or "{abc}" or "abc(...)" or ...
+expr {$v} -> <abc>
+expr {1?$v:2} -> <abc>
+expr {[set v]} -> <abc>
+expr {"$v"} -> <abc>
+expr {($v)} -> <abc>
+expr $v -> E empty expression
+in expression ""
+expr {$v} -> <>
+expr {1?$v:2} -> <>
+expr {[set v]} -> <>
+expr {"$v"} -> <>
+expr {($v)} -> <>
+expr $v -> <Inf>
+expr {$v} -> <Inf>
+expr {1?$v:2} -> <Inf>
+expr {[set v]} -> <Inf>
+expr {"$v"} -> <Inf>
+expr {($v)} -> <Inf>
+expr $v -> E invalid bareword "0x1p3"
+in expression "0x1p3";
+should be "$0x1p3" or "{0x1p3}" or "0x1p3(...)" or ...
+expr {$v} -> <0x1p3>
+expr {1?$v:2} -> <0x1p3>
+expr {[set v]} -> <0x1p3>
+expr {"$v"} -> <0x1p3>
+expr {($v)} -> <0x1p3>
+expr $v -> <0.5>
+expr {$v} -> <0.5>
+expr {1?$v:2} -> <0.5>
+expr {[set v]} -> <0.5>
+expr {"$v"} -> <0.5>
+expr {($v)} -> <0.5>
+expr $v -> <5.0>
+expr {$v} -> <5.0>
+expr {1?$v:2} -> <5.0>
+expr {[set v]} -> <5.0>
+expr {"$v"} -> <5.0>
+expr {($v)} -> <5.0>
+expr $v -> <0>
+expr {$v} -> <0>
+expr {1?$v:2} -> <0>
+expr {[set v]} -> <0>
+expr {"$v"} -> <0>
+expr {($v)} -> <0>
+expr $v -> <-0.0>
+expr {$v} -> <-0.0>
+expr {1?$v:2} -> <-0.0>
+expr {[set v]} -> <-0.0>
+expr {"$v"} -> <-0.0>
+expr {($v)} -> <-0.0>
+expr $v -> E domain error: argument not in valid range
+expr {$v} -> E domain error: argument not in valid range
+expr {1?$v:2} -> E domain error: argument not in valid range
+expr {[set v]} -> E domain error: argument not in valid range
+expr {"$v"} -> E domain error: argument not in valid range
+expr {($v)} -> E domain error: argument not in valid range
+expr $v -> <Inf>
+expr {$v} -> <Inf>
+expr {1?$v:2} -> <Inf>
+expr {[set v]} -> <Inf>
+expr {"$v"} -> <Inf>
+expr {($v)} -> <Inf>
+expr $v -> <0.0>
+expr {$v} -> <0.0>
+expr {1?$v:2} -> <0.0>
+expr {[set v]} -> <0.0>
+expr {"$v"} -> <0.0>
+expr {($v)} -> <0.0>
+expr $v -> E missing operator at _@_
+in expression "1 _@_2"
+expr {$v} -> <1 2>
+expr {1?$v:2} -> <1 2>
+expr {[set v]} -> <1 2>
+expr {"$v"} -> <1 2>
+expr {($v)} -> <1 2>
+expr $v -> <12345678901234567890>
+expr {$v} -> <12345678901234567890>
+expr {1?$v:2} -> <12345678901234567890>
+expr {[set v]} -> <12345678901234567890>
+expr {"$v"} -> <12345678901234567890>
+expr {($v)} -> <12345678901234567890>
+expr $v -> <0.1>
+expr {$v} -> <0.1>
+expr {1?$v:2} -> <0.1>
+expr {[set v]} -> <0.1>
+expr {"$v"} -> <0.1>
+expr {($v)} -> <0.1>
+expr {0x10} -> <16>
+expr {1.50} -> <1.5>
+expr {"0x10"} -> <16>
+expr {{0x10}} -> <16>
+expr 1.50 -> <1.5>
+expr {+0x10} -> <16>
+expr {1e3} -> <1000.0>
+16
+16 0x10
+1.5 1.50
+010+1: 0 11
+0o17: 0 15
+1/3.0: 0 0.3333333333333333
+1+"a": 1 cannot use non-numeric string "a" as right operand of "+"
+08.5: 0 8.5
+1cannot compile regular expression pattern: invalid escape \ sequence
+1 10
+010+1: 0 11
+0o17: 0 15
+1/3.0: 0 0.3333333333333333
+1+"a": 1 cannot use non-numeric string "a" as right operand of "+"
+08.5: 0 8.5
+1cannot compile regular expression pattern: invalid escape \ sequence
+1 10
+if {$x} {}: 1 floating point value is Not a Number
+if $x {}: 1 domain error: argument not in valid range
+while {$x} {}: 1 floating point value is Not a Number
+for {} {$x} {} {}: 1 floating point value is Not a Number
+expr {$x ? 1 : 0}: 1 floating point value is Not a Number
+expr {$x && 1}: 1 floating point value is Not a Number
+==== 9.1 file ====
+expr $v -> <16>
+expr {$v} -> <16>
+expr {1?$v:2} -> <16>
+expr {[set v]} -> <16>
+expr {"$v"} -> <16>
+expr {($v)} -> <16>
+expr $v -> <5>
+expr {$v} -> <5>
+expr {1?$v:2} -> <5>
+expr {[set v]} -> <5>
+expr {"$v"} -> <5>
+expr {($v)} -> <5>
+expr $v -> <1.5>
+expr {$v} -> <1.5>
+expr {1?$v:2} -> <1.5>
+expr {[set v]} -> <1.5>
+expr {"$v"} -> <1.5>
+expr {($v)} -> <1.5>
+expr $v -> <1000.0>
+expr {$v} -> <1000.0>
+expr {1?$v:2} -> <1000.0>
+expr {[set v]} -> <1000.0>
+expr {"$v"} -> <1000.0>
+expr {($v)} -> <1000.0>
+expr $v -> <7>
+expr {$v} -> <7>
+expr {1?$v:2} -> <7>
+expr {[set v]} -> <7>
+expr {"$v"} -> <7>
+expr {($v)} -> <7>
+expr $v -> <7>
+expr {$v} -> <7>
+expr {1?$v:2} -> <7>
+expr {[set v]} -> <7>
+expr {"$v"} -> <7>
+expr {($v)} -> <7>
+expr $v -> <3>
+expr {$v} -> <3>
+expr {1?$v:2} -> <3>
+expr {[set v]} -> <3>
+expr {"$v"} -> <3>
+expr {($v)} -> <3>
+expr $v -> <15>
+expr {$v} -> <15>
+expr {1?$v:2} -> <15>
+expr {[set v]} -> <15>
+expr {"$v"} -> <15>
+expr {($v)} -> <15>
+expr $v -> <true>
+expr {$v} -> <true>
+expr {1?$v:2} -> <true>
+expr {[set v]} -> <true>
+expr {"$v"} -> <true>
+expr {($v)} -> <true>
+expr $v -> <yes>
+expr {$v} -> <yes>
+expr {1?$v:2} -> <yes>
+expr {[set v]} -> <yes>
+expr {"$v"} -> <yes>
+expr {($v)} -> <yes>
+expr $v -> <1000>
+expr {$v} -> <1000>
+expr {1?$v:2} -> <1000>
+expr {[set v]} -> <1000>
+expr {"$v"} -> <1000>
+expr {($v)} -> <1000>
+expr $v -> <8>
+expr {$v} -> <8>
+expr {1?$v:2} -> <8>
+expr {[set v]} -> <8>
+expr {"$v"} -> <8>
+expr {($v)} -> <8>
+expr $v -> E invalid bareword "abc"
+in expression "abc";
+should be "$abc" or "{abc}" or "abc(...)" or ...
+expr {$v} -> <abc>
+expr {1?$v:2} -> <abc>
+expr {[set v]} -> <abc>
+expr {"$v"} -> <abc>
+expr {($v)} -> <abc>
+expr $v -> E empty expression
+in expression ""
+expr {$v} -> <>
+expr {1?$v:2} -> <>
+expr {[set v]} -> <>
+expr {"$v"} -> <>
+expr {($v)} -> <>
+expr $v -> <Inf>
+expr {$v} -> <Inf>
+expr {1?$v:2} -> <Inf>
+expr {[set v]} -> <Inf>
+expr {"$v"} -> <Inf>
+expr {($v)} -> <Inf>
+expr $v -> E invalid bareword "0x1p3"
+in expression "0x1p3";
+should be "$0x1p3" or "{0x1p3}" or "0x1p3(...)" or ...
+expr {$v} -> <0x1p3>
+expr {1?$v:2} -> <0x1p3>
+expr {[set v]} -> <0x1p3>
+expr {"$v"} -> <0x1p3>
+expr {($v)} -> <0x1p3>
+expr $v -> <0.5>
+expr {$v} -> <0.5>
+expr {1?$v:2} -> <0.5>
+expr {[set v]} -> <0.5>
+expr {"$v"} -> <0.5>
+expr {($v)} -> <0.5>
+expr $v -> <5.0>
+expr {$v} -> <5.0>
+expr {1?$v:2} -> <5.0>
+expr {[set v]} -> <5.0>
+expr {"$v"} -> <5.0>
+expr {($v)} -> <5.0>
+expr $v -> <0>
+expr {$v} -> <0>
+expr {1?$v:2} -> <0>
+expr {[set v]} -> <0>
+expr {"$v"} -> <0>
+expr {($v)} -> <0>
+expr $v -> <-0.0>
+expr {$v} -> <-0.0>
+expr {1?$v:2} -> <-0.0>
+expr {[set v]} -> <-0.0>
+expr {"$v"} -> <-0.0>
+expr {($v)} -> <-0.0>
+expr $v -> E domain error: argument not in valid range
+expr {$v} -> E domain error: argument not in valid range
+expr {1?$v:2} -> E domain error: argument not in valid range
+expr {[set v]} -> E domain error: argument not in valid range
+expr {"$v"} -> E domain error: argument not in valid range
+expr {($v)} -> E domain error: argument not in valid range
+expr $v -> <Inf>
+expr {$v} -> <Inf>
+expr {1?$v:2} -> <Inf>
+expr {[set v]} -> <Inf>
+expr {"$v"} -> <Inf>
+expr {($v)} -> <Inf>
+expr $v -> <0.0>
+expr {$v} -> <0.0>
+expr {1?$v:2} -> <0.0>
+expr {[set v]} -> <0.0>
+expr {"$v"} -> <0.0>
+expr {($v)} -> <0.0>
+expr $v -> E missing operator at _@_
+in expression "1 _@_2"
+expr {$v} -> <1 2>
+expr {1?$v:2} -> <1 2>
+expr {[set v]} -> <1 2>
+expr {"$v"} -> <1 2>
+expr {($v)} -> <1 2>
+expr $v -> <12345678901234567890>
+expr {$v} -> <12345678901234567890>
+expr {1?$v:2} -> <12345678901234567890>
+expr {[set v]} -> <12345678901234567890>
+expr {"$v"} -> <12345678901234567890>
+expr {($v)} -> <12345678901234567890>
+expr $v -> <0.1>
+expr {$v} -> <0.1>
+expr {1?$v:2} -> <0.1>
+expr {[set v]} -> <0.1>
+expr {"$v"} -> <0.1>
+expr {($v)} -> <0.1>
+expr {0x10} -> <16>
+expr {1.50} -> <1.5>
+expr {"0x10"} -> <16>
+expr {{0x10}} -> <16>
+expr 1.50 -> <1.5>
+expr {+0x10} -> <16>
+expr {1e3} -> <1000.0>
+16
+16 0x10
+1.5 1.50
+010+1: 0 11
+0o17: 0 15
+1/3.0: 0 0.3333333333333333
+1+"a": 1 cannot use non-numeric string "a" as right operand of "+"
+08.5: 0 8.5
+01
+1 10
+010+1: 0 11
+0o17: 0 15
+1/3.0: 0 0.3333333333333333
+1+"a": 1 cannot use non-numeric string "a" as right operand of "+"
+08.5: 0 8.5
+01
+1 10
+if {$x} {}: 1 floating point value is Not a Number
+if $x {}: 1 domain error: argument not in valid range
+while {$x} {}: 1 floating point value is Not a Number
+for {} {$x} {} {}: 1 floating point value is Not a Number
+expr {$x ? 1 : 0}: 1 floating point value is Not a Number
+expr {$x && 1}: 1 floating point value is Not a Number
+==== 9.1 stdin ====
+expr $v -> <16>
+expr {$v} -> <16>
+expr {1?$v:2} -> <16>
+expr {[set v]} -> <16>
+expr {"$v"} -> <16>
+expr {($v)} -> <16>
+expr $v -> <5>
+expr {$v} -> <5>
+expr {1?$v:2} -> <5>
+expr {[set v]} -> <5>
+expr {"$v"} -> <5>
+expr {($v)} -> <5>
+expr $v -> <1.5>
+expr {$v} -> <1.5>
+expr {1?$v:2} -> <1.5>
+expr {[set v]} -> <1.5>
+expr {"$v"} -> <1.5>
+expr {($v)} -> <1.5>
+expr $v -> <1000.0>
+expr {$v} -> <1000.0>
+expr {1?$v:2} -> <1000.0>
+expr {[set v]} -> <1000.0>
+expr {"$v"} -> <1000.0>
+expr {($v)} -> <1000.0>
+expr $v -> <7>
+expr {$v} -> <7>
+expr {1?$v:2} -> <7>
+expr {[set v]} -> <7>
+expr {"$v"} -> <7>
+expr {($v)} -> <7>
+expr $v -> <7>
+expr {$v} -> <7>
+expr {1?$v:2} -> <7>
+expr {[set v]} -> <7>
+expr {"$v"} -> <7>
+expr {($v)} -> <7>
+expr $v -> <3>
+expr {$v} -> <3>
+expr {1?$v:2} -> <3>
+expr {[set v]} -> <3>
+expr {"$v"} -> <3>
+expr {($v)} -> <3>
+expr $v -> <15>
+expr {$v} -> <15>
+expr {1?$v:2} -> <15>
+expr {[set v]} -> <15>
+expr {"$v"} -> <15>
+expr {($v)} -> <15>
+expr $v -> <true>
+expr {$v} -> <true>
+expr {1?$v:2} -> <true>
+expr {[set v]} -> <true>
+expr {"$v"} -> <true>
+expr {($v)} -> <true>
+expr $v -> <yes>
+expr {$v} -> <yes>
+expr {1?$v:2} -> <yes>
+expr {[set v]} -> <yes>
+expr {"$v"} -> <yes>
+expr {($v)} -> <yes>
+expr $v -> <1000>
+expr {$v} -> <1000>
+expr {1?$v:2} -> <1000>
+expr {[set v]} -> <1000>
+expr {"$v"} -> <1000>
+expr {($v)} -> <1000>
+expr $v -> <8>
+expr {$v} -> <8>
+expr {1?$v:2} -> <8>
+expr {[set v]} -> <8>
+expr {"$v"} -> <8>
+expr {($v)} -> <8>
+expr $v -> E invalid bareword "abc"
+in expression "abc";
+should be "$abc" or "{abc}" or "abc(...)" or ...
+expr {$v} -> <abc>
+expr {1?$v:2} -> <abc>
+expr {[set v]} -> <abc>
+expr {"$v"} -> <abc>
+expr {($v)} -> <abc>
+expr $v -> E empty expression
+in expression ""
+expr {$v} -> <>
+expr {1?$v:2} -> <>
+expr {[set v]} -> <>
+expr {"$v"} -> <>
+expr {($v)} -> <>
+expr $v -> <Inf>
+expr {$v} -> <Inf>
+expr {1?$v:2} -> <Inf>
+expr {[set v]} -> <Inf>
+expr {"$v"} -> <Inf>
+expr {($v)} -> <Inf>
+expr $v -> E invalid bareword "0x1p3"
+in expression "0x1p3";
+should be "$0x1p3" or "{0x1p3}" or "0x1p3(...)" or ...
+expr {$v} -> <0x1p3>
+expr {1?$v:2} -> <0x1p3>
+expr {[set v]} -> <0x1p3>
+expr {"$v"} -> <0x1p3>
+expr {($v)} -> <0x1p3>
+expr $v -> <0.5>
+expr {$v} -> <0.5>
+expr {1?$v:2} -> <0.5>
+expr {[set v]} -> <0.5>
+expr {"$v"} -> <0.5>
+expr {($v)} -> <0.5>
+expr $v -> <5.0>
+expr {$v} -> <5.0>
+expr {1?$v:2} -> <5.0>
+expr {[set v]} -> <5.0>
+expr {"$v"} -> <5.0>
+expr {($v)} -> <5.0>
+expr $v -> <0>
+expr {$v} -> <0>
+expr {1?$v:2} -> <0>
+expr {[set v]} -> <0>
+expr {"$v"} -> <0>
+expr {($v)} -> <0>
+expr $v -> <-0.0>
+expr {$v} -> <-0.0>
+expr {1?$v:2} -> <-0.0>
+expr {[set v]} -> <-0.0>
+expr {"$v"} -> <-0.0>
+expr {($v)} -> <-0.0>
+expr $v -> E domain error: argument not in valid range
+expr {$v} -> E domain error: argument not in valid range
+expr {1?$v:2} -> E domain error: argument not in valid range
+expr {[set v]} -> E domain error: argument not in valid range
+expr {"$v"} -> E domain error: argument not in valid range
+expr {($v)} -> E domain error: argument not in valid range
+expr $v -> <Inf>
+expr {$v} -> <Inf>
+expr {1?$v:2} -> <Inf>
+expr {[set v]} -> <Inf>
+expr {"$v"} -> <Inf>
+expr {($v)} -> <Inf>
+expr $v -> <0.0>
+expr {$v} -> <0.0>
+expr {1?$v:2} -> <0.0>
+expr {[set v]} -> <0.0>
+expr {"$v"} -> <0.0>
+expr {($v)} -> <0.0>
+expr $v -> E missing operator at _@_
+in expression "1 _@_2"
+expr {$v} -> <1 2>
+expr {1?$v:2} -> <1 2>
+expr {[set v]} -> <1 2>
+expr {"$v"} -> <1 2>
+expr {($v)} -> <1 2>
+expr $v -> <12345678901234567890>
+expr {$v} -> <12345678901234567890>
+expr {1?$v:2} -> <12345678901234567890>
+expr {[set v]} -> <12345678901234567890>
+expr {"$v"} -> <12345678901234567890>
+expr {($v)} -> <12345678901234567890>
+expr $v -> <0.1>
+expr {$v} -> <0.1>
+expr {1?$v:2} -> <0.1>
+expr {[set v]} -> <0.1>
+expr {"$v"} -> <0.1>
+expr {($v)} -> <0.1>
+expr {0x10} -> <16>
+expr {1.50} -> <1.5>
+expr {"0x10"} -> <16>
+expr {{0x10}} -> <16>
+expr 1.50 -> <1.5>
+expr {+0x10} -> <16>
+expr {1e3} -> <1000.0>
+16
+16 0x10
+1.5 1.50
+010+1: 0 11
+0o17: 0 15
+1/3.0: 0 0.3333333333333333
+1+"a": 1 cannot use non-numeric string "a" as right operand of "+"
+08.5: 0 8.5
+01
+1 10
+010+1: 0 11
+0o17: 0 15
+1/3.0: 0 0.3333333333333333
+1+"a": 1 cannot use non-numeric string "a" as right operand of "+"
+08.5: 0 8.5
+01
+1 10
+if {$x} {}: 1 floating point value is Not a Number
+if $x {}: 1 domain error: argument not in valid range
+while {$x} {}: 1 floating point value is Not a Number
+for {} {$x} {} {}: 1 floating point value is Not a Number
+expr {$x ? 1 : 0}: 1 floating point value is Not a Number
+expr {$x && 1}: 1 floating point value is Not a Number

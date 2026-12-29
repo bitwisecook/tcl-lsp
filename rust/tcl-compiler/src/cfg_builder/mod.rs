@@ -476,6 +476,7 @@ pub(crate) struct CfgBuilder<'a> {
     /// Closed module command state used to resolve direct and parsed embedded
     /// spellings to effective user-procedure targets, including alias chains.
     command_bindings: ModuleCommandBindings,
+    lowered_scripts: called_bodies::LoweredScripts,
     /// Source-order snapshots for the root currently being lowered. Kept
     /// parallel to the historical module lattice so independent roots do not
     /// contaminate each other's executable entry state.
@@ -740,6 +741,7 @@ impl<'a> CfgBuilder<'a> {
             linked_locals: None,
             inert_names: std::collections::HashSet::new(),
             command_bindings,
+            lowered_scripts: called_bodies::LoweredScripts::default(),
             source_binding_timeline: None,
             invocation_namespace: crate::ir::ExecutionNamespace::exact("::"),
             oo_dispatch: CallerFrameReach::None,
@@ -819,6 +821,11 @@ impl<'a> CfgBuilder<'a> {
 
     fn with_invocation_namespace(mut self, namespace: crate::ir::ExecutionNamespace) -> Self {
         self.invocation_namespace = namespace;
+        self
+    }
+
+    fn with_lowered_scripts(mut self, lowered: called_bodies::LoweredScripts) -> Self {
+        self.lowered_scripts = lowered;
         self
     }
 
@@ -3217,6 +3224,7 @@ impl<'a> CfgBuilder<'a> {
                 self.registry,
                 &self.command_bindings,
                 namespace,
+                &self.lowered_scripts,
             ),
             crate::ir::ExecutionNamespace::RuntimeSelected => std::borrow::Cow::Borrowed(script),
         };
@@ -4167,7 +4175,7 @@ impl<'a> CfgBuilder<'a> {
             if self.faithful_exceptions {
                 return self.lower_foreach(stmt, current);
             }
-            let sub = &raw_args[0];
+            let sub = if *is_lmap { "map" } else { "for" };
             let qual_cmd = format!("::tcl::dict::{sub}");
             // The barrier re-emits `::tcl::dict::for {vars} $dict {body}` — the
             // source `dict for …` tokens with the `for`/`map` subcommand word
@@ -4290,8 +4298,13 @@ impl<'a> CfgBuilder<'a> {
             | Statement::Switch { .. }
             | Statement::Block { .. }
             | Statement::UpFrame { .. }
-            | Statement::Barrier { .. }
             | Statement::Return { .. } => false,
+            // The bytecode target keeps a `try` whole, one statement that
+            // leaves one value.
+            Statement::Barrier { command, .. } => self
+                .registry
+                .get(command)
+                .is_some_and(|spec| spec.lowering_hook == Some(LoweringHookId::Try)),
             Statement::Call { command, .. } => !self
                 .registry
                 .get(command)
@@ -4812,6 +4825,7 @@ pub(crate) struct PreparedCfgContext {
     pub(crate) context: CfgContext,
     pub(crate) alias_trace: bool,
     command_classes: CfgCommandClasses,
+    lowered_scripts: called_bodies::LoweredScripts,
 }
 
 impl PreparedCfgContext {
@@ -4935,6 +4949,7 @@ pub(crate) fn prepare_cfg_context_bundle(
         context,
         alias_trace,
         command_classes,
+        lowered_scripts: called_bodies::LoweredScripts::default(),
     }
 }
 
@@ -5108,6 +5123,7 @@ fn build_cfg_inner_with_context(
             context.command_classes.clone(),
         )
         .with_lexer_config(config)
+        .with_lowered_scripts(context.lowered_scripts.clone())
         .with_command_surface(module.plain_command_dispatch);
         if faithful {
             b.with_faithful_exceptions()
@@ -5326,7 +5342,7 @@ pub(crate) fn build_cfg_function_with_prepared_context(
         plain_command_dispatch,
         context.context.clone(),
         CallerFrameReach::None,
-        Some(context.command_classes.clone()),
+        Some(context),
         config,
     )
 }
@@ -5380,7 +5396,7 @@ pub(crate) fn build_cfg_method_function_with_prepared_context(
         plain_command_dispatch,
         context.context.clone(),
         oo_dispatch,
-        Some(context.command_classes.clone()),
+        Some(context),
         config,
     )
 }
@@ -5395,12 +5411,24 @@ fn build_cfg_function_with_upvars_inner(
     plain_command_dispatch: bool,
     context: CfgContext,
     oo_dispatch: CallerFrameReach,
-    command_classes: Option<CfgCommandClasses>,
+    prepared: Option<&PreparedCfgContext>,
     config: tcl_lexer::LexerConfig,
 ) -> Function {
     let (upvar_procs, proc_params, global_write_procs, command_bindings) = context;
-    let command_classes =
-        command_classes.unwrap_or_else(|| CfgCommandClasses::from_registry(registry));
+    let (command_classes, lowered_scripts) = prepared.map_or_else(
+        || {
+            (
+                CfgCommandClasses::from_registry(registry),
+                called_bodies::LoweredScripts::default(),
+            )
+        },
+        |prepared| {
+            (
+                prepared.command_classes.clone(),
+                prepared.lowered_scripts.clone(),
+            )
+        },
+    );
     let timeline = command_bindings.source_binding_timeline_from_boundary(
         script,
         registry,
@@ -5417,6 +5445,7 @@ fn build_cfg_function_with_upvars_inner(
     )
     .with_faithful_exceptions()
     .with_lexer_config(config)
+    .with_lowered_scripts(lowered_scripts)
     .with_command_surface(plain_command_dispatch)
     .with_invocation_namespace(execution_namespace)
     .with_source_binding_timeline(timeline)
@@ -7002,6 +7031,31 @@ mod tests {
     fn lower_module(src: &str) -> Module {
         use tcl_registry::CommandRegistry;
         crate::lowering::lower_to_ir(src, &CommandRegistry::build_default())
+    }
+
+    #[test]
+    fn functions_of_one_module_lower_each_nested_body_once() {
+        let source = "namespace eval a {\nnamespace eval b {\nnamespace eval c {\nset x 1\n}\n}\n}";
+        let registry = tcl_registry::CommandRegistry::build_default();
+        let module = crate::lowering::lower_to_ir(source, &registry);
+        let context = prepare_cfg_context_bundle(&module, &registry);
+        let build = |name: &str, body: &Script, namespace: &str| {
+            build_cfg_function_with_prepared_context(
+                name,
+                body,
+                namespace,
+                &registry,
+                false,
+                &context,
+                tcl_lexer::LexerConfig::default(),
+            );
+        };
+        build("::top", &module.top_level, "::");
+        assert_eq!(context.lowered_scripts.len(), 3);
+        for (name, unit) in &module.body_units {
+            build(name, &unit.body, &unit.execution_namespace);
+        }
+        assert_eq!(context.lowered_scripts.len(), 3);
     }
 
     // --- escaping_loop_jumps: try propagation and

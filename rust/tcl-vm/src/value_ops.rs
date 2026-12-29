@@ -93,10 +93,13 @@ pub(crate) fn incr_refused_operand<'v>(
 
 /// Why `TclIncrObj` refuses a non-integer operand: it reads the value as a
 /// number first, so a number that is no integer is refused as the double it
-/// then holds (`TCL VALUE INTEGER`), and anything else as unparsable.
+/// then holds (`TCL VALUE INTEGER`), and anything else as unparsable. 8.6
+/// rereads either with `Tcl_GetIntFromObj`.
 pub(crate) fn incr_refusal(v: &Value) -> ValueError {
     let text = v.to_str().to_string();
-    if v.as_double().is_ok() {
+    if tcl_syntax::number::runtime_release() == Some(tcl_dialect::TclVersion::V8_6) {
+        ValueError::NotLong(text)
+    } else if v.as_double().is_ok() {
         ValueError::DoubleNotInteger(text)
     } else {
         ValueError::NotInteger(text)
@@ -151,6 +154,22 @@ impl ValueOps for Vm {
         value.to_char_text()
     }
 
+    fn pure_bytes(&mut self, value: &Value) -> Option<Rc<[u8]>> {
+        value.pure_bytes()
+    }
+
+    fn as_counted_text(&mut self, value: &Value) -> tcl_syntax::text::TclText {
+        value.to_counted_text()
+    }
+
+    fn new_byte_array(&mut self, bytes: &[u8]) -> Value {
+        Value::byte_array(bytes)
+    }
+
+    fn new_characters(&mut self, text: tcl_syntax::text::TclText) -> Value {
+        Value::characters(text)
+    }
+
     fn new_bytes(&mut self, bytes: &[u8]) -> Value {
         if tcl_syntax::text::TclText::is_text(bytes) {
             Value::text(tcl_syntax::text::TclText::from_bytes(bytes.to_vec()))
@@ -192,7 +211,7 @@ impl ValueOps for Vm {
     }
 
     fn char_len(&mut self, v: &Value) -> usize {
-        v.to_char_text()
+        v.to_counted_text()
             .char_len(self.runtime_version().string_character_model())
     }
 

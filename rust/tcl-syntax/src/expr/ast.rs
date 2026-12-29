@@ -591,6 +591,7 @@ impl ExprNode {
             Self::String { text, .. } => {
                 text.starts_with('{') || !(text.contains('$') || text.contains('['))
             }
+            Self::CompiledWord { text, braced } => *braced || !text.contains(['$', '[']),
             Self::Binary { left, right, .. } => left.is_constant() && right.is_constant(),
             Self::Unary { operand, .. } => operand.is_constant(),
             Self::Ternary {
@@ -598,6 +599,24 @@ impl ExprNode {
                 true_branch,
                 false_branch,
             } => condition.is_constant() && true_branch.is_constant() && false_branch.is_constant(),
+            _ => false,
+        }
+    }
+
+    /// Whether the value of an `expr` this is the whole of is returned as an
+    /// operator left it. Any other is read as a number once more, and a
+    /// choice is when either of its results would be (`CompileExprTree`'s
+    /// `convert`): `1 ? 0x10 ** 1 : 1 + 1` is `0x10` under tclsh 8.5 to 9.1,
+    /// and `1 ? 0x10 ** 1 : 0` is `16`.
+    #[must_use]
+    pub fn is_computed(&self) -> bool {
+        match self {
+            Self::Binary { .. } | Self::Unary { .. } => true,
+            Self::Ternary {
+                true_branch,
+                false_branch,
+                ..
+            } => true_branch.is_computed() && false_branch.is_computed(),
             _ => false,
         }
     }

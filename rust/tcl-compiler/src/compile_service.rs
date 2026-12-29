@@ -1519,9 +1519,14 @@ mod tests {
                 .iter()
                 .any(|binding| { binding.name == "catch" && binding.identity == "catch" })
         );
+        // The invoked `catch` has no `startCommand`, but keeps where it ends.
         assert!(procedure.instructions.iter().any(|instruction| {
-            instruction.op == tcl_bytecode::Op::START_CMD
+            instruction.source_command_boundary.is_start()
                 && instruction.source_cmd_text == catch_source
+                && instruction
+                    .command_end
+                    .as_ref()
+                    .is_some_and(|end| procedure.labels.contains_key(end))
         }));
     }
 

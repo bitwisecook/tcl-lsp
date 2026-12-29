@@ -30,7 +30,7 @@ use std::collections::{BTreeSet, HashMap, VecDeque};
 use tcl_registry::CommandRegistry;
 use tcl_registry::frame_effect::FrameLevel;
 
-use super::called_bodies::{FrameScripts, ProcedureBody, with_handed_scripts};
+use super::called_bodies::{FrameScripts, LoweredScripts, ProcedureBody, with_handed_scripts};
 use super::global_write_info::BodySubstitutions;
 use super::upvar_info::{
     ComputedCommand, UpvarInfo, collect_upvar_targets_with_bindings, lower_frame_body,
@@ -165,6 +165,7 @@ pub(super) fn with_handed_effects<'m>(
         takers: ScriptTakers::default(),
         lambdas: BTreeSet::new(),
         queue: VecDeque::new(),
+        lowered: LoweredScripts::default(),
     };
     pass.run(bodies);
     pass.units
@@ -178,6 +179,7 @@ struct HandingPass<'m> {
     lambdas: BTreeSet<String>,
     /// The units still to be read again.
     queue: VecDeque<usize>,
+    lowered: LoweredScripts,
 }
 
 impl HandingPass<'_> {
@@ -251,8 +253,14 @@ impl HandingPass<'_> {
         let base = unit
             .procedure
             .map_or(&unit.script, |body| &body.procedure.body);
-        let (body, script_variables, scripts) =
-            with_handed_scripts(base, registry, bindings, &unit.namespace, &self.takers);
+        let (body, script_variables, scripts) = with_handed_scripts(
+            base,
+            registry,
+            bindings,
+            &unit.namespace,
+            &self.takers,
+            &self.lowered,
+        );
         let mut substitutions = BodySubstitutions::new(registry);
         let mut info = if let Some(procedure) = unit.procedure {
             let mut script_params = script_variables.clone();
