@@ -88,8 +88,8 @@ fn both(one: Option<Names>, other: Option<Names>) -> Option<Names> {
 #[derive(Clone, Copy)]
 pub(crate) struct Callees<'a> {
     pub(crate) module: Option<&'a ModuleProcedures<'a>>,
-    /// The calling function, by qualified name.
-    pub(crate) function: &'a str,
+    /// The calling function.
+    pub(crate) caller: &'a crate::cfg::Function,
 }
 
 impl Callees<'_> {
@@ -107,7 +107,7 @@ impl Callees<'_> {
     /// one of a procedure with a summary.
     fn steps(self, command: &str, words: &[Option<&str>]) -> Vec<(String, ExistenceStep)> {
         let transfer = self.module.and_then(|module| {
-            let callee = module.resolve(command, self.function, FoldTrust::ObservedBindings)?;
+            let callee = module.resolve(command, &self.caller.name, FoldTrust::ObservedBindings)?;
             module.call_transfer(&callee, words)
         });
         match transfer {
@@ -164,7 +164,8 @@ pub(crate) fn skipped_writes(
         .map(|name| (name.clone(), Skipped::Possibly))
         .collect();
     if !scripts(steps).any(|text| rebound.may_be_named_in(text)) {
-        for (name, fact) in solved_writes(steps, written.difference(&called), registry) {
+        let uncalled = written.difference(&called);
+        for (name, fact) in solved_writes(steps, uncalled, (callees.caller, registry)) {
             match fact {
                 Existence::Bound(_) => {
                     skipped.remove(&name);
@@ -188,7 +189,7 @@ pub(crate) fn skipped_writes(
 fn solved_writes<'n>(
     steps: &[WordStep],
     names: impl Iterator<Item = &'n String>,
-    registry: &CommandRegistry,
+    (caller, registry): (&crate::cfg::Function, &CommandRegistry),
 ) -> HashMap<String, Existence> {
     let mut places: HashMap<String, Existence> = names
         .filter(|name| !name.contains(['{', '}', '\\', '(']))
@@ -202,7 +203,7 @@ fn solved_writes<'n>(
         if places.is_empty() || ended {
             break;
         }
-        for (name, after) in solve(text, &places, registry) {
+        for (name, after) in solve(text, &places, (caller, registry)) {
             let after = match places.get(&name).copied() {
                 Some(before) if *may_skip && after == Existence::Pending => before,
                 Some(before) if *may_skip && after != before => Existence::MayBound,
@@ -219,16 +220,17 @@ fn solved_writes<'n>(
 fn solve(
     text: &str,
     places: &HashMap<String, Existence>,
-    registry: &CommandRegistry,
+    (caller, registry): (&crate::cfg::Function, &CommandRegistry),
 ) -> Vec<(String, Existence)> {
     let dialect = registry.profile();
     let config = tcl_lexer::LexerConfig::for_profile(dialect);
     let reads: Vec<String> = places.keys().map(|name| format!("${{{name}}}")).collect();
     let source = format!("{text}\n\nlist {}", reads.join(" "));
     let module = crate::lowering::lower_to_ir_with_dialect(&source, registry, config, dialect);
-    let cfg =
+    let mut cfg =
         crate::cfg_builder::build_cfg_with_registry_and_config(&module, false, registry, config)
             .top_level;
+    crate::taint::run_in_frame_of(&mut cfg, caller);
     let each = |fact| {
         let names = places.keys();
         names.map(|name| (name.clone(), fact)).collect()
@@ -517,7 +519,11 @@ impl Walk<'_> {
         let mut unset = Names::new();
         if traits.intersects(Traits::CONDITIONAL_VARIABLE_WRITE | Traits::READS_BEFORE_WRITE) {
             let places = names.iter().map(|name| (name.clone(), Existence::Unbound));
-            let solved = solve(self.source_of(statement), &places.collect(), self.registry);
+            let solved = solve(
+                self.source_of(statement),
+                &places.collect(),
+                (self.callees.caller, self.registry),
+            );
             for (name, fact) in solved {
                 if !matches!(fact, Existence::Bound(_)) {
                     names.remove(&name);
