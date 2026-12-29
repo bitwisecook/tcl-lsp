@@ -1840,6 +1840,10 @@ fn walk_text(
         out.opaque = true;
         return;
     }
+    // Such text runs nothing and cannot fail to lex.
+    if !text.contains(['[', '$', '{', '"']) {
+        return;
+    }
     let source_map = SourceMap::new(text);
     let Ok(tokens) = crate::word_subst::substituted_text_lexer(text, context.config).tokenise_all()
     else {

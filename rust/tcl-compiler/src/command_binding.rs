@@ -2669,7 +2669,7 @@ fn lower_recovered_procedure_body(body: &str, qname: &str, registry: &CommandReg
         crate::lowering::Lowerer::with_config(registry, config).with_dialect(registry.profile());
     let unrooted = body_namespace.strip_prefix("::").unwrap_or(&body_namespace);
     lowerer.lower_procedure_target(body, unrooted);
-    lowerer.finish_module(body)
+    lowerer.finish_module_before_callbacks(body)
 }
 
 struct BindingWalkOutcome {
@@ -4235,7 +4235,7 @@ fn apply_readable_evaluated_body(
         } else {
             lowerer.lower_script_target(&source, unrooted_namespace);
         }
-        let module = lowerer.finish_module(&source);
+        let module = lowerer.finish_module_before_callbacks(&source);
         // Evaluating a script executes only its top-level root. Procedure and
         // method bodies defined by that script become possible future roots;
         // executing them here would invent command-table mutations at
@@ -4319,7 +4319,7 @@ fn command_bindings_unchanged_by_script(
             .with_dialect(registry.profile());
         let unrooted = namespace.strip_prefix("::").unwrap_or(&namespace);
         lowerer.lower_script_target(source, unrooted);
-        let module = lowerer.finish_module(source);
+        let module = lowerer.finish_module_before_callbacks(source);
         let mut retained_roots = RetainedBindingRoots::default();
         let execution_namespace = crate::ir::ExecutionNamespace::exact(&namespace);
         let outcome = {
