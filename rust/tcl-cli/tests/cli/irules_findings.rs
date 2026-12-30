@@ -346,3 +346,24 @@ when MR_INGRESS {
         ]
     );
 }
+
+#[test]
+fn a_store_read_later_in_the_event_or_in_another_event_is_used() {
+    let source = "when CLIENT_ACCEPTED {
+    set k 5
+    set m [IP::client_addr]
+}
+when HTTP_REQUEST {
+    set a [HTTP::uri]
+    set b x$a
+    if {$k > 3} { HTTP::header insert X $b$m }
+}
+";
+    let rows = diagnose("f5-irules", source, &[]);
+    assert!(
+        rows.iter().all(|row| !["W210", "W211", "W220"]
+            .iter()
+            .any(|code| row["code"] == *code)),
+        "{rows:?}"
+    );
+}

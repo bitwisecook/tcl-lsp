@@ -53,8 +53,8 @@ pub(super) fn logical_original_substitution_access(
     original_source_model_substitution_access(input, original, arena, state, context)
 }
 
-/// [`logical_original_substitution_access`] in a hosted F5 rule's advisory
-/// walk of a handler body, under the authored naming simulation.
+/// [`logical_original_substitution_access`] in a hosted F5 rule, under the
+/// authored naming simulation.
 pub(super) fn hosted_original_substitution_access(
     original: Option<&(&str, tcl_source::words::SourceSite)>,
     arena: Option<&tcl_lexer::ExecutablePartArena>,

@@ -124,3 +124,15 @@ fn shimmer_loop_paths_no_crash() {
         "set x 0\nfor {set i 0} {$i < 10} {incr i} {\n    set x [string length [string repeat a $x]]\n}\n",
     );
 }
+
+#[test]
+fn a_list_turned_into_a_string_on_each_pass_of_a_foreach_oscillates() {
+    crate::install_surfaces();
+    let source = |store: &str| {
+        format!(
+            "proc j {{items}} {{\n    set acc {{}}\n    foreach x $items {{\n        lappend acc $x\n        {store}\n    }}\n    return $acc\n}}\n"
+        )
+    };
+    assert_eq!(shimmer_count(&source("set acc \"$acc,\""), "S102"), 1);
+    assert_eq!(shimmer_count(&source("incr n"), "S102"), 0);
+}

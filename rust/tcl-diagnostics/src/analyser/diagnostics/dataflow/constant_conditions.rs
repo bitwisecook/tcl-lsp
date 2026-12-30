@@ -343,19 +343,25 @@ impl Analyser {
                 continue;
             }
 
+            // An unbraced condition is lowered as a call of `expr` on the word.
+            let condition = self
+                .source
+                .get(span.as_range())
+                .filter(|written| branch.condition == format!("[expr \"{written}\"]"))
+                .unwrap_or(&branch.condition);
             let (code, message) = if is_switch {
                 let code = DiagCode::I231;
                 let msg = if branch.value {
                     format!(
                         "Switch condition '{}' is always true here; \
                          subsequent switch arms are unreachable",
-                        branch.condition,
+                        condition,
                     )
                 } else {
                     format!(
                         "Switch arm condition '{}' is always false; \
                          this arm is unreachable",
-                        branch.condition,
+                        condition,
                     )
                 };
                 (code, msg)
@@ -364,13 +370,13 @@ impl Analyser {
                     format!(
                         "Condition '{}' is always true; \
                          the alternate branch is unreachable",
-                        branch.condition,
+                        condition,
                     )
                 } else {
                     format!(
                         "Condition '{}' is always false; \
                          the consequent branch is unreachable",
-                        branch.condition,
+                        condition,
                     )
                 };
                 (DiagCode::I230, msg)
@@ -378,13 +384,13 @@ impl Analyser {
                 // A loop's own test decided true was skipped above.
                 let msg = format!(
                     "Loop condition '{}' is never true; the loop leaves at this test",
-                    branch.condition,
+                    condition,
                 );
                 (DiagCode::I230, msg)
             } else {
                 let msg = format!(
                     "Branch condition '{}' is constant; one branch is unreachable",
-                    branch.condition,
+                    condition,
                 );
                 (DiagCode::I230, msg)
             };

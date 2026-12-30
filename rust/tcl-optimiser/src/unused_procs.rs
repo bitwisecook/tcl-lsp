@@ -32,14 +32,24 @@
 //! `eval`, `uplevel`, etc.), the pass bails out to avoid false
 //! positives.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
+
+use tcl_binding::command_binding::ir::{Module, ProcedureId, for_each_statement};
+use tcl_binding::ir_helpers::{CommandWord, evaluated_command_substitutions};
+use tcl_registry::Traits;
+use tcl_registry::facts::FactView;
+use tcl_source::words::WordExpr;
+use tcl_syntax::naming::written_command_tail;
 
 use tcl_unit::api::CompilationUnit;
 use tcl_unit::taint::is_irules_dialect;
 
 use super::helpers::spans::original_statement_rewrite_span;
 use super::{Optimisation, PassContext};
+
+/// The procedures each body names.
+type Mentions = HashMap<ProcedureId, HashSet<ProcedureId>>;
 
 /// Run the unused-procs pass.
 ///
@@ -67,9 +77,9 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     }) else {
         return;
     };
-    let mut event_procs: HashSet<tcl_binding::command_binding::ir::ProcedureId> = HashSet::new();
+    let mut event_procs: HashSet<ProcedureId> = HashSet::new();
     let mut event_names: HashSet<String> = HashSet::new();
-    let mut user_procs: Vec<tcl_binding::command_binding::ir::ProcedureId> = Vec::new();
+    let mut user_procs: Vec<ProcedureId> = Vec::new();
     for (id, procedure) in ir_module.procedures.iter() {
         if let Some(event) =
             tcl_unit::source_graph::event_body_for_procedure(ir_module, id, procedure, registry)
@@ -93,8 +103,12 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         return;
     }
 
-    // Reachability from any event handler.
-    let reachable = reachable_procs(&event_procs, &ctx.interproc);
+    // Reachability from any event handler. A computed call may name any
+    // procedure, so nothing is unused beside one.
+    let Some(mentions) = mentioned_procs(ir_module, registry) else {
+        return;
+    };
+    let reachable = reachable_procs(&event_procs, &ctx.interproc, &mentions);
 
     // Conservative escape hatch: any reachable proc with a
     // dynamic barrier could dynamically dispatch to an otherwise
@@ -110,7 +124,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     }
 
     // Report user procs not reachable from any event.
-    let mut unused: Vec<&tcl_binding::command_binding::ir::ProcedureId> = user_procs
+    let mut unused: Vec<&ProcedureId> = user_procs
         .iter()
         .filter(|q| !reachable.contains(*q))
         .collect();
@@ -149,24 +163,73 @@ fn is_library_irule(event_names: &HashSet<String>) -> bool {
     event_names.iter().all(|n| n == "RULE_INIT")
 }
 
+/// The procedures the commands of each body name, those in a `[…]` included.
+/// `None` where a command that runs a procedure it is given computes its name.
+fn mentioned_procs(ir_module: &Module, registry: FactView<'_>) -> Option<Mentions> {
+    let mut by_name: HashMap<&[u8], Vec<ProcedureId>> = HashMap::new();
+    for (id, procedure) in ir_module.procedures.iter() {
+        let tail = written_command_tail(procedure.name.as_bytes());
+        by_name.entry(tail).or_default().push(*id);
+    }
+    let mut mentions = Mentions::new();
+    let mut computed = false;
+    for (id, procedure) in ir_module.procedures.iter() {
+        let named = mentions.entry(*id).or_default();
+        for_each_statement(&procedure.body, &mut |statement| {
+            let substitutions = evaluated_command_substitutions(statement, registry);
+            computed |= substitutions.opaque;
+            let mut note = |words: &[Option<&str>]| {
+                computed |= names_computed_procedure(words, registry);
+                for word in words.iter().flatten() {
+                    let tail = written_command_tail(word.as_bytes());
+                    named.extend(by_name.get(tail).into_iter().flatten());
+                }
+            };
+            if let Some(tokens) = statement.tokens() {
+                note(&tokens.words().iter().map(literal_text).collect::<Vec<_>>());
+            }
+            for words in substitutions.all_commands() {
+                note(&words.iter().map(CommandWord::literal).collect::<Vec<_>>());
+            }
+        });
+    }
+    (!computed).then_some(mentions)
+}
+
+fn literal_text(word: &WordExpr) -> Option<&str> {
+    match word {
+        WordExpr::Literal { text, .. } | WordExpr::BracedLiteral { text, .. } => Some(text),
+        _ => None,
+    }
+}
+
+/// Whether these words, `None` for a computed one, run a procedure whose name
+/// is computed.
+fn names_computed_procedure(words: &[Option<&str>], registry: FactView<'_>) -> bool {
+    let [Some(command), arguments @ ..] = words else {
+        return !words.is_empty();
+    };
+    registry
+        .get(command)
+        .is_some_and(|spec| spec.traits.contains(Traits::INVOKES_USER_PROC))
+        && arguments.first().is_some_and(Option::is_none)
+}
+
 fn reachable_procs(
-    roots: &HashSet<tcl_binding::command_binding::ir::ProcedureId>,
+    roots: &HashSet<ProcedureId>,
     interproc: &tcl_unit::interprocedural::InterproceduralAnalysis,
-) -> HashSet<tcl_binding::command_binding::ir::ProcedureId> {
-    let mut visited: HashSet<tcl_binding::command_binding::ir::ProcedureId> = HashSet::new();
-    let mut stack: Vec<tcl_binding::command_binding::ir::ProcedureId> =
-        roots.iter().copied().collect();
+    mentions: &Mentions,
+) -> HashSet<ProcedureId> {
+    let mut visited: HashSet<ProcedureId> = HashSet::new();
+    let mut stack: Vec<ProcedureId> = roots.iter().copied().collect();
     while let Some(current) = stack.pop() {
         if !visited.insert(current) {
             continue;
         }
         if let Some(summary) = interproc.procedures.get(&current) {
-            for callee in &summary.calls {
-                if !visited.contains(callee) {
-                    stack.push(*callee);
-                }
-            }
+            stack.extend(&summary.calls);
         }
+        stack.extend(mentions.get(&current).into_iter().flatten());
     }
     visited
 }
@@ -192,15 +255,10 @@ fn comment_out(text: &str, proc_name: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashMap;
-
     use super::*;
     use tcl_unit::interprocedural::{InterproceduralAnalysis, ProcSummary};
 
-    fn fixture_id(
-        procedures: &HashMap<tcl_binding::command_binding::ir::ProcedureId, ProcSummary>,
-        name: &str,
-    ) -> tcl_binding::command_binding::ir::ProcedureId {
+    fn fixture_id(procedures: &HashMap<ProcedureId, ProcSummary>, name: &str) -> ProcedureId {
         let mut ids = procedures
             .iter()
             .filter(|(_, summary)| summary.qualified_name == name)
@@ -210,11 +268,7 @@ mod tests {
         id
     }
 
-    fn summary_with_calls(
-        name: &str,
-        calls: &[tcl_binding::command_binding::ir::ProcedureId],
-        barrier: bool,
-    ) -> ProcSummary {
+    fn summary_with_calls(name: &str, calls: &[ProcedureId], barrier: bool) -> ProcSummary {
         let mut s = ProcSummary::unknown(name);
         s.calls = calls.to_vec();
         s.has_barrier = barrier;
@@ -265,7 +319,7 @@ mod tests {
         let roots: HashSet<_> = [fixture_id(&ip.procedures, "::when::HTTP_REQUEST")]
             .into_iter()
             .collect();
-        let reached = reachable_procs(&roots, &ip);
+        let reached = reachable_procs(&roots, &ip, &Mentions::new());
         assert!(reached.contains(&fixture_id(&ip.procedures, "::when::HTTP_REQUEST")));
         assert!(reached.contains(&fixture_id(&ip.procedures, "::a")));
         assert!(reached.contains(&fixture_id(&ip.procedures, "::b")));
@@ -282,7 +336,7 @@ mod tests {
         let roots: HashSet<_> = [fixture_id(&ip.procedures, "::when::HTTP_REQUEST")]
             .into_iter()
             .collect();
-        let reached = reachable_procs(&roots, &ip);
+        let reached = reachable_procs(&roots, &ip, &Mentions::new());
         assert_eq!(reached.len(), 3);
     }
 

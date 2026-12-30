@@ -229,7 +229,7 @@ impl SourceCommandBindings {
                 {
                     continue;
                 }
-                let after_load = self.uncalled_body_after_load(&root, &entry);
+                let after_load = self.body_runs_after_load(&root, &entry);
                 self.walk_deferred_entry_with(&root, &entry, config, registry, after_load);
             }
             if root_count == self.deferred.len() {
@@ -303,7 +303,7 @@ impl SourceCommandBindings {
         // points carry the same selected bindings; only a declared-frame
         // view of the bindings reads them.
         for (root, entry) in &entries {
-            let after_load = declared.uncalled_body_after_load(root, entry);
+            let after_load = declared.body_runs_after_load(root, entry);
             declared.walk_deferred_entry_with(root, entry, config, registry, after_load);
         }
         self.declared_frame_walk = Some(Arc::new(declared));
@@ -387,17 +387,17 @@ impl SourceCommandBindings {
     /// document finished running at top level (user decision
     /// 2026-10-21T08:20Z, "world after load"): its commands resolve in the
     /// procedure's namespace against the command world at the end of the
-    /// script. That needs a normal completion of the whole document and this
-    /// very end-of-script state; event handlers, receiver methods, future
-    /// frames and bodies first installed by deferred outcomes keep their own
-    /// conditional entries.
-    fn uncalled_body_after_load(
+    /// script. The body of an event handler runs then too, since a rule's
+    /// events fire once the rule is loaded. Both need a normal completion of
+    /// the whole document and this very end-of-script state; receiver methods,
+    /// future frames and bodies first installed by deferred outcomes keep
+    /// their own conditional entries.
+    fn body_runs_after_load(
         &self,
         root: &DeferredSourceBody,
         incoming: &ModuleCommandBindings,
     ) -> bool {
         incoming.baseline.source_point_entry.is_none()
-            && root.event.is_none()
             && !root.receiver_method
             && root.future_frame.is_none()
             && self

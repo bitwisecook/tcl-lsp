@@ -83,3 +83,16 @@ fn a_braced_read_of_a_clean_value_stays_quiet() {
     let handler = "when HTTP_REQUEST {\n set s constant\n HTTP::respond 200 content ${s}\n}";
     assert!(codes(handler, "f5-irules").is_empty());
 }
+
+/// A procedure of a rule reads its own constant, whether or not an event
+/// calls it.
+#[test]
+fn a_constant_of_an_irules_procedure_is_clean() {
+    let procedure = "proc p {} {\n    set a 1\n    set b \"x$a\"\n    log local0. $b\n}\n";
+    for source in [
+        procedure.to_owned(),
+        format!("{procedure}when HTTP_REQUEST {{ call p }}\n"),
+    ] {
+        assert!(codes(&source, "f5-irules").is_empty(), "{source}");
+    }
+}

@@ -92,10 +92,9 @@ pub(super) fn transfer(
     Some(SourceOutcomes::normal(state))
 }
 
-/// A hosted F5 rule's advisory walk of a handler body: a literal `set` is the
-/// quiet scalar store of the authored Tcl 8.4 simulation, in the handler's own
-/// event frame. Like [`transfer`], this issues no Native handler, completion
-/// or entered-execution certificate.
+/// In a hosted F5 rule's body, a literal `set` is the quiet scalar store of the
+/// authored Tcl 8.4 simulation, in the body's own frame. Like [`transfer`],
+/// this issues no Native handler, completion or entered-execution certificate.
 pub(super) fn hosted_scalar_transfer(
     words: &[tcl_source::words::WordExpr],
     target: &SourceCommandTarget,
