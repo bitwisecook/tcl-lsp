@@ -86,6 +86,7 @@ impl Scan<'_> {
                     registry: self.registry,
                     declared: &DeclaredFrameEffects::default(),
                     global_frame: true,
+                    links: None,
                 },
                 self.config,
             );
