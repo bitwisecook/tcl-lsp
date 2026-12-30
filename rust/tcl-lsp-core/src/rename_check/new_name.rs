@@ -337,7 +337,8 @@ fn says_visibility(program: &Program<'_>, class: &str, bucket: MethodBucket, nam
 /// Whether the method can be used from outside its object before a statement
 /// exports or hides it. The command that declares it can do both at once. A
 /// later statement is only certain to come first for the calls below it in its
-/// own file, because a procedure can be called earlier.
+/// own file, because a procedure can be called earlier. A list of the methods
+/// can be asked for at any time.
 fn is_used_before_export(program: &Program<'_>) -> bool {
     let is_late = program.files.iter().any(|file| {
         file.edits.iter().any(|edit| {
@@ -361,11 +362,13 @@ fn is_used_before_export(program: &Program<'_>) -> bool {
                 .map(|procedure| procedure.body_span)
                 .chain(file.methods().map(|method| method.body_span))
                 .collect();
-            file.edits.iter().any(|edit| {
-                !is_inside_use(file, *edit)
-                    && (first.is_none_or(|first| edit.start() < first)
-                        || bodies.iter().any(|body| contains(*body, edit.start())))
-            })
+            let mut statements = file.statements.iter();
+            statements.any(|statement| lists_members(file, statement))
+                || file.edits.iter().any(|edit| {
+                    !is_inside_use(file, *edit)
+                        && (first.is_none_or(|first| edit.start() < first)
+                            || bodies.iter().any(|body| contains(*body, edit.start())))
+                })
         })
 }
 
