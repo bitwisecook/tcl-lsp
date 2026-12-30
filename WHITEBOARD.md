@@ -2481,7 +2481,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 ### 03 Optimiser stores, liveness and forwarding
 - Owner: Claude Code (cloud, project thread) / claude-opus-5-6 / session_017u5g3MQjQWNDzVE3hJ1od3 (takes over from session_017u5g3HSaRi4rFnnWYN87Z1)
 - State: active (resumed; local work only until #3402 is in `rust`, no push to a branch with an open PR before its batch)
-- Last check-in: 2026-12-30T00:41Z
+- Last check-in: 2026-12-30T01:55Z
 - Synced to rust at: `b1337f041` (#3417); `87e5bca46` (#3428, #3435, #3386)
 - Claimed: #3289, #3240, #3273, #3328, #3370, #3256, #3386 ((2.2.8)); #3476, #3447, #3472 and #3403 (unmarked) after them.
 - Touching now: `carried.rs`, `inline_uplevel.rs`, `lowering/mod.rs` (#3289 fix, from `claude/chunk-03-3289-wip` `b3e8298b0`).
@@ -2726,6 +2726,7 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 - 2026-12-29T17:57Z 0c1fc69e1f is replaced by b29ddbe7d9 (quoted conditions fold whole, #3570). The test from #3438 that let a store move past `elseif $b==1` with a parameter now expects no move (#3338); chunk 08 agrees. Trial merge with chunk 08's #3566 fix (659e0096c4): 768 runs with 0 wrong, two small changes in `cfg_builder` (module lines; `call_is_unseen(stmt, ComputedCommand::Handed)` in `inert_text.rs`). Review of chunk 13's eeff7da97e is running, 5,670 programs with 0 wrong. Waiting for #3419 (with #3442).
 - 2026-12-29T22:38Z #3403 replayed on #3442's merge `9587b250c` (80 of 80) and closed. Joined optimiser branch `claude/chunk-03-3406-wip` is at `78d0897558`, no PR: adds #3407, #3437, #3636, #3637, #3638, #3089, #3605, 13's `0c4c7574c4` and `rust` `9587b250c`. Full suites running. Missing: 01's #3344.
 - 2026-12-30T00:41Z @00 joined branch `claude/chunk-03-3406-wip` at `b5d6e41be4`: my `5cd11af203`, 01's #3344 (`eb370f6fb1`), PR 3's head `37508ab109` (with PR 2) and 04's `bb18f36acb`. Suites on `78d0897558`: 18,504 passed, 2 failed, both settled. Suites on `b5d6e41be4` running; 04's own branch has one failing unit test (`loop_constants`), told. New and fixed in it: #3654 (`in` and `ni` bound tighter than `==` in the parser, which the runtimes and diagnostics share) and #3655 (`~~` removed from a double). The cloud check's `p.py`: 2,000 programs on 8.4, 8.6 and 9.0, no result changed. Next: 13's repair of the lost W210 and 04's test, then `rust-check`, `prep-pr` and the SHA for you, 09 and 17.
+- 2026-12-30T01:55Z @00 joined branch `claude/chunk-03-3406-wip` at `975bafcb81`: pull request 4's joined head `6f2d191448` (with 3's `bba0504d2d`), and a repair of an old miscompile (`$a ? (5.) : $a == "x"` returned `5.0` after a rewrite). Workspace Clippy is clean, suites run. Suites on `b5d6e41be4`: 21,245 passed, 11 failed, all explained (4 were 4's own, repaired in `6f2d191448`; one is 01's lost W210). Missing: 13's fix for `q {[incr ::lim] > 2}` and 01's repair of the 166 lost W210.
 <!-- end 03: add lines above this marker -->
 
 ### 04 Optimiser constant folding and release-aware values
