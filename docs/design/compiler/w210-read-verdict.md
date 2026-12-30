@@ -97,6 +97,13 @@ Where it cannot tell which value is in force it stays silent: a
 value only one branch replaces, a write an earlier command in the same `catch`
 or template may prevent, or one element of a list or dictionary.
 
+A script in a test body that names its frame (`uplevel #0 {…}`) runs in place,
+as the body has the global frame. Inside a `catch`, each command of it that may
+fail also leaves by an error, with the facts before it. A script of another
+namespace is not walked: what it may write by a full name is unproven, unless
+the name was unset and the script, which writes through no link or procedure,
+may leave it so (`Guards::may_leave`).
+
 A registration replaces the earlier ones where it is certain to be made and
 its name is known: spelled out, held by a variable with that one value, or
 folded from a constant command (`[format c]`). Besides the document's own
@@ -122,6 +129,8 @@ applies a conditional loop's true edge at body entry and its false edge to
 the skipped-entry route. Reachable breaks carry their own existence facts.
 A loop that is not proven to run is taken to, as rule 5 takes a CFG loop: a
 place every pass binds is unproven, not missing, on the route that skips it.
+A `break` is taken to end a later pass than the first in the same way, unless a
+literal list gives the loop one pass.
 A condition the literals set before it make false gets no such reading, nor
 does a loop that is a command substitution's own command (`[while {$c} {…}]`).
 An isolated top-level script can omit the normal successor of a direct
@@ -189,7 +198,22 @@ of the name, in either spelling, or of its array ends that.
 
 A test that calls a procedure of the document which may use its caller's frame
 (`upvar`, `uplevel`) may have any variable bound after the call
-(`Guards::procedure_reaches_caller`). Any other procedure leaves them alone.
+(`Guards::procedure_reaches_caller`). Any other procedure may write only the
+globals its text sets by name or through a link (`Guards::written_by_call`).
+A script that a test runs in the global frame is replayed in place, as the test
+runs there too. What one in a namespace or an anonymous procedure sets by a
+full name or a link is unproven afterwards (`Guards::written_by_command`), and
+so is what a stored script (`after 0 {set x 1}`) sets, as any later command may
+enter the event loop. `vwait x` leaves `x` unproven.
+
+An error stops a script where the analysis knows it is raised, and carries its
+`-errorcode` where the words of `error` or a division by zero give it, so a
+`trap` that names it takes it for certain. A command the document doesn't
+define may fail too, but a cleanup reads what the setup and the body set as if
+it had not, and a variable whose bare name it is given is unproven after it.
+
+The words of the test itself are substituted first (`-result [list 1]`), and
+the scripts start from what they leave.
 
 A write through one spelling answers for the other only where every path makes
 it: `if {$c} {set ::x 1}` leaves `$x` to what `x` itself says.
@@ -274,7 +298,7 @@ and to an array element count.
 The replay needs to know the place behind each linked name. Where the function
 also has a link that leaves the frame (`global`, `upvar 1`, a computed target),
 or the module may trace a command or a linked variable, its calls are not replayed and the statement's own verdict stands. In the
-straight-line start of a procedure the link facts of `same_frame_links` give
+straight-line start of a procedure, a constant `if` included, the link facts of `same_frame_links` give
 the state of a linked name before the call. Elsewhere a name an earlier
 statement may have written through a link is `Pending`, and silent.
 
@@ -294,6 +318,39 @@ evaluates as written, and a `return`, `break` or `continue`. So a read after
 `catch {set y 1}` still reports. What an arm of `if` or `switch` or the body of
 a loop catches is not taken to hold after it, and neither is an error an event
 handler or the auto-loader meets.
+
+## Caught scripts of the global frame
+
+`uplevel #0 {…}` and `namespace eval` at the document's own level run their
+script in the frame they stand in, but they hide its writes from the control
+flow: an error before a write leaves the global unset, and what the program does
+with that error decides whether a later read may find it so (#3673).
+
+`Guards::plain_form` therefore writes such a script in the place of its command,
+padded with spaces so that every offset stays the same, and
+`judge_caught_scripts` analyses that text as it would the document. Its answer
+replaces the first one for the globals those scripts write, and for nothing else.
+A name is left out where a frame command that cannot be written in place
+mentions it, or where a `namespace eval` script spells it without `::`.
+
+The control flow takes the writes in the `catch` of a condition to happen. Where
+the command that holds that `catch` does nothing that matters to a read
+(`if {[catch {…}]} {puts bad}`, `Guards::idle_host`), the read that was reported
+before stays reported if the `catch` alone would give it, or if the handler
+unsets the name. A `continue` or `break` matters up to the end of its loop, and
+beyond it where the loop ends only once the script succeeds (`while 1`). A
+command that tests a variable holding the outcome counts like a handler.
+
+A read is also kept if it would be reported where the script succeeds: the
+script stands before the command and the bracket becomes `0`, so
+`if {[catch {…}]} {exit}` hides nothing that the script may leave unset by
+itself. `Guards::success_leaves_unset` answers that for one name from the script,
+the command and those behind it that test the outcome, so most documents need no
+other analysis. The rest share one text (`PlainForm::succeeding`), as do the
+reads that need the same commands reduced (`PlainForm::bare_texts`): the number
+of analyses does not grow with the number of scripts. A `regexp` on unknown text
+counts as a write only in the plain script, so names that only such commands
+write are asked of the command as written, too.
 
 ## Bodies that always run
 

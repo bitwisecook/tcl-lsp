@@ -232,6 +232,31 @@ pub fn invocation_layout(
     })
 }
 
+/// Find where the callers wrote the word at `index` of a command that
+/// `rewrites`, outermost first, made. Each rewrite is how many of its caller's
+/// words it took and how many it put in their place; with more than two taken,
+/// those between the command and the member are `-parameters` values, which
+/// stand last among the new words. `found` gets the rewrite's position and the
+/// word's position among the words it took (C's `TclSpellFix`).
+pub fn trace_written_word(
+    rewrites: impl DoubleEndedIterator<Item = (usize, usize)> + ExactSizeIterator,
+    mut index: usize,
+    mut found: impl FnMut(usize, usize),
+) {
+    for (position, (taken, inserted)) in rewrites.enumerate().rev() {
+        let parameters = taken.saturating_sub(2);
+        let prefix = inserted.saturating_sub(parameters);
+        if index >= inserted {
+            index = index - inserted + taken;
+        } else if index >= prefix {
+            index = index - prefix + 1;
+            found(position, index);
+        } else {
+            return;
+        }
+    }
+}
+
 /// `namespace ensemble`'s own subcommand table (`ensembleSubcommands`,
 /// `tclEnsemble.c:50`) — resolved with flags `0`, so `namespace ensemble cr`
 /// is `create` and the miss reads `bad subcommand "…": must be …`.

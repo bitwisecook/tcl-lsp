@@ -24,6 +24,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_core_types::Code;
 use tcl_dialect::EscapeSyntax;
 use tcl_lexer::{SourceMap, Span, Token, TokenType, word_parts};
+use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::registry::{ExactInvocationCompletion, InvocationCompletionKnowledge};
 use tcl_registry::spec::OrderedCallerScripts;
 use tcl_registry::value_transfer::{AnalysisTier, BindingKind, DomainFact, Existence, FactView};
@@ -32,7 +33,7 @@ use tcl_registry::{
     InvocationArguments, InvocationWord, InvocationWords, ResolvedInvocation, ScriptTiming, Traits,
 };
 
-use super::ordered_guards::Guards;
+use super::ordered_guards::{Guards, divides_by_zero};
 use super::ordered_links::{Links, may_follow, statement_links};
 use super::read_verdict::{EarlierScript, OrderedEntry, ReadFrame, TraceEvidence};
 use super::same_frame_links::ReadFacts;
@@ -50,7 +51,7 @@ use crate::registry_invocation::effective_invocation_word;
 use crate::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
 use crate::ssa::Version;
 use crate::tcl_expr_eval::{
-    ConditionReading, EdgeFacts, EnvValue, PlaceFact, condition_edge_facts,
+    ConditionReading, EdgeFacts, Env, EnvValue, PlaceFact, condition_edge_facts,
     eval_tcl_expr_with_policy,
 };
 
@@ -73,6 +74,9 @@ struct Facts {
     dispatch_uncertain: bool,
     /// Whether the first run of the script may not come this way.
     conditional: bool,
+    /// The `-errorcode` of the error that stopped the script, where a path
+    /// with these facts has stopped at one that is known.
+    error_code: Option<String>,
     /// The variable links made so far.
     links: Links,
 }
@@ -280,6 +284,7 @@ enum UnbindEvidence {
 
 struct Reads<'a> {
     analyser: &'a Analyser,
+    fu: &'a FunctionUnit,
     registry: &'a CommandRegistry,
     declared_heads: &'a FxHashSet<String>,
     execution_namespace: &'a str,
@@ -299,8 +304,24 @@ struct Reads<'a> {
     /// The facts at the end of the last `catch` script, where it completed, and
     /// the depth of that `catch`.
     caught: Option<(u32, Facts)>,
-    /// The depth of the innermost command substitution being read.
+    around: Around,
+}
+
+/// What the script being read is in.
+#[derive(Clone, Copy, Default)]
+struct Around {
+    /// The depth of the innermost command substitution.
     bracket: Option<u32>,
+    /// Whether an error is caught.
+    catches: bool,
+    /// Whether the script names its frame (`uplevel #0`).
+    names_frame: bool,
+}
+
+impl Around {
+    fn may_stop(self) -> bool {
+        self.catches && self.names_frame
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -422,6 +443,8 @@ impl Reads<'_> {
             opaque: current.opaque || incoming.opaque,
             dispatch_uncertain: current.dispatch_uncertain || incoming.dispatch_uncertain,
             conditional: current.conditional || incoming.conditional,
+            error_code: std::mem::take(&mut current.error_code)
+                .filter(|code| incoming.error_code.as_ref() == Some(code)),
         };
     }
 
@@ -563,9 +586,9 @@ impl Reads<'_> {
 
     /// The script of a command substitution.
     fn bracketed(&mut self, script: &str, base: u32, flow: &mut Flow, depth: u32) {
-        let outer = self.bracket.replace(depth);
+        let outer = self.around.bracket.replace(depth);
         self.script(script, base, flow, depth);
-        self.bracket = outer;
+        self.around.bracket = outer;
     }
 
     fn variable(&mut self, base: u32, flow: &mut Flow, depth: u32) {
@@ -804,6 +827,9 @@ impl Reads<'_> {
             false
         });
         let split = self.split(expr, &mut paths, (base, reading), flow);
+        if !dispatch_uncertain && self.divides_by_zero(expr, policy, flow.normal.as_ref()) {
+            self.fail(flow, Some("ARITH DIVZERO {divide by zero}".to_owned()));
+        }
         Condition {
             truth: constant_condition(expr, policy),
             first: self.first_truth(expr, policy, flow.normal.as_ref()),
@@ -916,19 +942,44 @@ impl Reads<'_> {
         policy: crate::tcl_expr_eval::FoldPolicy,
         facts: Option<&Facts>,
     ) -> Option<bool> {
-        let facts = facts?;
-        if self.unbind_evidence == UnbindEvidence::TracePossible || facts.values.is_empty() {
+        let env = self.known_values(expr, facts?);
+        if env.is_empty() {
             return None;
         }
-        let env = self
-            .variables(expr)
+        eval_tcl_expr_with_policy(expr, &env, policy).map(|value| value.is_truthy())
+    }
+
+    /// The literals the variables of `expr` hold, where no trace may say
+    /// otherwise.
+    fn known_values(&self, expr: &ExprNode, facts: &Facts) -> Env {
+        if self.unbind_evidence == UnbindEvidence::TracePossible || facts.values.is_empty() {
+            return Env::new();
+        }
+        self.variables(expr)
             .into_iter()
             .filter_map(|name| {
                 let value = facts.values.get(&*facts.place(name))?;
                 Some((name.to_owned(), EnvValue::Str(value.clone())))
             })
-            .collect();
-        eval_tcl_expr_with_policy(expr, &env, policy).map(|value| value.is_truthy())
+            .collect()
+    }
+
+    fn divides_by_zero(
+        &self,
+        expr: &ExprNode,
+        policy: crate::tcl_expr_eval::FoldPolicy,
+        facts: Option<&Facts>,
+    ) -> bool {
+        facts.is_some_and(|facts| divides_by_zero(expr, &self.known_values(expr, facts), policy))
+    }
+
+    /// The script stops here with an error, whose `-errorcode` is `code`.
+    fn fail(&self, flow: &mut Flow, code: Option<String>) {
+        let failed = flow.normal.take().map(|facts| Facts {
+            error_code: code,
+            ..facts
+        });
+        self.join_completion(flow, Some(Code::Error), failed);
     }
 
     /// The variables `expr` reads directly, as it spells them.
@@ -1074,6 +1125,7 @@ impl Reads<'_> {
         };
         let Some(lookup) = resolved_head(self.analyser, head, base) else {
             self.unknown_command(flow);
+            self.replaced_command(head, &arguments(args), base, flow);
             return;
         };
         if is_declared_head(self.declared_heads, self.execution_namespace, &lookup) {
@@ -1090,19 +1142,11 @@ impl Reads<'_> {
         let Some(call) = resolution.resolved() else {
             self.unknown_command(flow);
             let at = head.source().span.start() + base;
-            let given: Option<Vec<&str>> = values.iter().map(|word| word.literal()).collect();
-            if !self.guards.procedure_reaches_caller(&lookup, at) {
+            if !self.guards.defines(&lookup, at) {
+                Self::may_write_given(&values, flow);
                 return;
             }
-            let reached = given.and_then(|given| self.guards.names_reached(&lookup, at, &given));
-            match (reached, flow.normal.as_mut()) {
-                (Some(names), Some(facts)) => {
-                    for name in &names {
-                        facts.write(name, Existence::Pending);
-                    }
-                }
-                _ => self.unknown_script(flow),
-            }
+            self.defined_command(&lookup, &values, at, flow);
             return;
         };
         if let Some(test) = (self.registry.get(&lookup)).and_then(|spec| spec.test_call) {
@@ -1137,9 +1181,55 @@ impl Reads<'_> {
             } else {
                 self.unplanned_invocation(&call, args, base, flow, depth)
             };
+        if self.runs_in_another_frame(&call) {
+            self.other_frame_script(&call, (head, args), base, flow, depth);
+        } else if (call.semantics.traits).contains(Traits::DEFERS_BODY)
+            && !call.semantics.traits.contains(Traits::DEFINES_PROCEDURE)
+        {
+            // It runs in the event loop, which any later command may enter.
+            let command = whole_span(&self.analyser.source, (head, args), base);
+            match (
+                self.guards.written_by_command(command, "::"),
+                &mut flow.normal,
+            ) {
+                (None, Some(facts)) => facts.widen_places(),
+                (written, _) => self.may_write(written, flow),
+            }
+        }
+        let before = flow.normal.as_ref().filter(|_| self.around.may_stop());
+        let before = before.cloned();
         self.effects(&call, args, writes, initialises, flow);
+        self.may_fail(&call, (head, args), base, before, flow);
         if opaque_body {
             self.unknown_script(flow);
+        }
+    }
+
+    /// In a caught script that names its frame, an error may end the script at
+    /// `call`, which is taken to have written what it is known to write. The
+    /// scripts of a command are read on their own.
+    fn may_fail(
+        &self,
+        call: &ResolvedInvocation<'_, '_>,
+        (head, args): (&WordExpr, &[WordExpr]),
+        base: u32,
+        before: Option<Facts>,
+        flow: &mut Flow,
+    ) {
+        let Some(before) = before else {
+            return;
+        };
+        let command = whole_span(&self.analyser.source, (head, args), base);
+        let roles = call.arg_roles().unwrap_or_default();
+        if !roles.iter().any(|(_, role)| *role == ArgRole::Body)
+            && self.guards.may_fail_itself(command)
+        {
+            let known = |after: &&Facts| before.opaque || !after.opaque;
+            let failed = flow.normal.as_ref().map(|after| {
+                let after = Some(after).filter(known);
+                after.unwrap_or(&before).clone()
+            });
+            self.join_completion(flow, Some(Code::Error), failed);
         }
     }
 
@@ -1327,7 +1417,7 @@ impl Reads<'_> {
         use tcl_registry::value_transfer::HandlerMatch;
         use tcl_registry::value_transfer::completion::{HandlerChain, HandlerLink};
 
-        if call.semantics.lowering_hook != Some(tcl_registry::hooks::LoweringHookId::Try) {
+        if call.semantics.lowering_hook != Some(LoweringHookId::Try) {
             return None;
         }
         let facts = flow.normal.as_ref()?;
@@ -1370,20 +1460,30 @@ impl Reads<'_> {
         };
         self.script_word(&args[shape.body_index], base, &mut protected, depth);
         let mut handled = Flow::default();
+        let escapes = self.analyser.lexer_config().escapes;
         for (code, facts) in completion_paths(protected) {
             let mut caught = false;
             for (index, handler) in handlers.iter().enumerate() {
-                if code.is_some_and(|code| chain.misses(index, code)) {
+                let traps = (handler.kind == TryClauseKind::Trap)
+                    .then(|| {
+                        let pattern = literals[handler.selector_index?];
+                        error_code_starts_with(facts.error_code.as_deref()?, pattern, escapes)
+                    })
+                    .flatten();
+                if traps == Some(false) || code.is_some_and(|code| chain.misses(index, code)) {
                     continue;
                 }
-                let mut path = Flow::continuing(facts.clone());
+                let mut path = Flow::continuing(Facts {
+                    error_code: None,
+                    ..facts.clone()
+                });
                 path.set_conditional(true);
                 self.bind_name_lists(call, handler.variable_list_index, &mut path, true);
                 let owner = &handlers[chain.owner(index)];
                 self.script_word(&args[owner.body_index], base, &mut path, depth);
                 self.join(&mut handled.normal, path.normal);
                 self.join_stopped(&mut handled, path.stopped);
-                if code.is_some_and(|code| chain.takes(index, code)) {
+                if traps == Some(true) || code.is_some_and(|code| chain.takes(index, code)) {
                     caught = true;
                     break;
                 }
@@ -1405,6 +1505,58 @@ impl Reads<'_> {
         Some(())
     }
 
+    /// A call of `name`, a procedure of the document.
+    fn defined_command(&self, name: &str, words: &[InvocationWord<'_>], at: u32, flow: &mut Flow) {
+        let written = self.guards.written_by_call(name, at);
+        self.may_write(written, flow);
+        if !self.guards.procedure_reaches_caller(name, at) {
+            return;
+        }
+        let given: Option<Vec<&str>> = words.iter().map(|word| word.literal()).collect();
+        let reached = given.and_then(|given| self.guards.names_reached(name, at, &given));
+        match (reached, flow.normal.as_mut()) {
+            (Some(names), Some(facts)) => {
+                for name in &names {
+                    facts.write(name, Existence::Pending);
+                }
+            }
+            _ => self.unknown_script(flow),
+        }
+    }
+
+    /// A call whose head is computed, or names a command that the document may
+    /// have replaced.
+    fn replaced_command(
+        &self,
+        head: &WordExpr,
+        words: &[InvocationWord<'_>],
+        base: u32,
+        flow: &mut Flow,
+    ) {
+        let word = crate::registry_invocation::invocation_word(head);
+        let at = head.source().span.start() + base;
+        match word.literal() {
+            None => Self::may_write_given(words, flow),
+            Some(name) if self.guards.defines(name, at) => {
+                self.defined_command(name, words, at, flow);
+            }
+            Some(_) => {}
+        }
+    }
+
+    /// A command the document doesn't define may write each variable it is given
+    /// the name of.
+    fn may_write_given(words: &[InvocationWord<'_>], flow: &mut Flow) {
+        let Some(facts) = flow.normal.as_mut() else {
+            return;
+        };
+        for name in words.iter().filter_map(|word| word.literal()) {
+            if tcl_syntax::naming::is_bare_var_name(name) {
+                facts.write(name, Existence::Pending);
+            }
+        }
+    }
+
     fn unknown_command(&self, flow: &mut Flow) {
         if let Some(facts) = flow.normal.as_mut() {
             facts.dispatch_uncertain = true;
@@ -1423,7 +1575,8 @@ impl Reads<'_> {
         depth: u32,
     ) {
         let base = tokens.base();
-        let list_loop_runs = self.list_loop_runs(call, plan);
+        let list_passes = self.list_loop_passes(call, plan);
+        let list_loop_runs = list_passes.map(|passes| passes > 0);
         let mut alternative = None;
         let mut loop_condition = Condition::default();
         let mut loop_next = None;
@@ -1481,17 +1634,15 @@ impl Reads<'_> {
                 flow.set_conditional(entered);
                 self.bind_name_lists(call, clause.operands(ArgRole::LoopVarList), &mut body, true);
             }
-            self.script_word(word, base, &mut body, depth);
+            self.clause_body(clause.timing, (word, base), &mut body, depth);
             if clause.timing == ClauseTiming::PerIteration {
-                let endless = truth == Some(true);
-                self.finish_pass((call, tokens), (word, loop_next), endless, &mut body, depth);
+                let passes = (truth == Some(true), list_passes == Some(1));
+                self.finish_pass((call, tokens), (word, loop_next), passes, &mut body, depth);
             }
             leaves |= clause.timing != ClauseTiming::Protected && body.leaves();
             match clause.timing {
                 ClauseTiming::Protected => {
-                    if call.semantics.lowering_hook
-                        == Some(tcl_registry::hooks::LoweringHookId::Catch)
-                    {
+                    if call.semantics.lowering_hook == Some(LoweringHookId::Catch) {
                         self.caught = body.normal.clone().map(|facts| (depth, facts));
                     }
                     self.observe_completion(&mut body);
@@ -1525,13 +1676,26 @@ impl Reads<'_> {
         flow.set_conditional(entered || leaves);
     }
 
+    fn clause_body(
+        &mut self,
+        timing: ClauseTiming,
+        (word, base): (&WordExpr, u32),
+        body: &mut Flow,
+        depth: u32,
+    ) {
+        let around = self.around;
+        self.around.catches |= timing == ClauseTiming::Protected;
+        self.script_word(word, base, body, depth);
+        self.around = around;
+    }
+
     /// Runs what follows one pass over a loop's `body`: its `next` script,
     /// and the paths its `continue` and `break` take.
     fn finish_pass(
         &mut self,
         (call, tokens): (&ResolvedInvocation<'_, '_>, InvocationTokens<'_>),
         (word, next): (&WordExpr, Option<&WordExpr>),
-        endless: bool,
+        (endless, once): (bool, bool),
         body: &mut Flow,
         depth: u32,
     ) {
@@ -1542,7 +1706,7 @@ impl Reads<'_> {
         if let Some(next) = next {
             self.script_word(next, tokens.base(), body, depth);
         }
-        let breaking = Self::take_completion(body, Code::Break);
+        let mut breaking = Self::take_completion(body, Code::Break);
         // A repeating-loop proof needs the same continuation on every iteration.
         if only_continues
             && next.is_none()
@@ -1550,6 +1714,10 @@ impl Reads<'_> {
             && self.proves_repetition(call, tokens, word, body)
         {
             body.normal = None;
+        }
+        // A pass before the one that breaks is taken to have run.
+        if !once && self.around.bracket != Some(depth) {
+            self.assume_a_pass_ran(&mut breaking, body.normal.as_ref());
         }
         self.join(&mut body.normal, breaking);
     }
@@ -1564,7 +1732,7 @@ impl Reads<'_> {
         condition: &Condition,
         depth: u32,
     ) -> bool {
-        self.bracket != Some(depth)
+        self.around.bracket != Some(depth)
             && condition.first != Some(false)
             && !self.iterates_nothing(call, plan, args, flow.normal.as_ref())
     }
@@ -1750,6 +1918,115 @@ impl Reads<'_> {
             })
     }
 
+    /// Whether `call` runs a script in this interpreter at once, and never in
+    /// the frame it is called in.
+    fn runs_in_another_frame(&self, call: &ResolvedInvocation<'_, '_>) -> bool {
+        let words = call.words.arguments();
+        let texts: Vec<_> = (0..words.len())
+            .map(|index| words.literal_at(index).unwrap_or_default())
+            .collect();
+        let head = call.canonical_command;
+        let traits = call.semantics.traits;
+        let shared = call.semantics.body_kind != BodyKind::Plain
+            && traits.contains(Traits::EVALUATES_CODE | Traits::SCRIPT_CONCATENATES_ARGS)
+            && !traits.contains(Traits::DEFERS_BODY)
+            && (self.registry.frame_effect(head))
+                .is_none_or(|effect| effect.resolve_in(&texts, self.registry).0.is_global_frame());
+        let lambda = || {
+            let roles = call.arg_roles().unwrap_or_default();
+            roles
+                .iter()
+                .any(|(_, role)| *role == ArgRole::LambdaLiteral)
+        };
+        call.semantics.body_interpreter.resolve(words) == InterpreterScope::Current
+            && (shared || lambda())
+    }
+
+    /// Runs what `args` hold of a script for the global frame, a namespace or an
+    /// anonymous procedure. Of another frame, only the names it writes there
+    /// matter.
+    fn other_frame_script(
+        &mut self,
+        call: &ResolvedInvocation<'_, '_>,
+        (head, args): (&WordExpr, &[WordExpr]),
+        base: u32,
+        flow: &mut Flow,
+        depth: u32,
+    ) {
+        let words = call.words.arguments();
+        let texts: Vec<_> = (0..args.len())
+            .map(|index| words.literal_at(index).unwrap_or_default())
+            .collect();
+        let Some(facts) = flow.normal.as_ref() else {
+            return;
+        };
+        let namespace = (self.guards).namespace_run_in(
+            self.execution_namespace,
+            call.canonical_command,
+            &texts,
+        );
+        let bodies = call.arg_roles().unwrap_or_default().into_iter();
+        let bodies: Vec<_> = bodies.filter(|(_, role)| *role == ArgRole::Body).collect();
+        if let [(index, _)] = bodies.as_slice()
+            && index + 1 == args.len()
+            && &*namespace == "::"
+            && facts.links.in_root_frame()
+        {
+            let around = self.around;
+            self.around.names_frame = true;
+            self.script_word(&args[*index], base, flow, depth);
+            self.around = around;
+            return;
+        }
+        if bodies.iter().any(|(index, _)| index + 1 < args.len()) {
+            // The words make the script between them.
+            self.unknown_script(flow);
+            return;
+        }
+        let command = whole_span(&self.analyser.source, (head, args), base);
+        let written = self.guards.written_by_command(command, &namespace);
+        // What was unset, and the script may leave so.
+        let left: Vec<String> = match bodies.as_slice() {
+            [(index, _)]
+                if facts.links.in_root_frame()
+                    && facts.is_certain()
+                    && self.guards.shows_its_writes(command) =>
+            {
+                let left = |name: &&String| {
+                    let place = facts.place(name);
+                    self.at(facts, &place) == Existence::Unbound
+                        && (self.guards).may_leave(
+                            self.fu,
+                            texts[*index],
+                            (true, &namespace),
+                            (command, name),
+                        )
+                };
+                written.iter().flatten().filter(left).cloned().collect()
+            }
+            _ => Vec::new(),
+        };
+        self.may_write(written, flow);
+        if let Some(facts) = flow.normal.as_mut() {
+            for name in left {
+                facts.write(&name, Existence::MayBound);
+            }
+        }
+    }
+
+    /// Any of `names` may be written, or any at all where they are not known.
+    fn may_write(&self, names: Option<FxHashSet<String>>, flow: &mut Flow) {
+        let Some(names) = names else {
+            self.unknown_script(flow);
+            return;
+        };
+        if let Some(facts) = flow.normal.as_mut() {
+            for name in names {
+                facts.write(&name, Existence::Pending);
+            }
+        }
+    }
+
     /// Whether a list loop walks a variable last set to an empty list.
     fn iterates_nothing(
         &self,
@@ -1784,11 +2061,11 @@ impl Reads<'_> {
             })
     }
 
-    fn list_loop_runs(
+    fn list_loop_passes(
         &self,
         call: &ResolvedInvocation<'_, '_>,
         plan: &tcl_registry::ClausePlan,
-    ) -> Option<bool> {
+    ) -> Option<usize> {
         let words = call.words.arguments();
         let escapes = self.analyser.lexer_config().escapes;
         let mut groups = plan
@@ -1803,7 +2080,7 @@ impl Reads<'_> {
             })
             .peekable();
         groups.peek()?;
-        groups.try_fold(false, |runs, (names, values)| {
+        groups.try_fold(0, |passes: usize, (names, values)| {
             let dict_header = self
                 .registry
                 .arg_type_hint(
@@ -1819,13 +2096,13 @@ impl Reads<'_> {
             }
             let Some(names) = words.literal_at(names) else {
                 // An empty value list adds no iterations even with computed names.
-                return values.is_empty().then_some(runs);
+                return values.is_empty().then_some(passes);
             };
             let names = tcl_syntax::list::split_list_in(names, escapes).ok()?;
             if names.is_empty() || (dict_header && names.len() != 2) {
                 return None;
             }
-            Some(runs || !values.is_empty())
+            Some(passes.max(values.len().div_ceil(names.len())))
         })
     }
 
@@ -2062,6 +2339,28 @@ impl Reads<'_> {
         }
     }
 
+    /// Whether the registry says that `call` writes its outputs, and leaves open
+    /// what it makes of them: `vwait` returns once a script has set its variable.
+    fn leaves_outputs_unstated(&self, call: &ResolvedInvocation<'_, '_>) -> bool {
+        use tcl_registry::value_transfer::{
+            Budget, EvalRoute, FactDomain, LiteralInputs, NoRouteReason, TransferAnswer,
+        };
+
+        let profile = self.registry.profile();
+        let inputs = LiteralInputs::new(call.canonical_command, None, &[], profile);
+        call.semantics.value.semantics().is_some_and(|semantics| {
+            matches!(
+                semantics.route(),
+                EvalRoute::None {
+                    reason: NoRouteReason::Declared
+                }
+            ) && matches!(
+                semantics.transfer(FactDomain::Existence, &inputs, &mut Budget::evaluation()),
+                TransferAnswer::Generic
+            )
+        })
+    }
+
     fn write_outputs(
         &self,
         call: &ResolvedInvocation<'_, '_>,
@@ -2099,9 +2398,12 @@ impl Reads<'_> {
             }
             return;
         }
+        let unstated = !must_write && self.leaves_outputs_unstated(call);
         for name in names {
             let bound = Existence::Bound(BindingKind::Scalar);
-            let fact = if must_write {
+            let fact = if unstated {
+                Existence::Pending
+            } else if must_write {
                 bound
             } else {
                 let prior = self.at(facts, &name);
@@ -2243,10 +2545,43 @@ impl Reads<'_> {
             if dispatch_uncertain {
                 let stopped = flow.normal.clone();
                 self.join_completion(flow, None, stopped);
+            } else if code == Some(Code::Error) {
+                self.fail(flow, self.raised_error_code(call));
             } else {
                 let stopped = flow.normal.take();
                 self.join_completion(flow, code, stopped);
             }
+        }
+    }
+
+    /// The `-errorcode` of the error that `call` raises, where its words say.
+    fn raised_error_code(&self, call: &ResolvedInvocation<'_, '_>) -> Option<String> {
+        use tcl_registry::value_transfer::{
+            Budget, CompletionOutcome, EvalAnswer, ExactValueOrUnavailable, LiteralInputs,
+            OperandId,
+        };
+
+        let args = call.words.arguments();
+        let words: Vec<_> = (0..args.exact_argv_len()?)
+            .map(|index| args.literal_at(index))
+            .collect();
+        let texts: Vec<_> = words.iter().map(|word| word.unwrap_or_default()).collect();
+        let profile = self.registry.profile();
+        let mut inputs = LiteralInputs::new(call.canonical_command, None, &texts, profile);
+        for (index, _) in words.iter().enumerate().filter(|(_, word)| word.is_none()) {
+            inputs = inputs.with_unproven(OperandId(index));
+        }
+        let semantics = call.semantics.value.semantics()?;
+        let EvalAnswer::Evaluated(outcome) = semantics.evaluate(&inputs, &mut Budget::evaluation())
+        else {
+            return None;
+        };
+        match outcome.completion {
+            CompletionOutcome::Error {
+                error_code: ExactValueOrUnavailable::Exact(code),
+                ..
+            } => String::from_utf8(code.bytes).ok(),
+            _ => None,
         }
     }
 
@@ -2267,6 +2602,17 @@ impl Reads<'_> {
         };
         for index in [phases.setup, phases.body].into_iter().flatten() {
             self.script_word(&args[index], base, &mut scripts, depth);
+        }
+        // A command that is not known is taken to succeed.
+        let normal = scripts.normal.clone();
+        for (_, failed) in scripts
+            .stopped
+            .iter_mut()
+            .filter(|(code, _)| code.is_none())
+        {
+            let mut path = Some(std::mem::take(failed));
+            self.assume_a_pass_ran(&mut path, normal.as_ref());
+            *failed = path.unwrap_or_default();
         }
         self.observe_completion(&mut scripts);
         scripts.set_conditional(false);
@@ -2310,6 +2656,13 @@ fn completion_paths(flow: Flow) -> impl Iterator<Item = (Option<Code>, Facts)> {
         .map(|normal| (Some(Code::Ok), normal))
         .into_iter()
         .chain(flow.stopped)
+}
+
+/// Whether the elements of `pattern` begin the error code `code`.
+fn error_code_starts_with(code: &str, pattern: &str, escapes: EscapeSyntax) -> Option<bool> {
+    let code = tcl_syntax::list::split_list_in(code, escapes).ok()?;
+    let pattern = tcl_syntax::list::split_list_in(pattern, escapes).ok()?;
+    Some(code.starts_with(&pattern))
 }
 
 /// The existence facts `expr` proves of the frame's own variables.
@@ -2449,6 +2802,23 @@ fn computed_element_arrays<'w>(
         .collect()
 }
 
+/// Where the command of these words stands in `source`.
+fn whole_span(source: &str, (head, args): (&WordExpr, &[WordExpr]), base: u32) -> Span {
+    let last = args.last().unwrap_or(head).source().span;
+    let (start, mut end) = (last.start() + base, last.end() + base);
+    // A word's span leaves out what closes it.
+    let closer = match source.as_bytes().get(start as usize) {
+        Some(b'{') => Some(&b'}'),
+        Some(b'[') => Some(&b']'),
+        Some(b'"') => Some(&b'"'),
+        _ => None,
+    };
+    if closer.is_some() && source.as_bytes().get(end as usize) == closer {
+        end += 1;
+    }
+    Span::new(head.source().span.start() + base, end)
+}
+
 fn absolute_span(span: Span, base: u32) -> Span {
     Span::new(base + span.start(), base + span.end())
 }
@@ -2552,8 +2922,6 @@ fn projection(
     base: u32,
     host_count: &mut usize,
 ) -> Option<Projection<'static>> {
-    use tcl_registry::hooks::LoweringHookId;
-
     let lookup = resolved_head(analyser, head, base)?;
     if is_declared_head(declared_heads, execution_namespace, &lookup) {
         return None;
@@ -2563,11 +2931,6 @@ fn projection(
     if let Some(test) = spec.test_call {
         // A selected host may install a trace even when we decline to replay it.
         *host_count += 1;
-        // A lexical verdict cannot account for command table effects
-        // during the host's own substitutions.
-        if eager_scripts && !substitutes_only_pure(analyser, registry, statement, base) {
-            return None;
-        }
         let values = arguments(args);
         return test
             .scripts(InvocationArguments::structured(&values))
@@ -2644,34 +3007,6 @@ fn projection(
     } else {
         writes_in_body.then_some(Projection::BodyWrites)
     }
-}
-
-/// Whether each command in the brackets of `statement` is a builtin that has
-/// no effect (`-result [list ok [string repeat a 80]]`).
-fn substitutes_only_pure(
-    analyser: &Analyser,
-    registry: &CommandRegistry,
-    statement: &Statement,
-    base: u32,
-) -> bool {
-    let embedded = crate::ir_helpers::evaluated_command_substitutions(statement, registry);
-    !embedded.opaque
-        && embedded.all_commands().all(|words| {
-            let mut words = words.iter().map(crate::ir_helpers::CommandWord::literal);
-            let Some(Some(head)) = words.next() else {
-                return false;
-            };
-            let verdict = analyser
-                .head_identities
-                .verdict_at(head, statement.span().start() + base);
-            let HeadVerdict::Builtin(target) = verdict else {
-                return false;
-            };
-            let args: Vec<_> = words
-                .map(|word| word.unwrap_or_default().to_owned())
-                .collect();
-            crate::side_effects::classify_side_effects(registry, &target, &args, None, None).pure
-        })
 }
 
 /// Whether a body that `head` runs in this frame (`catch {test …}`) calls a
@@ -3012,17 +3347,13 @@ fn projection_calls<'a>(
             };
             // Synthetic word effects describe what the whole host may do.
             // Its first argument still sees the state from before those effects.
-            let prelude = if matches!(projection, Projection::Phases(_)) {
-                0
-            } else {
-                cfg_block.statements[..entry_index]
-                    .iter()
-                    .rev()
-                    .take_while(|stmt| {
-                        stmt.synthetic_marker().is_some() && stmt.span() == statement.span()
-                    })
-                    .count()
-            };
+            let prelude = cfg_block.statements[..entry_index]
+                .iter()
+                .rev()
+                .take_while(|stmt| {
+                    stmt.synthetic_marker().is_some() && stmt.span() == statement.span()
+                })
+                .count();
             calls.push(ProjectionCall {
                 block,
                 index,
@@ -3643,6 +3974,7 @@ impl Hosts<'_> {
             let mut reads = Reads {
                 analyser,
                 registry,
+                fu,
                 declared_heads,
                 execution_namespace: frame.execution_namespace,
                 command_mutations: frame.command_mutations,
@@ -3657,7 +3989,7 @@ impl Hosts<'_> {
                 rebinds: &rebinds,
                 guard: None,
                 caught: None,
-                bracket: None,
+                around: Around::default(),
             };
             let flow = call.replay(&mut reads, (links.clone(), values), base);
             if flow.is_some() {

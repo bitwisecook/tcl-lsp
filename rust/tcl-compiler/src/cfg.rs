@@ -422,8 +422,26 @@ pub(crate) enum BodyFrame {
     Namespace,
 }
 
+/// What the code a function calls or runs in another frame may do to a name
+/// that nothing in the function spells.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct CalleeNames {
+    /// [`Self::caller_frame_barrier`]'s `writes` less those of a callee whose
+    /// caller-frame script spells every name it writes and runs only the
+    /// registry's commands as far as the module can tell
+    /// ([`crate::cfg_builder::upvar_info::UpvarInfo::caller_frame_spelled_writes`]):
+    /// such a call may set another name only through code the module cannot
+    /// see, which [`crate::unseen_effects::Policy::Lenient`] does not assume.
+    /// Leaves out the writes of [`Function::opaque_scripts`].
+    pub unspelled_writes: bool,
+    /// Code this function runs in another frame may read a global only a value
+    /// spells (`proc r a {expr $a}`, `uplevel #0 {if $c {…}}`), so no store of
+    /// a global frame is dead to a rewrite. A diagnostic does not assume it
+    /// ([`crate::unseen_effects::Policy::Lenient`]).
+    pub reads_by_value: bool,
+}
+
 /// A complete control-flow graph for a single procedure or top-level script.
-#[allow(clippy::struct_excessive_bools)] // Independent facts of a body, not a state machine.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Function {
     /// Display name: the procedure's qualified name (`"::ns::proc"`), or
@@ -513,9 +531,11 @@ pub struct Function {
     /// they reach may, by the statement's span.
     pub(crate) arm_unbinds: FxHashMap<Span, std::collections::BTreeSet<String>>,
     /// The words of each condition or dispatch, by the span of its definition
-    /// point, whose substitutions hold a script that writes a name in a body
-    /// (`if {[if $c {set l 4}] ne ""}`).
+    /// point, whose substitutions write a name (`if {[gets $f line] >= 0}`).
     pub(crate) script_words: FxHashMap<Span, Vec<crate::ir_helpers::WordStep>>,
+    /// Those of [`Self::script_words`] that write one in a body
+    /// (`if {[if $c {set l 4}] ne ""}`), or through a procedure.
+    pub(crate) body_script_words: FxHashSet<Span>,
     /// The names each statement or condition reads only because its write of
     /// them may not happen (`$c && [set k 2]`), by the span of its definition
     /// point. Such a read keeps the store before it, and uses the value only
@@ -585,26 +605,15 @@ pub struct Function {
     /// reads this one and decides computed-head calls by its own rule, the
     /// same for `$o m` as a statement as for `[$o m]` in a word.
     pub caller_frame_barrier_except_computed_heads: crate::dynamic_names::DynamicNameBarrier,
-    /// [`Self::caller_frame_barrier`]'s `writes` less those of a callee whose
-    /// caller-frame script spells every name it writes and runs only the
-    /// registry's commands as far as the module can tell
-    /// ([`crate::cfg_builder::upvar_info::UpvarInfo::caller_frame_spelled_writes`]):
-    /// such a call may set another name only through code the module cannot
-    /// see, which [`crate::unseen_effects::Policy::Lenient`] does not assume.
-    /// Leaves out the writes of [`Self::opaque_scripts`].
-    pub caller_frame_unspelled_writes: bool,
-    /// Code this function runs in another frame may read a global only a value
-    /// spells (`proc r a {expr $a}`, `uplevel #0 {if $c {…}}`), so no store of
-    /// a global frame is dead to a rewrite. A diagnostic does not assume it
-    /// ([`crate::unseen_effects::Policy::Lenient`]).
-    pub callee_reads_by_value: bool,
+    /// What code in other frames does to names nothing here spells.
+    pub callee_names: CalleeNames,
     /// The blocks whose commands raise the writes and destroys of
     /// [`Self::caller_frame_barrier`], or `None` when one of them has no block
     /// of its own to name.
     pub caller_frame_barrier_blocks: Option<BTreeSet<BlockId>>,
     /// The spans of the statements whose words run a script that is run-time
     /// data (`puts [if 1 $script]`): it may write any name, from there on.
-    /// [`Self::caller_frame_unspelled_writes`] leaves these out.
+    /// [`CalleeNames::unspelled_writes`] leaves these out.
     pub(crate) opaque_scripts: rustc_hash::FxHashSet<Span>,
     /// The commands the document declares as plain calls, with the frame
     /// effect each declaration states ([`crate::ir::DeclaredFrameEffects`]),
@@ -662,6 +671,7 @@ impl Function {
             caught_steps: FxHashMap::default(),
             arm_unbinds: FxHashMap::default(),
             script_words: FxHashMap::default(),
+            body_script_words: FxHashSet::default(),
             kept_reads: FxHashMap::default(),
             elsewhere_writes: FxHashMap::default(),
             elsewhere_unseen: FxHashSet::default(),
@@ -678,8 +688,7 @@ impl Function {
             caller_frame_barrier: crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_barrier_except_computed_heads:
                 crate::dynamic_names::DynamicNameBarrier::default(),
-            caller_frame_unspelled_writes: false,
-            callee_reads_by_value: false,
+            callee_names: CalleeNames::default(),
             caller_frame_barrier_blocks: Some(BTreeSet::new()),
             opaque_scripts: rustc_hash::FxHashSet::default(),
             declared_frame_effects: std::sync::Arc::default(),

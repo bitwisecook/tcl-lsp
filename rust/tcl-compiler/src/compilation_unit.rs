@@ -510,9 +510,9 @@ fn frame_facts(
         barrier,
         crate::unseen_effects::UnspelledWrites {
             anywhere: written.directly
-                || cfg.caller_frame_unspelled_writes
+                || cfg.callee_names.unspelled_writes
                 || !cfg.opaque_scripts.is_empty(),
-            elsewhere: written.directly || cfg.caller_frame_unspelled_writes,
+            elsewhere: written.directly || cfg.callee_names.unspelled_writes,
             through_links: written.sites,
         },
     );
@@ -1141,6 +1141,7 @@ impl FunctionUnit {
             None,
             None,
             &instance_classes,
+            None,
         )
     }
 
@@ -1216,7 +1217,7 @@ impl FunctionUnit {
     /// SCCP's existence fold already apply.
     #[must_use]
     pub const fn dynamic_barrier_blocks_value_motion(&self) -> bool {
-        !self.dynamic_names.is_clear() || self.cfg.callee_reads_by_value
+        !self.dynamic_names.is_clear() || self.cfg.callee_names.reads_by_value
     }
 
     /// Recover the absolute span of `span` (a span carried by this unit's
@@ -1379,6 +1380,7 @@ impl FunctionUnit {
             None,
             None,
             &instance_classes,
+            None,
         )
     }
 }
@@ -1392,8 +1394,8 @@ pub enum FunctionUnitIdentity<'a> {
     TopLevel,
     /// A named procedure in the interprocedural solve.
     Procedure(&'a str),
-    /// A method or synthetic body outside the procedure solve.
-    Other,
+    /// A method or synthetic body, by the name of its unit.
+    Other(&'a str),
 }
 
 /// Complete compilation artefacts for a source document.
@@ -2810,6 +2812,7 @@ impl CompilationUnit {
             None,
             None,
             &top_instance_classes,
+            None,
         ));
         for fu in self.procedures.values_mut() {
             let instance_classes =
@@ -2823,6 +2826,7 @@ impl CompilationUnit {
                 None,
                 None,
                 &instance_classes,
+                None,
             ));
         }
 
@@ -3128,7 +3132,7 @@ impl CompilationUnit {
             .map(|unit| (FunctionUnitIdentity::Procedure(unit.name.as_str()), unit));
         let extra = self
             .sorted_methods_and_body_units()
-            .map(|unit| (FunctionUnitIdentity::Other, unit));
+            .map(|unit| (FunctionUnitIdentity::Other(unit.name.as_str()), unit));
         std::iter::once((FunctionUnitIdentity::TopLevel, &self.top_level))
             .chain(procedures)
             .chain(extra)

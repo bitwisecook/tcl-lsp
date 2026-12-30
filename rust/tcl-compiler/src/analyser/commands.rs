@@ -1736,7 +1736,9 @@ impl Analyser {
                     is_mathfunc_call: false,
                     ensemble_dispatch: None,
                     subcommand_word,
-                    command_end: arg_tokens_in.last().map(|&word| word_end(word)),
+                    command_end: arg_tokens_in
+                        .last()
+                        .map(|&word| word_end(&self.source, word)),
                 },
             );
             // iRules ``call PROC ARG...`` — record an additional
@@ -7709,9 +7711,9 @@ fn segment_argc(seg: &SegmentedCommand) -> Option<usize> {
     Some(seg.argv.len().saturating_sub(1))
 }
 
-/// Offset just past a word, its closing delimiter included.
-fn word_end(word: Token) -> u32 {
-    word.span.end() + u32::from(word.content_offset)
+/// Offset just past a word of `source`, its closing delimiter included.
+fn word_end(source: &str, word: Token) -> u32 {
+    super::utils::full_word_span(word, source).end()
 }
 
 /// The content span of a nested command's first argument when it is a literal
@@ -7786,7 +7788,7 @@ fn record_command_invocations(
             segment_argc(seg),
             None,
             nested_subcommand_word(sm, seg),
-            seg.argv.last().map(|&word| word_end(word)),
+            seg.argv.last().map(|&word| word_end(sm.source(), word)),
         ));
     }
     let name = nested_registry_head(seg, Some(collected.bindings));
@@ -7901,6 +7903,7 @@ pub(super) fn script_frame_span(
 /// braced text to descend into: one bare word, or a command built with
 /// `list`. With `more`, words that cannot be read follow the script.
 fn record_unbraced_script_heads(
+    sm: &SourceMap<'_>,
     registry: &CommandRegistry,
     name: &str,
     seg: &SegmentedCommand,
@@ -7924,7 +7927,7 @@ fn record_unbraced_script_heads(
             collected.frame = Some(frame);
         }
         if let Some(word) = one_word_script(text, token) {
-            let end = word_end(token);
+            let end = word_end(sm.source(), token);
             collected.push((word.to_owned(), token.span, known(0), None, None, Some(end)));
         } else if let Some(built) =
             crate::script_arg::list_quoted_script_command(registry, token, text)
@@ -7957,7 +7960,7 @@ fn record_nested_body_invocations(
             .is_none_or(|first| syntax.concatenated_script(sm, seg, first, config).is_none())
         {
             let more = concatenated.is_some();
-            record_unbraced_script_heads(registry, name, seg, args, more, collected);
+            record_unbraced_script_heads(sm, registry, name, seg, args, more, collected);
         }
     }
     collected.caught.extend(

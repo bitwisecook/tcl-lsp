@@ -509,6 +509,14 @@ impl Namespaces for Interp {
             .collect()
     }
 
+    fn path_of(&self, ns: NsId) -> Vec<NsId> {
+        self.namespaces()
+            .path(ns.0 as usize)
+            .iter()
+            .map(|&id| NsId(id as u32))
+            .collect()
+    }
+
     fn procs_in(&self, ns: NsId) -> Vec<String> {
         self.namespaces()
             .proc_names(ns.0 as usize)

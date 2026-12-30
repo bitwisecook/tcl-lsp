@@ -1282,6 +1282,8 @@ pub trait Namespaces {
     /// The unqualified names of commands defined **directly** in `ns`. Mirrors a
     /// walk of `Namespace.cmdTable`; backs `info commands`.
     fn commands_in(&self, ns: NsId) -> Vec<String>;
+    /// The namespaces of `ns`'s `namespace path`, in order.
+    fn path_of(&self, ns: NsId) -> Vec<NsId>;
     /// The unqualified names of **user procedures** defined directly in `ns` (the
     /// `TclIsProc` subset of [`commands_in`](Self::commands_in)); backs `info procs`.
     fn procs_in(&self, ns: NsId) -> Vec<String>;

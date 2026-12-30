@@ -1071,10 +1071,15 @@ impl Namespaces {
     }
 
     /// Resolve `qualified` to a live namespace, or `None`. A retained dying
-    /// edge may be traversed to reach a child whose own token is still live,
-    /// but a dying/dead final token is never returned as a public namespace.
+    /// edge may be traversed to reach a child whose own token is still live, as
+    /// C does with a name it has looked up before, but a dying/dead final token
+    /// is never returned as a public namespace.
     #[must_use]
     pub fn find_namespace(&self, current: NsId, qualified: &[u8]) -> Option<NsId> {
+        // Only the global namespace has the empty name, and only from there.
+        if qualified.is_empty() && current != GLOBAL {
+            return None;
+        }
         let absolute = qualified.starts_with(b"::");
         let mut ns = if absolute { GLOBAL } else { current };
         for part in split_qualifier(qualified) {
@@ -1085,6 +1090,22 @@ impl Namespaces {
                 .or_else(|| self.dying_children.get(&(ns, part.to_vec())).copied())?;
         }
         self.namespace_is_live(ns).then_some(ns)
+    }
+
+    /// [`Self::find_namespace`] for `namespace delete`, which always walks the
+    /// tables: the children of a namespace that has left its parent's table
+    /// cannot be found.
+    pub(crate) fn find_linked_namespace(&self, current: NsId, qualified: &[u8]) -> Option<NsId> {
+        let mut ns = if qualified.starts_with(b"::") {
+            GLOBAL
+        } else {
+            current
+        };
+        let found = self.find_namespace(current, qualified)?;
+        for part in split_qualifier(qualified) {
+            ns = self.linked_child(ns, part)?;
+        }
+        (ns == found).then_some(ns)
     }
 
     /// Whether `ns` still denotes a public namespace token. A dying arena node
@@ -1645,6 +1666,19 @@ impl Namespaces {
         self.unlinked.insert(ns);
     }
 
+    /// Take `ns` out of every `namespace path`.
+    pub(crate) fn drop_from_paths(&mut self, ns: NsId) {
+        for node in &mut self.arena {
+            node.path.retain(|entry| *entry != ns);
+        }
+    }
+
+    /// Whether the dying token has left its parent's table, which makes its
+    /// name free again.
+    pub(crate) fn is_unlinked(&self, ns: NsId) -> bool {
+        self.unlinked.contains(&ns)
+    }
+
     /// Drop the temporary lookup edges of `root`'s subtree, callback-created
     /// namespaces included, after the final post-callback sweep.
     pub(crate) fn finish_namespace_teardown(&mut self, root: NsId) {
@@ -1774,16 +1808,12 @@ impl Namespaces {
         }
     }
 
-    /// Clear one dying namespace's own variable table and drop it from every
-    /// `namespace path`, while retaining its child links and metadata for the
-    /// recursive delete callbacks still to run. The command table is emptied
+    /// Clear one dying namespace's own variable table, while retaining its child
+    /// links and metadata for the recursive delete callbacks still to run. The command table is emptied
     /// one token at a time afterwards, in hash order; the final fixed-point
     /// sweep clears the retained metadata and links.
     pub(crate) fn clear_namespace_token(&mut self, ns: NsId) {
         self.arena[ns].vars = VarTable::default();
-        for node in &mut self.arena {
-            node.path.retain(|entry| *entry != ns);
-        }
     }
 
     /// Recursively clear a namespace and its descendants: dropping the `VarTable`

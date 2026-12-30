@@ -3938,6 +3938,7 @@ impl Analyser {
         // textually and still resolve at run time.
         self.attach_qualified_var_references();
         self.attach_early_var_reads();
+        self.early_var_reads.clear();
     }
 
     /// Canonicalise the order of the walk-populated, order-sensitive result

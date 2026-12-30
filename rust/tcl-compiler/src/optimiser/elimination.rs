@@ -393,7 +393,7 @@ impl<'a> Defined<'a> {
                 .map_or(Self::Nothing, |summary| {
                     Self::Callees(&summary.defined_callees)
                 }),
-            FunctionUnitIdentity::TopLevel | FunctionUnitIdentity::Other => Self::Nothing,
+            FunctionUnitIdentity::TopLevel | FunctionUnitIdentity::Other(_) => Self::Nothing,
         }
     }
 
@@ -971,7 +971,7 @@ fn run_methods(
             enclosing_class,
             config: tcl_lexer::LexerConfig::for_profile(ctx.dialect),
         };
-        let identity = FunctionUnitIdentity::Other;
+        let identity = FunctionUnitIdentity::Other(fu.name.as_str());
         let result_spans = ir_method.map_or_default(|method| result_spans_of(&method.body, true));
         let baseline = emit_dead_stores_and_unused(
             ctx,
