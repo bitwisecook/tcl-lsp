@@ -277,6 +277,13 @@ reads that argument, a read inside it does not happen and gives no W210
 summary cannot follow count as looking at every argument. So does a call with
 the wrong number of words, which reports although the call fails first.
 
+The same holds for an argument whose every mention in the procedure is the body
+of a definition (`proc $name $params $body`): that body runs later, in a frame
+of its own (#3593). It also holds for an argument that is only stored in a
+variable (`lappend Passes $body`), where no other code of the file that mentions
+the variable may evaluate a script. A definition with stored words is no such
+code. A procedure with a command substitution is not followed.
+
 ## Procedures whose text states a computed command
 
 A procedure with a computed command may write any variable, so after a call of

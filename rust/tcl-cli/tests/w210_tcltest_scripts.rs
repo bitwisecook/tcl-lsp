@@ -260,6 +260,143 @@ catch {set x 1; ::tcltest::test t d -body {puts $x}}",
     ]);
 }
 
+/// A braced word is no script of this frame where the procedure it is given to
+/// makes it the body of another procedure.
+#[test]
+fn a_braced_word_that_becomes_a_procedure_body_3593() {
+    check(&[
+        right(
+            r"proc define {name params body} {proc $name $params $body}
+define show {text} {set line $text; puts $line}
+show 1",
+            &[],
+        ),
+        right(
+            r"proc define {name params body} {
+    if {$name eq {}} return
+    proc ::$name $params ${body}
+}
+define show {text} {puts $text}",
+            &[],
+        ),
+        missed(
+            r"proc define {name params body} {proc $name $params $body; uplevel 1 $body}
+define show {text} {puts $text}",
+            &["text"],
+        ),
+        missed(
+            r"proc define {name params body} {set b $body; uplevel 1 $b}
+define show {text} {puts $text}",
+            &["text"],
+        ),
+        right(
+            r"proc define {name params body} {proc $name $params $body}
+define show $text {puts $text}",
+            &["text"],
+        ),
+    ]);
+}
+
+/// A braced word a procedure only stores is no script of this frame.
+#[test]
+fn a_braced_word_that_is_only_stored_3593() {
+    check(&[
+        right(
+            r"proc pass {n name params body} {
+    global Passes
+    lappend Passes($n) $name $params $body
+}
+proc install n {
+    global Passes
+    foreach {name params body} $Passes($n) {proc $name $params $body}
+}
+global Passes
+pass 1 show {text} {set line $text; puts $line}",
+            &[],
+        ),
+        right(
+            r"proc keep body {variable saved; set saved ${body}}
+keep {puts $x}",
+            &[],
+        ),
+        right(
+            r"proc keep body {set ::saved $body}
+keep {puts $x}",
+            &[],
+        ),
+        right(
+            r"proc keep {n body} {proc $n {} $body; lappend ::bodies $body}
+keep show {puts $x}",
+            &[],
+        ),
+    ]);
+}
+
+/// Code that mentions the variable may evaluate what it holds.
+#[test]
+fn a_stored_word_that_something_may_evaluate_3593() {
+    check(&[
+        right(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+interp eval {} $G",
+            &["x"],
+        ),
+        right(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+namespace eval :: $::G",
+            &["x"],
+        ),
+        right(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+proc f {} {global G; uplevel #0 $G}
+f",
+            &["x"],
+        ),
+        right(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+proc get {} {global G; return $G}
+interp eval {} [get]",
+            &["x"],
+        ),
+        right(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+proc copy {} {global G; set ::H $G}
+copy
+interp eval {} $H",
+            &["x"],
+        ),
+        right(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+if {[interp eval {} $G] eq {}} {}",
+            &["x"],
+        ),
+        right(
+            r"proc keep body {global G H; set G $body; set H $G}
+keep {puts $x}
+interp eval {} $H",
+            &["x"],
+        ),
+        missed(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+eval $G",
+            &["x"],
+        ),
+        missed(
+            r"proc keep {name body} {upvar 1 $name v; set v $body}
+keep s {puts $x}
+eval $s",
+            &["x"],
+        ),
+    ]);
+}
+
 const CASES_3250: &[Case] = &[
     right(
         r"package require tcltest
