@@ -3503,8 +3503,8 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3JghmUr363WQKN5Hrc (takes over from session_017u5g3LPkqhsb9iAmojSDSd)
-- State: #3685 (global with a qualified name) is done at ad65e92d60a23fefe5d1cbbd64dd8c23f049ff60 on claude/2.2.8-11-oo, on chunk 16's 1c4de125f9; for pull request 7. Four analyser tests fail on 1c4de125f9 without this change too; reported to chunk 16.
-- Last check-in: 2026-12-30T04:58Z
+- State: #3719 (array default through links, standalone runtime) is fixed on claude/2.2.8-11-3719, on 7's head e8a7aca448; gates running; for pull request 9 through chunk 15.
+- Last check-in: 2026-12-30T12:22Z
 - Synced to rust at: `b1337f041` (#3424); `87e5bca46` (#3434 and #3347)
 - Claimed: (2.2.8) **#3355, #3296, #3338, #3345, #3347, #3297 and #3436**; then, unmarked, #3437, #3406, #3407, #3408, #3247 and #3258. #3335, #3349, #3305, #3311, #3314, #3389 and #3160 are closed.
 - Branches & PRs: every head is pushed and equals its local branch; no `-wip` branch was needed. No open review thread on any of them.
