@@ -18603,6 +18603,41 @@ fn a_nested_script_resolves_names_in_its_own_namespace() {
     }
 }
 
+/// `uplevel` from a helper that a class definition calls reaches the
+/// definition commands (Tcllib's `clay`).
+#[test]
+fn a_caller_script_may_run_a_definition_command() {
+    for script in [
+        "uplevel 1 self",
+        "uplevel 1 {self}",
+        "uplevel 1 {method x {} {}}",
+    ] {
+        for host in ["%", "puts [%]"] {
+            let source = format!("proc p {{}} {{{}}}\n", host.replace('%', script));
+            for (dialect, expected) in [("tcl8.4", 1), ("tcl8.6", 0), ("tcl9.0", 0)] {
+                let codes = codes_for_dialect(&source, dialect);
+                let found = codes.iter().filter(|code| *code == "W123").count();
+                assert_eq!(found, expected, "{dialect}: {source}{codes:?}");
+            }
+        }
+    }
+}
+
+/// An escaped level word (`uplevel \#0 $script`) is not the command.
+#[test]
+fn an_escaped_level_word_is_no_command() {
+    for script in ["uplevel \\#0 $x", "uplevel \\#0 [linsert $x end 1]"] {
+        for host in ["%", "puts [%]"] {
+            let source = format!("proc p {{x}} {{{}}}\n", host.replace('%', script));
+            let codes = codes_for_dialect(&source, "tcl9.0");
+            assert!(
+                !codes.iter().any(|code| code == "W123"),
+                "{source}{codes:?}"
+            );
+        }
+    }
+}
+
 /// A procedure that a nested `namespace eval` defines belongs to that
 /// namespace.
 #[test]
