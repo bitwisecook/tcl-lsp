@@ -474,6 +474,10 @@
       "location": "arg[0]"
     },
     {
+      "owner": "html::extractParam",
+      "location": "dynamic-arg-role"
+    },
+    {
       "owner": "http::geturl",
       "location": "option -queryprogress value"
     },
@@ -715,6 +719,10 @@
     },
     {
       "owner": "namespace which",
+      "location": "dynamic-arg-role"
+    },
+    {
+      "owner": "ncgi::import",
       "location": "dynamic-arg-role"
     },
     {
@@ -1076,6 +1084,10 @@
     {
       "owner": "text tag",
       "location": "dynamic-script-timing"
+    },
+    {
+      "owner": "tie::info",
+      "location": "dynamic-arg-role"
     },
     {
       "owner": "time",

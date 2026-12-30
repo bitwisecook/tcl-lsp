@@ -42,6 +42,7 @@
 use std::collections::HashMap;
 
 use tcl_registry::model::{ResolvedContext, resolve_invocation_words_in_context};
+use tcl_registry::state_transition::CommandBindingTransition;
 use tcl_registry::{
     CommandRegistry, InvocationWord, InvocationWords, StateTransitions, TransitionSubject,
 };
@@ -90,6 +91,20 @@ pub fn command_table_transitions(
     } else {
         registry.command_binding_transitions(invocation)
     }
+}
+
+/// How many of the words of `head args…`, counted from the end, an alias it
+/// creates passes to its target on every call.
+#[must_use]
+pub fn alias_argument_count(registry: &CommandRegistry, head: &str, args: &[String]) -> usize {
+    command_table_transitions(registry, head, args)
+        .command_bindings()
+        .map(|binding| match binding {
+            CommandBindingTransition::Alias { arguments, .. } => arguments.len(),
+            _ => 0,
+        })
+        .max()
+        .unwrap_or(0)
 }
 
 /// A grammar-only profile such as Jim's can lack a surface point even when
