@@ -539,10 +539,8 @@ wall clock, since every WASI clock reads zero; and the memory's growth is capped
 by the value-size budget. An evaluation gets `FUEL_PER_COMMAND` (2,000,000
 instructions) for each command its budget allows and one more, beside
 `FIRST_USE_FUEL` (2,000,000,000) for what a fresh instance builds the first
-time it is used, granted once per instance — on the debugging build the tests
-run, a command costs about 170,000 instructions and the first ensemble command
-an instance dispatches about 700 million, building the release's command
-tables; the epoch advances every 5 ms; memory may grow four bytes for each
+time it is used, granted once per instance (on the debugging build the tests
+run, a command costs about 170,000 instructions); the epoch advances every 5 ms; memory may grow four bytes for each
 byte of the value-size budget, and at least 32 MiB, before the growth traps;
 and the limits are lifted when an evaluation ends, so what is set up between
 evaluations runs under none. In the interpreter itself the command count is
