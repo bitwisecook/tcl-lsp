@@ -738,6 +738,9 @@ pub(crate) struct CfgBuilder<'a> {
     /// The statements and conditions marked as running code the module cannot
     /// see only for text a callee evaluates.
     unseen_in_text: FxHashSet<Span>,
+    /// The function being built has a computed word that may be the name of a
+    /// variable.
+    guesses_names: std::cell::Cell<bool>,
     /// [`crate::cfg::Function::computed_binders`].
     computed_binders: FxHashMap<Span, crate::dynamic_names::DynamicNameBarrier>,
     /// User-procedure dependencies retained by executable IR inlining.
@@ -922,6 +925,7 @@ impl<'a> CfgBuilder<'a> {
             elsewhere_writes: FxHashMap::default(),
             elsewhere_unseen: FxHashSet::default(),
             unseen_in_text: FxHashSet::default(),
+            guesses_names: std::cell::Cell::new(false),
             computed_binders: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             command_boundary_sites: HashMap::new(),
@@ -1283,7 +1287,8 @@ impl<'a> CfgBuilder<'a> {
     }
 
     /// Record the plain names `words` passes to a command whose registry entry
-    /// does not describe them.
+    /// does not describe them, and for a computed word the names it may be.
+    /// A build for reports leaves those out ([`Function::rewrites_read_otherwise`]).
     fn extend_passed_names(
         &self,
         combined: &mut ResolvedUpvarEffects,
@@ -1295,20 +1300,27 @@ impl<'a> CfgBuilder<'a> {
         let Some(invocation) = resolution.resolved() else {
             return;
         };
-        combined.passed_names.extend(
-            invocation
-                .undescribed_operands()
-                .into_iter()
-                .filter_map(|index| words.arguments().literal_at(index))
-                .filter(|word| {
-                    let base = word
-                        .strip_suffix(')')
-                        .and_then(|word| word.split_once('('))
-                        .map_or(*word, |(base, _)| base);
-                    crate::interprocedural::is_literal_var_name(base)
-                })
-                .map(|word| crate::naming::element_var_name(word).to_owned()),
-        );
+        for index in invocation.undescribed_operands() {
+            let Some(word) = words.arguments().literal_at(index) else {
+                let names = self.command_bindings.variables_spelled_as_data();
+                if self.command_bindings.serves_reports() {
+                    self.guesses_names
+                        .set(self.guesses_names.get() || !names.is_empty());
+                } else {
+                    combined.passed_names.extend(names.iter().cloned());
+                }
+                continue;
+            };
+            let base = word
+                .strip_suffix(')')
+                .and_then(|word| word.split_once('('))
+                .map_or(word, |(base, _)| base);
+            if crate::interprocedural::is_literal_var_name(base) {
+                combined
+                    .passed_names
+                    .insert(crate::naming::element_var_name(word).to_owned());
+            }
+        }
     }
 
     /// Observe aliases from the same effective invocation used to project
@@ -4024,11 +4036,13 @@ impl<'a> CfgBuilder<'a> {
         }
     }
 
-    /// State whether `func` calls code unseen only for text it evaluates, and
-    /// drop the marks of such calls from a build for reports.
-    fn settle_text_calls(&mut self, func: &mut Function) {
+    /// State whether a build for rewrites reads some call of `func` otherwise,
+    /// and drop the marks of calls unseen only for text they evaluate from a
+    /// build for reports.
+    fn settle_readings(&mut self, func: &mut Function) {
+        let guesses_names = self.guesses_names.take();
         let in_text = std::mem::take(&mut self.unseen_in_text);
-        func.unseen_in_text = !in_text.is_empty();
+        func.rewrites_read_otherwise = guesses_names || !in_text.is_empty();
         if in_text.is_empty() || !self.command_bindings.serves_reports() {
             return;
         }
@@ -4058,7 +4072,7 @@ impl<'a> CfgBuilder<'a> {
         func.kept_reads = std::mem::take(&mut self.kept_reads);
         func.elsewhere_writes = std::mem::take(&mut self.elsewhere_writes);
         func.elsewhere_unseen = std::mem::take(&mut self.elsewhere_unseen);
-        self.settle_text_calls(func);
+        self.settle_readings(func);
         func.computed_binders = std::mem::take(&mut self.computed_binders);
         func.procedure_binding_requirements =
             std::mem::take(&mut self.procedure_binding_requirements);
@@ -5370,6 +5384,9 @@ fn collect_procedure_upvars(
         alias_trace,
     );
     info.script_params.clone_from(&body.script_params);
+    if body.scripts.applies_an_unread_lambda(&procedure.params) {
+        info.note_called_command(ComputedCommand::InText);
+    }
     info.param_defaults = upvar_info::name_param_defaults(&info, &procedure.params_raw, rules);
     let classes = CfgCommandClasses::from_registry(registry);
     let jumps = jumps::body_jumps(

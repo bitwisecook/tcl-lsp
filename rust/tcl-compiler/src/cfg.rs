@@ -115,6 +115,25 @@ pub enum Terminator {
 }
 
 impl Terminator {
+    /// The condition of a branch that stands for a jump code cannot be seen to
+    /// make: the `break` or `continue` of a script inside a loop.
+    pub(crate) const UNSEEN_JUMP: &'static str = "<switch_jump>";
+
+    /// Whether this leads to `target` only where the script of the statement
+    /// jumps out of its loop. Such a branch tries the normal way on first;
+    /// `in_chain` says that it is a later one of the statement.
+    pub(crate) fn jumps_unseen(&self, target: BlockId, in_chain: bool) -> bool {
+        let Self::Branch {
+            condition: ExprNode::Raw { text },
+            true_target,
+            ..
+        } = self
+        else {
+            return false;
+        };
+        text == Self::UNSEEN_JUMP && (in_chain || *true_target != target)
+    }
+
     /// Return the ids of all successor blocks.
     #[must_use]
     pub fn successors(&self) -> Vec<BlockId> {
@@ -549,10 +568,12 @@ pub struct Function {
     /// The statements and conditions marked as running code the module cannot
     /// see only for what such code in another frame may do.
     pub(crate) elsewhere_unseen: FxHashSet<Span>,
-    /// Some statement or condition may run code the module cannot see only for
-    /// text a callee evaluates (`if $c`). A build for reports marks none
-    /// ([`crate::ir::ComputedDefinitions::HaveNewNames`]).
-    pub(crate) unseen_in_text: bool,
+    /// A build for rewrites reads some call otherwise than a build for reports
+    /// ([`crate::ir::ComputedDefinitions::HaveNewNames`]). A statement or
+    /// condition may run code the module cannot see only for text a callee
+    /// evaluates (`if $c`), or a computed word may be the name of a variable
+    /// (#3675). A report counts neither.
+    pub(crate) rewrites_read_otherwise: bool,
     /// What the words of a loop or a `try` that name its variables, or select
     /// a handler, may do through a computed name, by the statement's span.
     pub(crate) computed_binders: FxHashMap<Span, DynamicNameBarrier>,
@@ -675,7 +696,7 @@ impl Function {
             kept_reads: FxHashMap::default(),
             elsewhere_writes: FxHashMap::default(),
             elsewhere_unseen: FxHashSet::default(),
-            unseen_in_text: false,
+            rewrites_read_otherwise: false,
             computed_binders: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),

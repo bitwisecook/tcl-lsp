@@ -111,6 +111,21 @@ pub(super) struct FrameScripts {
     /// Each variable a script run further out is built from, with the frame
     /// the script runs in: `s` at level 1 in `uplevel 1 $s`.
     pub(super) outer_variables: BTreeSet<(FrameLevel, String)>,
+    /// It applies a lambda whose text nothing here shows (`apply $::f $n`).
+    unread_lambda: bool,
+    /// The variables whose `set`s give every lambda it applies from them.
+    lambda_variables: BTreeSet<String>,
+}
+
+impl FrameScripts {
+    /// Whether a frame with the parameters `params` applies a lambda that may
+    /// be another than [`Self::lambdas`] holds.
+    pub(super) fn applies_an_unread_lambda(&self, params: &[String]) -> bool {
+        self.unread_lambda
+            || params
+                .iter()
+                .any(|name| self.lambda_variables.contains(name))
+    }
 }
 
 /// Every procedure of `module` in qualified-name order. A short name two
@@ -198,6 +213,9 @@ struct Frame<'r> {
     body: &'r Script,
     /// [`held_values`] of `body`, read when a script is first kept in one.
     held: Option<BTreeMap<String, Vec<HeldValue>>>,
+    /// [`names_beside_sets`] of `body`, read when a lambda is first kept in a
+    /// variable.
+    beside_sets: Option<BTreeSet<String>>,
     /// The variables whose value the frame runs as a script.
     script_variables: BTreeSet<String>,
     scripts: FrameScripts,
@@ -254,6 +272,31 @@ fn held_values(script: &Script) -> BTreeMap<String, Vec<HeldValue>> {
     held
 }
 
+/// The words of `script` that may name a variable something other than a plain
+/// `set` writes or links: `f` in `global f`, `append f $x`, `[set f $x]`.
+fn names_beside_sets(script: &Script, registry: &CommandRegistry) -> BTreeSet<String> {
+    let mut names = BTreeSet::new();
+    crate::ir::for_each_statement(script, &mut |stmt| {
+        for words in
+            crate::ir_helpers::evaluated_command_substitutions(stmt, registry).all_commands()
+        {
+            names.extend(words.iter().skip(1).map(|word| word.text.clone()));
+        }
+        if matches!(
+            stmt,
+            Statement::AssignConst { .. } | Statement::AssignValue { .. }
+        ) {
+            return;
+        }
+        names.extend(crate::ssa::defs_of_with_registry(stmt, Some(registry)));
+        names.extend(written_texts(stmt).into_iter().map(str::to_owned));
+        if let Statement::Foreach { iterators, .. } = stmt {
+            names.extend(iterators.iter().flat_map(|group| group.vars.clone()));
+        }
+    });
+    names
+}
+
 /// `name` when `word` is `$name` or `${name}`.
 pub(super) fn scalar_read(word: &str) -> Option<&str> {
     let name = word.strip_prefix('$')?;
@@ -288,6 +331,7 @@ impl<'r> Frame<'r> {
             called: Vec::new(),
             body,
             held: None,
+            beside_sets: None,
             script_variables: BTreeSet::new(),
             scripts: FrameScripts::default(),
             takers: None,
@@ -399,6 +443,7 @@ impl<'r> Frame<'r> {
                     self.scripts
                         .selected_lambdas
                         .extend(scripts.selected_lambdas);
+                    self.scripts.unread_lambda |= scripts.unread_lambda;
                     if !called.is_empty() {
                         self.called.push(Statement::UpFrame {
                             span: *span,
@@ -559,7 +604,7 @@ impl<'r> Frame<'r> {
         ) {
             let held = match (values.literal_at(index), words.get(index)) {
                 (Some(lambda), _) => vec![lambda.to_owned()],
-                (None, Some(word)) => self.held_literals(word),
+                (None, Some(word)) => self.applied_lambdas(word, namespace),
                 _ => Vec::new(),
             };
             for source in held {
@@ -580,6 +625,55 @@ impl<'r> Frame<'r> {
                 );
             }
         }
+    }
+
+    /// The lambdas a word that substitutes may be: the values of a variable, or
+    /// a built list. Any it may be beside them is noted as unread.
+    fn applied_lambdas(&mut self, word: &str, namespace: &str) -> Vec<String> {
+        if let Some(lambda) = self.listed_lambda(word, namespace) {
+            return vec![lambda];
+        }
+        let held = scalar_read(word).and_then(|name| self.take_held(name));
+        let Some((name, values)) = held else {
+            self.scripts.unread_lambda = true;
+            return Vec::new();
+        };
+        let lambdas: Vec<_> = values
+            .iter()
+            .filter_map(|value| match value {
+                HeldValue::Literal(text) => Some(text.clone()),
+                HeldValue::Built(text) => self.listed_lambda(text, namespace),
+            })
+            .collect();
+        let (body, registry) = (self.body, self.registry);
+        self.scripts.unread_lambda |= lambdas.len() < values.len()
+            || self
+                .beside_sets
+                .get_or_insert_with(|| names_beside_sets(body, registry))
+                .contains(&name);
+        self.scripts.lambda_variables.insert(name.clone());
+        self.put_back(name, values);
+        lambdas
+    }
+
+    /// The lambda `[list PARAMS BODY …]` builds from words that substitute
+    /// nothing.
+    fn listed_lambda(&self, word: &str, namespace: &str) -> Option<String> {
+        let config = crate::dynamic_names::lexer_config_for(self.registry);
+        let listed = self.listed_command(word, config, namespace)?;
+        let commands = segment_commands_local(&listed, config);
+        let [command] = commands.as_slice() else {
+            return None;
+        };
+        let words = command.argv.iter().zip(&command.texts);
+        let elements: Option<Vec<_>> = words
+            .zip(&command.single_token_word)
+            .map(|((token, text), single)| {
+                let braced = *single && token.kind == tcl_lexer::TokenType::Str;
+                (braced || !text.contains(['$', '[', '\\', '{'])).then(|| list_element(text))
+            })
+            .collect();
+        elements.map(|elements| elements.join(" "))
     }
 
     /// The lambda `source` spells. Any other list raises before a body runs.

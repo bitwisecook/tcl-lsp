@@ -2167,10 +2167,34 @@ impl Reads<'_> {
                 .filter_map(|&(index, found)| (found == role).then_some(index))
                 .find(matches_name)
                 .or_else(|| (0..args.len()).find(matches_name));
+            if index.is_some_and(|index| self.is_two_way_option(call, &roles, index)) {
+                continue;
+            }
             if let Some(word) = index.and_then(|index| args.get(index)) {
                 self.read(flow, name, absolute_span(word.source().span, base));
             }
         }
+    }
+
+    /// Whether the variable at `index` is an option's (`-textvariable x`) that
+    /// the command reads and writes: it sets one that is absent.
+    fn is_two_way_option(
+        &self,
+        call: &ResolvedInvocation<'_, '_>,
+        roles: &[(usize, ArgRole)],
+        index: usize,
+    ) -> bool {
+        let words = call.words.arguments();
+        let texts: Vec<_> = (0..words.len())
+            .map(|index| words.literal_at(index).unwrap_or_default())
+            .collect();
+        let surface = self.registry.own_surface_query();
+        let scope =
+            (self.registry).option_variable_scope(call.canonical_command, &texts, index, surface);
+        scope.is_some()
+            && [ArgRole::VarRead, ArgRole::VarWrite]
+                .iter()
+                .all(|&role| roles.contains(&(index, role)))
     }
 
     fn unbind_error(&self, call: &ResolvedInvocation<'_, '_>, flow: &Flow) -> Option<Facts> {

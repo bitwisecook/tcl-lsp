@@ -419,7 +419,7 @@ fn saturating_f64_to_i64(f: f64) -> i64 {
 /// to 0, `1e308 * 10` raises `floating-point value too large to represent`
 /// (tclsh 8.4) — and a profile whose runtime names no release cannot say
 /// which, so under either no such operand or result folds.
-fn widens_past_a_wide(profile: Option<&tcl_dialect::DialectProfile>) -> bool {
+pub(crate) fn widens_past_a_wide(profile: Option<&tcl_dialect::DialectProfile>) -> bool {
     profile.is_none_or(|profile| {
         profile
             .runtime_base

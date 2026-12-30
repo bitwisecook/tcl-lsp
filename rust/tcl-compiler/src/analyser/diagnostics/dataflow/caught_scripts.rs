@@ -128,3 +128,39 @@ impl Analyser {
         reads
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Each level asks how the scripts within it complete.
+    #[test]
+    fn a_deeply_nested_script_is_read_once() {
+        const LEVELS: usize = 200;
+        let source = format!(
+            "proc deep {{}} {{\n{}set x 1\n{}}}\n",
+            "if {1} {\n".repeat(LEVELS),
+            "}\n".repeat(LEVELS)
+        );
+        let mut analyser = Analyser::new();
+        analyser.analyse(&source, "tcl8.6");
+        let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
+        let registry = context.commands().clone();
+        analyser.registry = Some(registry.clone());
+        let unit = analyser.build_diagnostic_unit(&source, &registry);
+        let guards = GuardCache::default();
+        analyser.with_read_frame(
+            &unit.top_level,
+            BodyFrame::TopLevel,
+            (&std::collections::HashSet::new(), None),
+            &guards,
+            |analyser, frame| {
+                Guards::new(analyser, &registry, frame)
+                    .plain_form()
+                    .is_none()
+            },
+        );
+        let read = guards.scripts_read();
+        assert!((LEVELS - 1..=LEVELS + 1).contains(&read), "{read}");
+    }
+}

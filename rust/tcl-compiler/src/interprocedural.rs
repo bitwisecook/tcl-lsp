@@ -961,6 +961,16 @@ pub(crate) fn global_instance_classes(
     ir_module: &crate::ir::Module,
     registry: &tcl_registry::CommandRegistry,
 ) -> HashMap<String, crate::taint::InstanceClassState> {
+    // Where the top level creates no instance there is no order to work out.
+    if !ir_module
+        .top_level
+        .statements
+        .iter()
+        .any(|statement| created_instance(statement, registry).is_some())
+    {
+        let names = ir_module.procedures.keys().cloned();
+        return names.map(|name| (name, HashMap::default())).collect();
+    }
     global_instance_classes_with(
         ir_module,
         registry,
@@ -1012,6 +1022,26 @@ pub(crate) fn global_instance_classes_with(
         .collect()
 }
 
+/// The instance `statement` creates under a literal name, and its class.
+fn created_instance(
+    statement: &crate::ir::Statement,
+    registry: &tcl_registry::CommandRegistry,
+) -> Option<(String, Option<String>)> {
+    let crate::ir::Statement::Call { command, args, .. } = statement else {
+        return None;
+    };
+    let spec = registry.get(command)?;
+    let index = spec.creates_instance_at?;
+    let name = args.get(usize::from(index))?;
+    if name.is_empty() || name.starts_with(['$', '[', '{']) {
+        return None;
+    }
+    Some((
+        name.clone(),
+        spec.object_class.map(|class| class.class_name.to_owned()),
+    ))
+}
+
 /// The receivers' classes the top level leaves before each of `horizons`, a
 /// source position (`u32::MAX` for the whole top level), in one pass.
 ///
@@ -1025,21 +1055,7 @@ fn instance_classes_before(
     registry: &tcl_registry::CommandRegistry,
     mut horizons: Vec<u32>,
 ) -> HashMap<u32, crate::taint::InstanceClassState> {
-    let constructor = |statement: &crate::ir::Statement| {
-        let crate::ir::Statement::Call { command, args, .. } = statement else {
-            return None;
-        };
-        let spec = registry.get(command)?;
-        let index = spec.creates_instance_at?;
-        let name = args.get(usize::from(index))?;
-        if name.is_empty() || name.starts_with(['$', '[', '{']) {
-            return None;
-        }
-        Some((
-            name.clone(),
-            spec.object_class.map(|class| class.class_name.to_owned()),
-        ))
-    };
+    let constructor = |statement: &crate::ir::Statement| created_instance(statement, registry);
     horizons.sort_unstable();
     horizons.dedup();
     let direct_positions: HashSet<u32> = ir_module

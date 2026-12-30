@@ -632,7 +632,9 @@ pub fn substitute_expr_constants<S: std::hash::BuildHasher>(
 
         if tok.kind == ExprTokenType::Variable {
             let name = normalise_var_name(&tok.text).to_owned();
-            if let Some(value) = constants.get(&name) {
+            let value =
+                (constants.get(&name)).filter(|value| !raises_only_in_a_variable(value, dialect));
+            if let Some(value) = value {
                 if is_operand_as_written(value) {
                     pieces.push(value.clone());
                 } else {
@@ -668,6 +670,25 @@ pub fn substitute_expr_constants<S: std::hash::BuildHasher>(
 #[must_use]
 pub fn is_numeric_literal(text: &str) -> bool {
     is_numeric_string_in_every_release(text)
+}
+
+/// Whether an expression of `dialect` reads `value` otherwise from a variable
+/// than from its own text. Tcl 8.4 has no infinity and no NaN: `if {$b}`
+/// raises an error where `b` holds `Inf`, and `if {Inf}` does not. The reverse
+/// holds for `1e400`.
+fn raises_only_in_a_variable(
+    value: &str,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> bool {
+    if crate::tcl_expr_eval::widens_past_a_wide(dialect) {
+        return false;
+    }
+    let number = value.trim();
+    let numbers = tcl_dialect::NumberSyntax::of_profile(dialect);
+    number
+        .parse::<f64>()
+        .is_ok_and(|number| !number.is_finite())
+        || tcl_syntax::number::is_out_of_range_double(number, numbers)
 }
 
 /// Whether `value` written bare in an expression is the operand `value`.

@@ -483,3 +483,76 @@ fn a_template_in_one_method_leaves_the_reports_of_the_others() {
         "oo::class create a {\n method r {} { set msg 1 }\n method c {t} { eval $t }\n}\n";
     assert!(!fires(evaluated, "W211"));
 }
+
+/// A computed word passed to a package's command may be the name of any
+/// variable. `tcl opt` keeps the stores for that; a warning needs more than
+/// the guess (#3675).
+#[test]
+fn a_word_that_may_be_a_name_hides_no_report_3675() {
+    let source = "package require htmlparse\n\
+                  proc a {html total} {return $html$total}\n\
+                  proc p {html} {htmlparse::parse -cmd list $html; puts $total}\n";
+    assert!(fires(source, "W210"), "{source}");
+    for (code, body) in [
+        ("W211", "set total 1; htmlparse::parse -cmd list $html"),
+        (
+            "W211",
+            "if {[catch {htmlparse::parse -cmd list $html}]} {set total 1}",
+        ),
+        (
+            "W220",
+            "set total 1; htmlparse::parse -cmd list $html; set total 2; puts $total",
+        ),
+        (
+            "W210",
+            "catch {htmlparse::parse -cmd list $html}; puts $total",
+        ),
+        (
+            "W210",
+            "set r [htmlparse::parse -cmd list $html]; puts $r$total",
+        ),
+    ] {
+        let source = format!(
+            "package require htmlparse\n\
+             proc a {{html total}} {{return $html$total}}\n\
+             proc p {{html}} {{{body}}}\n"
+        );
+        assert!(fires(&source, code), "{code}\n{source}");
+    }
+}
+
+/// A guessed name is no reason to follow a merge past a read in an arm (#3675).
+#[test]
+fn a_store_an_arm_reads_is_read_beside_a_guess_3675() {
+    let source = "package require htmlparse\n\
+                  proc a {flag} {return $flag}\n\
+                  proc p {html args} {\n\
+                  set flag 0\n\
+                  if {[llength $args] == 1} {set flag 1}\n\
+                  while {[string match -* [lindex $args 0]]} {\n\
+                  switch -- [lindex $args 0] { -x { set r [a $flag] } }\n\
+                  htmlparse::parse -cmd list $html\n }\n}\n";
+    for code in ["W211", "W220"] {
+        assert!(!fires(source, code), "{code}\n{source}");
+    }
+}
+
+/// A guessed name leaves every other report as it is without the guess (#3675).
+#[test]
+fn a_guess_changes_no_report_of_a_loop_variable_3675() {
+    let source = "proc p {prefix} {\n\
+                  foreach p $prefix {\n\
+                  set n [ip::toHex $p]\n\
+                  if {[set m $p]} {puts $n$m}\n }\n}\n";
+    assert!(!fires(source, "W210"), "{source}");
+    let source = "set q [list options]\n\
+                  proc p {html} {htmlparse::parse -cmd $options(-cmd) $html}\n";
+    assert!(fires(source, "W210"), "{source}");
+    let source = "package require htmlparse\n\
+                  proc p {html seed} {\n\
+                  set r $seed\n\
+                  while {![eof stdin]} {htmlparse::parse -cmd list $html; gets stdin}\n\
+                  set r 1\n\
+                  return $r\n}\n";
+    assert!(fires(source, "W220"), "{source}");
+}

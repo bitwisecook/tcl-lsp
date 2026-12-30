@@ -24,6 +24,7 @@
 //! modified before an exception, and at condition sites to track
 //! definitions produced by command substitutions.
 
+use rustc_hash::FxHashMap;
 use std::collections::BTreeSet;
 
 use tcl_cmd_core::list::concat_strings;
@@ -969,8 +970,10 @@ pub(crate) fn evaluated_command_substitution_surfaces<'a>(
             ..
         } => {
             let lookup = canonical_command.as_deref().unwrap_or(command.as_str());
-            for arg in invoked_word_surfaces(lookup, args, tokens.as_ref(), registry) {
-                push_command_substitution_text(arg, &mut surfaces);
+            if args.iter().any(|arg| arg.contains('[')) {
+                for arg in invoked_word_surfaces(lookup, args, tokens.as_ref(), registry) {
+                    push_command_substitution_text(arg, &mut surfaces);
+                }
             }
             opaque |= template_escapes_command(lookup, args, tokens.as_ref(), registry);
         }
@@ -1486,6 +1489,35 @@ pub(crate) fn destroyed_by_commands<'a>(
         .collect()
 }
 
+/// The variables a command reads before it writes them, under a name that only
+/// a literal expansion spells: `n` in `[incr {*}{n 3}]`. The write stays opaque.
+fn names_read_in_expansions(words: &[CommandWord], registry: &CommandRegistry) -> Vec<String> {
+    if !words.iter().any(|word| word.expanded) {
+        return Vec::new();
+    }
+    let rules = tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile());
+    let mut spread = Vec::new();
+    for word in words {
+        if !word.expanded {
+            spread.push(word.clone());
+            continue;
+        }
+        let elements = (!word.substituted).then(|| rules.split_list(&word.text).ok());
+        let Some(elements) = elements.flatten() else {
+            return Vec::new();
+        };
+        let elements = elements.into_iter().map(std::borrow::Cow::into_owned);
+        spread.extend(elements.map(CommandWord::braced));
+    }
+    let Some((head, args)) = spread.split_first() else {
+        return Vec::new();
+    };
+    let args: Vec<_> = args.iter().map(CommandWord::invocation_word).collect();
+    registry
+        .variable_write_projection(InvocationWords::structured(head.invocation_word(), &args))
+        .read_before_write_names
+}
+
 /// Project variable writes from recursively recovered command substitutions.
 #[must_use]
 pub(crate) fn variable_write_effects_from_commands<'a>(
@@ -1518,7 +1550,11 @@ pub(crate) fn variable_write_effects_from_commands<'a>(
                 out.computed_key_reads.push(array.to_owned());
             }
         }
-        for name in projection.read_before_write_names {
+        let spelled = projection
+            .read_before_write_names
+            .into_iter()
+            .chain(names_read_in_expansions(words, registry));
+        for name in spelled {
             if !out.read_names.contains(&name) {
                 out.read_names.push(name);
             }
@@ -1705,7 +1741,40 @@ fn carries(words: &[CommandWord], traits: Traits, registry: &CommandRegistry) ->
 /// about *which* argument sits in a variable-name position, which is a wrong
 /// fact rather than a coarse one for a caller such as
 /// [`crate::dynamic_names`].
+///
+/// Many passes ask for the same text, so the last answers are kept.
 pub(crate) fn tokenise_command_words(source: &str, config: LexerConfig) -> Vec<Vec<CommandWord>> {
+    /// The text the kept answers may hold together.
+    const KEPT_TEXT: usize = 1 << 20;
+    #[derive(Default)]
+    struct Kept {
+        text: usize,
+        answers: FxHashMap<LexerConfig, FxHashMap<String, Vec<Vec<CommandWord>>>>,
+    }
+    thread_local! {
+        static KEPT: std::cell::RefCell<Kept> = std::cell::RefCell::default();
+    }
+    let known = KEPT.with_borrow(|kept| kept.answers.get(&config)?.get(source).cloned());
+    if let Some(commands) = known {
+        return commands;
+    }
+    let commands = tokenise_command_words_afresh(source, config);
+    KEPT.with_borrow_mut(|kept| {
+        if kept.text + source.len() > KEPT_TEXT {
+            *kept = Kept::default();
+        }
+        if source.len() <= KEPT_TEXT {
+            kept.text += source.len();
+            kept.answers
+                .entry(config)
+                .or_default()
+                .insert(source.to_owned(), commands.clone());
+        }
+    });
+    commands
+}
+
+fn tokenise_command_words_afresh(source: &str, config: LexerConfig) -> Vec<Vec<CommandWord>> {
     let sm = SourceMap::new(source);
     crate::segmenter::segment_commands_with_offset_and_config(source, 0, config)
         .iter()
@@ -3531,6 +3600,22 @@ mod tests {
             vec![false, true, false]
         );
         assert!(words[2].braced_literal, "`{{a $b}}` is a literal word");
+    }
+
+    #[test]
+    fn a_text_split_again_gives_the_same_words_after_the_kept_answers_are_dropped() {
+        let spell =
+            |text: &str| format!("{:?}", tokenise_command_words(text, LexerConfig::default()));
+        let first = spell("set a [b]; c {d}");
+        assert_eq!(spell("set a [b]; c {d}"), first);
+        let long = "x ".repeat(1 << 19);
+        for text in [format!("{long}1"), format!("{long}y")] {
+            assert_eq!(
+                tokenise_command_words(&text, LexerConfig::default())[0].len(),
+                (1 << 19) + 1
+            );
+        }
+        assert_eq!(spell("set a [b]; c {d}"), first);
     }
 
     #[test]
