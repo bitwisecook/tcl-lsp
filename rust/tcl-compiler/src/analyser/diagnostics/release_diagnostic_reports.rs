@@ -2516,6 +2516,25 @@ fn braced_text_of_an_imported_package_command_reads_nothing_3147() {
     }
 }
 
+/// `variable x 1` in a test body sets `x` there, for the later scripts of the
+/// test too, until something unsets it.
+#[test]
+fn variable_with_a_value_sets_it_in_a_test_body() {
+    for (body, expected) in [
+        ("-body {variable x 1 y 2; list $x $y}", 0),
+        ("-setup {variable x 1} -body {set x}", 0),
+        ("-body {variable x 1; unset x; set x}", 1),
+        ("-body {variable x y; set y}", 1),
+    ] {
+        let source = format!("package require tcltest\ntcltest::test a b {body} -result {{}}\n");
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            let found = Analyser::new().analyse(&source, dialect).diagnostics;
+            let count = found.iter().filter(|d| d.code == DiagCode::W210).count();
+            assert_eq!(count, expected, "{dialect}: {body}: {found:?}");
+        }
+    }
+}
+
 #[test]
 fn existence_tests_cover_initialisation_paths_2290() {
     let source = r"

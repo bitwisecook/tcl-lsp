@@ -2142,11 +2142,14 @@ impl Reads<'_> {
                 None => facts.widen_places(),
             }
         }
-        for alias in transitions
-            .variable_aliases()
-            .filter(|alias| !alias.writes_value)
-        {
+        for alias in transitions.variable_aliases() {
             facts.link(alias, self.registry);
+            // `variable x 1` also gives the variable it links a value.
+            if alias.writes_value
+                && let Some(local) = alias.local.literal()
+            {
+                facts.write(local, Existence::Bound(BindingKind::Scalar));
+            }
         }
         let assigned = (call.semantics.value.writes_value_word() && args.len() == 2)
             .then(|| call.words.arguments().literal_at(1))
