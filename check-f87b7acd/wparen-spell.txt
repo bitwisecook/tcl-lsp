@@ -1,0 +1,17 @@
+$ (cd run/wparen; python3 spell.py p5f p4q)
+8.4 p5f wrong 0 errors 0
+8.4 p4q wrong 0 errors 0
+  WORSE than p4q 0
+8.5 p5f wrong 0 errors 0
+8.5 p4q wrong 0 errors 0
+  WORSE than p4q 0
+8.6 p5f wrong 0 errors 0
+8.6 p4q wrong 0 errors 0
+  WORSE than p4q 0
+9.0 p5f wrong 0 errors 0
+9.0 p4q wrong 0 errors 0
+  WORSE than p4q 0
+9.1 p5f wrong 0 errors 0
+9.1 p4q wrong 0 errors 0
+  WORSE than p4q 0
+[exit 0, 71 s]

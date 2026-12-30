@@ -1,0 +1,3 @@
+cd1e0e6692 (pull request 5) against cd51b4b1a4 (4): nothing true lost, nothing worse except the accepted nested ?: shape.
+On cd1e0e6692: tcllib both lists (caches of 4: 2c5a49d421 normal, e6673446c4 wide), wcatch 8.6 9.0, wnest 8.6 9.0, wtop, w2290, wmay, walias, wdwith (share 3/8), wtaint, wsock, wtl 0 wrong, wparen 5x1000 (12 wrong, 0 worse, 13 better), opt output against f87b7acd4a in both profiles (1 program differs, right).
+On f87b7acd4a: i03 8.6 9.0 0 wrong, whide 5x1000, wfold 5x900, spell.

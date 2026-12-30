@@ -1,0 +1,24 @@
+p5h vs p4n ADDED examples/csv/csv2html.tcl 96 T101 Tainted variable $title flows into puts; output may contain injected content
+p5h vs p4n ADDED examples/csv/csv2html.tcl 97 T101 Tainted variable $title flows into puts; output may contain injected content
+p5h vs p4n ADDED examples/csv/csvcut.tcl 95 T100 Tainted variable $data flows into eval; possible code injection
+p5h vs p4n ADDED examples/csv/csvcut.tcl 97 T101 Tainted variable $sepChar flows into puts; output may contain injected content
+p5h vs p4n ADDED examples/csv/csvdiff.tcl 144 T101 Tainted variable $data flows into puts; output may contain injected content
+p5h vs p4n ADDED examples/csv/csvdiff.tcl 144 T101 Tainted variable $sepChar flows into puts; output may contain injected content
+p5h vs p4n ADDED examples/csv/csvdiff.tcl 146 T101 Tainted variable $data flows into puts; output may contain injected content
+p5h vs p4n ADDED examples/csv/csvdiff.tcl 146 T101 Tainted variable $sepChar flows into puts; output may contain injected content
+p5h vs p4n ADDED examples/csv/csvdiff.tcl 155 T101 Tainted variable $data flows into puts; output may contain injected content
+p5h vs p4n ADDED examples/csv/csvdiff.tcl 155 T101 Tainted variable $sepChar flows into puts; output may contain injected content
+p5h vs p4n ADDED examples/csv/csvdiff.tcl 157 T101 Tainted variable $data flows into puts; output may contain injected content
+p5h vs p4n ADDED examples/csv/csvdiff.tcl 157 T101 Tainted variable $sepChar flows into puts; output may contain injected content
+p5h vs p4n ADDED examples/csv/csvdiff.tcl 91 T100 Tainted variable $data flows into eval; possible code injection
+p5h vs p4n ADDED examples/csv/csvjoin.tcl 106 T101 Tainted variable $res flows into puts; output may contain injected content
+p5h vs p4n ADDED examples/csv/csvjoin.tcl 106 T101 Tainted variable $sepChar flows into puts; output may contain injected content
+p5h vs p4n ADDED examples/csv/csvjoin.tcl 117 T101 Tainted variable $data flows into puts; output may contain injected content
+p5h vs p4n ADDED examples/csv/csvjoin.tcl 117 T101 Tainted variable $sepChar flows into puts; output may contain injected content
+p5h vs p4n ADDED examples/csv/csvsort.tcl 77 T100 Tainted variable $skip flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p5h vs p4n ADDED examples/csv/csvsort.tcl 90 T101 Tainted variable $sepChar flows into puts; output may contain injected content
+p5h vs p4n ADDED examples/csv/csvuniq.tcl 73 T101 Tainted variable $data flows into puts; output may contain injected content
+p5h vs p4n ADDED examples/csv/csvuniq.tcl 73 T101 Tainted variable $sepChar flows into puts; output may contain injected content
+p5h vs p4n ADDED examples/csv/csvuniq.tcl 76 T101 Tainted variable $data flows into puts; output may contain injected content
+p5h vs p4n ADDED examples/csv/csvuniq.tcl 76 T101 Tainted variable $sepChar flows into puts; output may contain injected content
+== p5h against p4n {('ADDED', 'T101'): 20, ('ADDED', 'T100'): 3} totals 31847 31824 780 files

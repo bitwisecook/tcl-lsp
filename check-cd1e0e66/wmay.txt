@@ -1,0 +1,5 @@
+$ (cd run/wmay; python3 p.py 8.6 p5h p4q)
+8.6 p5h 1148 Counter({'raises': 616, 'runs': 532}) warned while running 160 {'app': 4, 'catch': 4, 'cset2': 4, 'ct2': 4, 'du': 24, 'dw': 24, 'fe1': 2, 'gets': 4, 'ifb': 2, 'ifc': 18, 'inc': 4, 'lass': 4, 'lassx': 4, 'read': 4, 'rs': 4, 'set': 2, 'sw': 22, 'try': 24, 'ups': 2} silent on raise 118 {'bs': 10, 'bsx': 6, 'cset': 6, 'fes': 2, 'file': 24, 'if0': 2, 'ig': 14, 're': 10, 'rel': 6, 'scan': 10, 'scan2': 8, 'scanx': 6, 'up': 10, 'wh': 4}
+8.6 p4q 1148 Counter({'raises': 616, 'runs': 532}) warned while running 160 {'app': 4, 'catch': 4, 'cset2': 4, 'ct2': 4, 'du': 24, 'dw': 24, 'fe1': 2, 'gets': 4, 'ifb': 2, 'ifc': 18, 'inc': 4, 'lass': 4, 'lassx': 4, 'read': 4, 'rs': 4, 'set': 2, 'sw': 22, 'try': 24, 'ups': 2} silent on raise 118 {'bs': 10, 'bsx': 6, 'cset': 6, 'fes': 2, 'file': 24, 'if0': 2, 'ig': 14, 're': 10, 'rel': 6, 'scan': 10, 'scan2': 8, 'scanx': 6, 'up': 10, 'wh': 4}
+vs p4q LOST 0 {} NEW 0 {}
+[exit 0, 24 s]

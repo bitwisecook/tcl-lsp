@@ -1,0 +1,9 @@
+$ (cd run/wdwith; python3 p.py 8.6 p5h p4q)
+8.6 4032 {'runs': 1216, 'raises': 2467, 'other': 349}
+p5h false 294 silent 325
+p4q false 294 silent 325
+vs p4q raises LOST 0 {} {} {} {} {} []
+vs p4q raises NEW 0 {} {} {} {} {} []
+vs p4q runs LOST 0 {} {} {} {} {} []
+vs p4q runs NEW 0 {} {} {} {} {} []
+[exit 0, 50 s]

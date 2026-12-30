@@ -1,0 +1,6 @@
+$ (cd run/wsock; python3 p.py p5h p4q)
+2368 programs, with a T warning {'p5h': 1344, 'p4q': 1344}
+vs p4q LOST 0 {} {} {} []
+vs p4q NEW 0 {} {} {} []
+p5h silent 640 {'cli': 160, 'srv': 144, 'srvl': 144, 'tls': 112, 'srvm': 32, 'srva': 32, 'async': 16} {'whg': 128, 'peer': 64, 'cpeer': 64, 'all': 64, 'peer0': 64, 'peer1': 64, 'err': 64, 'arg-addr': 64, 'arg-port': 64} {'eval': 40, 'evalc': 40, 'exec': 40, 'exec2': 40, 'open': 40, 'openp': 40, 'openf': 40, 'puts': 40, 'expr': 40, 'exprb': 40, 'subst': 40, 'up': 40, 'src': 40, 'file': 40, 'regexp': 40, 'sock': 40}
+[exit 0, 23 s]

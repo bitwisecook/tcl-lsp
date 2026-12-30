@@ -1,0 +1,12 @@
+$ (cd run/wparen; python3 p.py 9.1 p5h p4q)
+9.1 1000 programs, tclsh errors 366
+p5h opt changed 847 wrong 2 ['00558', '00783']
+p5h opt --profile full changed 847 wrong 2 ['00558', '00783']
+p5h minify changed 1000 wrong 0 []
+p4q opt changed 866 wrong 6 ['00186', '00558', '00679', '00783', '00831', '00910']
+p4q opt --profile full changed 866 wrong 6 ['00186', '00558', '00679', '00783', '00831', '00910']
+p4q minify changed 1000 wrong 0 []
+vs p4q opt WORSE 0 [] better 4
+vs p4q opt --profile full WORSE 0 [] better 4
+vs p4q minify WORSE 0 [] better 0
+[exit 0, 135 s]
