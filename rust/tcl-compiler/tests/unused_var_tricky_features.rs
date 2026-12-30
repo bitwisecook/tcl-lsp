@@ -520,3 +520,19 @@ fn a_word_that_may_be_a_name_hides_no_report_3675() {
         assert!(fires(&source, code), "{code}\n{source}");
     }
 }
+
+/// A guessed name is no reason to follow a merge past a read in an arm (#3675).
+#[test]
+fn a_store_an_arm_reads_is_read_beside_a_guess_3675() {
+    let source = "package require htmlparse\n\
+                  proc a {flag} {return $flag}\n\
+                  proc p {html args} {\n\
+                  set flag 0\n\
+                  if {[llength $args] == 1} {set flag 1}\n\
+                  while {[string match -* [lindex $args 0]]} {\n\
+                  switch -- [lindex $args 0] { -x { set r [a $flag] } }\n\
+                  htmlparse::parse -cmd list $html\n }\n}\n";
+    for code in ["W211", "W220"] {
+        assert!(!fires(source, code), "{code}\n{source}");
+    }
+}

@@ -887,17 +887,18 @@ file; this call falls through to the 'unknown' handler."
             std::collections::HashMap::new();
         let observed_by_unseen_calls = names_observed_by_unseen_calls(fu);
         for chain in fu.def_use.chains.values() {
-            if !is_unread(fu, chain, self.registry.as_deref())
+            let (var, version) = &chain.key;
+            let spelled_nowhere = !textually_referenced.contains(var);
+            if !is_unread_past(fu, chain, self.registry.as_deref(), spelled_nowhere)
                 || chain.definition.kind != DefKind::Statement
             {
                 continue;
             }
-            let (var, version) = &chain.key;
             // Namespace variables and aliases may have readers outside the
             // variable's own SSA chains, as do reads found only in source.
             if var.contains("::")
                 || observed.observes(var)
-                || textually_referenced.contains(var)
+                || !spelled_nowhere
                 || observed_by_unseen_calls.contains(var.as_str())
             {
                 continue;
@@ -921,7 +922,9 @@ file; this call falls through to the 'unknown' handler."
             // Only emit when no other SSA version of this var is
             // live — the W220 path handles overwritten cases.
             let any_other_live = fu.def_use.chains.iter().any(|(k, c)| {
-                k.0 == *var && k.1 != *version && !is_unread(fu, c, self.registry.as_deref())
+                k.0 == *var
+                    && k.1 != *version
+                    && !is_unread_past(fu, c, self.registry.as_deref(), spelled_nowhere)
             });
             if any_other_live {
                 continue;
@@ -2612,6 +2615,18 @@ fn is_unread(
     chain: &crate::def_use::DefUseChain,
     registry: Option<&tcl_registry::CommandRegistry>,
 ) -> bool {
+    is_unread_past(fu, chain, registry, false)
+}
+
+/// [`is_unread`] for a variable the function's text reads nowhere. With
+/// `spelled_nowhere` a merge that only a guess needs is followed; elsewhere it
+/// may be for a read that the chains do not hold (`[f $x]` in an arm).
+fn is_unread_past(
+    fu: &crate::compilation_unit::FunctionUnit,
+    chain: &crate::def_use::DefUseChain,
+    registry: Option<&tcl_registry::CommandRegistry>,
+    spelled_nowhere: bool,
+) -> bool {
     let registry = registry.unwrap_or_else(|| tcl_registry::default_registry());
     let mut pending = vec![chain];
     let mut seen = HashSet::new();
@@ -2625,7 +2640,7 @@ fn is_unread(
                     continue;
                 }
                 // A guess reads the name, so it can be all that a merge is for.
-                if fu.cfg.guessed_names.contains(&chain.key.0) {
+                if spelled_nowhere && fu.cfg.guessed_names.contains(&chain.key.0) {
                     let merged = (site.variable.clone(), site.phi_version);
                     pending.extend(fu.def_use.chains.get(&merged));
                     continue;
