@@ -429,12 +429,8 @@ impl Analyser {
                 self.listed_body_indices(cmd_name, args, arg_tokens, invocation_offset, residual);
         }
         if body_indices.is_empty() {
-            self.dispatch_option_list_bodies(
-                source_words.as_ref(),
-                (&view, logical.as_ref()),
-                args,
-                scope_path,
-            );
+            let words = source_words.as_ref();
+            self.dispatch_option_list_bodies(words, (&view, logical.as_ref()), args, scope_path);
             return;
         }
         let call = (cmd_name, args, arg_tokens);
