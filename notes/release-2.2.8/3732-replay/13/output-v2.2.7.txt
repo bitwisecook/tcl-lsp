@@ -1,0 +1,2 @@
+#3639: 180 programs by release (0 fail in tclsh too), 540 runs, 150 differ
+#3684: 48 programs by release (0 fail in tclsh too), 144 runs, 62 differ
