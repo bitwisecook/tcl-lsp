@@ -428,7 +428,13 @@ fn transfer_block(
             while let Some(early) = pending.next_if(|early| early.after <= upto) {
                 if let Some(&version) = statement.defs.get(&early.symbol) {
                     let strong = !early.may_not_run && !statement.may_defs.contains(&early.symbol);
-                    write(model, state, (early.symbol, version), &HashMap::new(), strong);
+                    write(
+                        model,
+                        state,
+                        (early.symbol, version),
+                        &HashMap::new(),
+                        strong,
+                    );
                     if !early.last {
                         written_early.insert(early.symbol);
                     }

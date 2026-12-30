@@ -1392,6 +1392,11 @@ impl NestedWrites {
                 &mut writes.written
             };
             names.extend(effects.names);
+            writes.written.extend(
+                crate::ir_helpers::bound_variables(words, registry)
+                    .into_iter()
+                    .flatten(),
+            );
         }
         if writes.counted.is_empty() && writes.written.is_empty() {
             return writes;

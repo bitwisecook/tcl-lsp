@@ -1011,13 +1011,19 @@ fn reports_on_script(registry: &CommandRegistry, command: &str, args: &[&str]) -
 }
 
 /// The names `text` writes, or none where one has a brace or a backslash.
-fn written_with_arrays(text: &str, registry: &CommandRegistry) -> Option<Vec<String>> {
+/// `unbound` are the loop variables it may leave as they were.
+fn written_with_arrays(
+    text: &str,
+    unbound: &BTreeSet<String>,
+    registry: &CommandRegistry,
+) -> Option<Vec<String>> {
     let mut names = written_names(text, registry);
     if names.iter().any(|name| name.contains(['{', '}', '\\'])) {
         return None;
     }
-    // A write of an element is one of its array too.
-    let arrays = names.iter().filter_map(|name| name.split_once('('));
+    // A write of an element is one of its array too, unless it may not happen.
+    let arrays = names.iter().filter(|name| !unbound.contains(*name));
+    let arrays = arrays.filter_map(|name| name.split_once('('));
     let arrays: BTreeSet<String> = arrays.map(|(array, _)| array.to_owned()).collect();
     names.extend(arrays);
     names.sort_unstable();
@@ -1036,7 +1042,9 @@ impl NestedScript {
         let registry = ctx.registry;
         let dialect = registry.profile();
         let config = tcl_lexer::LexerConfig::for_profile(dialect);
-        let names = written_with_arrays(text, registry)?;
+        let embedded = script_commands(text, registry);
+        let unbound = crate::ir_helpers::variables_a_loop_may_leave(&embedded, registry);
+        let names = written_with_arrays(text, &unbound, registry)?;
         // The function has a version for each name some statement of it reads,
         // so the last one reads the names of the scripts inside this one too.
         let mut read: BTreeSet<&str> = names.iter().map(String::as_str).collect();
@@ -1124,8 +1132,6 @@ impl NestedScript {
             .cloned()
             .collect();
         let index = TaintIndex::new(&cfg, &ssa);
-        let embedded = script_commands(text, registry);
-        let unbound = crate::ir_helpers::variables_a_loop_may_leave(&embedded, registry);
         entered.extend(unbound.iter().cloned());
         Some(Self {
             cfg,
