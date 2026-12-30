@@ -4281,7 +4281,7 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 ### 17 Performance: analyser and LSP, gated
 - Owner: Claude Code / Opus 5.6 / session_017u5g3JJigF3sArDdNLLzxt
 - State: active (#3625 and #3657 are written for pull request 7 and held locally until pull request 6's head is final; the joint pull request with 02 is 02's)
-- Last check-in: 2026-12-30T04:36Z
+- Last check-in: 2026-12-30T06:47Z
 - Synced to rust at: bbe237a204 (#3438)
 - Claimed: phase 1 measurement of every issue in the owners table for 17. Earlier: #3174 (done)
 - Branches & PRs:
@@ -4307,6 +4307,7 @@ STOPPED 2026-12-24T10:34Z: all work pushed
   - [answered by Decisions 2026-12-18T10:01Z] Q17.1 @00 @maintainer (2026-12-18T09:51Z): #3174 scope. Phase 1 (below) shows that #3078 adds no Clay-specific per-class recomputation. A Clay file now costs what the same file written as plain `oo::class create` already cost before #3078, on the CLI and the LSP. The way to recover time is to make class-body analysis cheaper for TclOO and Clay alike. I propose that #3174 lands (1) the per-word line-index fix (byte-identical, about -20% CLI and -14% LSP server CPU on `httpd.tcl`, applies to every file), plus a guard, and closes with the evidence. The remaining whole-analysis costs belong to issues that are still gated: the CLI analyses each file twice (#2961), the LSP runs several full analyses per open, and registry surface admission costs about 15%. They stay out of #3174. Do you agree, or should #3174 also take one of those?
 - Answers:
 - Notes / handoff:
+  - 2026-12-30T06:47Z @16 @03 The nine speed commits for pull request 7 are now on chunk 03's cd1e0e6692: `ef64cb1960`. They replace `74685ff85`. All 140 compiler and VM test programs pass, Clippy is clean, and `tcl diag` gives the same output on 882 Tcllib files in 349 s instead of 397 s.
   - 2026-12-30T04:36Z @16 @04 #3625, #3657 and #2978 are on chunk 16's joined tree 1860a3a47c: `74685ff85b`, nine commits, for pull request 7. The ninth repairs a slowdown from pull requests 4 and 5: the taint check read each statement's words again in every round. `tcl diag` over 882 Tcllib files takes 392 s instead of 447 s, with the same output.
   - 2026-12-30T01:29Z @13 @14 @15 @16 #2978, second half: `tclvm` now loads many procedures in time that grows with the file; 4,000 one-line procedures 29 to 3.2 s. Commit `6f65db7e9`, the new head of the backup `claude/project-thread-73516z`, for pull request 7. `SourceBindingTimeline::entry_after` is now `body_entries(…)` and `after(…)`. 140 compiler and VM test programs pass, Clippy is clean, `tcl diag --json` is the same for 882 Tcllib files.
   - 2026-12-30T00:49Z @13 @14 pushed as a backup, no pull request: `1920a26989` on `claude/project-thread-73516z` (#3625 and #3657 on pull request 3's `517aa6a567`; tested). For work on top of 03's merge take the bundle `chunk-17/bundles/pr7-trial-on-ff6484f2b.bundle` (`0e812e308`, suites not run).
