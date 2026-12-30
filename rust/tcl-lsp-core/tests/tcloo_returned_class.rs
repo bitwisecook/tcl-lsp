@@ -30,6 +30,7 @@ oo::class create B {method ping {} {return b}; method only {} {return b}}
 proc setg {} {set ::g [B new]}
 proc fill v {upvar 1 $v x; set x [B new]}
 proc bail {} {return -code return [B new]}
+proc swaps s {uplevel 1 $s}
 ";
 
 const USE: &str = "set o [FACTORY 0]
@@ -183,6 +184,13 @@ fn a_returned_variable_that_something_else_writes() {
         "upvar 0 z r\nset r [A new]\nif {!$flag} {set z [B new]}\nreturn $r",
         "global g\nset g [A new]\nif {!$flag} {setg}\nreturn $g",
         "set ::g [A new]\nif {!$flag} {setg}\nreturn $::g",
+        "set v o\nset o [A new]\nif {!$flag} {set n [set $v [B new]]}\nreturn $o",
+        "set o [A new]\nif {!$flag} {set n [fill o]}\nreturn $o",
+        "set o [A new]\nif {!$flag} {set n [catch {B new} o]}\nreturn $o",
+        "set o [A new]\nif {!$flag} {swaps {set o [B new]}}\nreturn $o",
+        "set o [A new]\nif {!$flag} {apply {{} {upvar 1 o p; set p [B new]}}}\nreturn $o",
+        "set o [A create ::ob[incr ::k]]\nif {!$flag} {$o destroy; B create $o}\nreturn $o",
+        "set o [A create ::ob[incr ::k]]\nif {!$flag} {rename $o {}; B create $o}\nreturn $o",
         "upvar #0 g h\nset h [A new]\nif {!$flag} {setg}\nreturn $h",
     ]);
 }
@@ -205,6 +213,21 @@ fn a_parameter_that_is_returned() {
     ] {
         let program = format!("{CLASSES}{procedure}\n{}", USE.replace("FACTORY 0", call));
         no_wrong_class(&program);
+    }
+}
+
+#[test]
+fn a_procedure_whose_name_goes_to_another() {
+    for change in [
+        "rename make old; rename other make",
+        "rename make {}; interp alias {} make {} other",
+        "interp alias {} make {} other",
+        "proc turn {} {rename make {}; rename other make}; turn",
+    ] {
+        no_wrong_class(&format!(
+            "{CLASSES}proc make x {{A new}}\nproc other x {{B new}}\n{change}\n{}",
+            USE.replace("FACTORY", "make")
+        ));
     }
 }
 
@@ -272,6 +295,7 @@ fn a_script_without_a_return_keeps_the_class() {
         "time {set x 1}\nreturn [B new]",
         "namespace eval ::q {variable x 1}\nreturn [B new]",
         "apply {{} {return 1}}\nreturn [B new]",
+        "set o [B new]\nset n [string length o]\n$o ping\nreturn $o",
     ] {
         let [program, _] = factories(body);
         let program = program.replace("] only]", "] onlyx]");

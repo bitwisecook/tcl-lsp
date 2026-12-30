@@ -25,7 +25,7 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-use tcl_registry::{ArgRole, CommandRegistry, MethodDispatchKind, Traits};
+use tcl_registry::{CommandRegistry, MethodDispatchKind};
 use tcl_syntax::naming::command_resolution_candidates;
 
 use super::exits::Exits;
@@ -88,6 +88,8 @@ struct ReturnedValues<'a> {
     /// The class and kind of a method.
     member: Option<(&'a str, MethodKind)>,
     params: &'a [String],
+    /// The assigned names that may change in a way that no assignment shows.
+    changed_unseen: HashSet<String>,
     values: Vec<String>,
 }
 
@@ -118,6 +120,7 @@ impl<'a> CallResults<'a> {
             namespaces.insert(key.as_str(), proc.execution_namespace.as_str());
             if let Some(unit) = cu.procedures.get(key)
                 && !module.redefined_procedures.contains(key)
+                && !cu.caller_scope.proc_binding_trust.names(key)
                 && let Some(values) = exits.returned_values(unit, &proc.body)
             {
                 bodies.push((
@@ -126,6 +129,7 @@ impl<'a> CallResults<'a> {
                         unit,
                         member: None,
                         params: &proc.params,
+                        changed_unseen: exits.assigned_names_changed_unseen(&proc.body),
                         values,
                     },
                 ));
@@ -143,6 +147,7 @@ impl<'a> CallResults<'a> {
                         unit,
                         member,
                         params: &method.params,
+                        changed_unseen: exits.assigned_names_changed_unseen(&method.body),
                         values,
                     },
                 ));
@@ -275,7 +280,7 @@ impl ValueScope<'_, '_> {
         if owner == self.unit
             && let Some(body) = self.body
         {
-            match assigned_values(body, name, self.calls.registry) {
+            match assigned_values(body, name) {
                 LocalValues::Unassigned => {}
                 LocalValues::Unknown => return None,
                 LocalValues::Assigned(values) => {
@@ -393,16 +398,14 @@ enum LocalValues {
     Assigned(Vec<String>),
 }
 
-fn assigned_values(body: &ReturnedValues, name: &str, registry: &CommandRegistry) -> LocalValues {
+fn assigned_values(body: &ReturnedValues, name: &str) -> LocalValues {
     if body.params.iter().any(|param| param == name) {
         return LocalValues::Unknown;
     }
     let unit = body.unit;
     let mut values = Vec::new();
-    let mut others = false;
     for block in unit.ssa.blocks.values() {
         for statement in &block.statements {
-            others |= may_write_elsewhere(&statement.statement, name, registry);
             if !statement
                 .defs
                 .keys()
@@ -418,29 +421,9 @@ fn assigned_values(body: &ReturnedValues, name: &str, registry: &CommandRegistry
     }
     if values.is_empty() {
         LocalValues::Unassigned
-    } else if others || name.contains("::") {
+    } else if body.changed_unseen.contains(name) || name.contains("::") {
         LocalValues::Unknown
     } else {
         LocalValues::Assigned(values)
     }
-}
-
-/// Whether `statement` may write `name` in a way that its definitions do not
-/// show: a command of the program is given the name, the name of the written
-/// variable is computed, or the name stands for a variable of another frame.
-fn may_write_elsewhere(statement: &Statement, name: &str, registry: &CommandRegistry) -> bool {
-    let Statement::Call { command, args, .. } = statement else {
-        return false;
-    };
-    let named = args.iter().any(|arg| arg == name);
-    let Some(spec) = registry.get(command) else {
-        return named;
-    };
-    let words: Vec<&str> = args.iter().map(String::as_str).collect();
-    named && spec.traits.contains(Traits::CREATES_SCOPE_ALIAS)
-        || registry
-            .arg_indices_for_role(command, &words, ArgRole::VarWrite)
-            .iter()
-            .filter_map(|&at| words.get(at))
-            .any(|word| word.contains(['$', '[']))
 }

@@ -525,7 +525,10 @@ fn build_facts_gated(
         let facts = &mut sink.facts;
         facts.method_returns.clone_from(&elsewhere.method_returns);
         for (proc, class) in &elsewhere.returns_object {
-            if !cu.ir_module.procedures.contains_key(proc) && !unproved.contains(class) {
+            if !cu.ir_module.procedures.contains_key(proc)
+                && !cu.caller_scope.proc_binding_trust.names(proc)
+                && !unproved.contains(class)
+            {
                 facts.returns_object.insert(proc.clone(), class.clone());
             }
         }
@@ -767,7 +770,8 @@ fn returning_procs<'a>(
                 .flatten()
                 .filter(|_| {
                     let proc = cu.ir_module.procedures.get(key);
-                    proc.is_none_or(|proc| !exits.leaves_unseen(key, &proc.body))
+                    !cu.caller_scope.proc_binding_trust.names(key)
+                        && proc.is_none_or(|proc| exits.lattice_reads_all(key, &proc.body))
                 })
                 .map(|c| (fu.name.as_str(), c))
         })
@@ -794,7 +798,7 @@ fn returning_methods<'a>(
                 .flatten()
                 .filter(|_| {
                     let method = cu.ir_module.methods.get(key);
-                    method.is_none_or(|method| !exits.leaves_unseen(key, &method.body))
+                    method.is_none_or(|method| exits.lattice_reads_all(key, &method.body))
                 })
                 .map(|c| (key.as_str(), c))
         })

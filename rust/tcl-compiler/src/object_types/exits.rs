@@ -29,11 +29,14 @@ use std::collections::HashSet;
 use tcl_registry::completion::CompletionCode;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::completion::ReturnDecoding;
-use tcl_registry::{ArgRole, CommandRegistry, InvocationArguments, InvocationWord, Traits};
+use tcl_registry::{
+    ArgRole, CommandBindingTransition, CommandRegistry, InvocationArguments, InvocationWord,
+    InvocationWords, StateTransition, Traits,
+};
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ir::{CommandTokens, Module, Script, Statement, for_each_statement};
-use crate::ir_helpers::evaluated_command_substitutions;
+use crate::ir_helpers::{CommandWord, evaluated_command_substitutions, statement_command_words};
 
 /// The commands of a module that end more than their own body.
 pub(super) struct Exits<'a> {
@@ -74,10 +77,134 @@ impl<'a> Exits<'a> {
         (!walk.values.is_empty() && !self.word_leaves(body)).then_some(walk.values)
     }
 
+    /// Whether the type lattice sees all that decides what the command `key`
+    /// returns.
+    pub(super) fn lattice_reads_all(&self, key: &str, body: &Script) -> bool {
+        !self.leaves_unseen(key, body)
+            && returned_names(body)
+                .iter()
+                .all(|name| !self.changes_unseen(body, name, false))
+    }
+
+    /// The names that `body` assigns and that may change in a way that no
+    /// assignment shows.
+    pub(super) fn assigned_names_changed_unseen(&self, body: &Script) -> HashSet<String> {
+        let mut names = HashSet::new();
+        for_each_statement(body, &mut |statement| {
+            if let Statement::AssignValue { name, .. } = statement {
+                names.insert(name.clone());
+            }
+        });
+        names.retain(|name| self.changes_unseen(body, name, true));
+        names
+    }
+
+    /// Whether a command in `body` may give the variable `name` another
+    /// object. With `strict` that includes every command that is given the
+    /// name and isn't known, and what the control flow shows already.
+    fn changes_unseen(&self, body: &Script, name: &str, strict: bool) -> bool {
+        let mut changes = false;
+        for_each_statement(body, &mut |statement| {
+            changes = changes
+                || statement_command_words(statement)
+                    .is_some_and(|words| self.command_changes(&words, name, (false, strict)))
+                || evaluated_command_substitutions(statement, self.registry)
+                    .all_commands()
+                    .any(|words| self.command_changes(words, name, (true, strict)));
+        });
+        changes
+    }
+
+    fn command_changes(
+        &self,
+        words: &[CommandWord],
+        name: &str,
+        (inside, strict): (bool, bool),
+    ) -> bool {
+        let Some((head, args)) = words.split_first() else {
+            return false;
+        };
+        let reads = |word: &CommandWord| {
+            word.text == format!("${{{name}}}") || word.text == format!("${name}")
+        };
+        if reads(head) {
+            // A new object can take the name of the destroyed one.
+            return args
+                .first()
+                .and_then(|word| self.registry.object_command_method(word.literal()?))
+                .is_some_and(|method| method.destructive);
+        }
+        let given = args.iter().any(|word| holds_name(&word.text, name));
+        let Some(spec) = self.registry.get(&head.text) else {
+            return given && self.may_write_for_caller(&head.text).unwrap_or(strict);
+        };
+        let texts: Vec<&str> = args.iter().map(|word| word.text.as_str()).collect();
+        let traits = self.registry.call_traits(&head.text, &texts);
+        let written = self
+            .registry
+            .arg_indices_for_role(&head.text, &texts, ArgRole::VarWrite);
+        let mut written = written.iter().filter_map(|&at| texts.get(at));
+        given && traits.intersects(Traits::DYNAMIC_EVAL_BODY)
+            || given && strict && spec.traits.contains(Traits::CREATES_SCOPE_ALIAS)
+            || (inside || strict)
+                && written
+                    .any(|word| word.contains(['$', '[']) || strict && inside && *word == name)
+            || args.iter().any(reads) && self.moves_a_command(words)
+    }
+
+    /// Whether the call renames or deletes a command.
+    fn moves_a_command(&self, words: &[CommandWord]) -> bool {
+        let words: Vec<InvocationWord<'_>> =
+            words.iter().map(CommandWord::invocation_word).collect();
+        let Some((head, args)) = words.split_first() else {
+            return false;
+        };
+        let transitions = self
+            .registry
+            .command_binding_transitions(InvocationWords::structured(*head, args));
+        transitions.facts().iter().any(|fact| {
+            matches!(
+                fact.transition,
+                StateTransition::CommandBinding(
+                    CommandBindingTransition::Move { .. } | CommandBindingTransition::Delete { .. }
+                )
+            )
+        })
+    }
+
+    /// Whether the procedure `head` of this module can write a variable of its
+    /// caller, `None` when the module has no such procedure.
+    fn may_write_for_caller(&self, head: &str) -> Option<bool> {
+        let simple = simple_name(head);
+        let mut found = None;
+        for (_, procedure) in
+            (self.module.procedures.iter()).filter(|(key, _)| simple_name(key) == simple)
+        {
+            let mut writes = false;
+            for_each_statement(&procedure.body, &mut |statement| {
+                writes |= match statement {
+                    Statement::UpFrame { .. } => true,
+                    Statement::Call { command, args, .. }
+                    | Statement::Barrier { command, args, .. } => {
+                        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+                        self.registry.call_traits(command, &words).intersects(
+                            Traits::ALIASES_CALLER_FRAME
+                                | Traits::EVALUATES_IN_SHIFTED_FRAME
+                                | Traits::EVALUATES_CODE,
+                        )
+                    }
+                    _ => false,
+                };
+            });
+            found = Some(writes || found == Some(true));
+        }
+        found
+    }
+
     /// Whether the body of the command `key` visibly has a `return` that its
     /// control flow does not show: one that a helper makes for it, one in a
     /// script for another frame, or one in the text of a computed script.
-    pub(super) fn leaves_unseen(&self, key: &str, body: &Script) -> bool {
+    fn leaves_unseen(&self, key: &str, body: &Script) -> bool {
         let (mut computed, mut mentioned, mut leaves) = (false, false, false);
         for_each_statement(body, &mut |statement| match statement {
             Statement::Barrier { command, args, .. } if !statement.is_return_barrier() => {
@@ -268,6 +395,46 @@ fn argument_words(statement: &Statement) -> Vec<InvocationWord<'_>> {
                     .collect()
             },
         )
+}
+
+/// The variables whose values `body` returns.
+fn returned_names(body: &Script) -> HashSet<String> {
+    let mut names = HashSet::new();
+    let mut note = |text: &str| {
+        let name = text.strip_prefix('$').unwrap_or_default();
+        let name = name
+            .strip_prefix('{')
+            .map_or(name, |name| name.trim_end_matches('}'));
+        if !name.is_empty() {
+            names.insert(name.to_owned());
+        }
+    };
+    for_each_statement(body, &mut |statement| {
+        if let Statement::Return {
+            value: Some(value), ..
+        } = statement
+        {
+            note(value);
+        }
+    });
+    if let Some(Statement::Call { args, .. }) = body.statements.last()
+        && let [name] = args.as_slice()
+    {
+        note(&format!("${name}"));
+    }
+    names
+}
+
+/// Whether `text` holds `name` as a word that is not a read of the variable.
+fn holds_name(text: &str, name: &str) -> bool {
+    let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    text.match_indices(name).any(|(at, _)| {
+        let before = &text[..at];
+        !before.ends_with(is_word)
+            && !before.ends_with('$')
+            && !before.ends_with("${")
+            && !text[at + name.len()..].starts_with(is_word)
+    })
 }
 
 fn simple_name(name: &str) -> &str {
