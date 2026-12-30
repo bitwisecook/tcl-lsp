@@ -82,6 +82,11 @@ eval`, `uplevel`, `after`, `bind` — is reported without the fix, because once
 braced its `$var` would be read in that other frame (`uplevel 1 "set n $n"`
 would read the caller's `n`, not this one's).
 
+Nor is it offered where the script needs that first substitution:
+`eval "$c"` runs the script in `c`, while `eval {$c}` calls a command of that
+name, and `eval "puts {$x}"` prints the value, while `eval {puts {$x}}` prints
+`$x`.
+
 ## How to suppress
 
 Add `# noqa: W105` on the line **above** the offending command.

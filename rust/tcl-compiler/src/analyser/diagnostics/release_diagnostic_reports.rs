@@ -309,12 +309,16 @@ fn w105_fix_wraps_the_whole_written_word_2288() {
     }
 }
 
-/// Oracle, all tclsh 8.4 to 9.1: `eval {$c}` is `invalid command name "puts hi"`.
+/// Oracle, all tclsh 8.4 to 9.1: `eval {$c}` is `invalid command name "puts hi"`,
+/// and `eval {puts {$x}}` prints `$x`.
 #[test]
-fn w105_offers_no_braces_around_a_script_in_a_variable() {
+fn w105_offers_no_braces_where_the_script_needs_the_first_round() {
     for source in [
         "set c {puts hi}\neval \"$c\"\n",
         "eval \"puts a; [build] b\"\n",
+        "eval \"puts {$x}\"\n",
+        "eval \"if 1 {puts {$x b}}\"\n",
+        "eval \"proc f {} {return $x}\"\n",
     ] {
         let result = Analyser::new().analyse(source, "tcl8.6");
         let fixes = result

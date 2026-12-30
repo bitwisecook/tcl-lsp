@@ -44,7 +44,7 @@ fn substituted_text(word: &str, config: LexerConfig) -> Option<(String, Vec<usiz
     let mut text = String::with_capacity(content.len());
     let mut substitutions = Vec::new();
     let mut after_name = false;
-    for part in decompose_spanned(content.as_bytes(), SubstFlags::compiled_word(), config) {
+    for part in decompose_spanned(content.as_bytes(), SubstFlags::default(), config) {
         let written = content.get(part.start..part.end)?;
         match &part.part {
             WordPart::Text(decoded) => {
@@ -93,8 +93,16 @@ pub fn braced_script(
     config: LexerConfig,
 ) -> Option<String> {
     let (text, substitutions) = substituted_text(word, config)?;
-    (substitutes_itself(&text, &substitutions, registry, config) && fits_in_braces(&text))
-        .then(|| format!("{{{text}}}"))
+    if !substitutes_itself(&text, &substitutions, registry, config) {
+        return None;
+    }
+    if fits_in_braces(&text) {
+        return Some(format!("{{{text}}}"));
+    }
+    // The script reads a brace the same with its backslash: `return \}`.
+    let written = word.trim_matches('"');
+    let plain = written.replace("\\{", "").replace("\\}", "");
+    (!plain.contains(['\\', '{', '}']) && fits_in_braces(written)).then(|| format!("{{{written}}}"))
 }
 
 /// Whether the script `text` substitutes at each of `offsets` when it runs.

@@ -50,13 +50,15 @@ set product [expr {$a * $b}]
 An unbraced `expr` argument is substituted twice — once by the parser, then
 again by `expr`. That is both an injection risk and a performance cost, and it
 stops the bytecode compiler seeing the expression. The refactoring takes the
-raw source text of the quoted argument, strips the quotes, and re-wraps it in
-braces.
+text that `expr` would read, with the quotes removed and backslashes decoded,
+and wraps it in braces.
 
 ## Failure modes
 
 - Expression already braced (returns `None` — nothing to do).
-- Expression contains unbalanced braces inside the string (rare but possible).
+- The braced text would be another expression, so nothing is offered: a quoted
+  part of several words (`expr "1 + 1" * $x` is `1 + 1 * $x`), a variable that
+  holds the whole expression (`expr $e`), or a brace without its partner.
 
 ## Samples
 
