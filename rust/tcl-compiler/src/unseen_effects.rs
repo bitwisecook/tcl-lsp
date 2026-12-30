@@ -224,8 +224,9 @@ impl UnspelledSites {
     }
 
     /// Whether one may be what sets `name` for a read: some path leads from it
-    /// to the read with no `unset` of the name and no store on the way. That it
-    /// may leave its loop by a `break` of its own does not count.
+    /// to the read with no `unset` of the name and no store on the way, and no
+    /// `unset` that it always comes before leads to the read. That it may leave
+    /// its loop by a `break` of its own does not count.
     fn may_supply(
         &self,
         name: &str,
@@ -246,6 +247,16 @@ impl UnspelledSites {
                 crate::loops::dominates(code.ssa, read.0, site)
             }
         };
+        let undoes = |block: BlockId, at: usize| {
+            self.sites.iter().any(|&(site, last)| {
+                if site == block {
+                    last < at
+                } else {
+                    crate::loops::dominates(code.ssa, site, block)
+                }
+            })
+        };
+        let mut supplied = false;
         let mut work = vec![read];
         while let Some((block, end)) = work.pop() {
             let statements = code.ssa.blocks.get(&block).map(|block| &block.statements);
@@ -254,11 +265,15 @@ impl UnspelledSites {
                 (self.sites.contains(&(block, at)) && !comes_later(block, at))
                     .then_some(Met::Script)
                     .or_else(|| code.met(name, found))
+                    .map(|met| (met, at))
             });
             match met {
-                Some(Met::Script) => return true,
-                Some(Met::Name) => continue,
-                None => {}
+                Some((Met::Unset, at)) if undoes(block, at) => return false,
+                Some((Met::Script, _)) => supplied = true,
+                _ => {}
+            }
+            if met.is_some() {
+                continue;
             }
             for &from in predecessors.get(&block).into_iter().flatten() {
                 let source = &code.cfg.blocks[&from];
@@ -272,22 +287,23 @@ impl UnspelledSites {
                     continue;
                 }
                 if self.sites.contains(&(from, usize::MAX)) && !comes_later(from, usize::MAX) {
-                    return true;
-                }
-                if seen.insert(from) {
+                    supplied = true;
+                } else if seen.insert(from) {
                     work.push((from, usize::MAX));
                 }
             }
         }
-        false
+        supplied
     }
 }
 
 /// What a path back from a read of a name meets.
 #[derive(Clone, Copy)]
 enum Met {
-    /// An `unset` of it, or a store.
-    Name,
+    /// An `unset` of it.
+    Unset,
+    /// A store.
+    Store,
     /// A script that may store it.
     Script,
 }
@@ -324,10 +340,11 @@ impl FunctionCode<'_> {
     fn met(&self, name: &str, found: &crate::ssa::SsaStatement) -> Option<Met> {
         let unsets = crate::cfg_builder::destroyed_names(&found.statement, self.registry);
         if unsets.is_some_and(|names| names.iter().any(|unset| unset == name)) {
-            return Some(Met::Name);
+            return Some(Met::Unset);
         }
         let symbol = self.ssa.var_symbol(name)?;
-        (found.defs.contains_key(&symbol) && !found.may_defs.contains(&symbol)).then_some(Met::Name)
+        (found.defs.contains_key(&symbol) && !found.may_defs.contains(&symbol))
+            .then_some(Met::Store)
     }
 }
 
@@ -626,9 +643,8 @@ impl<'a> UnseenView<'a> {
         let effects = self.effects;
         let scripts = effects.scripts.as_ref();
         effects.links.may_precede(block, index)
-            || (effects.by_name.writes
-                && !effects.spelled_writes_only
-                && scripts.is_none_or(|scripts| scripts.may_precede(block, index)))
+            || scripts.is_some_and(|scripts| scripts.may_precede(block, index))
+            || (scripts.is_none() && effects.by_name.writes && !effects.spelled_writes_only)
     }
 
     /// Whether such a write may be what sets `name` for a read there. A script that is run-time data counts as

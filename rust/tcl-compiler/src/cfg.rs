@@ -623,9 +623,11 @@ pub struct Function {
     /// [`Self::caller_frame_barrier`], or `None` when one of them has no block
     /// of its own to name.
     pub caller_frame_barrier_blocks: Option<BTreeSet<BlockId>>,
-    /// The spans of the statements whose words run a script that is run-time
-    /// data (`puts [if 1 $script]`): it may write any name, from there on.
-    /// [`Self::caller_frame_unspelled_writes`] leaves these out.
+    /// The spans of the statements and conditions that run a script that is
+    /// run-time data (`puts [if 1 $script]`, `catch $script`): it may write any
+    /// name, from there on. [`Self::caller_frame_unspelled_writes`] leaves these
+    /// out. Where such a command stands by itself or in a condition, a barrier
+    /// states its effects, and [`Self::caller_frame_barrier`] doesn't.
     pub(crate) opaque_scripts: rustc_hash::FxHashSet<Span>,
     /// The commands the document declares as plain calls, with the frame
     /// effect each declaration states ([`crate::ir::DeclaredFrameEffects`]),

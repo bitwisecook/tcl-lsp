@@ -3919,6 +3919,52 @@ fn w210_a_script_run_in_a_loop_may_set_a_variable_3724() {
     }
 }
 
+/// So does one that a command by itself or a condition runs (#3724), and an
+/// `unset` that follows it on some path to the read takes the variable away.
+#[test]
+fn w210_a_script_run_by_a_statement_or_a_condition_may_set_a_variable_3724() {
+    let bodies = [
+        ("catch $s", false),
+        ("foreach i {1 2} {catch $s err}", false),
+        ("if {[catch $s err]} {puts bad}", false),
+        ("foreach i {1 2} {if {![catch $s]} {puts fine}}", false),
+        ("if {$c && [catch $s err]} {puts bad}", false),
+        ("if {0} {} elseif {[catch $s]} {puts bad}", false),
+        ("while {[catch $s]} {break}", false),
+        ("if {[subst $t] eq {}} {puts bad}", false),
+        ("foreach i {1 2} {unset -nocomplain x; catch $s}", false),
+        ("if {[catch $s]} {puts bad} else {unset x; set x 1}", false),
+        ("if {[catch $s]} {puts bad}; unset x", true),
+        ("if {[catch $s]} {puts bad} else {unset x}", true),
+        (
+            "set rc [catch $s]; if {$rc} {puts bad} else {unset x}",
+            true,
+        ),
+        ("foreach i {1 2} {catch $s; unset x}", true),
+        ("puts $x; foreach i {1 2} {catch $s}", true),
+        ("if {[catch {uplevel 1 $s}]} {puts bad}", true),
+        ("if {[catch {string length $s}]} {puts bad}", true),
+    ];
+    let cases = bodies.map(|(body, unset)| {
+        let source = format!(
+            "proc p {{s t c}} {{\n{body}\nputs $x\n}}\np {{incr x}} {{[string range [incr x] 1 0]}} 1\n"
+        );
+        (source, unset)
+    });
+    for (source, unset) in &cases {
+        let found = w210_positions(source, "tcl8.6");
+        assert_eq!(!found.is_empty(), *unset, "{source}");
+    }
+    for (series, tclsh) in tclshs_from("8.6") {
+        for (source, unset) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            let missing = String::from_utf8_lossy(&run.stderr).contains("can't read \"x\"");
+            assert_eq!(missing, *unset, "tclsh{series}: {source}");
+        }
+    }
+}
+
 /// #3228: a helper binds the name it is given where its other path raises, or
 /// where only a loop that makes no pass leaves it unset.
 #[test]

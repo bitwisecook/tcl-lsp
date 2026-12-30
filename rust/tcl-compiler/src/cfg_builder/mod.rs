@@ -1529,6 +1529,9 @@ impl<'a> CfgBuilder<'a> {
             &embedded_effects,
             opaque_script,
         );
+        if !opaque && self.runs_data_in_its_frame(&stmt) {
+            self.opaque_scripts.insert(stmt.span());
+        }
         if stays {
             self.caller_frame_unspelled_writes = unspelled.0 || embedded_effects.writes_unspelled();
             self.receiver_calls.unspelled_writes_beside =
@@ -3015,6 +3018,14 @@ impl<'a> CfgBuilder<'a> {
         own.opaque || self.may_change_a_variable(&own, bindings)
     }
 
+    /// Whether `stmt`, a command kept whole, runs a script in this frame that is
+    /// run-time data (`catch $script`).
+    fn runs_data_in_its_frame(&self, stmt: &Statement) -> bool {
+        let heads = self.embedded_head_resolver();
+        matches!(stmt, Statement::Barrier { .. })
+            && crate::ir_helpers::own_script_commands(stmt, self.registry, Some(&heads)).opaque
+    }
+
     /// Whether one of the commands `own` may write, unset or link a variable,
     /// or reaches code that may.
     fn may_change_a_variable(
@@ -3451,6 +3462,9 @@ impl<'a> CfgBuilder<'a> {
         // writes it, as one in a statement's words can
         // ([`Self::record_alias_observed`]), without a read before set.
         self.record_local_alias_observers(&upvar);
+        if embedded.opaque {
+            self.opaque_scripts.insert(span);
+        }
         let opaque_upvar = upvar.opaque_arguments;
         let passed_names = upvar.passed_names;
         for name in upvar.defs {
