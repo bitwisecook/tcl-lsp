@@ -319,7 +319,7 @@ it. The same settings are available to editors as `tclLsp.iruleslx`
 
 A handful of settings are only honoured when they come from editor
 settings via `workspace/configuration`; the INI parser ignores them:
-the `runtimeValidation`, `ai`, `packageManager`, `notifications`, and
+the `runtimeValidation`, `testing`, `ai`, `packageManager`, `notifications`, and
 `web` sections.
 
 If you set one of these in `config.ini` or `.tcl-lsp.ini` it has no

@@ -19439,6 +19439,53 @@ impl Backend {
         )))
     }
 
+    /// Handle `tcl-lsp.listTests`: the tcltest cases of a document.
+    ///
+    /// Arguments are `[uri]`, for an open or a saved file. Each entry has
+    /// `name`, `description` (null without one), `range` for the whole call and
+    /// `selectionRange` for the name, in source order. Null means that the
+    /// document could not be read, and an empty list that it has no tests.
+    async fn list_tests_command(
+        &self,
+        args: &[serde_json::Value],
+    ) -> jsonrpc::Result<Option<serde_json::Value>> {
+        let Some(uri) = args
+            .first()
+            .and_then(serde_json::Value::as_str)
+            .and_then(|uri| Uri::from_str(uri).ok())
+        else {
+            return Ok(None);
+        };
+        let Some(doc) = self.read_local_document(&uri).await else {
+            return Ok(None);
+        };
+        let analysis = self
+            .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
+            .await;
+        let text = doc.text.clone();
+        let tests =
+            crate::rt::spawn_blocking(move || core_symbols::tests_from_analysis(&text, &analysis))
+                .await
+                .map_err(|err| jsonrpc::Error {
+                    code: jsonrpc::ErrorCode::InternalError,
+                    message: format!("list_tests worker panicked: {err}").into(),
+                    data: None,
+                })?;
+        Ok(Some(serde_json::Value::Array(
+            tests
+                .into_iter()
+                .map(|test| {
+                    serde_json::json!({
+                        "name": test.name,
+                        "description": test.detail,
+                        "range": lift_line_range(test.range),
+                        "selectionRange": lift_line_range(test.selection_range),
+                    })
+                })
+                .collect(),
+        )))
+    }
+
     /// Handle `tcl-lsp.extractRule`: the iRule containing a byte offset.
     ///
     /// Arguments are `[uri, offset]`. Null when the offset is outside every
@@ -29569,6 +29616,7 @@ impl LanguageServer for Backend {
             "tcl-lsp.diagramData" => Ok(self.diagram_data_command(&params.arguments).await),
             "tcl-lsp.xcTranslate" => Ok(self.xc_translate_command(&params.arguments).await),
             "tcl-lsp.listRules" => self.list_rules_command(&params.arguments).await,
+            "tcl-lsp.listTests" => self.list_tests_command(&params.arguments).await,
             "tcl-lsp.extractRule" => self.extract_rule_command(&params.arguments).await,
             "tcl-lsp.writeRuleBack" => self.write_rule_back_command(&params.arguments).await,
             "tcl-lsp.extractLinkedObjects" => {
@@ -33445,6 +33493,7 @@ const EXECUTE_COMMANDS: &[&str] = &[
     "tcl-lsp.diagramData",
     "tcl-lsp.xcTranslate",
     "tcl-lsp.listRules",
+    "tcl-lsp.listTests",
     "tcl-lsp.extractRule",
     "tcl-lsp.writeRuleBack",
     "tcl-lsp.extractLinkedObjects",

@@ -62,6 +62,7 @@
         "tclLsp.rustServerPath",
         "tclLsp.runtimeValidation.enabled",
         "tclLsp.runtimeValidation.tclshPath",
+        "tclLsp.testing.shellPath",
         "tclLsp.libraryPaths",
         "tclLsp.specPacks",
         "tclLsp.packageManager.registryUrl",
@@ -10777,6 +10778,60 @@
             "minimum": 500,
             "maximum": 120000,
             "description": "Timeout in milliseconds for runtime validation commands.",
+            "order": 3
+          }
+        }
+      },
+      {
+        "title": "Testing",
+        "order": 16,
+        "properties": {
+          "tclLsp.testing.include": {
+            "scope": "resource",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [
+              "**/*.test"
+            ],
+            "description": "Files that the test panel lists, as glob patterns. An open Tcl file that has tcltest tests is listed too.",
+            "order": 0
+          },
+          "tclLsp.testing.shell": {
+            "scope": "resource",
+            "type": "string",
+            "default": "tclsh",
+            "enum": [
+              "tclsh",
+              "tcltest",
+              "wish",
+              "tktest"
+            ],
+            "enumDescriptions": [
+              "The ordinary Tcl shell.",
+              "The shell that Tcl's own build makes for its test suite, with extra C commands such as testobj.",
+              "The ordinary Tk shell.",
+              "The shell that Tk's own build makes for its test suite."
+            ],
+            "description": "Shell that runs the tests. It is found in the active Tcl environment, then on PATH.",
+            "order": 1
+          },
+          "tclLsp.testing.shellPath": {
+            "scope": "machine-overridable",
+            "type": "string",
+            "default": "",
+            "description": "Path to the executable that runs the tests. When it is set, it is used in place of the shell setting.",
+            "order": 2
+          },
+          "tclLsp.testing.options": {
+            "scope": "resource",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [],
+            "markdownDescription": "Options for tcltest itself, one word for each entry, for example `-constraints` and `knownBug`.",
             "order": 3
           }
         }

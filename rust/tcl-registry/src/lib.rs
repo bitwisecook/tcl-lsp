@@ -126,6 +126,7 @@ pub mod state_transition;
 pub mod substitution;
 pub mod symbol_def;
 pub mod taint;
+pub mod test_shell;
 pub mod tk_geometry;
 pub mod traits;
 pub mod types;
@@ -136,6 +137,7 @@ pub mod version_range;
 pub mod world_effect;
 
 pub use crate::hover::{first_positional_index, leading_option_specs};
+pub use test_shell::test_shell_of_package;
 
 /// Convenience prelude for command spec files.
 ///

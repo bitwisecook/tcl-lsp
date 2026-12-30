@@ -107,6 +107,15 @@
         <postStartupActivity
             implementation="com.tcllsp.jetbrains.packs.PackAssociationsStartupActivity"/>
 
+        <!-- tcltest runs: the run configuration, the menu entries that make
+             one, and the run buttons beside the tests -->
+        <configurationType
+            implementation="com.tcllsp.jetbrains.testing.TclTestConfigurationType"/>
+        <runConfigurationProducer
+            implementation="com.tcllsp.jetbrains.testing.TclTestConfigurationProducer"/>
+        <editorFactoryListener
+            implementation="com.tcllsp.jetbrains.testing.TclTestEditorListener"/>
+
         <!-- Notification group for error messages -->
         <notificationGroup id="Tcl LSP" displayType="BALLOON"/>
     </extensions>

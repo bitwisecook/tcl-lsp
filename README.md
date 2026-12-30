@@ -156,7 +156,7 @@ analyser compiled to WebAssembly, running in a Web Worker in the page.
 What is the same: diagnostics, semantic highlighting, hover, completion,
 formatting, folding, optimisations, and the LSP-driven commands. What is
 not: anything that needs a process or a filesystem — runtime validation
-(`tclsh`), the compiler explorer, the spec studio, the Tk preview, and the
+(`tclsh`), the test panel, the compiler explorer, the spec studio, the Tk preview, and the
 Copilot chat participants stay desktop-only, and cross-file analysis is
 limited on a virtual workspace (see
 [INSTALL-editors.md](INSTALL-editors.md#vs-code-for-the-web)).
@@ -828,6 +828,7 @@ Every feature has a KCS note: what it does, how to use it, and its settings.
 | Semantic Graphs | [`semantic-graphs`](docs/kcs/features/kcs-feature-semantic-graphs.md) |
 | Control-Flow Diagrams | [`control-flow-diagrams`](docs/kcs/features/kcs-feature-control-flow-diagrams.md) |
 | Runtime Validation | [`runtime-validation`](docs/kcs/features/kcs-feature-runtime-validation.md) |
+| Test Panel | [`test-panel`](docs/kcs/features/kcs-feature-test-panel.md) |
 
 **Changing code**
 

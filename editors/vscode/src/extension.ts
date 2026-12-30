@@ -106,6 +106,7 @@ import { pickDialect } from "./dialectPicker";
 import { registerIlxReferenceProvider } from "./ilxReferences";
 import { generateIssueReport } from "./issueReport";
 import { PackFileExtension, syncPackFileAssociations } from "./packAssociations";
+import { registerTestPanel } from "./tclTests";
 
 const execFileAsync = promisify(execFile);
 
@@ -513,6 +514,9 @@ export async function activate(context: ExtensionContext) {
   void ensureStickyScrollDefaultModel(context, ch);
   applyDialectForEditor(window.activeTextEditor);
   registerPackAssociationSync(context, ch);
+  // The WASI server cannot start a Tcl shell.
+  const testController =
+    resolved.kind === "native" ? registerTestPanel(context, client, resolved.path) : undefined;
 
   try {
     registerIruleParticipant(context);
@@ -531,7 +535,7 @@ export async function activate(context: ExtensionContext) {
   }
 
   ch.appendLine(`[timing] extension activation: ${Date.now() - activateStart}ms`);
-  return { getClient, applyDialectForDocument };
+  return { getClient, applyDialectForDocument, testController };
 }
 
 export async function deactivate(): Promise<void> {
