@@ -1,0 +1,1 @@
+$ (cd run/i3438; python3 n.py 8.6 p4n p3)

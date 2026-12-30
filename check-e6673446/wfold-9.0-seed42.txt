@@ -1,0 +1,9 @@
+$ (cd run/wfold; python3 p.py 9.0 p4n p3)
+9.0 900 programs, tclsh errors 267
+p4n opt changed 533 wrong 9 ['00122', '00263', '00266', '00297', '00327', '00340', '00341', '00383', '00433']
+p4n opt --profile full changed 533 wrong 9 ['00122', '00263', '00266', '00297', '00327', '00340', '00341', '00383', '00433']
+p3 opt changed 533 wrong 9 ['00122', '00263', '00266', '00297', '00327', '00340', '00341', '00383', '00433']
+p3 opt --profile full changed 533 wrong 9 ['00122', '00263', '00266', '00297', '00327', '00340', '00341', '00383', '00433']
+vs p3 opt WORSE 0 [] better 0
+vs p3 opt --profile full WORSE 0 [] better 0
+[exit 0, 24 s]

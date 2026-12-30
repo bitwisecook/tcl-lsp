@@ -1,0 +1,9 @@
+$ (cd run/whide; python3 p.py 8.6 p4n p3)
+8.6 seed 201 1000 programs, tclsh errors 76 timeouts 0
+p4n opt changed 629 wrong 30 ['g00048', 'g00093', 'g00123', 'g00209', 'g00294', 'g00424', 'g00533', 'g00663', 'g00783', 'g00854', 'g00918', 'g00953']
+p4n opt --profile full changed 629 wrong 30 ['g00048', 'g00093', 'g00123', 'g00209', 'g00294', 'g00424', 'g00533', 'g00663', 'g00783', 'g00854', 'g00918', 'g00953']
+p3 opt changed 634 wrong 42 ['g00048', 'g00093', 'g00123', 'g00209', 'g00294', 'g00424', 'g00523', 'g00533', 'g00554', 'g00663', 'g00783', 'g00854']
+p3 opt --profile full changed 634 wrong 42 ['g00048', 'g00093', 'g00123', 'g00209', 'g00294', 'g00424', 'g00523', 'g00533', 'g00554', 'g00663', 'g00783', 'g00854']
+vs p3 opt WORSE 0 [] better 12
+vs p3 opt --profile full WORSE 0 [] better 12
+[exit 0, 35 s]

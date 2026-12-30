@@ -1,0 +1,4 @@
+$ (cd run/w3428; python3 p.py 5/8 p4n p3)
+8.6 p4n 2106 263 skip 0 wrong 0 {}
+8.6 p3 2106 263 skip 0 wrong 0 {}
+[exit 0, 47 s]

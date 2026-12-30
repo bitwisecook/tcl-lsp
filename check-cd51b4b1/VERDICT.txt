@@ -1,0 +1,4 @@
+cd51b4b1a4 against 7b2d43f20e (pull request 3): nothing worse.
+spell 0 wrong on 8.4-9.1; wparen 8.6, 9.0 (seeds 71, 72): 0 worse, 33 and 43 better; i03 8.6: 0 new wrong (360 old, equal in both).
+opt output byte-identical to e6673446c4 on 25,200 programs (wparen, wfold, whide on 8.4-9.1, i03), see same-output-as-e6673446c4.txt.
+wfold, whide, wparen 8.4/8.5/9.1 and i03 9.0 were NOT run again against tclsh on cd51b4b1a4: they rest on the runs in check-e6673446c4.

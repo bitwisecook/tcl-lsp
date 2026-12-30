@@ -1,0 +1,14 @@
+p4n vs p3 ADDED examples/ftp/ftpvalid.tcl 54 T101 Tainted variable $ftp_dir flows into puts; output may contain injected content
+p4n vs p3 ADDED examples/ftp/ftpvalid.tcl 59 T101 Tainted variable $ftp_dir flows into puts; output may contain injected content
+p4n vs p3 ADDED examples/ftp/ftpvalid.tcl 66 T101 Tainted variable $ftp_dir flows into puts; output may contain injected content
+p4n vs p3 ADDED examples/ftp/ftpvalid.tcl 66 T101 Tainted variable $ftp_file flows into puts; output may contain injected content
+p4n vs p3 ADDED examples/ftp/ftpvalid.tcl 70 T101 Tainted variable $ftp_dir flows into puts; output may contain injected content
+p4n vs p3 ADDED examples/ftp/ftpvalid.tcl 70 T101 Tainted variable $ftp_file flows into puts; output may contain injected content
+p4n vs p3 REMOVED examples/smtpd/tcl_smtpd.tcl 28 W210 Variable 'saddr(address)' is read before it is set
+p4n vs p3 REMOVED examples/smtpd/tk_smtpd.tcl 66 W210 Variable 'saddr(address)' is read before it is set
+p4n vs p3 REMOVED examples/smtpd/tk_smtpd.tcl 70 W210 Variable 'addr(address)' is read before it is set
+p4n vs p3 REMOVED modules/cron/cron.test.tcl 405 W241 while is provably infinite: condition is constant true and the body never leaves the loop (no break/return/err
+p4n vs p3 ADDED modules/des/des.test.tcl 100 S102 'Rd' oscillates between list and string across loop iterations (thunking)
+p4n vs p3 ADDED modules/des/des.test.tcl 99 S102 'Re' oscillates between list and string across loop iterations (thunking)
+p4n vs p3 ADDED modules/math/calculus.test.tcl 214 S102 'xvec' oscillates between double and string across loop iterations (thunking)
+== p4n against p3 {('ADDED', 'T101'): 6, ('REMOVED', 'W210'): 3, ('REMOVED', 'W241'): 1, ('ADDED', 'S102'): 3} totals 31824 31819 780 files

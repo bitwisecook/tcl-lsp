@@ -1,0 +1,9 @@
+$ (cd run/wfold; python3 p.py 8.4 p4n p3)
+8.4 900 programs, tclsh errors 324
+p4n opt changed 481 wrong 4 ['00244', '00408', '00766', '00796']
+p4n opt --profile full changed 481 wrong 4 ['00244', '00408', '00766', '00796']
+p3 opt changed 483 wrong 5 ['00244', '00408', '00570', '00766', '00796']
+p3 opt --profile full changed 483 wrong 5 ['00244', '00408', '00570', '00766', '00796']
+vs p3 opt WORSE 0 [] better 1
+vs p3 opt --profile full WORSE 0 [] better 1
+[exit 0, 37 s]

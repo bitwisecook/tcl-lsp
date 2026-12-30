@@ -1,0 +1,9 @@
+$ (cd run/i03; python3 p.py 9.0 p4n p3)
+9.0 1800 original fails 135
+p4n o wrong 360 changed 950 {'catch': 20, 'dq': 25, 'elif': 20, 'expr': 25, 'expr2': 21, 'expr3': 25, 'fe': 25, 'for': 17, 'if': 20, 'inr': 25, 'ret': 25, 'sw': 25, 'tern': 25, 'time': 17, 'up0': 7, 'whb': 21, 'while': 17} {'app': 67, 'cmd': 43, 'gl': 17, 'm': 43, 'rd': 43, 'rdb': 43, 'un': 78, 'wr': 13, 'wr2': 13} {'arg': 94, 'gq': 30, 'nest': 30, 'snk': 104, 'top': 102} ['catch.app.arg', 'catch.app.gq', 'catch.app.nest', 'catch.app.snk']
+p4n m wrong 360 changed 0 {'catch': 20, 'dq': 25, 'elif': 20, 'expr': 25, 'expr2': 21, 'expr3': 25, 'fe': 25, 'for': 17, 'if': 20, 'inr': 25, 'ret': 25, 'sw': 25, 'tern': 25, 'time': 17, 'up0': 7, 'whb': 21, 'while': 17} {'app': 67, 'cmd': 43, 'gl': 17, 'm': 43, 'rd': 43, 'rdb': 43, 'un': 78, 'wr': 13, 'wr2': 13} {'arg': 94, 'gq': 30, 'nest': 30, 'snk': 104, 'top': 102} ['catch.app.arg', 'catch.app.gq', 'catch.app.nest', 'catch.app.snk']
+p3 o wrong 360 changed 950 {'catch': 20, 'dq': 25, 'elif': 20, 'expr': 25, 'expr2': 21, 'expr3': 25, 'fe': 25, 'for': 17, 'if': 20, 'inr': 25, 'ret': 25, 'sw': 25, 'tern': 25, 'time': 17, 'up0': 7, 'whb': 21, 'while': 17} {'app': 67, 'cmd': 43, 'gl': 17, 'm': 43, 'rd': 43, 'rdb': 43, 'un': 78, 'wr': 13, 'wr2': 13} {'arg': 94, 'gq': 30, 'nest': 30, 'snk': 104, 'top': 102} ['catch.app.arg', 'catch.app.gq', 'catch.app.nest', 'catch.app.snk']
+p3 m wrong 360 changed 0 {'catch': 20, 'dq': 25, 'elif': 20, 'expr': 25, 'expr2': 21, 'expr3': 25, 'fe': 25, 'for': 17, 'if': 20, 'inr': 25, 'ret': 25, 'sw': 25, 'tern': 25, 'time': 17, 'up0': 7, 'whb': 21, 'while': 17} {'app': 67, 'cmd': 43, 'gl': 17, 'm': 43, 'rd': 43, 'rdb': 43, 'un': 78, 'wr': 13, 'wr2': 13} {'arg': 94, 'gq': 30, 'nest': 30, 'snk': 104, 'top': 102} ['catch.app.arg', 'catch.app.gq', 'catch.app.nest', 'catch.app.snk']
+NEW wrong vs p3 o 0 []
+NEW wrong vs p3 m 0 []
+[exit 0, 713 s]
