@@ -545,6 +545,9 @@ fn a_guess_changes_no_report_of_a_loop_variable_3675() {
                   set n [ip::toHex $p]\n\
                   if {[set m $p]} {puts $n$m}\n }\n}\n";
     assert!(!fires(source, "W210"), "{source}");
+    let source = "set q [list options]\n\
+                  proc p {html} {htmlparse::parse -cmd $options(-cmd) $html}\n";
+    assert!(fires(source, "W210"), "{source}");
     let source = "package require htmlparse\n\
                   proc p {html seed} {\n\
                   set r $seed\n\

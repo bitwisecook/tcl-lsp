@@ -279,9 +279,6 @@ pub struct SsaFunction {
     /// The merges placed only for such a call, or for an assignment that may
     /// run another command: nothing the source shows reads them.
     call_merges: HashSet<(Symbol, Version)>,
-    /// The merges placed only for the names a computed word may be
-    /// ([`is_guessed_names_marker`]).
-    guess_merges: HashSet<(Symbol, Version)>,
     /// Reads of a cell another spelling of the same frame may have written
     /// ([`crate::cell_reads`]).
     pub(crate) cell_reads: crate::cell_reads::CellReads,
@@ -376,7 +373,6 @@ impl SsaFunction {
             unseen_call_versions: HashSet::new(),
             apparent_call_versions: HashSet::new(),
             call_merges: HashSet::new(),
-            guess_merges: HashSet::new(),
             cell_reads: HashMap::new(),
             frame_links: Vec::new(),
             nested: crate::taint::NestedCache::default(),
@@ -417,15 +413,6 @@ impl SsaFunction {
         self.var_to_symbol
             .get(name)
             .is_some_and(|&sym| self.call_merges.contains(&(sym, version)))
-    }
-
-    /// Whether version `version` of `name` is a merge placed only because a
-    /// computed word may be `name`.
-    #[must_use]
-    pub fn is_guess_merge(&self, name: &str, version: Version) -> bool {
-        self.var_to_symbol
-            .get(name)
-            .is_some_and(|&sym| self.guess_merges.contains(&(sym, version)))
     }
 
     /// Executable version behind analysis-only scalar clobbers. Binding and
@@ -1429,7 +1416,6 @@ pub(crate) fn compute_phi_vars(
         registry,
         elems,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        Guesses::Count,
     );
     place_phi_vars(func, df, &found.nonlocal_names, &found.defsites)
 }
@@ -1603,21 +1589,12 @@ struct PhiCandidates {
     merged_for_calls: FxHashSet<String>,
 }
 
-/// Whether the names a computed word may be ([`is_guessed_names_marker`])
-/// count as read and written.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Guesses {
-    Count,
-    Ignore,
-}
-
 fn nonlocal_names_and_defsites(
     func: &cfg::Function,
     reachable: &HashSet<BlockId>,
     registry: &CommandRegistry,
     elems: &ArrayElems,
     config: tcl_lexer::LexerConfig,
-    guesses: Guesses,
 ) -> PhiCandidates {
     let options = VarScanOptions {
         include_var_read_roles: true,
@@ -1643,9 +1620,6 @@ fn nonlocal_names_and_defsites(
         };
         let mut defined_here: FxHashSet<String> = FxHashSet::default();
         for stmt in &block.statements {
-            if guesses == Guesses::Ignore && is_guessed_names_marker(stmt) {
-                continue;
-            }
             let direct_uses = uses_of(stmt, &mut scanner, registry);
             let direct_defs = defs_of_with_registry(stmt, Some(registry));
             // A name an opaque `switch`'s arms may write keeps the value it
@@ -4104,7 +4078,6 @@ pub(crate) fn build_ssa_for_entry(
         registry,
         &elems,
         config,
-        Guesses::Count,
     );
     let phi_vars = place_phi_vars(effective, &df, &nonlocal_names, &defsites);
     let inputs = RenameInputs {
@@ -4128,7 +4101,6 @@ pub(crate) fn build_ssa_for_entry(
         let phi_vars = place_phi_vars(effective, &df, &nonlocal_names, &defsites);
         build_ssa_inner(&inputs, &phi_vars, &clobbers)
     };
-    result.guess_merges = guess_merges(effective, &result, &df, registry, &elems, config);
     result.idom = idom;
     result.dominance_frontier = df
         .into_iter()
@@ -4142,34 +4114,6 @@ pub(crate) fn build_ssa_for_entry(
     (result.cell_reads, result.frame_links) =
         crate::cell_reads::compute(effective, &result, registry);
     result
-}
-
-/// The merges of `ssa` that only a name a computed word may be needs.
-fn guess_merges(
-    func: &cfg::Function,
-    ssa: &SsaFunction,
-    df: &HashMap<BlockId, HashSet<BlockId>>,
-    registry: &CommandRegistry,
-    elems: &ArrayElems,
-    config: tcl_lexer::LexerConfig,
-) -> HashSet<ValueKey> {
-    if func.guessed_names.is_empty() {
-        return HashSet::new();
-    }
-    let reachable = func.reachable_blocks();
-    let mut known =
-        nonlocal_names_and_defsites(func, &reachable, registry, elems, config, Guesses::Ignore);
-    (known.nonlocal_names).retain(|name| !known.merged_for_calls.contains(name));
-    let known = place_phi_vars(func, df, &known.nonlocal_names, &known.defsites);
-    (ssa.blocks.iter())
-        .flat_map(|(block, content)| content.phis.iter().map(move |phi| (block, phi)))
-        .filter(|(block, phi)| {
-            let name = ssa.var_name(phi.name);
-            func.guessed_names.contains(name)
-                && !known.get(block).is_some_and(|names| names.contains(name))
-        })
-        .map(|(_, phi)| (phi.name, phi.version))
-        .collect()
 }
 
 /// `versions` and every version a phi among them merges: code that reads the
@@ -4379,7 +4323,6 @@ fn build_ssa_inner(
         unseen_call_versions,
         apparent_call_versions,
         call_merges,
-        guess_merges: HashSet::new(),
         cell_reads: HashMap::new(),
         frame_links: Vec::new(),
         nested: crate::taint::NestedCache::default(),
@@ -4505,12 +4448,6 @@ pub(crate) fn is_passed_names_marker(stmt: &Statement) -> bool {
     stmt.synthetic_marker() == Some(crate::ir::SyntheticMarker::PassedNames)
 }
 
-/// Whether `stmt` is the marker for the names a computed word of such a call
-/// may be ([`crate::ir::SyntheticMarker::GuessedNames`]).
-pub(crate) fn is_guessed_names_marker(stmt: &Statement) -> bool {
-    stmt.synthetic_marker() == Some(crate::ir::SyntheticMarker::GuessedNames)
-}
-
 /// Whether `stmt` is a marker that only states an effect the statement beside
 /// it has: where code the module cannot see runs, what the scripts it keeps
 /// inside itself write or link, or which names it passes to a command the
@@ -4520,7 +4457,6 @@ pub(crate) fn is_effect_marker(stmt: &Statement) -> bool {
     is_unseen_call_marker(stmt)
         || is_arm_writes_marker(stmt)
         || is_passed_names_marker(stmt)
-        || is_guessed_names_marker(stmt)
         || stmt.synthetic_marker() == Some(crate::ir::SyntheticMarker::ScriptLinks)
 }
 
@@ -4748,7 +4684,6 @@ mod tests {
             unseen_call_versions: HashSet::new(),
             apparent_call_versions: HashSet::new(),
             call_merges: HashSet::new(),
-            guess_merges: HashSet::new(),
             cell_reads: HashMap::new(),
             frame_links: Vec::new(),
             nested: crate::taint::NestedCache::default(),

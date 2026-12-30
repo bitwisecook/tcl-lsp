@@ -286,19 +286,7 @@ struct ResolvedUpvarEffects {
     write_names: WriteNames,
     /// The names passed to a package's command whose registry entry does not
     /// describe them ([`crate::ir::SyntheticMarker::PassedNames`]).
-    passed_names: PassedNames,
-}
-
-/// What a call may pass by name to a command that the registry does not
-/// describe.
-#[derive(Clone, Debug, Default)]
-struct PassedNames {
-    /// The names the call spells.
-    spelled: BTreeSet<String>,
-    /// The names a computed word of the call may be. They keep a store for
-    /// `tcl opt`, and are no evidence for a warning that a variable is set or
-    /// read.
-    guessed: BTreeSet<String>,
+    passed_names: BTreeSet<String>,
 }
 
 impl ResolvedUpvarEffects {
@@ -339,7 +327,7 @@ struct ConditionEffects {
     /// An embedded command is one the module cannot see.
     unseen: bool,
     /// [`ResolvedUpvarEffects::passed_names`] of the embedded commands.
-    passed_names: PassedNames,
+    passed_names: BTreeSet<String>,
     /// [`CfgBuilder::substituted_links_marker`] of the condition.
     links: Option<Statement>,
 }
@@ -750,6 +738,9 @@ pub(crate) struct CfgBuilder<'a> {
     /// The statements and conditions marked as running code the module cannot
     /// see only for text a callee evaluates.
     unseen_in_text: FxHashSet<Span>,
+    /// The function being built has a computed word that may be the name of a
+    /// variable.
+    guesses_names: std::cell::Cell<bool>,
     /// [`crate::cfg::Function::computed_binders`].
     computed_binders: FxHashMap<Span, crate::dynamic_names::DynamicNameBarrier>,
     /// User-procedure dependencies retained by executable IR inlining.
@@ -934,6 +925,7 @@ impl<'a> CfgBuilder<'a> {
             elsewhere_writes: FxHashMap::default(),
             elsewhere_unseen: FxHashSet::default(),
             unseen_in_text: FxHashSet::default(),
+            guesses_names: std::cell::Cell::new(false),
             computed_binders: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             command_boundary_sites: HashMap::new(),
@@ -1296,6 +1288,7 @@ impl<'a> CfgBuilder<'a> {
 
     /// Record the plain names `words` passes to a command whose registry entry
     /// does not describe them, and for a computed word the names it may be.
+    /// A build for reports leaves those out ([`Function::rewrites_read_otherwise`]).
     fn extend_passed_names(
         &self,
         combined: &mut ResolvedUpvarEffects,
@@ -1309,12 +1302,13 @@ impl<'a> CfgBuilder<'a> {
         };
         for index in invocation.undescribed_operands() {
             let Some(word) = words.arguments().literal_at(index) else {
-                combined.passed_names.guessed.extend(
-                    self.command_bindings
-                        .variables_spelled_as_data()
-                        .iter()
-                        .cloned(),
-                );
+                let names = self.command_bindings.variables_spelled_as_data();
+                if self.command_bindings.serves_reports() {
+                    self.guesses_names
+                        .set(self.guesses_names.get() || !names.is_empty());
+                } else {
+                    combined.passed_names.extend(names.iter().cloned());
+                }
                 continue;
             };
             let base = word
@@ -1324,7 +1318,6 @@ impl<'a> CfgBuilder<'a> {
             if crate::interprocedural::is_literal_var_name(base) {
                 combined
                     .passed_names
-                    .spelled
                     .insert(crate::naming::element_var_name(word).to_owned());
             }
         }
@@ -1563,14 +1556,14 @@ impl<'a> CfgBuilder<'a> {
         });
         let mut reached: BTreeSet<String> = embedded_effects
             .reached_defs
-            .union(&embedded_effects.passed_names.spelled)
+            .union(&embedded_effects.passed_names)
             .cloned()
             .collect();
         let global = self.global_effects_from_commands(&embedded.commands).names;
         reached.extend(global.into_iter().filter(|n| self.outer_write_reaches(n)));
         if runs {
             reached.extend(direct_effects.reached_defs.iter().cloned());
-            reached.extend(direct_effects.passed_names.spelled.iter().cloned());
+            reached.extend(direct_effects.passed_names.iter().cloned());
             let global = self.direct_global_effects(&stmt).map(|info| &info.names);
             let global = global.into_iter().flatten();
             reached.extend(global.filter(|n| self.outer_write_reaches(n)).cloned());
@@ -1945,7 +1938,7 @@ impl<'a> CfgBuilder<'a> {
     ) -> Vec<Statement> {
         let (mut barrier, mut reads, mut unseen) = (false, false, false);
         let mut in_text = true;
-        let mut passed = PassedNames::default();
+        let mut passed = BTreeSet::new();
         let mut links = crate::var_observability::State::new();
         let mut unbinds = BTreeSet::new();
         let mut in_another_frame: FxHashSet<*const Statement> = FxHashSet::default();
@@ -1995,12 +1988,7 @@ impl<'a> CfgBuilder<'a> {
                         Statement::Call { defs, .. }
                             if crate::ssa::is_passed_names_marker(&produced) =>
                         {
-                            passed.spelled.extend(defs.iter().cloned());
-                        }
-                        Statement::Call { defs, .. }
-                            if crate::ssa::is_guessed_names_marker(&produced) =>
-                        {
-                            passed.guessed.extend(defs.iter().cloned());
+                            passed.extend(defs.iter().cloned());
                         }
                         Statement::Barrier { .. } | Statement::UpFrame { .. } => {
                             barrier |= !exits;
@@ -2025,7 +2013,9 @@ impl<'a> CfgBuilder<'a> {
         if !written.is_empty() {
             effects.push(Self::arm_writes_marker(span, written));
         }
-        effects.extend(Self::passed_names_markers(span, &passed));
+        if !passed.is_empty() {
+            effects.push(Self::passed_names_marker(span, passed));
+        }
         if barrier {
             effects.push(Self::opaque_frame_barrier(
                 span,
@@ -2328,21 +2318,16 @@ impl<'a> CfgBuilder<'a> {
         )
     }
 
-    /// The statements that state the names a call passes, or may pass, to a
-    /// command whose registry entry does not describe them
-    /// ([`crate::ir::SyntheticMarker::PassedNames`],
-    /// [`crate::ir::SyntheticMarker::GuessedNames`]).
-    fn passed_names_markers(span: Span, names: &PassedNames) -> Vec<Statement> {
-        use crate::ir::SyntheticMarker::{GuessedNames, PassedNames};
-        let guessed = names.guessed.difference(&names.spelled).cloned().collect();
-        [
-            (names.spelled.clone(), "<passed-names>", PassedNames),
-            (guessed, "<guessed-names>", GuessedNames),
-        ]
-        .into_iter()
-        .filter(|(names, ..)| !names.is_empty())
-        .map(|(names, label, marker)| Self::may_writes_marker(span, names, label, marker))
-        .collect()
+    /// The statement that states the names a call passes to a command whose
+    /// registry entry does not describe them
+    /// ([`crate::ir::SyntheticMarker::PassedNames`]).
+    fn passed_names_marker(span: Span, names: BTreeSet<String>) -> Statement {
+        Self::may_writes_marker(
+            span,
+            names,
+            "<passed-names>",
+            crate::ir::SyntheticMarker::PassedNames,
+        )
     }
 
     fn may_writes_marker(
@@ -2720,12 +2705,14 @@ impl<'a> CfgBuilder<'a> {
         if substitution_unseen {
             out.insert(0, Statement::unseen_call_marker(span));
         }
-        let passed = Self::passed_names_markers(span, &embedded_effects.passed_names);
-        out.splice(0..0, passed);
-        out.extend(Self::passed_names_markers(
-            span,
-            &direct_effects.passed_names,
-        ));
+        if !embedded_effects.passed_names.is_empty() {
+            let names = embedded_effects.passed_names.clone();
+            out.insert(0, Self::passed_names_marker(span, names));
+        }
+        if !direct_effects.passed_names.is_empty() {
+            let names = direct_effects.passed_names.clone();
+            out.push(Self::passed_names_marker(span, names));
+        }
         if call_unseen {
             out.push(Statement::unseen_call_marker(span));
         }
@@ -3574,9 +3561,11 @@ impl<'a> CfgBuilder<'a> {
             links,
         } = self.placing_barrier(block, |this| this.condition_out_vars(condition, span));
         self.block_mut(block).statements.extend(links);
-        self.block_mut(block)
-            .statements
-            .extend(Self::passed_names_markers(span, &passed_names));
+        if !passed_names.is_empty() {
+            self.block_mut(block)
+                .statements
+                .push(Self::passed_names_marker(span, passed_names));
+        }
         if unseen {
             self.block_mut(block)
                 .statements
@@ -4047,11 +4036,13 @@ impl<'a> CfgBuilder<'a> {
         }
     }
 
-    /// State whether `func` calls code unseen only for text it evaluates, and
-    /// drop the marks of such calls from a build for reports.
-    fn settle_text_calls(&mut self, func: &mut Function) {
+    /// State whether a build for rewrites reads some call of `func` otherwise,
+    /// and drop the marks of calls unseen only for text they evaluate from a
+    /// build for reports.
+    fn settle_readings(&mut self, func: &mut Function) {
+        let guesses_names = self.guesses_names.take();
         let in_text = std::mem::take(&mut self.unseen_in_text);
-        func.unseen_in_text = !in_text.is_empty();
+        func.rewrites_read_otherwise = guesses_names || !in_text.is_empty();
         if in_text.is_empty() || !self.command_bindings.serves_reports() {
             return;
         }
@@ -4079,17 +4070,9 @@ impl<'a> CfgBuilder<'a> {
         func.script_words = std::mem::take(&mut self.script_words);
         func.body_script_words = std::mem::take(&mut self.body_script_words);
         func.kept_reads = std::mem::take(&mut self.kept_reads);
-        func.guessed_names = (func.blocks.values())
-            .flat_map(|block| &block.statements)
-            .filter(|stmt| crate::ssa::is_guessed_names_marker(stmt))
-            .flat_map(|stmt| match stmt {
-                Statement::Call { defs, .. } => defs.clone(),
-                _ => Vec::new(),
-            })
-            .collect();
         func.elsewhere_writes = std::mem::take(&mut self.elsewhere_writes);
         func.elsewhere_unseen = std::mem::take(&mut self.elsewhere_unseen);
-        self.settle_text_calls(func);
+        self.settle_readings(func);
         func.computed_binders = std::mem::take(&mut self.computed_binders);
         func.procedure_binding_requirements =
             std::mem::take(&mut self.procedure_binding_requirements);
@@ -4504,8 +4487,14 @@ impl<'a> CfgBuilder<'a> {
 
         let links = self.substituted_link_commands(embedded.all_commands(), stmt.span());
         self.block_mut(current).statements.extend(links);
-        let passed = Self::passed_names_markers(stmt.span(), &embedded_effects.passed_names);
-        self.block_mut(current).statements.extend(passed);
+        if !embedded_effects.passed_names.is_empty() {
+            self.block_mut(current)
+                .statements
+                .push(Self::passed_names_marker(
+                    stmt.span(),
+                    embedded_effects.passed_names,
+                ));
+        }
         if unseen {
             self.block_mut(current)
                 .statements
