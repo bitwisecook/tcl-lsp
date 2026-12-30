@@ -1999,6 +1999,20 @@ impl ModuleCommandBindings {
         Arc::clone(&self.rebound_builtins)
     }
 
+    /// The names that denote more than one command that `counts`.
+    fn names_of_several(&self, counts: impl Fn(&MayBinding) -> bool) -> HashSet<String> {
+        self.bindings
+            .iter()
+            .filter(|(_, observed)| {
+                let mut commands = observed
+                    .iter()
+                    .filter(|binding| !matches!(binding, MayBinding::Missing) && counts(binding));
+                commands.nth(1).is_some()
+            })
+            .map(|(name, _)| name.clone())
+            .collect()
+    }
+
     /// Project this already-computed binding summary into the optimiser's
     /// flow-insensitive command-binding trust view.
     ///
@@ -2013,18 +2027,11 @@ impl ModuleCommandBindings {
     pub(crate) fn mutation_projection(&self, registry: &CommandRegistry) -> ModuleCommandMutations {
         ModuleCommandMutations {
             names: self.moved_builtins(registry),
-            several_targets: self
-                .bindings
-                .iter()
-                .filter(|(_, observed)| {
-                    observed
-                        .iter()
-                        .filter(|binding| !matches!(binding, MayBinding::Missing))
-                        .nth(1)
-                        .is_some()
-                })
-                .map(|(name, _)| name.clone())
-                .collect(),
+            several_targets: self.names_of_several(|_| true),
+            several_unregistered: self.names_of_several(|binding| {
+                !matches!(binding, MayBinding::Target(target)
+                    if target.registry_backed && target.prepended.is_empty())
+            }),
             renamed_builtins: self.renamed_builtins(),
             rebound: self
                 .rebound_names
@@ -5705,6 +5712,9 @@ pub struct ModuleCommandMutations {
     /// lowered to one of those commands may run another
     /// ([`Self::may_reach_another_command`]).
     several_targets: std::collections::HashSet<String>,
+    /// Those that do so without the registry's commands: a `test` imported from
+    /// tcltest, deleted and declared again has one such command.
+    several_unregistered: std::collections::HashSet<String>,
     /// Canonical names that only a rename or an alias gives a command, each
     /// with the one builtin it denotes wherever it exists.
     renamed_builtins: BTreeMap<String, String>,
@@ -5898,6 +5908,12 @@ impl ModuleCommandMutations {
         self.several_targets
             .iter()
             .any(|name| name.ends_with(&written))
+    }
+
+    /// Whether `name` denotes several commands besides the registry's.
+    #[must_use]
+    pub(crate) fn denotes_several_unregistered(&self, name: &str) -> bool {
+        self.several_unregistered.contains(&nqn(name))
     }
 
     /// Whether a call spelled `written` can only run the builtin `command`,
@@ -6113,6 +6129,7 @@ impl ModuleCommandMutations {
             names: std::collections::HashSet::new(),
             rebound: std::collections::HashSet::new(),
             several_targets: std::collections::HashSet::new(),
+            several_unregistered: std::collections::HashSet::new(),
             renamed_builtins: BTreeMap::new(),
             dynamic: true,
             dynamic_scope: DynamicMutationScope::Full,
@@ -6136,10 +6153,14 @@ impl ModuleCommandMutations {
         rebound.sort_unstable();
         let mut several_targets: Vec<String> = self.several_targets.iter().cloned().collect();
         several_targets.sort_unstable();
+        let mut several_unregistered: Vec<String> =
+            self.several_unregistered.iter().cloned().collect();
+        several_unregistered.sort_unstable();
         CommandTrustSnapshot {
             untrusted_builtins,
             rebound,
             several_targets,
+            several_unregistered,
             renamed_builtins: self.renamed_builtins.clone(),
             dynamic: self.dynamic,
             dynamic_scope: self.dynamic_scope,
@@ -6271,6 +6292,7 @@ pub struct CommandTrustSnapshot {
     untrusted_builtins: Vec<String>,
     rebound: Vec<String>,
     several_targets: Vec<String>,
+    several_unregistered: Vec<String>,
     renamed_builtins: BTreeMap<String, String>,
     dynamic: bool,
     dynamic_scope: DynamicMutationScope,
@@ -6314,6 +6336,7 @@ impl CommandTrustSnapshot {
             names: self.untrusted_builtins.iter().cloned().collect(),
             rebound: self.rebound.iter().cloned().collect(),
             several_targets: self.several_targets.iter().cloned().collect(),
+            several_unregistered: self.several_unregistered.iter().cloned().collect(),
             renamed_builtins: self.renamed_builtins.clone(),
             dynamic: self.dynamic,
             dynamic_scope: self.dynamic_scope,
@@ -6856,6 +6879,7 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
     names.extend(projected.names);
     rebound.extend(projected.rebound);
     let several_targets = projected.several_targets;
+    let several_unregistered = projected.several_unregistered;
     let mut renamed_builtins = projected.renamed_builtins;
     dynamic |= projected.dynamic;
     // Joined like every other axis: the source-recursive walk never sees a
@@ -6895,6 +6919,7 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
         names,
         rebound,
         several_targets,
+        several_unregistered,
         renamed_builtins,
         dynamic,
         dynamic_scope: DynamicMutationScope::of(dynamic, beyond_computed_heads),
@@ -7460,6 +7485,7 @@ mod tests {
             names: std::iter::once("llength".to_owned()).collect(),
             rebound: std::iter::once("p".to_owned()).collect(),
             several_targets: std::iter::once("::add".to_owned()).collect(),
+            several_unregistered: std::iter::once("::add".to_owned()).collect(),
             renamed_builtins: std::iter::once(("::put".to_owned(), "::puts".to_owned())).collect(),
             dynamic: true,
             dynamic_scope: DynamicMutationScope::Full,
@@ -7481,6 +7507,7 @@ mod tests {
             ModuleCommandMutations {
                 rebound: every.rebound.clone(),
                 several_targets: every.several_targets.clone(),
+                several_unregistered: every.several_unregistered.clone(),
                 ..base.clone()
             },
             ModuleCommandMutations {
