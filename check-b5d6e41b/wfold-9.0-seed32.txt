@@ -1,0 +1,9 @@
+$ (cd run/wfold; python3 p.py 9.0 p5 p3)
+9.0 900 programs, tclsh errors 254
+p5 opt changed 520 wrong 4 ['00025', '00356', '00419', '00898']
+p5 opt --profile full changed 520 wrong 4 ['00025', '00356', '00419', '00898']
+p3 opt changed 521 wrong 7 ['00025', '00356', '00419', '00512', '00869', '00881', '00898']
+p3 opt --profile full changed 521 wrong 7 ['00025', '00356', '00419', '00512', '00869', '00881', '00898']
+vs p3 opt WORSE 0 [] better 3
+vs p3 opt --profile full WORSE 0 [] better 3
+[exit 0, 24 s]

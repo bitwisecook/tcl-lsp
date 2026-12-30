@@ -1,0 +1,8 @@
+$ (cd run/wnest; python3 p.py 8.6 p5 p3)
+8.6 6162 {'runs': 1560, 'raises': 4602}
+p5 false 387 silent 1810
+p3 false 354 silent 1339
+vs p3 raises LOST 471 {'1.top.cq': 48, '1.top.su': 30, '1.top.ag': 27, '1.top.g': 15, '1.top.u0': 15, '1.top.ap': 9, '1.top.cu': 9, '1.top.q': 9, '1.top.qi': 9, '2.top.ag-iu': 8, '2.top.qi-cq': 8, '2.top.su-e': 8, '2.proc.su-q': 7, '2.top.ag-qi': 7, '2.top.ap-su': 7, '2.top.cq-e': 7, '2.top.g-pq': 7, '2.top.iu-cq': 7, '2.top.pq-cq': 7, '2.top.cq-fq': 6, '2.top.g-g': 6, '2.top.pq-ag': 6, '2.proc.cq-fq': 4, '2.proc.q-cq': 4, '2.proc.q-su': 4} ['1.top.ag.ea.c', '1.top.ag.ea.p', '1.top.ag.ea.x', '1.top.ag.fa.c', '1.top.ag.fa.p', '1.top.ag.fa.x', '1.top.ag.ha.c', '1.top.ag.ha.p', '1.top.ag.ha.x', '1.top.ag.hq.c', '1.top.ag.hq.p', '1.top.ag.hq.x'] NEW 0 {} []
+vs p3 runs LOST 7 {'2.top.fq-su': 4, '2.top.su-cu': 3} ['2.top.fq-su.nu-nq.1511', '2.top.fq-su.nu-nq.191', '2.top.fq-su.nu-nq.2171', '2.top.fq-su.nu-nq.851', '2.top.su-cu.hp-ea.1135', '2.top.su-cu.hp-ea.1795', '2.top.su-cu.hp-ea.475'] NEW 40 {'1.top.iu': 18, '2.top.e-iu': 4, '2.top.iu-ap': 4, '2.top.iu-cu': 4, '2.top.iu-iu': 4, '2.top.ap-iu': 3, '2.top.iu-u0': 3} ['1.top.iu.ca.c', '1.top.iu.ca.p', '1.top.iu.ca.x', '1.top.iu.ga.c', '1.top.iu.ga.p', '1.top.iu.ga.x', '1.top.iu.ng.c', '1.top.iu.ng.p', '1.top.iu.ng.x', '1.top.iu.nu.c', '1.top.iu.nu.p', '1.top.iu.nu.x']
+vs p3 other LOST 0 {} [] NEW 0 {} []
+[exit 0, 89 s]

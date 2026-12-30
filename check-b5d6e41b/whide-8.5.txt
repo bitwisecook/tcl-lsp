@@ -1,0 +1,9 @@
+$ (cd run/whide; python3 p.py 8.5 p5 p3)
+8.5 seed 4 1000 programs, tclsh errors 82 timeouts 0
+p5 opt changed 399 wrong 4 ['g00394', 'g00773', 'g00784', 'h00692']
+p5 opt --profile full changed 399 wrong 4 ['g00394', 'g00773', 'g00784', 'h00692']
+p3 opt changed 646 wrong 53 ['g00014', 'g00019', 'g00239', 'g00244', 'g00258', 'g00304', 'g00383', 'g00384', 'g00394', 'g00478', 'g00544', 'g00669']
+p3 opt --profile full changed 646 wrong 53 ['g00014', 'g00019', 'g00239', 'g00244', 'g00258', 'g00304', 'g00383', 'g00384', 'g00394', 'g00478', 'g00544', 'g00669']
+vs p3 opt WORSE 0 [] better 49
+vs p3 opt --profile full WORSE 0 [] better 49
+[exit 0, 46 s]
