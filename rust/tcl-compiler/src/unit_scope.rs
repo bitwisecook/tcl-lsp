@@ -1895,7 +1895,7 @@ fn record_terminator_call_sites(
 /// `None` for a statement that kept no token record — a fused `AssignExpr`,
 /// `ExprEval` or `Incr` holds a parsed expression or an amount string instead.
 /// Those are a known remaining gap rather than a claim that they run nothing.
-fn statement_tokens(stmt: &Statement) -> Option<&crate::ir::CommandTokens> {
+pub(crate) fn statement_tokens(stmt: &Statement) -> Option<&crate::ir::CommandTokens> {
     match stmt {
         Statement::Call { tokens, .. }
         | Statement::Barrier { tokens, .. }
