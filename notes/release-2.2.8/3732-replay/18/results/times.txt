@@ -1,0 +1,14 @@
+== r6
+#3625 init.tcl 256975 microseconds per iteration tcltest.tcl 1493150 microseconds per iteration 
+#3645 first, second, third error in microseconds: 36434 33 12 
+#3657 24 nested levels: diag 100.006 s, opt 100.004 s
+#3657 250 procedures: diag 1.553 s
+#3657 1000 procedures: diag 18.751 s
+#3657 4000 procedures: diag 100.017 s
+== r7
+#3625 init.tcl 3366 microseconds per iteration tcltest.tcl 717602 microseconds per iteration 
+#3645 first, second, third error in microseconds: 339 23 12 
+#3657 24 nested levels: diag 0.173 s, opt 0.161 s
+#3657 250 procedures: diag 0.572 s
+#3657 1000 procedures: diag 2.029 s
+#3657 4000 procedures: diag 10.795 s

@@ -1,0 +1,8 @@
+@@ 3143-1 +W210
+package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -body {regexp {a} a m(1); puts $m(2)}
+@@ 3143-2 +W210
+package require tcltest
+namespace import ::tcltest::*
+test t1 {d} -body {regexp {a} a m(1); puts $m}

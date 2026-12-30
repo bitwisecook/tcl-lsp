@@ -1,0 +1,12 @@
+@@ 3663-n1 -W210 tcl8.6
+if {[catch {error boom} msg]} {
+    puts $errorInfo
+}
+@@ 3663-n2 -W210 tcl8.6
+if {[catch {expr {1/0}} msg]} {puts $errorCode}
+@@ 3663-n3 +W210 tcl8.6
+catch {set y 1}
+puts $errorInfo
+@@ 3663-n4 -W210 tcl8.4
+catch {set y 1}
+puts $errorInfo

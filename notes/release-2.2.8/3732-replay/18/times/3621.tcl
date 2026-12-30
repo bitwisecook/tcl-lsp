@@ -1,0 +1,1 @@
+puts [package require tcltest]

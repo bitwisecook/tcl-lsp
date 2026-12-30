@@ -1,0 +1,39 @@
+@@ 3593-1 -W210 tcl8.6
+proc define {name params body} {
+    proc $name $params $body
+}
+define show {text} {
+    set line $text
+    puts $line
+}
+show hello
+@@ 3593-2 -W210 tcl8.6
+proc store {name params body} {
+    lappend ::q $name $params $body
+}
+store show {text} {
+    puts $text
+}
+proc go {} {foreach {n p b} $::q {proc $n $p $b}}
+go
+show hi
+@@ 3593-3 +W210:'text' tcl8.6
+proc run {name params body} {
+    uplevel 1 $body
+}
+run show {text} {
+    puts $text
+}
+@@ 3593-4 +W210:'text'
+proc run {body} {
+    uplevel 1 $body
+}
+run {
+    puts $text
+}
+@@ 3593-5 +W210:'text'
+proc run {name body} {
+    puts $name; uplevel 1 $body
+}
+proc go {} {run show {puts $text}}
+go

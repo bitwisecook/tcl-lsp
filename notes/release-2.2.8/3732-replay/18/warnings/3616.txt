@@ -1,0 +1,55 @@
+@@ 3616-n1 -W308 tcl8.6
+oo::class create C {}
+foreach n {red green} { oo::define C method $n {} [list return $n] }
+puts [[C new] red]
+@@ 3616-n2 -W308 tcl8.6
+set b {method red {} {return r}}
+oo::class create C $b
+puts [[C new] red]
+@@ 3616-n3 -W308 tcl8.6
+oo::class create C "method red {} {return r}"
+puts [[C new] red]
+@@ 3616-n4 -W308 tcl8.6
+oo::class create C {}
+set args {method red {} {return r}}
+oo::define C {*}$args
+puts [[C new] red]
+@@ 3616-n5 -W308 tcl8.6
+oo::class create C {method add {} {oo::define [self class] method red {} {return r}}}
+[C new] add
+puts [[C new] red]
+@@ 3616-n6 -W308 tcl8.6
+oo::class create C {method add {} {oo::define [info object class [self]] method red {} {return r}}}
+[C new] add
+puts [[C new] red]
+@@ 3616-n7 -W308 tcl8.6
+oo::define [oo::class create C] method red {} {return r}
+puts [[C new] red]
+@@ 3616-n8 -W308 tcl8.6
+proc add cls {oo::define $cls method red {} {return r}}
+oo::class create C {}
+add C
+puts [[C new] red]
+@@ 3616-n9 -W308 tcl8.6
+oo::class create M {superclass oo::class; constructor body {next {}; oo::define [self] $body}}
+M create C {method red {} {return r}}
+puts [[C new] red]
+@@ 3616-n10 -W308 tcl8.6
+oo::class create C {constructor {} {oo::objdefine [self] {method red {} {return r}}}}
+puts [[C new] red]
+@@ 3616-n11 -W308 tcl8.6
+oo::class create C {constructor {} {oo::objdefine [self] method red {} {return r}}}
+puts [[C new] red]
+@@ 3616-n12 -W308 tcl8.6
+oo::class create X {method red {} {return r}}
+oo::class create C {constructor {} {oo::objdefine [self] mixin X}}
+puts [[C new] red]
+@@ 3616-n13 +W308 tcl8.6
+oo::class create C {}
+set o [C new]
+oo::objdefine $o method red {} {return r}
+puts [$o red]
+$o blue
+@@ 3616-n14 +W308 tcl8.6
+oo::class create C {method a {} {}}
+[C new] blue

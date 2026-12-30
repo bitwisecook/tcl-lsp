@@ -1,0 +1,11 @@
+@@ 3615-n1 +W210 tcl8.6
+oo::class create C {
+    constr {} {puts made}
+    meth speak {} {puts $undefined}
+}
+[C new] speak
+@@ 3615-n2 +W210 tcl8.6
+oo::class create C {
+    ::oo::define::method speak {} {puts $undefined}
+}
+[C new] speak

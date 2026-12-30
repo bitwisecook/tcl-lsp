@@ -1,0 +1,37 @@
+@@ 3126-1 +W210:'x'
+proc p {} {expr {$x + [set x 1]}}
+p
+@@ 3126-2 +W210:'x'
+proc p {} {puts [list $x [gets stdin x]]}
+p
+@@ 3126-3 +W210:'x'
+proc p {} {puts [list $x [regexp a a x]]}
+p
+@@ 3126-4 +W210:'x'
+proc p {} {puts [list $x [lassign {1} x]]}
+p
+@@ 3126-5 +W210:'x'
+proc p {} {puts [list $x [catch {set x 1} x]]}
+p
+@@ 3126-6 +W210:'x
+proc p {} {puts [list $x(k) [array set x {k 1}]]}
+p
+@@ 3126-7 +W210:'z'
+proc p {} {while {$z && [set z 1]} {}}
+p
+@@ 3126-8 +W210:'x'
+proc p {} {if {$x && [set x 1]} {}}
+p
+@@ 3126-9 +W210:'x'
+proc p {} {expr {($x && [set x 1]) ? 1 : 2}}
+p
+@@ 3126-10 +W210:'k'
+proc p {} {foreach v [list $k [set k 1]] {}}
+p
+@@ 3126-11 +W210:'x'
+proc p {} {upvar 0 x a; set x 1; unset a; puts $x}
+p
+@@ 3126-12 +W210:'x'
+proc t args {upvar 1 x x; unset x}
+proc p {} {trace add variable x write t; set x 1; puts $x}
+p

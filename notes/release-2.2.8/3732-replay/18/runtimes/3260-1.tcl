@@ -1,0 +1,1 @@
+foreach c {array dict string info namespace file clock binary encoding chan} {puts "$c [catch {namespace ensemble exists $c} r] $r [catch {namespace ensemble configure $c -map} m] [expr {[catch {dict size $m} n]?$m:$n}]"}

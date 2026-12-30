@@ -1,0 +1,36 @@
+@@ 3677-n1 -W210 tcl8.6
+proc p {} {set d {k 1}; dict with d {set y 1}; list $y}
+p
+@@ 3677-n2 -W210 tcl8.6
+proc p {} {set d {k 1}; dict update d k i {set y 1}; list $y}
+p
+@@ 3677-n3 -W210 tcl8.6
+proc p {} {time {set y 1}; list $y}
+p
+@@ 3677-n4 -W210 tcl8.6
+proc p {} {set names x; foreach $names {1} {list $x}; list $x}
+p
+@@ 3677-n5 -W210 tcl8.6
+proc p {} {set v 1; foreach x {} {unset v}; list $v}
+p
+@@ 3677-n6 -W210 tcl8.6
+proc p {} {if 1 {upvar 0 v w}; set w 1; list $v}
+p
+@@ 3677-n7 +W210 tcl8.6
+proc p {} {list $w; set v 1; upvar 0 v w}
+p
+@@ 3677-n8 +W210 tcl8.6
+proc p {} {set ::g 1; upvar #0 g w; unset ::g; list $w}
+p
+@@ 3677-n9 +W210 tcl8.6
+proc p {} {set v 1; if 1 {upvar 0 v w}; unset v; list $w}
+p
+@@ 3677-n10 +W210 tcl8.6
+proc p {} {dict with missing {list ok}}
+p
+@@ 3677-n11 +W210 tcl8.6
+proc p {} {set a(k) 1; unset a(k); array set a {}; list $a(k)}
+p
+@@ 3677-n12 -W210 tcl8.6
+proc p {} {time {time {set y 1}}; list $y}
+p

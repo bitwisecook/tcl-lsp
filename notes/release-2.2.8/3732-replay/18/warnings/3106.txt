@@ -1,0 +1,18 @@
+@@ 3106-1 -W210
+proc test {args} {puts hi}
+test t1 {d} -body {puts $x}
+@@ 3106-2 -W210
+package require tcltest
+namespace import ::tcltest::*
+rename test {}
+proc test {args} {puts hi}
+test t1 {d} -body {puts $x}
+@@ 3106-3 -W210
+package require tcltest
+namespace import ::tcltest::*
+namespace eval n {proc test {args} {puts hi}; test t1 {d} -body {puts $x}}
+@@ 3106-4 -W210
+proc unknown args {puts u}
+test t1 {d} -body {puts $x}
+@@ 3106-5 -W210
+test t1 {d} -body {puts $x}

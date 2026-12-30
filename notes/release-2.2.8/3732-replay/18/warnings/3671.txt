@@ -1,0 +1,15 @@
+@@ 3671-n1 -E00 tcl8.6
+package require math::linearalgebra
+package require sha1
+package require fileutil
+package require yaml
+puts [math::linearalgebra::mkVector 3]
+puts [sha1::hmac -hex -key k -- message]
+fileutil::writeFile -encoding utf-8 -translation lf /tmp/z.txt hello
+puts [yaml::yaml2dict -m:true {1 {true yes}} {a: yes}]
+@@ 3671-n2 +E00 tcl8.6
+package require ldap
+ldap::starttls
+@@ 3671-n3 +E00 tcl8.6
+package require math::linearalgebra
+math::linearalgebra::getrow a

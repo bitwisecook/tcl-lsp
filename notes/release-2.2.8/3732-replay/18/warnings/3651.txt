@@ -1,0 +1,9 @@
+@@ 3651-1 -W210 tcl8.6
+namespace eval ::m {proc other args {return O$args}}
+namespace eval ::n {
+rename ::m::other ::n::set
+proc p {} {set r [catch {set zz} m]; return $m}
+proc q {} {puts [set zz]}
+}
+puts [::n::p]
+::n::q

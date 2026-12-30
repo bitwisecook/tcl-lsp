@@ -1,0 +1,261 @@
+== 3008-f1.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3008-f2.tcl
+  vm 8.4: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+  vm 8.5: 
+     -type source line 7 file runtimes/3008-f2.tcl cmd {info frame 0} lambda {b {eval $b}} level 0
+     +type eval line 1 cmd {info frame 0} lambda {b {eval $b}} level 0
+  vm 8.6,9.0,9.1: 
+     -type source line 7 file runtimes/3008-f2.tcl cmd {info frame 0} lambda {b {eval $b}} level 0
+     +type eval line 1 cmd {info frame 0} lambda {b {eval $b}} level 0
+     -type source line 9 file runtimes/3008-f2.tcl cmd {info frame 0} proc ::t level 0
+     +type eval line 1 cmd {info frame 0} proc ::t level 0
+== 3008-f3.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3008-f4.tcl
+  vm 8.4,8.5: same
+  sa 8.4,8.5: same
+  vm 8.6,9.0,9.1: 
+     -type proc line 1 cmd {info frame 0} method m class ::C level 0
+     +type source line 6 file runtimes/3008-f4.tcl cmd {info frame 0} method m class ::C level 0
+  sa 8.6,9.0,9.1: 
+     -type proc line 1 cmd {info frame 0} method m class ::C level 0
+     +type source line 6 file runtimes/3008-f4.tcl cmd {info frame 0} method m class ::C level 0
+== 3008-f5.tcl
+  vm 8.4: same
+  sa 8.4: same
+  vm 8.5,8.6,9.0,9.1: 
+     -type source line 3 file runtimes/3008-f5.tcl cmd {info frame 0} proc ::body level 0
+     -type source line 6 file runtimes/3008-f5.tcl cmd {info frame 0} proc ::body level 0
+     +type source line 2 file runtimes/3008-f5.tcl cmd {info frame 0} proc ::body level 0
+     +type source line 4 file runtimes/3008-f5.tcl cmd {info frame 0} proc ::body level 0
+  sa 8.5,8.6,9.0,9.1: 
+     -type source line 3 file runtimes/3008-f5.tcl cmd {info frame 0} proc ::body level 0
+     -type source line 6 file runtimes/3008-f5.tcl cmd {info frame 0} proc ::body level 0
+     +type source line 2 file runtimes/3008-f5.tcl cmd {info frame 0} proc ::body level 0
+     +type source line 4 file runtimes/3008-f5.tcl cmd {info frame 0} proc ::body level 0
+== 3008-g1.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3008-g2.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3008-g3.tcl
+  vm 8.4,8.5: same
+  sa 8.4,8.5: same
+  vm 8.6,9.0,9.1: 
+     -type proc line 1 cmd {info frame 0} method n class ::C level 0
+     +type source line 4 file runtimes/3008-g3.tcl cmd {info frame 0} method n class ::C level 0
+  sa 8.6,9.0,9.1: 
+     -type proc line 1 cmd {info frame 0} method n class ::C level 0
+     +type source line 4 file runtimes/3008-g3.tcl cmd {info frame 0} method n class ::C level 0
+== 3008-line.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3008-sw.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3008-unk.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3259-1.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3259-2.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3260-1.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3260-2.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3260-3.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3267-1.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3519-1.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3519-2.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3519-3.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3530-1.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5: same
+  sa 8.6,9.0,9.1: 
+     -0:ok
+     +1:too many nested evaluations (infinite loop?)
+== 3530-2.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3530-3.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5: same
+  sa 8.6,9.0,9.1: 
+     -200 0 ok
+     -300 0 ok
+     -330 0 ok
+     -400 0 ok
+     -900 0 ok
+     +200 1 too many nested evaluations (infinite loop?)
+     +300 1 too many nested evaluations (infinite loop?)
+     +330 1 too many nested evaluations (infinite loop?)
+     +400 1 too many nested evaluations (infinite loop?)
+     +900 1 too many nested evaluations (infinite loop?)
+== 3573-1.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3573-2.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3620-1.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3620-2.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3622-1.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3622-2.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3622-3.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3634-1.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3634-2.tcl
+  vm 8.4: 
+     -{global auto_noexec auto_noload env unknown_pending tcl_interactive} enterstep
+     -{global errorCode errorInfo} enterstep
+     -{if {[regexp "^:*namespace\[ \t\n\]+inscope" $cmd] && [llength $cmd] == 4} {
+     -        set arglist [lrange $args 1 end]
+     -	set ret [catch {uplevel 1 ::$cmd $arglist} result]
+     -        if {$ret == 0} {
+     -            return $result
+     -        } else {
+     -	    return -code $ret -errorcode $errorCode $result
+     +{if {[auto_load $cmd]} {
+     +        set code [catch {uplevel 1 $args} msg]
+     +        if {$code != 1} {
+     +            return -code $code $msg
+     +        }
+     +        set info $::errorInfo
+     +        set word $args
+     +        if {[string length $word] > 150} { set word [string range $word 0 149]... }
+     +        foreach tail [list "\n    (\"uplevel\" body line 1)\n    invoked from within\n\"uplevel 1 \$args\"" "\"$word\"" "\n    invoked from within\n" "\n    while executing\n"] {
+     +            set last [string last $tail $info]
+     +            if {$last >= 0 && $last + [string length $tail] == [string length $info]} {
+     +                set info [string range $info 0 [expr {$last - 1}]]
+     +            }
+     +        }
+     +        if {$info eq $msg} { return -code error -errorcode $::errorCode $msg }
+  sa 8.4: 
+     -{::unknown dict size {a 1}} enterstep
+     -{global auto_noexec auto_noload env unknown_pending tcl_interactive} enterstep
+     -{global errorCode errorInfo} enterstep
+     -{lindex {dict size {a 1}} 0} enterstep
+     -{set cmd dict} enterstep
+     -{if {[regexp "^:*namespace\[ \t\n\]+inscope" $cmd] && [llength $cmd] == 4} {
+     -        set arglist [lrange $args 1 end]
+     -	set ret [catch {uplevel 1 ::$cmd $arglist} result]
+     -        if {$ret == 0} {
+     -            return $result
+     -        } else {
+     -	    return -code $ret -errorcode $errorCode $result
+     -        }
+     -    }} enterstep
+     -{regexp {^:*namespace[ 	
+     -]+inscope} dict} enterstep
+     -{if {![info exists errorCode]} {
+     -	set errorCode ""
+     -    }} enterstep
+     -{info exists errorCode} enterstep
+     -{if {![info exists errorInfo]} {
+     -	set errorInfo ""
+     -    }} enterstep
+     -{info exists errorInfo} enterstep
+  vm 8.5: 
+     -{info level 0} enterstep
+     -{::tcl::info::level 0} enterstep
+     -{lindex {clock seconds} 0} enterstep
+     -{list namespace origin clock} enterstep
+     -{uplevel 1 {namespace origin clock}} enterstep
+     -{namespace origin clock} enterstep
+     -{list namespace ensemble create -command ::clock -subcommands {
+     -		    add clicks format microseconds milliseconds scan seconds
+     -		}} enterstep
+     -{namespace eval ::tcl::clock {namespace ensemble create -command ::clock -subcommands {
+     -		    add clicks format microseconds milliseconds scan seconds
+     -		}}} enterstep
+     -{namespace ensemble create -command ::clock -subcommands {
+     -		    add clicks format microseconds milliseconds scan seconds
+     -		}} enterstep
+     -{foreach cmd {add format scan} {
+     -	    proc ::tcl::clock::$cmd args {
+     -		variable TclLibDir
+     -		source -encoding utf-8 [file join $TclLibDir clock.tcl]
+     -		return [uplevel 1 [info level 0]]
+     -	    }
+     -	}} enterstep
+     -{proc ::tcl::clock::add args {
+     -		variable TclLibDir
+  sa 8.5: 
+     -{info level 0} enterstep
+     -{::tcl::info::level 0} enterstep
+     -{lindex {clock seconds} 0} enterstep
+     -{list namespace origin clock} enterstep
+     -{uplevel 1 {namespace origin clock}} enterstep
+     -{namespace origin clock} enterstep
+     -{list namespace ensemble create -command ::clock -subcommands {
+     -		    add clicks format microseconds milliseconds scan seconds
+     -		}} enterstep
+     -{namespace eval ::tcl::clock {namespace ensemble create -command ::clock -subcommands {
+     -		    add clicks format microseconds milliseconds scan seconds
+     -		}}} enterstep
+     -{namespace ensemble create -command ::clock -subcommands {
+     -		    add clicks format microseconds milliseconds scan seconds
+     -		}} enterstep
+     -{foreach cmd {add format scan} {
+     -	    proc ::tcl::clock::$cmd args {
+     -		variable TclLibDir
+     -		source -encoding utf-8 [file join $TclLibDir clock.tcl]
+     -		return [uplevel 1 [info level 0]]
+     -	    }
+     -	}} enterstep
+     -{proc ::tcl::clock::add args {
+     -		variable TclLibDir
+  vm 8.6,9.0,9.1: same
+  sa 8.6,9.0,9.1: same
+== 3634-3.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3634-4.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3635-1.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3647-1.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3685-1.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3685-2.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same
+== 3685-3.tcl
+  vm 8.4,8.5,8.6,9.0,9.1: same
+  sa 8.4,8.5,8.6,9.0,9.1: same

@@ -1,0 +1,9 @@
+== A
+workspace/A/shape.tcl:5:8: warning W300     source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input.
+== B
+workspace/B/a.tcl:1:53: warning W210     Variable 'n' is read before it is set
+== S
+workspace/S/main.tcl:1:8: warning T100     Tainted variable $argv flows into source; possible code injection
+workspace/S/main.tcl:1:8: warning W300     source with a dynamic path (variable or command substitution) executes arbitrary Tcl code. Ensure the path is not influenced by untrusted input.
+== P
+workspace/P/a.tcl:1:1: error   E003     Too many arguments for 'two': expected at most 1, got 2

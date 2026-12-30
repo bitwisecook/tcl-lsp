@@ -1,0 +1,26 @@
+@@ 3147-1 +W210:'x'
+package require tcltest
+namespace import ::tcltest::*
+testConstraint no 0
+test t2 {d} -body {puts $x}
+@@ 3147-2 +W210:'x'
+package require tcltest
+namespace import ::tcltest::*
+cleanupTests
+test t2 {d} -body {puts $x}
+@@ 3147-3 +W210:'x'
+package require tcltest
+namespace import ::tcltest::*
+makeFile abc f3147
+test t2 {d} -body {puts $x}
+@@ 3147-4 +W210:'x'
+package require tcltest
+namespace import ::tcltest::*
+customMatch m {string equal}
+test t2 {d} -body {puts $x}
+@@ 3147-5 +W210:'x'
+package require tcltest
+namespace import ::tcltest::*
+makeFile abc f3147
+viewFile f3147
+test t2 {d} -body {puts $x}

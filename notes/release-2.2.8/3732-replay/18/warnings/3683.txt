@@ -1,0 +1,4 @@
+@@ 3683-n1 +E202 tcl8.6
+proc p } {t {}"" "}$c$x
+@@ 3683-n2 +E202 tcl8.6
+proc p x {puts "}$m$
