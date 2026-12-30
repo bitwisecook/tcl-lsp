@@ -300,6 +300,16 @@ fn array_set_of_other_keys_leaves_an_element_unset() {
             &program("array set a {k 1}; unset a(k); array set a {other 2 k 3}"),
             &[],
         ),
+        // An empty list writes no element (#3677).
+        (
+            &program("array set a {k 1}; unset a(k); array set a {}"),
+            &[(1, 65)],
+        ),
+        (&program("array set a {k 1}; array set a {}"), &[]),
+        (
+            &program("array set a {k 1}; unset a(k); array set a {}; set a(k) 2"),
+            &[],
+        ),
         (&program("array set a {k 1}; array set a {other 2}"), &[]),
         (
             &program("array set a {k 1}; unset a(k); array set a $x"),
@@ -320,6 +330,38 @@ fn array_set_of_other_keys_leaves_an_element_unset() {
         (
             &program("array set a {k 1}; unset a(k); set a($x) $a(k); set a(k) 1"),
             &[(1, 54)],
+        ),
+    ]);
+}
+
+/// The body of `time`, `dict with` and `dict update` always runs in the
+/// caller's frame, so what it sets is set after it (#3677).
+#[test]
+fn a_body_that_always_runs_sets_its_variables() {
+    check(&[
+        ("time {set y 1}; puts $y", &[]),
+        ("time {set y 1} 3; puts $y", &[]),
+        ("time {set a(k) 1}; puts $a(k)", &[]),
+        ("set y 1; unset y; time {set y 1}; puts $y", &[]),
+        ("proc p {d} {dict with d {set y 1}; puts $y}\np {k 1}", &[]),
+        (
+            "proc p {d} {dict update d k i {set y 1}; puts $y}\np {k 1}",
+            &[],
+        ),
+        ("time {set y 1} 0; puts $y", &[(1, 24)]),
+        ("puts $y; time {set y 1}", &[(1, 6)]),
+        ("time {set y 1}; unset y; puts $y", &[(1, 31)]),
+        ("time {set y 1}; time {unset y}; puts $y", &[(1, 38)]),
+        ("time {set y 1}; puts $y; time {unset y}", &[]),
+        ("time {set a(k) 1}; puts $a(j)", &[(1, 25)]),
+        ("time {foreach x {} {set y 1}}; puts $y", &[(1, 37)]),
+        (
+            "time {if {[clock seconds] < 5} {set y 1}}; puts $y",
+            &[(1, 49)],
+        ),
+        (
+            "proc time args {}\nproc p {} {time {set y 1}; puts $y}\np",
+            &[(2, 33)],
         ),
     ]);
 }
