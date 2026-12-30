@@ -2105,6 +2105,23 @@ puts $a",
 puts $a",
         &[],
     ),
+    right(
+        "if {[catch {namespace eval q {error e; set ::a 1}}]} {puts c}\nputs $a",
+        &["a"],
+    ),
+    right(
+        "set r [namespace eval q {if 0 {set ::a 1}}]\nputs $a",
+        &["a"],
+    ),
+    right(
+        "set r [namespace eval q {set ::a 1}]\ncatch {unset a}\nputs $a",
+        &["a"],
+    ),
+    right("set r [namespace eval q {set ::a 1}]\nputs $a", &[]),
+    right(
+        "set r [namespace eval q {if 0 {set ::a 1}}]\nset ::a 2\nputs $a",
+        &[],
+    ),
 ];
 
 #[test]
