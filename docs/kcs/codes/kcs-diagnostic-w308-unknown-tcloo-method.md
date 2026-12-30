@@ -26,15 +26,17 @@ dispatch.
 The check only fires when the receiver's class is statically known and the
 class defines no `method unknown` catch-all — a snit-typed receiver, a
 forwarded method, or an object of an unknown class is left alone to avoid
-false positives.
+false positives. So is a class that can get methods the analyser has not read:
+from a loop, a string, or a procedure that defines them.
 
 "Statically known" includes every flow the compiler's object-type lattice
 proves, not just a direct `set p [Point new]` assignment: a handle returned
-by a factory procedure (`set p [mk]`) or aliased (`set q $p`) is checked
-too. The same facts drive hover, go-to-definition, and Find All References,
-so this warning and those features always agree on the receiver's class. A
-handle the lattice cannot type — one returned by a method, for example —
-draws [`W307`](kcs-diagnostic-w307-non-literal-command.md) instead.
+by a factory procedure or a method (`set p [mk]`, `set p [$f make]`) or
+aliased (`set q $p`) is checked too. The same facts drive hover,
+go-to-definition, and Find All References, so this warning and those features
+always agree on the receiver's class. A handle the lattice cannot type — one
+read from an array element, for example — draws
+[`W307`](kcs-diagnostic-w307-non-literal-command.md) instead.
 
 ## Symptoms
 
