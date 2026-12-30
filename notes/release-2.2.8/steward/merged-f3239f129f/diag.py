@@ -56,6 +56,14 @@ d(3095,'2','proc p {} {\n    upvar 0 x y\n    set x [gets stdin]\n    set y {put
 d(3095,'keep','proc p {} {\n    upvar 0 x y\n    set y [gets stdin]\n    eval $x\n}\np\n','T100@4')
 d(3095,'shadow','proc upvar args {return {}}\nproc p {} {\n    set x [list puts clean]\n    set ignored [upvar 0 x a]\n    set a [gets stdin]\n    eval $x\n}\np\n','','T100')
 d(3095,'late','proc p {} {\n    list [set x [gets stdin]] [set x list]\n    eval $x\n}\np\n','','T100')
+H='::tcltest::test t d -constraints c -body {puts $x}\n'
+for n,x in {'eq0':'[expr {[info exists ::x] == 0}]','or1':'[expr {[info exists ::x] || 1}]','err':'[catch {expr {[info exists ::x] + [error e]}}]','subst':'[subst {[return 1][info exists ::x]}]'}.items():d(3250,n,T+'::tcltest::testConstraint c '+x+'\n'+H,'W210@3')
+for n,x in {'eq1':'[expr {[info exists ::x] == 1}]','and':'[expr {[info exists ::x] && 1}]'}.items():d(3250,'silent '+n,T+'::tcltest::testConstraint c '+x+'\n'+H,'','W210')
+for n,x in {'name':'::tcltest::testConstraint [format c] 1','proc':'proc r {} {::tcltest::testConstraint c 1}; r','body':'::tcltest::test s d -body {::tcltest::testConstraint c 1}','quoted':'expr "\\[::tcltest::testConstraint c \\"1\\"\\]"'}.items():d(3251,n,T+'::tcltest::testConstraint c [info exists ::x]\n'+x+'\n'+H,'W210@4')
+d(3251,'silent if',T+'::tcltest::testConstraint c [info exists ::x]\nif {[clock seconds] < 0} {::tcltest::testConstraint c 1}\n'+H,'','W210')
+V='proc never {v} {upvar 1 $v x; return 1}\nproc p {} {\n    %s\n    puts $a\n}\np\n'
+for n,x,l in (('never','never a',4),('never in','set r [never a]',4),('append','append a',3),('append in','set r [if 1 {append a}]',4),('lset','lset a 0 1',3),('lset in','set r [if 1 {lset a 0 1}]',3),('dict','set r [catch {dict with d {set a 1}}]',3)):d(3575,n,V%x,'W210@%d'%l)
+d(3575,'silent','proc ever {v} {upvar 1 $v x; set x 1}\nproc p {} {\n    ever a\n    append a\n    puts $a\n}\np\n','','W210')
 def diag(b,t,v,k):
     f=f'/tmp/steward-i6/{k}.tcl';open(f,'w').write(t);r=subprocess.run([B+'tcl-'+b,'diag','--dialect','tcl'+v,f],capture_output=True,text=True,timeout=40);o=[]
     for l in r.stdout.split('\n'):
