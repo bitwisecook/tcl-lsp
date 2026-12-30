@@ -1971,6 +1971,8 @@ pub(crate) struct CommandReach {
     pub(crate) in_body: bool,
 }
 
+#[derive(Clone, Copy)]
+#[allow(clippy::struct_excessive_bools)] // Independent facts of a position, not a state machine.
 struct SubstitutionWalkContext<'a> {
     config: LexerConfig,
     registry: &'a CommandRegistry,
