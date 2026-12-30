@@ -58,8 +58,8 @@ use tcl_runtime_api::{
     ArtefactIdentityManifest, Code, CommandEvaluation, CommandId, Commands, CompileService,
     CompileUnit, Completion, FatalTail, FileCompileInput, FrameId, FrameLinkOrigin, Frames,
     Introspect, Namespaces, NsId, ProcInfo, ProcParam, ProcedureCompileTarget, ProcedureDispatch,
-    Procs, ROOT_NS, RegisteredBacking, Rung, RuntimeContext, ScriptCompileTarget, Traces, VarId,
-    VarStore, VarUnsetError,
+    Procs, ROOT_NS, RegisteredBacking, Rung, RuntimeContext, ScriptCommandPlan,
+    ScriptCompileTarget, Traces, VarId, VarStore, VarUnsetError,
 };
 use tcl_syntax::expr::{eval, parser::parse_expr_for_profile};
 use tcl_syntax::text::TclText;
@@ -72,6 +72,7 @@ use crate::compiled::{CompiledUnit, CompilerProvenance};
 use crate::error::TclError;
 use crate::expr::ExprEval;
 use crate::frame::CallFrame;
+use crate::recent::Recent;
 // The default capability host, picked by target. Everywhere with an operating
 // system under it — including `wasm32-wasip1`, where `std::time` and `std::env`
 // both work — that is the full-capability std-backed `NativeHost`. On
@@ -983,7 +984,8 @@ struct GuardedCommands {
     host: HashSet<u64>,
 }
 
-/// The scripts runtime evaluation has compiled, both forms.
+/// The scripts runtime evaluation has compiled, both forms. Each map keeps only
+/// the scripts of late ([`Recent`]), as a loop may build a new one on every pass.
 #[derive(Default)]
 struct ScriptCaches {
     /// Cache of compiled scripts for the runtime-`eval` / command-substitution
@@ -994,7 +996,7 @@ struct ScriptCaches {
     /// `[subst]`ed command, a tcltest `-body` — compiles once instead of each
     /// time. This is the dominant cost in the tcltest workload. The key also
     /// carries [`ScriptCompileTarget::evaluation`].
-    fast: HashMap<(String, String, CommandEvaluation), Rc<ModuleAsm>>,
+    fast: Recent<(String, String, CommandEvaluation), Rc<ModuleAsm>>,
     /// Plain-dispatch counterpart of [`Self::fast`] — the SAME source
     /// text compiled with [`CompileService::compile_plain_dispatch_for_profile`]
     /// instead of
@@ -1008,11 +1010,13 @@ struct ScriptCaches {
     /// entry in `fast`) so the two compiled forms of the same source
     /// never collide or get served to the wrong mode. Both maps are cleared
     /// when the profile changes.
-    plain: HashMap<(String, String, CommandEvaluation), Rc<ModuleAsm>>,
+    plain: Recent<(String, String, CommandEvaluation), Rc<ModuleAsm>>,
     /// What a release that compiles a script whole made of each script it
     /// was asked about, keyed by source text and how it compiles it
     /// ([`Vm::release_compile_failure`]).
-    refusals: HashMap<(String, CompileUnit), Option<FatalTail>>,
+    refusals: Recent<(String, CompileUnit), Option<FatalTail>>,
+    /// Where each script stops parsing ([`Vm::script_command_plan`]).
+    plans: Recent<String, Rc<ScriptCommandPlan>>,
     /// The literal objects of the stdin chunks `tclsh`'s history still
     /// keeps ([`Vm::record_history`]).
     history: std::collections::VecDeque<Rc<crate::compiled::LiteralValues>>,
@@ -1024,6 +1028,7 @@ impl ScriptCaches {
         self.fast.clear();
         self.plain.clear();
         self.refusals.clear();
+        self.plans.clear();
     }
 }
 
@@ -11844,8 +11849,8 @@ impl Vm {
             target.evaluation,
         );
         if let Some(module) = self.script_caches.plain.get(&key) {
-            Self::validate_module_namespace(module, target.namespace)?;
-            return Ok(Rc::clone(module));
+            Self::validate_module_namespace(&module, target.namespace)?;
+            return Ok(module);
         }
         let module = Rc::new(self.compile_plain_module_with_file(target, file)?);
         self.script_caches.plain.insert(key, Rc::clone(&module));
@@ -15654,7 +15659,6 @@ impl Vm {
         }
         let key = (namespace.to_owned(), src.to_owned(), evaluation);
         if let Some(m) = self.script_caches.fast.get(&key) {
-            let m = Rc::clone(m);
             Self::validate_module_namespace(&m, namespace)?;
             if !self.function_command_bindings_match(&m.top_level, m.manifest.as_deref()) {
                 return self.compile_plain_cached_module(target, file);
@@ -16268,7 +16272,7 @@ impl Vm {
         }
         let key = (src.to_owned(), unit);
         if let Some(refusal) = self.script_caches.refusals.get(&key) {
-            return refusal.clone();
+            return refusal;
         }
         let refusal = self
             .compiler
@@ -16277,6 +16281,23 @@ impl Vm {
             .map(FatalTail::compile_failure);
         self.script_caches.refusals.insert(key, refusal.clone());
         refusal
+    }
+
+    /// Where `src` stops parsing, or `None` without a [`CompileService`]. A body
+    /// that `if` or a loop runs as a script is asked about on every pass.
+    fn script_command_plan(&mut self, src: &str) -> Option<Rc<ScriptCommandPlan>> {
+        if let Some(plan) = self.script_caches.plans.get(src) {
+            return Some(plan);
+        }
+        let plan = self
+            .compiler
+            .as_ref()?
+            .script_command_plan_for_profile(src, self.pin.profile);
+        let plan = Rc::new(plan);
+        self.script_caches
+            .plans
+            .insert(src.to_owned(), Rc::clone(&plan));
+        Some(plan)
     }
 
     /// Split `src` into the leading commands that parse and the parse error C
@@ -16289,19 +16310,18 @@ impl Vm {
     /// the service hands back a boundary that is not a character boundary — the
     /// caller then compiles `src` exactly as it did before.
     fn script_prefix_and_fatal_tail<'s>(
-        &self,
+        &mut self,
         src: &'s str,
     ) -> (&'s str, Option<FatalTail>, usize) {
-        let Some(compiler) = self.compiler.as_ref() else {
+        let Some(plan) = self.script_command_plan(src) else {
             return (src, None, usize::from(!src.is_empty()));
         };
-        let plan = compiler.script_command_plan_for_profile(src, self.pin.profile);
         if plan.complete_prefix_len > src.len() || !src.is_char_boundary(plan.complete_prefix_len) {
             return (src, None, usize::from(!src.is_empty()));
         }
         (
             &src[..plan.complete_prefix_len],
-            plan.fatal_tail,
+            plan.fatal_tail.clone(),
             plan.complete_prefix_commands,
         )
     }
@@ -16451,12 +16471,11 @@ impl Vm {
                 fatal_tail: Some(tail),
             });
         }
-        let Some(compiler) = self.compiler.as_ref() else {
+        let Some(plan) = self.script_command_plan(src) else {
             return Err(TclError::new(
                 "eval / command substitution requires a CompileService",
             ));
         };
-        let plan = compiler.script_command_plan_for_profile(src, self.pin.profile);
         if plan.complete_prefix_len > src.len() || !src.is_char_boundary(plan.complete_prefix_len) {
             return Err(TclError::new(
                 "CompileService returned an invalid script command boundary",
@@ -16473,7 +16492,7 @@ impl Vm {
         };
         Ok(PreparedScript {
             prefix,
-            fatal_tail: plan.fatal_tail,
+            fatal_tail: plan.fatal_tail.clone(),
         })
     }
 }
@@ -17065,6 +17084,34 @@ mod family_b_tests {
             ..global_provenance
         };
         assert!(ProcedureCacheKey::from_module_entry("::p", &malformed).is_none());
+    }
+
+    /// `if 1 "set a $i"` makes a new script on every pass.
+    #[test]
+    fn a_loop_over_new_scripts_does_not_fill_the_script_caches() {
+        for version in [tcl_dialect::TclVersion::V8_6, tcl_dialect::TclVersion::V9_0] {
+            let mut vm = Vm::new();
+            vm.set_compiler(Box::new(BytecodeCompileService::default()));
+            vm.set_runtime_version(version);
+            let passes = 3 * crate::recent::GENERATION;
+            let ran = vm.eval_file(
+                "loop.tcl",
+                &format!(
+                    "for {{set i 0}} {{$i < {passes}}} {{incr i}} {{if 1 \"set a $i\"}}; set a"
+                ),
+                true,
+            );
+            assert_eq!(&*ran.result.to_str(), (passes - 1).to_string());
+            let caches = &vm.script_caches;
+            for held in [
+                caches.fast.len(),
+                caches.plain.len(),
+                caches.refusals.len(),
+                caches.plans.len(),
+            ] {
+                assert!(held <= 2 * crate::recent::GENERATION, "{version:?}: {held}");
+            }
+        }
     }
 
     #[test]

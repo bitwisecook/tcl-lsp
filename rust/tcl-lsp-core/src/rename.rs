@@ -1682,22 +1682,21 @@ fn rename_var(
     if crate::definition::in_proc_script(&analysis.global_scope, byte_offset) {
         return Vec::new();
     }
-    // The ordinary scope-chain lookup resolves a `$ref` cursor (and a
-    // definition-site cursor that happens to sit inside its own scope's
-    // body span); a proc/method parameter's own declaring token sits
-    // *before* its scope's body span even starts, so fall back to the
-    // byte-offset span search there (see `var_def_at_declaration_offset`'s
-    // own doc).
-    let Some(var_def) = crate::definition::lookup_var_in_scope_chain(
-        &analysis.global_scope,
-        byte_offset,
-        var_name,
-        analysis.ns_var_global_fallback(),
-    )
-    .or_else(|| {
-        crate::definition::var_def_at_declaration_offset(&analysis.global_scope, byte_offset)
-            .filter(|v| v.name == var_name)
-    }) else {
+    // A word of a definition names its own variable, wherever it stands: a
+    // parameter and a class's `variable v` lie outside the scope that holds
+    // them, where another variable can have the name.
+    let scope = &analysis.global_scope;
+    let Some(var_def) = crate::definition::var_def_at_declaration_offset(scope, byte_offset)
+        .filter(|v| v.name == var_name)
+        .or_else(|| {
+            crate::definition::lookup_var_in_scope_chain(
+                scope,
+                byte_offset,
+                var_name,
+                analysis.ns_var_global_fallback(),
+            )
+        })
+    else {
         return Vec::new();
     };
     // Collision gate: refuse when `new_name` already resolves to a *different*
@@ -1709,6 +1708,7 @@ fn rename_var(
         new_name,
         analysis.ns_var_global_fallback(),
     ) && existing.definition_span != var_def.definition_span
+        && !is_out_of_the_class(analysis, byte_offset, var_def, existing)
     {
         return Vec::new();
     }
@@ -1740,6 +1740,22 @@ fn rename_var(
         });
     }
     edits
+}
+
+/// Whether the cursor is in a class that declares `variable`, and `other` is
+/// outside of it: a class does not see the variables around it.
+fn is_out_of_the_class(
+    analysis: &AnalysisResult,
+    offset: u32,
+    variable: &tcl_compiler::analyser::VarDef,
+    other: &tcl_compiler::analyser::VarDef,
+) -> bool {
+    use crate::member_sites::contains;
+    analysis.all_classes.values().any(|class| {
+        contains(class.body_span, offset)
+            && class.variables.contains(&variable.name)
+            && !contains(class.body_span, other.definition_span.start())
+    })
 }
 
 /// Whether this call site is an ensemble **dispatch word whose spelling the
