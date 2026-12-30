@@ -2063,6 +2063,12 @@ impl<'a> ModuleProcedures<'a> {
     ) -> SccpResult {
         let declared = &inputs.ir.procedures[qname];
         let places = CallerPlaces::each(owned, entry);
+        // A callback of unknown writes runs only where a command runs code the
+        // module cannot see, and the run reads each such command as that.
+        let named_writes = crate::ir::DeferredWrites {
+            any: false,
+            ..inputs.trace.deferred_writes.clone()
+        };
         let trace = inputs.trace;
         crate::sccp::sccp_in_module(&SolveInputs {
             cfg,
@@ -2075,14 +2081,14 @@ impl<'a> ModuleProcedures<'a> {
                 registry: inputs.registry,
                 traced_variables: trace.traced_variables,
                 has_dynamic_variable_trace: trace.has_dynamic_variable_trace,
-                deferred_writes: trace.deferred_writes,
+                deferred_writes: &named_writes,
                 analysis_context: Some(inputs.analysis_context),
                 existence: Some(ExistenceEntry {
                     params: &declared.params,
                     object_state: None,
                     initial_global: false,
                     connection_scoped: None,
-                    dynamic_trace: trace.has_dynamic_variable_trace || trace.deferred_writes.any,
+                    dynamic_trace: trace.has_dynamic_variable_trace,
                     config: inputs.config,
                     caller_places: Some(&places),
                     host_places: None,
