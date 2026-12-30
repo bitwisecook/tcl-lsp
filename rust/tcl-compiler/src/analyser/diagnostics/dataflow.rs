@@ -48,10 +48,13 @@ use crate::unseen_effects::Policy;
 mod ordered_guards;
 mod ordered_links;
 mod ordered_scripts;
+mod other_frame_scripts;
 mod read_verdict;
 mod same_frame_links;
 
 pub(super) use ordered_guards::GuardCache;
+pub(crate) use other_frame_scripts::NamespaceVariables;
+pub(super) use other_frame_scripts::namespace_variables;
 use read_verdict::{Read, Verdict};
 pub(super) use read_verdict::{ReadFrame, TraceEvidence};
 
@@ -1378,6 +1381,7 @@ file; this call falls through to the 'unknown' handler."
             }
         }
         self.first_return_reads(fu, frame, &mut state, &replays, &mut first);
+        self.first_other_frame_reads(fu, frame, &mut state, &mut first);
 
         let mut entries: Vec<(String, tcl_lexer::Span)> = first.into_iter().collect();
         entries.sort_by_key(|(_, span)| span.start());
@@ -3379,31 +3383,41 @@ fn substituted_before_it_is_set(
             ..
         }) => {
             for word in &tokens.word_exprs {
-                let runs_a_command = match word {
-                    WordExpr::CommandSubstitution { .. } | WordExpr::Opaque { .. } => true,
-                    WordExpr::Expand { word, .. } => !matches!(
-                        **word,
-                        WordExpr::Variable { .. }
-                            | WordExpr::Literal { .. }
-                            | WordExpr::BracedLiteral { .. }
-                    ),
-                    WordExpr::Template { parts, .. } => parts.iter().any(|part| {
-                        !matches!(part, WordPart::Text { .. } | WordPart::Variable { .. })
-                    }),
-                    WordExpr::Literal { .. }
-                    | WordExpr::BracedLiteral { .. }
-                    | WordExpr::Variable { .. } => false,
-                };
-                if runs_a_command {
-                    return false;
-                }
                 let (mut found, mut indexed) = (false, false);
-                word.for_each_variable(&mut |spelling| {
+                let mut read = |spelling: &str| {
                     indexed |= crate::word_subst::indexed_operand(spelling).is_some();
                     found |= !indexed && scanner.scan_word(spelling, registry).contains(var);
-                });
+                };
+                let runs_a_command = match word {
+                    WordExpr::CommandSubstitution { .. } | WordExpr::Opaque { .. } => true,
+                    WordExpr::Expand { word, .. }
+                        if !matches!(
+                            **word,
+                            WordExpr::Variable { .. }
+                                | WordExpr::Literal { .. }
+                                | WordExpr::BracedLiteral { .. }
+                        ) =>
+                    {
+                        true
+                    }
+                    WordExpr::Template { parts, .. } => parts.iter().any(|part| match part {
+                        WordPart::Text { .. } => false,
+                        WordPart::Variable { spelling, .. } => {
+                            read(spelling);
+                            false
+                        }
+                        _ => true,
+                    }),
+                    _ => {
+                        word.for_each_variable(&mut read);
+                        false
+                    }
+                };
                 if found || indexed {
                     return found;
+                }
+                if runs_a_command {
+                    return false;
                 }
             }
             false
