@@ -1351,6 +1351,15 @@ The list and release watch notes of 21 December that stood here are finished; th
 - 2026-12-24T10:52Z **#3453 (02) is (2.2.8), and this is the rule (maintainer):** `tcl opt` removes an iRule variable that nothing reads only if it has the whole configuration and all iRules, or a file list from the user with all iRules. Otherwise it keeps the variable, with a comment that it may be unused but that this cannot be determined without access to all iRules.
 - 2026-12-24T10:52Z **Issues filed after the stop (steward, by the maintainer's rule):** #3457 is (2.2.8) and goes to 14; #3432 already fixes its two programs. Unmarked, with owners: 14 #3454, #3455 (see M3); 08 #3456, #3458, #3459, #3460; 13 #3461; 17 #3462; 02 #3463, #3464, #3466 to #3471; 03 #3472, #3476; 01 #3473, #3474, #3475. **16 issues block 2.2.8 (the titles with "(2.2.8)" decide).**
 
+- 2026-12-30T09:05Z **Order and rules for pull requests 4 to 10 (steward):**
+  - Each opens as soon as its own full run and the cloud's check are clean, stacked on the one before, with `Refs` and not `Fixes`. An open head changes only if a check fails. If a higher one is green first, it merges and brings the lower ones along.
+  - A warning or a result that `rust` or v2.2.7 gives and the head loses is a regression and is repaired in that pull request. What `rust` gets wrong too goes to a follow-up.
+  - Wrong is a different result, or an error that appears or disappears. A changed text of the same error is not.
+  - **Accepted limits:** 322 W210 inside test bodies in 6 (645 false ones go; 42 of them come back with #3673); two shapes of #3673 with a frame command around the script; 12 false E002 where a procedure renames a namespace's own command away; one E002 when the same swap by `rename` runs twice; a number in parentheses in a nested `?:` in 5 (#3691, repaired in 7).
+  - **Rename (8 and 10):** no rename may change what a program or a test does without being refused, on 8.6, 9.0 and 9.1. Only names built at run time are excepted. A rename that was right must not be refused as a side effect.
+  - 7 does not wait for #3673.
+- 2026-12-30T09:05Z **CI (maintainer: yes):** 270 queued runs of `bigip-control-rs` were cancelled at 08:47Z, so that these pull requests get runners. They are restarted when the pull requests are merged.
+
 ### Questions for the maintainer
 
 Two are open. This is the only list; the chunks have no others.
@@ -1375,7 +1384,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-30T09:04Z, 318 open, 44 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-30T09:05Z, 318 open, 44 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1442,35 +1451,36 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-30T09:04Z on `rust` `9587b250c2` (#3442). 33 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool). Numbers 1 to 10 are the pull requests in the newest order, at the end of Decisions.
+Checked 2026-12-30T09:05Z on `rust` `9587b250c2` (#3442). 44 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests: 2 #3643, 3 #3661, 4 #3687, 5 #3693, each stacked on the one before; 6 to 10 are not open yet.
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | Checks ahead of the merges, merges, board | #3503: draft, on hold | Call 2 when CI is green |
-| 01 | active | #3284 #3574 #3575 #3590 #3592 | — | 6 |
-| 02 | active | Joined W210 branch at `9c648c71a9` with #3401, #3642, #3644, #3650; #3651 | — | 3; #3593 in 6; #3651 in 7 |
-| 03 | active | Joined optimiser branch with 08, 11, 13 and 14, `dcc0ddfc01` | — | 5 |
-| 04 | active | `bb18f36ac` with both parts of 13: 54 true W210 lost, repair needed; taint | — | 4; taint in 6 |
-| 05 | active | #3551 ready at `98a020e2b3`; #3607 #3608 | — | Collects 6 |
-| 06 | active | #3643 at `d333f18dcb`; #3606 #3630 #3569 #3649, rest of #3539 | #3643: queued, 0 threads | 2; 6; tcltest D |
-| 07 | active | Repair of the 308 W210 lost in nested scripts, about 00:20Z | — | 3; tcltest F |
-| 08 | active | tcltest E done at `d7ffb4e299`; helps TclOO in the editor | — | 8 and 10 |
-| 09 | active | #3609 to #3614 #3623 done; replays pull requests 4 and 5; #3147 | — | 6 and 7 |
-| 10, 12, 16 | active | Joined runtime work `38c5d675d0`; `52507b9600` with #3645 #3647 | — | 7 |
-| 11 | active | `c82abdd463`; TclOO `4c498c30b7`; #3634 #3635 | — | 5 and 7 |
-| 13 | active | `0c4c7574c4`, both parts with #3626; #3639 | — | 4 and 7 |
-| 14, 15 | active | #3631 (14); #3267 #3443 #3099 #3125 #3592 (15); #3628 ready | — | 3; 7; 9 |
-| 17 | active | `969e708265` with the scan time | — | 3; #2979 #2940 #3586 #2961 in 7 |
-| 18 | active | Replays pull requests 2, 3, 6 and 7; #3090 after the release | #3090: conflicts | 7 |
-| tcltest | active | A `6071274112` accepted; C `907daaffbd` | — | A in 7, C in 9 |
-| TclOO | active | #3605; parts 1 and 2 | — | 5, 7 and 8 |
+| 00 | active | Checks of the open pull requests, merges, board | #3503: draft, on hold | Merge 2 to 5 as CI passes |
+| 01 | active | #3593 #3642 done; W210 repairs in 5, 6 and 7 | — | 7 |
+| 02 | active | #3673 (`7f39579387` is too slow, one more commit), #3677; #3663 done | #3661: queued, 0 threads | 7 or 9 |
+| 03 | active | #3691 and #3675 at `f124fd1251` | #3693: queued | 7 |
+| 04 | active | #3688 and #3689 filed; taint repairs are in 6 | #3687: queued, 0 threads | CI of 4 |
+| 05 | active | Collects 6 at `a1952c9506`, last runs | — | Opens 6 |
+| 06 | active | Go to definition after a nested ensemble (`212fc56d55`, in 6) | #3643: queued, 0 threads | 2; 6 |
+| 07 | active | Checks #3673; tcltest F | — | 10 |
+| 08 | active | tcltest E: rename must not change test results | — | 10 |
+| 09 | active | #3147, #3669, #3671 done; replays 5 | — | 7 and 9 |
+| 10, 12, 16 | active | Joined tree of 7 at `428a81b8ec`; #3694 | — | 7 |
+| 11 | active | #3685 done | — | 7 |
+| 13 | active | #3684 ready; #3667, #3668 and #3686 in 5 | — | 7 |
+| 14 | active | Rename of procedures, namespaces and variables (#3692), after the head of 8 | — | 10 |
+| 15 | active | Collects 9 at `62187eda98` | — | 9 |
+| 17 | active | #2978, speed on 5's head | — | 7 |
+| 18 | active | Replays 6 and 7; #3090 after the release | #3090: conflicts | 7 |
+| tcltest | active | A in 7, C and D in 9, E and F in 10 | — | 9 and 10 |
+| TclOO | active | Parts 1 to 5; rename: 75 of 2,653 silent faults left. New checks on parts 1 to 5 | — | 8 and 10 |
 
 ## Chunks
 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (on the maintainer's Mac) / Opus / project thread of James (takes over from session_017u5g3M54Ux3THkRMpJ3oSg)
 - State: active, resumed from the handoff below
-- Last check-in: 2026-12-29T23:50Z
+- Last check-in: 2026-12-30T09:05Z
 - Synced to rust at: `1d0d55276a`
 - **State, 2026-12-24T11:21Z.** #3402 merged and accepted (564 older and 1,080 new iRules, none wrong; 267 of the 564 wrong before it). Comparison builds: `08636d0f1`, `b1337f041` and v2.2.7. All earlier merges up to #3392 and #3410 are accepted. My program sets: `notes/release-2.2.8/validation/steward/` on the audit branch. **To do:** each merge as it comes; tracker rows from #3228 on; then freeze, RC and replay.
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
