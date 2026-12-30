@@ -109,6 +109,36 @@ fn a_rename_reaches_the_linked_files_only() {
 }
 
 #[test]
+fn a_rename_to_a_taken_name_says_where_that_name_is() {
+    let mut lsp = Lsp::tcl();
+    let [helper, suite] = [(); 2].map(|()| unique_uri("tcl"));
+    lsp.open_ready(
+        &helper,
+        "package require tcltest\n\ntcltest::testConstraint net 1\n",
+    );
+    let name = helper.rsplit('/').next().expect("a file name");
+    let suite_name = suite.rsplit('/').next().expect("a file name");
+    lsp.open_ready(
+        &suite,
+        &format!(
+            "package require tcltest\nsource {name}\n\
+             tcltest::testConstraint disk 1\ntcltest::testConstraint slow 1\n"
+        ),
+    );
+    for uri in [&helper, &suite] {
+        lsp.await_diagnostics(uri);
+    }
+    for (new_name, place) in [
+        ("net", format!("({name}, line 3)")),
+        ("slow", format!("({suite_name}, line 4)")),
+    ] {
+        let error = lsp.rename_error(&suite, 2, 25, new_name);
+        let message = error["message"].as_str().unwrap_or_default();
+        assert!(message.contains(&place), "{error}");
+    }
+}
+
+#[test]
 fn completion_offers_what_the_helper_defines() {
     let (mut lsp, _, suite, _) = suite();
     let labels = completion_labels(&lsp.completion(&suite, 5, 28));
