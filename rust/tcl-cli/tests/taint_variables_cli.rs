@@ -782,6 +782,13 @@ fn issue_3736_a_script_keeps_what_it_held_across_a_call() {
                  -result {}\ntest b s -body {\n set d [read stdin]\n} -result {}\n";
     check(&format!("{import}{tests}"), &[]);
     check("set d a\nother\n$d close\nset d [read stdin]\n", &[]);
+    for later in [
+        "set d(x) [read stdin]",
+        "array set d [read stdin]",
+        "set d([pid]) [read stdin]",
+    ] {
+        check(&format!("set d(x) b\nother\neval $d(x)\n{later}\n"), &[]);
+    }
     for (source, line) in [
         ("set d [read stdin]\nother\nother\neval $d\n", "4"),
         (
@@ -790,6 +797,15 @@ fn issue_3736_a_script_keeps_what_it_held_across_a_call() {
         ),
         ("while 1 {\n other\n eval $d\n set d [read stdin]\n}\n", "3"),
         ("set d(x) [read stdin]\nother\neval $d(x)\n", "3"),
+        ("array set d [read stdin]\nother\neval $d(x)\n", "3"),
+        (
+            "set d(x) b\nset d([pid]) [read stdin]\nother\neval $d(x)\n",
+            "4",
+        ),
+        (
+            "upvar #0 d e\nset e(x) [read stdin]\nother\neval $d(x)\n",
+            "4",
+        ),
         ("upvar #0 d e\nset e [read stdin]\nother\neval $d\n", "4"),
         (
             "proc p {} {set ::d [read stdin]}\nset d a\np\neval $d\nset d [read stdin]\n",
@@ -798,6 +814,9 @@ fn issue_3736_a_script_keeps_what_it_held_across_a_call() {
     ] {
         check_line(source, line);
     }
+    let by_a_procedure = "proc p {} {set ::d(x) [read stdin]}\nset d(x) a\np\neval $d(x)\n\
+                          set d(x) [read stdin]\n";
+    assert!(!t100(by_a_procedure, "tcl8.6").is_empty());
 }
 
 #[test]
