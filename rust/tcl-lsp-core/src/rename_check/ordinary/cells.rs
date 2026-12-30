@@ -271,12 +271,16 @@ impl Scan<'_, '_> {
 
     /// `upvar 1 name x` names a variable of a frame that calls this one.
     fn upvar_verdict(&self, cell: &Cell, place: &Place<'_>) -> Verdict {
-        let first = usize::from(level(place.statement).is_some()) + 1;
+        // `upvar $level name x`: names stand in pairs.
+        let is_computed =
+            level(place.statement).is_none() && place.statement.command.texts.len() % 2 == 0;
+        let first = usize::from(is_computed || level(place.statement).is_some()) + 1;
         if !self.is_array_or_name(place) || place.index < first || (place.index - first) % 2 == 1 {
             return Verdict::Harmless;
         }
         let offset = place.span.start();
         let reaches = match level(place.statement) {
+            None if is_computed => true,
             Some("0") => self.frame(cell, offset) != Frame::Other,
             Some("#0") => matches!(cell, Cell::Shared(cell) if holder(cell) == "::"),
             _ => self
