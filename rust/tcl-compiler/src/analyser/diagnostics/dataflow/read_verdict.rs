@@ -883,6 +883,13 @@ impl Analyser {
                         read.name,
                     )
                 }))
+            || (facts.kill.is_none()
+                && frame.initial_global
+                && only_an_arm_writes(fu, frame, read)
+                && self.registry.as_deref().is_some_and(|registry| {
+                    Guards::new(self, registry, frame)
+                        .surely_set_elsewhere(read.name, read.span.start())
+                }))
             || (unseen_may_supply_entry(fu, frame, facts, read)
                 && (frame
                     .unseen
@@ -898,6 +905,22 @@ impl Analyser {
                         )
                     })))
     }
+}
+
+/// Whether nothing but one statement's scripts may have written the value read,
+/// none of them an `unset`.
+fn only_an_arm_writes(fu: &FunctionUnit, frame: &ReadFrame<'_>, read: &Read<'_>) -> bool {
+    let supp = frame.supp;
+    let key = (
+        read.name.to_owned(),
+        supp.made_here(&fu.ssa, read.name, read.version),
+    );
+    supp.binding_arms.contains(&key)
+        && !supp.killed.contains(&key)
+        && supp
+            .may_defs
+            .get(&key)
+            .is_some_and(|&(_, prior)| supp.made_here(&fu.ssa, read.name, prior) == 0)
 }
 
 /// Code that runs after a merge can supply its missing entry binding. A

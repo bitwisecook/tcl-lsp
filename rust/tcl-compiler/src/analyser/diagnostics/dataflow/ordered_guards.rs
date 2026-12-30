@@ -88,6 +88,7 @@ struct Definer {
     /// is certain to.
     outer: u32,
     sure: Sure,
+    errors: Errors,
     /// Whether it leaves nothing of the value.
     overwrites: bool,
     /// Whether it is a loop that gives the value to each pass.
@@ -122,6 +123,40 @@ enum Sure {
     /// When the procedure it is in does.
     There,
     No,
+}
+
+/// What an error of a command that runs before leaves of a script or command.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Errors {
+    /// It ends the document or the procedure.
+    Unwind,
+    /// A `catch` around the script stops it, and no command runs before.
+    Caught,
+    /// One that may skip it is caught.
+    Skip,
+}
+
+impl Errors {
+    /// Those of the command `texts` at `place` of a script with these.
+    fn at(self, place: usize, texts: &[&str]) -> Self {
+        let first = place == 0 && !texts.iter().any(|text| is_dynamic_word(text));
+        if self == Self::Caught && !first {
+            Self::Skip
+        } else {
+            self
+        }
+    }
+
+    /// Those of a script a command with these holds, of which `runs`.
+    fn inside(self, procedure: bool, runs: Certain) -> Self {
+        if procedure {
+            Self::Unwind
+        } else if runs == Certain::First && self == Self::Unwind {
+            Self::Caught
+        } else {
+            self
+        }
+    }
 }
 
 /// How much of a script is certain to run.
@@ -166,6 +201,7 @@ struct Scope {
     certain: Certain,
     /// The same, when the procedure it is in runs.
     certain_there: Certain,
+    errors: Errors,
     /// The namespace its command runs in.
     namespace: Rc<str>,
     outer: u32,
@@ -188,6 +224,8 @@ struct Index {
     by_element: FxHashMap<String, Vec<usize>>,
     /// The commands outside any procedure that run a script in another frame.
     elsewhere: Vec<Span>,
+    /// Those of them that a `catch` stands around.
+    caught: FxHashSet<Span>,
     /// The commands that link variables, each with the tails of their names.
     links: Vec<(Span, Vec<String>)>,
     /// The writers of a qualified name.
@@ -524,13 +562,14 @@ impl<'a> Guards<'a> {
 
     /// Whether a command that is certain to run before `read`, in a frame
     /// another one selects, sets the global `name`, which none unsets since.
-    fn surely_set_elsewhere(&self, name: &str, read: u32) -> bool {
+    pub(super) fn surely_set_elsewhere(&self, name: &str, read: u32) -> bool {
         let index = self.index();
         index.writers(&identities(name, true, "::").0).any(|id| {
             let writer = &index.definers[id];
             writer.role == Role::Other
                 && writer.overwrites
                 && !writer.links
+                && writer.errors != Errors::Skip
                 && index.may_create(id)
                 && self.surely_runs_elsewhere(id, (0, read))
                 && !self.unset_elsewhere(name, (writer.command.end(), read))
@@ -2819,6 +2858,7 @@ impl<'a> Guards<'a> {
             namespace: Rc::clone(runs_in),
             outer: 0,
             sure: Sure::No,
+            errors: Errors::Unwind,
             overwrites: self.overwrites(spec, spelled, &texts)
                 && global_scope_alias_local_indices(self.registry, spelled, command.args())
                     .is_empty(),
@@ -2858,7 +2898,7 @@ impl<'a> Guards<'a> {
             let command_span = Span::new(head.start(), end);
             let role = self.role(spec, spelled, args, &texts);
             let inner_namespace = self.inner_namespace(namespace, spelled, &texts);
-            let sure = out.sure(scope, place, &texts);
+            let (sure, errors) = out.certainty(scope, place, &texts);
             let certain = sure == Sure::Always;
             if spec.is_some() && certain {
                 self.declare(spelled, command.args(), namespace, head.start(), out);
@@ -2866,7 +2906,7 @@ impl<'a> Guards<'a> {
             let outer = out.outer(scope, certain, head.start());
             let mut definer = self.definer(spec, &command, role, (namespace, &inner_namespace));
             (definer.command, definer.scope) = (command_span, scope);
-            (definer.outer, definer.sure) = (outer, sure);
+            (definer.outer, definer.sure, definer.errors) = (outer, sure, errors);
             let id = out.definers.len();
             let (scripts, stopped) = self.parts(spec, &command, &words, depth);
             if !stopped {
@@ -2874,13 +2914,8 @@ impl<'a> Guards<'a> {
             }
             let own = id..out.definers.len();
             if !stopped {
-                self.note(
-                    spec,
-                    &command,
-                    (command_span, scope, certain),
-                    namespace,
-                    out,
-                );
+                let place = (command_span, scope, certain);
+                self.note(spec, &command, place, namespace, out);
             }
             let count = scripts.len();
             // How many of the scripts run before the command itself.
@@ -2920,6 +2955,7 @@ impl<'a> Guards<'a> {
                     } else {
                         runs.given(sure != Sure::No)
                     },
+                    errors: errors.inside(procedure, runs),
                     namespace: Rc::clone(namespace),
                     outer,
                 });
@@ -2965,6 +3001,9 @@ impl<'a> Guards<'a> {
         if self.runs_elsewhere(head, &args) {
             if !out.is_deferred(scope) {
                 out.elsewhere.push(span);
+                if out.errors(scope) != Errors::Unwind {
+                    out.caught.insert(span);
+                }
             }
             let bodies = self
                 .registry
@@ -3464,6 +3503,16 @@ impl Index {
         } else {
             Sure::No
         }
+    }
+
+    /// How sure the command `texts`, at `place` in `scope`, is to run.
+    fn certainty(&self, scope: Option<usize>, place: usize, texts: &[&str]) -> (Sure, Errors) {
+        let errors = self.errors(scope).at(place, texts);
+        (self.sure(scope, place, texts), errors)
+    }
+
+    fn errors(&self, scope: Option<usize>) -> Errors {
+        scope.map_or(Errors::Unwind, |scope| self.scopes[scope].errors)
     }
 
     /// Whether a procedure runs `scope`.

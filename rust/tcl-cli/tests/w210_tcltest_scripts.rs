@@ -2128,3 +2128,60 @@ puts $a",
 fn a_name_that_code_in_another_frame_touches_3347() {
     check(CASES_3347);
 }
+
+const CAUGHT_ELSEWHERE_CASES: &[Case] = &[
+    right("catch {uplevel #0 {set x 1}}\nputs $x", &[]),
+    right("catch {uplevel #0 {set x 1}} m\nputs hi\nputs $x", &[]),
+    right("catch {error e; uplevel #0 {set x 1}}\nputs $x", &["x"]),
+    right("catch {uplevel #0 {error e; set x 1}}\nputs $x", &["x"]),
+    right(
+        "catch {uplevel #0 {set x [open /no/such]}}\nputs $x",
+        &["x"],
+    ),
+    right("catch {uplevel #0 {set y 1}}\nputs $x", &["x"]),
+    right(
+        "catch {uplevel #0 {open /no/such; set x 1}}\nputs $x",
+        &["x"],
+    ),
+    right(
+        "catch {namespace eval :: {open /no/such; set x 1}}\nputs $x",
+        &["x"],
+    ),
+    right(
+        "catch {namespace eval :: {set x 1; open /no/such}}\nputs $x",
+        &[],
+    ),
+    right(
+        "catch {namespace eval q {open /no/such; set ::x 1}}\nputs $x",
+        &["x"],
+    ),
+    right("catch {namespace eval q {set ::x 1}}\nputs $x", &[]),
+    right(
+        "namespace eval q {catch {uplevel #0 {open /no/such; set x 1}}}\nputs $x",
+        &["x"],
+    ),
+    right(
+        "namespace eval q {catch {uplevel #0 {set x 1}}}\nputs $x",
+        &[],
+    ),
+    right(
+        "namespace eval q {uplevel #0 {set y [catch {open /no/such}]; set x 1}}\nputs $x",
+        &[],
+    ),
+    right(
+        "if {[catch {uplevel #0 {open /no/such; set x 1}}]} {puts bad}\nputs $x",
+        &["x"],
+    ),
+    right(
+        "if {[catch {uplevel #0 {set x 1}}]} {puts bad}\nputs $x",
+        &[],
+    ),
+    right("catch {uplevel #0 {set x 1}; unset x}\nputs $x", &["x"]),
+    right("catch {uplevel #0 {set x 1; unset x}}\nputs $x", &["x"]),
+    right("catch {uplevel #0 {set x 1}}\nunset x\nputs $x", &["x"]),
+];
+
+#[test]
+fn a_caught_script_of_the_global_frame_sets_its_names() {
+    check(CAUGHT_ELSEWHERE_CASES);
+}

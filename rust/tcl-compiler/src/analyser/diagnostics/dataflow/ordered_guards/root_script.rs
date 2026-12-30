@@ -25,6 +25,8 @@ use super::{
     Span, Unspelled, Uses, base, command_args, command_subst_texts_with_config, containers,
     identities, is_braced, is_constraint_name, mentions, qualify, spellings_in,
 };
+use crate::analyser::diagnostics::considered_blocks;
+use crate::analyser::diagnostics::helpers::{UndefSuppressionSemantics, build_undef_suppression};
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 
 /// A script the index holds no writers of.
@@ -81,12 +83,75 @@ impl Guards<'_> {
         let doubtful = self.is_doubtful(&script, name, 0);
         let solver = (&fu.cfg, self.registry);
         let place = name.trim_start_matches(':');
+        let caught_here = self.index().caught.contains(&command);
+        let script = if caught_here { caught(&script) } else { script };
+        if caught_here || self.catches(command) {
+            return !fu.cfg.rebound_builtins.may_be_named_in(&script)
+                && self.may_leave_when_caught(&script, name.trim_start_matches(':'));
+        }
         !fu.cfg.rebound_builtins.may_be_named_in(&script)
             && match crate::certain_writes::existence_after(&script, place, solver) {
                 Existence::Unbound => true,
                 Existence::MayBound => !doubtful,
                 Existence::Bound(_) | Existence::Pending => false,
             }
+    }
+
+    /// Whether `command` holds one that runs a script in another frame inside a
+    /// `catch`.
+    fn catches(&self, command: Span) -> bool {
+        let mut caught = self.index().caught.iter();
+        caught.any(|inner| command.as_range().contains(&(inner.start() as usize)))
+    }
+
+    /// Whether `script`, which has a `catch`, may leave `name` unset: what a
+    /// document of that alone says of a read behind it.
+    fn may_leave_when_caught(&self, script: &str, name: &str) -> bool {
+        let source = format!("{script}\nlist ${{{name}}}");
+        let unit = self
+            .analyser
+            .build_diagnostic_unit(&source, self.registry)
+            .top_level;
+        let considered = considered_blocks(&unit);
+        let indices = build_undef_suppression(
+            &unit,
+            &considered,
+            true,
+            &std::collections::HashSet::default(),
+            UndefSuppressionSemantics {
+                dialect: Some(self.analyser.analysis_context().context().authoring_query()),
+                registry: Some(self.registry),
+                rules: self.analyser.word_rules(),
+                module: None,
+            },
+        );
+        let Some(symbol) = unit.ssa.var_symbol(name) else {
+            return false;
+        };
+        let read = source.rfind("list ").and_then(|at| u32::try_from(at).ok());
+        unit.ssa.blocks.iter().any(|(&block, body)| {
+            let mut statements = body.statements.iter();
+            let reads = |entry: &crate::ssa::SsaStatement| {
+                Some(entry.statement.span().start()) == read && entry.uses.contains_key(&symbol)
+            };
+            let Some(at) = statements
+                .position(reads)
+                .filter(|_| considered.contains(&block))
+            else {
+                return false;
+            };
+            let version = body.statements[at].uses[&symbol];
+            let key = (name.to_owned(), version);
+            let undefined = version == 0
+                || indices.killed.contains(&key)
+                || (indices.can_undef.contains(&key)
+                    && !indices.after_loop_defined(&key, unit.cfg.block_name(block)));
+            undefined
+                && !matches!(
+                    unit.sccp.existence_before(block, at, symbol),
+                    Some(Existence::Bound(_))
+                )
+        })
     }
 
     /// `script`, of `command`, after the document's writes of the constants it
@@ -216,24 +281,30 @@ impl Guards<'_> {
             } else if let Some(inner) = self.elsewhere_script(&command) {
                 let inside = self.namespace_of(&command);
                 found.push_str(&self.in_root(inner, (true, &inside), name, depth + 1)?);
-            } else if self.reaches_beyond(&command, depth) {
-                return None;
-            } else if root && namespace != "::" {
-                // A bare name in a namespace's script creates no global.
-                match spelling_of(text, name) {
-                    Spelling::Bare => {}
-                    Spelling::Global => {
-                        found.push_str(text);
-                        found.push('\n');
-                    }
-                    Spelling::Mixed => return None,
-                }
-            } else if root {
-                found.push_str(text);
-                found.push('\n');
+            } else if !self.reaches_beyond(&command, depth) {
+                keep_known(text, (root, namespace), name, &mut found)?;
+            } else {
+                let inner = self.caught_script(&command, name)?;
+                let inner = self.in_root(inner, (root, namespace), name, depth + 1)?;
+                found.push_str(&caught(&inner));
             }
         }
         Some(found)
+    }
+
+    /// The one braced script a `catch`, `command`, runs, if nothing else of it
+    /// concerns `name`.
+    fn caught_script<'t>(&self, command: &'t SegmentedCommand, name: &str) -> Option<&'t str> {
+        let head = command.texts.first()?;
+        let args = command_args(command);
+        let [body] = self.protected(self.registry.get(head), head, &args)[..] else {
+            return None;
+        };
+        let mut others = args.iter().enumerate().filter(|&(at, _)| at != body);
+        match self.bodies(command)?.as_slice() {
+            &[script] if !others.any(|(_, text)| mentions(text, name)) => Some(script),
+            _ => None,
+        }
     }
 
     /// The one braced script `command` runs in another frame of the document's
@@ -451,4 +522,31 @@ fn names_read(script: &str) -> FxHashSet<&str> {
         })
         .filter(|name| !name.is_empty())
         .collect()
+}
+
+/// `script` run by a `catch`.
+fn caught(script: &str) -> String {
+    format!("catch {{{script}\n}}\n")
+}
+
+/// Add `text`, a command that spells `name`, to what runs in the root frame.
+fn keep_known(
+    text: &str,
+    (root, namespace): (bool, &str),
+    name: &str,
+    found: &mut String,
+) -> Option<()> {
+    // A bare name in a namespace's script creates no global.
+    let kept = root
+        && (namespace == "::"
+            || match spelling_of(text, name) {
+                Spelling::Bare => false,
+                Spelling::Global => true,
+                Spelling::Mixed => return None,
+            });
+    if kept {
+        found.push_str(text);
+        found.push('\n');
+    }
+    Some(())
 }
