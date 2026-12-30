@@ -39,7 +39,9 @@ use tcl_syntax::expr::ast::ExprNode;
 
 use super::CfgBuilder;
 use super::called_bodies::ProcedureBody;
-use super::global_write_info::{GlobalWriteInfo, settle_evaluated_text, template_running_commands};
+use super::global_write_info::{
+    GlobalWriteInfo, TextEvaluator, settle_evaluated_text, template_running_commands,
+};
 use super::upvar_info::ComputedCommand;
 use crate::ir::{Script, Statement};
 use crate::ir_helpers::{CommandWord, statement_command_words};
@@ -213,9 +215,10 @@ impl CfgBuilder<'_> {
             .any(|word| word.substituted || word.expanded)
     }
 
-    /// The words the command `words` evaluates as an expression or as a
-    /// template whose commands it runs, under every command its head may name
-    /// (`interp alias {} = {} expr`).
+    /// The words the command `words` evaluates as an expression, under every
+    /// command its head may name (`interp alias {} = {} expr`). For a summary,
+    /// a template whose commands it runs is one of them; in the frame at hand
+    /// the effects of `subst` say what that may do.
     pub(super) fn expression_words(&self, words: &[CommandWord]) -> Vec<CommandWord> {
         let Some((head, args)) = words
             .split_first()
@@ -259,10 +262,15 @@ impl CfgBuilder<'_> {
             .iter()
             .map(|word| word.literal().unwrap_or_default())
             .collect();
+        let template = || {
+            self.settles_summaries
+                .then(|| template_running_commands(self.registry, head, &spellings))
+                .flatten()
+        };
         self.registry
             .arg_indices_for_role(head, &spellings, ArgRole::Expr)
             .into_iter()
-            .chain(template_running_commands(self.registry, head, &spellings))
+            .chain(template())
             .filter_map(|index| args.get(index).cloned())
             .collect()
     }
@@ -600,7 +608,7 @@ impl CfgBuilder<'_> {
                 values.lose(variable.literal().map(str::to_owned).iter());
             }
         }
-        !(self.call_is_unseen(stmt, ComputedCommand::InText)
+        !(self.call_is_unseen(stmt, self.least_unseen())
             || called.is_some_and(|info| self.may_trace_any_global(info))
             || statement_command_words(stmt).is_some_and(|words| self.may_run_events(&words)))
     }
@@ -783,7 +791,7 @@ pub(super) fn settle_summaries(
     command_classes: &super::CfgCommandClasses,
 ) -> super::CfgContext {
     let (upvar_procs, proc_params, mut global_write_procs, command_bindings) = context;
-    let evaluating: HashSet<std::sync::Arc<str>> = global_write_procs
+    let evaluating: HashSet<TextEvaluator> = global_write_procs
         .values()
         .flat_map(|info| info.evaluated_in.iter().cloned())
         .collect();
@@ -806,12 +814,14 @@ pub(super) fn settle_summaries(
     )
     .with_lexer_config(tcl_lexer::LexerConfig::for_profile(registry.profile()));
     builder.is_proc_body = true;
+    builder.settles_summaries = true;
     let mut unread: HashSet<&str> = HashSet::new();
     // Those whose text comes from their arguments alone.
     let mut from_arguments: HashSet<&str> = HashSet::new();
     for body in bodies {
         let name = body.name.as_str();
-        if evaluating.contains(name) && builder.evaluates_unread_text_in(body, Parameters::Unknown)
+        if evaluating.contains(&TextEvaluator::Procedure(name.into()))
+            && builder.evaluates_unread_text_in(body, Parameters::Unknown)
         {
             unread.insert(name);
             if builder.is_plain(&body.procedure.params_raw)
@@ -828,18 +838,25 @@ pub(super) fn settle_summaries(
         command_bindings,
         ..
     } = builder;
+    let is_unread = |evaluator: &TextEvaluator| match evaluator {
+        TextEvaluator::Procedure(name) => unread.contains(&**name),
+        TextEvaluator::Lambda => true,
+    };
     for (name, info) in &global_write_procs {
         let evaluated = || {
             info.evaluated_in
                 .iter()
-                .filter(|name| unread.contains(&***name))
+                .filter(|evaluator| is_unread(evaluator))
         };
         if evaluated().next().is_none() {
             continue;
         }
         // The arguments of a call further in are not the ones of this call.
-        let own = |evaluated: &std::sync::Arc<str>| {
-            from_arguments.contains(&**evaluated) && names_the_procedure(name, evaluated)
+        let own = |evaluator: &TextEvaluator| match evaluator {
+            TextEvaluator::Procedure(evaluating) => {
+                from_arguments.contains(&**evaluating) && names_the_procedure(name, evaluating)
+            }
+            TextEvaluator::Lambda => false,
         };
         let runs = if evaluated().all(own) {
             ComputedCommand::InArguments
@@ -851,7 +868,7 @@ pub(super) fn settle_summaries(
             .or_default()
             .note_called_command(runs);
     }
-    settle_evaluated_text(&mut global_write_procs, |name| unread.contains(name));
+    settle_evaluated_text(&mut global_write_procs, is_unread);
     (
         upvar_procs,
         proc_params,

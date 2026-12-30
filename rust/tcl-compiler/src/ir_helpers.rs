@@ -235,7 +235,7 @@ const MAX_DEFS_COLLECT_DEPTH: tcl_core_types::RecursionLimit = tcl_core_types::R
 /// Collect all variable names defined anywhere inside a script (recursive).
 ///
 /// Walks through structured IR nodes (`If`, `For`, `While`, `Foreach`,
-/// `Catch`, `Try`, `Switch`) to find every assignment, call-def, and
+/// `Block`, `Catch`, `Try`, `Switch`) to find every assignment, call-def, and
 /// iteration variable.
 #[must_use]
 pub fn defs_from_ir_script(script: &Script) -> Vec<String> {
@@ -305,6 +305,8 @@ fn collect_defs_from_script(script: &Script, defs: &mut Vec<String>, depth: u32)
                 }
                 collect_defs_from_script(body, defs, depth + 1);
             }
+
+            Statement::Block { body, .. } => collect_defs_from_script(body, defs, depth + 1),
 
             Statement::Catch {
                 body,

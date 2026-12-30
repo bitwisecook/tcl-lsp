@@ -535,6 +535,9 @@ pub(crate) struct CfgBuilder<'a> {
     /// `catch {set a 1} m o` as a plain `invokeStk`, having nowhere to put the
     /// result variable's slot.
     is_proc_body: bool,
+    /// The builder asks what procedures do for their callers
+    /// ([`inert_text::settle_summaries`]).
+    settles_summaries: bool,
     /// Set when the module's own top level is a procedure body, so
     /// `build_function` treats `::top` as one. See
     /// [`Module::top_level_is_procedure_body`](crate::ir::Module::top_level_is_procedure_body).
@@ -701,7 +704,8 @@ pub(crate) struct CfgBuilder<'a> {
     elsewhere_writes: FxHashMap<Span, BTreeSet<String>>,
     /// [`crate::cfg::Function::elsewhere_unseen`].
     elsewhere_unseen: FxHashSet<Span>,
-    /// [`crate::cfg::Function::unseen_in_text`].
+    /// The statements and conditions marked as running code the module cannot
+    /// see only for text a callee evaluates.
     unseen_in_text: FxHashSet<Span>,
     /// [`crate::cfg::Function::computed_binders`].
     computed_binders: FxHashMap<Span, crate::dynamic_names::DynamicNameBarrier>,
@@ -856,6 +860,7 @@ impl<'a> CfgBuilder<'a> {
             opaque_catch_bodies: HashMap::new(),
             inline_loops,
             is_proc_body: false,
+            settles_summaries: false,
             top_level_is_proc_body: false,
             upvar_procs,
             proc_params,
@@ -3002,7 +3007,7 @@ impl<'a> CfgBuilder<'a> {
             let table = crate::alias::command_table_transitions(self.registry, head, &arguments);
             table.command_bindings().next().is_some()
                 || rebound_command(bindings, &self.invocation_namespace, words, head).is_some()
-                || self.command_reaches_unseen(bindings, words, ComputedCommand::InText, 0)
+                || self.command_reaches_unseen(bindings, words, self.least_unseen(), 0)
         };
         writes.opaque
             || !writes.names.is_empty()
@@ -3329,7 +3334,7 @@ impl<'a> CfgBuilder<'a> {
 
     /// Fill [`crate::cfg::Function::elsewhere_writes`],
     /// [`crate::cfg::Function::elsewhere_unseen`] and
-    /// [`crate::cfg::Function::unseen_in_text`].
+    /// [`Self::unseen_in_text`].
     fn record_elsewhere(&mut self, span: Span, elsewhere: Elsewhere) {
         if !elsewhere.names.is_empty() {
             self.elsewhere_writes.insert(span, elsewhere.names);
@@ -3982,6 +3987,32 @@ impl<'a> CfgBuilder<'a> {
         func
     }
 
+    /// The least a procedure runs that counts as code the module cannot see: a
+    /// report leaves out the text it evaluates.
+    fn least_unseen(&self) -> ComputedCommand {
+        if self.command_bindings.serves_reports() {
+            ComputedCommand::Handed
+        } else {
+            ComputedCommand::InText
+        }
+    }
+
+    /// State whether `func` calls code unseen only for text it evaluates, and
+    /// drop the marks of such calls from a build for reports.
+    fn settle_text_calls(&mut self, func: &mut Function) {
+        let in_text = std::mem::take(&mut self.unseen_in_text);
+        func.unseen_in_text = !in_text.is_empty();
+        if in_text.is_empty() || !self.command_bindings.serves_reports() {
+            return;
+        }
+        for block in func.blocks.values_mut() {
+            block.statements.retain(|stmt| {
+                !crate::ssa::is_unseen_call_marker(stmt) || !in_text.contains(&stmt.span())
+            });
+        }
+        func.elsewhere_unseen.retain(|span| !in_text.contains(span));
+    }
+
     /// Move what lowering found about the body's statements and calls into
     /// `func`.
     fn move_statement_facts(&mut self, func: &mut Function) {
@@ -4000,7 +4031,7 @@ impl<'a> CfgBuilder<'a> {
         func.kept_reads = std::mem::take(&mut self.kept_reads);
         func.elsewhere_writes = std::mem::take(&mut self.elsewhere_writes);
         func.elsewhere_unseen = std::mem::take(&mut self.elsewhere_unseen);
-        func.unseen_in_text = std::mem::take(&mut self.unseen_in_text);
+        self.settle_text_calls(func);
         func.computed_binders = std::mem::take(&mut self.computed_binders);
         func.procedure_binding_requirements =
             std::mem::take(&mut self.procedure_binding_requirements);
