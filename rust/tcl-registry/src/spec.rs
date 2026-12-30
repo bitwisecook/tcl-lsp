@@ -2412,7 +2412,7 @@ pub struct OrderedCallerScripts {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ExpectedCompletion {
     /// The option whose value lists the completion codes the script may
-    /// finish with (`-returnCodes`).
+    /// finish with (`-returnCodes`), in upper or lower case.
     pub codes_option: &'static str,
     /// The script option those codes describe (`-body`).
     pub script_option: &'static str,
@@ -3161,10 +3161,23 @@ impl CommandSpec {
         package_version: Option<&str>,
         prefix_override: Option<PrefixMatching>,
     ) -> KeywordTable<'static> {
+        self.subcommand_table_for_prefix("", dialect, package_version, prefix_override)
+    }
+
+    /// [`Self::subcommand_table`] without the keywords that do not start with
+    /// `prefix`, which no lookup of a word spelled `prefix` can match.
+    fn subcommand_table_for_prefix(
+        &self,
+        prefix: &str,
+        dialect: Option<SurfaceQuery<'_>>,
+        package_version: Option<&str>,
+        prefix_override: Option<PrefixMatching>,
+    ) -> KeywordTable<'static> {
         let parent = self.surface;
         KeywordTable::from_keywords(
             self.subcommands
                 .iter()
+                .filter(|sub| sub.name.starts_with(prefix))
                 .filter(|sub| {
                     sub.surface
                         .or(parent)
@@ -3266,7 +3279,7 @@ impl CommandSpec {
         package_version: Option<&str>,
         prefix_override: Option<PrefixMatching>,
     ) -> KeywordMatch<'static> {
-        self.subcommand_table(dialect, package_version, prefix_override)
+        self.subcommand_table_for_prefix(word, dialect, package_version, prefix_override)
             .resolve(word)
     }
 
@@ -3451,10 +3464,13 @@ impl CommandSpec {
         // nothing"; callers that need to tell the two apart (the ambiguity
         // diagnostic, the formatter's expansion) use
         // [`Self::resolve_subcommand_word`] instead.
+        //
+        // Only a keyword that starts with `word` can take part in the match,
+        // so `avail`, the costly half, is asked of those alone.
         let table = KeywordTable::from_keywords(
             self.subcommands
                 .iter()
-                .filter(|s| avail(s))
+                .filter(|s| s.name.starts_with(word) && avail(s))
                 .map(|s| Keyword {
                     name: s.name,
                     min_abbrev: s.min_abbrev,

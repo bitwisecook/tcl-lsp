@@ -93,8 +93,14 @@ pub(crate) struct RealKeyError {
 pub(crate) fn real_key<O: ValueOps>(ops: &mut O, value: &O::Value) -> Result<f64, RealKeyError> {
     match ops.as_double(value) {
         Ok(number) => Ok(number),
-        Err(ValueError::NotDouble(_)) => {
+        Err(error @ ValueError::NotDouble(_)) => {
             let spelling = ops.as_bytes(value);
+            if core::str::from_utf8(&spelling).is_ok() {
+                return Err(RealKeyError {
+                    message: error.message().into_bytes(),
+                    code: Some(b"TCL VALUE NUMBER"),
+                });
+            }
             let mut message = b"expected floating-point number but got \"".to_vec();
             message.extend_from_slice(&spelling);
             message.push(b'"');
@@ -176,7 +182,7 @@ pub fn dictionary_compare(left: &[u8], right: &[u8]) -> Ordering {
             }
             return secondary.cmp(&0);
         };
-        let (ll, rl) = (string::simple_lower(l), string::simple_lower(r));
+        let (ll, rl) = (string::fold_lower(l), string::fold_lower(r));
         if ll != rl {
             return ll.cmp(&rl);
         }

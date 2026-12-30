@@ -78,7 +78,7 @@ fn clock_scan(i: &mut Interp, a: &[*mut TclObj]) -> Code {
     clock_member(i, a, b"scan")
 }
 
-fn clock_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn clock_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let host = interp.host();
     let now = core_clock::Now {
         secs: host.clock().now_secs(),

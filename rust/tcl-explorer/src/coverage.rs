@@ -44,6 +44,14 @@ pub const ARTIFACT_COVERAGE: &[ArtifactCoverage] = &[
         exclusion: None,
     },
     ArtifactCoverage {
+        artifact: "CompilationUnit::source_encoding",
+        view: None,
+        exclusion: Some(
+            "an input: the encoding the user declared the source text to be in; \
+             its effect is visible wherever non-ASCII text folded",
+        ),
+    },
+    ArtifactCoverage {
         artifact: "CompilationUnit::ir_module",
         view: Some("ir"),
         exclusion: None,
@@ -214,6 +222,14 @@ pub const ARTIFACT_COVERAGE: &[ArtifactCoverage] = &[
         ),
     },
     ArtifactCoverage {
+        artifact: "CompilationUnit::rewrite_unit",
+        view: None,
+        exclusion: Some(
+            "the same document built again for the rewrites when a definition's name is \
+             computed; what it allows shows in the optimiser's results (`opt`)",
+        ),
+    },
+    ArtifactCoverage {
         artifact: "FunctionUnit::name",
         view: None,
         exclusion: Some(
@@ -275,6 +291,7 @@ durable_inventory!(
     COMPILATION_UNIT_FIELDS,
     CompilationUnit,
     source,
+    source_encoding,
     ir_module,
     cfg_module,
     command_mutations,
@@ -288,6 +305,7 @@ durable_inventory!(
     declared_commands,
     transfers,
     other_irules,
+    rewrite_unit,
 );
 
 /// Exhaustive field witness. Adding a field to either durable compiler type

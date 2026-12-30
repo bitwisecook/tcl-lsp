@@ -1727,15 +1727,15 @@ fn interp_visibility_qualifier_validation_is_shared_by_every_entry_form() {
                  [outcome {interp expose kid held N::q}]"),
         "{1 {cannot use namespace qualifiers in hidden command token (rename)} \
              {TCL VALUE HIDDENTOKEN}} \
-         {1 {cannot expose to a namespace (use rename then expose)} \
+         {1 {cannot expose to a namespace (use expose to toplevel, then rename)} \
              {TCL EXPOSE NON_GLOBAL}} \
          {1 {cannot use namespace qualifiers in hidden command token (rename)} \
              {TCL VALUE HIDDENTOKEN}} \
-         {1 {cannot expose to a namespace (use rename then expose)} \
+         {1 {cannot expose to a namespace (use expose to toplevel, then rename)} \
              {TCL EXPOSE NON_GLOBAL}} \
          {1 {cannot use namespace qualifiers in hidden command token (rename)} \
              {TCL VALUE HIDDENTOKEN}} \
-         {1 {cannot expose to a namespace (use rename then expose)} \
+         {1 {cannot expose to a namespace (use expose to toplevel, then rename)} \
              {TCL EXPOSE NON_GLOBAL}} \
          {1 {cannot use namespace qualifiers in hidden command token (rename)} \
              {TCL VALUE HIDDENTOKEN}} \
@@ -1743,7 +1743,7 @@ fn interp_visibility_qualifier_validation_is_shared_by_every_entry_form() {
              {TCL VALUE HIDDENTOKEN}} \
          {1 {can only hide global namespace commands (use rename then hide)} \
              {TCL HIDE NON_GLOBAL}} \
-         {1 {cannot expose to a namespace (use rename then expose)} \
+         {1 {cannot expose to a namespace (use expose to toplevel, then rename)} \
              {TCL EXPOSE NON_GLOBAL}}"
     );
 }

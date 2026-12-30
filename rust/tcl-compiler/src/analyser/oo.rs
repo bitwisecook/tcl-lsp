@@ -1921,6 +1921,8 @@ impl Analyser {
         // is picked up automatically once its spec carries the grammar.  The
         // grammar is `&'static`, so it outlives the immutable registry borrow
         // released here before the `&mut self` work below.
+        let imported = self.imported_registry_command(cmd_name, scope_path);
+        let cmd_name = imported.as_deref().unwrap_or(cmd_name);
         let Some(grammar) = self
             .definition_grammar(cmd_name)
             .filter(|g| g.family == tcl_registry::definer::DefinerFamily::Snit)

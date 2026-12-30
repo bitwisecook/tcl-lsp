@@ -937,6 +937,9 @@ pub struct Analyser {
     /// `package require`s by [`Self::expand_implied_package_requires`].
     /// Empty — the default — leaves every answer as before.
     pub package_provides: Vec<(String, Vec<String>)>,
+    /// The encoding the user declared for the document
+    /// ([`Self::with_source_encoding`]).
+    pub source_encoding: Option<tcl_dialect::DeclaredEncoding>,
     /// The `# tcl-lsp: package NAME provides …` edges declared in this walk's
     /// source —
     /// the same `(package, packages it also loads)` edges
@@ -1815,7 +1818,9 @@ impl Analyser {
     /// grammar, never the default's. [`Self::file_lexer_config`] is the
     /// whole-file form.
     pub(super) fn lexer_config(&self) -> tcl_lexer::LexerConfig {
-        tcl_lexer::LexerConfig::from_grammar(self.grammar()).reading_as(Some(self.profile))
+        tcl_lexer::LexerConfig::from_grammar(self.grammar())
+            .reading_as(Some(self.profile))
+            .declaring(self.source_encoding)
     }
 
     /// This document dialect's word-value rules: how a braced word's
@@ -1874,7 +1879,9 @@ impl Analyser {
     /// business: Tcl 9's `source` strips a leading U+FEFF, Tcl 8.x's does not
     /// and genuinely fails on such a file.
     pub(super) fn file_lexer_config(&self) -> tcl_lexer::LexerConfig {
-        tcl_lexer::LexerConfig::for_file_grammar(self.grammar()).reading_as(Some(self.profile))
+        tcl_lexer::LexerConfig::for_file_grammar(self.grammar())
+            .reading_as(Some(self.profile))
+            .declaring(self.source_encoding)
     }
 
     pub(super) fn refresh_line_index(&mut self, source: &str) {
@@ -2083,6 +2090,7 @@ impl Analyser {
             library_versions: tcl_dialect::LibraryVersionOverrides::default(),
             declared_targets: Vec::new(),
             package_provides: Vec::new(),
+            source_encoding: None,
             directive_provides: Vec::new(),
             range_context: None,
             range_numeral_grammars: Vec::new(),
@@ -2313,6 +2321,18 @@ impl Analyser {
     #[must_use]
     pub fn with_package_provides(mut self, provides: Vec<(String, Vec<String>)>) -> Self {
         self.package_provides = provides;
+        self
+    }
+
+    /// The encoding the user declared for this document, which `source` was
+    /// decoded with: a non-ASCII literal then holds the same value under
+    /// every release (#2129).
+    #[must_use]
+    pub const fn with_source_encoding(
+        mut self,
+        declared: Option<tcl_dialect::DeclaredEncoding>,
+    ) -> Self {
+        self.source_encoding = declared;
         self
     }
 
@@ -3407,12 +3427,20 @@ impl Analyser {
             .with_pack_overlay(self.pack_overlay)
             .with_shared_extra_commands(Arc::clone(&self.extra_commands))
             .with_package_provides(self.package_provides.clone())
+            .with_source_encoding(self.source_encoding)
             // The host's workspace views must survive the hand-off, or a
             // document whose per-item walk met an error code (#2613's `$s
             // put` E002) loses every cross-file class it was given.
             .with_workspace_class_factories(self.workspace_class_factories.clone())
             .with_workspace_subclass_methods(self.workspace_subclass_methods.clone())
-            .with_workspace_class_defs(self.workspace_class_defs.clone());
+            .with_workspace_class_defs(self.workspace_class_defs.clone())
+            .with_workspace_bare_word_classes(self.workspace_bare_word_classes.clone())
+            .with_bigip_version(self.library_versions.bigip_version.clone())
+            .with_declared_targets(self.declared_targets.clone())
+            .with_irule_module(self.irule_module)
+            .with_file_path(self.file_path.clone());
+        // The host's unit carries its cross-file call evidence.
+        fresh.cu_override.clone_from(&self.cu_override);
         fresh.capture_event_substitutions = self.capture_event_substitutions;
         fresh.analyse(new_text, dialect)
     }

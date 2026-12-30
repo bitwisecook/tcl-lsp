@@ -98,6 +98,65 @@ nothing about defaults or `args`.
 | `p {*}$args` | skipped | the true argument count is a runtime fact |
 | a command-prefix callback head | skipped by the direct check | it is not literally invoked with N arguments at that span |
 | several procs share the qualified name | union of their envelopes | a count fitting *any* of them is not an error |
+| the proc is in a file that never runs with the caller, whose own program is known | resolved, never arity-checked | the call can't reach it (issue #3628, next section) |
+
+### Which files are one program
+
+A workspace holds many programs, so a definition elsewhere is evidence for an
+**error** only when it can run in the same interpreter
+(`WorkspaceIndex::program_of`, `tcl-lsp-core/src/workspace_index/program.rs`).
+A file's program is every file that loads it, directly or not, and everything
+those files load, through `source` or `package require`. Two scripts that
+source one library are therefore in the library's program, but not in each
+other's.
+
+| The definition is | Errors from it |
+|---|---|
+| in the caller's program | yes, and definitions outside the program are ignored |
+| outside it, and the caller loads nothing and nothing loads it | yes: nothing says what its program is (issue #1331) |
+| outside it otherwise, or the caller loads something the index can't place | no |
+
+A computed `source` path that doesn't fold still names its file when its last
+part is literal: `$dir/util.tcl` and `[file join $dir util.tcl]` link every
+indexed `util.tcl`. A package links the files that provide it and the
+`pkgIndex.tcl` that registers it. The files a `package ifneeded` script loads
+are followed only when the script is a braced word.
+
+The same rule decides which class records reach W308 and the method checks. A
+class the document creates itself is never joined with one that another program
+creates under the same name; an `oo::define` in any file still adds members.
+Navigation and the W123 suppression don't use this rule: they only say that
+the workspace has such a command.
+
+### Commands that a loaded file imports
+
+A test suite often loads tcltest in a helper file, so the test file has `test`
+without a `package require` or `namespace import` of its own:
+
+```tcl
+# tools.tcl
+package require tcltest
+namespace import ::tcltest::*
+```
+```tcl
+# a.test
+source tools.tcl
+test a-1 {too few arguments} { lindex } {}
+```
+
+`WorkspaceIndex::loaded_imports` gives the registry commands that a document
+has under a bare name this way: from imports into the global namespace, at the
+load level of a file it loads or in a procedure that is called (Tcllib's
+`testsNeedTcltest`). A name that the document or one of the files defines
+itself is left out. `tcl_registry::overlay_with_imports` turns the list into a
+registry overlay in which `test` is `tcltest::test`, so every producer and
+editor request of the document reads the call, and the script in it, as if the
+document had made the import. The language server keeps the list on the
+document (`SourceFile::loaded_imports`) and indexes a file that isn't open
+again when its list changes; `tcl diag` does the same for the files of one run.
+
+The names count from the first line, also above the `source`. An import in a
+loop, or under an `if`, counts as run.
 
 ## The `source` graph — a two-way channel
 
@@ -233,5 +292,6 @@ one lock acquisition.
 |---|---|
 | the `source` graph's up direction, in isolation | `tcl-lsp-core/src/source_graph.rs` (`descendant_requires_*`) |
 | settling, arity envelopes, abstention, position gating | `tcl-lsp-server/src/lib.rs` unit tests |
+| which files are one program, and their load order | `tcl-lsp-core/src/workspace_index/program.rs` |
 | both issues' two-file shapes over the real protocol | `tcl-lsp-server/tests/e2e/issue1331_crossfile_diagnostics.rs` |
 | the Problems-panel outcome | `editors/vscode/src/test/crossFileDiagnostics.test.ts` |

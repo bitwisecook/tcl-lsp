@@ -1758,14 +1758,14 @@ const MATH__LINEARALGEBRA_CMDS: &[Row] = &[
 const MATH__OPTIMIZE_CMDS: &[Row] = &[
     (
         "math::optimize::minimum",
-        Arity::exact(4),
-        &["math::optimize::minimum begin end func maxerr"],
+        Arity::new(3, 4),
+        &["math::optimize::minimum begin end func ?maxerr?"],
         "Minimize the given (continuous) function by examining the values in the given interval.",
     ),
     (
         "math::optimize::maximum",
-        Arity::exact(4),
-        &["math::optimize::maximum begin end func maxerr"],
+        Arity::new(3, 4),
+        &["math::optimize::maximum begin end func ?maxerr?"],
         "Maximize the given (continuous) function by examining the values in the given interval.",
     ),
     (

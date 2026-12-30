@@ -26,7 +26,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
 
-use tcl_dialect::{DialectProfile, LexerGrammar};
+use tcl_dialect::{DeclaredEncoding, DialectProfile, LexerGrammar};
 
 use super::decline::{AnalysisTier, BudgetLimit, DeclineReason};
 
@@ -78,6 +78,9 @@ pub struct AnalysisContext {
     pub profile: Option<&'static DialectProfile>,
     /// The grammar the document was read under.
     pub grammar: LexerGrammar,
+    /// The encoding the user declared for the document, which it was decoded
+    /// with.
+    pub source_encoding: Option<DeclaredEncoding>,
     /// Every literal variable name a trace targets anywhere in the module.
     pub traced_variables: BTreeSet<String>,
     /// Whether a trace targets a computed name, making every place traced.
@@ -119,6 +122,7 @@ impl AnalysisContext {
             namespace: "::".to_owned(),
             profile,
             grammar: profile.map_or_else(LexerGrammar::default, |p| p.grammar),
+            source_encoding: None,
             traced_variables: BTreeSet::new(),
             has_dynamic_variable_trace: false,
             precision_written: false,

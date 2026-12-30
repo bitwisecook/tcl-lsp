@@ -195,6 +195,47 @@
     "notes": "argument-role resolver; executable positions, if any, are invocation-dependent"
   },
   {
+    "id": "::tcl::unsupported::timerate/arg[0]@bpf+cadence-eda-tcl+expect+f5-bigip+f5-iapps+f5-irules+f5-tmsh+intel-quartus-eda-tcl+mentor-eda-tcl+microchip-libero-eda-tcl+spectcl+sslictcl+synopsys-eda-tcl+tcl8.4+tcl8.5+tcl8.6+tcl9.0+tcl9.1+tk+xilinx-eda-tcl",
+    "owner": "::tcl::unsupported::timerate",
+    "surface": "command",
+    "kind": "body-script",
+    "provenance": "Tcl timerate(n)",
+    "dialects": [
+      "bpf",
+      "cadence-eda-tcl",
+      "expect",
+      "f5-bigip",
+      "f5-iapps",
+      "f5-irules",
+      "f5-tmsh",
+      "intel-quartus-eda-tcl",
+      "mentor-eda-tcl",
+      "microchip-libero-eda-tcl",
+      "spectcl",
+      "sslictcl",
+      "synopsys-eda-tcl",
+      "tcl8.4",
+      "tcl8.5",
+      "tcl8.6",
+      "tcl9.0",
+      "tcl9.1",
+      "tk",
+      "xilinx-eda-tcl"
+    ],
+    "lifecycle": "all known owning-package versions",
+    "timing": "same-invocation",
+    "appended_arity": null,
+    "callback_taint_inputs": [],
+    "forms": [
+      "timerate ?-calibrate? ?-direct? script ?time? ?max-count? [all known owning-package versions]",
+      "timerate ?-direct? ?-overhead estimate? script ?time? ?max-count? [all known owning-package versions]",
+      "timerate script ?time? ?max-count? [all known owning-package versions]"
+    ],
+    "registry_derived": true,
+    "registry_owner": "::tcl::unsupported::timerate",
+    "notes": "static script-body position"
+  },
+  {
     "id": "ILX::call/external-method",
     "owner": "ILX::call",
     "surface": "external-method",
@@ -2948,7 +2989,7 @@
     "id": "defer::defer/arg[0]@bpf+cadence-eda-tcl+expect+f5-bigip+f5-iapps+f5-irules+f5-tmsh+intel-quartus-eda-tcl+mentor-eda-tcl+microchip-libero-eda-tcl+spectcl+sslictcl+synopsys-eda-tcl+tcl8.4+tcl8.5+tcl8.6+tcl9.0+tcl9.1+tk+xilinx-eda-tcl",
     "owner": "defer::defer",
     "surface": "command",
-    "kind": "body-script",
+    "kind": "command-prefix",
     "provenance": "tcllib defer package",
     "dialects": [
       "bpf",
@@ -2974,14 +3015,14 @@
     ],
     "lifecycle": "all known owning-package versions",
     "timing": "deferred",
-    "appended_arity": null,
+    "appended_arity": "unknown",
     "callback_taint_inputs": [],
     "forms": [
-      "defer::defer script ?script ...?"
+      "defer::defer command ?arg ...?"
     ],
     "registry_derived": true,
     "registry_owner": "defer::defer",
-    "notes": "static script-body position"
+    "notes": "static CommandSpec command-prefix position"
   },
   {
     "id": "defer::with/arg[1]@bpf+cadence-eda-tcl+expect+f5-bigip+f5-iapps+f5-irules+f5-tmsh+intel-quartus-eda-tcl+mentor-eda-tcl+microchip-libero-eda-tcl+spectcl+sslictcl+synopsys-eda-tcl+tcl8.4+tcl8.5+tcl8.6+tcl9.0+tcl9.1+tk+xilinx-eda-tcl",
@@ -3016,7 +3057,7 @@
     "appended_arity": null,
     "callback_taint_inputs": [],
     "forms": [
-      "defer::with vars script"
+      "defer::with ?vars? script"
     ],
     "registry_derived": true,
     "registry_owner": "defer::with",
@@ -7035,7 +7076,7 @@
     "appended_arity": "exactly 1",
     "callback_taint_inputs": [],
     "forms": [
-      "math::optimize::maximum begin end func maxerr"
+      "math::optimize::maximum begin end func ?maxerr?"
     ],
     "registry_derived": true,
     "registry_owner": "math::optimize::maximum",
@@ -7074,7 +7115,7 @@
     "appended_arity": "exactly 1",
     "callback_taint_inputs": [],
     "forms": [
-      "math::optimize::minimum begin end func maxerr"
+      "math::optimize::minimum begin end func ?maxerr?"
     ],
     "registry_derived": true,
     "registry_owner": "math::optimize::minimum",
@@ -11235,6 +11276,47 @@
     "registry_derived": true,
     "registry_owner": "tcl::chan::halfpipe",
     "notes": "OptionSpec value descriptor"
+  },
+  {
+    "id": "tcl::unsupported::timerate/arg[0]@bpf+cadence-eda-tcl+expect+f5-bigip+f5-iapps+f5-irules+f5-tmsh+intel-quartus-eda-tcl+mentor-eda-tcl+microchip-libero-eda-tcl+spectcl+sslictcl+synopsys-eda-tcl+tcl8.4+tcl8.5+tcl8.6+tcl9.0+tcl9.1+tk+xilinx-eda-tcl",
+    "owner": "tcl::unsupported::timerate",
+    "surface": "command",
+    "kind": "body-script",
+    "provenance": "Tcl timerate(n)",
+    "dialects": [
+      "bpf",
+      "cadence-eda-tcl",
+      "expect",
+      "f5-bigip",
+      "f5-iapps",
+      "f5-irules",
+      "f5-tmsh",
+      "intel-quartus-eda-tcl",
+      "mentor-eda-tcl",
+      "microchip-libero-eda-tcl",
+      "spectcl",
+      "sslictcl",
+      "synopsys-eda-tcl",
+      "tcl8.4",
+      "tcl8.5",
+      "tcl8.6",
+      "tcl9.0",
+      "tcl9.1",
+      "tk",
+      "xilinx-eda-tcl"
+    ],
+    "lifecycle": "all known owning-package versions",
+    "timing": "same-invocation",
+    "appended_arity": null,
+    "callback_taint_inputs": [],
+    "forms": [
+      "timerate ?-calibrate? ?-direct? script ?time? ?max-count? [all known owning-package versions]",
+      "timerate ?-direct? ?-overhead estimate? script ?time? ?max-count? [all known owning-package versions]",
+      "timerate script ?time? ?max-count? [all known owning-package versions]"
+    ],
+    "registry_derived": true,
+    "registry_owner": "tcl::unsupported::timerate",
+    "notes": "static script-body position"
   },
   {
     "id": "tcltest::configure/option -load value@bpf+cadence-eda-tcl+expect+f5-bigip+f5-iapps+f5-irules+f5-tmsh+intel-quartus-eda-tcl+mentor-eda-tcl+microchip-libero-eda-tcl+spectcl+sslictcl+synopsys-eda-tcl+tcl8.4+tcl8.5+tcl8.6+tcl9.0+tcl9.1+tk+xilinx-eda-tcl",

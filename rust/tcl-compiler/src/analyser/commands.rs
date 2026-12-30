@@ -4165,7 +4165,8 @@ impl Analyser {
                     .split_list(&args[codes])
                     .is_ok_and(|words| {
                         words.iter().any(|word| {
-                            tcl_registry::completion::completion_code_selector(word, numbers)
+                            let word = word.to_ascii_lowercase();
+                            tcl_registry::completion::completion_code_selector(&word, numbers)
                                 == Some(tcl_registry::completion::CompletionCode::Error)
                         })
                     })
