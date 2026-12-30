@@ -22,7 +22,10 @@
 //! names, and whether that variable may still hold what it did. Where nothing
 //! is known, the variable keeps its taint (#3629).
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+
+use rustc_hash::FxHashSet;
 
 use tcl_registry::frame_effect::{FrameArgLayout, FrameLevel};
 use tcl_registry::registry::InvocationCompletion;
@@ -46,6 +49,16 @@ pub struct NamedPlace {
     base: TaintLattice,
     /// What else reaches it, with the colours that lasts.
     from: Vec<(Input, TaintLattice)>,
+}
+
+impl NamedPlace {
+    /// The place, tainted without a proof.
+    pub(crate) fn unproven(self) -> Self {
+        Self {
+            base: TaintLattice::tainted(),
+            ..self
+        }
+    }
 }
 
 /// A value the caller has.
@@ -265,8 +278,11 @@ fn left_versions(
     let mut entry: HashMap<BlockId, Held> = HashMap::new();
     let start = tracked.iter().map(|&var| (var, BTreeSet::from([0])));
     entry.insert(fu.cfg.entry, start.collect());
-    let mut queue = vec![fu.cfg.entry];
-    while let Some(id) = queue.pop() {
+    let order = fu.cfg.reverse_postorder().into_iter().enumerate();
+    let order: HashMap<BlockId, usize> = order.map(|(place, id)| (id, place)).collect();
+    // The first in this order, so that a block waits for those before it.
+    let mut queue = BTreeSet::from([(0, fu.cfg.entry)]);
+    while let Some((_, id)) = queue.pop_first() {
         let (Some(block), Some(ssa_block)) = (fu.cfg.blocks.get(&id), fu.ssa.blocks.get(&id))
         else {
             continue;
@@ -296,7 +312,7 @@ fn left_versions(
         for next in successors.into_iter().filter(|next| reached.contains(next)) {
             let is_new = !entry.contains_key(&next);
             if merge(entry.entry(next).or_default(), &held) || is_new {
-                queue.push(next);
+                queue.insert((order.get(&next).copied().unwrap_or(0), next));
             }
         }
     }
@@ -412,6 +428,8 @@ pub(super) struct Site<'a> {
     host: &'a SsaStatement,
     block: &'a SsaBlock,
     index: usize,
+    /// The values asked for where the statement starts.
+    reads: RefCell<FxHashSet<ValueKey>>,
 }
 
 impl<'a> Site<'a> {
@@ -429,7 +447,8 @@ impl<'a> Site<'a> {
             return None;
         }
         let caller = ctx.caller_qname.unwrap_or("::top");
-        let resolve = |name: &str| known.resolve(name, caller);
+        let resolve =
+            |name: &str| crate::interprocedural::resolve_internal_call(name, caller, known);
         let registry = ctx.registry;
         let is_marker = stmt.statement.synthetic_marker().is_some();
         let host = word_effects_host(&block.statements, index);
@@ -495,7 +514,15 @@ impl<'a> Site<'a> {
             host,
             block,
             index,
+            reads: RefCell::default(),
         })
+    }
+
+    /// The values it has been asked for that the statement itself may not read.
+    pub(super) fn into_reads(self) -> impl Iterator<Item = ValueKey> {
+        let host = self.host.uses.iter();
+        let host: Vec<ValueKey> = host.map(|(&var, &version)| (var, version)).collect();
+        self.reads.into_inner().into_iter().chain(host)
     }
 
     /// The taint of `var` after the statement; `None` where a command there
@@ -611,6 +638,7 @@ impl<'a> Site<'a> {
                 .or_else(|| self.block.entry_versions.get(&var))
                 .copied()
                 .unwrap_or(0);
+            self.reads.borrow_mut().insert((var, version));
             Some((version, taints.get(&(var, version)).copied()))
         };
         let own = taint(name);

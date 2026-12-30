@@ -56,7 +56,7 @@ use crate::segmenter::SegmentedCommand;
 const ESCAPE_ROUNDS: usize = 3;
 
 /// The variables the scripts of one statement or terminator may read.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub(crate) struct ScriptMentions {
     /// Each run of name characters of the scripts' words.
     runs: HashSet<String>,

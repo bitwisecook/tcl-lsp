@@ -966,6 +966,9 @@ pub fn normalise_qualified_name(name: &str) -> String {
     if name.is_empty() {
         return String::new();
     }
+    if !name.contains("::") {
+        return format!("::{name}");
+    }
     // Share the one canonical `::` segmentation. Each segment is a subslice of a
     // `&str` split on ASCII `::`, so it is valid UTF-8.
     let parts: Vec<&str> = qualifier_segments(name.as_bytes())
@@ -2297,6 +2300,14 @@ mod tests {
     #[test]
     fn qualified_just_colons() {
         assert_eq!(normalise_qualified_name("::"), "::");
+    }
+
+    #[test]
+    fn an_unqualified_name_is_rooted_as_its_one_segment() {
+        for name in ["x", ":", ":x", "x:", "a:b", " ", "é"] {
+            assert_eq!(normalise_qualified_name(name), format!("::{name}"));
+            assert_eq!(qualifier_segments(name.as_bytes()), vec![name.as_bytes()]);
+        }
     }
 
     #[test]

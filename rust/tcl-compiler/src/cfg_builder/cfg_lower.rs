@@ -1032,7 +1032,7 @@ impl CfgBuilder<'_> {
             return vec![(block_name.to_owned(), targets[0].clone())];
         }
         let opaque = ExprNode::Raw {
-            text: "<switch_jump>".into(),
+            text: Terminator::UNSEEN_JUMP.into(),
         };
         let mut current = block_name.to_owned();
         for i in 0..targets.len() - 1 {

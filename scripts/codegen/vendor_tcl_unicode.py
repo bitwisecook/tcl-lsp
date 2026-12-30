@@ -58,15 +58,15 @@ use super::Table;
 
 def array(source: str, name: str, full: bool) -> list[int]:
     """The elements of the C array `name`; `full` keeps its non-BMP half."""
-    body = re.search(rf"\b{name}\[\] = \{{(.*?)\n\}};", source, re.S)
+    body = re.search(rf"\b{name}\[\] = \{{(.*?)\n\}};", source, re.DOTALL)
     if body is None:
         sys.exit(f"no array {name}")
-    text = re.sub(r"/\*.*?\*/", "", body[1], flags=re.S)
+    text = re.sub(r"/\*.*?\*/", "", body[1], flags=re.DOTALL)
     kept = re.sub(
         r"#if TCL_UTF_MAX.*?\n(.*?)#endif[^\n]*",
         r"\1" if full else "",
         text,
-        flags=re.S,
+        flags=re.DOTALL,
     )
     return [int(word) for word in re.findall(r"-?\d+", kept)]
 
@@ -74,7 +74,10 @@ def array(source: str, name: str, full: bool) -> list[int]:
 def runs(source: str, limit: int) -> tuple[list[int], list[int]]:
     """The groups and the packed `start << 8 | group` runs below `limit`."""
     full = limit > BMP
-    offset_bits = int(re.search(r"#define OFFSET_BITS (\d+)", source)[1])
+    offset = re.search(r"#define OFFSET_BITS (\d+)", source)
+    if offset is None:
+        sys.exit("no OFFSET_BITS")
+    offset_bits = int(offset[1])
     pages, group_map, groups = (
         array(source, name, full) for name in ("pageMap", "groupMap", "groups")
     )

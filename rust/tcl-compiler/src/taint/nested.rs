@@ -34,8 +34,8 @@ use tcl_registry::value_transfer::{Existence, HandlerMatch};
 use tcl_registry::{ArgRole, CommandRegistry};
 
 use super::{
-    NestedWrites, TaintCtx, TaintIndex, TaintLattice, Traits, call_result_taint, expr_taint,
-    expr_yields_boolean, is_sanitiser, solve_taints, var_taint,
+    TaintCtx, TaintIndex, TaintLattice, Traits, call_result_taint, expr_taint, expr_yields_boolean,
+    is_sanitiser, solve_taints, var_taint,
 };
 use crate::analyses::LatticeValue;
 use crate::cell_reads::CellRead;
@@ -52,13 +52,12 @@ use crate::ssa::{
     is_synthetic_statement, word_effects_host,
 };
 
-/// The [`NestedScripts`] and [`NestedWrites`] of each statement of a function
-/// that an analysis has asked for, kept with the function: they follow from it
-/// alone, so a copy starts empty and equality ignores them.
+/// The [`NestedScripts`] of each statement of a function that an analysis has
+/// asked for, kept with the function: they follow from it alone, so a copy
+/// starts empty and equality ignores them.
 #[derive(Default)]
 pub(crate) struct NestedCache {
     scripts: Mutex<KnownScripts>,
-    writes: Mutex<FxHashMap<(BlockId, usize), Arc<NestedWrites>>>,
     /// The names that share a place with another spelling (`upvar 0 a b`).
     shared: OnceLock<FxHashSet<Symbol>>,
     /// Where the definition point of each condition or dispatch is.
@@ -83,21 +82,6 @@ impl NestedCache {
         markers.get(&span).copied()
     }
 
-    /// What the commands in the words of the statement `at` write.
-    pub(super) fn writes(
-        &self,
-        at: (BlockId, usize),
-        read: impl FnOnce() -> NestedWrites,
-    ) -> Arc<NestedWrites> {
-        let known = || self.writes.lock().unwrap_or_else(PoisonError::into_inner);
-        let held = known().get(&at).cloned();
-        held.unwrap_or_else(|| {
-            let writes = Arc::new(read());
-            known().insert(at, Arc::clone(&writes));
-            writes
-        })
-    }
-
     /// Whether another spelling writes to `var` too.
     pub(super) fn shares_a_place(&self, ssa: &SsaFunction, var: Symbol) -> bool {
         self.shared_names(ssa).contains(&var)
@@ -114,6 +98,7 @@ impl NestedCache {
                     let other = |source: &ValueKey| (read.symbol, source.0);
                     read.sources.iter().map(other)
                 })
+                .chain(ssa.cell_ties.iter().copied())
                 .filter(|&(read, source)| array(read) != array(source))
                 .flat_map(|(read, source)| [read, source])
                 .collect()
