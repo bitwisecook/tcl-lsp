@@ -1774,7 +1774,7 @@ impl DocumentRecords {
                     .class_command_fallback
                     .constructs_named_instance(),
                 constructor_spans: class_def.constructors.iter().map(|c| c.name_span).collect(),
-                record: Arc::new(class_def.clone()),
+                record: Arc::new(analysis.class_with_object_state(class_def)),
                 object_methods: class_object_method_names(analysis, &class_def.qualified_name),
             });
         }
@@ -5903,6 +5903,8 @@ impl WorkspaceIndex {
         classes.iter().any(|class| {
             class_side_intercepts(class)
                 || class.object_methods.iter().any(|name| name == word)
+                || class.record.class_forwards.iter().any(|name| name == word)
+                || class.record.class_unexports.contains(word)
                 || self.metaclass_intercepts(edges, class)
         }) || answers(class_q, MemberSide::ClassObject)
             || edges

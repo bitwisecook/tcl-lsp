@@ -3903,6 +3903,14 @@ fn set_member_visibility(
     }
 }
 
+/// The name that a `forward` statement gives.
+fn forward_name<'a>(statement: &MemberStatement<'a>) -> Option<&'a String> {
+    let MemberEffect::Forward { name_slot, .. } = statement.row.effect else {
+        return None;
+    };
+    statement.args().get(usize::from(name_slot))
+}
+
 /// `oo::define Cls forward name target ...` — records a forward
 /// alias as a method, keeping the target command and any prepended
 /// arguments (`forward`'s own version of `interp alias` partial
@@ -4029,11 +4037,14 @@ pub(super) fn apply_oo_subcommand_in(
     match statement.landing() {
         MemberLanding::Method(kind) => record_declared_method(&statement, kind, class_def, dialect),
         // `class_methods` holds the `classmethod`-kind entries the
-        // class-command dispatch reads, so a class-object forward
-        // (`self forward`) stays unrecorded.
+        // class-command dispatch reads, so only the name of a class-object
+        // forward (`self forward`) is recorded.
         MemberLanding::Forward if side == MemberSide::Instance => {
             apply_oo_forward(&statement, class_def, dialect.surface);
         }
+        MemberLanding::Forward => class_def
+            .class_forwards
+            .extend(forward_name(&statement).cloned()),
         // Additive, not a reset (tclsh9.0-verified: `oo::define Cls
         // variable a b; oo::define Cls variable c` leaves all of `a`, `b`, `c`
         // live simultaneously), because the class `variable` word is a slot

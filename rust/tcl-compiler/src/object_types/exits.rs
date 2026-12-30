@@ -1,0 +1,407 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The ways a procedure or method body can end, read from its statements.
+//!
+//! What a body returns is known only when every way out is: each `return`, the
+//! result of the last command of each branch, a `tailcall`, and a `return`
+//! that a helper makes for its caller. A script that is known only when it
+//! runs may hold another `return`.
+
+use std::cell::OnceCell;
+use std::collections::HashSet;
+
+use tcl_registry::completion::CompletionCode;
+use tcl_registry::hooks::LoweringHookId;
+use tcl_registry::value_transfer::completion::ReturnDecoding;
+use tcl_registry::{ArgRole, CommandRegistry, InvocationArguments, InvocationWord, Traits};
+
+use crate::compilation_unit::{CompilationUnit, FunctionUnit};
+use crate::ir::{CommandTokens, Module, Script, Statement, for_each_statement};
+use crate::ir_helpers::evaluated_command_substitutions;
+
+/// The commands of a module that end more than their own body.
+pub(super) struct Exits<'a> {
+    module: &'a Module,
+    registry: &'a CommandRegistry,
+    /// The simple names of the procedures and methods that may return from
+    /// their caller (`return -code return`).
+    leaving: OnceCell<HashSet<&'a str>>,
+    /// The commands and methods that are given a text with a `return` in it.
+    given_returns: OnceCell<HashSet<String>>,
+}
+
+impl<'a> Exits<'a> {
+    pub(super) fn of(cu: &'a CompilationUnit, registry: &'a CommandRegistry) -> Self {
+        Self {
+            module: &cu.ir_module,
+            registry,
+            leaving: OnceCell::new(),
+            given_returns: OnceCell::new(),
+        }
+    }
+
+    /// The value texts that `unit` can return, or `None` when it can return
+    /// something that is not one of them.
+    pub(super) fn returned_values(
+        &self,
+        unit: &FunctionUnit,
+        body: &Script,
+    ) -> Option<Vec<String>> {
+        if unit.complexity_guarded {
+            return None;
+        }
+        let mut walk = ExitWalk {
+            exits: self,
+            values: Vec::new(),
+        };
+        walk.script(body, true)?;
+        (!walk.values.is_empty() && !self.word_leaves(body)).then_some(walk.values)
+    }
+
+    /// Whether the body of the command `key` visibly has a `return` that its
+    /// control flow does not show: one that a helper makes for it, one in a
+    /// script for another frame, or one in the text of a computed script.
+    pub(super) fn leaves_unseen(&self, key: &str, body: &Script) -> bool {
+        let (mut computed, mut mentioned, mut leaves) = (false, false, false);
+        for_each_statement(body, &mut |statement| match statement {
+            Statement::Barrier { args, .. } if !statement.is_return_barrier() => {
+                computed = true;
+                mentioned |= args.iter().any(|arg| self.mentions_return(arg));
+            }
+            Statement::UpFrame { body, .. } => {
+                leaves |= crate::inline_uplevel::body_has_completion_escape(body, self.registry);
+            }
+            Statement::AssignConst { value, .. } | Statement::AssignValue { value, .. } => {
+                mentioned |= self.mentions_return(value);
+            }
+            Statement::Call { command, args, .. } => {
+                mentioned |= args.iter().any(|arg| self.mentions_return(arg));
+                let words: Vec<&str> = args.iter().map(String::as_str).collect();
+                leaves |= self.leaves_caller(command, words.first().copied())
+                    || self.body_returns(command, &words);
+            }
+            _ => {}
+        });
+        leaves
+            || computed && (mentioned || self.given_returns().contains(simple_name(key)))
+            || self.word_leaves(body)
+    }
+
+    /// Whether a `[…]` in `body` runs a command that ends the body.
+    fn word_leaves(&self, body: &Script) -> bool {
+        let mut leaves = false;
+        for_each_statement(body, &mut |statement| {
+            leaves = leaves
+                || evaluated_command_substitutions(statement, self.registry)
+                    .all_commands()
+                    .any(|words| {
+                        let mut words = words.iter().map(|word| word.literal());
+                        let Some(head) = words.next().flatten() else {
+                            return false;
+                        };
+                        self.registry.get(head).is_some_and(|spec| {
+                            spec.lowering_hook == Some(LoweringHookId::Return)
+                                || spec.traits.contains(Traits::REPLACES_FRAME)
+                        }) || self.leaves_caller(head, words.next().flatten())
+                    });
+        });
+        leaves
+    }
+
+    /// Whether the call `head word …` may return from the body it stands in.
+    fn leaves_caller(&self, head: &str, word: Option<&str>) -> bool {
+        let leaving = self.leaving.get_or_init(|| self.leaving_commands());
+        !leaving.is_empty()
+            && (leaving.contains(simple_name(head)) || word.is_some_and(|w| leaving.contains(w)))
+    }
+
+    fn leaving_commands(&self) -> HashSet<&'a str> {
+        let procedures = self.module.procedures.iter().map(|(k, p)| (k, &p.body));
+        let methods = self.module.methods.iter().map(|(k, m)| (k, &m.body));
+        procedures
+            .chain(methods)
+            .filter(|(_, body)| {
+                let mut leaves = false;
+                for_each_statement(body, &mut |statement| {
+                    leaves |= statement.is_return_barrier()
+                        && match self.decode_return(statement) {
+                            ReturnDecoding::Completes(done) => {
+                                done.level > 1
+                                    || !matches!(
+                                        done.code,
+                                        CompletionCode::Ok | CompletionCode::Error
+                                    )
+                            }
+                            ReturnDecoding::Rejects => false,
+                            ReturnDecoding::Unknown(_) => true,
+                        };
+                });
+                leaves
+            })
+            .map(|(key, _)| simple_name(key))
+            .collect()
+    }
+
+    fn given_returns(&self) -> &HashSet<String> {
+        self.given_returns.get_or_init(|| {
+            let module = self.module;
+            let mut given = HashSet::new();
+            let bodies = std::iter::once(&module.top_level)
+                .chain(module.procedures.values().map(|p| &p.body))
+                .chain(module.methods.values().map(|m| &m.body))
+                .chain(module.body_units.values().map(|b| &b.body));
+            for body in bodies {
+                for_each_statement(body, &mut |statement| {
+                    let calls = evaluated_command_substitutions(statement, self.registry);
+                    let mut note = |words: &[&str]| {
+                        if words.iter().skip(1).any(|word| self.mentions_return(word)) {
+                            given.extend(words.iter().take(2).map(|w| simple_name(w).to_owned()));
+                        }
+                    };
+                    for words in calls.all_commands() {
+                        note(
+                            &words
+                                .iter()
+                                .map(|word| word.text.as_str())
+                                .collect::<Vec<_>>(),
+                        );
+                    }
+                    if let Statement::Call { command, args, .. }
+                    | Statement::Barrier { command, args, .. } = statement
+                    {
+                        let words = std::iter::once(command).chain(args);
+                        note(&words.map(String::as_str).collect::<Vec<_>>());
+                    }
+                });
+            }
+            given
+        })
+    }
+
+    /// Whether a script that `command` runs in this frame may hold a `return`:
+    /// `time {return $x}`.
+    fn body_returns(&self, command: &str, words: &[&str]) -> bool {
+        self.registry
+            .arg_indices_for_role(command, words, ArgRole::Body)
+            .iter()
+            .filter_map(|&at| words.get(at))
+            .any(|word| self.mentions_return(word))
+    }
+
+    /// Whether `text` holds the name of a command that returns.
+    fn mentions_return(&self, text: &str) -> bool {
+        text.split(|c: char| !c.is_alphanumeric() && c != '_')
+            .any(|word| {
+                !word.is_empty()
+                    && self.registry.get(word).is_some_and(|spec| {
+                        spec.lowering_hook == Some(LoweringHookId::Return)
+                            || spec.traits.contains(Traits::REPLACES_FRAME)
+                    })
+            })
+    }
+
+    fn decode_return(&self, statement: &Statement) -> ReturnDecoding {
+        let words = argument_words(statement);
+        self.registry
+            .return_completion(InvocationArguments::structured(&words))
+    }
+}
+
+/// The words after the head of a barrier, as its source wrote them.
+fn argument_words(statement: &Statement) -> Vec<InvocationWord<'_>> {
+    let Statement::Barrier { args, tokens, .. } = statement else {
+        return Vec::new();
+    };
+    tokens
+        .as_ref()
+        .filter(|tokens| tokens.word_exprs.len() == args.len() + 1)
+        .map_or_else(
+            || args.iter().map(|_| InvocationWord::Dynamic).collect(),
+            |tokens: &CommandTokens| {
+                let words = tokens.word_exprs.iter().skip(1);
+                words
+                    .map(crate::registry_invocation::invocation_word)
+                    .collect()
+            },
+        )
+}
+
+fn simple_name(name: &str) -> &str {
+    name.rsplit("::").next().unwrap_or(name)
+}
+
+/// Collects the values of a body. Each step gives `None` when the body may
+/// return a value that its statements do not tell.
+struct ExitWalk<'e, 'a> {
+    exits: &'e Exits<'a>,
+    values: Vec<String>,
+}
+
+impl ExitWalk<'_, '_> {
+    /// `last` says whether the result of `script` is the result of the body.
+    fn script(&mut self, script: &Script, last: bool) -> Option<()> {
+        let count = script.statements.len();
+        for (index, statement) in script.statements.iter().enumerate() {
+            self.statement(statement, last && index + 1 == count)?;
+        }
+        Some(())
+    }
+
+    fn scripts<'s>(
+        &mut self,
+        scripts: impl IntoIterator<Item = &'s Script>,
+        last: bool,
+    ) -> Option<()> {
+        scripts
+            .into_iter()
+            .try_for_each(|script| self.script(script, last))
+    }
+
+    /// Walk a script that runs in another frame or namespace, where a value
+    /// would mean something else.
+    fn elsewhere(&mut self, script: &Script, last: bool) -> Option<()> {
+        let known = self.values.len();
+        self.script(script, last)?;
+        (self.values.len() == known).then_some(())
+    }
+
+    fn statement(&mut self, statement: &Statement, last: bool) -> Option<()> {
+        match statement {
+            Statement::Return { expr: Some(_), .. } => return None,
+            Statement::Return { value, .. } => self.values.extend(value.clone()),
+            Statement::AssignConst { value, .. } | Statement::AssignValue { value, .. } if last => {
+                self.values.push(value.clone());
+            }
+            Statement::AssignExpr { .. }
+            | Statement::ExprEval { .. }
+            | Statement::Foreach { is_lmap: true, .. }
+                if last =>
+            {
+                return None;
+            }
+            Statement::Call { command, args, .. } => return self.call(command, args, last),
+            Statement::Barrier { .. } => return self.barrier(statement, last),
+            Statement::Block { body, .. } | Statement::UpFrame { body, .. } => {
+                return self.elsewhere(body, last);
+            }
+            Statement::If {
+                clauses, else_body, ..
+            } => {
+                let bodies = clauses.iter().map(|clause| &clause.body).chain(else_body);
+                return self.scripts(bodies, last);
+            }
+            Statement::Switch {
+                arms, default_body, ..
+            } => {
+                let bodies = arms.iter().filter_map(|arm| arm.body.as_ref());
+                return self.scripts(bodies.chain(default_body), last);
+            }
+            Statement::Try {
+                body,
+                handlers,
+                finally_body,
+                ..
+            } => {
+                let bodies = handlers.iter().map(|handler| &handler.body);
+                self.scripts(std::iter::once(body).chain(bodies), last)?;
+                return self.scripts(finally_body, false);
+            }
+            Statement::Foreach { body, .. } | Statement::While { body, .. } => {
+                return self.script(body, false);
+            }
+            Statement::For {
+                init, next, body, ..
+            } => return self.scripts([init, next, body], false),
+            // A `catch` keeps what its script returns, and gives a number.
+            Statement::Catch { .. }
+            | Statement::Incr { .. }
+            | Statement::AssignConst { .. }
+            | Statement::AssignValue { .. }
+            | Statement::AssignExpr { .. }
+            | Statement::ExprEval { .. } => {}
+        }
+        Some(())
+    }
+
+    fn call(&mut self, command: &str, args: &[String], last: bool) -> Option<()> {
+        let registry = self.exits.registry;
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        if self.exits.leaves_caller(command, words.first().copied()) {
+            return None;
+        }
+        let returns = registry
+            .get(command)
+            .is_some_and(|spec| spec.lowering_hook == Some(LoweringHookId::Return));
+        let traits = registry.call_traits(command, &words);
+        if returns {
+            return (!last).then_some(());
+        }
+        if traits.contains(Traits::EVALUATES_CODE) || self.exits.body_returns(command, &words) {
+            return None;
+        }
+        if last && !traits.intersects(Traits::TERMINATES_BLOCK | Traits::TERMINATES_PROCESS) {
+            self.values.push(format!("[{command} {}]", args.join(" ")));
+        }
+        Some(())
+    }
+
+    fn barrier(&mut self, statement: &Statement, last: bool) -> Option<()> {
+        let Statement::Barrier {
+            command,
+            args,
+            tokens,
+            ..
+        } = statement
+        else {
+            return Some(());
+        };
+        let expanded = tokens.as_ref().is_none_or(|tokens| {
+            tokens.word_exprs.len() != args.len() + 1 || tokens.has_argument_expansion()
+        });
+        if statement.is_return_barrier() {
+            return match self.exits.decode_return(statement) {
+                _ if expanded => None,
+                ReturnDecoding::Completes(done) if done.code == CompletionCode::Error => Some(()),
+                ReturnDecoding::Completes(done)
+                    if done.code == CompletionCode::Ok && done.level == 1 =>
+                {
+                    self.values.extend(done.result.map(|at| args[at].clone()));
+                    Some(())
+                }
+                ReturnDecoding::Completes(_) | ReturnDecoding::Unknown(_) => None,
+                ReturnDecoding::Rejects => Some(()),
+            };
+        }
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        let traits = self.exits.registry.call_traits(command, &words);
+        if traits.contains(Traits::REPLACES_FRAME) && !expanded {
+            self.values.push(format!("[{}]", args.join(" ")));
+            return Some(());
+        }
+        if traits.intersects(Traits::TERMINATES_BLOCK | Traits::TERMINATES_PROCESS) {
+            return Some(());
+        }
+        let plain = expanded
+            && !command.contains(['$', '['])
+            && !traits.intersects(
+                Traits::EVALUATES_CODE | Traits::DYNAMIC_EVAL_BODY | Traits::CONTROL_FLOW,
+            );
+        (plain && !last && !self.exits.leaves_caller(command, words.first().copied())).then_some(())
+    }
+}

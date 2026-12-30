@@ -25,13 +25,14 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-use tcl_registry::{CommandRegistry, MethodDispatchKind, Traits};
+use tcl_registry::{ArgRole, CommandRegistry, MethodDispatchKind, Traits};
 use tcl_syntax::naming::command_resolution_candidates;
 
+use super::exits::Exits;
 use super::{ObjectHandleFacts, OwnerIndex, deref_arg_var};
 use crate::analyser::class_hierarchy::{ClassHierarchy, MethodBucket};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::ir::{MethodKind, Script, Statement};
+use crate::ir::{MethodKind, Statement};
 use crate::value_shapes::parse_command_substitution_with_config;
 
 /// How deep a value may nest calls and variables before it counts as unknown.
@@ -67,12 +68,14 @@ pub fn method_result_classes(
     let Some(returned) = facts.method_returns.get(&format!("{provider}::{method}")) else {
         return HashSet::new();
     };
+    let proved =
+        |class: &str| (!facts.unproved_constructors.contains(class)).then(|| class.to_owned());
     returned
         .iter()
         .map(|object| match (object, bucket) {
-            (ReturnedObject::Instance(class), _) => Some(class.clone()),
-            (ReturnedObject::Receiver, MethodBucket::Instance)
-            | (ReturnedObject::NewInstance, MethodBucket::Class) => Some(receiver.to_owned()),
+            (ReturnedObject::Instance(class), _) => proved(class),
+            (ReturnedObject::Receiver, MethodBucket::Instance) => Some(receiver.to_owned()),
+            (ReturnedObject::NewInstance, MethodBucket::Class) => proved(receiver),
             _ => None,
         })
         .collect::<Option<_>>()
@@ -84,6 +87,7 @@ struct ReturnedValues<'a> {
     unit: &'a FunctionUnit,
     /// The class and kind of a method.
     member: Option<(&'a str, MethodKind)>,
+    params: &'a [String],
     values: Vec<String>,
 }
 
@@ -105,6 +109,7 @@ impl<'a> CallResults<'a> {
         registry: &'a CommandRegistry,
         hierarchy: &'a ClassHierarchy,
         unproved: &'a HashSet<String>,
+        exits: &Exits<'_>,
     ) -> Self {
         let module = &cu.ir_module;
         let mut namespaces = HashMap::new();
@@ -113,14 +118,14 @@ impl<'a> CallResults<'a> {
             namespaces.insert(key.as_str(), proc.execution_namespace.as_str());
             if let Some(unit) = cu.procedures.get(key)
                 && !module.redefined_procedures.contains(key)
-                && let Some(values) = returned_values(unit, &proc.body, registry)
+                && let Some(values) = exits.returned_values(unit, &proc.body)
             {
-                let member = None;
                 bodies.push((
                     key.as_str(),
                     ReturnedValues {
                         unit,
-                        member,
+                        member: None,
+                        params: &proc.params,
                         values,
                     },
                 ));
@@ -129,7 +134,7 @@ impl<'a> CallResults<'a> {
         for (key, method) in &module.methods {
             if let Some(unit) = cu.methods.get(key)
                 && !module.redefined_methods.contains_key(key)
-                && let Some(values) = returned_values(unit, &method.body, registry)
+                && let Some(values) = exits.returned_values(unit, &method.body)
             {
                 let member = Some((method.class_name.as_str(), method.kind));
                 bodies.push((
@@ -137,6 +142,7 @@ impl<'a> CallResults<'a> {
                     ReturnedValues {
                         unit,
                         member,
+                        params: &method.params,
                         values,
                     },
                 ));
@@ -169,7 +175,7 @@ impl<'a> CallResults<'a> {
                 facts,
                 owners,
                 unit: body.unit.cfg.scope_key(),
-                locals: Some(body.unit),
+                body: Some(body),
                 member: body.member,
             };
             let mut objects = ReturnedObjects::new();
@@ -214,7 +220,7 @@ impl<'a> CallResults<'a> {
             facts,
             owners,
             unit,
-            locals: None,
+            body: None,
             member: None,
         };
         instances(scope.objects(value, 0)).unwrap_or_default()
@@ -246,7 +252,7 @@ struct ValueScope<'a, 'f> {
     owners: &'f OwnerIndex,
     unit: &'f str,
     /// The body whose own assignments decide a variable first.
-    locals: Option<&'f FunctionUnit>,
+    body: Option<&'f ReturnedValues<'a>>,
     member: Option<(&'a str, MethodKind)>,
 }
 
@@ -267,18 +273,19 @@ impl ValueScope<'_, '_> {
     fn variable(&self, name: &str, depth: u8) -> Option<ReturnedObjects> {
         let owner = self.owners.owner_for(self.unit, name);
         if owner == self.unit
-            && let Some(objects) = self
-                .locals
-                .and_then(|unit| assigned_values(unit, name))
-                .and_then(|values| {
+            && let Some(body) = self.body
+        {
+            match assigned_values(body, name, self.calls.registry) {
+                LocalValues::Unassigned => {}
+                LocalValues::Unknown => return None,
+                LocalValues::Assigned(values) => {
                     let mut objects = ReturnedObjects::new();
                     for value in values {
                         objects.extend(self.objects(&value, depth + 1)?);
                     }
-                    Some(objects)
-                })
-        {
-            return Some(objects);
+                    return Some(objects);
+                }
+            }
         }
         let classes = self
             .facts
@@ -377,12 +384,25 @@ impl ValueScope<'_, '_> {
     }
 }
 
-/// The values assigned to the local `name` in `unit`, or `None` when anything
-/// but a plain `set` writes it.
-fn assigned_values(unit: &FunctionUnit, name: &str) -> Option<Vec<String>> {
+/// What is known of the local `name` from the body that reads it.
+enum LocalValues {
+    /// The body does not assign it.
+    Unassigned,
+    /// Something other than a plain `set` may write it.
+    Unknown,
+    Assigned(Vec<String>),
+}
+
+fn assigned_values(body: &ReturnedValues, name: &str, registry: &CommandRegistry) -> LocalValues {
+    if body.params.iter().any(|param| param == name) {
+        return LocalValues::Unknown;
+    }
+    let unit = body.unit;
     let mut values = Vec::new();
+    let mut others = false;
     for block in unit.ssa.blocks.values() {
         for statement in &block.statements {
+            others |= may_write_elsewhere(&statement.statement, name, registry);
             if !statement
                 .defs
                 .keys()
@@ -392,59 +412,35 @@ fn assigned_values(unit: &FunctionUnit, name: &str) -> Option<Vec<String>> {
             }
             match &statement.statement {
                 Statement::AssignValue { value, .. } => values.push(value.clone()),
-                _ => return None,
+                _ => return LocalValues::Unknown,
             }
         }
     }
-    (!values.is_empty()).then_some(values)
+    if values.is_empty() {
+        LocalValues::Unassigned
+    } else if others || name.contains("::") {
+        LocalValues::Unknown
+    } else {
+        LocalValues::Assigned(values)
+    }
 }
 
-/// The value texts that `unit` can return, or `None` when it can return
-/// something that is not one of them.
-fn returned_values(
-    unit: &FunctionUnit,
-    body: &Script,
-    registry: &CommandRegistry,
-) -> Option<Vec<String>> {
-    use crate::cfg::Terminator;
-    if unit.complexity_guarded {
-        return None;
-    }
-    let mut values = Vec::new();
-    for block in unit.cfg.blocks.values() {
-        let statements = block
-            .statements
+/// Whether `statement` may write `name` in a way that its definitions do not
+/// show: a command of the program is given the name, the name of the written
+/// variable is computed, or the name stands for a variable of another frame.
+fn may_write_elsewhere(statement: &Statement, name: &str, registry: &CommandRegistry) -> bool {
+    let Statement::Call { command, args, .. } = statement else {
+        return false;
+    };
+    let named = args.iter().any(|arg| arg == name);
+    let Some(spec) = registry.get(command) else {
+        return named;
+    };
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    named && spec.traits.contains(Traits::CREATES_SCOPE_ALIAS)
+        || registry
+            .arg_indices_for_role(command, &words, ArgRole::VarWrite)
             .iter()
-            .filter_map(|statement| match statement {
-                Statement::Return { value, expr, .. } => Some((value, expr.is_some())),
-                _ => None,
-            });
-        let terminator = block
-            .terminator
-            .iter()
-            .filter_map(|terminator| match terminator {
-                Terminator::Return { value, expr, .. } => Some((value, expr.is_some())),
-                _ => None,
-            });
-        for (value, computed) in statements.chain(terminator) {
-            if computed {
-                return None;
-            }
-            values.extend(value.clone());
-        }
-    }
-    match body.statements.last() {
-        Some(Statement::Call { command, args, .. }) => {
-            let words: Vec<&str> = args.iter().map(String::as_str).collect();
-            if !registry
-                .call_traits(command, &words)
-                .intersects(Traits::TERMINATES_BLOCK | Traits::TERMINATES_PROCESS)
-            {
-                values.push(format!("[{command} {}]", args.join(" ")));
-            }
-        }
-        Some(Statement::AssignValue { value, .. }) => values.push(value.clone()),
-        _ => {}
-    }
-    (!values.is_empty()).then_some(values)
+            .filter_map(|&at| words.get(at))
+            .any(|word| word.contains(['$', '[']))
 }

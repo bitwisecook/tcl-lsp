@@ -692,6 +692,7 @@ row!(StoredClassDef for ClassDef {
     class_command_fallback: ClassCommandFallback,
     member_set_incomplete: bool,
     class_object_relations: Vec<String>,
+    class_forwards: Vec<String>,
     factory: Option<ClassFactory>,
 } creation_offset = None,);
 
