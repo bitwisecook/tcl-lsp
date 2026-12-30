@@ -4274,11 +4274,16 @@ impl<'r> Lowerer<'r> {
             // class or pollute its instance-variable union.
             let tail = target.trim().trim_start_matches('$');
             let tail = tail.trim_matches(|c| c == '{' || c == '}');
-            if tail.is_empty() || tail.contains('[') {
-                self.module.oo_evidence.unretained_executable_roots = true;
+            let Some(first) = segments.first() else {
                 return;
+            };
+            if tail.is_empty() || tail.contains('[') {
+                // The receiver of `[C new]` has no name; each block is the
+                // definition of another object.
+                format!("::@objdefine@::@{}", first.span.start())
+            } else {
+                format!("::@objdefine@::{tail}")
             }
-            format!("::@objdefine@::{tail}")
         } else {
             // Dynamic class names can't be resolved statically — and the
             // block may (re)define methods on ANY class, so whole-module OO
@@ -5036,6 +5041,27 @@ pub fn lower_proc_body_module_for_bytecode(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     plain_command_dispatch: bool,
 ) -> Module {
+    let mut module = lower_proc_body_module_before_callbacks(
+        body_text,
+        namespace,
+        registry,
+        config,
+        dialect,
+        plain_command_dispatch,
+    );
+    module.deferred_writes = crate::deferred_writes::scan_module(&module, registry, None);
+    module
+}
+
+/// [`lower_proc_body_module_for_bytecode`] with [`Module::deferred_writes`] left empty.
+pub(crate) fn lower_proc_body_module_before_callbacks(
+    body_text: &str,
+    namespace: &str,
+    registry: &CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+    plain_command_dispatch: bool,
+) -> Module {
     let mut lowerer = Lowerer::with_config(registry, config)
         .with_dialect(dialect)
         .for_bytecode_backend();
@@ -5043,13 +5069,34 @@ pub fn lower_proc_body_module_for_bytecode(
         lowerer = lowerer.trace_visible();
     }
     lowerer.lower_procedure_target(body_text, namespace);
-    lowerer.finish_module(body_text)
+    lowerer.finish_module_before_callbacks(body_text)
 }
 
 /// Lower one runtime script as a complete bytecode IR module in its exact
 /// constructed command-resolution namespace.
 #[must_use]
 pub fn lower_script_module_for_bytecode(
+    source: &str,
+    namespace: &str,
+    registry: &CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+    plain_command_dispatch: bool,
+) -> Module {
+    let mut module = lower_script_module_before_callbacks(
+        source,
+        namespace,
+        registry,
+        config,
+        dialect,
+        plain_command_dispatch,
+    );
+    module.deferred_writes = crate::deferred_writes::scan_module(&module, registry, None);
+    module
+}
+
+/// [`lower_script_module_for_bytecode`] with [`Module::deferred_writes`] left empty.
+pub(crate) fn lower_script_module_before_callbacks(
     source: &str,
     namespace: &str,
     registry: &CommandRegistry,
@@ -5064,7 +5111,7 @@ pub fn lower_script_module_for_bytecode(
         lowerer = lowerer.trace_visible();
     }
     lowerer.lower_script_target(source, namespace);
-    lowerer.finish_module(source)
+    lowerer.finish_module_before_callbacks(source)
 }
 
 /// Whether a single top-level `proc` body can be lowered in isolation (through
@@ -5579,9 +5626,17 @@ impl Lowerer<'_> {
     /// lowering.
     pub(crate) fn finish_module(self, source: &str) -> Module {
         let registry = self.registry;
+        let mut module = self.finish_module_before_callbacks(source);
+        module.deferred_writes = crate::deferred_writes::scan_module(&module, registry, None);
+        module
+    }
+
+    /// [`Self::finish_module`] with [`Module::deferred_writes`] left empty, for
+    /// a caller that does not read it or fills it from the context it prepares.
+    pub(crate) fn finish_module_before_callbacks(self, source: &str) -> Module {
+        let registry = self.registry;
         let mut module = self.finish_module_structure(source);
         populate_trace_facts(&mut module, registry);
-        module.deferred_writes = crate::deferred_writes::scan_module(&module, registry);
         module
     }
 
@@ -6665,19 +6720,21 @@ mod tests {
         );
     }
 
-    // TN: a dynamic objdefine receiver that is not a simple variable
-    // reference (a command substitution) stays un-extracted.
+    /// The object that a command gives has no name, so each block keeps its
+    /// methods apart from those of every other one.
     #[test]
-    fn objdefine_command_substitution_receiver_abstains() {
+    fn objdefine_on_the_result_of_a_command_retains_its_methods() {
         let src = "oo::class create C {}\n\
-                   oo::objdefine [C new] { method m {} { return 1 } }\n";
+                   oo::objdefine [C new] { method m {} { return 1 } }\n\
+                   oo::objdefine [C new] method m {} { return 2 }\n";
         let m = lower_to_ir(src, &reg());
-        assert!(
-            !m.methods.keys().any(|k| k.starts_with("::@objdefine@")),
-            "methods: {:?}",
-            m.methods.keys().collect::<Vec<_>>()
-        );
-        assert!(m.oo_evidence.unretained_executable_roots);
+        let retained = m
+            .methods
+            .keys()
+            .filter(|key| key.starts_with("::@objdefine@::"))
+            .count();
+        assert_eq!(retained, 2, "{:?}", m.methods.keys().collect::<Vec<_>>());
+        assert!(!m.oo_evidence.unretained_executable_roots);
     }
 
     #[test]

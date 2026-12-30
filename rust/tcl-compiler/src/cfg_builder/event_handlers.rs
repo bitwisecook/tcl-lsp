@@ -24,14 +24,25 @@
 //! have stored others, so where such code stands anywhere, a command that runs
 //! handlers counts as unseen code itself.
 
+use std::rc::Rc;
+
 use tcl_registry::{CommandRegistry, Traits};
 
-use super::{CfgBuilder, CfgCommandClasses, CfgContext};
+use super::{CalledProcedures, CfgBuilder, CfgCommandClasses, CfgContext};
 use crate::ir::{Module, Script, Statement};
-use crate::ir_helpers::{CommandWord, evaluated_command_substitutions, statement_command_words};
+use crate::ir_helpers::{
+    CommandWord, EvaluatedCommandSubstitutions, evaluated_command_substitutions_reading,
+    statement_command_words,
+};
+use crate::read_scripts::ReadScripts;
 
-/// Whether `stmt`, or a command its words substitute, runs event handlers.
-pub(super) fn runs_event_handlers(stmt: &Statement, registry: &CommandRegistry) -> bool {
+/// Whether `stmt`, or one of the commands its words substitute, runs event
+/// handlers.
+pub(super) fn runs_event_handlers(
+    stmt: &Statement,
+    substituted: &EvaluatedCommandSubstitutions,
+    registry: &CommandRegistry,
+) -> bool {
     let runs = |words: &[CommandWord]| {
         words
             .first()
@@ -40,9 +51,7 @@ pub(super) fn runs_event_handlers(stmt: &Statement, registry: &CommandRegistry) 
             .is_some_and(|spec| spec.traits.contains(Traits::RUNS_EVENT_HANDLERS))
     };
     statement_command_words(stmt).is_some_and(|words| runs(&words))
-        || evaluated_command_substitutions(stmt, registry)
-            .all_commands()
-            .any(|words| runs(words))
+        || substituted.all_commands().any(|words| runs(words))
 }
 
 fn any_statement(script: &Script, mut test: impl FnMut(&Statement) -> bool) -> bool {
@@ -58,33 +67,38 @@ pub(super) fn settle_event_handlers(
     module: &Module,
     registry: &CommandRegistry,
     command_classes: &CfgCommandClasses,
+    read: &ReadScripts,
 ) -> CfgContext {
     let roots = module.executable_script_roots();
-    if !roots
-        .iter()
-        .any(|(script, _)| any_statement(script, |stmt| runs_event_handlers(stmt, registry)))
-    {
+    if !roots.iter().any(|(script, _)| {
+        any_statement(script, |stmt| {
+            let substituted = evaluated_command_substitutions_reading(stmt, registry, Some(read));
+            runs_event_handlers(stmt, &substituted, registry)
+        })
+    }) {
         return context;
     }
     let (upvar_procs, proc_params, global_write_procs, mut command_bindings) = context;
     // A handler runs once the module has defined its procedures. The bindings
     // of the whole module also hold each of them as still missing.
     let namespace = crate::ir::ExecutionNamespace::exact(module.top_level_command_namespace());
-    let loaded = command_bindings
+    let entries = command_bindings
         .source_binding_timeline(
             &module.top_level,
             registry,
             &namespace,
             true,
             &module.procedures,
+            read,
         )
-        .entry_after(u32::MAX, &command_bindings)
-        .unwrap_or_else(|| command_bindings.clone());
+        .body_entries(&command_bindings);
+    let loaded = entries.as_ref().map_or_else(
+        || command_bindings.clone(),
+        |entries| entries.after(u32::MAX).clone(),
+    );
     let mut builder = CfgBuilder::new_with_upvars_and_classes(
         true,
-        upvar_procs,
-        proc_params,
-        global_write_procs,
+        CalledProcedures::new(upvar_procs, proc_params, global_write_procs),
         loaded,
         registry,
         command_classes.clone(),
@@ -94,12 +108,12 @@ pub(super) fn settle_event_handlers(
         builder.invocation_namespace = namespace;
         any_statement(script, |stmt| builder.statement_reaches_unseen(stmt))
     });
-    let CfgBuilder {
+    let CalledProcedures {
         upvar_procs,
         proc_params,
         mut global_write_procs,
         ..
-    } = builder;
+    } = Rc::unwrap_or_clone(builder.called);
     if unseen {
         command_bindings.set_unseen_event_handlers();
         for info in global_write_procs.values_mut() {
@@ -117,8 +131,9 @@ pub(super) fn settle_event_handlers(
 
 impl CfgBuilder<'_> {
     fn statement_reaches_unseen(&self, stmt: &Statement) -> bool {
-        let reaches =
-            |words: &[CommandWord]| self.command_reaches_unseen(&self.command_bindings, words, 0);
+        let reaches = |words: &[CommandWord]| {
+            self.command_reaches_unseen(&self.command_bindings, words, self.least_unseen(), 0)
+        };
         statement_command_words(stmt).is_some_and(|words| reaches(&words))
             || self.commands_of(stmt).iter().any(|words| reaches(words))
     }

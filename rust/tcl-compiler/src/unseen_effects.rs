@@ -619,13 +619,14 @@ impl<'a> UnseenView<'a> {
         (block, index): (BlockId, i32),
         code: &FunctionCode<'_>,
     ) -> bool {
-        self.may_write_by_name_before(block, index)
-            && (matches!(self.policy, Policy::Sound)
-                || self
-                    .effects
-                    .scripts
-                    .as_ref()
-                    .is_none_or(|scripts| scripts.may_supply(name, (block, index), code)))
+        self.effects.links.may_precede(block, index)
+            || self.may_write_by_name_before(block, index)
+                && (matches!(self.policy, Policy::Sound)
+                    || self
+                        .effects
+                        .scripts
+                        .as_ref()
+                        .is_none_or(|scripts| scripts.may_supply(name, (block, index), code)))
     }
 }
 
@@ -740,7 +741,7 @@ fn sources_a_file_beside(
                 ..
             }) if *at == span
                 && expression_command_substitutions_with_replay(
-                    condition, registry, None, None,
+                    condition, registry, None, None, None,
                 )
                 .all_commands()
                 .any(|words| words_source_a_file(words, registry))

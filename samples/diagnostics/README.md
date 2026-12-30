@@ -246,6 +246,13 @@ braced literal string, avoiding runtime list construction.
 
 **Validity:** true positive. `[list -55 25 85]` becomes `{-55 25 85}`.
 
+### O129 — Fold constant builtin call
+
+A `string length` or `string map` call with literal words only can be
+replaced with its value.
+
+**Validity:** true positive. `[string length "hello"]` becomes `5`.
+
 ## Shimmer warnings
 
 ### S101 — Shimmer at merge point
@@ -275,6 +282,7 @@ diagnostics/
 ├── O106_loop_invariant/example.tcl
 ├── O110_canonicalise_expr/example.tcl
 ├── O116_fold_constant_list/example.tcl
+├── O129_fold_string_command/example.tcl
 ├── S101_shimmer_merge/example.tcl
 ├── S102_type_thunking/example.tcl
 ├── W001_unknown_subcommand/example.tcl

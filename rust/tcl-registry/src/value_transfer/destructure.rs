@@ -35,7 +35,7 @@ use tcl_syntax::value::ValueOps as _;
 use crate::types::TclType;
 
 use super::CommandSemantics;
-use super::answers::{EvalAnswer, TransferAnswer};
+use super::answers::{EvalAnswer, ExistenceOutcome, TransferAnswer};
 use super::const_ops::{ConstOps, ConstValue, Needs, Raised, Representation};
 use super::context::Budget;
 use super::decline::{Axis, DeclineReason};
@@ -634,6 +634,21 @@ impl CommandSemantics for ArraySetSemantics {
         EvalRoute::Direct {
             id: NativeEvalId::ArraySet,
         }
+    }
+
+    /// An empty literal list writes no element.
+    fn array_element_existence(
+        &self,
+        input: &dyn AnalysisInputs,
+        array: &str,
+        _key: &str,
+    ) -> Option<ExistenceOutcome> {
+        let place = input.place(OperandId(1)).ok()?;
+        let list = input.invocation().operands.get(2)?;
+        let writes_nothing = list.kind == crate::InvocationWordKind::Literal
+            && list.text.bytes().all(|byte| byte.is_ascii_whitespace());
+        (writes_nothing && !place.is_element() && place.name == array)
+            .then_some(ExistenceOutcome::Preserve)
     }
 
     fn evaluate(&self, input: &dyn AnalysisInputs, budget: &mut Budget) -> EvalAnswer {

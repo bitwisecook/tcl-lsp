@@ -3702,6 +3702,7 @@ fn solve_optimisations<'db>(
         || has_arg_sensitive_target
         || !every_proc_keyed
         || reads_module
+        || cu.rewrite_unit.is_some()
         || module_has_trace_facts(&cu.ir_module)
     {
         return tcl_compiler::optimiser::optimise_unit(cu, registry, dialect_opt);

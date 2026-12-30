@@ -277,6 +277,13 @@ pub enum ComputedCommand {
     /// It runs none.
     #[default]
     None,
+    /// It evaluates an expression whose text only its arguments give (`expr
+    /// $c`), which runs a command where one of them holds more than plain text.
+    InArguments,
+    /// It evaluates an expression whose text nothing shows (`if $c`), which
+    /// may run a command. Only a rewrite counts that: such text holds code in
+    /// few programs.
+    InText,
     /// Only a script it hands to a procedure that runs it in this one's frame
     /// is computed (`run $s` with `proc run s {uplevel 1 $s}`). A rewrite
     /// counts that as [`Self::Runs`].
@@ -1653,7 +1660,10 @@ pub(super) fn lower_frame_body(source: &str, registry: &CommandRegistry) -> crat
         .map_or_else(tcl_lexer::LexerConfig::default, |profile| {
             tcl_lexer::LexerConfig::from_grammar(profile.grammar)
         });
-    crate::lowering::lower_to_ir_with_dialect(source, registry, config, registry.profile())
+    let mut lowerer =
+        crate::lowering::Lowerer::with_config(registry, config).with_dialect(registry.profile());
+    lowerer.lower(source);
+    lowerer.finish_module_before_callbacks(source)
 }
 
 #[allow(clippy::too_many_arguments)]

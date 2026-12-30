@@ -295,6 +295,16 @@ evaluates as written, and a `return`, `break` or `continue`. So a read after
 a loop catches is not taken to hold after it, and neither is an error an event
 handler or the auto-loader meets.
 
+## Bodies that always run
+
+The body of `time`, `dict with` or `dict update` runs in the caller's frame
+whenever the command does. `Analyser::body_sets` (`body_writes.rs`) takes a name
+as set after it where the existence solver finds it bound at the body's end
+(#3677). The registry says which bodies those are: script timing
+`SameInvocation`, or a clause that is `Always` run. The command must precede the
+read on every path and come after what last made the variable, and no later body
+of this kind may unset the name.
+
 ## Words a procedure never looks at
 
 A braced word given to a procedure of the module is text until something

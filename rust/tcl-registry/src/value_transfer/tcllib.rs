@@ -184,6 +184,14 @@ pub static WRITES_UNAUTHORED: MayWriteSemantics = MayWriteSemantics {
     kind: Some(BindingKind::Scalar),
 };
 
+/// A tcllib procedure that adds to variables of its caller, some of them
+/// arrays (`doctools::cvs::scanLog`), so it states no kind.
+pub static WRITES_ANY_KIND: MayWriteSemantics = MayWriteSemantics {
+    targets: &[ArgRole::VarWrite],
+    reason: NoRouteReason::Unauthored,
+    kind: None,
+};
+
 /// A procedure that binds a caller's variable for each element and runs
 /// the expression or body the caller passes over it
 /// (`math::statistics::filter`, `struct::list mapfor`): a callback, which

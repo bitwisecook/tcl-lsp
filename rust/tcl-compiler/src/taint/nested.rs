@@ -34,8 +34,8 @@ use tcl_registry::value_transfer::Existence;
 use tcl_registry::{ArgRole, CommandRegistry};
 
 use super::{
-    TaintCtx, TaintIndex, TaintLattice, Traits, call_result_taint, expr_command_taint,
-    expr_yields_boolean, is_sanitiser, join_uses, solve_taints, var_taint,
+    NestedWrites, TaintCtx, TaintIndex, TaintLattice, Traits, call_result_taint,
+    expr_command_taint, expr_yields_boolean, is_sanitiser, join_uses, solve_taints, var_taint,
 };
 use crate::analyses::LatticeValue;
 use crate::cell_reads::CellRead;
@@ -52,12 +52,13 @@ use crate::ssa::{
     word_effects_host,
 };
 
-/// The [`NestedScripts`] of each statement of a function that an analysis has
-/// asked for, kept with the function: they follow from it alone, so a copy
-/// starts empty and equality ignores them.
+/// The [`NestedScripts`] and [`NestedWrites`] of each statement of a function
+/// that an analysis has asked for, kept with the function: they follow from it
+/// alone, so a copy starts empty and equality ignores them.
 #[derive(Default)]
 pub(crate) struct NestedCache {
     scripts: Mutex<KnownScripts>,
+    writes: Mutex<FxHashMap<(BlockId, usize), Arc<NestedWrites>>>,
     /// The names that share a place with another spelling (`upvar 0 a b`).
     shared: OnceLock<FxHashSet<Symbol>>,
     /// Where the definition point of each condition or dispatch is.
@@ -80,6 +81,21 @@ impl NestedCache {
             markers
         });
         markers.get(&span).copied()
+    }
+
+    /// What the commands in the words of the statement `at` write.
+    pub(super) fn writes(
+        &self,
+        at: (BlockId, usize),
+        read: impl FnOnce() -> NestedWrites,
+    ) -> Arc<NestedWrites> {
+        let known = || self.writes.lock().unwrap_or_else(PoisonError::into_inner);
+        let held = known().get(&at).cloned();
+        held.unwrap_or_else(|| {
+            let writes = Arc::new(read());
+            known().insert(at, Arc::clone(&writes));
+            writes
+        })
     }
 
     fn shared_names(&self, ssa: &SsaFunction) -> &FxHashSet<Symbol> {
@@ -658,7 +674,7 @@ impl NestedScripts {
 
     fn from_statement(stmt: &Statement, registry: &CommandRegistry) -> Option<Words> {
         let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
-        if !embedded.writes_in_body(registry) {
+        if !embedded.needs_solving(registry) {
             return None;
         }
         let (own, own_replaces) = own_writes(stmt, registry);
@@ -853,6 +869,14 @@ fn own_writes(stmt: &Statement, registry: &CommandRegistry) -> (BTreeSet<String>
     }
     let refs: Vec<&str> = args.iter().map(String::as_str).collect();
     let positions = |role| registry.arg_indices_for_role(command, &refs, role);
+    if super::is_of_a_package(registry, command) {
+        let written = positions(ArgRole::VarWrite);
+        let leaves =
+            |&index: &usize| super::leaves_old_value(registry, (command, &refs), index, true);
+        let replaces = !written.iter().any(leaves);
+        let names = written.iter().filter_map(|&index| args.get(index).cloned());
+        return (names.collect(), replaces);
+    }
     let mut own: BTreeSet<String> = positions(ArgRole::VarWrite)
         .into_iter()
         .filter_map(|index| args.get(index).cloned())

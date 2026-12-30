@@ -986,6 +986,16 @@ struct RenameBarriers {
     /// Per scope, the names that code the analyser reads in another scope may
     /// use here: these are neither renamed nor taken.
     kept: FxHashMap<String, FxHashSet<String>>,
+    /// The scopes that hand a package's command a computed word its registry
+    /// entry says nothing about. The word can hold any name the document
+    /// spells as data, so no variable of such a name is renamed there.
+    passes_computed_names: FxHashSet<String>,
+    /// The words that an alias puts before the arguments of a call. The call
+    /// can stand in any scope, so none of them renames such a variable.
+    aliased: PassedWords,
+    /// The words that the document spells as data, read only for
+    /// `passes_computed_names` and `aliased`.
+    data_words: FxHashSet<String>,
     /// The text of every command outside the scripts nested in it, less the
     /// words that spell variables, from start to end offset.
     written: BTreeMap<usize, usize>,
@@ -1243,6 +1253,20 @@ fn add_computed_word_barriers(
                 }
                 out.kept.entry("::".to_owned()).or_default().extend(used);
             }
+            out.aliased.add_alias(sm, command, env);
+            let passed = PassedWords::of(sm, command, &roles, env);
+            if !passed.words.is_empty() {
+                // The command can use `upvar 1` or `upvar #0`.
+                let scopes = label.iter().map(String::as_str).chain(["::"]);
+                for scope in scopes {
+                    let kept = out.kept.entry(scope.to_owned()).or_default();
+                    kept.extend(passed.words.iter().cloned());
+                }
+            }
+            if passed.computed {
+                out.passes_computed_names.insert("::".to_owned());
+                out.passes_computed_names.extend(label.clone());
+            }
             let Some(label) = label else {
                 return;
             };
@@ -1256,6 +1280,129 @@ fn add_computed_word_barriers(
             }
         },
     );
+    if !out.passes_computed_names.is_empty() || out.aliased.computed {
+        out.data_words = data_words(source, env.dialect, &out.written);
+    }
+}
+
+/// The words of `written` text that are not part of a `$variable`, with their
+/// escapes decoded.
+fn data_words(
+    source: &str,
+    dialect: &tcl_dialect::DialectProfile,
+    written: &BTreeMap<usize, usize>,
+) -> FxHashSet<String> {
+    let mut out = escaped_words(source, dialect, written);
+    for (&start, &end) in written {
+        let Some(text) = source.get(start..end.min(source.len())) else {
+            continue;
+        };
+        let mut at = 0;
+        for word in text.split(|c: char| !is_name_char(c)) {
+            let before = text[..at].trim_end_matches(is_path_char);
+            if !word.is_empty() && !before.ends_with('$') && !before.ends_with("${") {
+                out.insert(word.to_owned());
+            }
+            at += word.len();
+            at += text[at..].chars().next().map_or(0, char::len_utf8);
+        }
+    }
+    out
+}
+
+fn is_name_char(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
+
+fn is_path_char(c: char) -> bool {
+    is_name_char(c) || c == ':'
+}
+
+/// The words a command of a package receives that its registry entry says
+/// nothing about. The command can use any of them as the name of a variable of
+/// its caller, or run it as code. The entry of a core command states every
+/// variable it takes, and a command with no entry is code the analyser cannot
+/// see ([`unseen_code_may_run`]).
+#[derive(Debug, Default)]
+struct PassedWords {
+    /// Every name the literal text spells.
+    words: FxHashSet<String>,
+    /// Some of the text is computed.
+    computed: bool,
+}
+
+impl PassedWords {
+    fn of(sm: &SourceMap, command: &[Arg], roles: &WordRoles, env: MinifyEnv<'_>) -> Self {
+        let mut out = Self::default();
+        let head = token_text(sm, &command[0]);
+        let head = env.resolve(&head);
+        let args: Vec<String> = command[1..].iter().map(|arg| token_text(sm, arg)).collect();
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        let pure = Traits::PURE | Traits::PURE_EVALUATION;
+        let may_use_names = env.registry.get(head).is_some_and(|spec| {
+            spec.owning_package().is_some()
+                && !env
+                    .registry
+                    .invocation_traits(head, &args, None)
+                    .intersects(pure)
+        });
+        if !may_use_names {
+            return out;
+        }
+        for (index, arg) in command.iter().enumerate().skip(1) {
+            if roles.describes(index) {
+                continue;
+            }
+            out.add(sm, arg, env);
+        }
+        out
+    }
+
+    /// Add the arguments that `command` bakes into an alias.
+    fn add_alias(&mut self, sm: &SourceMap, command: &[Arg], env: MinifyEnv<'_>) {
+        let head = token_text(sm, &command[0]);
+        let head = env.resolve(&head);
+        let subcommand = command.get(1).map(|arg| token_text(sm, arg));
+        let binds = env.registry.get(head).is_some_and(|spec| {
+            let subcommand = subcommand.and_then(|word| spec.resolve_subcommand(&word));
+            spec.state_transitions.is_some()
+                || subcommand.is_some_and(|sub| sub.state_transitions.is_some())
+        });
+        if !binds {
+            return;
+        }
+        let words: Vec<String> = command[1..]
+            .iter()
+            .map(|arg| {
+                literal_text(sm, arg).map_or_else(
+                    || slice(sm.source(), command_span(std::slice::from_ref(arg))).to_owned(),
+                    ToOwned::to_owned,
+                )
+            })
+            .collect();
+        let baked = tcl_compiler::alias::alias_argument_count(env.registry, head, &words);
+        for arg in command.iter().rev().take(baked) {
+            self.add(sm, arg, env);
+        }
+    }
+
+    fn add(&mut self, sm: &SourceMap, arg: &Arg, env: MinifyEnv<'_>) {
+        for &token in &arg.tokens {
+            if !matches!(token.kind, TokenType::Esc | TokenType::Str) {
+                self.computed = true;
+                continue;
+            }
+            let text = sm.token_text(token);
+            let text = tcl_lexer::backslash_subst_in(text, env.dialect.grammar.escapes);
+            let words = text.split(|c: char| !is_name_char(c));
+            self.words.extend(
+                words
+                    .chain([&*text])
+                    .filter(|word| !word.is_empty())
+                    .map(ToOwned::to_owned),
+            );
+        }
+    }
 }
 
 /// The labels of the procedure scopes below `scope`.
@@ -1743,7 +1890,7 @@ fn spells_word(source: &str, written: &BTreeMap<usize, usize>, at: usize, name: 
         .is_some_and(|(_, &end)| at < end);
     let whole = !is_word_byte(at.checked_sub(1).map(|before| bytes[before]))
         && !is_word_byte(bytes.get(at + name.len()).copied());
-    let path = source[..at].trim_end_matches(|c: char| c.is_alphanumeric() || c == '_' || c == ':');
+    let path = source[..at].trim_end_matches(is_path_char);
     inside && whole && !path.ends_with('$') && !path.ends_with("${")
 }
 
@@ -1846,6 +1993,7 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
         let kept = barriers.kept.get(scope_label);
         let mut existing = names_in_use(source, dialect, scope, spelled);
         existing.extend(kept.into_iter().flatten().cloned());
+        existing.extend(barriers.aliased.words.iter().cloned());
         let mut var_map: BTreeMap<String, String> = BTreeMap::new();
 
         let mut var_names: Vec<&String> = scope.variables.keys().collect();
@@ -1928,6 +2076,9 @@ fn rename_offsets(
             .kept
             .get(scope_label)
             .is_some_and(|names| names.contains(var_name))
+        || barriers.aliased.words.contains(var_name)
+        || ((barriers.aliased.computed || barriers.passes_computed_names.contains(scope_label))
+            && barriers.data_words.contains(var_name))
         || (scope.kind == ScopeKind::Global
             && tcl_registry::special_vars::special_var(var_name).is_some())
     {
@@ -3721,6 +3872,14 @@ impl WordRoles {
                     .is_some_and(|grammar| grammar.family.evaluates_definition_apart()),
             same_frame: body_kind == tcl_registry::BodyKind::Plain,
         }
+    }
+
+    /// Whether the registry says that the word at `index` holds code, or names
+    /// a variable or a parameter.
+    fn describes(&self, index: usize) -> bool {
+        self.role(index).is_some()
+            || self.variable_names.contains(&index)
+            || self.parameters.contains(&index)
     }
 
     fn role(&self, index: usize) -> Option<WordRole> {

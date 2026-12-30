@@ -1964,21 +1964,26 @@ impl Analyser {
     /// Attach each read written above the first command that binds its
     /// variable (`if {[info exists v]} {…}; set v 1` in a loop), or in another
     /// `namespace eval` than the one that does, once the walk has bound every
-    /// variable of the frame.
-    pub(super) fn attach_early_var_reads(&mut self) {
+    /// variable of the frame. Those that find none are returned: a script
+    /// argument walked later may bind it.
+    pub(super) fn attach_early_var_reads(&mut self) -> Vec<EarlyVarRead> {
+        let mut unbound = Vec::new();
         for read in std::mem::take(&mut self.early_var_reads) {
             let root = &self.result.global_scope;
             let path = scope_at(root, &read.scope_path)
                 .filter(|scope| !scope.variables.contains_key(&read.name))
                 .and_then(|_| path_of_reopened_variable(root, &read.scope_path, &read.name))
-                .unwrap_or(read.scope_path);
+                .unwrap_or_else(|| read.scope_path.clone());
             if let Some(var) = scope_at_mut(&mut self.result.global_scope, &path)
                 .and_then(|scope| scope.variables.get_mut(&read.name))
             {
                 var.push_reference(read.span);
                 var.array_indices.extend(read.element);
+            } else {
+                unbound.push(read);
             }
         }
+        unbound
     }
 
     /// The variable names defined so far in the scope at `scope_path` —
@@ -2423,12 +2428,27 @@ pub(super) fn inner_of(source: &str, tok: Token) -> Option<(&str, u32)> {
 }
 
 /// A read of a name its frame had not bound yet when the walk reached it.
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(in crate::analyser) struct EarlyVarRead {
     scope_path: Vec<usize>,
     name: String,
     element: Option<String>,
     span: Span,
+}
+
+impl EarlyVarRead {
+    /// The read of an isolated body, whose frame is at `body_scope`, as the
+    /// document has it: `offset` bytes on, the frame at `scope`.
+    pub(in crate::analyser) fn rebased(
+        mut self,
+        body_scope: &[usize],
+        (offset, scope): (u32, &[usize]),
+    ) -> Option<Self> {
+        let inner = self.scope_path.strip_prefix(body_scope)?;
+        self.scope_path = [scope, inner].concat();
+        self.span = Span::new(self.span.start() + offset, self.span.end() + offset);
+        Some(self)
+    }
 }
 
 /// One collected read site: the variable word as written, where it is, and

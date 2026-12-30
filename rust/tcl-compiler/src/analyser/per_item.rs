@@ -932,6 +932,9 @@ impl Analyser {
             site.rebase(delta, &db.scope_path);
             self.proven_sites.push(site);
         }
+        let reads = std::mem::take(&mut frag.unbound_reads).into_iter();
+        self.early_var_reads
+            .extend(reads.filter_map(|read| read.rebased(&[], (delta, &db.scope_path))));
         self.graft_fragment_pending(db, frag, delta);
     }
 
@@ -1367,6 +1370,8 @@ pub struct BodyFragment {
     class_sites: Vec<super::state::VarCommandSite>,
     /// Literal checks awaiting the document's proven word values.
     proven_sites: Vec<super::diagnostics::ProvenSite>,
+    /// Reads of a name the body does not bind, from the body's own frame.
+    unbound_reads: Vec<super::scope::EarlyVarRead>,
     /// Why this body has to be walked with its document, if it does.
     fallback: Option<PerItemFallback>,
     /// Qualified (`::`/`static::`) reads that missed the isolated body's empty
@@ -1481,6 +1486,14 @@ fn seed_ensemble_facts(a: &mut super::state::Analyser, db: &DeferredBody) {
         .extend(db.prefixless_ensembles.iter().cloned());
 }
 
+/// The reads of an isolated body that found no variable, relative to the body.
+fn unbound_body_reads(a: &mut Analyser, proc_path: &[usize]) -> Vec<super::scope::EarlyVarRead> {
+    a.attach_early_var_reads()
+        .into_iter()
+        .filter_map(|read| read.rebased(proc_path, (0, &[])))
+        .collect()
+}
+
 /// Analyse one `proc` **or method** body as an isolated unit at **offset 0** — a
 /// pure function of `(body_text, namespace, scope_name, params, is_method,
 /// seeded_variables, pack_overlay)`, so a shifted-but-unedited body is a cache hit
@@ -1591,7 +1604,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
     } else {
         a.analyse_irules_proc_body(&db.body_text, body_tok, &proc_path);
     }
-    a.attach_early_var_reads();
+    let unbound_reads = unbound_body_reads(&mut a, &proc_path);
     let fallback = body_fallback(&mut a, &proc_path);
     let proc_scope = super::scope::scope_at_mut(&mut a.result.global_scope, &proc_path)
         .expect("reconstructed proc scope")
@@ -1609,6 +1622,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         cmd_sites: a.cmd_command_sites,
         class_sites: a.class_command_sites,
         proven_sites: a.proven_sites,
+        unbound_reads,
         fallback,
         global_reads: a.capture_global_reads.unwrap_or_default(),
         global_defs: a.capture_global_defs.unwrap_or_default(),

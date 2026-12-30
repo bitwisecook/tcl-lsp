@@ -30,6 +30,7 @@ use tcl_registry::{ArgRole, InvocationArguments, ScriptTiming, Traits};
 
 use super::CfgBuilder;
 use super::called_bodies::{called_prefixes, spellings};
+use super::upvar_info::ComputedCommand;
 use crate::ir::Statement;
 use crate::ir_helpers::{
     CommandWord, statement_command_words, text_command_substitutions, tokenise_command_words,
@@ -255,7 +256,7 @@ impl CfgBuilder<'_> {
             ScriptFrame::Global,
             effects,
         );
-        if self.proc_params.contains_key(head) {
+        if self.called.proc_params.contains_key(head) {
             effects.unseen |= self.reaches_past_its_caller(head);
             if frame != ScriptFrame::Own {
                 let called = self.upvar_effects_from_commands(&commands);
@@ -322,7 +323,8 @@ impl CfgBuilder<'_> {
 
     /// Whether the procedure `name` selects a frame beyond its caller's.
     fn reaches_past_its_caller(&self, name: &str) -> bool {
-        self.upvar_procs
+        self.called
+            .upvar_procs
             .get(name)
             .is_some_and(|info| !info.beyond_caller.is_empty())
     }
@@ -331,6 +333,31 @@ impl CfgBuilder<'_> {
     /// frame no summary states: a computed one, or one that links a computed
     /// name or calls a procedure that reaches past its caller.
     pub(super) fn applies_an_unread_lambda(&self, stmt: &Statement) -> bool {
+        self.applies_a_lambda_where(stmt, &|words| self.links_past_the_text(words))
+    }
+
+    /// Whether `stmt` applies a lambda that evaluates text a value gives
+    /// (`apply {{c} {expr $c}} $code`), which may name any variable of the
+    /// frames above it.
+    pub(super) fn applies_a_lambda_evaluating_text(&self, stmt: &Statement) -> bool {
+        self.applies_a_lambda_where(stmt, &|words| {
+            self.evaluates_text_in_another_frame(words)
+                || self.command_reaches_unseen(
+                    &self.command_bindings,
+                    words,
+                    ComputedCommand::InText,
+                    1,
+                )
+        })
+    }
+
+    /// Whether `stmt` applies a lambda that is computed, or that runs a command
+    /// whose words are `found`.
+    fn applies_a_lambda_where(
+        &self,
+        stmt: &Statement,
+        found: &dyn Fn(&[CommandWord]) -> bool,
+    ) -> bool {
         let Some(words) = statement_command_words(stmt) else {
             return false;
         };
@@ -356,7 +383,7 @@ impl CfgBuilder<'_> {
                 elements.get(1).is_some_and(|body| {
                     text_command_substitutions(&format!("[{body}]"), self.registry)
                         .all_commands()
-                        .any(|words| self.links_past_the_text(words))
+                        .any(|words| found(words))
                 })
             })
     }

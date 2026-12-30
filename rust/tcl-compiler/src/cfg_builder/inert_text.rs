@@ -28,6 +28,7 @@
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::side_effects::SideEffectTarget;
@@ -37,9 +38,12 @@ use tcl_registry::{
 };
 use tcl_syntax::expr::ast::ExprNode;
 
-use super::CfgBuilder;
 use super::called_bodies::ProcedureBody;
-use super::global_write_info::{GlobalWriteInfo, settle_evaluated_text};
+use super::global_write_info::{
+    GlobalWriteInfo, TextEvaluator, settle_evaluated_text, template_running_commands,
+};
+use super::upvar_info::ComputedCommand;
+use super::{CalledProcedures, CfgBuilder};
 use crate::ir::{Script, Statement};
 use crate::ir_helpers::{CommandWord, statement_command_words};
 use crate::naming::normalise_var_name;
@@ -86,10 +90,23 @@ impl Values {
     }
 }
 
+/// What a procedure's parameters are taken to hold.
+#[derive(Clone, Copy)]
+pub(super) enum Parameters {
+    /// Any text.
+    Unknown,
+    /// Inert text.
+    Inert,
+}
+
 impl CfgBuilder<'_> {
     /// Whether the procedure `body` evaluates an expression whose text its own
-    /// statements do not show to be inert.
-    fn evaluates_unread_text_in(&mut self, body: &ProcedureBody<'_>) -> bool {
+    /// statements do not show to be inert, given what its `parameters` hold.
+    fn evaluates_unread_text_in(
+        &mut self,
+        body: &ProcedureBody<'_>,
+        parameters: Parameters,
+    ) -> bool {
         // A script of another frame has other variables under the same names.
         let mut one_frame = matches!(body.body, std::borrow::Cow::Borrowed(_));
         crate::ir::for_each_statement(&body.body, &mut |stmt| {
@@ -98,7 +115,7 @@ impl CfgBuilder<'_> {
         self.invocation_namespace =
             crate::ir::ExecutionNamespace::exact(&body.procedure.execution_namespace);
         self.inert_names = if one_frame {
-            self.inert_names_of(body.name, &body.procedure.body)
+            self.inert_names_of(body.name, &body.procedure.body, parameters)
         } else {
             HashSet::new()
         };
@@ -107,7 +124,12 @@ impl CfgBuilder<'_> {
 
     /// The names of the function `qname` that hold only inert text, or none
     /// where a command of `script` may write a name this cannot tell.
-    pub(super) fn inert_names_of(&self, qname: &str, script: &Script) -> HashSet<String> {
+    pub(super) fn inert_names_of(
+        &self,
+        qname: &str,
+        script: &Script,
+        parameters: Parameters,
+    ) -> HashSet<String> {
         if !self.computes_an_expression(script) {
             return HashSet::new();
         }
@@ -119,9 +141,13 @@ impl CfgBuilder<'_> {
             ..Values::default()
         };
         for key in super::qualified_lookup_keys(qname) {
-            values.lose(self.proc_params.get(&key).into_iter().flatten());
+            let names = self.called.proc_params.get(&key).into_iter().flatten();
+            match parameters {
+                Parameters::Unknown => values.lose(names),
+                Parameters::Inert => names.for_each(|name| values.give(name, Value::Number)),
+            }
         }
-        let mut readable = !self.is_proc_body || self.proc_params.contains_key(qname);
+        let mut readable = !self.is_proc_body || self.called.proc_params.contains_key(qname);
         crate::ir::for_each_statement(script, &mut |stmt| {
             readable = readable && self.read_values(stmt, &mut values);
         });
@@ -191,7 +217,9 @@ impl CfgBuilder<'_> {
     }
 
     /// The words the command `words` evaluates as an expression, under every
-    /// command its head may name (`interp alias {} = {} expr`).
+    /// command its head may name (`interp alias {} = {} expr`). For a summary,
+    /// a template whose commands it runs is one of them; in the frame at hand
+    /// the effects of `subst` say what that may do.
     pub(super) fn expression_words(&self, words: &[CommandWord]) -> Vec<CommandWord> {
         let Some((head, args)) = words
             .split_first()
@@ -227,6 +255,30 @@ impl CfgBuilder<'_> {
         found
     }
 
+    /// Whether the command `words`, in a frame whose variables nothing is known
+    /// of, evaluates an expression or a template that a value gives.
+    pub(super) fn evaluates_text_in_another_frame(&self, words: &[CommandWord]) -> bool {
+        let template = || {
+            let (head, args) = words.split_first()?;
+            let spellings: Vec<&str> = args
+                .iter()
+                .map(|word| word.literal().unwrap_or_default())
+                .collect();
+            args.get(template_running_commands(
+                self.registry,
+                head.literal()?,
+                &spellings,
+            )?)
+            .cloned()
+        };
+        self.expression_words(words)
+            .into_iter()
+            .chain(template())
+            .any(|word| {
+                word.expanded || word.substituted && !self.word_is_inert(&word.text, &|_| false)
+            })
+    }
+
     fn expression_words_of(&self, head: &str, args: &[CommandWord]) -> Vec<CommandWord> {
         if self.concatenates_an_expression(head) {
             return args.to_vec();
@@ -235,9 +287,15 @@ impl CfgBuilder<'_> {
             .iter()
             .map(|word| word.literal().unwrap_or_default())
             .collect();
+        let template = || {
+            self.settles_summaries
+                .then(|| template_running_commands(self.registry, head, &spellings))
+                .flatten()
+        };
         self.registry
             .arg_indices_for_role(head, &spellings, ArgRole::Expr)
             .into_iter()
+            .chain(template())
             .filter_map(|index| args.get(index).cloned())
             .collect()
     }
@@ -250,13 +308,14 @@ impl CfgBuilder<'_> {
 
     /// Whether the module defines a math function of its own.
     fn defines_math_functions(&self) -> bool {
-        self.proc_params
+        self.called
+            .proc_params
             .keys()
             .any(|name| name.contains("mathfunc::"))
     }
 
     /// Whether `text` is its own value and holds nothing an expression runs.
-    fn is_plain(&self, text: &str) -> bool {
+    pub(super) fn is_plain(&self, text: &str) -> bool {
         !(text.contains(['$', '[', '\\']) || text.contains('(') && self.defines_math_functions())
     }
 
@@ -575,7 +634,7 @@ impl CfgBuilder<'_> {
                 values.lose(variable.literal().map(str::to_owned).iter());
             }
         }
-        !(self.call_is_unseen(stmt, super::upvar_info::ComputedCommand::Handed)
+        !(self.call_is_unseen(stmt, self.least_unseen())
             || called.is_some_and(|info| self.may_trace_any_global(info))
             || statement_command_words(stmt).is_some_and(|words| self.may_run_events(&words)))
     }
@@ -613,7 +672,7 @@ impl CfgBuilder<'_> {
     /// Whether `head` is a command of the registry or a procedure of the
     /// module.
     fn is_known_head(&self, head: &str) -> bool {
-        self.registry.get(head).is_some() || self.proc_params.contains_key(head)
+        self.registry.get(head).is_some() || self.called.proc_params.contains_key(head)
     }
 
     /// Whether the word `text` substitutes only values `inert` accepts, and
@@ -701,7 +760,7 @@ impl CfgBuilder<'_> {
     /// Whether `head` may run anything but the registry's command of that name.
     fn is_redefined(&self, head: &str) -> bool {
         let own = tcl_syntax::naming::normalise_qualified_name(head);
-        self.proc_params.contains_key(head)
+        self.called.proc_params.contains_key(head)
             || self
                 .invocation_namespace
                 .for_head(head)
@@ -748,15 +807,17 @@ impl CfgBuilder<'_> {
 }
 
 /// Decide which procedures of `bodies` evaluate a value that may name an outer
-/// variable, and settle the summaries of `context` with it.
+/// variable, and settle the summaries of `context` with it. The value may run
+/// any command too (`expr $c` with `[incr ::n]`), so a call of such a procedure
+/// runs code nobody has read.
 pub(super) fn settle_summaries(
     context: super::CfgContext,
     bodies: &[ProcedureBody<'_>],
     registry: &CommandRegistry,
     command_classes: &super::CfgCommandClasses,
 ) -> super::CfgContext {
-    let (upvar_procs, proc_params, mut global_write_procs, command_bindings) = context;
-    let evaluating: HashSet<std::sync::Arc<str>> = global_write_procs
+    let (upvar_procs, proc_params, global_write_procs, command_bindings) = context;
+    let evaluating: HashSet<TextEvaluator> = global_write_procs
         .values()
         .flat_map(|info| info.evaluated_in.iter().cloned())
         .collect();
@@ -770,35 +831,85 @@ pub(super) fn settle_summaries(
     }
     let mut builder = CfgBuilder::new_with_upvars_and_classes(
         true,
-        upvar_procs,
-        proc_params,
-        std::mem::take(&mut global_write_procs),
+        CalledProcedures::new(upvar_procs, proc_params, global_write_procs),
         command_bindings,
         registry,
         command_classes.clone(),
     )
     .with_lexer_config(tcl_lexer::LexerConfig::for_profile(registry.profile()));
     builder.is_proc_body = true;
-    let unread: HashSet<&str> = bodies
-        .iter()
-        .filter(|body| evaluating.contains(body.name.as_str()))
-        .filter(|body| builder.evaluates_unread_text_in(body))
-        .map(|body| body.name.as_str())
-        .collect();
+    builder.settles_summaries = true;
+    let mut unread: HashSet<&str> = HashSet::new();
+    // Those whose text comes from their arguments alone.
+    let mut from_arguments: HashSet<&str> = HashSet::new();
+    for body in bodies {
+        let name = body.name.as_str();
+        if evaluating.contains(&TextEvaluator::Procedure(name.into()))
+            && builder.evaluates_unread_text_in(body, Parameters::Unknown)
+        {
+            unread.insert(name);
+            if builder.is_plain(&body.procedure.params_raw)
+                && !builder.evaluates_unread_text_in(body, Parameters::Inert)
+            {
+                from_arguments.insert(name);
+            }
+        }
+    }
     let CfgBuilder {
-        upvar_procs,
-        proc_params,
-        mut global_write_procs,
+        called,
         command_bindings,
         ..
     } = builder;
-    settle_evaluated_text(&mut global_write_procs, |name| unread.contains(name));
+    let CalledProcedures {
+        mut upvar_procs,
+        proc_params,
+        mut global_write_procs,
+        ..
+    } = Rc::unwrap_or_clone(called);
+    let is_unread = |evaluator: &TextEvaluator| match evaluator {
+        TextEvaluator::Procedure(name) => unread.contains(&**name),
+        TextEvaluator::Lambda => true,
+    };
+    for (name, info) in &global_write_procs {
+        let evaluated = || {
+            info.evaluated_in
+                .iter()
+                .filter(|evaluator| is_unread(evaluator))
+        };
+        if evaluated().next().is_none() {
+            continue;
+        }
+        // The arguments of a call further in are not the ones of this call.
+        let own = |evaluator: &TextEvaluator| match evaluator {
+            TextEvaluator::Procedure(evaluating) => {
+                from_arguments.contains(&**evaluating) && names_the_procedure(name, evaluating)
+            }
+            TextEvaluator::Lambda => false,
+        };
+        let runs = if evaluated().all(own) {
+            ComputedCommand::InArguments
+        } else {
+            ComputedCommand::InText
+        };
+        upvar_procs
+            .entry(name.clone())
+            .or_default()
+            .note_called_command(runs);
+    }
+    settle_evaluated_text(&mut global_write_procs, is_unread);
     (
         upvar_procs,
         proc_params,
         global_write_procs,
         command_bindings,
     )
+}
+
+/// Whether the lookup key `key` can stand for the procedure `qname`.
+fn names_the_procedure(key: &str, qname: &str) -> bool {
+    super::qualified_lookup_keys(qname)
+        .iter()
+        .any(|own| own == key)
 }
 
 /// Whether every `$` of `text` starts a variable's name. A lone one stays in

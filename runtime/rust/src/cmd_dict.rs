@@ -553,8 +553,13 @@ fn incr(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
     // Current value object (borrowed from `target`), or `None` when the key is
     // absent — the seam then treats it as 0, as C's `dict incr` does.
     let cur = match dict::dict_get(target, &obj_bytes(key)) {
-        Ok(Some(v)) => Some(v),
-        _ => None,
+        Ok(cur) => cur,
+        Err(error) => {
+            if is_new {
+                drop_fresh(target);
+            }
+            return bad_dict(interp, error);
+        }
     };
     // Coercion order matches C: an existing value goes through `TclIncrObj`
     // (current value, then increment); a new key only checks the increment is

@@ -1462,14 +1462,16 @@ pub struct CompilationUnit {
     /// ([`tcl_lexer::LexerConfig::declaring`]).
     pub source_encoding: Option<tcl_dialect::DeclaredEncoding>,
     /// This document as a rewrite has to read it ([`Self::for_rewrites`]),
-    /// when it has a definition whose name is computed.
+    /// when it has a definition whose name is computed, or a call that
+    /// evaluates text.
     pub rewrite_unit: Option<RewriteUnit>,
 }
 
 /// A document with a definition whose name is computed, built again for the
 /// rewrites. The definition may take over any command, so a rewrite has to
 /// allow for every later call running code no analysis sees, which leaves
-/// nothing for a report to say about the locals (#3568).
+/// nothing for a report to say about the locals (#3568). So does each call of
+/// a procedure that evaluates the text of an argument (#3667).
 ///
 /// The build waits until a rewrite asks for it.
 #[derive(Debug, Clone)]
@@ -2400,15 +2402,27 @@ impl CompilationUnit {
         ir_module.computed_definitions = crate::ir::ComputedDefinitions::HaveNewNames;
         let module_cfg = build_module_cfg(&ir_module, options);
         let has_computed_definition = module_cfg.2.command_bindings().has_unnameable_definition();
+        let unit = Self::build_lowered(source, ir_module, module_cfg, options, cache);
+        let reads_otherwise = has_computed_definition || unit.evaluates_text_in_a_call();
         Self {
-            rewrite_unit: has_computed_definition.then(|| RewriteUnit::new(options)),
-            ..Self::build_lowered(source, ir_module, module_cfg, options, cache)
+            rewrite_unit: reads_otherwise.then(|| RewriteUnit::new(options)),
+            ..unit
         }
     }
 
+    /// Whether some call may run code the module cannot see only for text the
+    /// callee evaluates ([`crate::cfg::Function::unseen_in_text`]).
+    fn evaluates_text_in_a_call(&self) -> bool {
+        std::iter::once(&self.top_level)
+            .chain(self.procedures.values())
+            .chain(self.methods.values())
+            .chain(self.body_units.values())
+            .any(|unit| unit.cfg.unseen_in_text)
+    }
+
     /// The unit whose facts a rewrite may rely on. It is this one, unless the
-    /// document has a definition whose name is computed
-    /// ([`RewriteUnit`]). `registry` is the one this unit was built with.
+    /// document has a definition whose name is computed or a call that
+    /// evaluates text ([`RewriteUnit`]). `registry` is the one this unit was built with.
     #[must_use]
     pub fn for_rewrites(&self, registry: &CommandRegistry) -> &Self {
         self.rewrite_unit.as_ref().map_or(self, |rewrite| {

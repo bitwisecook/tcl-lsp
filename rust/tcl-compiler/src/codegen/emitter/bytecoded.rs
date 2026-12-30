@@ -38,6 +38,7 @@ use super::super::statements::StoreTarget;
 use super::super::values::{is_qualified, split_array_ref};
 use super::super::{CodegenCtx, SiteBinding};
 use super::super::{INDEX_END, bytecode_imm};
+use tcl_syntax::naming::names_namespace_variable;
 
 /// Try to emit specialised bytecode for `cmd args...` via a typed registry
 /// hook. Returns `true` if the hook handled the command;
@@ -849,13 +850,14 @@ fn local_target(ctx: &CodegenCtx, index: usize, word: &str) -> Option<StoreTarge
 /// the link is the *point* at which C reports `bad variable name "…": can't
 /// create a scalar variable that looks like an array element`, and that report
 /// lives in the commands. Compiling these names to `nsupvar`/`upvar` would
-/// silently create the mislinked variable instead.
+/// silently create the mislinked variable instead. A relative qualified name
+/// (`ns::x`) is not a local either.
 /// `append`/`lappend`/`unset` take [`local_target`] — they have real element
 /// opcodes.
 fn scalar_target(ctx: &CodegenCtx, index: usize, word: &str) -> Option<String> {
     local_target(ctx, index, word)
         .map(|target| target.name)
-        .filter(|name| split_array_ref(name).is_none())
+        .filter(|name| split_array_ref(name).is_none() && !names_namespace_variable(name))
 }
 
 /// True when `var` names a variable codegen can resolve to a compiled
@@ -1992,6 +1994,12 @@ mod tests {
             &mut proc_ctx,
             "global",
             &["::g::x".into()],
+            &mut used
+        ));
+        assert!(!try_bytecoded(
+            &mut proc_ctx,
+            "global",
+            &["g::x".into()],
             &mut used
         ));
         // `global` scans `::` even inside an array-looking index. The generic

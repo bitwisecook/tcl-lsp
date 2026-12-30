@@ -666,7 +666,7 @@ impl CfgBuilder<'_> {
         }
         if !target.registry_backed {
             if calls == 0 {
-                if let Some(info) = self.upvar_procs.get(command) {
+                if let Some(info) = self.called.upvar_procs.get(command) {
                     if info.jump_scripts.takes_computed(args) {
                         return LoopJumps::EITHER;
                     }
@@ -753,7 +753,7 @@ impl CfgBuilder<'_> {
                 return any;
             };
             for target in self.command_bindings.targets(&head, namespace) {
-                if let Some(info) = self.upvar_procs.get(&target.command) {
+                if let Some(info) = self.called.upvar_procs.get(&target.command) {
                     jumps.add(info.loop_jumps);
                 }
             }
@@ -831,7 +831,7 @@ impl CfgBuilder<'_> {
                             &self.command_bindings,
                             head,
                             &[],
-                            super::upvar_info::ComputedCommand::Handed,
+                            self.least_unseen(),
                         )
                 });
         if dispatches {
@@ -866,7 +866,7 @@ impl CfgBuilder<'_> {
             .last()
             .is_some_and(|(end, _)| self.endless_loops.contains(end))
             && self.command_bindings.holds_a_command_table()
-            && self.command_reaches_unseen(&self.command_bindings, words, 0)
+            && self.command_reaches_unseen(&self.command_bindings, words, self.least_unseen(), 0)
     }
 
     /// Note that the loop left at `end` shows no way out: its condition always

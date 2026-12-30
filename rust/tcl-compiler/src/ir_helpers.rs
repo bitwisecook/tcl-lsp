@@ -38,6 +38,7 @@ use crate::expr_ast::ExprNode;
 pub(crate) use crate::ir::ExecutionNamespace;
 use crate::ir::{CommandTokens, Script, Statement, TryHandler, WordExpr, WordPart};
 use crate::naming::normalise_var_name;
+use crate::read_scripts::ReadScripts;
 use crate::segmenter::SegmentedCommand;
 use crate::var_refs::VarReferenceScanner;
 
@@ -235,7 +236,7 @@ const MAX_DEFS_COLLECT_DEPTH: tcl_core_types::RecursionLimit = tcl_core_types::R
 /// Collect all variable names defined anywhere inside a script (recursive).
 ///
 /// Walks through structured IR nodes (`If`, `For`, `While`, `Foreach`,
-/// `Catch`, `Try`, `Switch`) to find every assignment, call-def, and
+/// `Block`, `Catch`, `Try`, `Switch`) to find every assignment, call-def, and
 /// iteration variable.
 #[must_use]
 pub fn defs_from_ir_script(script: &Script) -> Vec<String> {
@@ -305,6 +306,8 @@ fn collect_defs_from_script(script: &Script, defs: &mut Vec<String>, depth: u32)
                 }
                 collect_defs_from_script(body, defs, depth + 1);
             }
+
+            Statement::Block { body, .. } => collect_defs_from_script(body, defs, depth + 1),
 
             Statement::Catch {
                 body,
@@ -1855,6 +1858,26 @@ impl EvaluatedCommandSubstitutions {
             .is_empty()
     }
 
+    /// Whether the taint that these commands leave takes solving them as
+    /// scripts of their own. A package's command may leave a variable the value
+    /// it held, which the names it writes do not tell.
+    pub(crate) fn needs_solving(&self, registry: &CommandRegistry) -> bool {
+        let of_a_package = |words: &&Vec<CommandWord>| {
+            words.first().is_some_and(|head| {
+                registry
+                    .get(&head.text)
+                    .is_some_and(|spec| spec.tcllib_package.is_some())
+            })
+        };
+        self.writes_in_body(registry)
+            || !variable_write_effects_from_commands(
+                self.all_commands().filter(of_a_package),
+                registry,
+            )
+            .names
+            .is_empty()
+    }
+
     /// [`Self::all_commands`], each flagged when it is reached only through a
     /// brace-quoted word the callee evaluates in this frame (an expression or
     /// a protected script), where an earlier operand or command may stop it.
@@ -1886,7 +1909,33 @@ pub(crate) fn evaluated_command_substitutions(
     stmt: &Statement,
     registry: &CommandRegistry,
 ) -> EvaluatedCommandSubstitutions {
-    evaluated_command_substitutions_with_heads(stmt, registry, None)
+    evaluated_command_substitutions_with_replay(stmt, registry, None, None, None)
+}
+
+/// [`evaluated_command_substitutions`], splitting only text `read` has not.
+#[must_use]
+pub(crate) fn evaluated_command_substitutions_reading(
+    stmt: &Statement,
+    registry: &CommandRegistry,
+    read: Option<&ReadScripts>,
+) -> EvaluatedCommandSubstitutions {
+    evaluated_command_substitutions_with_replay(stmt, registry, read, None, None)
+}
+
+/// [`evaluated_command_substitutions`] for a question about the whole module,
+/// where a template that is run-time data (`subst $text`) counts as text and
+/// not as code out of sight.
+#[must_use]
+pub(crate) fn evaluated_command_substitutions_but_templates(
+    stmt: &Statement,
+    registry: &CommandRegistry,
+) -> EvaluatedCommandSubstitutions {
+    let surfaces = evaluated_command_substitution_surfaces(stmt, registry);
+    let context = SubstitutionWalkContext {
+        trusts_templates: true,
+        ..SubstitutionWalkContext::at_statement(registry, None)
+    };
+    walk_surfaces_in(&surfaces, context)
 }
 
 /// [`evaluated_command_substitutions`] with a caller-supplied head resolver.
@@ -1902,7 +1951,7 @@ pub(crate) fn evaluated_command_substitutions_with_heads(
     registry: &CommandRegistry,
     heads: Option<EmbeddedHeadResolver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
-    evaluated_command_substitutions_with_replay(stmt, registry, heads, None)
+    evaluated_command_substitutions_with_replay(stmt, registry, None, heads, None)
 }
 
 /// Recover invocations while replaying each completed command before the next
@@ -1912,11 +1961,12 @@ pub(crate) fn evaluated_command_substitutions_with_heads(
 pub(crate) fn evaluated_command_substitutions_with_replay(
     stmt: &Statement,
     registry: &CommandRegistry,
+    read: Option<&ReadScripts>,
     heads: Option<EmbeddedHeadResolver<'_>>,
     observe: Option<EmbeddedCommandObserver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
     let surfaces = evaluated_command_substitution_surfaces(stmt, registry);
-    walk_surfaces(&surfaces, registry, heads, observe)
+    walk_surfaces(&surfaces, registry, read, heads, observe)
 }
 
 /// The command a recovered substitution head reaches, and the words an alias
@@ -1946,9 +1996,12 @@ pub(crate) struct CommandReach {
     pub(crate) in_body: bool,
 }
 
+#[derive(Clone, Copy)]
+#[allow(clippy::struct_excessive_bools)] // Independent facts of a position, not a state machine.
 struct SubstitutionWalkContext<'a> {
     config: LexerConfig,
     registry: &'a CommandRegistry,
+    read: Option<&'a ReadScripts>,
     heads: Option<EmbeddedHeadResolver<'a>>,
     observe: Option<EmbeddedCommandObserver<'a>>,
     conditional: bool,
@@ -1956,6 +2009,8 @@ struct SubstitutionWalkContext<'a> {
     in_body: bool,
     /// Inside a script whose `break` and `continue` its command takes.
     holds_jumps: bool,
+    /// A `subst` template that is run-time data is taken to run no command.
+    trusts_templates: bool,
 }
 
 impl<'a> SubstitutionWalkContext<'a> {
@@ -1970,11 +2025,20 @@ impl<'a> SubstitutionWalkContext<'a> {
                     LexerConfig::from_grammar(profile.grammar)
                 }),
             registry,
+            read: None,
             heads,
             observe: None,
             conditional: false,
             in_body: false,
             holds_jumps: false,
+            trusts_templates: false,
+        }
+    }
+
+    fn commands(&self, script: &str) -> Vec<Vec<CommandWord>> {
+        match self.read {
+            Some(read) => read.commands(script, self.config).to_vec(),
+            None => tokenise_command_words(script, self.config),
         }
     }
 
@@ -2011,6 +2075,10 @@ fn walk_text(
         out.opaque = true;
         return;
     }
+    // Such text runs nothing and cannot fail to lex.
+    if !text.contains(['[', '$', '{', '"']) {
+        return;
+    }
     let source_map = SourceMap::new(text);
     let Ok(tokens) = crate::word_subst::substituted_text_lexer(text, context.config).tokenise_all()
     else {
@@ -2044,7 +2112,7 @@ fn walk_text(
         if token.kind != TokenType::Cmd {
             continue;
         }
-        for words in tokenise_command_words(inner, context.config) {
+        for words in context.commands(inner) {
             walk_recovered_command(words, context, depth, reach, out);
         }
     }
@@ -2598,12 +2666,14 @@ fn walk_template_regions(
     };
     match crate::value_transfer::literal_template_plan(registry, lookup, &texts, source) {
         Some(plan) => {
-            out.opaque |= plan.dynamic && (plan.kinds.commands || plan.kinds.variables);
+            out.opaque |= !context.trusts_templates
+                && plan.dynamic
+                && (plan.kinds.commands || plan.kinds.variables);
             for region in &plan.script_regions {
                 walk_frame_script(&region.script.script, ScriptRun::Body, context, depth, out);
             }
         }
-        None => out.opaque = true,
+        None => out.opaque |= !context.trusts_templates,
     }
 }
 
@@ -2648,7 +2718,7 @@ fn walk_frame_script(
 ) {
     out.in_frame_texts.push(script.to_owned());
     let in_body = context.in_body || run != ScriptRun::Protected;
-    let commands = tokenise_command_words(script, context.config);
+    let commands = context.commands(script);
     let mut exit: Option<String> = None;
     for (position, inner) in commands.into_iter().enumerate() {
         let first = out.evaluation_order.len();
@@ -2880,6 +2950,7 @@ pub(crate) fn command_substitutions_in_surfaces_with_replay(
             target: false,
         },
         registry,
+        None,
         heads,
         observe,
     )
@@ -2915,17 +2986,29 @@ pub(crate) fn commands_of_script(
 fn walk_surfaces(
     surfaces: &EvaluatedCommandSubstitutionSurfaces<'_>,
     registry: &CommandRegistry,
+    read: Option<&ReadScripts>,
     heads: Option<EmbeddedHeadResolver<'_>>,
     observe: Option<EmbeddedCommandObserver<'_>>,
+) -> EvaluatedCommandSubstitutions {
+    let context = SubstitutionWalkContext {
+        read,
+        observe,
+        ..SubstitutionWalkContext::at_statement(registry, heads)
+    };
+    walk_surfaces_in(surfaces, context)
+}
+
+fn walk_surfaces_in(
+    surfaces: &EvaluatedCommandSubstitutionSurfaces<'_>,
+    context: SubstitutionWalkContext<'_>,
 ) -> EvaluatedCommandSubstitutions {
     let mut out = EvaluatedCommandSubstitutions {
         opaque: surfaces.opaque,
         ..EvaluatedCommandSubstitutions::default()
     };
     let context = SubstitutionWalkContext {
-        observe,
         conditional: surfaces.conditional,
-        ..SubstitutionWalkContext::at_statement(registry, heads)
+        ..context
     };
     for (at, surface) in surfaces.surfaces.iter().enumerate() {
         walk_surface(surface, &context, 0, Reach::Statement, &mut out);
@@ -2993,13 +3076,14 @@ pub(crate) fn expression_command_substitutions(
     registry: &CommandRegistry,
     heads: Option<EmbeddedHeadResolver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
-    expression_command_substitutions_with_replay(expr, registry, heads, None)
+    expression_command_substitutions_with_replay(expr, registry, None, heads, None)
 }
 
 #[must_use]
 pub(crate) fn expression_command_substitutions_with_replay(
     expr: &ExprNode,
     registry: &CommandRegistry,
+    read: Option<&ReadScripts>,
     heads: Option<EmbeddedHeadResolver<'_>>,
     observe: Option<EmbeddedCommandObserver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
@@ -3016,6 +3100,7 @@ pub(crate) fn expression_command_substitutions_with_replay(
             target: false,
         },
         registry,
+        read,
         heads,
         observe,
     )
@@ -3054,6 +3139,7 @@ pub(crate) fn text_command_substitutions(
             target: false,
         },
         registry,
+        None,
         None,
         None,
     )
