@@ -1107,18 +1107,26 @@ fn solve_interprocedural_taints_with_seed_option(
     // interpreter-global receiver facts in that mode: a top-level `ttk::entry
     // .user` remains the same command inside a later callback procedure
     // without retroactively typing a procedure invoked before construction.
-    let global_instance_classes =
-        crate::interprocedural::global_instance_classes(&cu.ir_module, registry);
-    let fallback_interproc = crate::interprocedural::InterproceduralAnalysis {
-        tainted_global_writes: crate::interprocedural::tainted_global_writes(
-            &cu.ir_module,
-            registry,
-            &global_instance_classes,
-        ),
-        global_instance_classes,
-        ..crate::interprocedural::InterproceduralAnalysis::default()
+    let fallback_interproc = || {
+        let global_instance_classes =
+            crate::interprocedural::global_instance_classes(&cu.ir_module, registry);
+        crate::interprocedural::InterproceduralAnalysis {
+            tainted_global_writes: crate::interprocedural::tainted_global_writes(
+                &cu.ir_module,
+                registry,
+                &global_instance_classes,
+            ),
+            global_instance_classes,
+            ..crate::interprocedural::InterproceduralAnalysis::default()
+        }
     };
-    let interproc = cu.interproc.as_ref().or(Some(&fallback_interproc));
+    let fallback;
+    let interproc = if let Some(known) = &cu.interproc {
+        Some(known)
+    } else {
+        fallback = fallback_interproc();
+        Some(&fallback)
+    };
     let mut infer = |qname: &str,
                      params: &[String],
                      fu: &FunctionUnit,

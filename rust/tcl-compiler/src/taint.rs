@@ -99,7 +99,7 @@
 //! [`Traits::TAINT_SINK`] / [`Traits::EVALUATES_CODE`] plus each spec's
 //! declared output/log sink code) rather than matching command names.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use tcl_core_types::{DiagCode, DiagFamily};
 
@@ -478,33 +478,24 @@ pub(crate) fn unique_instance_class<'a>(
     classes.iter().next().map(String::as_str)
 }
 
-/// Whether a registry-typed instance call exposes `variable` to external
-/// input through one of its class/factory options.
-fn instance_taints_var_write(
+/// The class of the registry-typed instance whose options a call sets: one of
+/// them may expose a variable to external input.
+fn configured_class<'a>(
     registry: &CommandRegistry,
     command: &str,
     args: &[&str],
-    dialect: Option<&'static tcl_dialect::DialectProfile>,
-    instance_classes: Option<&LocalInstanceClasses>,
-    source_position: Option<u32>,
-    variable: &str,
-) -> bool {
+    ctx: TaintCtx<'a>,
+) -> Option<&'a str> {
     if args.is_empty() {
-        return false;
+        return None;
     }
-    let Some(class) = unique_instance_class(command, instance_classes, source_position) else {
-        return false;
-    };
-    let dialect = dialect_to_point(dialect);
-    let Some(invocation) = registry.resolve_instance_invocation(class, command, args, dialect)
-    else {
-        return false;
-    };
-    invocation
-        .semantics
-        .traits
+    let class = unique_instance_class(command, ctx.instance_classes, ctx.source_position)?;
+    let dialect = dialect_to_point(ctx.dialect);
+    let invocation = registry.resolve_instance_invocation(class, command, args, dialect)?;
+    let traits = invocation.semantics.traits;
+    traits
         .contains(Traits::CONFIGURES_INSTANCE_OPTIONS)
-        && tcl_registry::taint::taints_var_write(registry, class, &args[1..], dialect, variable)
+        .then_some(class)
 }
 
 /// Build the local receiver → class facts needed by object-method taint
@@ -1386,7 +1377,9 @@ fn read_taint<S: std::hash::BuildHasher>(
 
 /// What a statement's words answer for each name it defines, read once.
 #[derive(Default)]
-struct StatementWords {
+struct StatementWords<'a> {
+    /// The class of the instance it configures.
+    configured: std::cell::OnceCell<Option<&'a str>>,
     /// The taint its command stores.
     stored: Option<TaintLattice>,
     nested: Option<NestedWrites>,
@@ -1661,14 +1654,14 @@ fn named_reads_taint<S: std::hash::BuildHasher>(
 }
 
 /// Determine the taint produced by a statement's definition(s).
-fn evaluate_taint_def<S: std::hash::BuildHasher>(
+fn evaluate_taint_def<'a, S: std::hash::BuildHasher>(
     stmt: &Statement,
     defined_var: Symbol,
     uses: &HashMap<Symbol, u32>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
-    ctx: TaintCtx<'_>,
+    ctx: TaintCtx<'a>,
     ssa: &SsaFunction,
-    shared: &mut StatementWords,
+    shared: &mut StatementWords<'a>,
 ) -> TaintLattice {
     let ctx = ctx.at(stmt.span().start());
     if matches!(
@@ -1710,15 +1703,21 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
                 &arg_refs,
                 dialect_to_point(ctx.dialect),
                 defined_name,
-            ) || instance_taints_var_write(
-                ctx.registry,
-                command,
-                &arg_refs,
-                ctx.dialect,
-                ctx.instance_classes,
-                ctx.source_position,
-                defined_name,
             ) {
+                return TaintLattice::tainted();
+            }
+            let configured = *shared
+                .configured
+                .get_or_init(|| configured_class(ctx.registry, command, &arg_refs, ctx));
+            if configured.is_some_and(|class| {
+                tcl_registry::taint::taints_var_write(
+                    ctx.registry,
+                    class,
+                    &arg_refs[1..],
+                    dialect_to_point(ctx.dialect),
+                    defined_name,
+                )
+            }) {
                 return TaintLattice::tainted();
             }
             if interproc_call_taints_global(command, defined_name, ctx) {
@@ -1931,6 +1930,13 @@ impl TaintIndex {
                     places.extend(paired.map(|at| (block, at)));
                 }
             }
+            let end = ssa_block.statements.len();
+            for read in ssa.cell_reads_at(block, end) {
+                let own = std::iter::once((read.symbol, read.version));
+                for key in own.chain(read.sources.iter().copied()) {
+                    readers.entry(key).or_default().push((block, end));
+                }
+            }
         }
         Self {
             preds: cfg.predecessors_fx(),
@@ -1946,6 +1952,9 @@ struct TaintSolve<'a> {
     taints: &'a mut HashMap<ValueKey, TaintLattice>,
     index: &'a TaintIndex,
     stale: FxHashMap<BlockId, Vec<bool>>,
+    /// The statements found to read a value that is not among their recorded
+    /// uses.
+    late: FxHashMap<ValueKey, BTreeSet<(BlockId, usize)>>,
     changed: bool,
 }
 
@@ -1956,12 +1965,13 @@ impl<'a> TaintSolve<'a> {
         ssa: &SsaFunction,
     ) -> Self {
         let stale = |(&id, block): (&BlockId, &crate::ssa::SsaBlock)| {
-            (id, vec![true; block.statements.len()])
+            (id, vec![true; block.statements.len() + 1])
         };
         Self {
             taints,
             index,
             stale: ssa.blocks.iter().map(stale).collect(),
+            late: FxHashMap::default(),
             changed: true,
         }
     }
@@ -1996,7 +2006,9 @@ impl<'a> TaintSolve<'a> {
             return;
         }
         self.changed = true;
-        for &(block, index) in self.index.readers.get(&key).into_iter().flatten() {
+        let recorded = self.index.readers.get(&key).into_iter().flatten();
+        let late = self.late.get(&key).into_iter().flatten();
+        for &(block, index) in recorded.chain(late) {
             if let Some(stale) = self.stale.get_mut(&block) {
                 stale[index] = true;
             }
@@ -2290,9 +2302,6 @@ fn propagate_statement_taints(
         });
         let placed = placed.as_ref().zip(run.as_ref());
         let calls = by_name::Site::of(cfg, ssa_block, index, ctx);
-        if calls.is_some() {
-            solve.keep_stale(bn, index);
-        }
         // `incr` adds to what its scripts leave in the name.
         let view = placed
             .filter(|_| !matches!(stmt, Statement::Incr { .. }))
@@ -2364,11 +2373,17 @@ fn propagate_statement_taints(
             }
             inferences.push(((var, ver), inferred));
         }
+        for key in calls.into_iter().flat_map(by_name::Site::into_reads) {
+            solve.late.entry(key).or_default().insert((bn, index));
+        }
         for (key, inferred) in inferences {
             solve.join(key, inferred);
         }
     }
-    propagate_cell_read_taints(solve, ssa, bn, ssa_block.statements.len());
+    let end = ssa_block.statements.len();
+    if solve.take_stale(bn, end) {
+        propagate_cell_read_taints(solve, ssa, bn, end);
+    }
 }
 
 /// The taint of what the interpreter stores in the global that a link at `at`

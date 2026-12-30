@@ -1410,6 +1410,7 @@ fn solve(inputs: &SolveInputs<'_>, round: &Round) -> Solved {
         external: &external,
     };
     let mut state = SweepState {
+        unwidened: values.keys().copied().collect(),
         values,
         executable_blocks,
         executable_edges: HashSet::new(),
@@ -1421,6 +1422,7 @@ fn solve(inputs: &SolveInputs<'_>, round: &Round) -> Solved {
 
     let SweepState {
         mut values,
+        unwidened: _,
         executable_blocks,
         executable_edges,
         existence,
@@ -1704,6 +1706,9 @@ impl BlockExit {
 /// edges, and the existence rung when the run computes it.
 struct SweepState {
     values: HashMap<ValueKey, LatticeValue>,
+    /// The keys that got a value since the last barrier widened them, and
+    /// those it left alone: a barrier needs to look at no others.
+    unwidened: Vec<ValueKey>,
     executable_blocks: HashSet<BlockId>,
     executable_edges: HashSet<(BlockId, BlockId)>,
     existence: Option<ExistenceRun>,
@@ -1764,12 +1769,17 @@ impl SweepContext<'_> {
         if bn != self.cfg.entry {
             changed |= sccp_process_phis(&mut state.values, ssa_block, &incoming_exec);
             record_phi_folded_types(&state.values, ssa_block, &incoming_exec, self.driver);
+            let phis = ssa_block.phis.iter();
+            state
+                .unwidened
+                .extend(phis.map(|phi| (phi.name, phi.version)));
         }
 
         // The refinements every executable edge into the block carries
         // narrow the versions they name for its statements and its
         // terminator; the φs above read each version's own value.
         let narrowed = self.narrow(bn, state, &mut changed);
+        state.unwidened.extend(narrowed.iter().map(|(key, _)| *key));
 
         // The existence rung enters the block with the join of its
         // executable edges, which is each φ's fact.
@@ -1787,7 +1797,7 @@ impl SweepContext<'_> {
         let throwing = self.regions.throwing.contains(&bn);
         self.driver.set_throwing(throwing);
         let run = sccp_process_statements(
-            &mut state.values,
+            (&mut state.values, &mut state.unwidened),
             ssa_block,
             self.ssa,
             StatementInputs {
@@ -1834,6 +1844,7 @@ impl SweepContext<'_> {
         if let Some(at) = at {
             changed |= at.leave(self.driver, run.exit.entry_throws);
         }
+        state.unwidened.extend(narrowed.iter().map(|(key, _)| *key));
         restore_values(&mut state.values, narrowed);
         changed
     }
@@ -4109,7 +4120,7 @@ struct CatchBodies<'a> {
 /// reads, advances each place it defines by its storage outcome — the
 /// externally mutable ones stay may-bound — and applies its clobber.
 fn sccp_process_statements(
-    values: &mut HashMap<ValueKey, LatticeValue>,
+    (values, unwidened): (&mut HashMap<ValueKey, LatticeValue>, &mut Vec<ValueKey>),
     ssa_block: &crate::ssa::SsaBlock,
     ssa: &SsaFunction,
     inputs: StatementInputs<'_>,
@@ -4130,6 +4141,7 @@ fn sccp_process_statements(
     // evaluated over it.
     let mut before_marker = None;
     for (index, stmt_ssa) in ssa_block.statements.iter().enumerate() {
+        unwidened.extend(written_keys(stmt_ssa, index, clobbers));
         // The fresh versions a call to code the module cannot see leaves take
         // effect after the inputs and the barrier of the call they stand
         // beside.
@@ -4167,16 +4179,11 @@ fn sccp_process_statements(
             stmt_ssa.statement,
             Statement::Barrier { .. } | Statement::UpFrame { .. }
         ) {
-            // A `return` that leaves the procedure writes nothing, and
-            // nothing of the frame runs after it: the values its own words
-            // read stay what they are.
-            if !stmt_ssa.statement.is_return_barrier() {
-                changed |= widen_at_barrier(
-                    values,
-                    (index, stmt_ssa),
-                    (driver, existence.as_deref_mut()),
-                );
-            }
+            changed |= widen_at_barrier(
+                (values, unwidened),
+                (index, stmt_ssa),
+                (driver, existence.as_deref_mut()),
+            );
             continue;
         }
         // An opaque `catch` body the enumeration runs gives the names it
@@ -4229,6 +4236,18 @@ fn sccp_process_statements(
         }
     }
     StatementsRun { changed, exit }
+}
+
+/// The keys `statement`, the one at `index` of its block, gives values.
+fn written_keys<'a>(
+    statement: &'a SsaStatement,
+    index: usize,
+    clobbers: Option<&'a crate::ssa::BlockValueClobbers>,
+) -> impl Iterator<Item = ValueKey> + 'a {
+    let fresh = clobbers.and_then(|at| at.get(&index)).into_iter().flatten();
+    let defs = statement.defs.iter();
+    defs.map(|(&symbol, &version)| (symbol, version))
+        .chain(fresh.map(|(&symbol, &(_, fresh))| (symbol, fresh)))
 }
 
 /// A literal scalar store into an ordinary local can fail only when it
@@ -4579,10 +4598,15 @@ fn clobber_at_unseen_call(
 /// is widened and the statement's own definitions are opaque. Whether a value
 /// moved.
 fn widen_at_barrier(
-    values: &mut HashMap<ValueKey, LatticeValue>,
+    (values, unwidened): (&mut HashMap<ValueKey, LatticeValue>, &mut Vec<ValueKey>),
     (index, stmt_ssa): (usize, &SsaStatement),
     (driver, existence): (&LatticeDriver<'_>, Option<&mut ExistenceAt<'_>>),
 ) -> bool {
+    // A `return` that leaves the procedure writes nothing, and nothing of the
+    // frame runs after it: the values its own words read stay what they are.
+    if stmt_ssa.statement.is_return_barrier() {
+        return false;
+    }
     let mut changed = false;
     // Barriers widen all currently-tracked values — EXCEPT
     // version-0 (parameter) seeds, which hold the caller's
@@ -4605,18 +4629,21 @@ fn widen_at_barrier(
     // so they only say what the name held as the statement started — the
     // dictionary a `dict with` binds its keys from (#2246).
     let redefined = |key: &ValueKey| stmt_ssa.defs.get(&key.0).is_some_and(|&ver| ver != key.1);
-    let keys: Vec<ValueKey> = values
-        .iter()
-        .filter(|(key, value)| {
-            **value != LatticeValue::Overdefined && key.1 != 0 && !redefined(key)
-        })
-        .map(|(key, _)| *key)
-        .collect();
-    for k in keys {
-        if set_value(values, k, &LatticeValue::Overdefined) {
+    unwidened.retain(|key| {
+        let is_open = values
+            .get(key)
+            .is_none_or(|value| *value != LatticeValue::Overdefined);
+        if !is_open || key.1 == 0 {
+            return false;
+        }
+        if redefined(key) {
+            return true;
+        }
+        if values.contains_key(key) && set_value(values, *key, &LatticeValue::Overdefined) {
             changed = true;
         }
-    }
+        false
+    });
     // A widened value states nothing of its type either.
     driver.forget_folded_except(redefined);
     // A barrier also *defines* variables of its own (e.g. `dict for {x
@@ -6846,7 +6873,7 @@ mod tests {
         let escaping: HashSet<String> = HashSet::new();
         assert!(
             sccp_process_statements(
-                &mut values,
+                (&mut values, &mut Vec::new()),
                 &block,
                 &ssa,
                 StatementInputs {
@@ -6902,6 +6929,49 @@ mod tests {
     /// A barrier widens every value but the earlier versions of the name it
     /// defines, which reads after it never see: `dict with` reads the
     /// dictionary the `dict unset` left (#2246).
+    /// A barrier widens what was set since the one before it, and what that one
+    /// left alone because it defines the name itself.
+    #[test]
+    fn each_barrier_widens_what_the_one_before_it_did_not() {
+        let mut ssa = bare_ssa();
+        let [x, y, z] = ["x", "y", "z"].map(|name| ssa.intern_var(name));
+        let barrier = |defs| SsaStatement {
+            statement: Statement::Barrier {
+                span: Span::new(0, 0),
+                reason: "eval".into(),
+                command: "eval".into(),
+                canonical_command: None,
+                args: vec!["$s".into()],
+                tokens: None,
+            },
+            uses: HashMap::new(),
+            defs,
+            may_defs: std::collections::HashSet::new(),
+            quoted_uses: std::collections::HashSet::new(),
+            name_only_uses: std::collections::HashSet::new(),
+        };
+        let one = LatticeValue::Const(ConstValue::Int(1));
+        let driver = LatticeDriver::detached(None, FoldPolicy::default());
+        let mut values = HashMap::from([((x, 1), one.clone()), ((y, 0), one.clone())]);
+        let mut unwidened: Vec<ValueKey> = values.keys().copied().collect();
+        let mut widen = |values: &mut HashMap<ValueKey, LatticeValue>, new, defs| {
+            unwidened.extend(new);
+            let place = (0, &barrier(defs));
+            widen_at_barrier((values, &mut unwidened), place, (&driver, None))
+        };
+
+        assert!(widen(&mut values, None, HashMap::from([(x, 2)])));
+        assert_eq!(values[&(x, 1)], one, "the barrier reads what `x` held");
+        assert_eq!(values[&(x, 2)], LatticeValue::Overdefined);
+
+        values.insert((z, 1), one.clone());
+        assert!(widen(&mut values, Some((z, 1)), HashMap::new()));
+        assert_eq!(values[&(x, 1)], LatticeValue::Overdefined);
+        assert_eq!(values[&(z, 1)], LatticeValue::Overdefined);
+        assert_eq!(values[&(y, 0)], one, "a parameter keeps the caller's value");
+        assert!(!widen(&mut values, None, HashMap::new()));
+    }
+
     #[test]
     fn a_barrier_keeps_the_versions_of_the_name_it_defines() {
         let cu = cu(
