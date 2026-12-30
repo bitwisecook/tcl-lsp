@@ -1,0 +1,6 @@
+8.5.00280.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+walk.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+small.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+tiny.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+min.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+plain.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0

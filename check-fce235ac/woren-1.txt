@@ -1,0 +1,25 @@
+BREAK t.0010 Hid case=zfresh lib.tcl:8:9 (('8.6', 'h\nh\nh\nsw\npong sum ping zfresh Zed\n'), ['lib.tcl:8:9', 'lib.tcl:11:21', 'lib.tcl:12:35', 'lib.tcl:13:22', 'lib.tcl:20:36'])
+BREAK t.0025 sum free=zfresh lib.tcl:13:9 (('8.6', 'old\nh\n0\n::Beta\n'), ['lib.tcl:13:9', 'lib.tcl:22:9'])
+BREAK t.0025 sum case=Zfresh lib.tcl:13:9 (('8.6', 'old\nh\n0\n::Beta\n'), ['lib.tcl:13:9', 'lib.tcl:22:9'])
+BASE t.0044   can't read "cnt": no such variable None
+BREAK t.0064 sum free=zfresh lib.tcl:23:9 (('8.6', 'h\n0\nok\n0\nlate zfresh ping\nmix\nok\nf\n'), ['lib.tcl:23:9', 'main.tcl:8:9'])
+BREAK t.0076 pong case=Zfresh lib.tcl:12:9 (('8.6', 'unknown method "Zfresh": must be Zed, destroy, ping or sum'), ['lib.tcl:12:9', 'main.tcl:3:4', 'main.tcl:4:28', 'main.tcl:4:41', 'main.tcl:5:13'])
+BREAK t.0080 sum free=zfresh lib.tcl:25:9 (('8.6', '1\nh\n0\nobj\n4\npong late zfresh ping Zed\n'), ['lib.tcl:25:9'])
+BREAK o.0099 Alpha free=Zfresh main.tcl:5:18 (('8.6', 'lib\nping Alpha\nh\n1\n'), ['main.tcl:5:18', 'main.tcl:15:12', 'main.tcl:16:2', 'main.tcl:17:15', 'main.tcl:18:2', 'main.tcl:19:2', 'main.tcl:20:18', 'main.tcl:20:30', 'main.tcl:21:14'])
+BASE o.0109   can't read "cnt": no such variable None
+BASE t.0110   can't read "cnt": no such variable None
+BREAK o.0125 pong free=zfresh main.tcl:12:9 (('8.6', 'tap\ntap\n3\n3\n0\ntap\ntap\ntap\nh\n'), ['main.tcl:12:9', 'main.tcl:20:9'])
+BREAK o.0125 pong case=Zfresh main.tcl:12:9 (('8.6', 'tap\ntap\n3\n3\n0\ntap\ntap\ntap\nh\n'), ['main.tcl:12:9', 'main.tcl:20:9'])
+BREAK t.0127 lib free=zfresh lib.tcl:1:6 (('8.6', 'invalid command name "lib"'), ['lib.tcl:1:6'])
+BREAK t.0157 pong free=zfresh lib.tcl:12:9 (('8.6', 'old\n1\n1\n6\nnewer sum zfresh ping Zed\n1\n1\n'), ['lib.tcl:12:9', 'main.tcl:3:45'])
+BREAK t.0157 newer free=zfresh lib.tcl:17:19 (('8.6', 'old\n1\n1\n6\npong sum zfresh ping Zed\n1\n1\n'), ['lib.tcl:17:19', 'lib.tcl:19:13'])
+BREAK t.0158 Hid case=zfresh lib.tcl:8:9 (('8.6', 'tap\nold\ntap\ntap\nh\ntap\ntap\nh\n2\npong newer tap sum ping zfresh Zed\ntap\ntap\nh\ntap\nt'), ['lib.tcl:8:9', 'lib.tcl:11:21', 'lib.tcl:13:47'])
+BREAK o.0160 ping free=zfresh main.tcl:11:9 (('8.6', 'unknown method "ping": must be Zed, destroy, pong, sum or zfresh'), ['main.tcl:11:9'])
+BREAK t.0163 Hid case=zfresh lib.tcl:8:9 (('8.6', 'tap\nsw\nold\n1\n2\npong tap sum late ping zfresh Zed\ntap\n1\nf\ntap\ntap\n2\ntap\ntap\nHid D'), ['lib.tcl:8:9', 'lib.tcl:13:47', 'lib.tcl:40:30', 'lib.tcl:47:9'])
+BASE o.0175   can't read "cnt": no such variable None
+BREAK o.0203 lib free=zfresh main.tcl:1:6 (('8.6', 'invalid command name "lib"'), ['main.tcl:1:6'])
+BREAK t.0232 fwd free=zfresh main.tcl:7:10 (('8.6', 'ok\nlate zfresh\n1\n'), ['main.tcl:7:10'])
+BREAK t.0236 sum free=zfresh lib.tcl:13:9 (('8.6', '1\npong late zfresh ping Zed\npong late zfresh ping Zed\n'), ['lib.tcl:13:9'])
+BREAK t.0236 sum case=Zfresh lib.tcl:13:9 (('8.6', '1\npong late ping Zed\npong late ping Zed\n'), ['lib.tcl:13:9'])
+BREAK t.0236 Hid case=zfresh lib.tcl:8:9 (('8.6', '1\npong sum late ping zfresh Zed\npong sum late ping zfresh Zed\n'), ['lib.tcl:8:9'])
+TOTAL 250 programs {'ok': 1246, 'none': 1431, 'refused': 4223, 'BREAK': 20, 'BASE': 4}

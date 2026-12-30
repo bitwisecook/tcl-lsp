@@ -1,0 +1,39 @@
+=== p6n against p5h
+NEW bind.test 6755:12 T100 Tainted variable $pos1 flows into expr operand; numeric coercion may misinterpret value (use Tcl num
+NEW bind.test 6790:12 T100 Tainted variable $dim flows into expr operand; numeric coercion may misinterpret value (use Tcl nume
+NEW bind.test 6801:12 T100 Tainted variable $dim flows into expr operand; numeric coercion may misinterpret value (use Tcl nume
+NEW bind.test 7007:5 T100 Tainted variable $x1 flows into expr operand; numeric coercion may misinterpret value (use Tcl numer
+NEW button.test 2981:15 W001 Unknown subcommand 'f' for widget 'radiobutton' (expected: the enclosing test catches errors from th
+GONE button.test 2981:15 W001 Unknown subcommand 'f' for widget 'radiobutton'
+NEW canvPsGrph.tcl 45:8 T100 Tainted variable $what flows into expr operand; numeric coercion may misinterpret value (use Tcl num
+NEW canvPsGrph.tcl 54:8 T100 Tainted variable $what flows into expr operand; numeric coercion may misinterpret value (use Tcl num
+NEW canvPsGrph.tcl 60:8 T100 Tainted variable $what flows into expr operand; numeric coercion may misinterpret value (use Tcl num
+NEW canvPsGrph.tcl 72:8 T100 Tainted variable $what flows into expr operand; numeric coercion may misinterpret value (use Tcl num
+NEW canvText.test 881:5 T100 Tainted variable $x flows into expr operand; numeric coercion may misinterpret value (use Tcl numeri
+NEW grid.test 836:30 W001 Unknown subcommand '^' for 'grid' (expected: the enclosing test catches errors from this script)
+GONE grid.test 836:30 W001 Unknown subcommand '^' for 'grid'
+NEW listbox.test 2853:15 W001 Unknown subcommand 'itemco' for widget 'listbox' (expected: the enclosing test catches errors from t
+NEW listbox.test 2972:15 W001 Unknown subcommand 'itemcg' for widget 'listbox' (expected: the enclosing test catches errors from t
+GONE listbox.test 2853:15 W001 Unknown subcommand 'itemco' for widget 'listbox'
+GONE listbox.test 2972:15 W001 Unknown subcommand 'itemcg' for widget 'listbox'
+NEW pack.test 1628:28 W002 'pack content' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1) (expected:
+NEW pack.test 1646:28 W002 'pack content' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1) (expected:
+GONE pack.test 1628:28 W002 'pack content' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1)
+GONE pack.test 1646:28 W002 'pack content' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1)
+NEW scale.test 330:18 W001 Unknown subcommand 'foo' for 'scale' (expected: the enclosing test catches errors from this script)
+GONE scale.test 330:18 W001 Unknown subcommand 'foo' for 'scale'
+NEW select.test 103:8 T100 Tainted variable $display flows into expr operand; numeric coercion may misinterpret value (use Tcl 
+NEW text.test 1481:61 T100 Tainted variable $args flows into uplevel; possible code injection
+NEW text.test 2935:18 E003 Too many arguments for 'text pendingsync': expected at most 0, got 1 — usage: pathName pendingsync (
+GONE text.test 2935:18 E003 Too many arguments for 'text pendingsync': expected at most 0, got 1 — usage: pathName pendingsync
+NEW textDisp.test 1883:18 E002 Too few arguments for 'text see': expected at least 1, got 0 — usage: pathName see index (expected: 
+NEW textDisp.test 1886:18 E003 Too many arguments for 'text see': expected at most 1, got 2 — usage: pathName see index (expected: 
+GONE textDisp.test 1883:18 E002 Too few arguments for 'text see': expected at least 1, got 0 — usage: pathName see index
+GONE textDisp.test 1886:18 E003 Too many arguments for 'text see': expected at most 1, got 2 — usage: pathName see index
+NEW ttk_entry.test 254:33 W210 Variable 'x' is read before it is set
+NEW winfo.test 27:10 W120 "toplevel" requires `package require Tk`
+NEW winfo.test 177:5 T100 Tainted variable $x flows into expr operand; numeric coercion may misinterpret value (use Tcl numeri
+GONE winfo.test 140:5 W120 "toplevel" requires `package require Tk`
+{('NEW', 'T100'): 12, ('NEW', 'W001'): 5, ('GONE', 'W001'): 5, ('NEW', 'W002'): 2, ('GONE', 'W002'): 2, ('NEW', 'E003'): 2, ('GONE', 'E003'): 2, ('NEW', 'E002'): 1, ('GONE', 'E002'): 1, ('NEW', 'W210'): 1, ('NEW', 'W120'
+=== p6n against p6b
+{} one side empty: ['8.6.18_tests_bind.test 264/0', '6.18_tests_button.test 43/0', '.6.18_tests_entry.test 209/0', '.18_tests_listbox.test 95/0', '8.6.18_tests_menu.test 39/0', '.18_tests_spinbox.test 206/0', '8.6.18_tes
