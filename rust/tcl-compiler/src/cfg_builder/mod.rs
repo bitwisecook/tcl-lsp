@@ -745,12 +745,8 @@ pub(crate) struct CfgBuilder<'a> {
     /// computed-head command (`[$o m]`) alone raises — see
     /// [`crate::cfg::Function::caller_frame_barrier_except_computed_heads`].
     caller_frame_barrier_except_computed_heads: crate::dynamic_names::DynamicNameBarrier,
-    /// [`Self::caller_frame_barrier`]'s `writes` less those of a callee's
-    /// caller-frame script that spells the names it writes — see
-    /// [`crate::cfg::Function::caller_frame_unspelled_writes`].
-    caller_frame_unspelled_writes: bool,
-    /// See [`crate::cfg::Function::callee_reads_by_value`].
-    callee_reads_by_value: bool,
+    /// [`crate::cfg::Function::callee_names`].
+    callee_names: crate::cfg::CalleeNames,
     /// [`crate::cfg::Function::caller_frame_barrier_blocks`], by name.
     caller_frame_barrier_blocks: Option<BTreeSet<String>>,
     /// The commands read since the last [`Self::placing_barrier`] raised a
@@ -933,8 +929,7 @@ impl<'a> CfgBuilder<'a> {
             caller_frame_barrier: crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_barrier_except_computed_heads:
                 crate::dynamic_names::DynamicNameBarrier::default(),
-            caller_frame_unspelled_writes: false,
-            callee_reads_by_value: false,
+            callee_names: crate::cfg::CalleeNames::default(),
             caller_frame_barrier_blocks: Some(BTreeSet::new()),
             barrier_unplaced: false,
             alias_observations: AliasObservations::default(),
@@ -1512,7 +1507,7 @@ impl<'a> CfgBuilder<'a> {
         let opaque = embedded.opaque || self.evaluates_unlocated_script(&stmt);
         let opaque_script = opaque.then(|| stmt.span());
         let unspelled = (
-            self.caller_frame_unspelled_writes,
+            self.callee_names.unspelled_writes,
             self.receiver_calls.unspelled_writes_beside,
         );
         self.record_caller_frame_barrier(
@@ -1522,7 +1517,7 @@ impl<'a> CfgBuilder<'a> {
             opaque_script,
         );
         if stays {
-            self.caller_frame_unspelled_writes = unspelled.0 || embedded_effects.writes_unspelled();
+            self.callee_names.unspelled_writes = unspelled.0 || embedded_effects.writes_unspelled();
             self.receiver_calls.unspelled_writes_beside =
                 unspelled.1 || embedded_effects.unspelled_beside_heads();
         }
@@ -1617,7 +1612,7 @@ impl<'a> CfgBuilder<'a> {
         self.caller_frame_barrier_except_computed_heads = self
             .caller_frame_barrier_except_computed_heads
             .union(barrier);
-        self.caller_frame_unspelled_writes |= barrier.writes;
+        self.callee_names.unspelled_writes |= barrier.writes;
         self.receiver_calls.unspelled_writes_beside |= barrier.writes;
     }
 
@@ -1653,7 +1648,7 @@ impl<'a> CfgBuilder<'a> {
     ) {
         self.record_local_alias_observers(direct_effects);
         self.record_local_alias_observers(embedded_effects);
-        if !self.is_proc_body && !self.callee_reads_by_value {
+        if !self.is_proc_body && !self.callee_names.reads_by_value {
             let computed = self.frame_script_evaluates_unread_text(stmt);
             self.record_computed_global_read(computed);
         }
@@ -1678,7 +1673,7 @@ impl<'a> CfgBuilder<'a> {
     /// be any variable of a global frame. A procedure's own globals are
     /// observed as links already.
     fn record_computed_global_read(&mut self, observes_computed: bool) {
-        self.callee_reads_by_value |= observes_computed && !self.is_proc_body;
+        self.callee_names.reads_by_value |= observes_computed && !self.is_proc_body;
     }
 
     /// Whether the call statement `stmt` itself runs code the module cannot
@@ -2618,7 +2613,7 @@ impl<'a> CfgBuilder<'a> {
         }
         let opaque_beside_heads =
             direct.opaque_except_computed_heads || embedded.opaque_except_computed_heads;
-        self.caller_frame_unspelled_writes |=
+        self.callee_names.unspelled_writes |=
             direct.writes_unspelled() || embedded.writes_unspelled();
         self.receiver_calls.unspelled_writes_beside |=
             direct.unspelled_beside_heads() || embedded.unspelled_beside_heads();
@@ -4066,8 +4061,7 @@ impl<'a> CfgBuilder<'a> {
         func.caller_frame_barrier = self.caller_frame_barrier;
         func.caller_frame_barrier_except_computed_heads =
             self.caller_frame_barrier_except_computed_heads;
-        func.caller_frame_unspelled_writes = self.caller_frame_unspelled_writes;
-        func.callee_reads_by_value = self.callee_reads_by_value;
+        func.callee_names = self.callee_names;
         self.settle_unplaced_barrier();
         func.caller_frame_barrier_blocks = self
             .caller_frame_barrier_blocks
