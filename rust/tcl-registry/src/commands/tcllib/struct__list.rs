@@ -224,6 +224,8 @@ const SUBCOMMANDS: &[SubCommand] = &[
         // Rewrites the list variable it names.
         arg_roles: &[(0, ArgRole::VarWrite)],
         traits: Traits::READS_BEFORE_WRITE,
+        // It raises an error where the variable is not set.
+        safe_on_uninit: Some(&[]),
         mutator: true,
         ..SubCommand::DEFAULT
     },
@@ -274,6 +276,8 @@ const SUBCOMMANDS: &[SubCommand] = &[
         // Rewrites the list variable it names.
         arg_roles: &[(0, ArgRole::VarWrite)],
         traits: Traits::READS_BEFORE_WRITE,
+        // It raises an error where the variable is not set.
+        safe_on_uninit: Some(&[]),
         mutator: true,
         ..SubCommand::DEFAULT
     },
