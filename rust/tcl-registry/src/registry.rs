@@ -4246,6 +4246,22 @@ impl CommandRegistry {
         out
     }
 
+    /// The members that are commands inside the definitions of the `available`
+    /// definers ([`crate::definer::DefinerFamily::members_are_commands`]).
+    #[must_use]
+    pub fn definition_commands(
+        &self,
+        available: impl Fn(&str) -> bool,
+    ) -> std::collections::HashSet<&'static str> {
+        self.by_name
+            .iter()
+            .filter(|(name, _)| available(name))
+            .filter_map(|(_, specs)| specs.last()?.definition_body)
+            .filter(|grammar| grammar.family.members_are_commands())
+            .flat_map(|grammar| grammar.members.iter().map(|member| member.keyword))
+            .collect()
+    }
+
     /// Whether `name` **writes or modifies** the variable named by its
     /// first argument (`set` / `append` / `lappend` / `incr` / `lset`):
     /// [`Traits::FIRST_ARG_VARNAME`] minus the destroy-only `unset`
@@ -12925,6 +12941,18 @@ mod tests {
                 body: 2,
             })
         );
+    }
+
+    #[test]
+    fn definition_commands_come_from_the_available_definers() {
+        let registry = crate::model::ingress::static_context_for("tcl9.0").commands();
+        let commands = registry.definition_commands(|name| name == "oo::define");
+        assert!(commands.contains("method") && commands.contains("superclass"));
+        assert!(!commands.contains("puts"));
+        assert!(registry.definition_commands(|_| false).is_empty());
+        // snit runs a definition in an interpreter of its own.
+        let snit = registry.definition_commands(|name| name.starts_with("snit::"));
+        assert!(snit.is_empty());
     }
 
     #[test]

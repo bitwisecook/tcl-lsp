@@ -308,10 +308,11 @@ fn global(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         let Some((ns, tail)) = interp.resolve_var_target(GLOBAL, &name) else {
             return no_namespace(interp, b"access", &name);
         };
+        let (base, elem) = split_array_ref(&tail);
         let link = Link {
             home: VarHome::Namespace(ns),
-            name: tail.clone(),
-            elem: None,
+            name: base,
+            elem,
         };
         if let Err(code) = link_local(interp, link, &tail) {
             return code;
@@ -423,7 +424,11 @@ pub(crate) fn link_local(interp: &mut Interp, link: Link, local: &[u8]) -> Resul
     if interp.upvar_would_invert(&link, local) {
         return Err(inverted_upvar(interp, local));
     }
-    if split_array_ref(local).1.is_some() {
+    // 8.4 makes a variable whose whole name is `a(k)`, which no element access
+    // reaches.
+    if interp.runtime_version() >= tcl_dialect::TclVersion::V8_5
+        && split_array_ref(local).1.is_some()
+    {
         let mut m = b"bad variable name \"".to_vec();
         m.extend_from_slice(local);
         m.extend_from_slice(b"\": can't create a scalar variable that looks like an array element");
