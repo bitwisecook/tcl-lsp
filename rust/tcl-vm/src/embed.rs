@@ -383,6 +383,7 @@ impl Vm {
         for name in doomed {
             self.remove_registered_command(&name);
         }
+        self.members_withheld = true;
         removed
     }
 

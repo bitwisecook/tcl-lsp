@@ -212,6 +212,11 @@ pub fn shipped_ensemble_map(name: &str, release: TclVersion) -> Option<&'static 
     MAPS.get(name)?[release as usize].as_deref()
 }
 
+/// The names of the commands that some release ships as an ensemble.
+pub fn shipped_ensemble_names() -> impl Iterator<Item = &'static str> {
+    SHIPPED.iter().map(|shipped| shipped.name)
+}
+
 /// The registry's own spelling of the shipped ensemble `name`.
 #[must_use]
 pub fn shipped_ensemble_name(name: &str) -> Option<&'static str> {
@@ -247,6 +252,17 @@ pub fn split_member_command(command: &str) -> Option<(&'static str, &'static str
     let shipped = SHIPPED.iter().find(|shipped| shipped.name == ensemble)?;
     let (member, _) = shipped.members.iter().find(|(name, _)| *name == member)?;
     Some((shipped.name, member))
+}
+
+/// Whether the procedure `body` at `command` only loads `clock.tcl`, as those do
+/// that Tcl 8.6's `init.tcl` puts at three members of `clock`. A runtime's own
+/// `clock` stands in for that file, which needs parts of C Tcl.
+#[must_use]
+pub fn loads_clock_script(command: &str, body: &str) -> bool {
+    matches!(
+        split_member_command(command),
+        Some(("clock", "add" | "format" | "scan"))
+    ) && body.contains("clock.tcl")
 }
 
 /// Whether `release` has `command`, where that names a member of a shipped
@@ -351,6 +367,15 @@ mod tests {
         assert_eq!(names(TclVersion::V8_5), ["chan", "info", "string"]);
         assert_eq!(names(TclVersion::V8_6).len(), SHIPPED.len() - 1);
         assert_eq!(names(TclVersion::V9_1).len(), SHIPPED.len());
+    }
+
+    #[test]
+    fn a_stub_that_loads_the_clock_script_is_told_from_a_replacement() {
+        let stub = "variable TclLibDir\nsource [file join $TclLibDir clock.tcl]";
+        assert!(loads_clock_script("::tcl::clock::format", stub));
+        assert!(!loads_clock_script("::tcl::clock::format", "return mine"));
+        assert!(!loads_clock_script("::tcl::clock::seconds", stub));
+        assert!(!loads_clock_script("::tcl::string::length", stub));
     }
 
     #[test]

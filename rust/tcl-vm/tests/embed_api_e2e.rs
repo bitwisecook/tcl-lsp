@@ -387,6 +387,11 @@ fn retain_commands_reduces_the_table_to_a_whitelist() {
     let ok = vm.invoke_command("string", &[Value::string("length"), Value::string("abc")]);
     assert!(ok.code.is_ok());
     assert_eq!(ok.result.to_str().to_string(), "3");
+    let handle = vm
+        .compile_function("set cmd string\nreturn [string length abc][$cmd length de]")
+        .expect("compiles");
+    let compiled = vm.invoke_function(&handle);
+    assert_eq!(compiled.result.to_str().to_string(), "32");
     // … and a removed one is gone, not merely hidden.
     let denied = vm.invoke_command("open", &[Value::string("/etc/passwd")]);
     assert!(!denied.code.is_ok());

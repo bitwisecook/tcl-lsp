@@ -1119,6 +1119,9 @@ pub struct InterpState {
     cancellation: RefCell<tcl_cmd_core::interp::Cancellation>,
     /// The frame whose inline exception range consumes an ordinary cancellation.
     cancellation_handler_frame: Cell<Option<usize>>,
+    /// Whether a command of a shipped ensemble's namespace has been created,
+    /// moved or deleted since this interpreter was made.
+    members_changed: Rc<Cell<bool>>,
     /// The rewrites, outermost first, that made the command to dispatch next.
     pub(crate) rewrites: RefCell<Vec<Rewrite>>,
     /// A nested compiled range bypassed its handler and is returning through
@@ -1536,6 +1539,7 @@ impl Interp {
             recursion_limit: Cell::new(RECURSION_LIMIT),
             cancellation: RefCell::default(),
             cancellation_handler_frame: Cell::new(None),
+            members_changed: Rc::default(),
             rewrites: RefCell::default(),
             skip_inline_handlers: Cell::new(false),
             packages: RefCell::new(crate::cmd_package::PackageState::with_core(
@@ -2172,6 +2176,13 @@ impl Interp {
     pub(crate) fn attach_identities(&mut self) {
         let registry = crate::environment::store_for_profile(self.dialect_profile());
         self.attach_identities_from(registry);
+        let mut namespaces = self.namespaces.borrow_mut();
+        for name in tcl_registry::shipped_ensembles::shipped_ensemble_names() {
+            if let Some(ns) = namespaces.find_namespace(GLOBAL, format!("::tcl::{name}").as_bytes())
+            {
+                namespaces.watch_commands(ns, &self.members_changed);
+            }
+        }
     }
 
     /// The sweep over one generation's store. Only [`Self::attach_identities`]
@@ -2228,6 +2239,16 @@ impl Interp {
         namespaces.resolve_generation(GLOBAL, name)
     }
 
+    /// Whether the member command `target` loads what this runtime's own
+    /// ensemble stands in for.
+    fn member_loads_script(&self, target: &[u8]) -> bool {
+        matches!(self.namespaces.borrow().resolve(GLOBAL, target), Some(Command::Proc(def))
+        if tcl_registry::shipped_ensembles::loads_clock_script(
+            &String::from_utf8_lossy(target),
+            &String::from_utf8_lossy(&def.body),
+        ))
+    }
+
     /// An ensemble intrinsic is valid while the shipped map and the builtins
     /// it targets retain their registered identities.
     fn ensemble_uses_shipped_targets(&self, token: &crate::ensemble::EnsembleToken) -> bool {
@@ -2240,6 +2261,8 @@ impl Interp {
                         return false;
                     };
                     self.shipped_builtin_generation(target).is_some()
+                        || !target.starts_with(b"::tcl::")
+                        || self.member_loads_script(target)
                 })
             })
     }
@@ -2337,8 +2360,14 @@ impl Interp {
             return None;
         }
         let identities = self.guarded_commands.borrow().get(&generation).cloned()?;
-        if matches!(&command, Command::Ensemble(token) if !self.ensemble_uses_shipped_targets(token))
-        {
+        let ensemble = match command {
+            Command::Ensemble(token) => Some(token),
+            Command::Builtin(_) if self.members_changed.get() => {
+                self.shipped_ensemble_token(generation)
+            }
+            _ => None,
+        };
+        if ensemble.is_some_and(|token| !self.ensemble_uses_shipped_targets(&token)) {
             return None;
         }
         Some(identities)
@@ -3600,6 +3629,23 @@ impl Interp {
             self.namespaces
                 .borrow_mut()
                 .replace_implementation(&fqn, Command::Ensemble(Rc::clone(token)));
+        }
+    }
+
+    /// Where `ns` is the namespace of a shipped ensemble which a builtin stands
+    /// in for, make the builtin the ensemble that goes with it.
+    fn adopt_ensemble_of(&mut self, ns: NsId) {
+        let namespace = self.namespaces.borrow().qualified_name(ns);
+        let Some(name) = namespace.strip_prefix(b"::tcl") else {
+            return;
+        };
+        let generation = self
+            .registry_builtin_names
+            .borrow()
+            .iter()
+            .find_map(|(generation, registered)| (registered == name).then_some(*generation));
+        if let Some(token) = generation.and_then(|it| self.shipped_ensemble_token(it)) {
+            self.adopt_shipped_ensemble(&token);
         }
     }
 
@@ -6508,6 +6554,7 @@ impl Interp {
     /// looks at the activation count, so an owned ensemble dies immediately
     /// even when the namespace itself is retained.
     fn retire_namespace_owned_ensembles(&mut self, ns: NsId) {
+        self.adopt_ensemble_of(ns);
         let ids = std::collections::HashSet::from([ns]);
         let mut deleted_origins = std::collections::HashSet::<u64>::new();
         let mut ensemble_victims = self.namespaces.borrow().ensembles_for(&ids);
@@ -10442,7 +10489,7 @@ impl Interp {
         let rewrites = self.rewrites.take();
         let code = match cmd {
             Command::Builtin(f) => {
-                if let Some(token) = self.traced_ensemble(argv) {
+                if let Some(token) = self.dispatched_ensemble(argv) {
                     return self.dispatch_ensemble(&token, argv, rewrites);
                 }
                 let code = f(self, argv);
@@ -10489,12 +10536,16 @@ impl Interp {
     }
 
     /// The ensemble that C has where this has the builtin called by `argv`,
-    /// when an execution trace sees the member command that it calls.
-    fn traced_ensemble(&self, argv: &[*mut TclObj]) -> Option<Rc<crate::ensemble::EnsembleToken>> {
+    /// when the member command that it calls is another one now or has an
+    /// execution trace to see the call.
+    fn dispatched_ensemble(
+        &self,
+        argv: &[*mut TclObj],
+    ) -> Option<Rc<crate::ensemble::EnsembleToken>> {
         use crate::cmd_trace::ops;
         let stepping = {
             let traces = self.traces.borrow();
-            if traces.cmd_traces.is_empty() {
+            if traces.cmd_traces.is_empty() && !self.members_changed.get() {
                 return None;
             }
             !traces.step_active.is_empty() && traces.exec_firing == 0
@@ -10509,15 +10560,19 @@ impl Interp {
             config.prefixes,
         )?;
         let target = map[index].1.first()?;
-        self.shipped_builtin_generation(target)?;
-        let traced = stepping
+        // `info object` and `info class` have no member command here.
+        if !target.starts_with(b"::tcl::") || self.member_loads_script(target) {
+            return None;
+        }
+        let dispatched = stepping
+            || self.shipped_builtin_generation(target).is_none()
             || self
                 .traces
                 .borrow()
                 .cmd_traces
                 .iter()
                 .any(|trace| trace.name == *target && (trace.ops & ops::EXEC_ANY) != 0);
-        traced.then_some(token)
+        dispatched.then_some(token)
     }
 
     /// Call an extension's `Tcl_ObjCmdProc` with `argv` as its `objv`, and
