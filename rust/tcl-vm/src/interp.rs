@@ -12993,7 +12993,9 @@ impl Vm {
         if owner_is_proc && alias_is_namespace {
             return Err(UpvarLinkError::Inverted);
         }
-        if tcl_syntax::naming::split_element_ref(local).is_some() {
+        if self.runtime_version() >= tcl_dialect::TclVersion::V8_5
+            && tcl_syntax::naming::split_element_ref(local).is_some()
+        {
             return Err(UpvarLinkError::LocalElement);
         }
         if !self.var_parent_exists(local) {
