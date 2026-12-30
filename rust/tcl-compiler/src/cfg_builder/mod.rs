@@ -350,6 +350,16 @@ fn keep_reads(skippable: Vec<String>, reads: &mut Vec<String>) -> BTreeSet<Strin
     kept
 }
 
+/// What a statement's substitutions do only through code they run in another
+/// frame.
+#[derive(Clone, Default)]
+struct Elsewhere {
+    /// The names the statement defines for it.
+    names: BTreeSet<String>,
+    /// It alone makes the substitutions unseen.
+    unseen: bool,
+}
+
 /// The caller-frame effects a statement's `[…]` substitutions contribute.
 #[derive(Default)]
 struct EmbeddedSubstExtras {
@@ -367,6 +377,8 @@ struct EmbeddedSubstExtras {
     /// The names among [`Self::reads`] that are there only because their write
     /// may not happen.
     kept: BTreeSet<String>,
+    /// What only code in another frame does.
+    elsewhere: Elsewhere,
     /// An embedded callee runs an unreadable script at the global frame.
     opaque_global: bool,
     /// An embedded command is one the module cannot see.
@@ -383,6 +395,8 @@ struct EmbeddedSubstExtras {
 struct EmbeddedReplay {
     /// A command is one the module cannot see.
     unseen: std::cell::Cell<bool>,
+    /// Something else than code run in another frame makes one so.
+    unseen_here: std::cell::Cell<bool>,
     /// One such command is no call of [`Self::receivers`].
     unseen_beside_receivers: std::cell::Cell<bool>,
     /// The calls through a variable, which may hold a widget path.
@@ -393,10 +407,42 @@ struct EmbeddedReplay {
     /// The effects of those that do.
     rebound: std::cell::RefCell<ReboundEffects>,
     /// The names of this frame that code run in other frames may touch.
-    nested: std::cell::RefCell<std::collections::BTreeSet<String>>,
+    nested: std::cell::RefCell<NestedNames>,
+}
+
+/// The names of this frame that code a statement's substitutions run in other
+/// frames may touch, and those a callback among it writes in this one.
+#[derive(Default)]
+struct NestedNames {
+    touched: BTreeSet<String>,
+    written_here: BTreeSet<String>,
+    /// That code alone makes the substitutions unseen.
+    alone_unseen: bool,
+}
+
+impl NestedNames {
+    /// Add the names to `defs`, and state what is there only for that code,
+    /// where nothing else in the statement `runs_script`.
+    fn add_to(&self, defs: &mut Vec<String>, runs_script: bool) -> Elsewhere {
+        let mut names = self.touched.clone();
+        names.retain(|name| !defs.contains(name));
+        defs.extend(names.iter().cloned());
+        names.retain(|name| !self.written_here.contains(name));
+        Elsewhere {
+            names,
+            unseen: self.alone_unseen && !runs_script,
+        }
+    }
 }
 
 impl EmbeddedReplay {
+    fn nested(&self) -> NestedNames {
+        NestedNames {
+            alone_unseen: self.unseen.get() && !self.unseen_here.get(),
+            ..self.nested.take()
+        }
+    }
+
     /// The calls through a variable, when each command the module cannot see
     /// is one.
     fn receivers_alone(&self) -> Option<Vec<ReceiverCall>> {
@@ -430,6 +476,8 @@ struct InvalidatedStatement {
     statements: Vec<Statement>,
     /// [`EmbeddedSubstExtras::kept`].
     kept: BTreeSet<String>,
+    /// [`EmbeddedSubstExtras::elsewhere`], without what the call does.
+    elsewhere: Elsewhere,
     /// Names computed by a builtin reached under another name.
     rebound_barrier: crate::dynamic_names::DynamicNameBarrier,
     /// The call is marked only for a script its callee hands on
@@ -638,6 +686,10 @@ pub(crate) struct CfgBuilder<'a> {
     script_words: FxHashMap<Span, Vec<crate::ir_helpers::WordStep>>,
     /// [`crate::cfg::Function::kept_reads`].
     kept_reads: FxHashMap<Span, BTreeSet<String>>,
+    /// [`crate::cfg::Function::elsewhere_writes`].
+    elsewhere_writes: FxHashMap<Span, BTreeSet<String>>,
+    /// [`crate::cfg::Function::elsewhere_unseen`].
+    elsewhere_unseen: FxHashSet<Span>,
     /// [`crate::cfg::Function::computed_binders`].
     computed_binders: FxHashMap<Span, crate::dynamic_names::DynamicNameBarrier>,
     /// User-procedure dependencies retained by executable IR inlining.
@@ -834,6 +886,8 @@ impl<'a> CfgBuilder<'a> {
             arm_unbinds: FxHashMap::default(),
             script_words: FxHashMap::default(),
             kept_reads: FxHashMap::default(),
+            elsewhere_writes: FxHashMap::default(),
+            elsewhere_unseen: FxHashSet::default(),
             computed_binders: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             command_boundary_sites: HashMap::new(),
@@ -1063,6 +1117,7 @@ impl<'a> CfgBuilder<'a> {
         if unsettled {
             // A write that is only possible would hide a read before set.
             replay.unseen.set(true);
+            replay.unseen_here.set(true);
         } else if let Some(command) = rebound {
             replay.rebound.borrow_mut().add(
                 &command,
@@ -1076,11 +1131,20 @@ impl<'a> CfgBuilder<'a> {
                 self.config,
             );
         }
-        if !replay.unseen_beside_receivers.get() && self.command_bindings.holds_a_command_table() {
+        if !(replay.unseen_beside_receivers.get() && replay.unseen_here.get())
+            && self.command_bindings.holds_a_command_table()
+        {
             let nested = self.nested_frame_effects(words);
-            replay.nested.borrow_mut().extend(nested.names);
-            if nested.unseen || self.command_reaches_unseen(&state.borrow(), words, 0) {
+            let mut names = replay.nested.borrow_mut();
+            names.touched.extend(nested.names);
+            names.written_here.extend(nested.written_here);
+            drop(names);
+            let unseen_here = self.command_reaches_unseen(&state.borrow(), words, 0);
+            if nested.unseen || unseen_here {
                 replay.unseen.set(true);
+                replay
+                    .unseen_here
+                    .set(replay.unseen_here.get() || unseen_here);
                 match ReceiverCall::of(words, self.config) {
                     Some(call) if !nested.unseen => replay.receivers.borrow_mut().push(call),
                     _ => replay.unseen_beside_receivers.set(true),
@@ -1447,6 +1511,7 @@ impl<'a> CfgBuilder<'a> {
         let invalidated =
             self.upvar_invalidated(stmt, &embedded, &direct_effects, &embedded_effects);
         self.record_kept_reads(span, invalidated.kept);
+        self.record_elsewhere(span, invalidated.elsewhere);
         self.record_rebound_barrier(invalidated.rebound_barrier);
         if invalidated.hands_a_script_on {
             self.handed_script_calls.insert(span);
@@ -2515,6 +2580,17 @@ impl<'a> CfgBuilder<'a> {
         let extras = self.embedded_subst_extras(&stmt, embedded, embedded_effects);
         let substitution_unseen = extras.unseen;
         let kept = extras.kept.clone();
+        let mut elsewhere = extras.elsewhere.clone();
+        elsewhere.unseen &= !call_unseen;
+        if let Statement::Call { defs, .. } = &stmt
+            && !elsewhere.names.is_empty()
+        {
+            let direct = self.direct_call_extras(&stmt, direct_effects);
+            let own = defs.iter().chain(&direct).chain(&direct_rebound.defs);
+            elsewhere
+                .names
+                .retain(|name| !own.clone().any(|own| own == name));
+        }
         if let Some(mut receivers) = extras.receivers.clone()
             && let direct = self.direct_receiver_call(&stmt)
             && (direct.is_some() || !call_unseen)
@@ -2548,6 +2624,7 @@ impl<'a> CfgBuilder<'a> {
         InvalidatedStatement {
             statements: out,
             kept,
+            elsewhere,
             rebound_barrier,
             hands_a_script_on,
         }
@@ -2930,7 +3007,7 @@ impl<'a> CfgBuilder<'a> {
         let (replayed, replay) = replayed.unzip();
         let replay = replay.unwrap_or_default();
         let unseen = replay.unseen.get();
-        let nested = replay.nested.take();
+        let nested = replay.nested();
         let receivers = replay.receivers_alone();
         let (written, rebound) = replay.into_effects(replayed.as_ref().unwrap_or(embedded));
         let receivers = self.only_receivers(receivers, embedded, &written, rebound.as_ref());
@@ -2943,10 +3020,8 @@ impl<'a> CfgBuilder<'a> {
         embedded_opaque_global |= rebound.opaque;
         embedded_opaque_global |= writes.opaque;
         let written_names = writes.names.into_iter().chain(rebound.defs);
-        add_names(
-            written_names.chain(nested.iter().cloned()),
-            &mut embedded_extras,
-        );
+        add_names(written_names, &mut embedded_extras);
+        let elsewhere = nested.add_to(&mut embedded_extras, rebound.runs_script);
         // A `VarRead`-role word inside a substitution observes its target
         // without writing it (`set e [info exists x]`), so it is never among
         // the write effects. Same rule as the condition path (#2132).
@@ -2998,12 +3073,13 @@ impl<'a> CfgBuilder<'a> {
             .into_iter()
             .chain(observed)
             .chain(body_reads)
-            .chain(nested)
+            .chain(nested.touched)
             .collect();
         let mut kept = keep_reads(protected, &mut reads);
         kept.retain(|name| !liveness_reads.contains(name));
         EmbeddedSubstExtras {
             defs: embedded_extras,
+            elsewhere,
             reads,
             liveness_reads,
             kept,
@@ -3195,6 +3271,17 @@ impl<'a> CfgBuilder<'a> {
         effects
     }
 
+    /// Fill [`crate::cfg::Function::elsewhere_writes`] and
+    /// [`crate::cfg::Function::elsewhere_unseen`].
+    fn record_elsewhere(&mut self, span: Span, elsewhere: Elsewhere) {
+        if !elsewhere.names.is_empty() {
+            self.elsewhere_writes.insert(span, elsewhere.names);
+        }
+        if elsewhere.unseen {
+            self.elsewhere_unseen.insert(span);
+        }
+    }
+
     /// Fill [`crate::cfg::Function::kept_reads`].
     fn record_kept_reads(&mut self, span: Span, kept: BTreeSet<String>) {
         if !kept.is_empty() {
@@ -3236,7 +3323,7 @@ impl<'a> CfgBuilder<'a> {
             crate::ir_helpers::expression_word_steps(condition, registry)
         });
         let unseen = replay.unseen.get();
-        let nested = replay.nested.take();
+        let nested = replay.nested();
         let receivers = replay.receivers_alone();
         let (written, rebound) = replay.into_effects(&embedded);
         let receivers = self.only_receivers(receivers, &embedded, &written, rebound.as_ref());
@@ -3279,19 +3366,17 @@ impl<'a> CfgBuilder<'a> {
             self.registry,
         );
         opaque_global |= writes.opaque || rebound.opaque;
-        self.alias_observations.names.extend(nested.iter().cloned());
-        let outer = (global.names.into_iter()).filter(|name| self.outer_write_reaches(name));
-        for name in writes
+        self.alias_observations
             .names
-            .into_iter()
-            .chain(rebound.defs)
-            .chain(nested)
-            .chain(outer)
-        {
+            .extend(nested.touched.iter().cloned());
+        let outer = (global.names.into_iter()).filter(|name| self.outer_write_reaches(name));
+        for name in writes.names.into_iter().chain(rebound.defs).chain(outer) {
             if !defs.contains(&name) {
                 defs.push(name);
             }
         }
+        let elsewhere = nested.add_to(&mut defs, rebound.runs_script);
+        self.record_elsewhere(span, elsewhere);
         // A condition's `[incr n]` observes `n` before overwriting it, exactly
         // as the same substitution does in an argument word. Recording only
         // the write made the store feeding the condition look
@@ -3848,6 +3933,8 @@ impl<'a> CfgBuilder<'a> {
         func.arm_unbinds = std::mem::take(&mut self.arm_unbinds);
         func.script_words = std::mem::take(&mut self.script_words);
         func.kept_reads = std::mem::take(&mut self.kept_reads);
+        func.elsewhere_writes = std::mem::take(&mut self.elsewhere_writes);
+        func.elsewhere_unseen = std::mem::take(&mut self.elsewhere_unseen);
         func.computed_binders = std::mem::take(&mut self.computed_binders);
         func.procedure_binding_requirements =
             std::mem::take(&mut self.procedure_binding_requirements);
@@ -4249,12 +4336,14 @@ impl<'a> CfgBuilder<'a> {
             reads: mut extra_reads,
             liveness_reads,
             kept,
+            elsewhere,
             opaque_global: opaque,
             unseen,
             receivers,
             rebound_barrier,
         } = self.embedded_subst_extras(stmt, &embedded, &embedded_effects);
         self.record_kept_reads(stmt.span(), kept);
+        self.record_elsewhere(stmt.span(), elsewhere);
         self.receiver_calls
             .record(stmt.span(), receivers.unwrap_or_default());
         self.record_rebound_barrier(rebound_barrier);

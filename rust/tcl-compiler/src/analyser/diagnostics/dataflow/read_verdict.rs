@@ -300,12 +300,13 @@ impl Analyser {
             .iter()
             .enumerate()
             .rev()
-            .find_map(|(at, statement)| statement.defs.get(&symbol).map(|version| (at, *version)));
+            .filter_map(|(at, statement)| statement.defs.get(&symbol).map(|version| (at, *version)))
+            .find(|&(_, version)| !frame.supp.is_made_elsewhere(name, version));
         let version = defining
             .map(|(_, version)| version)
             .or_else(|| body.entry_versions.get(&symbol).copied())
             .unwrap_or_default();
-        let binding = fu.ssa.binding_version(symbol, version);
+        let binding = frame.supp.made_here(&fu.ssa, name, version);
         let key = (name.to_owned(), binding);
         let Some(registry) = self.registry.as_deref() else {
             return fact;
@@ -898,23 +899,21 @@ fn unseen_may_supply_entry(
     if facts.kill.is_some() {
         return false;
     }
-    let Some(symbol) = fu.ssa.var_symbol(read.name) else {
-        return false;
-    };
-    let origin = fu.ssa.binding_version(symbol, read.version);
+    let supp = frame.supp;
+    let origin = supp.made_here(&fu.ssa, read.name, read.version);
     if origin == 0 {
         return true;
     }
     let key = (read.name.to_owned(), origin);
-    let Some(phi) = frame.supp.phi_def.get(&key) else {
+    let Some(phi) = supp.phi_def.get(&key) else {
         return false;
     };
     phi.incoming.values().all(|version| {
-        let version = fu.ssa.binding_version(symbol, *version);
+        let version = supp.made_here(&fu.ssa, read.name, *version);
         let incoming = (read.name.to_owned(), version);
-        !frame.supp.killed.contains(&incoming)
-            && !frame.supp.may_defs.contains_key(&incoming)
-            && !frame.supp.phi_def.contains_key(&incoming)
+        !supp.killed.contains(&incoming)
+            && !supp.may_defs.contains_key(&incoming)
+            && !supp.phi_def.contains_key(&incoming)
     })
 }
 
@@ -1013,7 +1012,7 @@ fn root_twin_existence(
             .or_else(|| body.entry_versions.get(&symbol))
             .copied()
             .unwrap_or_default();
-        let binding = fu.ssa.binding_version(symbol, version);
+        let binding = frame.supp.made_here(&fu.ssa, &twin, version);
         let key = (twin, binding);
         // A merge some path reaches without a write says no more than none.
         let written = binding != 0

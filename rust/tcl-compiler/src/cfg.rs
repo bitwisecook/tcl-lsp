@@ -521,6 +521,14 @@ pub struct Function {
     /// point. Such a read keeps the store before it, and uses the value only
     /// where something reads what the write leaves.
     pub(crate) kept_reads: FxHashMap<Span, std::collections::BTreeSet<String>>,
+    /// The names each statement or condition defines only because code that
+    /// its substitutions run in another frame may touch them (`[namespace eval
+    /// q {set a 1}]`), by the span of its definition point. Such code may
+    /// change a value; it need not bind a name that was unset.
+    pub(crate) elsewhere_writes: FxHashMap<Span, std::collections::BTreeSet<String>>,
+    /// The statements and conditions marked as running code the module cannot
+    /// see only for what such code in another frame may do.
+    pub(crate) elsewhere_unseen: FxHashSet<Span>,
     /// What the words of a loop or a `try` that name its variables, or select
     /// a handler, may do through a computed name, by the statement's span.
     pub(crate) computed_binders: FxHashMap<Span, DynamicNameBarrier>,
@@ -651,6 +659,8 @@ impl Function {
             arm_unbinds: FxHashMap::default(),
             script_words: FxHashMap::default(),
             kept_reads: FxHashMap::default(),
+            elsewhere_writes: FxHashMap::default(),
+            elsewhere_unseen: FxHashSet::default(),
             computed_binders: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),

@@ -111,6 +111,9 @@ pub struct UnseenSite {
     /// The text states what the call runs, and it stays in its own frame
     /// ([`crate::cfg::Function::own_frame_calls`]).
     pub(crate) stays: bool,
+    /// The code runs in another frame, and its text is known
+    /// ([`crate::cfg::Function::elsewhere_unseen`]).
+    pub(crate) elsewhere: bool,
 }
 
 impl UnseenSite {
@@ -251,6 +254,7 @@ impl UnseenEffects {
                         index,
                         kind,
                         stays: cfg.own_frame_calls.contains(&stmt.span()),
+                        elsewhere: cfg.elsewhere_unseen.contains(&stmt.span()),
                     });
                 }
             }
@@ -442,6 +446,10 @@ impl<'a> UnseenView<'a> {
     /// dominates it; `index` -1 is the block's terminator. A read in the
     /// statement a marker stands ahead of is after it, as the marker for a
     /// substitution's command stands ahead of its host.
+    ///
+    /// Under [`Policy::Lenient`] this asks what may have bound a name, so a
+    /// script whose text shows what it does in another frame is no such site:
+    /// the reader asks the script.
     #[must_use]
     pub fn ran_before_must(
         self,
@@ -452,6 +460,7 @@ impl<'a> UnseenView<'a> {
         self.effects.unknown
             || self
                 .sites()
+                .filter(|site| self.policy == Policy::Sound || !site.elsewhere)
                 .any(|site| site_precedes(ssa, (site.block, site.index), (block, index)))
     }
 

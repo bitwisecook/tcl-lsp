@@ -2058,3 +2058,56 @@ proc plain {} {return 1}
         ),
     ]);
 }
+
+/// A substitution whose script writes the name of a variable here in another
+/// frame may change that variable, but need not create it (#3347).
+const CASES_3347: &[Case] = &[
+    right(
+        r"set r [catch {namespace eval q {set a 1}}]
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"if {[catch {namespace eval q {set a 1}}]} {puts bad}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"puts [namespace eval q {set a 1}]
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"proc h {} {uplevel 1 {set a 1}}
+proc p {} {set r [catch {namespace eval q {set a 1}; namespace eval q {h}}]
+puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"set r [catch {namespace eval :: {set a 1}}]
+puts $a",
+        &[],
+    ),
+    right(
+        r"if {[catch {uplevel #0 {set a 1}}]} {puts bad}
+puts $a",
+        &[],
+    ),
+    right(
+        r"set a 5
+set r [catch {namespace eval q {set a 1}}]
+puts $a",
+        &[],
+    ),
+    right(
+        r"puts [catch {namespace eval q {set a 1}}][set a 2]
+puts $a",
+        &[],
+    ),
+];
+
+#[test]
+fn a_name_that_code_in_another_frame_touches_3347() {
+    check(CASES_3347);
+}

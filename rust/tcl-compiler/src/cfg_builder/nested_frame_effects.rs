@@ -39,6 +39,8 @@ use crate::ir_helpers::{
 #[derive(Default)]
 pub(super) struct NestedFrameEffects {
     pub(super) names: Vec<String>,
+    /// Those among them that a callback writes in this frame itself.
+    pub(super) written_here: Vec<String>,
     /// The code may touch a name it does not spell.
     pub(super) unseen: bool,
 }
@@ -259,6 +261,9 @@ impl CfgBuilder<'_> {
                 let called = self.upvar_effects_from_commands(&commands);
                 effects.unseen |= called.opaque_arguments
                     || called.frame_barrier != crate::dynamic_names::DynamicNameBarrier::default();
+                if frame == ScriptFrame::Selected {
+                    effects.written_here.extend(called.defs.iter().cloned());
+                }
                 self.touch(called.defs, frame, effects);
             }
             return;
