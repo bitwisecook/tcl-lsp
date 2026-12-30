@@ -67,6 +67,7 @@ use tcl_syntax::word_rules::WordValueRules;
 
 use crate::cfg_builder::called_bodies::called_prefixes;
 use crate::cfg_builder::global_write_info::{CallerLinks, LinkedWrites, own_frame_global_writes};
+use crate::cfg_builder::upvar_info::ComputedCommand;
 use crate::cfg_builder::{PreparedCfgContext, prepare_cfg_context_bundle};
 use crate::command_binding::ModuleCommandMutations;
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
@@ -353,6 +354,18 @@ enum Arg {
     Substitution(String),
     /// One word the run time computes.
     Dynamic,
+}
+
+/// Whether a procedure that evaluates text as `computed` says may run a
+/// command that the text holds when a callback calls it with `words`.
+fn may_run_unread_text(computed: ComputedCommand, words: &[InvocationWord<'_>]) -> bool {
+    match computed {
+        ComputedCommand::None => false,
+        ComputedCommand::InArguments => !words.iter().all(|word| {
+            matches!(word, InvocationWord::Literal(text) if !text.contains(['$', '[', '\\', '(']))
+        }),
+        ComputedCommand::InText | ComputedCommand::Handed | ComputedCommand::Runs => true,
+    }
 }
 
 /// The text of each word that has one, and nothing for the rest.
@@ -891,7 +904,7 @@ impl<'r> Scan<'r> {
                 &namespace,
                 &context.2,
             );
-            self.out.any |= info.opaque_global_frame;
+            self.out.any |= info.opaque_global_frame || info.observes_computed;
             names.extend(info.names);
             self.out.reads.extend(
                 info.observed
@@ -964,6 +977,10 @@ impl<'r> Scan<'r> {
                 InvocationWords::structured(InvocationWord::Literal(head), &argv),
                 self.config.escapes,
             );
+            self.out.any |= context
+                .0
+                .get(&target.command)
+                .is_some_and(|info| may_run_unread_text(info.computed_command, &argv));
         }
         self.out.any |= linked.computed;
         let mut names = linked.names;
