@@ -315,8 +315,8 @@ struct ArgLoc {
     index: usize,
     /// How many command frames were active at the call.
     depth: usize,
-    /// A procedure body holds the word.
-    in_procedure: bool,
+    /// The release compiles the command holding the word.
+    compiled: bool,
 }
 
 /// One variable-trace callback collected during namespace teardown: the
@@ -580,6 +580,9 @@ pub(crate) struct CoroContext {
     error_stack: ErrorStack<Vec<u8>>,
     error_line: u32,
     arg_locs: Vec<ArgLoc>,
+    evaluation: CommandEvaluation,
+    proc_body: bool,
+    compiled_literals: Vec<(usize, usize)>,
     eval_depth: u32,
     oo: crate::cmd_oo::OoExec,
 }
@@ -603,6 +606,9 @@ impl CoroContext {
             error_stack: ErrorStack::default(),
             error_line: 1,
             arg_locs: Vec::new(),
+            evaluation: CommandEvaluation::Direct,
+            proc_body: false,
+            compiled_literals: Vec::new(),
             // The coroutine command itself is an evaluation: an error leaving
             // its body has not reached the top level.
             eval_depth: 1,
@@ -7668,6 +7674,12 @@ impl Interp {
             &mut *self.active_var_trace_scopes.borrow_mut(),
             &mut ctx.active_var_trace_scopes,
         );
+        std::mem::swap(
+            &mut *self.compiled_literals.borrow_mut(),
+            &mut ctx.compiled_literals,
+        );
+        ctx.evaluation = self.evaluation.replace(ctx.evaluation);
+        ctx.proc_body = self.proc_body.replace(ctx.proc_body);
         let ed = self.eval_depth.replace(ctx.eval_depth);
         ctx.eval_depth = ed;
         let el = self.error_line.replace(ctx.error_line);
@@ -9355,13 +9367,13 @@ impl Interp {
 
     /// `uplevel` of a single body **object** — the redirected-scope variant of
     /// [`eval_body_obj`](Self::eval_body_obj). A located literal keeps its source
-    /// provenance unless a procedure body holds it and it runs in
-    /// another frame; any other body is `type eval`, no file.
+    /// provenance unless the release compiles the call it is written in; any
+    /// other body is `type eval`, no file.
     pub(crate) fn eval_uplevel_obj(&mut self, target_level: usize, obj: *mut TclObj) -> Code {
         self.clear_return_options();
         let loc = (self.arg_locs.borrow().iter().rev())
-            .find(|loc| loc.obj == obj && loc.file.is_some())
-            .map(|loc| (loc.file.clone(), loc.line, loc.in_procedure));
+            .find(|loc| loc.obj == obj && !loc.compiled && loc.file.is_some())
+            .map(|loc| (loc.file.clone(), loc.line));
         let prev_level = self.frames.borrow_mut().set_active_level(target_level);
         let prev_ns = self.current_ns.get();
         self.current_ns
@@ -9374,7 +9386,7 @@ impl Interp {
         } else {
             self.error_line.set(1);
             let mut frame = self.uplevel_frame(target_level);
-            if let Some((file, line, _)) = loc.filter(|loc| !(loc.2 && frame.omit_level)) {
+            if let Some((file, line)) = loc {
                 frame.kind = FrameKind::Source;
                 frame.file = file;
                 frame.line_base = line.saturating_sub(1);
@@ -9486,11 +9498,13 @@ impl Interp {
             };
             if w.expand {
                 // Split the substituted value as a list; each element is an arg.
-                let bytes = obj_bytes(obj);
-                unsafe { obj::decr_ref_count(obj) }; // done with the word obj
-                let elems = match parse::split_list(&bytes) {
+                // The elements are the list's own objects, so one that is a
+                // located literal keeps its location.
+                let elems = match crate::list::list_elements(obj) {
                     Ok(e) => e,
                     Err(e) => {
+                        // SAFETY: the word is owned here.
+                        unsafe { obj::decr_ref_count(obj) };
                         release_all(&argv);
                         return self.error_with_code(e.message(), e.error_code());
                     }
@@ -9502,14 +9516,14 @@ impl Interp {
                 // A folded continuation makes the parser leave the list to be
                 // split later, which loses the positions.
                 let offsets = matches!(w.body, parse::WordBody::Literal(_))
-                    .then(|| scan_list_offsets(&bytes))
+                    .then(|| scan_list_offsets(&obj_bytes(obj)))
                     .flatten();
                 let parsed = offsets
                     .as_ref()
                     .is_some_and(|o| o.iter().all(|&(_, lit)| lit));
                 compiled &= parsed;
-                for (k, e) in elems.iter().enumerate() {
-                    let eo = new_string(e);
+                for (k, &eo) in elems.iter().enumerate() {
+                    // SAFETY: a live element of the word's list.
                     unsafe { obj::incr_ref_count(eo) };
                     let idx = argv.len();
                     argv.push(eo);
@@ -9524,6 +9538,8 @@ impl Interp {
                     }
                     literals.push(idx);
                 }
+                // SAFETY: the word is owned here, and its elements are retained.
+                unsafe { obj::decr_ref_count(obj) };
             } else {
                 let idx = argv.len();
                 argv.push(obj); // already owned (+1)
@@ -9591,7 +9607,7 @@ impl Interp {
         let mut locations = self.arg_locs.borrow_mut();
         let argv_end = argv.as_ptr_range().end;
         let depth = self.cmd_frames.borrow().len();
-        let in_procedure = self.in_proc();
+        let compiled = self.evaluation.get() == CommandEvaluation::Compiled;
         locations.extend(indices.iter().map(|&index| ArgLoc {
             obj: argv[index],
             file: file.cloned(),
@@ -9599,7 +9615,7 @@ impl Interp {
             argv_end,
             index,
             depth,
-            in_procedure,
+            compiled,
         }));
     }
 
@@ -9626,7 +9642,7 @@ impl Interp {
                     argv_end: target_end,
                     depth: loc.depth,
                     index: loc.index,
-                    in_procedure: loc.in_procedure,
+                    compiled: loc.compiled,
                 };
                 locations.push(forwarded);
             }
@@ -9899,6 +9915,7 @@ impl Interp {
 
     /// The recorded TIP 280 source location of a script obj (C's `lineLABCPtr`
     /// lookup), or `None` for a dynamic/computed script. Scans newest-first.
+    /// A word of an outer call the release compiled has no location.
     fn arg_loc(&self, obj: *mut TclObj) -> Option<(Option<Rc<[u8]>>, u32)> {
         self.literal_arg_loc(obj, false)
     }
@@ -9910,10 +9927,12 @@ impl Interp {
         obj: *mut TclObj,
         include_fileless: bool,
     ) -> Option<(Option<Rc<[u8]>>, u32)> {
+        let depth = self.cmd_frames.borrow().len();
         self.arg_locs
             .borrow()
             .iter()
             .rev()
+            .filter(|loc| !loc.compiled || loc.depth >= depth)
             .find(|loc| loc.obj == obj && (include_fileless || loc.file.is_some()))
             .map(|loc| (loc.file.clone(), loc.line))
     }

@@ -205,6 +205,10 @@ pub(crate) fn separate_evaluations<'asm>(
     covering
 }
 
+fn is_eval_region(region: &ErrorRegion) -> bool {
+    matches!(&region.frame, ErrorRegionFrame::Body(label) if label == "eval")
+}
+
 /// Inlined literal `eval` may still be a separate evaluation in C Tcl.
 pub(crate) fn inlined_eval_region<'asm>(
     asm: &'asm FunctionAsm,
@@ -214,9 +218,7 @@ pub(crate) fn inlined_eval_region<'asm>(
     asm.error_regions
         .iter()
         .filter(|region| {
-            matches!(&region.frame, ErrorRegionFrame::Body(label) if label == "eval")
-                && region.start <= span.start()
-                && span.end() <= region.end
+            is_eval_region(region) && region.start <= span.start() && span.end() <= region.end
         })
         .max_by_key(|region| region.start)
 }
@@ -382,12 +384,14 @@ impl CommandFrame {
         self.asm.instructions.get(self.pc.get())
     }
 
-    pub(crate) fn in_inlined_eval(&self) -> bool {
+    /// Whether the current command belongs to an inlined body that the release
+    /// compiles apart from the script holding it (`if`, a loop, `eval` unless
+    /// `eval_runs_directly`).
+    pub(crate) fn in_compiled_body(&self, eval_runs_directly: bool) -> bool {
         let in_region = |frame: &Self| {
-            frame
-                .instruction()
-                .and_then(|instruction| inlined_eval_region(&frame.asm, instruction))
-                .is_some()
+            separate_evaluations(&frame.asm, frame.instruction(), false)
+                .iter()
+                .any(|region| !(eval_runs_directly && is_eval_region(region)))
         };
         let shared_caller = |frame: &Self| {
             frame
@@ -396,7 +400,7 @@ impl CommandFrame {
                 .then(|| frame.caller.borrow().upgrade())
                 .flatten()
         };
-        // A substitution can use a separate activation inside an inlined eval.
+        // A substitution can use a separate activation inside an inlined body.
         in_region(self)
             || std::iter::successors(shared_caller(self), |frame| shared_caller(frame))
                 .any(|frame| in_region(&frame))
