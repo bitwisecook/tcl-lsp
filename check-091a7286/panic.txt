@@ -1,0 +1,3 @@
+panic diag rc 1 0
+panic opt rc 0 0
+panic minify rc 0 0

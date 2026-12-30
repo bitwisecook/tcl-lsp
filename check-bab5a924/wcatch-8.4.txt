@@ -1,0 +1,12 @@
+$ (cd run/wcatch; python3 p.py 8.4 p6z p6f p5h)
+8.4 4368 {'runs': 1863, 'raises': 2245, 'other': 260}
+p6z false 318 silent 839 
+p6f false 318 silent 839 
+p5h false 794 silent 578 
+vs p6f raises LOST 0 {} [] NEW 0 {} []
+vs p6f runs LOST 0 {} [] NEW 0 {} []
+vs p6f other LOST 0 {} [] NEW 0 {} []
+vs p5h raises LOST 267 {'c.g.bf': 1, 'c.g.cw': 1, 'c.g.fw': 1, 'c.g.if': 1, 'c.g.sf': 1, 'c.q.bf': 1, 'c.q.cw': 1, 'c.q.fw': 1, 'c.q.ic': 1, 'c.q.if': 1, 'c.q.rf': 1, 'c.q.sf': 1, 'c.q.uf': 1, 'c.q.wu': 1, 'c.qu.sf': 1, 'c.u0.bf': 1, 'c.u0.cw': 1, 'c.u0.fw': 1, 'c.u0.if': 1, 'c.u0.sf': 1, 'c.uq.bf': 1, 'c.uq.cw': 1, 'c.uq.fw': 1, 'c.uq.ic': 1, 'c.uq.if': 1} ['tst.c.g.bf.p', 'tst.c.g.cw.p', 'tst.c.g.fw.p', 'tst.c.g.if.p', 'tst.c.g.sf.p', 'tst.c.q.bf.p', 'tst.c.q.cw.p', 'tst.c.q.fw.p', 'tst.c.q.ic.p', 'tst.c.q.if.p', 'tst.c.q.rf.p', 'tst.c.q.sf.p'] NEW 6 {'ic.g.ic': 2, 'ic.u0.ic': 2, 'sc.g.ic': 1, 'sc.u0.ic': 1} ['top.ic.g.ic.h', 'top.ic.g.ic.p', 'top.ic.u0.ic.h', 'top.ic.u0.ic.p', 'top.sc.g.ic.p', 'top.sc.u0.ic.p']
+vs p5h runs LOST 476 {'c.g.ap': 1, 'c.g.bo': 1, 'c.g.cf': 1, 'c.g.iw': 1, 'c.g.lf': 1, 'c.g.lw': 1, 'c.g.pw': 1, 'c.g.uw': 1, 'c.g.vw': 1, 'c.g.w': 1, 'c.g.we': 1, 'c.g.wf': 1, 'c.q.ap': 1, 'c.q.bo': 1, 'c.q.cf': 1, 'c.q.iw': 1, 'c.q.lf': 1, 'c.q.lw': 1, 'c.q.pw': 1, 'c.q.uw': 1, 'c.q.vw': 1, 'c.q.w': 1, 'c.q.we': 1, 'c.q.wf': 1, 'c.u0.ap': 1} ['tst.c.g.ap.p', 'tst.c.g.bo.p', 'tst.c.g.cf.p', 'tst.c.g.iw.p', 'tst.c.g.lf.p', 'tst.c.g.lw.p', 'tst.c.g.pw.p', 'tst.c.g.uw.p', 'tst.c.g.vw.p', 'tst.c.g.w.p', 'tst.c.g.we.p', 'tst.c.g.wf.p'] NEW 0 {} []
+vs p5h other LOST 37 {'no.g.bf': 1, 'no.g.cw': 1, 'no.g.ew': 1, 'no.g.fw': 1, 'no.g.if': 1, 'no.g.rf': 1, 'no.g.sf': 1, 'no.g.uf': 1, 'no.g.wf': 1, 'no.q.bf': 1, 'no.q.cw': 1, 'no.q.fw': 1, 'no.q.ic': 1, 'no.q.if': 1, 'no.q.rf': 1, 'no.q.sf': 1, 'no.q.uf': 1, 'no.q.wf': 1, 'no.qu.sf': 1, 'no.u0.bf': 1, 'no.u0.cw': 1, 'no.u0.ew': 1, 'no.u0.fw': 1, 'no.u0.if': 1, 'no.u0.rf': 1} ['tst.no.g.bf.p', 'tst.no.g.cw.p', 'tst.no.g.ew.p', 'tst.no.g.fw.p', 'tst.no.g.if.p', 'tst.no.g.rf.p', 'tst.no.g.sf.p', 'tst.no.g.uf.p', 'tst.no.g.wf.p', 'tst.no.q.bf.p', 'tst.no.q.cw.p', 'tst.no.q.fw.p'] NEW 0 {} []
+[exit 0, 101 s]

@@ -1,0 +1,1 @@
+$ (cd run/wtst; python3 p.py 9.0 p7z p6z)

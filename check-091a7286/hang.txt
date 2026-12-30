@@ -1,0 +1,21 @@
+8.5.00280.tcl p7z diag: hung 0 of 50
+8.5.00280.tcl p7z opt: hung 0 of 50
+walk.tcl p7z diag: hung 0 of 50
+walk.tcl p7z opt: hung 0 of 50
+small.tcl p7z diag: hung 0 of 50
+small.tcl p7z opt: hung 0 of 50
+tiny.tcl p7z diag: hung 0 of 50
+tiny.tcl p7z opt: hung 0 of 50
+min.tcl p7z diag: hung 0 of 50
+min.tcl p7z opt: hung 0 of 50
+plain.tcl p7z diag: hung 0 of 50
+plain.tcl p7z opt: hung 0 of 50
+8.5.00280.tcl p7z runs 30 no init 0 no diagnostics 0 no answer 0
+walk.tcl p7z runs 30 no init 0 no diagnostics 0 no answer 0
+small.tcl p7z runs 30 no init 0 no diagnostics 0 no answer 0
+tiny.tcl p7z runs 30 no init 0 no diagnostics 0 no answer 0
+min.tcl p7z runs 30 no init 0 no diagnostics 0 no answer 0
+plain.tcl p7z runs 30 no init 0 no diagnostics 0 no answer 0
+p7z diag programs 300 runs 600 hung programs 0 runs 0 []
+p7z opt programs 200 runs 200 hung programs 1 runs 1 [('32.10.tcl', 1)]
+p7z diag programs 300 runs 300 hung programs 0 runs 0 []

@@ -1,1 +1,7 @@
 $ (cd run/wtop; python3 p.py 8.6 p6z p6f)
+8.6 3780 {'raises': 2730, 'runs': 750, 'other': 300}
+p6z false 30 {'catup': 5, 'time': 15, 'if': 10} {'seta': 25, 'setg': 5} silent 970 {'none': 50, 'ev': 50, 'fe': 50, 'if': 50, 'ups': 85, 'up0': 45, 'up1': 45, 'cat': 55, 'catv': 55, 'ns': 60, 'nsg': 40, 'inq': 60, 'catup': 45, 'catns': 65, 'af': 70, 'ap': 45, 'time': 40, 'nss': 60}
+p6f false 30 {'catup': 5, 'time': 15, 'if': 10} {'seta': 25, 'setg': 5} silent 970 {'none': 50, 'ev': 50, 'fe': 50, 'if': 50, 'ups': 85, 'up0': 45, 'up1': 45, 'cat': 55, 'catv': 55, 'ns': 60, 'nsg': 40, 'inq': 60, 'catup': 45, 'catns': 65, 'af': 70, 'ap': 45, 'time': 40, 'nss': 60}
+vs p6f raises LOST 0 {} {} {} [] NEW 0 {} {} []
+vs p6f runs LOST 0 {} {} {} [] NEW 0 {} {} []
+[exit 0, 541 s]

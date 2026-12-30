@@ -1,0 +1,12 @@
+$ (cd run/wparen; python3 p.py 9.0 p7z p6z)
+9.0 1000 programs, tclsh errors 358
+p7z opt changed 786 wrong 0 [] error differs 0
+p7z opt --profile full changed 786 wrong 0 [] error differs 0
+p7z minify changed 1000 wrong 0 [] error differs 0
+p6z opt changed 850 wrong 6 ['00336', '00439', '00695', '00737', '00852', '00873'] error differs 1
+p6z opt --profile full changed 850 wrong 6 ['00336', '00439', '00695', '00737', '00852', '00873'] error differs 1
+p6z minify changed 1000 wrong 0 [] error differs 0
+vs p6z opt WORSE 0 [] better 6
+vs p6z opt --profile full WORSE 0 [] better 6
+vs p6z minify WORSE 0 [] better 0
+[exit 0, 162 s]

@@ -1,0 +1,12 @@
+$ (cd run/wcatch; python3 p.py 9.0 p6z p6f p5h)
+9.0 4992 {'runs': 2316, 'raises': 2388, 'other': 288}
+p6z false 342 silent 936 
+p6f false 342 silent 936 
+p5h false 987 silent 614 
+vs p6f raises LOST 0 {} [] NEW 0 {} []
+vs p6f runs LOST 0 {} [] NEW 0 {} []
+vs p6f other LOST 0 {} [] NEW 0 {} []
+vs p5h raises LOST 322 {'c.ap.bf': 1, 'c.ap.cw': 1, 'c.ap.fw': 1, 'c.ap.if': 1, 'c.ap.rf': 1, 'c.ap.sf': 1, 'c.ap.uf': 1, 'c.ap.wu': 1, 'c.g.bf': 1, 'c.g.cw': 1, 'c.g.fw': 1, 'c.g.if': 1, 'c.g.sf': 1, 'c.q.bf': 1, 'c.q.cw': 1, 'c.q.fw': 1, 'c.q.if': 1, 'c.q.rf': 1, 'c.q.sf': 1, 'c.q.uf': 1, 'c.q.wu': 1, 'c.qu.sf': 1, 'c.u0.bf': 1, 'c.u0.cw': 1, 'c.u0.fw': 1} ['tst.c.ap.bf.p', 'tst.c.ap.cw.p', 'tst.c.ap.fw.p', 'tst.c.ap.if.p', 'tst.c.ap.rf.p', 'tst.c.ap.sf.p', 'tst.c.ap.uf.p', 'tst.c.ap.wu.p', 'tst.c.g.bf.p', 'tst.c.g.cw.p', 'tst.c.g.fw.p', 'tst.c.g.if.p'] NEW 0 {} []
+vs p5h runs LOST 645 {'c.ap.ap': 1, 'c.ap.bo': 1, 'c.ap.cf': 1, 'c.ap.ic': 1, 'c.ap.iw': 1, 'c.ap.lf': 1, 'c.ap.lw': 1, 'c.ap.pw': 1, 'c.ap.uw': 1, 'c.ap.vw': 1, 'c.ap.w': 1, 'c.ap.we': 1, 'c.ap.wf': 1, 'c.g.ap': 1, 'c.g.bo': 1, 'c.g.cf': 1, 'c.g.ic': 1, 'c.g.iw': 1, 'c.g.lf': 1, 'c.g.lw': 1, 'c.g.pw': 1, 'c.g.uw': 1, 'c.g.vw': 1, 'c.g.w': 1, 'c.g.we': 1} ['tst.c.ap.ap.p', 'tst.c.ap.bo.p', 'tst.c.ap.cf.p', 'tst.c.ap.ic.p', 'tst.c.ap.iw.p', 'tst.c.ap.lf.p', 'tst.c.ap.lw.p', 'tst.c.ap.pw.p', 'tst.c.ap.uw.p', 'tst.c.ap.vw.p', 'tst.c.ap.w.p', 'tst.c.ap.we.p'] NEW 0 {} []
+vs p5h other LOST 43 {'no.ap.bf': 1, 'no.ap.cw': 1, 'no.ap.fw': 1, 'no.ap.if': 1, 'no.ap.rf': 1, 'no.ap.sf': 1, 'no.ap.uf': 1, 'no.ap.wf': 1, 'no.g.bf': 1, 'no.g.cw': 1, 'no.g.ew': 1, 'no.g.fw': 1, 'no.g.if': 1, 'no.g.rf': 1, 'no.g.sf': 1, 'no.g.uf': 1, 'no.g.wf': 1, 'no.q.bf': 1, 'no.q.cw': 1, 'no.q.fw': 1, 'no.q.if': 1, 'no.q.rf': 1, 'no.q.sf': 1, 'no.q.uf': 1, 'no.q.wf': 1} ['tst.no.ap.bf.p', 'tst.no.ap.cw.p', 'tst.no.ap.fw.p', 'tst.no.ap.if.p', 'tst.no.ap.rf.p', 'tst.no.ap.sf.p', 'tst.no.ap.uf.p', 'tst.no.ap.wf.p', 'tst.no.g.bf.p', 'tst.no.g.cw.p', 'tst.no.g.ew.p', 'tst.no.g.fw.p'] NEW 0 {} []
+[exit 0, 147 s]

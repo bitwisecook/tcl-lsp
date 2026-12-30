@@ -1,0 +1,5 @@
+$ (cd run/walias; python3 p.py p7z p6z)
+3612 {'p7z': 1138, 'p6z': 1138}
+ADDED vs p6z 0
+LOST vs p6z 0
+[exit 0, 157 s]
