@@ -251,18 +251,6 @@ impl Analyser {
             return fact;
         }
         match place_fact_at(fu, block, index, name) {
-            // A `dict with` may have bound it, unless an `unset` came after.
-            FactView::Domain(DomainFact::Existence(Existence::Unbound | Existence::MayBound))
-                if frame
-                    .supp
-                    .written_by_dictionary_before(name, &fu.ssa, block, index)
-                    && !frame.supp.killed.contains(&(
-                        name.to_owned(),
-                        super::ordered_scripts::version_before(fu, (block, index), name),
-                    )) =>
-            {
-                Existence::Pending
-            }
             FactView::Domain(DomainFact::Existence(fact)) => fact,
             FactView::Pending if fu.ssa.var_symbol(name).is_none() => Existence::Unbound,
             _ => Existence::Pending,
@@ -859,7 +847,12 @@ impl Analyser {
             || supp.after_loop_defined(&key, read.block_name)
             || supp.written_by_substitution_before(read.name, &fu.ssa, read.block, read.index)
             || (facts.kill.is_none()
-                && supp.written_by_dictionary_before(read.name, &fu.ssa, read.block, read.index))
+                && supp.written_by_dictionary_before(read.name, &fu.ssa, read.block, read.index)
+                && !supp.unset_since_dictionary(
+                    fu,
+                    (read.block, read.index),
+                    (read.name, read.version),
+                ))
             || (facts.kill.is_none()
                 && self.registry.as_deref().is_some_and(|registry| {
                     Guards::new(self, registry, frame).caught_link_may_set(
@@ -1017,18 +1010,17 @@ fn set_by_dictionary(
     index: i32,
     name: &str,
 ) -> bool {
-    let unset = fu
-        .ssa
-        .var_symbol(name)
-        .and_then(|symbol| {
-            let version = version_before(fu, block, index, symbol)?;
-            Some(frame.supp.made_here(&fu.ssa, name, version))
-        })
-        .is_some_and(|version| frame.supp.killed.contains(&(name.to_owned(), version)));
-    !unset
-        && frame
-            .supp
-            .written_by_dictionary_before(name, &fu.ssa, block, index)
+    let supp = frame.supp;
+    let unset = || {
+        let symbol = fu.ssa.var_symbol(name)?;
+        let version = version_before(fu, block, index, symbol)?;
+        let made = supp.made_here(&fu.ssa, name, version);
+        Some(
+            supp.killed.contains(&(name.to_owned(), made))
+                || supp.unset_since_dictionary(fu, (block, index), (name, version)),
+        )
+    };
+    supp.written_by_dictionary_before(name, &fu.ssa, block, index) && !unset().unwrap_or(false)
 }
 
 /// What the root frame's `::name` says of `name` before `index` of `block`:
