@@ -18236,3 +18236,105 @@ fn a_return_value_reads_its_array_index_3337() {
         assert_eq!(codes, Vec::from_iter(expected), "{body}");
     }
 }
+
+/// A script inside a substitution runs in the frame its command names, so a
+/// name in it is looked up there, as in the plain statement (#3631). Each
+/// verdict is what tclsh 9.0 raises.
+#[test]
+fn a_nested_script_resolves_names_in_its_own_namespace() {
+    let one = "namespace eval n {proc f {a} {return $a}}\n";
+    let both = "proc f {a b} {return $a}\nnamespace eval n {proc f {a} {return $a}}\n";
+    let ensemble = "namespace eval n {proc f {a} {return $a}; namespace export f}\n";
+    let cases = [
+        (one, "namespace eval n {f 1}", None),
+        (one, "namespace eval n {f 1 2}", Some("E003")),
+        (one, "namespace eval n f 1", None),
+        (one, "namespace eval n {f 1} 2", Some("E003")),
+        (one, "namespace eval n {f} 1", None),
+        (one, "namespace eval n f 1 2", Some("E003")),
+        (one, "namespace eval n {f}", Some("E002")),
+        (one, "namespace eval n {g 1}", Some("W123")),
+        (one, "namespace eval n {set ::x 5; g 1}", Some("W123")),
+        (one, "f 1", Some("W123")),
+        (one, "namespace inscope n {f 1}", None),
+        (one, "namespace inscope n {f} 1", None),
+        (one, "namespace eval n {if 1 {f 1}}", None),
+        (one, "namespace eval n {list [f 1]}", None),
+        (one, "namespace eval m {namespace eval ::n {f 1}}", None),
+        (
+            one,
+            "namespace eval m {namespace eval n {f 1}}",
+            Some("W123"),
+        ),
+        (one, "eval {namespace eval n {f 1}}", None),
+        (one, "namespace eval n {lsort -command f {}}", None),
+        (one, "namespace eval m {namespace path ::n; f 1}", None),
+        (
+            ensemble,
+            "namespace eval m {namespace import ::n::f; f 1}",
+            None,
+        ),
+        (
+            ensemble,
+            "namespace eval n {namespace ensemble create}; n f 1",
+            None,
+        ),
+        (both, "namespace eval n {f 1}", None),
+        (both, "namespace eval n {f 1 2}", Some("E003")),
+        (both, "namespace eval n {uplevel #0 {f 1 2}}", None),
+        (both, "namespace eval n {uplevel #0 {f 1}}", Some("E002")),
+        (both, "f 1", Some("E002")),
+    ];
+    for (before, script, expected) in cases {
+        for host in [
+            "puts [@]",
+            "puts \"a[@]b\"",
+            "if {[@] ne {}} {puts a}",
+            "puts [list [@]]",
+        ] {
+            let source = format!("{before}{}\n", host.replace('@', script));
+            let mut codes = codes_for_dialect(&source, "tcl9.0");
+            codes.retain(|code| matches!(code.as_str(), "W123" | "E002" | "E003"));
+            assert_eq!(
+                codes,
+                Vec::from_iter(expected.map(str::to_owned)),
+                "{source}"
+            );
+        }
+    }
+}
+
+/// A procedure that a nested `namespace eval` defines belongs to that
+/// namespace.
+#[test]
+fn a_nested_namespace_script_defines_in_its_namespace() {
+    let define = "set r [namespace eval n {proc f {a} {return $a}}]\n";
+    for (call, expected) in [("n::f 1", 0), ("namespace eval n {f 1}", 0), ("f 1", 1)] {
+        let codes = codes_for_dialect(&format!("{define}{call}\n"), "tcl9.0");
+        let found = codes.iter().filter(|code| *code == "W123").count();
+        assert_eq!(found, expected, "{call}: {codes:?}");
+    }
+}
+
+/// Where the namespace is known only at run time, a name that some namespace
+/// defines may be that one, with or without brackets.
+#[test]
+fn a_script_in_an_unknown_namespace_may_reach_any_definition() {
+    for script in [
+        "uplevel 1 {@ 1}",
+        "uplevel {@ 1}",
+        "namespace eval $ns {@ 1}",
+    ] {
+        for host in ["%", "puts [%]"] {
+            for (name, expected) in [("f", 0), ("g", 1)] {
+                let call = host.replace('%', &script.replace('@', name));
+                let source = format!(
+                    "namespace eval n {{proc f {{a}} {{return $a}}}}\nproc p {{ns}} {{{call}}}\np n\n"
+                );
+                let codes = codes_for_dialect(&source, "tcl9.0");
+                let found = codes.iter().filter(|code| *code == "W123").count();
+                assert_eq!(found, expected, "{source}{codes:?}");
+            }
+        }
+    }
+}
