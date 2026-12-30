@@ -1,0 +1,7 @@
+1332 programs Counter({'never': 718, 'runs': 348, 'fails': 266})
+merged right 186 missing 80 false 0 on an eval that never runs 276
+5a7 right 78 missing 188 false 4 on an eval that never runs 160
+227 right 66 missing 200 false 4 on an eval that never runs 146
+new false []
+missing ['s.cc.dr.wh', 's.cc.dr.for', 's.cc.di.wh', 's.cc.di.for', 's.dr.d0.p', 's.dr.d0.if1', 's.dr.d0.fe', 's.dr.d0.wh', 's.dr.d0.for', 's.dr.d0.ca', 's.dr.d0.try', 's.dr.d0.ns', 's.dr.x.wh', 's.dr.x.for', 's.di.d0.p', 's.di.d0.if1', 's.di.d0.fe', 's.di.d0.wh', 's.di.d0.for', 's.di.d0.ca', 's.di.d0.try', 's.di.d0.ns', 's.di.x.wh', 's.di.x.for', 's.d0.dr.wh', 's.d0.dr.for', 's.d0.di.wh', 's.d0.di.for', 's.x.dr.wh', 's.x.dr.for', 's.x.di.wh', 's.x.di.for', 'q.cc.d.wh', 'q.cc.d.for', 'q.cc.dr.wh', 'q.cc.dr.for', 'q.cc.di.wh', 'q.cc.di.for', 'q.d.d0.p', 'q.d.d0.if1']
+lost against v2.2.7 []

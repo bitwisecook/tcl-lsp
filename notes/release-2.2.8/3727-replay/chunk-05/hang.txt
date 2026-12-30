@@ -1,0 +1,12 @@
+opt 8.5.00280.tcl 0/10
+diag 8.5.00280.tcl 0/10
+opt min.tcl 0/10
+diag min.tcl 0/10
+opt plain.tcl 0/10
+diag plain.tcl 0/10
+opt small.tcl 0/10
+diag small.tcl 0/10
+opt tiny.tcl 0/10
+diag tiny.tcl 0/10
+opt walk.tcl 0/10
+diag walk.tcl 0/10

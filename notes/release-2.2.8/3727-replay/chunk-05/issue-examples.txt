@@ -1,0 +1,26 @@
+#3551 if: W140 expected: merged right, 5a7 WRONG, 227 right
+#3551 procedure if: W140 expected: merged right, 5a7 WRONG, 227 WRONG
+#3551 foreach: W140 expected: merged right, 5a7 WRONG, 227 right
+#3551 procedure foreach: W140 expected: merged right, 5a7 WRONG, 227 WRONG
+#3551 while: W140 expected: merged right, 5a7 WRONG, 227 right
+#3551 procedure while: W140 expected: merged right, 5a7 WRONG, 227 WRONG
+#3551 catch: W140 expected: merged right, 5a7 WRONG, 227 right
+#3551 procedure catch: W140 expected: merged right, 5a7 WRONG, 227 WRONG
+#3551 try: W140 expected: merged right, 5a7 WRONG, 227 right
+#3551 procedure try: W140 expected: merged right, 5a7 WRONG, 227 WRONG
+#3551 namespace eval: W140 expected: merged right, 5a7 WRONG, 227 right
+#3551 procedure namespace eval: W140 expected: merged right, 5a7 WRONG, 227 WRONG
+#3551 if 1 {drop}: W140 expected: merged right, 5a7 WRONG, 227 right
+#3551 never called: W140 not expected: merged right, 5a7 right, 227 WRONG
+#3551 called later: W140 not expected: merged right, 5a7 right, 227 WRONG
+#3551 if 0 {drop}: W140 not expected: merged right, 5a7 right, 227 WRONG
+#3551 eval in if 0: W140 not expected: merged right, 5a7 right, 227 WRONG
+#3551 created again: W140 not expected: merged right, 5a7 right, 227 right
+#3607 repro: W140 not expected: merged right, 5a7 WRONG, 227 WRONG
+#3607 not created: W140 expected: merged right, 5a7 right, 227 right
+#3607 created after the loop: W140 expected: merged right, 5a7 right, 227 right
+#3724 set rc, loop: W210 not expected: merged right, 5a7 right, 227 right
+#3724 append subst, loop: W210 not expected: merged right, 5a7 WRONG, 227 WRONG
+#3724 if catch, loop: W210 not expected: merged WRONG, 5a7 WRONG, 227 WRONG
+#3724 catch statement, loop: W210 not expected: merged WRONG, 5a7 WRONG, 227 WRONG
+#3724 if catch, no loop: W210 not expected: merged WRONG, 5a7 WRONG, 227 WRONG
