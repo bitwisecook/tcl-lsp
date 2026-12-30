@@ -2415,7 +2415,7 @@ pub type OrderedCallerScriptResolver =
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ExpectedCompletion {
     /// The option whose value lists the completion codes the script may
-    /// finish with (`-returnCodes`).
+    /// finish with (`-returnCodes`), in upper or lower case.
     pub codes_option: &'static str,
     /// The script option those codes describe (`-body`).
     pub script_option: &'static str,

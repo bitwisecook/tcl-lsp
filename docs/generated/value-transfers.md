@@ -1218,9 +1218,9 @@ Every reviewed site the source lint found, with the waiver that names the axis i
 | dataflow | `rust/tcl-compiler/src/uri_split.rs:1720` | site | locate the extracted URI operand through the resolved evaluation route. |
 | dataflow | `rust/tcl-compiler/src/uri_split.rs:1726` | site | read the pattern and subject roles of the resolved regex route. |
 | definition_body | `rust/tcl-compiler/src/specialise_factories.rs:244` | site | the factory's one statement is a |
-| irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1307` | site | the host's reading of a |
-| irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1312` | site | the host's anchored |
-| irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1317` | site | the host's reading of a |
+| irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1305` | site | the host's reading of a |
+| irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1326` | site | the host's reading of a |
+| irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1331` | site | the host's anchored |
 | irreducible | `rust/tcl-compiler/src/codegen/emitter/try_blocks.rs:155` | site | the defs-only marker `lower_catch` builds on a catch end block, not a Tcl invocation |
 | irreducible | `rust/tcl-compiler/src/codegen/emitter/try_blocks.rs:173` | site | the defs-only marker `lower_catch` builds on a catch end block, not a Tcl invocation |
 | irreducible | `rust/tcl-compiler/src/uri_split.rs:879` | site | choose the message for the URI extractor and getter already resolved by the analysis. |
