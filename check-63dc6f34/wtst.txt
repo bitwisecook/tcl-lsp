@@ -1,0 +1,19 @@
+8.6 seed 21 600 programs; tclsh stops early 2 timeouts 2
+p6 opt missing 0 changed 188 wrong 0 []
+p6 full missing 0 changed 188 wrong 0 []
+9.0 seed 22 600 programs; tclsh stops early 1 timeouts 1
+p6 opt missing 0 changed 191 wrong 2 [137, 264]
+p6 full missing 0 changed 191 wrong 2 [137, 264]
+8.5 seed 23 600 programs; tclsh stops early 3 timeouts 3
+p6 opt missing 0 changed 199 wrong 0 []
+p6 full missing 0 changed 199 wrong 0 []
+8.4 seed 24 600 programs; tclsh stops early 2 timeouts 2
+p6 opt missing 0 changed 129 wrong 1 [148]
+p6 full missing 0 changed 129 wrong 1 [148]
+9.1 seed 25 600 programs; tclsh stops early 1 timeouts 1
+p6 opt missing 0 changed 181 wrong 0 []
+p6 full missing 0 changed 181 wrong 0 []
+8.6 seed 26 600 programs; tclsh stops early 1 timeouts 1
+p6 opt missing 0 changed 180 wrong 0 []
+p6 full missing 0 changed 180 wrong 0 []
+Read: 9.0 137 and 264 are the two old faults of v2.2.7 (1 && $x, 1 * true); 8.4 148 uses ** , which 8.4 lacks.

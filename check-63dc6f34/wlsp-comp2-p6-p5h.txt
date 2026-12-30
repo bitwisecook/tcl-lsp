@@ -1,0 +1,5 @@
+$ (cd run/wlsp; python3 comp2.py p6 p5h)
+p6 66 wrong 0 []
+Exception in thread Thread-2 (rd):
+p5h 66 wrong 0 []
+[exit 0, 2 s]

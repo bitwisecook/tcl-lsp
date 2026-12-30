@@ -1,0 +1,9 @@
+$ (cd run/wdwith; python3 p.py 8.6 p6 p5h)
+8.6 4032 {'runs': 1216, 'raises': 2467, 'other': 349}
+p6 false 294 silent 331
+p5h false 294 silent 325
+vs p5h raises LOST 6 {'proc0': 6} {'arg': 6} {'sem': 2, 'b': 1, 'e': 1, 'ev': 1, 'rex': 1} {'uu': 5, 's': 1} {'n': 3, 'c': 3} ['proc0.arg.b.uu.n', 'proc0.arg.e.uu.c', 'proc0.arg.ev.uu.n', 'proc0.arg.rex.uu.c', 'proc0.arg.sem.s.c', 'proc0.arg.sem.uu.n']
+vs p5h raises NEW 0 {} {} {} {} {} []
+vs p5h runs LOST 0 {} {} {} {} {} []
+vs p5h runs NEW 0 {} {} {} {} {} []
+[exit 0, 54 s]

@@ -1,0 +1,5 @@
+$ (cd run/wargs; python3 once.py 8.6 p6 p5h)
+8.6 p6 3190 FALSE 12 [('two.ae', 1), ('two.cf', 1), ('two.for0', 1), ('two.if0', 1), ('two.ifv', 1), ('two.l0', 1), ('two.sub2', 1), ('two.subn', 1), ('two.sw', 1), ('two.trc', 1), ('two.un', 1), ('two.w0', 1)] ['two.ae.o.f1', 'two.cf.o.f1', 'two.for0.o.f1', 'two.if0.o.f1', 'two.ifv.o.f1', 'two.l0.o.f1'] MISSED 54 of 1258
+8.6 p5h 3190 FALSE 12 [('two.ae', 1), ('two.cf', 1), ('two.for0', 1), ('two.if0', 1), ('two.ifv', 1), ('two.l0', 1), ('two.sub2', 1), ('two.subn', 1), ('two.sw', 1), ('two.trc', 1), ('two.un', 1), ('two.w0', 1)] ['two.ae.o.f1', 'two.cf.o.f1', 'two.for0.o.f1', 'two.if0.o.f1', 'two.ifv.o.f1', 'two.l0.o.f1'] MISSED 64 of 1258
+vs p5h NEWFALSE 0 [] LOST 0 []
+[exit 0, 49 s]

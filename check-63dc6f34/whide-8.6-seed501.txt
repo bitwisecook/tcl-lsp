@@ -1,0 +1,9 @@
+$ (cd run/whide; python3 p.py 8.6 p6 p5h)
+8.6 seed 501 600 programs, tclsh errors 48 timeouts 0
+p6 opt changed 204 wrong 1 ['g00433']
+p6 opt --profile full changed 204 wrong 1 ['g00433']
+p5h opt changed 204 wrong 1 ['g00433']
+p5h opt --profile full changed 204 wrong 1 ['g00433']
+vs p5h opt WORSE 0 [] better 0
+vs p5h opt --profile full WORSE 0 [] better 0
+[exit 0, 22 s]

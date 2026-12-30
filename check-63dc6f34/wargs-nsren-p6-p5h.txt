@@ -1,0 +1,4 @@
+$ (cd run/wargs; python3 nsren.py 8.6 p6 p5h)
+8.6 p6 6480 runs 618 arity FALSE 12 {'b': 12} {'aa': 2, 'qq': 2, 'ra': 2, 'rd': 2, 'rr': 2, 'sub': 2} {'pr': 6, 'prc': 6} {'o': 12} ['b.aa.pr.o.13', 'b.aa.prc.o.13', 'b.qq.pr.o.13', 'b.qq.prc.o.13', 'b.ra.pr.o.13'] MISSED 52 of 1578
+8.6 p5h 6480 runs 618 arity FALSE 12 {'b': 12} {'aa': 2, 'qq': 2, 'ra': 2, 'rd': 2, 'rr': 2, 'sub': 2} {'pr': 6, 'prc': 6} {'o': 12} ['b.aa.pr.o.13', 'b.aa.prc.o.13', 'b.qq.pr.o.13', 'b.qq.prc.o.13', 'b.ra.pr.o.13'] MISSED 52 of 1578
+[exit 0, 105 s]

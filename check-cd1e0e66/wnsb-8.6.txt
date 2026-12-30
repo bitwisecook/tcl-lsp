@@ -1,0 +1,7 @@
+$ (cd run/wnsb; python3 p.py 8.6 p5h p4q)
+8.6 349 Counter({'-': 231, 'U': 82, 'E': 36})
+  p5h false 0 {} by form {} | true 67 | W123 for a known command 0 | rewrite wrong 0 []
+     []
+  p4q false 0 {} by form {} | true 67 | W123 for a known command 0 | rewrite wrong 0 []
+     []
+[exit 0, 90 s]
