@@ -36,6 +36,7 @@ use tcl_lexer::{Lexer, LexerConfig, SourceMap, Span, Token, TokenType};
 use tcl_registry::{ArgRole, CommandRegistry};
 
 use crate::expr_ast::ExprNode;
+use crate::ir::Statement;
 use crate::segmenter::SegmentedCommand;
 use crate::tcl_expr_eval::{
     ConditionReading, ExpressionSuccess, FoldPolicy, PlaceBindings, constant_condition,
@@ -310,6 +311,37 @@ impl VarReferenceScanner {
             text,
             registry,
             self.options.include_reads_before_write,
+            self.options.element_qualified,
+            self.config,
+        )
+    }
+
+    /// The variables that `stmt` reads by a name only a literal argument
+    /// expansion spells: `n` in `incr {*}{n 3}`.
+    pub(crate) fn names_read_by_expansion(
+        &self,
+        stmt: &Statement,
+        registry: &CommandRegistry,
+    ) -> BTreeSet<String> {
+        use crate::registry_invocation::{EffectiveInvocationWord, expanded_command_arguments};
+        let (Statement::Call { tokens, .. } | Statement::Barrier { tokens, .. }) = stmt else {
+            return BTreeSet::new();
+        };
+        let words =
+            (tokens.as_ref()).and_then(|tokens| expanded_command_arguments(tokens, &self.config));
+        let Some(words) = words else {
+            return BTreeSet::new();
+        };
+        let words = words.into_iter().map(|word| match word {
+            EffectiveInvocationWord::Literal(text) => text,
+            _ => String::new(),
+        });
+        let command = std::iter::once(stmt.canonical_command_or_source().to_owned()).chain(words);
+        let command = tcl_syntax::list::join_list(command);
+        scan_var_read_role_names(
+            &command,
+            registry,
+            true,
             self.options.element_qualified,
             self.config,
         )

@@ -468,6 +468,39 @@ fn a_store_a_package_command_may_be_given_in_a_variable_is_kept_3675() {
     }
 }
 
+/// A command reads the variable whose name only a literal expansion spells, and
+/// its error depends on the value.
+#[test]
+fn a_name_that_only_an_expansion_spells_is_read() {
+    for call in ["incr {*}{n 3}", "lset {*}{n 7 4}", "dict set {*}{n 3 4}"] {
+        let source =
+            format!("proc p {{}} {{set n abc; {call}; set n 9; return $n}}\nputs [catch p m]$m\n");
+        let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "tcl8.6"]);
+        assert!(optimised.contains("set n abc"), "{source}\n{optimised}");
+    }
+    let source = "proc p {} {set n abc; puts {*}{n}; set n 9; return $n}\n";
+    let optimised = run_tcl(&["opt", "--source", source, "--dialect", "tcl8.6"]);
+    assert!(!optimised.contains("set n abc"), "{source}\n{optimised}");
+}
+
+/// Tcl 8.4 raises an error for a variable that holds `Inf` or `NaN` as a
+/// condition, and none for the same word written there. `1e400` is the reverse.
+#[test]
+fn a_double_out_of_range_stays_in_its_variable_on_tcl_84() {
+    for value in ["Inf", "-Inf", "NaN", "1e400"] {
+        for condition in ["$b", "($b)", "!($b)", "+($b)"] {
+            let source = format!(
+                "proc p {{}} {{set b {value}; if {{{condition}}} {{return yes}}; return no}}\n"
+            );
+            let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "tcl8.4"]);
+            assert!(optimised.contains("$b"), "{source}\n{optimised}");
+        }
+    }
+    let source = "proc p {} {set b 1.5; if {$b > [clock seconds]} {return yes}; return no}\n";
+    let optimised = run_tcl(&["opt", "--source", source, "--dialect", "tcl8.4"]);
+    assert!(optimised.contains("1.5 >"), "{source}\n{optimised}");
+}
+
 /// #3506: the brackets of a quoted `subst` template may be escaped.
 #[test]
 fn a_command_in_an_escaped_template_writes_3506() {

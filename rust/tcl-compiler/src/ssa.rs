@@ -2094,6 +2094,12 @@ pub fn uses_of_classified(
         _ => {}
     }
 
+    // The roles above count a word that expands as one argument. The names in
+    // it keep a store, and are too indirect to report on.
+    let expanded = scanner.names_read_by_expansion(stmt, registry);
+    reads_own_def.extend(expanded.iter().cloned());
+    found.quoted.extend(expanded);
+
     // Exclude variables defined by this statement, unless they're
     // read-before-write.  Route through the registry so
     // `trace add variable` defs come from the registry's VarWrite
