@@ -2547,6 +2547,15 @@ fn parse_dialects(text: &str, line: u32, log: &mut Log) -> Option<&'static [Spec
     (!rows.is_empty()).then(|| &*Box::leak(rows.into_boxed_slice()))
 }
 
+/// The `safe_on_uninit` word. `{}` says that no dialect creates the variable,
+/// which an unwritten row, meaning nothing is known, does not say.
+fn parse_safe_on_uninit(text: &str, line: u32, log: &mut Log) -> Option<&'static [SpecSurface]> {
+    if list_words(text).is_empty() {
+        return Some(&[]);
+    }
+    parse_dialects(text, line, log)
+}
+
 fn parse_traits(text: &str, line: u32, log: &mut Log) -> Traits {
     let mut traits = Traits::empty();
     for name in list_words(text) {
@@ -6613,7 +6622,9 @@ fn apply_command_stmt(
         "is_namespace_exported" => spec.is_namespace_exported = parse_flag(stmt.tail()),
         "unsafe_command" => spec.unsafe_command = parse_flag(stmt.tail()),
         "excluded_events" => spec.excluded_events = leak_strs(&list_words(&value)),
-        "safe_on_uninit" => spec.safe_on_uninit = parse_dialects(&value, stmt.line, log),
+        "safe_on_uninit" => {
+            spec.safe_on_uninit = parse_safe_on_uninit(&value, stmt.line, log);
+        }
         "deprecated_replacement" => spec.deprecated_replacement = Some(leak_str(&value)),
         "deprecated_replacement_drop_in" => {
             spec.deprecated_replacement_drop_in = parse_flag(stmt.tail());
@@ -8462,7 +8473,9 @@ fn apply_subcommand_stmt(
             let availability = available::from_statement(stmt, 1, log);
             apply_availability(&mut sub.surface, availability, "subcommand", stmt.line, log);
         }
-        "safe_on_uninit" => sub.safe_on_uninit = parse_dialects(&value, stmt.line, log),
+        "safe_on_uninit" => {
+            sub.safe_on_uninit = parse_safe_on_uninit(&value, stmt.line, log);
+        }
         "introduced_version" => sub.lifecycle.introduced = Some(leak_str(&value)),
         "deprecated_version" => sub.lifecycle.deprecated = Some(leak_str(&value)),
         "retired_version" => sub.lifecycle.retired = Some(leak_str(&value)),
@@ -12309,6 +12322,43 @@ mod tests {
         );
         assert_eq!(sealed.prefixes, vec![(3, AppendedArity::Exactly(2))]);
         assert_eq!(sealed.plus_appends, vec![3]);
+    }
+
+    /// A word that is read and then written has both roles, one `arg` row each.
+    #[test]
+    fn a_further_arg_row_adds_a_role_at_both_scopes() {
+        let rows = "arg 0 -role VarRead -type String\n arg 0 -role VarWrite\n arg 1 -role VarWrite";
+        let pack = evaluate_pack(&format!(
+            "speclib probe 2.3 {{\n command demo {{\n arity 2\n {rows}\n \
+             subcommand take {{ arity 2\n {rows} }}\n }}\n}}"
+        ));
+        assert!(pack.notices.is_empty(), "{:?}", pack.notices);
+        let spec = pack.command("demo").expect("demo loads").spec;
+        let roles = [
+            (0, ArgRole::VarRead),
+            (0, ArgRole::VarWrite),
+            (1, ArgRole::VarWrite),
+        ];
+        assert_eq!(spec.arg_roles, roles);
+        assert_eq!(spec.subcommands[0].arg_roles, roles);
+    }
+
+    /// `safe_on_uninit {}` is a statement of its own: the variable must exist
+    /// in every dialect. A row whose members are all unknown says nothing.
+    #[test]
+    fn an_empty_safe_on_uninit_is_not_an_unwritten_one() {
+        let pack = evaluate_pack(
+            "speclib probe 2.3 {\n command must { arity 1\n safe_on_uninit {}\n \
+             subcommand sub { arity 1\n safe_on_uninit {} } }\n \
+             command open { arity 1 }\n command wrong { arity 1\n safe_on_uninit nosuch }\n}",
+        );
+        let safe = |name: &str| pack.command(name).expect("loads").spec.safe_on_uninit;
+        assert_eq!(safe("must"), Some(&[][..]));
+        let must = pack.command("must").expect("loads").spec;
+        assert_eq!(must.subcommands[0].safe_on_uninit, Some(&[][..]));
+        assert_eq!(safe("open"), None);
+        assert_eq!(safe("wrong"), None);
+        assert_eq!(pack.notices.len(), 1, "{:?}", pack.notices);
     }
 
     /// `arg N -plus-appends` fills `plus_append_args` at command and
