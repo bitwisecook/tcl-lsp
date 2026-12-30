@@ -2903,9 +2903,9 @@
   {
     "key": "C353",
     "github_issue": 3204,
-    "status": "reproduced",
+    "status": "fixing",
     "title": "Rename onto a namespaced or init.tcl stock command still retires the source",
-    "evidence": "notes/release-2.2.8/validation/chunk-01-3199/REPORT.md; hand-verified on fdeecbe7 against tclsh 8.6 (tclLog, ::tcl::mathop::+, ::oo::define)"
+    "evidence": "PR #3643 merged with #3693 at `rust` `e7bc2978d0`. Clean merge build: every case of chunk 06's replay is right. [Receipts](notes/release-2.2.8/chunk-06/merged-e7bc2978d0/README.md). Accepted limit: a stock command that the registry does not name, such as `::tcl::string::cat`, still counts as a free name. The steward closes the issue after its own checks on the merged tree."
   },
   {
     "key": "C354",
