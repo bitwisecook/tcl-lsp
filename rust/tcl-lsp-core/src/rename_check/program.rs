@@ -102,6 +102,8 @@ impl Kind {
 pub(super) struct Family {
     pub(super) classes: Vec<String>,
     pub(super) bucket: MethodBucket,
+    /// The command name of the one object that has the method.
+    pub(super) object: Option<String>,
 }
 
 /// An instance variable, or a class's own variable.
@@ -169,7 +171,7 @@ impl<'a> Program<'a> {
                 .any(|name| self.class(name).is_none() && !self.is_language_class(name))
     }
 
-    fn is_language_class(&self, class_q: &str) -> bool {
+    pub(super) fn is_language_class(&self, class_q: &str) -> bool {
         self.files.iter().any(|file| {
             let registry = file.document.registry;
             registry.get(class_q.trim_start_matches("::")).is_some()
@@ -263,6 +265,7 @@ impl Target {
                     let kind = Kind::Method(Family {
                         classes: vec![class.qualified_name.clone()],
                         bucket,
+                        object: None,
                     });
                     return Some(Self { name, kind });
                 }
@@ -427,6 +430,7 @@ impl File<'_> {
                     kind: Kind::Method(Family {
                         classes: vec![class],
                         bucket,
+                        object: None,
                     }),
                 })
             })
@@ -471,6 +475,10 @@ impl File<'_> {
             kind: Kind::Method(Family {
                 classes: vec![class],
                 bucket,
+                object: self
+                    .document
+                    .receiver(object, record.objdefine_offset)
+                    .map(|_| object.clone()),
             }),
         })
     }
@@ -485,6 +493,11 @@ impl File<'_> {
         self.document
             .receiver(object, offset)
             .or_else(|| self.document.receiver(&format!("${object}"), offset))
+            .or_else(|| {
+                let classes = &self.document.analysis.all_classes;
+                let class = self.command_named(object, offset, |name| classes.contains_key(name));
+                class.map(|class| (class, MethodBucket::Class))
+            })
     }
 
     /// An instance variable that one of the edits names in the code of a

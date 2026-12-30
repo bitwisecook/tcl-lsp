@@ -366,9 +366,45 @@ impl<'p> Scan<'p, '_> {
 
     /// The object that the statement calls.
     fn receiver(&self, statement: &Statement) -> Option<(String, MethodBucket)> {
+        let head = statement.command.name();
+        let offset = statement.command.span.start();
+        let known = self.file.document.receiver(head, offset);
+        if is_dynamic_word(head)
+            || known
+                .as_ref()
+                .is_some_and(|(_, bucket)| *bucket == MethodBucket::Instance)
+        {
+            return known;
+        }
+        // Another file can have a class of that name in a nearer namespace.
+        let classes = &self.program.hierarchy.classes;
         self.file
-            .document
-            .receiver(statement.command.name(), statement.command.span.start())
+            .command_named(head, offset, |name| classes.contains_key(name))
+            .map(|class| (class, MethodBucket::Class))
+            .or(known)
+    }
+
+    /// Whether the statement calls an object by its name, and another one than
+    /// `object`, which alone has the method.
+    fn calls_another_object(&self, object: &str, statement: &Statement) -> bool {
+        let head = statement.command.name();
+        let tail = tcl_syntax::naming::key_tail;
+        // `rename one two`, `oo::copy one two`
+        let are_related = || {
+            self.program.files.iter().any(|file| {
+                file.statements.iter().any(|statement| {
+                    let has = |name: &str| {
+                        let mut words = statement.command.texts.iter().skip(1);
+                        words.any(|word| tail(word) == tail(name))
+                    };
+                    has(head) && has(object)
+                })
+            })
+        };
+        !is_dynamic_word(head)
+            && !def::is_self_dispatch_keyword(head)
+            && tail(head) != tail(object)
+            && !are_related()
     }
 
     pub(super) fn is_self(&self, statement: &Statement) -> bool {
@@ -406,7 +442,11 @@ impl<'p> Scan<'p, '_> {
         }
         if place.index == 1 {
             if let Some((class, bucket)) = self.receiver(place.statement) {
-                return if self.call_may_reach(family, &class, bucket) {
+                let is_another = family
+                    .object
+                    .as_ref()
+                    .is_some_and(|object| self.calls_another_object(object, place.statement));
+                return if !is_another && self.call_may_reach(family, &class, bucket) {
                     Verdict::Used(CALLS)
                 } else {
                     Verdict::Harmless
@@ -526,16 +566,55 @@ impl<'p> Scan<'p, '_> {
         else {
             return false;
         };
-        words
-            .first()
-            .is_some_and(|word| document.registry.is_manufacturer_method(word))
-            && !class.contains(['$', '['])
+        let offset = place.statement.command.span.start();
+        words.first().is_some_and(|word| {
+            document.registry.is_manufacturer_method(word)
+                || self.is_unknown_class_method(&class, word, offset)
+        }) && !class.contains(['$', '['])
             && !self
                 .program
                 .hierarchy
                 .classes
                 .values()
                 .any(tcl_compiler::analyser::ClassDef::is_computed)
+    }
+
+    /// Whether nothing gives the class object the method `word`, so that the
+    /// call is an error.
+    fn is_unknown_class_method(&self, class: &str, word: &str, offset: u32) -> bool {
+        let classes = &self.program.hierarchy.classes;
+        let Some(class_q) = self
+            .file
+            .command_named(class, offset, |name| classes.contains_key(name))
+        else {
+            return false;
+        };
+        if is_dynamic_word(word)
+            || self.program.files.iter().any(|file| {
+                let mut records = file.document.analysis.object_methods.values().flatten();
+                records.any(|record| record.def.name == word)
+            })
+        {
+            return false;
+        }
+        self.program
+            .hierarchy
+            .mro_or_self(&class_q)
+            .iter()
+            .filter(|class| !self.program.is_language_class(class))
+            .all(|class| {
+                self.program.class(class).is_some_and(|class| {
+                    !class.member_set_incomplete
+                        && !class.inheritance_unknown
+                        && class.class_methods.is_empty()
+                        && self
+                            .file
+                            .document
+                            .registry
+                            .get(&class.metaclass)
+                            .is_some_and(|spec| spec.traits.contains(Traits::IS_OO_METACLASS))
+                })
+            })
     }
 
     fn method_in_definition(

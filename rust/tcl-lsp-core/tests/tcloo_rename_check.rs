@@ -505,3 +505,39 @@ fn an_object_of_unknown_class_in_a_built_call() {
         "line 4",
     );
 }
+
+#[test]
+fn a_method_of_one_object_and_a_call_on_another() {
+    let objects = "oo::class create C {}\nC create one\nC create two\noo::objdefine one method |ping {} {}\none ping\n";
+    let program = format!("{objects}catch {{two ping}}\n");
+    let expected = program
+        .replace("|ping", "pang")
+        .replace("one ping", "one pang");
+    assert_eq!(renamed(&program, "pang"), Ok(expected));
+    for change in [
+        "rename one three\nthree ping",
+        "two destroy\noo::copy one two\ntwo ping",
+        "set o one\n$o ping",
+    ] {
+        refused(&format!("{objects}{change}\n"), "pang", "main.tcl, line");
+    }
+}
+
+#[test]
+fn two_class_objects_of_one_name_and_a_call_that_fails() {
+    changes(
+        "namespace eval lib {\n oo::class create C {method go {} {[self class] make}}\n oo::objdefine C method |make {} {}\n}\nnamespace eval other {\n oo::class create C {}\n oo::objdefine C method ~make {} {}\n}\nputs [::other::C ~make]\n",
+        "make",
+        "build",
+    );
+    changes(
+        "oo::class create Kid {method |greet {} {}}\nputs [[Kid new] greet]\nputs [catch {[Kid make] ~greet}]\n",
+        "greet",
+        "hello",
+    );
+    changes(
+        "oo::class create Kid {method |greet {} {}; self method make {} {my new}}\nputs [[Kid make] greet]\n",
+        "greet",
+        "hello",
+    );
+}
