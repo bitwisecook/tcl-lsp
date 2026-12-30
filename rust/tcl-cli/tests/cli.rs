@@ -1548,6 +1548,54 @@ fn diag_reads_test_bodies_when_a_helper_loads_tcltest() {
     assert_eq!(diag_rows_in(&scratch, &["own.test"]), vec![]);
 }
 
+/// A `package require` may define any command, so a test body gets no W123 with
+/// one in the helper either. Outside the tests W123 stays, and a call in a test
+/// is still checked against another file's procedure.
+#[test]
+fn diag_knows_that_a_test_helper_loads_packages() {
+    let scratch = Scratch::new("helper-packages");
+    scratch.write(
+        "tools.tcl",
+        "package require tcltest\nnamespace import ::tcltest::*\nproc one {a} {}\n",
+    );
+    scratch.write(
+        "a.test",
+        "source tools.tcl\n\
+         mistyped 1\n\
+         test a-1 {} -setup {\n    matrix m\n} -body {\n    m add\n    one\n    one 1 2\n\
+         } -cleanup {m destroy}\n\
+         test a-2 {} {\n    test a-3 {} {m add} {}\n    m add\n} [absent]\n\
+         test a-4 {} -body {\n    lindex\n    string length a b\n}\n",
+    );
+    assert_eq!(
+        diag_rows_in(&scratch, &["a.test"]),
+        vec![
+            row("a.test", "E002", 7, 5),
+            row("a.test", "E002", 15, 5),
+            row("a.test", "E003", 8, 5),
+            row("a.test", "E003", 16, 21),
+            row("a.test", "W123", 2, 1),
+            row("a.test", "W123", 13, 4),
+        ]
+    );
+    // A read of an unset variable is still found in a test body.
+    scratch.write(
+        "w.test",
+        "source tools.tcl\ntest a-1 {} -body {\n    set v 1; unset v\n    set r $v\n}\n",
+    );
+    assert_eq!(
+        diag_rows_in(&scratch, &["w.test"]),
+        vec![row("w.test", "W210", 4, 11)]
+    );
+    // Without tcltest the helper's packages say nothing about this file.
+    scratch.write("tools.tcl", "package require http\n");
+    scratch.write("b.tcl", "source tools.tcl\nmistyped 1\n");
+    assert_eq!(
+        diag_rows_in(&scratch, &["b.tcl"]),
+        vec![row("b.tcl", "W123", 2, 1)]
+    );
+}
+
 /// A call in a test body counts when a procedure of another file is judged:
 /// `mode` gets 1 and 2, so its condition isn't always true.
 #[test]

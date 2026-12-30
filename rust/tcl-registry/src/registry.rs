@@ -3512,7 +3512,15 @@ impl CommandRegistry {
     #[must_use]
     pub fn is_loaded_import(&self, name: &str, command: &str) -> bool {
         self.overlay_generation()
-            .is_some_and(|overlay| crate::cache::overlay_imports(overlay, name, command))
+            .is_some_and(|overlay| crate::cache::overlay_imports(overlay, name, Some(command)))
+    }
+
+    /// Whether a file that the document loads imports a command as the bare
+    /// `name`.
+    #[must_use]
+    pub fn has_loaded_import(&self, name: &str) -> bool {
+        self.overlay_generation()
+            .is_some_and(|overlay| crate::cache::overlay_imports(overlay, name, None))
     }
 
     /// Record the workspace pack overlay this registry carries; `0` is none.

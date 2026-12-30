@@ -163,6 +163,13 @@ Tcl's `io.test` does in `namespace eval io`. `test` runs `tcltest::test` with
 and without that import, so the import adds no binding of its own
 (`CommandRegistry::is_loaded_import`).
 
+The loaded file ran a `package require`, which may define any command, and a
+test makes objects that are commands. So the braced words of such a test get no
+W123, as in a document with a `package require` of its own. Calls outside the
+tests are still judged, and a call in a test keeps its record in
+`unresolved_command_sites`, so E002 and E003 against another file's procedure
+stay.
+
 ## The `source` graph — a two-way channel
 
 `source FILE` runs `FILE` inline, in the caller's namespace, **at that
