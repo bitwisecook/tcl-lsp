@@ -617,9 +617,12 @@ impl File<'_> {
 
     /// Whether `span` stands in the parameter list of a method.
     pub(super) fn is_parameter(&self, span: Span) -> bool {
-        self.methods().any(|method| {
-            method.name_span.end() <= span.start() && span.end() <= method.body_span.start()
-        })
+        // A variable whose declaration is unknown stands at the start of the
+        // body without a word.
+        span.start() < span.end()
+            && self.methods().any(|method| {
+                method.name_span.end() <= span.start() && span.end() <= method.body_span.start()
+            })
     }
 
     /// The methods, constructors and destructors that this file writes.

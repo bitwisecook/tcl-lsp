@@ -95,7 +95,7 @@ impl Backend {
         }
         let old = {
             let documents: Vec<_> = files.iter().map(|file| file.renamed(changes)).collect();
-            rename_check::renamed(&documents)?
+            rename_check::renamed(&documents, &params.new_name)?
         };
         let edited: Vec<&str> = files.iter().map(|file| file.uri.as_str()).collect();
         let program = program_of(index, &edited);
@@ -107,9 +107,10 @@ impl Backend {
                 continue;
             }
             if let Some(doc) = self.read_document(&uri).await
-                && [&old.name, &params.new_name]
-                    .iter()
-                    .any(|name| has_word(&doc.text, name))
+                && (old.changes_export
+                    || [&old.name, &params.new_name]
+                        .iter()
+                        .any(|name| has_word(&doc.text, name)))
                 && (program.contains(uri.as_str())
                     || old.named_by.iter().any(|class| has_word(&doc.text, class)))
             {

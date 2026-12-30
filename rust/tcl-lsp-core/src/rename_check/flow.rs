@@ -87,6 +87,8 @@ pub(super) struct Write {
     pub(super) file: usize,
     pub(super) statement: usize,
     pub(super) name: String,
+    /// The word that is the value.
+    pub(super) value: Option<usize>,
 }
 
 pub(super) struct Flow<'p, 'a> {
@@ -509,13 +511,22 @@ impl<'p, 'a> Flow<'p, 'a> {
         let has = |word: usize, roles: &[ArgRole]| scan.has_role(statement, word, roles);
         let mut written = Vec::new();
         let links = is_scope_alias_call(registry, command.name(), &command.texts[1..]);
+        let hook = registry
+            .get(command.name())
+            .and_then(|spec| spec.lowering_hook);
         for (word, text) in command.texts.iter().enumerate().skip(1) {
             if !has(word, &WRITTEN) {
                 continue;
             }
+            let value = match hook {
+                Some(LoweringHookId::Set) => Some(2),
+                Some(LoweringHookId::Variable) => Some(word + 1),
+                _ => None,
+            }
+            .filter(|value| *value < command.texts.len());
             for name in text.split_whitespace() {
-                if !links {
-                    self.add_write((file, index), name);
+                if !links || value.is_some() {
+                    self.add_write((file, index), name, value);
                 }
                 written.push(if tcl_compiler::naming::is_dynamic_word(name) {
                     Node::SomeVariable
@@ -567,7 +578,7 @@ impl<'p, 'a> Flow<'p, 'a> {
         }
     }
 
-    fn add_write(&mut self, (file, statement): (usize, usize), name: &str) {
+    fn add_write(&mut self, (file, statement): (usize, usize), name: &str, value: Option<usize>) {
         self.writes
             .entry(plain_name(name))
             .or_default()
@@ -575,6 +586,7 @@ impl<'p, 'a> Flow<'p, 'a> {
                 file,
                 statement,
                 name: name.to_owned(),
+                value,
             });
     }
 
@@ -599,7 +611,7 @@ impl<'p, 'a> Flow<'p, 'a> {
             })
             .collect();
         for name in written {
-            self.add_write(at, name);
+            self.add_write(at, name, None);
         }
     }
 

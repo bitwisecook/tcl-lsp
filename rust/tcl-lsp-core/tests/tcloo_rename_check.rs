@@ -555,8 +555,9 @@ fn a_variable_that_gets_an_object_twice() {
         "proc p o {$o work}\np [E new]\np [oo::copy [C new]]\n",
         "proc r v {upvar 1 $v o; set o [C new]}\nset o [E new]\nr o\n$o work\n",
         "proc r {} {global o; set o [eval {C new}]}\nset o [E new]\nr\n$o work\n",
+        "namespace eval n {variable o [C new]; $o work}\nnamespace eval n {variable o [E new]; $o work}\n",
     ] {
-        let place = "nothing proves that this call always reaches the renamed method";
+        let place = "nothing proves that this call";
         refused(&format!("{TWO}{later}"), "wait", place);
     }
     for later in [
@@ -619,4 +620,11 @@ fn an_export_behind_the_first_call() {
     let program = "oo::class create C {method |work {} {}}\nset o [C new]\n$o work\n\
                    oo::define C {unexport work; export work}\n[C new] work\n";
     refused(program, "Wait", "line 3");
+}
+
+#[test]
+fn a_variable_in_a_method_body_on_one_line() {
+    let class = "oo::class create C {\n variable |cnt\n constructor args {set cnt 3}\n}\n";
+    let late = "oo::define C method late {} {upvar 0 cnt al; incr al; puts $cnt}\n[C new] late\n";
+    refused(&format!("{class}{late}"), "fresh", "line 5");
 }

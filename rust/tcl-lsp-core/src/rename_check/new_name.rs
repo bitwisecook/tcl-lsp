@@ -284,7 +284,7 @@ pub(super) fn changes_export(program: &Program<'_>, new_name: &str) -> Option<Fi
     .map(|(_, grammar)| grammar);
     let is_exported = |name: &str| match grammar {
         Some(grammar) => grammar.member_default_exported(name),
-        None => name.starts_with(|c: char| c.is_ascii_lowercase()),
+        None => super::starts_small(name),
     };
     let old = &program.target.name;
     let exported = is_exported(new_name);

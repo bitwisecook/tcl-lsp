@@ -24,9 +24,8 @@ use std::collections::HashSet;
 
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_compiler::value_shapes::parse_command_substitution_with_config;
-use tcl_registry::hooks::LoweringHookId;
 
-use super::flow::{Flow, Scope, TOP, bare_name};
+use super::flow::{Flow, Scope, TOP, Write, bare_name};
 use crate::definition::{self as def, MethodBucket};
 use crate::member_sites::{Receiver, contains};
 
@@ -109,22 +108,21 @@ impl<'p> Flow<'p, '_> {
             def::enclosing_class_at(self.program.files[file].document.analysis, offset)
         };
         let owner = class(file, offset);
-        let writes: Vec<(usize, usize)> = self
+        let writes: Vec<&Write> = self
             .writes
             .get(tcl_syntax::naming::key_tail(&bare_name(name)))
             .into_iter()
             .flatten()
             .filter(|write| !are_two_elements(&write.name, name))
-            .map(|write| (write.file, write.statement))
-            .filter(|(other, index)| {
-                let at = self.start(*other, *index);
-                let there = self.scope_at(*other, at);
+            .filter(|write| {
+                let at = self.start(write.file, write.statement);
+                let there = self.scope_at(write.file, at);
                 if there == scope {
                     return true;
                 }
                 linked
-                    && self.is_linked(*other, there, name, at)
-                    && match (owner, class(*other, at)) {
+                    && self.is_linked(write.file, there, name, at)
+                    && match (owner, class(write.file, at)) {
                         (Some(a), Some(b)) => self.program.related(a, b),
                         _ => true,
                     }
@@ -137,14 +135,14 @@ impl<'p> Flow<'p, '_> {
             .flatten();
         let mut sources: Vec<Source<'p>> = writes
             .iter()
-            .filter(|(other, index)| {
+            .filter(|write| {
                 last.is_none_or(|(first, end)| {
-                    let at = self.start(*other, *index);
-                    *other == file && at >= self.start(file, first) && at < end
+                    let at = self.start(write.file, write.statement);
+                    write.file == file && at >= self.start(file, first) && at < end
                 })
             })
-            .filter(|(file, index)| seen.insert((*file, self.start(*file, *index))))
-            .map(|(file, index)| self.written_value(*file, *index))
+            .filter(|write| seen.insert((write.file, self.start(write.file, write.statement))))
+            .map(|write| self.written_value(write))
             .collect();
         if last.is_none() {
             sources.extend(arguments);
@@ -161,12 +159,7 @@ impl<'p> Flow<'p, '_> {
 
     /// The last write that always runs before `offset`, and the end of the
     /// code that can run between the two.
-    fn decided_by(
-        &self,
-        file: usize,
-        writes: &[(usize, usize)],
-        offset: u32,
-    ) -> Option<(usize, u32)> {
+    fn decided_by(&self, file: usize, writes: &[&Write], offset: u32) -> Option<(usize, u32)> {
         let statements = &self.program.files[file].statements;
         let mut around: Vec<usize> = (0..statements.len())
             .filter(|index| contains(statements[*index].command.span, offset))
@@ -179,8 +172,8 @@ impl<'p> Flow<'p, '_> {
             let place = self.places[file].get(index);
             let before = writes
                 .iter()
-                .filter(|(other, _)| *other == file)
-                .map(|(_, write)| *write)
+                .filter(|write| write.file == file)
+                .map(|write| write.statement)
                 .filter(|write| {
                     self.places[file].get(write) == place
                         && self.start(file, *write) < self.start(file, *index)
@@ -212,19 +205,12 @@ impl<'p> Flow<'p, '_> {
         is_member || self.links.contains(&(file, scope, tail.to_owned()))
     }
 
-    fn written_value(&self, file: usize, index: usize) -> Source<'p> {
-        let known = &self.program.files[file];
-        let command = &known.statements[index].command;
-        let is_set = known
-            .document
-            .registry
-            .get(command.name())
-            .is_some_and(|spec| spec.lowering_hook == Some(LoweringHookId::Set));
-        let value = command.texts.get(2).filter(|_| is_set);
+    fn written_value(&self, write: &Write) -> Source<'p> {
+        let command = &self.program.files[write.file].statements[write.statement].command;
         Source {
-            file,
+            file: write.file,
             offset: command.span.start(),
-            value: value.map(String::as_str),
+            value: write.value.map(|word| command.texts[word].as_str()),
         }
     }
 
