@@ -80,9 +80,11 @@ impl<'a> Exits<'a> {
     pub(super) fn leaves_unseen(&self, key: &str, body: &Script) -> bool {
         let (mut computed, mut mentioned, mut leaves) = (false, false, false);
         for_each_statement(body, &mut |statement| match statement {
-            Statement::Barrier { args, .. } if !statement.is_return_barrier() => {
-                computed = true;
-                mentioned |= args.iter().any(|arg| self.mentions_return(arg));
+            Statement::Barrier { command, args, .. } if !statement.is_return_barrier() => {
+                let words: Vec<&str> = args.iter().map(String::as_str).collect();
+                let bodies = self.scripts_of(command, &words);
+                computed |= !bodies.is_empty();
+                mentioned |= bodies.iter().any(|body| self.mentions_return(body));
             }
             Statement::UpFrame { body, .. } => {
                 leaves |= crate::inline_uplevel::body_has_completion_escape(body, self.registry);
@@ -170,7 +172,10 @@ impl<'a> Exits<'a> {
                 for_each_statement(body, &mut |statement| {
                     let calls = evaluated_command_substitutions(statement, self.registry);
                     let mut note = |words: &[&str]| {
-                        if words.iter().skip(1).any(|word| self.mentions_return(word)) {
+                        let ours = words
+                            .first()
+                            .is_some_and(|w| self.registry.get(w).is_none());
+                        if ours && words.iter().skip(1).any(|word| self.mentions_return(word)) {
                             given.extend(words.iter().take(2).map(|w| simple_name(w).to_owned()));
                         }
                     };
@@ -197,18 +202,41 @@ impl<'a> Exits<'a> {
     /// Whether a script that `command` runs in this frame may hold a `return`:
     /// `time {return $x}`.
     fn body_returns(&self, command: &str, words: &[&str]) -> bool {
+        self.scripts_of(command, words)
+            .iter()
+            .any(|script| self.mentions_return(script))
+    }
+
+    /// The words of `command` that run as a script whose `return` leaves the
+    /// body around it. The lambda of an `apply` is none of them.
+    fn scripts_of<'w>(&self, command: &str, words: &[&'w str]) -> Vec<&'w str> {
+        let traits = self.registry.call_traits(command, words);
+        if traits.contains(Traits::EVALUATES_CODE) {
+            return words.to_vec();
+        }
         self.registry
             .arg_indices_for_role(command, words, ArgRole::Body)
             .iter()
-            .filter_map(|&at| words.get(at))
-            .any(|word| self.mentions_return(word))
+            .filter_map(|&at| words.get(at).copied())
+            .collect()
     }
 
-    /// Whether `text` holds the name of a command that returns.
+    /// Whether `text` holds a command that returns, where a command stands.
     fn mentions_return(&self, text: &str) -> bool {
-        text.split(|c: char| !c.is_alphanumeric() && c != '_')
-            .any(|word| {
+        let is_word = |c: char| c.is_alphanumeric() || c == '_' || c == ':';
+        text.split_inclusive(|c: char| !is_word(c))
+            .scan(0, |at, piece| {
+                let start = *at;
+                *at += piece.len();
+                Some((start, piece.trim_end_matches(|c: char| !is_word(c))))
+            })
+            .any(|(start, word)| {
                 !word.is_empty()
+                    && text[..start]
+                        .trim_end_matches([' ', '\t'])
+                        .chars()
+                        .next_back()
+                        .is_none_or(|before| matches!(before, '\n' | ';' | '{' | '[' | '"'))
                     && self.registry.get(word).is_some_and(|spec| {
                         spec.lowering_hook == Some(LoweringHookId::Return)
                             || spec.traits.contains(Traits::REPLACES_FRAME)

@@ -262,3 +262,19 @@ fn a_body_that_returns_one_class_on_every_way_out() {
         "set o [B new]\nlappend log {*}[list a b]\nreturn $o",
     ]);
 }
+
+#[test]
+fn a_script_without_a_return_keeps_the_class() {
+    for body in [
+        "if 0 $::script\nreturn [B new]",
+        "foreach x 1 $::script\nreturn [B new]",
+        "set text {no return}\neval $::script\nreturn [B new]",
+        "time {set x 1}\nreturn [B new]",
+        "namespace eval ::q {variable x 1}\nreturn [B new]",
+        "apply {{} {return 1}}\nreturn [B new]",
+    ] {
+        let [program, _] = factories(body);
+        let program = program.replace("] only]", "] onlyx]");
+        assert_eq!(unknown_methods(&analysed(&program)).len(), 1, "{program}");
+    }
+}
