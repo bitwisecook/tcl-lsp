@@ -41,7 +41,7 @@ use tcl_registry::{
 use super::{
     CommandBindingRealm, FactBinding, ImportScan, ImportState, NamespaceScope, PathFact, View,
     available_spec, command_slot, is_static_name, namespace_tree_contains, qualify_namespace,
-    record_binding_transition, static_subject, valid_irules_procedure_declaration,
+    record_binding_transition, record_proc, static_subject, valid_irules_procedure_declaration,
 };
 use crate::alias::command_table_transitions;
 use crate::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
@@ -795,9 +795,20 @@ impl<'a> Scan<'a> {
             CommandBindingTransition::Move { from, to } => {
                 let moved =
                     slot(from).and_then(|from| Rc::make_mut(&mut self.procedures).remove(&from));
-                if let (Some(to), Some(callees)) = (slot(to), moved) {
-                    self.name_bodies(&callees.bodies, &to.1);
-                    Rc::make_mut(&mut self.procedures).insert(to, callees);
+                if let (Some(taken), Some(callees)) = (slot(to), moved) {
+                    // The procedure takes the name as its definition would.
+                    if !callees.other {
+                        record_proc(
+                            &mut self.map,
+                            &self.imports.namespace_indices,
+                            namespace,
+                            to,
+                            seg.argv[0].span.start(),
+                            self.registry,
+                        );
+                    }
+                    self.name_bodies(&callees.bodies, &taken.1);
+                    Rc::make_mut(&mut self.procedures).insert(taken, callees);
                 }
             }
             CommandBindingTransition::Delete { name, .. }

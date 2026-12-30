@@ -1332,7 +1332,9 @@ dict with d {incr a; set result done}
   may-write whose value joins with the element's prior version; an
   evaluated outcome that names the element's place makes that write
   definite, so the solver takes its value and its folded type as they
-  stand, while an element no store names keeps the join and widens.
+  stand, while an element no store names keeps the join and widens. Its
+  existence does not: an outcome that writes only other elements of the
+  array leaves the element's binding as it was.
 - **Body commands are structural plans.** `dict with` and `dict update`
   bind keys, run a body, and reconcile; their implementation in
   `rust/tcl-vm/src/cmd_dict.rs` is those three steps. Initial key binding

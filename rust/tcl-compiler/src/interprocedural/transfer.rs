@@ -470,15 +470,18 @@ impl<'a> ModuleProcedures<'a> {
     }
 
     /// [`Self::resolve`], of a `head` a `proc` is known to have taken over
-    /// where it is called, whatever else the module imports.
+    /// where it is called, whatever else the module imports. A `rename test {}`
+    /// before it leaves the name with this procedure alone.
     pub(crate) fn resolve_taken_over(&self, head: &str, function: &str) -> Option<String> {
         let qname = super::resolve_internal_call_with(head, function, |qname| {
             self.procedures.contains_key(qname)
         })?;
-        (!self.redefined.contains(&qname)
-            && self.projection.trusts_proc_binding(&qname)
-            && !self.mutations.moves_binding(&qname))
-        .then_some(qname)
+        let several = self.mutations.moves_binding(&qname)
+            && self.mutations.may_reach_another_command(&qname);
+        let uncertain = self.redefined.contains(&qname)
+            || self.projection.has_dynamic_binding_transition()
+            || several;
+        (!uncertain).then_some(qname)
     }
 
     /// [`Self::resolve`], where a definition of a computed name is taken to be of
@@ -722,10 +725,25 @@ impl<'a> ModuleProcedures<'a> {
     ) -> Option<Vec<bool>> {
         let procedure = if taken_over {
             self.resolve_taken_over(head, caller)?
+        } else if let Some(procedure) = self.resolve_named(head, caller) {
+            procedure
         } else {
-            self.resolve_named(head, caller)?
+            return self.unread_by_unknown(head, count);
         };
         self.unread_by(&procedure, count)
+    }
+
+    /// Which arguments the module's own `unknown` never looks at in a call of
+    /// `head`, a name that neither the registry nor the module gives a command.
+    fn unread_by_unknown(&self, head: &str, count: usize) -> Option<Vec<bool>> {
+        let tail = |name: &str| name.rsplit("::").next().map(str::to_owned);
+        if self.registry.get(head).is_some()
+            || self.procedures.keys().any(|name| tail(name) == tail(head))
+        {
+            return None;
+        }
+        let unread = self.unread_by("::unknown", count + 1)?;
+        Some(unread.into_iter().skip(1).collect())
     }
 
     /// Which of a call's `count` arguments `callee` never looks at, or only

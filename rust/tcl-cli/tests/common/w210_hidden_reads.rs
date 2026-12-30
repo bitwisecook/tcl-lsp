@@ -218,3 +218,108 @@ fn an_unknown_dictionary_may_set_what_is_read_after_it() {
         ),
     ]);
 }
+
+/// A nested command whose name the file gave to a procedure reads what the
+/// procedure reads, not what the builtin would (#3651).
+#[test]
+fn a_nested_command_that_a_procedure_replaced_names_no_variable() {
+    let renamed = "namespace eval m {proc other args {return O$args}}\nrename ::m::other ::n::set";
+    let defined = "namespace eval n {proc set args {return O$args}}";
+    for replaced in [renamed, defined] {
+        for read in [
+            "puts [set zz]",
+            "puts \"[set zz]\"",
+            "puts [list [set zz]]",
+            "set r [catch {set zz} m]; puts $m",
+            "catch {set zz}",
+            "if {[set zz] eq {}} {}",
+        ] {
+            check(&[(
+                &format!("namespace eval n {{}}\n{replaced}\nproc n::p {{}} {{{read}}}\nn::p"),
+                &[],
+            )]);
+        }
+        check(&[
+            (
+                &format!("namespace eval n {{}}\n{replaced}\nproc p {{}} {{puts [set zz]}}\np"),
+                &[(if replaced == renamed { 4 } else { 3 }, 22)],
+            ),
+            (
+                &format!(
+                    "namespace eval n {{}}\n{replaced}\nproc n::p {{}} {{puts [set $zz]}}\nn::p"
+                ),
+                &[(if replaced == renamed { 4 } else { 3 }, 25)],
+            ),
+        ]);
+    }
+    check(&[(
+        "proc other args {return O$args}\nrename set keep\nrename other set\nproc p {} {puts [set zz]}\np",
+        &[],
+    )]);
+}
+
+/// The file's own `test` after the imported one is deleted, and its own
+/// `unknown`, never run the body they are given (#3106).
+#[test]
+fn a_script_given_to_the_files_own_command_is_not_read() {
+    check(&[
+        (
+            "package require tcltest\nnamespace import ::tcltest::*\nrename test {}\nproc test args {puts hi}\ntest t1 {} -body {puts $x}",
+            &[],
+        ),
+        (
+            "proc test args {}\nrename test {}\nproc test args {puts hi}\ntest t1 {} -body {puts $x}",
+            &[],
+        ),
+        (
+            "proc unknown args {puts u}\nnever t1 {} -body {puts $x}",
+            &[],
+        ),
+        ("proc unknown args {puts u}\nnever t1 $x", &[(2, 10)]),
+        (
+            "proc test args {}\ninterp alias {} test {} eval\ntest {puts $x}",
+            &[(3, 1)],
+        ),
+    ]);
+}
+
+/// `array set` leaves the elements that its list does not name (#3093).
+#[test]
+fn array_set_of_other_keys_leaves_an_element_unset() {
+    let program = |body: &str| format!("proc p {{x}} {{{body}; puts $a(k)}}\np {{k 1}}");
+    check(&[
+        (
+            &program("array set a {k 1}; unset a(k); array set a {other 2}"),
+            &[(1, 72)],
+        ),
+        (
+            &program("array set a {j 1}; array set a {other 2}"),
+            &[(1, 60)],
+        ),
+        (
+            &program("array set a {k 1}; unset a(k); array set a {other 2 k 3}"),
+            &[],
+        ),
+        (&program("array set a {k 1}; array set a {other 2}"), &[]),
+        (
+            &program("array set a {k 1}; unset a(k); array set a $x"),
+            &[],
+        ),
+        (
+            &program("array set a {k 1}; unset a(k); set l {k 1}; array set a $l"),
+            &[],
+        ),
+        (
+            &program("array set a {k 1}; unset a(k); array set a {j 2}; set a($x) 1; set a(k) 1"),
+            &[],
+        ),
+        (
+            &program("array set a {k 1}; unset a(k); set a($x) 1; set a(k) 1"),
+            &[],
+        ),
+        (
+            &program("array set a {k 1}; unset a(k); set a($x) $a(k); set a(k) 1"),
+            &[(1, 54)],
+        ),
+    ]);
+}
