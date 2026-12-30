@@ -241,6 +241,7 @@ impl Analyser {
                     || frame.extra_known_defined.contains(array)
             })
             || frame.supp.suppresses(name)
+            || set_by_dictionary(fu, frame, block, index, name)
             || frame.unseen.ran_before_must(&fu.ssa, block, index)
             || frame.unseen.callee_may_write_before(&fu.ssa, block, index)
         {
@@ -961,6 +962,47 @@ fn place_fact_at(fu: &FunctionUnit, block: BlockId, index: i32, name: &str) -> F
     fu.existence(symbol, point)
 }
 
+/// The version of a place before `index` of `block`; a negative index is the
+/// block's terminator.
+fn version_before(
+    fu: &FunctionUnit,
+    block: BlockId,
+    index: i32,
+    symbol: crate::ssa::Symbol,
+) -> Option<Version> {
+    let body = fu.ssa.blocks.get(&block)?;
+    let before = usize::try_from(index).unwrap_or(body.statements.len());
+    let written = body.statements[..before]
+        .iter()
+        .rev()
+        .find_map(|statement| statement.defs.get(&symbol));
+    let version = written.or_else(|| body.entry_versions.get(&symbol));
+    Some(version.copied().unwrap_or_default())
+}
+
+/// Whether a `dict with` ahead of `index` may have set `name`, with no
+/// `unset` of it as the last thing that names it.
+fn set_by_dictionary(
+    fu: &FunctionUnit,
+    frame: &ReadFrame<'_>,
+    block: BlockId,
+    index: i32,
+    name: &str,
+) -> bool {
+    let unset = fu
+        .ssa
+        .var_symbol(name)
+        .and_then(|symbol| {
+            let version = version_before(fu, block, index, symbol)?;
+            Some(fu.ssa.binding_version(symbol, version))
+        })
+        .is_some_and(|version| frame.supp.killed.contains(&(name.to_owned(), version)));
+    !unset
+        && frame
+            .supp
+            .written_by_dictionary_before(name, &fu.ssa, block, index)
+}
+
 /// What the root frame's `::name` says of `name` before `index` of `block`:
 /// `None` when nothing there has written, unset or tested it.
 fn root_twin_existence(
@@ -982,15 +1024,7 @@ fn root_twin_existence(
         let Some(symbol) = fu.ssa.var_symbol(&twin) else {
             continue;
         };
-        let body = fu.ssa.blocks.get(&block)?;
-        let before = usize::try_from(index).unwrap_or(body.statements.len());
-        let version = body.statements[..before]
-            .iter()
-            .rev()
-            .find_map(|statement| statement.defs.get(&symbol))
-            .or_else(|| body.entry_versions.get(&symbol))
-            .copied()
-            .unwrap_or_default();
+        let version = version_before(fu, block, index, symbol)?;
         let binding = fu.ssa.binding_version(symbol, version);
         let key = (twin, binding);
         // A merge some path reaches without a write says no more than none.
