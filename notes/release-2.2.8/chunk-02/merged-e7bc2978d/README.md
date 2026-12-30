@@ -1,0 +1,9 @@
+# Replay of PR #3661 after its merge
+
+`rust` `e7bc2978d023a3d6ba9f34c1ac065c0fc5fd8ffc`, a clean build (`target` deleted first), 2026-12-30.
+
+- `replay.py BIN` runs the repro of 28 issues and the reads of #3126: diagnostic cases under Tcl 8.6 and 9.0, `tcl opt` programs before and after, and the iRules cases. tclsh 8.6 with Tcllib 2.0 runs each Tcl script. No BIG-IP ran the iRules.
+- `replay.txt` is its output: all right. The last form of #3126 (a write trace that unsets the variable) is known to be open and stays silent.
+- v2.2.7, and `rust` `bbe237a204` from before the PR, fail in every issue but those that only one of them has.
+- #3146 is in the language server: `lsp-3146.txt`.
+- #2290: see the issue. The report's own source is not in this repository.

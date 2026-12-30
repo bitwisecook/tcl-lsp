@@ -1,0 +1,130 @@
+tcl 0.1.0+ge7bc2978
+3083 tcl8.6 ok  [] want - 'proc p {} {puts [list [info exists zz]]}\np'
+3083 tcl8.6 ok  [] want - 'proc p {} {set r [list [info exists zz]]}\np'
+3099 tcl8.6 ok  [] want - 'proc run {} {set cmd set; $cmd absent 1; puts $absent}\nrun'
+3118 tcl8.6 ok  [] want - ' {} -body {set x 1} -result 1}\ntest later {} -body {puts $x}'
+3118 tcl8.6 ok  [('4', '27', 'x')] want x ' {} -body {set x 1} -result 1}\ntest later {} -body {puts $x}'
+3118 tcl8.6 ok  [('5', '27', 'x')] want x 'y {set x 1} -result 1}\nunset x\ntest later {} -body {puts $x}'
+3124 tcl8.6 ok  [] want - 'upvar 0 target alias; puts [list [set alias 7] $target]'
+3124 tcl8.6 ok  [] want - '; upvar 0 target alias; puts [list [set alias 7] $target]}\np'
+3124 tcl8.6 ok  [] want - '{upvar 0 target alias; set r [list [set alias 7] $target]}\np'
+3124 tcl8.6 ok  [] want - 'upvar 0 target alias; return [list [set alias 7] $target]}\np'
+3124 tcl8.6 ok  [] want - 't alias; foreach i 1 {puts [list [incr alias 7] $target]}}\np'
+3124 tcl8.6 ok  [] want - 'ar 0 target alias; if 1 {puts "[append alias 7] $target"}}\np'
+3124 tcl8.6 ok  [] want - 'var 0 target alias; puts [expr {[set alias 7] + $target}]}\np'
+3124 tcl8.6 ok  [] want - 'ar 0 target alias; if {[set alias 7] && $target} {puts a}}\np'
+3124 tcl8.6 ok  [] want - 'get a; upvar 0 a alias; puts [list [set alias 7] $target]}\np'
+3124 tcl8.6 ok  [] want - 'r 0 target(k) alias; puts [list [set alias 7] $target(k)]}\np'
+3124 tcl8.6 ok  [] want - 'get a; upvar 0 target b; puts [list [set a 7] $b $target]}\np'
+3125 tcl8.6 ok  [] want - 'proc p {} {\nrename set myset\nputs [list [myset x 1] $x]\n}\np'
+3125 tcl8.6 ok  [] want - ' {} {interp alias {} mys {} set; puts [list [mys x 1] $x]}\np'
+3126 tcl8.6 ok  [('1', '18', 'x')] want x 'proc p {} {expr {$x + [set x 1]}}\np'
+3126 tcl8.6 ok  [('1', '23', 'x')] want x 'proc p {} {puts [list $x [gets stdin x]]}\np'
+3126 tcl8.6 ok  [('1', '23', 'x')] want x 'proc p {} {puts [list $x [regexp a a x]]}\np'
+3126 tcl8.6 ok  [('1', '23', 'x')] want x 'proc p {} {puts [list $x [lassign 1 x]]}\np'
+3126 tcl8.6 ok  [('1', '23', 'x')] want x 'proc p {} {puts [list $x [catch {error a} x]]}\np'
+3126 tcl8.6 ok  [('1', '19', 'z')] want z 'proc p {} {while {$z && [set z 1]} {}}\np'
+3126 tcl8.6 ok  [('1', '16', 'x')] want x 'proc p {} {if {$x && [set x 1]} {}}\np'
+3126 tcl8.6 ok  [('1', '18', 'x')] want x 'proc p {} {expr {$x ? [set x 1] : 0}}\np'
+3126 tcl8.6 ok  [('1', '28', 'k')] want k 'proc p {} {foreach v [list $k [set k 1]] {}}\np'
+3126 tcl8.6 ok  [('1', '48', 't')] want t 'proc p {} {upvar 0 t a; set t 1; unset a; puts $t}\np'
+3142 tcl8.6 ok  [('3', '6', 'absent')] want absent 'proc Make {} {set c set; $c absent 1}\nMake\nputs $absent'
+3142 tcl8.6 ok  [('3', '6', 'absent')] want absent 'proc Run {args} {eval $args}\nRun set absent 1\nputs $absent'
+3143 tcl8.6 ok  [('3', '44', 'm(2)')] want m(2) 'tcltest::*\ntest t1 {d} -body {regexp {a} a m(1); puts $m(2)}'
+3148 tcl8.6 ok  [] want - 'Make {} {uplevel 1 {set absent 1}}\ncatch {Make}\nputs $absent'
+3148 tcl8.6 ok  [] want - 'c Make {} {eval "set ::absent 1"}\nif {1} {Make}\nputs $absent'
+3148 tcl8.6 ok  [] want - 'proc Make {} {apply {{} {set ::absent 1}}}\nMake\nputs $absent'
+3148 tcl8.6 ok  [] want - '} {uplevel 1 {set absent 1}}\nforeach i 1 {Make}\nputs $absent'
+3148 tcl8.6 ok  [] want - ' {uplevel 1 {set absent 1}}\nswitch a {a {Make}}\nputs $absent'
+3152 tcl8.6 ok  [('3', '14', 'k')] want k ' it 0} {$it < 2} {incr it} {\nputs [incr a($k)]\nset k 1\n}\n}\np'
+3152 tcl8.6 ok  [('2', '29', 'x')] want x 'proc p {} {set key a\nputs [list [incr cnt($key)] $x]}\np'
+3152 tcl8.6 ok  [('1', '33', 'k')] want k 'proc p {} {while 1 {puts [set a($k) 1]; set k 1; break}}\np'
+3152 tcl8.6 ok  [('1', '51', 'x')] want x 'oreach i {1 2} {puts [list $x [incr cnt($key)]]; set x 1}}\np'
+3152 tcl8.6 ok  [('1', '33', 'k')] want k 'foreach i {1 2} {puts [append a($k) 1]; set k 1}'
+3152 tcl8.6 ok  [('1', '45', 'k')] want k 'c p {} {foreach i {1 2} {puts [lappend a($k) 1]; set k 1}}\np'
+3152 tcl8.6 ok  [('1', '46', 'k')] want k ' {} {foreach i {1 2} {puts [dict set a($k) b 1]; set k 1}}\np'
+3228 tcl8.6 ok  [] want - 'r bad}\n}\nproc use {} {\nbind 1 got 5\nreturn $got\n}\nputs [use]'
+3228 tcl8.6 ok  [] want - 'nge $range start end\nreturn "$start:$end"\n}\nputs [fetch 1:2]'
+3270 tcl8.6 ok  [('2', '26', 'c')] want c 'n $l {upvar 1 $n v; set v 1}}\nproc q {} {h {a b}; puts $c}\nq'
+3270 tcl8.6 ok  [] want - 'n $l {upvar 1 $n v; set v 1}}\nproc q {} {h {a b}; puts $a}\nq'
+3274 tcl8.6 ok  [] want - 'rename info add\nproc p {} {\nadd exists x\n}\np'
+3275 tcl8.6 ok  [] want - 'try {puts x} on ok {} {set a 1}\nputs $a'
+3275 tcl8.6 ok  [] want - 'proc p {} {try {puts x} on ok {} {set a 1}; puts $a}\np'
+3275 tcl8.6 ok  [] want - ' {upvar 1 $n v; set v 1}\ntry {puts x} on ok {} {h a}\nputs $a'
+3275 tcl8.6 ok  [('2', '6', 'a')] want a 'try {puts x} on error {} {set a 1}\nputs $a'
+3279 tcl8.6 ok  [('3', '6', 'a')] want a 'v 1}\ncatch {while {1} {foreach i {1} {return}}; h a}\nputs $a'
+3279 tcl8.6 ok  [('3', '6', 'a')] want a 'catch {try {while {1} {return}} on error {} {}; h a}\nputs $a'
+3279 tcl8.6 ok  [] want - 'atch {while {1} {foreach j {1} {break}; break}; h a}\nputs $a'
+3280 tcl8.6 ok  [('3', '6', 'a')] want a 'v; set v 1}\ncatch {for {return} {1} {} {h a; break}}\nputs $a'
+3280 tcl8.6 ok  [('3', '6', 'a')] want a ' a; error x} on error {} {return} finally {unset a}}\nputs $a'
+3280 tcl8.6 ok  [] want - 'h {try {error x} on error {} {return} finally {h a}}\nputs $a'
+3288 tcl8.6 ok  [('4', '33', 'x')] want x 'test s d -body {unset x}\n::tcltest::test t d -body {puts $x}'
+3288 tcl8.6 ok  [('4', '33', 'x')] want x 'tup {unset ::x} -body {}\n::tcltest::test t d -body {puts $x}'
+3288 tcl8.6 ok  [('4', '33', 'x')] want x 'dy {} -cleanup {unset x}\n::tcltest::test t d -body {puts $x}'
+3288 tcl8.6 ok  [] want - '-body {unset x; set x 2}\n::tcltest::test t d -body {puts $x}'
+3288 tcl8.6 ok  [('3', '33', 'x')] want x ' 1; if {$argc} {unset x}\n::tcltest::test t d -body {puts $x}'
+3470 tcl8.6 ok  [('5', '6', 'a')] want a ' upvar 1 $n v; set v 1 }\nproc p {} {\ncatch {h a}\nputs $a\n}\np'
+3470 tcl8.6 ok  [('4', '6', 'a')] want a 'n v; set v 1 }\nproc p {} {\ncatch {h a [error x]}\nputs $a\n}\np'
+3535 tcl8.6 ok  [] want - '{\nclose $f\n}\nputs [string length $data]\n}\nload /etc/hostname'
+3535 tcl8.6 ok  [] want - 'try {puts x} on ok {} {set a 1} finally {puts b}; puts $a}\np'
+3535 tcl8.6 ok  [] want - 'try {set a 1} finally {puts b}} finally {puts c}; puts $a}\np'
+3535 tcl8.6 ok  [] want - 'foreach i {1 2} {try {set a 1} finally {puts b}; puts $a}}\np'
+3535 tcl8.6 ok  [('1', '49', 'a')] want a 'proc p {} {try {error x; set a 1} finally {puts $a}}\np'
+3541 tcl8.6 ok  [] want - 'Command {\nset cmdname [$t get $n text]\nputs $cmdname\n}\n}\n}\n}'
+3559 tcl8.6 ok  [] want - 'proc q {x} {\ncatch {set p 1; if {$x} {puts a}}\nlist $p\n}\nq 1'
+3559 tcl8.6 ok  [] want - ' {set p 1; if {$x} {puts [string length a]}} e\nlist $p\n}\nq 1'
+3559 tcl8.6 ok  [] want - ' {\ncatch {set p 1; while {$x} {puts a; break}}\nlist $p\n}\nq 1'
+3559 tcl8.6 ok  [] want - ' {x} {\ncatch {set p 1; foreach q $x {puts $q}}\nlist $p\n}\nq 1'
+3559 tcl8.6 ok  [] want - ' {\ncatch {set p 1; if {$x} {puts [clock a]}} e\nlist $p\n}\nq 1'
+3644 tcl8.6 ok  [] want - 'ts $y}; return }\nforeach n {q r} { proc $n {} {return 1} }\np'
+3126 tcl8.6 OPEN [] want x 'proc p {} {trace add variable x write t; set x 1; puts $x}\np'
+3126 tcl9.0 OPEN [] want x 'proc p {} {trace add variable x write t; set x 1; puts $x}\np'
+3400 ok  ('11\n', '') 
+3400 ok  ('5\n5\n', '') 
+3400 ok  ('q\n', '') 
+3400 ok  ('1c\n', '') 
+3400 ok  ('11\n', '') 
+3400 ok  ('5\n', '') 
+3400 ok  ('1\n', '') 
+3400 ok  ('3\n', '') 
+3401 ok  ('6\n', '') 
+3401 ok  ('5\n', '') 
+3401 ok  ('5\n', '') 
+3401 ok  ('5\n', '') 
+3401 ok  ('5\n', '') 
+3401 ok  ('0\n5\n', '') 
+3401 ok  ('45\n', '') 
+3506 ok  ('7\n', '') 
+3506 ok  ('7\n', '') 
+3506 ok  ('7\n', '') 
+3506 ok  ('7\n', '') 
+3506 ok  ('7\n', '') 
+3514 ok  ('v\n', '') 
+3514 ok  ('1\nfile\n', '') 
+3514 ok  ('101\n', '') 
+3514 ok  ('8\n', '') 
+3514 ok  ('{3 4} {1 2}\n', '') 
+3514 ok  ('7\n', '') 
+3397 irule ok  'when CLIENT_ACCEPTED { set v a1 }\nwhen HTTP_REQUEST { upvar 0 v w; log local0. $w }\n'
+3397 irule ok  'when CLIENT_ACCEPTED { set v a1 }\nwhen HTTP_REQUEST { upvar 0 v w; log local0. $w }\n'
+3397 irule ok  'when CLIENT_ACCEPTED { set v a1 }\nwhen HTTP_REQUEST { set n v; log local0. [set $n] }\n'
+3397 irule ok  'when CLIENT_ACCEPTED { set v a1 }\nwhen HTTP_REQUEST { set n v; log local0. [set $n] }\n'
+3397 irule ok  'when CLIENT_ACCEPTED { set v a1 }\nwhen HTTP_REQUEST { log local0. [info vars] }\n'
+3397 irule ok  'when CLIENT_ACCEPTED { set v a1 }\nwhen HTTP_REQUEST { log local0. [info vars] }\n'
+3397 irule ok  'when CLIENT_ACCEPTED { set v(k) a1 }\nwhen HTTP_REQUEST { log local0. [array get v] }\n'
+3397 irule ok  'when CLIENT_ACCEPTED { set v(k) a1 }\nwhen HTTP_REQUEST { log local0. [array get v] }\n'
+3397 irule ok  'when CLIENT_ACCEPTED { set v(k) a1 }\nwhen HTTP_REQUEST { log local0. [array names v] }\n'
+3397 irule ok  'when CLIENT_ACCEPTED { set v(k) a1 }\nwhen HTTP_REQUEST { log local0. [array names v] }\n'
+3397 irule ok  'when CLIENT_ACCEPTED { set v(k) a1 }\nwhen HTTP_REQUEST { log local0. [array size v] }\n'
+3397 irule ok  'when CLIENT_ACCEPTED { set v(k) a1 }\nwhen HTTP_REQUEST { log local0. [array size v] }\n'
+3397 irule ok  'when CLIENT_ACCEPTED { set v(k) a1 }\nwhen HTTP_REQUEST { log local0. [array exists v] }\n'
+3397 irule ok  'when CLIENT_ACCEPTED { set v(k) a1 }\nwhen HTTP_REQUEST { log local0. [array exists v] }\n'
+3413 irule ok  ([2], 'when CLIENT_ACCEPTED {\n    log local0. $v\n}\nwhen HTTP_REQUEST {\n    set v 1\n}\nwhen HTTP_RESPONSE {\n    log local0. $v\n}\n')
+3413 irule ok  ([2], 'when CLIENT_ACCEPTED {\n    log local0. $v\n}\nwhen HTTP_REQUEST {\n    set v 1\n}\n')
+3413 irule ok  ([], 'when HTTP_REQUEST {\n    set v 1\n}\nwhen HTTP_RESPONSE {\n    log local0. $v\n}\n')
+3413 irule ok  ([2], 'when CLIENT_ACCEPTED priority 100 {\n    log local0. $v\n}\nwhen CLIENT_ACCEPTED priority 200 {\n    set v 1\n}\nwhen CLIENT_ACCEPTED priority 
+3453 irule ok  'one file: kept, with a comment'
+3453 irule ok  'all iRules, one reads it: kept'
+3453 irule ok  'a configuration whose iRule reads it: kept'
+3453 irule ok  'all iRules, none reads it: removed'
+wrong: none
