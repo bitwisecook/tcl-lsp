@@ -45,6 +45,7 @@ The extraction classifies each variable the selection touches:
 | An array the selection reads or writes, or a name it uses other than by its value (`incr n`, `info exists n`, `helper n`) | Passed **by name**: an array has no value to pass, and the command needs the variable itself. |
 | Linked to another frame by the code around the selection (`global n`, `variable n`, `upvar 1 x n`) and written | Passed **by name** too, so the assignment still reaches the other frame. |
 | Written, and the code around the selection uses a variable that the text does not name (`set $n`, `dict with d {}`), or an `uplevel` script mentions it | Passed **by name** too, because that code may read it. |
+| Read, while the selection writes another name and both are linked (`upvar 0 t q`) | Passed **by name** too: the two can be one variable. |
 | Global, and in the selection itself a deferred script or `vwait` reaches it (`after 1 {set v 1}`) | Passed **by name** too: that script runs in the global frame. |
 | Written by a selection inside such a script, or inside `uplevel 1 {…}` | Passed **by name** too: the variable belongs to other code. |
 | Named `args` | Passed under another formal name, because a last formal called `args` collects the remaining words. |

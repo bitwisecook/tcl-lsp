@@ -258,14 +258,21 @@ impl Parameters {
                     .cloned(),
             );
         }
+        let writes_link = |name: &str| {
+            uses.written
+                .iter()
+                .any(|it| it != name && around.linked.contains(it))
+        };
         for name in &inputs {
             // An unknown command can change a global that the selection reads
             // later, `args` as a last parameter collects a list, and after
-            // `upvar 0 $n b` a write to `b` can change any variable.
+            // `upvar 0 $n b` a write to `b` can change any variable. Two linked
+            // names can be one variable.
             if is_variadic_formal_name(name)
                 || uses.deferred.contains(*name)
                 || (uses.calls_unknown && around.linked.contains(*name))
                 || (around.unnamed && !uses.written.is_empty())
+                || (around.linked.contains(*name) && writes_link(name))
             {
                 by_name.insert((*name).to_owned());
             }
@@ -1758,6 +1765,35 @@ mod tests {
             program("extracted_proc b t")
         );
         assert_extracts(&program(selection), selection, &expected);
+    }
+
+    /// Oracle (tclsh 8.6, 9.0): each program prints 8, and 3 with `$t` as a
+    /// value.
+    #[test]
+    fn tp_a_read_of_a_variable_that_is_written_under_another_name_goes_by_name() {
+        let selection = "set q 8\nputs $t";
+        for link in ["upvar 0 t q", "upvar #0 t q"] {
+            let program = |lines: &str| format!("set t 3\n{link}\n{lines}\n");
+            let expected = format!(
+                "set t 3\n{link}\nproc extracted_proc {{qName tName}} {{\n    \
+                 upvar 1 $qName q\n    upvar 1 $tName t\n    set q 8\n    puts $t\n}}\n\n\
+                 extracted_proc q t\n"
+            );
+            assert_extracts(&program(selection), selection, &expected);
+        }
+        let inside = |lines: &str| {
+            format!("proc f {{}} {{\n    set t 3\n    upvar 0 t q\n    {lines}\n}}\nf\n")
+        };
+        let lines = "set q 8\n    puts $t";
+        assert!(
+            outcome(&inside(lines), lines)
+                .unwrap()
+                .contains("extracted_proc q t\n")
+        );
+        // One link alone changes nothing.
+        let one = "proc f {n t} {\n    upvar 1 $n q\n    set q 8\n    puts $t\n}\n";
+        let result = outcome(one, lines).unwrap();
+        assert!(result.contains("extracted_proc $t q\n"), "{result}");
     }
 
     /// Oracle (tclsh 8.6, 9.0): each program prints 2, and fails with
