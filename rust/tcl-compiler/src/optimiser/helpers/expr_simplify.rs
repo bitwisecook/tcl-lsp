@@ -1311,14 +1311,14 @@ fn reduce_unary(
         return Some((**inner_operand).clone());
     }
 
-    // `~~x` → `x` — drops both bitwise negations, so `x` must be provably
-    // numeric or the coercion error would be lost.
+    // `~~x` → `x` — `~` takes integers only (`~1.5` raises), so `x` must be
+    // provably one or the error would be lost.
     if matches!(op, UnaryOp::BitNot)
         && let ExprNode::Unary {
             op: UnaryOp::BitNot,
             operand: inner_operand,
         } = operand
-        && node_provably_numeric(inner_operand, numeric)
+        && node_provably_integer(inner_operand, numeric)
     {
         return Some((**inner_operand).clone());
     }

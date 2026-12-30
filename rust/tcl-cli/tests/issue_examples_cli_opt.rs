@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The programs of the issues on what a command inside `[…]` does to the frame
-//! around it (#3343, #3345, #3346, #3347, #3371), as filed: `tcl opt` changes
+//! around it (#3343, #3344, #3345, #3346, #3347, #3371), as filed: `tcl opt` changes
 //! no output on the oldest or the newest `tclsh`.
 
 mod common;
@@ -32,7 +32,11 @@ use common::tclshs_from;
 use rewrite::rewrite_behaves_alike;
 
 fn assert_alike(programs: &[&str]) {
-    let mut found = tclshs_from("8.4");
+    assert_alike_from("8.4", programs);
+}
+
+fn assert_alike_from(oldest: &str, programs: &[&str]) {
+    let mut found = tclshs_from(oldest);
     if found.len() > 2 {
         found.drain(1..found.len() - 1);
     }
@@ -274,4 +278,112 @@ fn a_nested_callback_or_joined_script_writes_a_global_3347() {
     .collect();
     let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
     assert_alike(&programs);
+}
+
+/// A script that an expanded word, a computed option or a template that is
+/// not known brings into the frame.
+#[test]
+fn a_script_in_an_expanded_or_computed_word_writes_the_frame_3344() {
+    assert_alike(&[
+        r"proc p {} {
+    set n 41
+    set r [if {*}{1 {incr n}}]
+    puts $n
+}
+p
+",
+        r"proc p {o} {
+    set n 41
+    set r [subst $o {[incr n]}]
+    puts $n
+}
+p -nobackslashes
+",
+        r"interp alias {} sb {} subst {[incr n]}
+proc p {} {
+    set n 41
+    puts [sb]
+    puts $n
+}
+p
+",
+        r"proc p {} {
+    set n 41
+    catch {puts [subst {a[incr n]b[}]}
+    puts $n
+}
+p
+",
+        r"set n 41
+set r [switch [set o -exact] a a {incr n}]
+puts $n
+",
+        r"set o -glob
+set n 41
+set r [switch $o -- abc {a* {incr n} default {}}]
+puts $n
+",
+        r"proc p {s} {set n 41; puts [subst $s]; if {$n == 41} {puts same} else {puts diff}}
+p {[incr n]}
+",
+        r"proc p {} {
+    set n 41
+    set r [foreach {*}{i 1 {incr n}}]
+    puts $n
+}
+p
+",
+        r#"proc p {s} {set n 41; if {[subst $s] ne ""} {}; if {$n == 41} {puts same} else {puts diff}; puts $n}
+p {[incr n]}
+"#,
+        r"proc p {s} {set n 41; while {[subst $s] < 0} {}; if {$n == 41} {puts same} else {puts diff}; puts $n}
+p {[incr n]}
+",
+        r"proc p {s} {set n 41; foreach i [subst $s] {}; if {$n == 41} {puts same} else {puts diff}; puts $n}
+p {[incr n]}
+",
+        r"proc p {s} {set n 41; switch [subst $s] {42 {puts x}}; if {$n == 41} {puts same} else {puts diff}; puts $n}
+p {[incr n]}
+",
+        r"proc p {s} {set n 41; puts [subst -novariables $s]; if {$n == 41} {puts same} else {puts diff}; puts $n}
+p {[incr n]}
+",
+        r"proc p {s} {set n 41; switch [subst $s] {default {}}; if {$n == 41} {puts same} else {puts diff}; puts $n}
+p {[incr n]}
+",
+    ]);
+}
+
+/// `in` and `ni` stand on one level with `==` and `eq` (#3654).
+#[test]
+fn list_membership_keeps_its_precedence_3654() {
+    let programs: Vec<String> = [
+        "$a in $a >= 3",
+        "$a ni $a < 3",
+        "1 in 1 eq $a",
+        "$a == 0 in 1",
+        "\"\" == 010 == \"a\" in $a",
+        "$a in 1 << 0",
+    ]
+    .iter()
+    .flat_map(|condition| {
+        [
+            format!("proc p {{a}} {{if {{{condition}}} {{return y}}; return n}}"),
+            format!("proc p {{a}} {{return [expr {{{condition}}}]}}"),
+        ]
+    })
+    .map(|procedure| format!("{procedure}\nputs [catch {{p 0}} m]:$m\nputs [catch {{p 1}} m]:$m\n"))
+    .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike_from("8.5", &programs);
+}
+
+/// `~` raises for a number that is no integer (#3655).
+#[test]
+fn a_double_complement_keeps_its_error_3655() {
+    assert_alike(&[
+        "proc p {} {set a 1.5; return [expr {+$a == ~(~$a)}]}\nputs [catch p]\n",
+        "proc p {} {set a 5; return [expr {+$a == ~(~$a)}]}\nputs [catch p m]:$m\n",
+        "proc p {a} {return [expr {~~$a}]}\nputs [catch {p 2.0}][catch {p 2} m]:$m\n",
+    ]);
 }
