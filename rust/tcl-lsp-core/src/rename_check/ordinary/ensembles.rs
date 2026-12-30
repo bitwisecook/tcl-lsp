@@ -31,6 +31,22 @@ use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
 use tcl_registry::Traits;
 use tcl_syntax::naming::qualify;
 
+/// How many words an ensemble takes in front of its subcommand.
+#[derive(Clone, Copy)]
+enum Parameters {
+    Known(u32),
+    Unknown,
+}
+
+impl Parameters {
+    fn can_be(self, count: usize) -> bool {
+        match self {
+            Self::Known(known) => known as usize == count,
+            Self::Unknown => true,
+        }
+    }
+}
+
 fn sources(file: &File<'_>, statement: &Statement) -> bool {
     let spec = file.document.registry.get(statement.command.name());
     spec.is_some_and(|spec| spec.traits.contains(Traits::SOURCES_FILE))
@@ -259,7 +275,7 @@ impl Scan<'_, '_> {
         let start = head_end.trim_end_matches(is_part).len();
         let is_next = self
             .finds_by_ensemble(command, place, &head_end[start..])
-            .is_some_and(|parameters| parameters.is_none_or(|count| count == 0));
+            .is_some_and(|parameters| parameters.can_be(0));
         if is_next {
             return u32::try_from(start).ok();
         }
@@ -267,21 +283,19 @@ impl Scan<'_, '_> {
         let statement = &place.statement.command;
         self.finds_by_ensemble(command, place, statement.name())
             .is_some_and(|parameters| {
-                place.index > 1
-                    && place.whole
-                    && parameters.is_none_or(|count| count as usize + 1 == place.index)
+                place.index > 1 && place.whole && parameters.can_be(place.index - 1)
             })
             .then_some(statement.span.start())
     }
 
-    /// Whether `word` is an ensemble that can find the command, and the number
-    /// of parameters in front of its subcommand, if that is known.
+    /// The parameters in front of the subcommand, if `word` is an ensemble that
+    /// can find the command.
     fn finds_by_ensemble(
         &self,
         command: &str,
         place: &Place<'_>,
         word: &str,
-    ) -> Option<Option<u32>> {
+    ) -> Option<Parameters> {
         let offset = place.span.start();
         let ensemble = self.file.command_named(word, offset, |name| {
             makes_ensemble(self.program, name) || self.is_an_object(name, word, offset)
@@ -311,6 +325,7 @@ impl Scan<'_, '_> {
             known.get(&ensemble).copied()
         });
         let first = known.next().unwrap_or(Some(0));
-        Some(first.filter(|_| known.all(|other| other == first)))
+        let count = first.filter(|_| known.all(|other| other == first));
+        Some(count.map_or(Parameters::Unknown, Parameters::Known))
     }
 }

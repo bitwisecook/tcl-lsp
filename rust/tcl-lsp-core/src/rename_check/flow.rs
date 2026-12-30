@@ -918,20 +918,7 @@ impl<'p, 'a> Flow<'p, 'a> {
         let has = |word: usize, roles: &[ArgRole]| scan.has_role(statement, word, roles);
         let traits = super::ordinary::traits_of(scan.file, statement);
         let written = self.written_by(scan, (file, index));
-        // The result of an ensemble's `-unknown` handler is a call.
-        let handles_unknown = |sub: &tcl_registry::SubCommand| {
-            let mut options = sub.options.iter();
-            sub.analyser_hook == Some(AnalyserHookId::NamespaceEnsemble)
-                && options.any(|option| {
-                    option.value_role() == Some(ArgRole::CommandPrefix)
-                        && args.contains(&option.name)
-                })
-        };
-        let spec = registry.get(command.name());
-        if spec
-            .and_then(|spec| spec.resolve_subcommand(args.first()?))
-            .is_some_and(handles_unknown)
-        {
+        if sets_an_unknown_handler(registry, command.name(), &args) {
             self.uses = true;
             self.add(Node::SomeReturned, Node::Used);
         }
@@ -1127,6 +1114,21 @@ fn reached(edges: &HashMap<&Node, Vec<&Node>>, start: &[&Node]) -> HashSet<Node>
         }
     }
     seen
+}
+
+/// Whether a call gives an ensemble an `-unknown` handler, whose result is run
+/// as a call.
+fn sets_an_unknown_handler(registry: &CommandRegistry, name: &str, args: &[&str]) -> bool {
+    let sub = args
+        .first()
+        .and_then(|word| registry.get(name)?.resolve_subcommand(word));
+    sub.is_some_and(|sub| {
+        let mut options = sub.options.iter();
+        sub.analyser_hook == Some(AnalyserHookId::NamespaceEnsemble)
+            && options.any(|option| {
+                option.value_role() == Some(ArgRole::CommandPrefix) && args.contains(&option.name)
+            })
+    })
 }
 
 /// Whether the command always ends with an error, so that its texts are a

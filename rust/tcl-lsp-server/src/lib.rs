@@ -17711,12 +17711,10 @@ impl Backend {
             .flatten()
             .map(|edit| core_lsp_range(edit.range))
             .collect();
-        if !core_rename::changes_the_word_at(&doc.text, pos.line, pos.character, &here)
-            && !(!changes.is_empty() && runs_a_command(index, &uri, &doc.text, &analysis, pos))
-        {
-            return Ok(None);
-        }
-        Ok(Some(WorkspaceEdit {
+        let is_renamed =
+            core_rename::changes_the_word_at(&doc.text, pos.line, pos.character, &here)
+                || !changes.is_empty() && runs_a_command(index, &uri, &doc.text, &analysis, pos);
+        Ok(is_renamed.then_some(WorkspaceEdit {
             changes: Some(changes),
             document_changes: None,
             change_annotations: None,

@@ -4623,19 +4623,14 @@ impl Analyser {
                 // `-subcommands {a b c}` — each subcommand `a` dispatches to
                 // the command `<ns>::a` in the ensemble's namespace.
                 Ok(CreateOption::Subcommands) => {
+                    let key = ensemble_key.as_deref();
+                    let configured = key.filter(|_| is_configure);
+                    let home = self.ensemble_home(configured, &ns_prefix);
                     let entries = explicit.get_or_insert_with(Vec::new);
-                    let home = ensemble_key
-                        .as_deref()
-                        .filter(|_| is_configure)
-                        .map_or_else(|| ns_prefix.clone(), |key| self.namespace_of_ensemble(key));
-                    if let (Some(value), Some(tok)) = (value, value_tok)
+                    if let Some((value, tok)) = value.zip(value_tok)
                         && let Some(elements) = self.ensemble_list_elements(value, tok)
                     {
-                        entries.extend(self.record_ensemble_subcommands(
-                            &elements,
-                            &home,
-                            ensemble_key.as_deref(),
-                        ));
+                        entries.extend(self.record_ensemble_subcommands(&elements, &home, key));
                     }
                 }
                 Ok(CreateOption::Prefixes) => {
@@ -4663,9 +4658,13 @@ impl Analyser {
         }
     }
 
-    /// The namespace whose commands `ensemble` runs, without the leading `::`:
-    /// the one that made it, or the one of its name.
-    fn namespace_of_ensemble(&self, ensemble: &str) -> String {
+    /// The namespace whose commands an ensemble runs, without the leading `::`:
+    /// `here` when it is created, and for one that is `configured`, the
+    /// namespace that made it or has its name.
+    fn ensemble_home(&self, configured: Option<&str>, here: &str) -> String {
+        let Some(ensemble) = configured else {
+            return here.to_owned();
+        };
         let made_by = self
             .result
             .ensembles
