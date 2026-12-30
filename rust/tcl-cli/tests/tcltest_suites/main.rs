@@ -23,6 +23,7 @@
 #[path = "../common/real_tcl.rs"]
 mod real_tcl;
 mod suite_reports;
+mod unread_tests;
 
 use std::path::Path;
 
