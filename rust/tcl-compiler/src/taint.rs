@@ -101,6 +101,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
+use std::sync::Arc;
 use tcl_core_types::{DiagCode, DiagFamily};
 
 use bitflags::bitflags;
@@ -1384,12 +1385,12 @@ fn read_taint<S: std::hash::BuildHasher>(
 struct StatementWords {
     /// The taint its command stores.
     stored: Option<TaintLattice>,
-    nested: Option<NestedWrites>,
+    nested: Option<Arc<NestedWrites>>,
 }
 
 /// The writes of the commands in a statement's words, apart from its own.
 #[derive(Default)]
-struct NestedWrites {
+pub(crate) struct NestedWrites {
     /// The names that `[incr n 64]` and the like leave a number in.
     counted: HashSet<String>,
     /// The other names they write.
@@ -1615,16 +1616,17 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
     taints: &HashMap<ValueKey, TaintLattice, S>,
     ctx: TaintCtx<'_>,
     ssa: &SsaFunction,
-    shared: &mut StatementWords,
+    (at, shared): ((BlockId, usize), &mut StatementWords),
 ) -> TaintLattice {
     let ctx = ctx.at(stmt.span().start());
     if matches!(
         stmt,
         Statement::AssignValue { .. } | Statement::AssignExpr { .. } | Statement::Call { .. }
     ) {
-        let nested = shared
-            .nested
-            .get_or_insert_with(|| NestedWrites::of(stmt, ctx.registry));
+        let nested = shared.nested.get_or_insert_with(|| {
+            ssa.nested
+                .writes(at, || NestedWrites::of(stmt, ctx.registry))
+        });
         let name = ssa.var_name(defined_var);
         if nested.keep(name) {
             return var_taint(name, uses, taints, ssa);
@@ -2331,8 +2333,10 @@ fn propagate_statement_taints(
         let seen = view.as_ref().unwrap_or(solve.taints);
         let mut inferences = Vec::with_capacity(ssa_stmt.defs.len());
         for (&var, &ver) in &ssa_stmt.defs {
-            let mut own =
-                || evaluate_taint_def(stmt, var, &ssa_stmt.uses, seen, ctx, ssa, &mut shared);
+            let mut own = || {
+                let shared = ((bn, index), &mut shared);
+                evaluate_taint_def(stmt, var, &ssa_stmt.uses, seen, ctx, ssa, shared)
+            };
             let left = placed
                 .filter(|(placed, _)| placed.states(var))
                 .and_then(|(placed, run)| {
