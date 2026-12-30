@@ -181,3 +181,31 @@ fn diag_reads_a_class_extension_written_after_a_source_line() {
         vec![row("both.tcl", "W308", 6, 4)]
     );
 }
+
+/// `local` is a command only in Jim. A sourced file may call the procedure of
+/// that name which the file sourcing it defines; tclsh 8.6 runs both calls.
+#[test]
+fn a_sourced_file_calls_a_procedure_the_dialect_lacks_as_a_command() {
+    let scratch = Scratch::new("sourced-disabled");
+    scratch.write("app.tcl", "proc local {a} {return $a}\nsource part.tcl\n");
+    scratch.write("part.tcl", "local x\nproc h {} {local y}\nlocal x y\n");
+    assert_eq!(
+        rows(&scratch, &["app.tcl", "part.tcl"]),
+        vec![row("part.tcl", "E003", 3, 9)]
+    );
+    // Without the other file, `local` is still a command this dialect lacks.
+    assert_eq!(
+        rows(&scratch, &["part.tcl"]),
+        vec![
+            row("part.tcl", "W002", 1, 1),
+            row("part.tcl", "W002", 2, 12),
+            row("part.tcl", "W002", 3, 1),
+        ]
+    );
+    // A procedure in a namespace the call does not search is no answer.
+    scratch.write(
+        "other.tcl",
+        "namespace eval n {proc local {a} {return $a}}\n",
+    );
+    assert_eq!(rows(&scratch, &["other.tcl", "part.tcl"]).len(), 3);
+}

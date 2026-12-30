@@ -23,7 +23,7 @@ use std::sync::Arc;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
 use tcl_lsp_diagnostics::command_refinement::{
-    extend_with_cross_file_arity, refine_workspace_index_w123, refine_workspace_w123,
+    extend_with_cross_file_arity, refine_workspace_index_commands, refine_workspace_w123,
 };
 use tcl_lsp_diagnostics::package_refinement::refine_workspace_w120;
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
@@ -230,7 +230,8 @@ pub(super) async fn refine_and_lift_diagnostics(
     )
     .await;
     // And any W123 backed by an exact source-owned sibling declaration.
-    let mut analyser_diags = refine_workspace_index_w123(analyser_diags, &refinement.settled_calls);
+    let mut analyser_diags =
+        refine_workspace_index_commands(analyser_diags, &refinement.settled_calls);
     // A cross-file call that resolved to a workspace proc with a bad
     // argument count is the same error as the same-file one, reported with the
     // same codes. Emitted after the W123 refinement because it replaces that
