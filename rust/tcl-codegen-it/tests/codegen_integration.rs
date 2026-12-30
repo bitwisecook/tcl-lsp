@@ -828,7 +828,7 @@ fn while_in_proc_emits_start_cmd() {
 fn codegen_module_with_no_procs() {
     crate::install_surfaces();
     let cfg_mod = CfgModule {
-        top_level: toplevel_with(vec![]),
+        top_level: toplevel_with(vec![]).into(),
         procedures: HashMap::new(),
         declared_frame_procedures: HashMap::new(),
     };

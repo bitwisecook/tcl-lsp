@@ -46,7 +46,7 @@ impl SourceInvocationBinding {
         }
         macro_rules! same_fields {
             ($($field:ident),+ $(,)?) => {
-                let Self { original_analysis_owner: _, $($field: _),+ } = self;
+                let super::SourceInvocationRecord { original_analysis_owner: _, $($field: _),+ } = &**self;
                 $(if different_field!($field) {
                     trace_availability_binding_refusal(stringify!($field));
                     return None;

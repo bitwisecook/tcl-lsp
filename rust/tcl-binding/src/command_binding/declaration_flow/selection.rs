@@ -469,9 +469,10 @@ impl Builder<'_> {
             });
         let mut points = points.peekable();
         if points.peek().is_some() {
-            retained.facts.source_binding = Some(
-                super::super::SourceCommandBindings::query_dispatch_points(points),
-            );
+            retained.facts.source_binding =
+                Some(super::super::SourceCommandBindings::query_dispatch_points(
+                    points.map(AsRef::as_ref),
+                ));
         }
         let catalogue = trace_rbs_required(
             self.inventory
@@ -654,9 +655,10 @@ impl Builder<'_> {
                 });
             let mut points = points.peekable();
             if points.peek().is_some() {
-                retained.facts.source_binding = Some(
-                    super::super::SourceCommandBindings::query_dispatch_points(points),
-                );
+                retained.facts.source_binding =
+                    Some(super::super::SourceCommandBindings::query_dispatch_points(
+                        points.map(AsRef::as_ref),
+                    ));
             }
             let selected = crate::registry_invocation::declaration_invocation_flow_in_frame(
                 self.registry,

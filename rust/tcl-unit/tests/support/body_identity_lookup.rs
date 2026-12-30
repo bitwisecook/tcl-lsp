@@ -32,6 +32,11 @@ impl FixtureBody for tcl_binding::command_binding::cfg::Function {
         &self.name
     }
 }
+impl<T: FixtureBody> FixtureBody for tcl_core_types::Shared<T> {
+    fn fixture_display(&self) -> &str {
+        (**self).fixture_display()
+    }
+}
 impl FixtureBody for tcl_bytecode::FunctionAsm {
     fn fixture_display(&self) -> &str {
         &self.name

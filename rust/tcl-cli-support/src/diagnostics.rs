@@ -233,6 +233,13 @@ fn analyse_document(
     target: IruleTarget<'_>,
     workspace: Option<&StandaloneWorkspace<'_>>,
 ) -> StandaloneFindings {
+    // Read the document through its own image, so that a producer asking
+    // whether that image is still this text is answered by address.
+    let text = tcl_lexer::SourceImage::document(doc.source).shared_text();
+    let doc = &StandaloneDocument {
+        source: text.as_deref().unwrap_or(doc.source),
+        ..*doc
+    };
     let environment = tcl_registry::model::resolve_environment(doc.dialect.name);
     let context = match environment.context_registry(
         &tcl_registry::model::KeyedVersions::default(),

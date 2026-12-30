@@ -152,7 +152,7 @@ fn original_formal_observation_binding(
     site: &tcl_names::command::CommandAllocationSite,
     observation: &super::declaration_layout::DeclarationLayoutObservation,
 ) -> super::SourceInvocationBinding {
-    super::SourceInvocationBinding {
+    super::SourceInvocationBinding::from(super::SourceInvocationRecord {
         dispatch_site: Some(site.clone()),
         declaration_layout_observations: Some(vec![observation.clone()].into()),
         lookup_state: Some(Arc::clone(&observation.snapshot)),
@@ -160,7 +160,7 @@ fn original_formal_observation_binding(
         variable_context: Arc::clone(&observation.snapshot.state.source_variables),
         variable_frame: observation.entry.frame().clone(),
         ..Default::default()
-    }
+    })
 }
 
 impl SourceCommandBindings {

@@ -417,9 +417,8 @@ impl CfgBuilder<'_> {
     fn mark_command_boundary(&mut self, block: &str, stmt: &Statement) {
         if let Some(site) = self
             .command_binding_sites
-            .iter()
-            .rev()
-            .find(|site| site.span == stmt.span())
+            .at_span(stmt.span())
+            .next_back()
             .cloned()
         {
             self.command_boundary_sites.insert(block.to_owned(), site);

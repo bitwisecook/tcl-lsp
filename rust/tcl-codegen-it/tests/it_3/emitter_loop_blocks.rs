@@ -24,8 +24,12 @@ use tcl_codegen::codegen::emitter::loop_blocks::*;
 fn loop_cfg(source: &str) -> CfgFunction {
     let registry = tcl_registry::CommandRegistry::build_default();
     let module = tcl_lowering::lowering::lower_to_ir(source, registry.facts());
-    tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(&module, false, registry.facts())
-        .top_level
+    let built = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(
+        &module,
+        false,
+        registry.facts(),
+    );
+    tcl_core_types::Shared::into_inner(built.top_level)
 }
 
 #[test]

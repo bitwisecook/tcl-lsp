@@ -36,8 +36,8 @@ fn function(src: &str, proc: &str) -> (cfg::Function, SsaFunction, &'static Comm
         .values()
         .find(|body| body.name == proc)
         .unwrap_or_else(|| panic!("proc {proc} not lowered"));
-    let cfg = body.cfg.clone();
-    let ssa = body.ssa.clone();
+    let cfg = tcl_core_types::Shared::into_inner(body.cfg.clone());
+    let ssa = tcl_core_types::Shared::into_inner(body.ssa.clone());
     (cfg, ssa, registry)
 }
 

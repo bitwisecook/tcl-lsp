@@ -40,6 +40,7 @@ pub mod rebase;
 
 pub use facts::{Facts, Rebase};
 
+mod binding_site_table;
 mod method_identity;
 pub use method_identity::{MethodCoordinate, MethodInventory};
 mod source_bpf_command;
@@ -69,6 +70,7 @@ mod script;
 mod statement;
 mod synthetic_marker;
 
+pub use binding_site_table::CommandBindingSiteTable;
 pub use command_tokens::CommandTokens;
 pub use definitions::{
     ClassRelation, MethodDef, MethodKind, OoDefinitionEvidence, Procedure, SourceIrulesEventBody,

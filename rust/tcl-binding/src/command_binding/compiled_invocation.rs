@@ -135,23 +135,26 @@ impl CompiledInvocationSelection {
         if self.stable_handler != other.stable_handler {
             self.stable_handler = None;
         }
-        let mut left = SourceInvocationBinding {
+        let mut left = SourceInvocationBinding::from(super::SourceInvocationRecord {
             compiled_candidates: self.proofs.clone(),
             compiled_named_candidates: self.named.clone(),
             may_use_live_dispatch: self.live,
             compiled_execution_residual: self.unknown.into(),
             native_inline_rejection: self.rejection,
-            ..SourceInvocationBinding::default()
-        };
-        left.join_compiled_execution(&SourceInvocationBinding {
-            compiled_candidates: other.proofs.clone(),
-            compiled_named_candidates: other.named.clone(),
-            may_use_live_dispatch: other.live,
-            compiled_execution_residual: other.unknown.into(),
-            native_inline_rejection: other.rejection,
-            ..SourceInvocationBinding::default()
+            ..Default::default()
         });
+        left.join_compiled_execution(&SourceInvocationBinding::from(
+            super::SourceInvocationRecord {
+                compiled_candidates: other.proofs.clone(),
+                compiled_named_candidates: other.named.clone(),
+                may_use_live_dispatch: other.live,
+                compiled_execution_residual: other.unknown.into(),
+                native_inline_rejection: other.rejection,
+                ..Default::default()
+            },
+        ));
         self.unknown = left.compiled_execution_unknown();
+        let left = left.into_record();
         self.proofs = left.compiled_candidates;
         self.named = left.compiled_named_candidates;
         self.live = left.may_use_live_dispatch;

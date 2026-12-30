@@ -107,6 +107,7 @@ impl CompilationUnit {
         } else {
             self.source_body_cfgs.get(&id)
         }
+        .map(AsRef::as_ref)
     }
 
     /// Prepared CFG for an actual Installed analysis body, without declaration evidence.
@@ -123,7 +124,7 @@ impl CompilationUnit {
                 == tcl_binding::command_binding::ir::ProcedureBodyKind::Installed
             && self.body_lowering_function(id)?.body_id == Some(id))
         .then_some(())?;
-        self.source_body_cfgs.get(&id)
+        self.source_body_cfgs.get(&id).map(AsRef::as_ref)
     }
 
     /// The function of one body lowering, from the store its Module lowering

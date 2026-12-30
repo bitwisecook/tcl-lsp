@@ -127,7 +127,7 @@ fn memoized_procedure_unit(
                 LatticeRequest::accepts_original_worker_result(&request, &fu, ctx.registry),
             );
             crate::lattice_rebase::rebase_function_unit(&mut fu, i64::from(body_offset));
-            let matches = fu.cfg == *cfg;
+            let matches = *fu.cfg == *cfg;
             #[cfg(debug_assertions)]
             if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_ORIGINAL_FUNCTION_LATTICE").is_some() {
                 eprintln!(

@@ -126,7 +126,7 @@ fn original_tokens<'a>(
     statement: &'a tcl_binding::command_binding::ir::Statement,
 ) -> Option<&'a CommandTokens> {
     let retained = CommandBindingSites::unanimous_statement_source_tokens(
-        function.cfg.command_binding_sites.iter(),
+        function.cfg.command_binding_sites.at_span(statement.span()),
         statement,
     )?;
     if view.source_tokens().is_some_and(|point| point != retained) {

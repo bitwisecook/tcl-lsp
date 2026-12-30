@@ -65,7 +65,7 @@ impl CfgLookupContexts {
         for (block_id, block) in &cfg.blocks {
             for (index, statement) in block.statements.iter().enumerate() {
                 let Some(tokens) = CommandBindingSites::unanimous_statement_source_tokens(
-                    &cfg.command_binding_sites,
+                    cfg.command_binding_sites.at_span(statement.span()),
                     statement,
                 ) else {
                     continue;

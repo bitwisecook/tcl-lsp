@@ -307,7 +307,7 @@ pub(super) fn original_assignment_name(
 ) -> Option<String> {
     let tokens =
         tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-            &unit.cfg().command_binding_sites,
+            unit.cfg().command_binding_sites.at_span(statement.span()),
             statement,
         )?;
     (tokens.argv_texts.get(1).map(String::as_str) == Some(name)).then_some(())?;
@@ -328,7 +328,7 @@ pub(super) fn original_assignment_literal(
     };
     let tokens =
         tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-            &unit.cfg().command_binding_sites,
+            unit.cfg().command_binding_sites.at_span(statement.span()),
             statement,
         )?;
     if tokens.argv_texts.get(2) != Some(value) {
@@ -354,7 +354,7 @@ fn assignment_operation_is_trusted(
     };
     let Some(tokens) =
         tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-            &unit.cfg().command_binding_sites,
+            unit.cfg().command_binding_sites.at_span(statement.span()),
             statement,
         )
         .filter(|tokens| {

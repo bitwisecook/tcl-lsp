@@ -474,7 +474,7 @@ impl SourceCommandBindings {
             return None;
         }
         trace_alpha("quiet-formal-read", body_site.offset);
-        let binding = SourceInvocationBinding {
+        let binding = SourceInvocationBinding::from(super::SourceInvocationRecord {
             dispatch_site: Some(body_site.clone()),
             declaration_layout_observations: Some(vec![row.clone()].into()),
             lookup_state: Some(row.snapshot.clone()),
@@ -482,7 +482,7 @@ impl SourceCommandBindings {
             variable_context: std::sync::Arc::clone(&state.source_variables),
             variable_frame: entry.frame().clone(),
             ..Default::default()
-        };
+        });
         if !binding.original_operands_preserve_lookup(&tokens, registry, row, 0) {
             return None;
         }
@@ -636,7 +636,7 @@ impl SourceCommandBindings {
             if words.iter().any(|word| word.group().expand) {
                 return None;
             }
-            let binding = SourceInvocationBinding {
+            let binding = SourceInvocationBinding::from(super::SourceInvocationRecord {
                 dispatch_site: Some(body_site.clone()),
                 declaration_layout_observations: Some(vec![row.clone()].into()),
                 lookup_state: Some(row.snapshot.clone()),
@@ -644,7 +644,7 @@ impl SourceCommandBindings {
                 variable_context: std::sync::Arc::clone(&state.source_variables),
                 variable_frame: context.entry.frame().clone(),
                 ..Default::default()
-            };
+            });
             if !binding.original_operands_preserve_lookup(&tokens, context.registry, row, 0) {
                 return None;
             }

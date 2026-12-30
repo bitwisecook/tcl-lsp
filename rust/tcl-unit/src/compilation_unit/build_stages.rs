@@ -36,6 +36,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_binding::command_binding::cfg::{CfgModule, Function as CfgFunction};
 use tcl_binding::command_binding::ir::Module as IrModule;
+use tcl_core_types::Shared;
 use tcl_lowering::cfg_builder::PreparedCfgContext;
 use tcl_registry::facts::FactView;
 
@@ -193,7 +194,7 @@ fn retained_module_facts<'a>(
 struct RetainedBodyUnits {
     pub(super) methods: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
     pub(super) source_body_cfgs:
-        HashMap<tcl_binding::command_binding::ir::ProcedureId, CfgFunction>,
+        HashMap<tcl_binding::command_binding::ir::ProcedureId, Shared<CfgFunction>>,
     pub(super) body_units: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
 }
 
@@ -332,7 +333,7 @@ struct RetainedUnitAssembly<'a> {
     pub(super) methods: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
     pub(super) body_units: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
     pub(super) source_body_cfgs:
-        HashMap<tcl_binding::command_binding::ir::ProcedureId, CfgFunction>,
+        HashMap<tcl_binding::command_binding::ir::ProcedureId, Shared<CfgFunction>>,
     pub(super) connection_scope: Option<crate::connection_scope::ConnectionScope>,
     pub(super) caller_scope: UnitCallerScope,
     pub(super) declared_commands: tcl_registry::model::DeclaredSurface,
@@ -410,7 +411,7 @@ struct RetainedPostAnalysis {
     pub(super) methods: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
     pub(super) body_units: HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
     pub(super) source_body_cfgs:
-        HashMap<tcl_binding::command_binding::ir::ProcedureId, CfgFunction>,
+        HashMap<tcl_binding::command_binding::ir::ProcedureId, Shared<CfgFunction>>,
     pub(super) connection_scope: Option<crate::connection_scope::ConnectionScope>,
     pub(super) transfers: crate::interprocedural::TransferSummaries,
 }

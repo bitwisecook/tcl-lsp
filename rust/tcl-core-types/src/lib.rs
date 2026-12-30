@@ -76,6 +76,9 @@ pub use native_index::{
 mod resident_string_mutation;
 pub use resident_string_mutation::ResidentStringMutation;
 
+mod shared;
+pub use shared::Shared;
+
 mod name_bytes;
 pub use name_bytes::{
     ByteCommandSlot, ByteNamespacePath, NameBytes, NativeByteCommandSlot, c_string_extent,

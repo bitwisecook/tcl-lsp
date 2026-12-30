@@ -42,6 +42,7 @@ use crate::Facts;
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use rustc_hash::{FxHashMap, FxHashSet};
+use tcl_core_types::Shared;
 use tcl_lexer::Span;
 
 use crate::CommandBindingSite;
@@ -398,7 +399,7 @@ pub struct Function<F: Facts> {
     /// Registry-resolved structured command heads consumed while building this
     /// CFG. Codegen records these dependencies directly rather than attempting
     /// to reconstruct them from flattened blocks.
-    pub command_binding_sites: Vec<CommandBindingSite<F>>,
+    pub command_binding_sites: crate::binding_site_table::CommandBindingSiteTable<F>,
     /// Exact user-procedure definitions whose bodies were inlined into this
     /// function and therefore no longer have a surviving call instruction.
     pub procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
@@ -528,7 +529,7 @@ impl<F: Facts> Function<F> {
             region_entries: Vec::new(),
             catch_ends: Vec::new(),
             inline_body_error_sites: Vec::new(),
-            command_binding_sites: Vec::new(),
+            command_binding_sites: crate::binding_site_table::CommandBindingSiteTable::default(),
             procedure_binding_requirements: Vec::new(),
             command_boundary_sites: HashMap::new(),
             condition_binding_sites: HashMap::new(),
@@ -765,12 +766,12 @@ impl<F: Facts> Function<F> {
 #[derive(Debug, Clone, PartialEq)]
 pub struct CfgModule<F: Facts> {
     /// CFG for the top-level script.
-    pub top_level: Function<F>,
+    pub top_level: Shared<Function<F>>,
     /// CFGs joined to their retained module body IDs.
-    pub procedures: HashMap<crate::ProcedureId, Function<F>>,
+    pub procedures: HashMap<crate::ProcedureId, Shared<Function<F>>>,
     /// Analysis CFGs of [`crate::Module::declared_frame_bodies`], by the
     /// procedure's own ID: each body as its declared frame runs it.
-    pub declared_frame_procedures: HashMap<crate::ProcedureId, Function<F>>,
+    pub declared_frame_procedures: HashMap<crate::ProcedureId, Shared<Function<F>>>,
 }
 
 impl<F: Facts> CfgModule<F> {

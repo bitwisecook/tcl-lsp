@@ -43,6 +43,8 @@ pub type ClassRelation = tcl_ir::ClassRelation<BindingReceipts>;
 pub type CommandBindingSite = tcl_ir::CommandBindingSite<BindingReceipts>;
 /// [`tcl_ir::CommandBindingSites`] carrying binding's facts.
 pub type CommandBindingSites = tcl_ir::CommandBindingSites<BindingReceipts>;
+/// [`tcl_ir::CommandBindingSiteTable`] carrying binding's facts.
+pub type CommandBindingSiteTable = tcl_ir::CommandBindingSiteTable<BindingReceipts>;
 /// [`tcl_ir::CommandTokens`] carrying binding's facts.
 pub type CommandTokens = tcl_ir::CommandTokens<BindingReceipts>;
 /// [`tcl_ir::IfClause`] carrying binding's facts.

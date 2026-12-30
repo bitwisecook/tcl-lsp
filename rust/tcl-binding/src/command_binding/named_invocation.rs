@@ -91,7 +91,7 @@ impl SourceNamedInvocationProof {
             return proof;
         };
         let binding = super::source_binding_projection(state, self.captured_name(), &root);
-        proof.targets = binding.targets;
+        proof.targets.clone_from(&binding.targets);
         // A later ensemble reconfiguration recompiles the chunk under the new
         // map, so the captured private name may no longer be the one invoked.
         proof.unknown = binding.unknown

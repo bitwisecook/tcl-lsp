@@ -58,15 +58,15 @@ pub(super) fn cfg_entry_state(cfg: &CfgFunction, registry: FactView<'_>) -> Modu
         }
         let tokens =
             crate::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-                &cfg.command_binding_sites,
+                cfg.command_binding_sites.at_span(statement.span()),
                 statement,
             );
         let Some(tokens) = tokens else {
             if statement.tokens().is_some()
                 || cfg
                     .command_binding_sites
-                    .iter()
-                    .any(|site| site.span == statement.span() && site.source_tokens.is_some())
+                    .at_span(statement.span())
+                    .any(|site| site.source_tokens.is_some())
             {
                 return unavailable_cfg_entry(registry);
             }

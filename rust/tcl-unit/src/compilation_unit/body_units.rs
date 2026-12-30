@@ -113,7 +113,7 @@ fn memoized_body_unit(
         LatticeRequest::accepts_original_worker_result(&request, &unit, registry),
     );
     crate::lattice_rebase::rebase_function_unit(&mut unit, i64::from(proc.span.start()));
-    (unit.cfg == *cfg && !unit.sccp.reads_module).then_some(unit)
+    (*unit.cfg == *cfg && !unit.sccp.reads_module).then_some(unit)
 }
 
 fn body_unit_entry_context(

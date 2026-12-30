@@ -43,6 +43,7 @@ use tcl_analysis::semantic_analysis::SemanticAnalysisBundle;
 use tcl_analysis::trace_facts::ModuleTraceFacts;
 use tcl_binding::command_binding::cfg::{CfgModule, Function as CfgFunction};
 use tcl_binding::command_binding::ir::Module as IrModule;
+use tcl_core_types::Shared;
 use tcl_lowering::def_use::DefUseFacts;
 use tcl_lowering::memory_ssa::MemorySsaFunction;
 use tcl_lowering::ssa::{SsaFunction, ValueKey};
@@ -243,9 +244,9 @@ pub struct FunctionUnit {
     /// Retained module body identity; the top-level script leaves this absent.
     pub body_id: Option<tcl_binding::command_binding::ir::ProcedureId>,
     /// Control-flow graph.
-    pub cfg: CfgFunction,
+    pub cfg: Shared<CfgFunction>,
     /// SSA form.
-    pub ssa: SsaFunction,
+    pub ssa: Shared<SsaFunction>,
     /// Shared symbol/version graph with its current exact storage-key interpretation.
     /// Source relocation retains the graph; storage relocation rebinds its interpretation.
     pub def_use: DefUseFacts,
@@ -343,7 +344,7 @@ pub struct FunctionUnit {
     /// current linear executable-IR compatibility layer cannot faithfully
     /// represent this source shape. Scalar SSA remains [`Self::ssa`] and the
     /// optional alias-aware cell SSA remains [`Self::memory_ssa`].
-    pub semantic_facts: SemanticAnalysisBundle,
+    pub semantic_facts: Shared<SemanticAnalysisBundle>,
 }
 
 impl PartialEq for FunctionUnit {
@@ -854,7 +855,7 @@ pub struct CompilationUnit {
     pub carried_installed_lowerings:
         HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
     /// Genuine prepared child CFGs, retained before any function analysis.
-    source_body_cfgs: HashMap<tcl_binding::command_binding::ir::ProcedureId, CfgFunction>,
+    source_body_cfgs: HashMap<tcl_binding::command_binding::ir::ProcedureId, Shared<CfgFunction>>,
     /// Interprocedural summary (optional — populated when the
     /// interprocedural pass has been run).
     pub interproc: Option<InterproceduralAnalysis>,

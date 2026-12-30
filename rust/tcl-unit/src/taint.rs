@@ -646,7 +646,7 @@ fn local_instance_classes_with_source(
             entries.insert(block_id, state.clone());
             for statement in &block.statements {
                 let tokens = tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-                    &cfg.command_binding_sites,
+                    cfg.command_binding_sites.at_span(statement.span()),
                     statement,
                 );
                 transfer_instance_statement(&mut state, statement, registry, source, tokens);
@@ -670,7 +670,7 @@ fn local_instance_classes_with_source(
                 .or_insert_with(|| state.clone());
             let tokens =
                 tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-                    &cfg.command_binding_sites,
+                    cfg.command_binding_sites.at_span(statement.span()),
                     statement,
                 );
             transfer_instance_statement(&mut state, statement, registry, source, tokens);
@@ -722,7 +722,7 @@ pub(crate) fn instance_classes_for_function(
                 for statement in cfg.blocks.values().flat_map(|block| &block.statements) {
                     if let Some(tokens) =
                         tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-                            &cfg.command_binding_sites,
+                            cfg.command_binding_sites.at_span(statement.span()),
                             statement,
                         )
                     {

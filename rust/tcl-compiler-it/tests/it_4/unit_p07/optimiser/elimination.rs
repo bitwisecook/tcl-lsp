@@ -956,10 +956,11 @@ fn opaque_native_reads_keep_named_stores_live_without_synthetic_uses() {
     let mut unit = CompilationUnit::build_for("set retained VALUE", registry.facts(), false);
     let function = &mut unit.top_level;
     let native = tcl_binding::command_binding::ir::native_call_for_test(b"opaque \xff");
+    let entry = function.cfg.entry;
     function
         .cfg
         .blocks
-        .get_mut(&function.cfg.entry)
+        .get_mut(&entry)
         .unwrap()
         .statements
         .push(native);

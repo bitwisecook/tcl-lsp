@@ -463,11 +463,7 @@ impl super::super::SourceCommandBindings {
                 .written_word_sites
                 .get_or_init(|| self.original_written_word_sites())
                 .as_ref()?;
-            let upper = sites.partition_point(|site| site.offset <= span.start());
-            for site in sites[..upper].iter().rev() {
-                if site.written_end_through < span.end() {
-                    break;
-                }
+            for site in sites.reaching(span) {
                 if site.config != config
                     || !site.written.iter().any(|written| {
                         written.start() <= span.start() && span.end() <= written.end()
@@ -585,7 +581,7 @@ impl super::super::SourceCommandBindings {
 
     /// Every site's binding and covering written extents, independent of any
     /// queried span. A site without retained geometry never contributes.
-    fn original_written_word_sites(&self) -> Option<Vec<OriginalWrittenWordSite>> {
+    fn original_written_word_sites(&self) -> Option<OriginalWrittenWordSites> {
         let origin = self.root_origin.as_ref()?;
         let bytes = origin.source_image().bytes();
         let mut sites = Vec::new();
@@ -598,19 +594,14 @@ impl super::super::SourceCommandBindings {
                 .iter()
                 .filter_map(|word| word.original_written_span(bytes))
                 .collect::<Vec<_>>();
-            let written_end_through = sites
-                .last()
-                .map_or(0, |site: &OriginalWrittenWordSite| site.written_end_through)
-                .max(written.iter().map(|span| span.end()).max().unwrap_or(0));
             sites.push(OriginalWrittenWordSite {
                 offset,
                 config,
                 written,
-                written_end_through,
                 binding,
             });
         }
-        Some(sites)
+        Some(OriginalWrittenWordSites::new(sites))
     }
 
     /// One site's contribution to a span query, exactly as the unmemoised
@@ -692,10 +683,39 @@ pub(super) struct OriginalWrittenWordSite {
     pub(super) offset: u32,
     pub(super) config: tcl_lexer::LexerConfig,
     pub(super) written: Vec<tcl_lexer::Span>,
-    /// The furthest written-word end of this and every earlier site, so a
-    /// reverse scan stops once no earlier site can contain the queried span.
-    written_end_through: u32,
     binding: super::super::SourceInvocationBinding,
+}
+
+/// Every root-origin site, ascending by offset.
+#[derive(Debug)]
+struct OriginalWrittenWordSites {
+    sites: Vec<OriginalWrittenWordSite>,
+    covering: super::super::covering_extents::CoveringExtents,
+}
+
+impl OriginalWrittenWordSites {
+    fn new(sites: Vec<OriginalWrittenWordSite>) -> Self {
+        let covering = super::super::covering_extents::CoveringExtents::new(
+            sites
+                .iter()
+                .map(|site| {
+                    let ends = site.written.iter().map(|span| span.end());
+                    ends.max().unwrap_or(0)
+                })
+                .collect(),
+        );
+        Self { sites, covering }
+    }
+
+    /// The sites whose written extent can contain `span`, latest first.
+    fn reaching(&self, span: tcl_lexer::Span) -> impl Iterator<Item = &OriginalWrittenWordSite> {
+        let upper = self
+            .sites
+            .partition_point(|site| site.offset <= span.start());
+        self.covering
+            .reaching(upper, span.end())
+            .map(|at| &self.sites[at])
+    }
 }
 
 /// Span-independent query products of one immutable realm's bindings. Clones
@@ -703,6 +723,6 @@ pub(super) struct OriginalWrittenWordSite {
 /// every answer stay independent of cache warmth.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct OriginalRealmQueryMemo {
-    written_word_sites: Arc<std::sync::OnceLock<Option<Vec<OriginalWrittenWordSite>>>>,
+    written_word_sites: Arc<std::sync::OnceLock<Option<OriginalWrittenWordSites>>>,
     pub(in super::super) caller_alias: super::super::formal_call_advice::DeclarationCallerAliasMemo,
 }

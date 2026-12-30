@@ -29,7 +29,8 @@ fn ssa_of_function(source: &str, name: &str) -> SsaFunction {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
     let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(source, reg.facts(), false);
-    cu.function(name).expect("function analysed").ssa.clone()
+    let unit = cu.function(name).expect("function analysed");
+    SsaFunction::clone(&unit.ssa)
 }
 
 /// The SSA statements of `ssa` whose statement satisfies `wanted`.

@@ -134,12 +134,9 @@ impl SourceCommandBindings {
             == tcl_lexer::SourceSegmentationPurpose::NestedScript)
             .then(|| {
                 self.entered_scripts
-                    .values()
-                    .flat_map(|arguments| arguments.values().flatten())
+                    .starting_at(origin, base)
                     .find(|observation| {
-                        observation.source.origin == *origin
-                            && observation.source.text == *image
-                            && observation.source.base() == base
+                        observation.source.text == *image
                             && observation.frame.as_ref() == Some(context.frame)
                             && observation.namespace.as_ref() == Some(&namespace)
                     })

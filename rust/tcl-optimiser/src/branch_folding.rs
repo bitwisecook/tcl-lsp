@@ -772,7 +772,7 @@ mod tests {
         sccp: SccpResult,
     ) -> FunctionUnit {
         let mut unit = FunctionUnit::trivial_guarded(name, cfg);
-        unit.ssa = ssa;
+        unit.ssa = ssa.into();
         unit.sccp = sccp;
         unit.complexity_guarded = false;
         unit.tier = tcl_registry::value_transfer::AnalysisTier::Deep;
@@ -791,15 +791,15 @@ mod tests {
                 .expect("whole authored fixture"),
         );
         fu.cfg.executed_source = Some(std::sync::Arc::clone(&authored));
-        for (&id, block) in &fu.cfg.blocks {
+        let cfg = &mut *fu.cfg;
+        for (&id, block) in &cfg.blocks {
             if block
                 .terminator
                 .as_ref()
                 .and_then(Terminator::span)
                 .is_some()
             {
-                fu.cfg
-                    .terminator_sources
+                cfg.terminator_sources
                     .insert(id, Some(std::sync::Arc::clone(&authored)));
             }
         }

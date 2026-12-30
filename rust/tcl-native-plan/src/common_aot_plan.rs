@@ -447,7 +447,7 @@ fn call_sites<'a>(
             }
             let original =
                 tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-                    &function.cfg().command_binding_sites,
+                    function.cfg().command_binding_sites.at_span(statement.span()),
                     statement,
                 );
             let (command, args) = if let Statement::Call { command, args, .. } = statement {

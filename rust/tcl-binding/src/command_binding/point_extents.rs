@@ -27,43 +27,33 @@ use super::{SourceBindingPoint, SourceCommandBindings};
 pub(super) struct PointExtentIndex {
     /// `(offset, end, position)` ordered by offset and then position.
     extents: Vec<(u32, u32, usize)>,
-    /// The furthest end of each extent and every one ordered before it.
-    end_through: Vec<u32>,
+    covering: super::covering_extents::CoveringExtents,
 }
 
 pub(super) type PointExtentCache =
-    super::shared_inventory::InventoryIndexCache<Vec<SourceBindingPoint>, PointExtentIndex>;
+    super::shared_inventory::InventoryIndexCache<Vec<super::SharedSourcePoint>, PointExtentIndex>;
 
 impl PointExtentIndex {
-    fn build(points: &[SourceBindingPoint]) -> Self {
+    fn build(points: &[super::SharedSourcePoint]) -> Self {
         let mut extents = points
             .iter()
             .enumerate()
             .map(|(position, point)| (point.offset, point.end, position))
             .collect::<Vec<_>>();
         extents.sort_unstable_by_key(|(offset, _, position)| (*offset, *position));
-        let mut through = 0;
-        let end_through = extents
-            .iter()
-            .map(|(_, end, _)| {
-                through = through.max(*end);
-                through
-            })
-            .collect();
-        Self {
-            extents,
-            end_through,
-        }
+        let covering = super::covering_extents::CoveringExtents::new(
+            extents.iter().map(|(_, end, _)| *end).collect(),
+        );
+        Self { extents, covering }
     }
 
     fn covering(&self, offset: u32) -> Option<usize> {
         let upper = self
             .extents
             .partition_point(|(start, _, _)| *start <= offset);
-        (0..upper)
-            .rev()
-            .take_while(|at| self.end_through[*at] >= offset)
-            .find(|at| self.extents[*at].1 >= offset)
+        self.covering
+            .reaching(upper, offset)
+            .next()
             .map(|at| self.extents[at].2)
     }
 }
@@ -74,6 +64,7 @@ impl SourceCommandBindings {
             .iter()
             .filter(|point| point.offset <= offset && offset <= point.end)
             .max_by_key(|point| point.offset)
+            .map(AsRef::as_ref)
     }
 
     /// The point whose extent contains `offset` and starts last; of several
@@ -95,5 +86,6 @@ impl SourceCommandBindings {
         index
             .covering(offset)
             .and_then(|position| self.points.get(position))
+            .map(AsRef::as_ref)
     }
 }

@@ -461,10 +461,11 @@ fn opaque_native_call_cannot_produce_a_clean_constant_return_summary() {
     );
     let id = fixture_body(&unit, "::p");
     let function = unit.procedures.get_mut(&id).unwrap();
+    let entry = function.cfg.entry;
     function
         .cfg
         .blocks
-        .get_mut(&function.cfg.entry)
+        .get_mut(&entry)
         .unwrap()
         .statements
         .push(tcl_binding::command_binding::ir::native_call_for_test(

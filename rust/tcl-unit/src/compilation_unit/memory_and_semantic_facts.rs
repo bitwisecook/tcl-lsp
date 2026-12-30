@@ -102,17 +102,19 @@ impl FunctionUnit {
         script: Option<&tcl_binding::command_binding::ir::Script>,
         entry_assumption: tcl_analysis::dispatch_proof::DispatchEntryAssumption,
     ) -> Self {
-        self.semantic_facts = script.map_or_else(
-            || SemanticAnalysisBundle::unavailable(context),
-            |script| {
-                SemanticAnalysisBundle::build_for_interactive_analysis(
-                    registry,
-                    context,
-                    script,
-                    entry_assumption,
-                )
-            },
-        );
+        self.semantic_facts = script
+            .map_or_else(
+                || SemanticAnalysisBundle::unavailable(context),
+                |script| {
+                    SemanticAnalysisBundle::build_for_interactive_analysis(
+                        registry,
+                        context,
+                        script,
+                        entry_assumption,
+                    )
+                },
+            )
+            .into();
         self
     }
 
@@ -126,12 +128,14 @@ impl FunctionUnit {
         script: Option<&tcl_binding::command_binding::ir::Script>,
         entry_assumption: tcl_analysis::dispatch_proof::DispatchEntryAssumption,
     ) -> Self {
-        self.semantic_facts = self.retained_semantic_facts(
-            registry,
-            script,
-            entry_assumption,
-            RetainedSemanticDepth::Interactive,
-        );
+        self.semantic_facts = self
+            .retained_semantic_facts(
+                registry,
+                script,
+                entry_assumption,
+                RetainedSemanticDepth::Interactive,
+            )
+            .into();
         self
     }
 
@@ -238,7 +242,8 @@ impl CompilationUnit {
             Some(&self.ir_module.top_level),
             DispatchEntryAssumption::PristineRegistryWorld,
             RetainedSemanticDepth::Full,
-        );
+        )
+        .into();
         for (name, unit) in &mut self.procedures {
             unit.semantic_facts = FunctionUnit::semantic_facts_with_metadata(
                 registry,
@@ -249,7 +254,8 @@ impl CompilationUnit {
                     .map(|procedure| &procedure.body),
                 DispatchEntryAssumption::UnknownWorld,
                 RetainedSemanticDepth::Full,
-            );
+            )
+            .into();
         }
         for (name, unit) in &mut self.methods {
             unit.semantic_facts = FunctionUnit::semantic_facts_with_metadata(
@@ -258,7 +264,8 @@ impl CompilationUnit {
                 self.ir_module.methods.get(name).map(|method| &method.body),
                 DispatchEntryAssumption::UnknownWorld,
                 RetainedSemanticDepth::Full,
-            );
+            )
+            .into();
         }
         for (name, unit) in self
             .body_units
@@ -271,7 +278,8 @@ impl CompilationUnit {
                 self.ir_module.body_lowering(name).map(|body| &body.body),
                 DispatchEntryAssumption::UnknownWorld,
                 RetainedSemanticDepth::Full,
-            );
+            )
+            .into();
         }
         if let Some(owner) = original_owner {
             self.retain_enriched_original_optimiser_owner(&owner);
@@ -301,10 +309,11 @@ impl CompilationUnit {
             context,
             &self.ir_module.top_level,
             DispatchEntryAssumption::PristineRegistryWorld,
-        );
+        )
+        .into();
         for (name, unit) in &mut self.procedures {
             let Some(procedure) = self.ir_module.procedures.get(name) else {
-                unit.semantic_facts = SemanticAnalysisBundle::unavailable(context);
+                unit.semantic_facts = SemanticAnalysisBundle::unavailable(context).into();
                 continue;
             };
             unit.semantic_facts = SemanticAnalysisBundle::build(
@@ -312,11 +321,12 @@ impl CompilationUnit {
                 context,
                 &procedure.body,
                 DispatchEntryAssumption::UnknownWorld,
-            );
+            )
+            .into();
         }
         for (name, unit) in &mut self.methods {
             let Some(method) = self.ir_module.methods.get(name) else {
-                unit.semantic_facts = SemanticAnalysisBundle::unavailable(context);
+                unit.semantic_facts = SemanticAnalysisBundle::unavailable(context).into();
                 continue;
             };
             unit.semantic_facts = SemanticAnalysisBundle::build(
@@ -324,7 +334,8 @@ impl CompilationUnit {
                 context,
                 &method.body,
                 DispatchEntryAssumption::UnknownWorld,
-            );
+            )
+            .into();
         }
         for (name, unit) in self
             .body_units
@@ -332,7 +343,7 @@ impl CompilationUnit {
             .chain(&mut self.carried_installed_lowerings)
         {
             let Some(body) = self.ir_module.body_lowering(name) else {
-                unit.semantic_facts = SemanticAnalysisBundle::unavailable(context);
+                unit.semantic_facts = SemanticAnalysisBundle::unavailable(context).into();
                 continue;
             };
             unit.semantic_facts = SemanticAnalysisBundle::build(
@@ -340,7 +351,8 @@ impl CompilationUnit {
                 context,
                 &body.body,
                 DispatchEntryAssumption::UnknownWorld,
-            );
+            )
+            .into();
         }
         self
     }

@@ -55,26 +55,38 @@ pub struct DiagWorkspace {
 }
 
 impl DiagWorkspace {
-    /// The workspace over the inputs and their statically resolved source
-    /// targets, or `None` when there is only one document.
+    /// The workspace over a lone input and its statically resolved source
+    /// targets, or `None` when there are none.
+    pub fn around(
+        document: &InputDocument,
+        dialect: &'static DialectProfile,
+        analysis: &AnalysisResult,
+    ) -> Option<Self> {
+        if !document.source.contains("source") {
+            return None;
+        }
+        let key = document_key(document, 0);
+        let mut index = new_workspace_index();
+        index.add_document(&key, analysis);
+        let mut dialects = HashMap::from([(key.clone(), dialect)]);
+        follow_sources(&mut index, &mut dialects);
+        (dialects.len() > 1).then(|| Self {
+            index,
+            keys: vec![key],
+        })
+    }
+
+    /// The workspace over several inputs and their statically resolved source
+    /// targets.
     pub fn build(
         documents: &[InputDocument],
         profiles: &[&'static DialectProfile],
     ) -> Option<Self> {
-        if let [document] = documents
-            && !document.source.contains("source")
-        {
-            return None;
-        }
         let mut index = new_workspace_index();
         let mut dialects = HashMap::new();
         let mut keys = Vec::with_capacity(documents.len());
         for (i, (document, &dialect)) in documents.iter().zip(profiles).enumerate() {
-            let key = document
-                .path
-                .as_deref()
-                .and_then(|path| canonical_file_uri(std::fs::canonicalize(path).ok()?))
-                .map_or_else(|| format!("inline:{i}"), |uri| uri.as_str().to_owned());
+            let key = document_key(document, i);
             let path = document.path.as_deref().and_then(|path| path.to_str());
             index.add_document(&key, &analyse(&document.analysis_source(), path, dialect));
             dialects.insert(key.clone(), dialect);
@@ -111,6 +123,15 @@ impl DiagWorkspace {
         extend_with_cross_file_arity(&mut out, source, analysis, &calls, is_disabled);
         out
     }
+}
+
+/// The key of input `i`: its file, or its place when it has none.
+fn document_key(document: &InputDocument, i: usize) -> String {
+    document
+        .path
+        .as_deref()
+        .and_then(|path| canonical_file_uri(std::fs::canonicalize(path).ok()?))
+        .map_or_else(|| format!("inline:{i}"), |uri| uri.as_str().to_owned())
 }
 
 /// The report's analyser and dialect, with no cross-file view of its own.

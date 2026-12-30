@@ -1122,7 +1122,7 @@ impl SourceCommandBindings {
 pub(super) struct ModuleProjectionMemo(Arc<std::sync::Mutex<Option<ModuleProjectionEntry>>>);
 
 struct ModuleProjectionEntry {
-    points: super::SharedSourceInventory<Vec<super::SourceBindingPoint>>,
+    points: super::SharedSourceInventory<Vec<super::SharedSourcePoint>>,
     deferred: super::SharedSourceInventory<Vec<super::SourceDeferredOutcome>>,
     final_state: Arc<ModuleCommandBindings>,
     observed: ModuleCommandBindings,

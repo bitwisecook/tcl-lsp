@@ -34,7 +34,7 @@ pub(crate) struct OriginalNativeUnavailableCommand {
 }
 
 impl SourceInvocationBinding {
-    pub(crate) const fn has_original_lookup_snapshot(&self) -> bool {
+    pub(crate) fn has_original_lookup_snapshot(&self) -> bool {
         self.lookup_state.is_some()
     }
 

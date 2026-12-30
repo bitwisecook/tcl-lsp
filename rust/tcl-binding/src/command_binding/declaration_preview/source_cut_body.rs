@@ -158,7 +158,7 @@ impl OriginalSourceCutBodyRows {
                 }
             }
             let first = original_declaration_layouts(observations)?.next()?;
-            let binding = SourceInvocationBinding {
+            let binding = SourceInvocationBinding::from(super::super::SourceInvocationRecord {
                 unknown: true,
                 dispatch_site: Some(site.clone()),
                 original_analysis_owner: Some(Arc::clone(owner)),
@@ -168,8 +168,8 @@ impl OriginalSourceCutBodyRows {
                 lookup_namespace_key: first.namespace.clone(),
                 variable_context: Arc::clone(&first.snapshot.state.source_variables),
                 variable_frame: first.snapshot.state.variable_frame.clone(),
-                ..SourceInvocationBinding::default()
-            };
+                ..Default::default()
+            });
             if commands
                 .insert(site.offset, (Arc::clone(&first.words), binding))
                 .is_some()
@@ -429,12 +429,12 @@ impl OriginalSourceCutBodyRows {
         }
         // Only the exact missing-point issuer state can receive new geometry.
         // Every other retained facet keeps the existing binding terminal.
-        let minimal = SourceInvocationBinding {
+        let minimal = SourceInvocationBinding::from(super::super::SourceInvocationRecord {
             original_analysis_owner: binding.original_analysis_owner.clone(),
             original_argument_syntax: binding.original_argument_syntax.clone(),
             original_source_operand_attachment: binding.original_source_operand_attachment.clone(),
-            ..SourceInvocationBinding::unknown()
-        };
+            ..SourceInvocationBinding::unknown().into_record()
+        });
         if binding != &minimal {
             return Some(());
         }

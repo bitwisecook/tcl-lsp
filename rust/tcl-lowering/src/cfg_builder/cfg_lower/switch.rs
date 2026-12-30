@@ -377,9 +377,8 @@ impl CfgBuilder<'_> {
         let original_tokens = (!self.faithful_exceptions && !self.plain_command_dispatch)
             .then(|| {
                 self.command_binding_sites
-                    .iter()
-                    .rev()
-                    .find(|site| site.span == span)?
+                    .at_span(span)
+                    .next_back()?
                     .source_tokens
                     .as_deref()
                     .filter(|tokens| {

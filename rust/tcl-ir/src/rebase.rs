@@ -74,7 +74,7 @@ pub fn rebase_function<F: Facts>(cfg: &mut Function<F>, delta: i64) {
             shift(pattern, delta);
         }
     }
-    for site in &mut cfg.command_binding_sites {
+    for site in cfg.command_binding_sites.iter_mut() {
         shift(&mut site.span, delta);
         if let Some(tokens) = &mut site.source_tokens {
             rebase_command_tokens(tokens, delta);

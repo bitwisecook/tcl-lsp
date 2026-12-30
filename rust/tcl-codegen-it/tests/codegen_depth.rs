@@ -1348,7 +1348,7 @@ fn backend_lower_module_handbuilt_empty_module() {
     // procedures — the degenerate module artifact.
     let reg = registry();
     let cfg_mod = CfgModule {
-        top_level: toplevel_cfg(vec![]),
+        top_level: toplevel_cfg(vec![]).into(),
         procedures: std::collections::HashMap::new(),
         declared_frame_procedures: std::collections::HashMap::new(),
     };

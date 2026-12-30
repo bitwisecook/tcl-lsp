@@ -293,7 +293,7 @@ struct SourceRenderedContext<'a> {
 impl SourceRenderedContext<'_> {
     fn tokens<'a>(&'a self, statement: &'a Statement) -> Option<&'a CommandTokens> {
         let tokens = CommandBindingSites::unanimous_statement_source_tokens(
-            self.cfg.command_binding_sites.iter(),
+            self.cfg.command_binding_sites.at_span(statement.span()),
             statement,
         )?;
         let binding = tokens.source_binding()?;

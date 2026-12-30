@@ -64,9 +64,9 @@ pub(super) struct DeclarationFlowInventory {
     layouts: Arc<DeclarationLayouts>,
     accesses: Arc<super::SourceVariableAccesses>,
     origin_accesses: Arc<super::OriginVariableAccesses>,
-    points: Arc<Vec<super::SourceBindingPoint>>,
+    points: Arc<Vec<super::SharedSourcePoint>>,
     origin_points:
-        Arc<BTreeMap<Arc<tcl_names::origin::SourceOriginId>, Vec<super::SourceBindingPoint>>>,
+        Arc<BTreeMap<Arc<tcl_names::origin::SourceOriginId>, Vec<super::SharedSourcePoint>>>,
 }
 
 impl DeclarationFlowInventory {
@@ -97,9 +97,9 @@ impl DeclarationFlowInventory {
         layouts: Arc<DeclarationLayouts>,
         accesses: Arc<super::SourceVariableAccesses>,
         origin_accesses: Arc<super::OriginVariableAccesses>,
-        points: Arc<Vec<super::SourceBindingPoint>>,
+        points: Arc<Vec<super::SharedSourcePoint>>,
         origin_points: Arc<
-            BTreeMap<Arc<tcl_names::origin::SourceOriginId>, Vec<super::SourceBindingPoint>>,
+            BTreeMap<Arc<tcl_names::origin::SourceOriginId>, Vec<super::SharedSourcePoint>>,
         >,
     ) -> Self {
         Self {
@@ -701,11 +701,11 @@ impl super::SourceCommandBindings {
             {
                 return None;
             }
-            let binding = super::SourceInvocationBinding {
+            let binding = super::SourceInvocationBinding::from(super::SourceInvocationRecord {
                 declaration_layout_observations: Some(Arc::from(observations.as_slice())),
                 declaration_flow_inventory: Some(self.current_declaration_flow_inventory()),
                 ..Default::default()
-            };
+            });
             let report = binding.declaration_flow_report(registry)?;
             report.owns_original_procedure(procedure, image).then_some(report)
         })

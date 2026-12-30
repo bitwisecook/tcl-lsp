@@ -52,6 +52,11 @@ impl FixtureBodyLabel for tcl_binding::command_binding::cfg::Function {
         Cow::Borrowed(&self.name)
     }
 }
+impl<T: FixtureBodyLabel> FixtureBodyLabel for tcl_core_types::Shared<T> {
+    fn fixture_label(&self) -> Cow<'_, str> {
+        (**self).fixture_label()
+    }
+}
 impl FixtureBodyLabel for super::MethodSummary {
     fn fixture_label(&self) -> Cow<'_, str> {
         Cow::Borrowed(&self.base.qualified_name)

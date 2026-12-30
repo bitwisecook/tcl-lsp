@@ -106,7 +106,9 @@ mod original_compiler_effects;
 mod original_missing_command;
 mod original_source_projection;
 pub use original_missing_command::OriginalMissingCommandContext;
+mod covering_extents;
 mod point_extents;
+mod position_inventories;
 mod pre_handler_failure;
 mod root_layout_extents;
 #[cfg(any(test, debug_assertions))]
@@ -616,8 +618,15 @@ pub(crate) enum ReceiverNamespaceContents {
 
 /// A resolved source invocation without discarding absence or an unknown
 /// residual. Catalogue identity alone does not establish loader provenance.
+///
+/// Analysis keeps the same answer in many tables, so a copy shares the record
+/// until it is changed.
+#[derive(Clone, Default, PartialEq, Eq, Hash)]
+pub struct SourceInvocationBinding(tcl_core_types::Shared<SourceInvocationRecord>);
+
+/// The facts one [`SourceInvocationBinding`] holds.
 #[derive(Clone, PartialEq, Eq)]
-pub struct SourceInvocationBinding {
+pub struct SourceInvocationRecord {
     /// Native opcodes selected before the later runtime command lookup.
     pub compiled_candidates: Vec<SourceCompiledInvocationProof>,
     /// Private names selected at compilation, with their independent late lookup.
@@ -869,7 +878,14 @@ struct RbsOperandTraceScope(bool);
 /// Every consumer of a dispatch site asks for it, so it is built once. A
 /// clone starts empty: copies are edited in place without a reset.
 #[derive(Debug, Default)]
-struct PointBindingMemo(OnceLock<SourceInvocationBinding>);
+struct PointBindingMemo {
+    original: OnceLock<SourceInvocationBinding>,
+    selected: OnceLock<SourceInvocationBinding>,
+}
+
+/// A point both inventories of one interpretation hold: by source position and
+/// by the source instance that reached it.
+type SharedSourcePoint = tcl_core_types::Shared<SourceBindingPoint>;
 
 #[derive(Debug, Clone)]
 struct SourceBindingPoint {
@@ -879,7 +895,7 @@ struct SourceBindingPoint {
     observer_execution: SourceObserverExecution,
     realm: tcl_dialect::model::InvocationRealm,
     compilation: tcl_registry::native_compilation::NativeCompilationContext,
-    compiled_execution: compiled_invocation::CompiledInvocationSelection,
+    compiled_execution: tcl_core_types::Shared<compiled_invocation::CompiledInvocationSelection>,
     head: Option<String>,
     original_head_input: Option<crate::signature_scan::scope::SignatureSourceNameInput>,
     original_written_words: Option<Arc<original_name_value::OriginalWrittenSourceWords>>,
@@ -1104,11 +1120,12 @@ pub struct SourceCommandBindings {
     derived_indexes: shared_inventory::DerivedIndexes,
     module_projection_memo: retained_source::ModuleProjectionMemo,
     dispatch_join_memo: site_queries::DispatchJoinMemo,
+    stamped_bindings: binding_restoration::StampedBindings,
     deferred_body_index: deferred_body_index::DeferredBodyIndexCache,
     root_origin: Option<Arc<SourceOriginId>>,
     original_argument_syntax_commands:
         SharedSourceInventory<BTreeMap<CommandAllocationSite, Option<tcl_lexer::LexerConfig>>>,
-    origin_points: SharedSourceInventory<BTreeMap<Arc<SourceOriginId>, Vec<SourceBindingPoint>>>,
+    origin_points: SharedSourceInventory<BTreeMap<Arc<SourceOriginId>, Vec<SharedSourcePoint>>>,
     implicit_math_invocations: SharedSourceInventory<ImplicitMathInvocations>,
     invocation_reads:
         SharedSourceInventory<BTreeMap<CommandAllocationSite, Arc<SourceInvocationVariableReads>>>,
@@ -1126,25 +1143,16 @@ pub struct SourceCommandBindings {
     expression_preparations: SharedSourceInventory<
         BTreeMap<CommandAllocationSite, Option<Vec<SourceExpressionPreparation>>>,
     >,
-    conditional_expression_evaluations: SharedSourceInventory<
-        BTreeMap<
-            CommandAllocationSite,
-            Vec<expression_preparation::SourceConditionalExpressionEvaluation>,
-        >,
-    >,
+    conditional_expression_evaluations:
+        SharedSourceInventory<position_inventories::ConditionalExpressions>,
     current_expression_reads: expression_preparation::CurrentExpressionReadCaptures,
     origin_variable_accesses: SharedSourceInventory<OriginVariableAccesses>,
     implicit_fixed_math_invocations: SharedSourceInventory<ImplicitFixedMathInvocations>,
     fixed_math_diagnostic_presence:
         SharedSourceInventory<BTreeMap<ImplicitMathSite, SourceCommandSlotPresence>>,
-    entered_scripts: SharedSourceInventory<
-        BTreeMap<
-            CommandAllocationSite,
-            BTreeMap<usize, Vec<origin_inventory::EnteredScriptObservation>>,
-        >,
-    >,
+    entered_scripts: SharedSourceInventory<position_inventories::EnteredScripts>,
     entered_words: SharedSourceInventory<BTreeMap<EnteredWordKey, Vec<ExecutedScriptSource>>>,
-    points: SharedSourceInventory<Vec<SourceBindingPoint>>,
+    points: SharedSourceInventory<Vec<SharedSourcePoint>>,
     dispatch_points: SharedSourceInventory<BTreeMap<u32, Vec<usize>>>,
     /// Candidate ordinals in `points`, retained in encounter order and rebuilt
     /// when a selected source or namespace renumbers the point inventory.

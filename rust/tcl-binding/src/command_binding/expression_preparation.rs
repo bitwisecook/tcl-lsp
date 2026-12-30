@@ -1317,13 +1317,8 @@ impl SourceCommandBindings {
                     // Handler-walk topology does not own original lookup completeness.
                     lookup_closed: false,
                 };
-                let observations = self
-                    .conditional_expression_evaluations
-                    .entry(invocation.clone())
-                    .or_default();
-                if !observations.contains(&observation) {
-                    observations.push(observation);
-                }
+                self.conditional_expression_evaluations
+                    .record(invocation.clone(), observation);
             }
         }
     }

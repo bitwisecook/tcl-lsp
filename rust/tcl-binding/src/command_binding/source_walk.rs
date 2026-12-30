@@ -27,8 +27,8 @@ use super::root_owner_work;
 use super::source_world_observer;
 use super::{
     ModuleCommandBindings, PointBindingMemo, SharedSourceInventory, SourceBindingPoint,
-    SourceCommandBindings, SourceExecutionContext, SourceOutcomes, compiled_invocation,
-    compiled_preflight, rule_declaration,
+    SourceCommandBindings, SourceExecutionContext, SourceOutcomes, compiled_preflight,
+    rule_declaration,
 };
 use std::sync::{Arc, OnceLock};
 use tcl_names::command::CommandAllocationSite;
@@ -526,7 +526,7 @@ impl SourceCommandBindings {
             self.points.len(),
             &point,
         );
-        self.points.push(point);
+        self.points.push(point.into());
     }
 
     pub(super) fn reindex_selected_source_points(&mut self) {
@@ -569,7 +569,7 @@ impl SourceCommandBindings {
             observer_execution: SourceObserverExecution::Unobserved,
             realm: context.realm(),
             compilation: context.compilation(),
-            compiled_execution: compiled_invocation::CompiledInvocationSelection::default(),
+            compiled_execution: tcl_core_types::Shared::default(),
             head: None,
             original_head_input: None,
             original_written_words: None,

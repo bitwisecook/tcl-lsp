@@ -159,7 +159,7 @@ pub struct ExitBody<'b> {
 impl<'b> ExitBody<'b> {
     /// A unit's body.
     #[must_use]
-    pub const fn of(unit: &'b crate::compilation_unit::FunctionUnit) -> Self {
+    pub fn of(unit: &'b crate::compilation_unit::FunctionUnit) -> Self {
         Self {
             cfg: &unit.cfg,
             ssa: &unit.ssa,

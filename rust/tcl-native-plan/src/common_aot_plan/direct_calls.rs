@@ -867,7 +867,10 @@ pub(super) fn direct_call_tokens<'a>(
         .get(id.statement_index as usize)?;
     let original =
         tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-            &function.cfg().command_binding_sites,
+            function
+                .cfg()
+                .command_binding_sites
+                .at_span(statement.statement.span()),
             &statement.statement,
         )?;
     if let Some(outer) = id.nested_argument {

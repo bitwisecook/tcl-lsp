@@ -132,21 +132,68 @@ impl SourceBindingPoint {
             .and_then(|input| {
                 source_binding_from_original_input(&self.state, input, &self.namespace_key)
             })
-            .unwrap_or_else(|| SourceInvocationBinding {
-                unknown: true,
-                lookup_namespace: self.namespace.clone(),
-                lookup_namespace_key: self.namespace_key.clone(),
-                variable_context: Arc::clone(&self.state.source_variables),
-                variable_frame: self.state.variable_frame.clone(),
-                ..Default::default()
+            .unwrap_or_else(|| {
+                SourceInvocationBinding::from(super::SourceInvocationRecord {
+                    unknown: true,
+                    lookup_namespace: self.namespace.clone(),
+                    lookup_namespace_key: self.namespace_key.clone(),
+                    variable_context: Arc::clone(&self.state.source_variables),
+                    variable_frame: self.state.variable_frame.clone(),
+                    ..Default::default()
+                })
             })
     }
 
     pub(super) fn original_dispatch_binding(&self) -> SourceInvocationBinding {
         self.original_binding
-            .0
+            .original
             .get_or_init(|| self.binding_projection("", true))
             .clone()
+    }
+
+    /// The dispatch proof with the values frozen at this point, as a query over
+    /// its site selects it.
+    pub(super) fn selected_dispatch_binding(&self) -> SourceInvocationBinding {
+        self.original_binding
+            .selected
+            .get_or_init(|| self.select_dispatch_binding())
+            .clone()
+    }
+
+    fn select_dispatch_binding(&self) -> SourceInvocationBinding {
+        let mut binding = self.binding_projection("", true);
+        binding
+            .frozen_head_object
+            .clone_from(&self.frozen_head_object);
+        if self.frozen_head_object.is_some() {
+            binding.entered_execution_observer = self.observer_execution;
+            binding
+                .frozen_written_words
+                .clone_from(&self.frozen_written_words);
+            binding
+                .frozen_written_names
+                .clone_from(&self.frozen_written_names);
+        }
+        binding
+            .evaluated_argument_values
+            .clone_from(&self.evaluated_argument_values);
+        binding
+            .evaluated_argument_words
+            .clone_from(&self.evaluated_argument_words);
+        // naming.source.logical-original-operation-transfer
+        // docs/design/analysis/name-resolution-proofs/logical-original-operation-transfer.md
+        // Keep the same conditional Logical lookup selected above. It has
+        // no Native head receipt and supplies no Native execution permits.
+        if binding.unknown && binding.targets.is_empty() && self.state.has_opaque_domain() {
+            binding.withdrawn_world_head.clone_from(&self.head);
+        }
+        if self.original_head_input.is_none() && self.original_logical_lookup_head().is_none() {
+            binding.unknown = true;
+            binding.targets.clear();
+            binding.declared_command = None;
+            binding.catalogue_command = None;
+        }
+        binding
     }
 
     /// Drop the derived projections after an in-place change to the point.
@@ -306,44 +353,46 @@ pub(super) fn source_binding_from_original_input_in(
                 }
             })
         })?;
-    Some(SourceInvocationBinding {
-        declared_command,
-        catalogue_command,
-        lookup_state: Some(Arc::new(SourceLookupSnapshot::new(state.clone()))),
-        lookup_namespace: namespace.display().unwrap_or_default(),
-        lookup_namespace_key: namespace.clone(),
-        lookup_word: std::str::from_utf8(head.bytes()).ok().map(str::to_owned),
-        targets: selected
-            .targets
-            .into_iter()
-            .map(|target| {
-                let original_prepended = (!target.prepended.is_empty())
-                    .then(|| selected.original_prefixes.get(&target).cloned().flatten())
-                    .flatten();
-                SourceCommandTarget {
-                    runtime_implementation_generation: state
-                        .runtime_implementation_generation(target.token.as_ref()),
-                    command: target.command,
-                    prepended: target.prepended,
-                    original_prepended,
-                    logical_original_prefix: None,
-                    registry_backed: target.registry_backed,
-                    kind: target.kind,
-                    identity: target.token,
-                    implementation_generation: target.implementation_generation,
-                    implementation_allocation: target.implementation_allocation,
-                }
-            })
-            .collect(),
-        may_be_absent: selected.may_be_absent,
-        unknown: selected.unknown,
-        provider_state_taint: state.tainted_provider_state.iter().cloned().collect(),
-        variable_context: Arc::clone(&state.source_variables),
-        variable_frame: state.variable_frame.clone(),
-        namespace_cell_presence: state.source_variables.namespace_cells.clone(),
-        known_namespaces: state.namespaces.advisory_names(),
-        ..SourceInvocationBinding::default()
-    })
+    Some(SourceInvocationBinding::from(
+        super::SourceInvocationRecord {
+            declared_command,
+            catalogue_command,
+            lookup_state: Some(Arc::new(SourceLookupSnapshot::new(state.clone()))),
+            lookup_namespace: namespace.display().unwrap_or_default(),
+            lookup_namespace_key: namespace.clone(),
+            lookup_word: std::str::from_utf8(head.bytes()).ok().map(str::to_owned),
+            targets: selected
+                .targets
+                .into_iter()
+                .map(|target| {
+                    let original_prepended = (!target.prepended.is_empty())
+                        .then(|| selected.original_prefixes.get(&target).cloned().flatten())
+                        .flatten();
+                    SourceCommandTarget {
+                        runtime_implementation_generation: state
+                            .runtime_implementation_generation(target.token.as_ref()),
+                        command: target.command,
+                        prepended: target.prepended,
+                        original_prepended,
+                        logical_original_prefix: None,
+                        registry_backed: target.registry_backed,
+                        kind: target.kind,
+                        identity: target.token,
+                        implementation_generation: target.implementation_generation,
+                        implementation_allocation: target.implementation_allocation,
+                    }
+                })
+                .collect(),
+            may_be_absent: selected.may_be_absent,
+            unknown: selected.unknown,
+            provider_state_taint: state.tainted_provider_state.iter().cloned().collect(),
+            variable_context: Arc::clone(&state.source_variables),
+            variable_frame: state.variable_frame.clone(),
+            namespace_cell_presence: state.source_variables.namespace_cells.clone(),
+            known_namespaces: state.namespaces.advisory_names(),
+            ..Default::default()
+        },
+    ))
 }
 
 pub(super) fn source_binding(
@@ -420,7 +469,7 @@ pub(super) fn source_binding_projection_in(
             .binding_alternatives(key)
             .contains(&MayBinding::Missing)
     });
-    SourceInvocationBinding {
+    SourceInvocationBinding::from(super::SourceInvocationRecord {
         compiled_candidates: Vec::new(),
         compiled_named_candidates: Vec::new(),
         may_use_live_dispatch: true,
@@ -484,7 +533,7 @@ pub(super) fn source_binding_projection_in(
                 && namespace.namespace_key().native_context().is_none()
                 && !state.source_variables.namespace_known
                 && state.receiver_command_lookup_path(head).is_none()),
-    }
+    })
 }
 
 pub(super) fn command_holder(command: &str) -> String {

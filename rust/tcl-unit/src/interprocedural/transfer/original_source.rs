@@ -61,20 +61,20 @@ impl<'a> ModuleProcedures<'a> {
         &self,
         cfg: &CfgFunction,
     ) -> Option<tcl_analysis::sccp::AnalysisBody> {
-        if std::ptr::eq(cfg, std::ptr::from_ref(&self.cfg.top_level)) {
+        if std::ptr::eq(cfg, self.cfg.top_level.as_ref()) {
             return Some(tcl_analysis::sccp::AnalysisBody::TopLevel);
         }
         let mut candidates = self
             .cfg
             .procedures
             .iter()
-            .filter(|(_, row)| std::ptr::eq(cfg, *row))
+            .filter(|(_, row)| std::ptr::eq(cfg, row.as_ref()))
             .map(|(id, _)| *id)
             .chain(
                 self.units
                     .into_iter()
                     .flat_map(|units| units.iter())
-                    .filter(|(_, row)| std::ptr::eq(cfg, std::ptr::from_ref(&row.cfg)))
+                    .filter(|(_, row)| std::ptr::eq(cfg, row.cfg.as_ref()))
                     .map(|(id, _)| *id),
             );
         let first = candidates.next()?;

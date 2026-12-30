@@ -949,7 +949,10 @@ pub fn source_queries(analysis: &AnalysisResult) -> Vec<OriginalMethodQuery> {
     let Some(image) = realm.original_source_image() else {
         return Vec::new();
     };
-    let Ok(source) = std::str::from_utf8(image.bytes()) else {
+    // Read through the image's own buffer: every command's source check and
+    // line positions then answer by address instead of reading the document.
+    let shared = image.shared_text();
+    let Some(source) = shared.as_deref().or_else(|| image.try_text().ok()) else {
         return Vec::new();
     };
     if !current(source, analysis) {

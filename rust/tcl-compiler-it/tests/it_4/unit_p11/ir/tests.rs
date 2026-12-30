@@ -23,6 +23,39 @@ use tcl_lexer::SourceMap;
 use tcl_source::words::Provenance;
 
 #[test]
+fn binding_sites_are_found_by_the_span_they_have_now() {
+    crate::install_surfaces();
+    let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
+    let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
+    let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
+        "set x 1\nset y 2",
+        registry.facts(),
+        LexerConfig::from_grammar(profile.grammar),
+        Some(profile),
+    );
+    let mut sites = module
+        .top_level
+        .command_binding_sites
+        .iter()
+        .cloned()
+        .collect::<tcl_binding::command_binding::ir::CommandBindingSiteTable>();
+    let (first, second) = (sites[0].span, sites[1].span);
+    assert_eq!(sites.at_span(first).count(), 1);
+
+    let repeated = sites[0].clone();
+    sites.push(repeated);
+    assert_eq!(sites.at_span(first).count(), 2);
+
+    sites[0].span = second;
+    assert_eq!(sites.at_span(first).count(), 1);
+    assert_eq!(sites.at_span(second).count(), 2);
+    assert!(sites.at_span(second).next() == Some(&sites[0]));
+
+    sites.clear();
+    assert_eq!(sites.at_span(second).count(), 0);
+}
+
+#[test]
 fn statement_carriers_require_unanimous_ownership_and_keep_synthetic_phases_distinct() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();

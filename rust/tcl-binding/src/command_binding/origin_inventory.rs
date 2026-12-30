@@ -496,32 +496,13 @@ impl SourceCommandBindings {
     ) {
         // Checked topology remains visible when actual function preparation or
         // dispatch is unavailable. It never replaces a reached proof at a site.
-        for observations in self.conditional_expression_evaluations.values() {
+        for observations in self
+            .conditional_expression_evaluations
+            .calling_functions_in(script)
+        {
             let Some(expression) = observations.first() else {
                 continue;
             };
-            // A call site is at or after its expression's base in the same
-            // origin, so an expression elsewhere or past the script adds none.
-            if expression.source().origin != script.origin
-                || u64::from(expression.source().base())
-                    >= u64::from(script.base()) + script.text.len() as u64
-            {
-                continue;
-            }
-            // Only a call site inside the script is ever added, so an
-            // expression without one is skipped before its rows are compared.
-            let function_calls = expression.tree().function_calls();
-            if !function_calls.iter().any(|(_, start, _)| {
-                expression
-                    .source()
-                    .base()
-                    .checked_add(*start)
-                    .is_some_and(|site| {
-                        original_math_site_within(script, &expression.source().origin, site)
-                    })
-            }) {
-                continue;
-            }
             if !observations.iter().all(|other| other == expression)
                 || !matches!(
                     expression.source().mapping,
@@ -530,7 +511,7 @@ impl SourceCommandBindings {
             {
                 continue;
             }
-            for (function, start, arity) in function_calls {
+            for (function, start, arity) in expression.tree().function_calls() {
                 let Some(site) = expression.source().base().checked_add(start) else {
                     continue;
                 };
@@ -767,7 +748,10 @@ impl SourceCommandBindings {
                         .get(origin)
                         .into_iter()
                         .flatten()
-                        .filter(|point| point.dispatch && point.offset == offset),
+                        .map(AsRef::as_ref)
+                        .filter(|point: &&SourceBindingPoint| {
+                            point.dispatch && point.offset == offset
+                        }),
                 ),
                 Some(origin),
                 offset,
@@ -859,32 +843,24 @@ impl SourceCommandBindings {
                 _ => None,
             }
         };
-        let mut entered = self.entered_scripts.values().flat_map(|arguments| {
-            arguments.values().flatten().filter_map(|observation| {
-                if &observation.source != source {
-                    return None;
-                }
-                // None retains source selection for a declaration or a call
-                // that did not enter. It supplies no actual frame alternative.
-                observation
-                    .frame
-                    .as_ref()
-                    .map(|_| observation.namespace.clone())
-            })
-        });
+        let mut entered = self
+            .entered_scripts
+            .of(source)
+            // None retains source selection for a declaration or a call
+            // that did not enter. It supplies no actual frame alternative.
+            .filter(|observation| observation.frame.is_some())
+            .map(|observation| observation.namespace.clone());
         if let Some(first) = entered.next() {
             let first = first?;
             return entered
                 .all(|key| key.as_ref() == Some(&first))
                 .then_some(first);
         }
-        let mut conditional = self.entered_scripts.values().flat_map(|arguments| {
-            arguments
-                .values()
-                .flatten()
-                .filter(|observation| &observation.source == source && observation.frame.is_none())
-                .map(|observation| observation.conditional_namespace.clone())
-        });
+        let mut conditional = self
+            .entered_scripts
+            .of(source)
+            .filter(|observation| observation.frame.is_none())
+            .map(|observation| observation.conditional_namespace.clone());
         if let Some(first) = conditional.next().flatten() {
             let mut declared = self.deferred.values().filter(|body| {
                 body.executed_script
@@ -1005,7 +981,7 @@ impl SourceCommandBindings {
                 }
             }
             for points in dispatch.into_values() {
-                let binding = Self::query_dispatch_points(points.into_iter());
+                let binding = Self::query_dispatch_points(points.into_iter().map(AsRef::as_ref));
                 if binding.runtime_reachability() != super::SourceRuntimeReachability::Reached
                     || binding.selected_slot_diagnostic_presence().knowledge
                         != tcl_core_types::Knowledge::Absent
@@ -1110,12 +1086,6 @@ impl SourceCommandBindings {
         frame: Option<&tcl_names::variable::VariableExecutionFrame>,
         namespace: Option<&tcl_names::namespace::SourceNamespaceKey>,
     ) {
-        let scripts = self
-            .entered_scripts
-            .entry(invocation)
-            .or_default()
-            .entry(argument)
-            .or_default();
         let observation = EnteredScriptObservation {
             source: script,
             frame: frame.cloned(),
@@ -1123,9 +1093,8 @@ impl SourceCommandBindings {
             receiver_context: None,
             conditional_namespace: None,
         };
-        if !scripts.contains(&observation) {
-            scripts.push(observation);
-        }
+        self.entered_scripts
+            .record(invocation, argument, observation);
     }
 
     /// A body operand that runs in the invoking command's own frame under a
@@ -1137,12 +1106,6 @@ impl SourceCommandBindings {
         script: ExecutedScriptSource,
         namespace: Option<&tcl_names::namespace::SourceNamespaceKey>,
     ) {
-        let scripts = self
-            .entered_scripts
-            .entry(invocation)
-            .or_default()
-            .entry(argument)
-            .or_default();
         let observation = EnteredScriptObservation {
             source: script,
             frame: None,
@@ -1150,9 +1113,8 @@ impl SourceCommandBindings {
             receiver_context: None,
             conditional_namespace: namespace.cloned(),
         };
-        if !scripts.contains(&observation) {
-            scripts.push(observation);
-        }
+        self.entered_scripts
+            .record(invocation, argument, observation);
     }
 
     pub(super) fn record_original_receiver_body_context(
@@ -1166,11 +1128,7 @@ impl SourceCommandBindings {
         let Some(context) = context else {
             return;
         };
-        let Some(observations) = self
-            .entered_scripts
-            .get_mut(invocation)
-            .and_then(|arguments| arguments.get_mut(&argument))
-        else {
+        let Some(observations) = self.entered_scripts.observations_mut(invocation, argument) else {
             return;
         };
         let Some(index) = observations.iter().position(|observation| {
@@ -1204,9 +1162,8 @@ impl SourceCommandBindings {
     ) -> Option<Arc<super::original_receiver_body_context::OriginalReceiverBodyContext>> {
         let mut observations = self
             .entered_scripts
-            .values()
-            .flat_map(|arguments| arguments.values().flatten())
-            .filter(|observation| &observation.source == source && observation.frame.is_some());
+            .of(source)
+            .filter(|observation| observation.frame.is_some());
         let first = observations.next()?.receiver_context.as_ref()?;
         observations
             .all(|observation| observation.receiver_context.as_ref() == Some(first))
@@ -1260,7 +1217,7 @@ impl SourceCommandBindings {
             );
             previous.invalidate_derived();
         } else {
-            points.push(point);
+            points.push(point.into());
         }
     }
 }

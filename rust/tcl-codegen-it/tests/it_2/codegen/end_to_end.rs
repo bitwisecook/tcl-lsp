@@ -129,7 +129,7 @@ fn kitchen_sink() {
 fn codegen_module_empty_has_top() {
     crate::install_surfaces();
     let cfg_mod = CfgModule {
-        top_level: toplevel_cfg(vec![]),
+        top_level: toplevel_cfg(vec![]).into(),
         procedures: HashMap::new(),
         declared_frame_procedures: HashMap::new(),
     };

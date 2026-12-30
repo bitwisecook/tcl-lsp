@@ -21,6 +21,7 @@
 
 use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+use tcl_core_types::Shared;
 use tcl_registry::facts::FactView;
 
 #[cfg(test)]
@@ -464,14 +465,32 @@ pub(crate) fn is_hosted_worker_namespace_cell(
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PointResolveContexts {
     entry: ResolveContext,
-    statements: BTreeMap<(BlockId, usize), ResolveContext>,
-    terminators: BTreeMap<BlockId, ResolveContext>,
-    after: BTreeMap<(BlockId, usize), ResolveContext>,
+    statements: BTreeMap<(BlockId, usize), Shared<ResolveContext>>,
+    terminators: BTreeMap<BlockId, Shared<ResolveContext>>,
+    after: BTreeMap<(BlockId, usize), Shared<ResolveContext>>,
     reads: BTreeMap<(BlockId, usize), Vec<crate::command_binding::SourceVariableAccess>>,
     source_tokens: BTreeMap<(BlockId, usize), crate::command_binding::ir::CommandTokens>,
     metadata_context: crate::registry_invocation::OwnedInvocationMetadataContext,
     unknown_argument_points: BTreeSet<(BlockId, usize)>,
     logical_scalar_stores: BTreeMap<(BlockId, usize), ConditionalLogicalScalarStore>,
+}
+
+/// The contexts retained last. Most commands bind no variable, so a run of
+/// points alternates between a few states and shares their records instead of
+/// holding a copy each.
+#[derive(Default)]
+struct RetainedContext(VecDeque<Shared<ResolveContext>>);
+
+impl RetainedContext {
+    fn share(&mut self, state: &ResolveContext) -> Shared<ResolveContext> {
+        const RECENT: usize = 4;
+        if let Some(recent) = self.0.iter().find(|recent| recent.as_ref() == state) {
+            return recent.clone();
+        }
+        self.0.truncate(RECENT - 1);
+        self.0.push_front(state.clone().into());
+        self.0[0].clone()
+    }
 }
 
 /// The source tokens binding retained for a CFG function's statements.
@@ -565,7 +584,7 @@ impl FunctionSourceTokens for Function {
         } else {
             let statement = block_data.statements.get(index)?;
             crate::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-                &self.command_binding_sites,
+                self.command_binding_sites.at_span(statement.span()),
                 statement,
             )
         };
@@ -621,8 +640,8 @@ impl PointResolveContexts {
             .metadata_context(registry)
             .and_then(crate::registry_invocation::InvocationMetadataSelection::context)?;
         if metadata.source_analysis_input() != Some(&store.input)
-            || self.statements.get(&(block, index)) != Some(&store.before)
-            || self.after.get(&(block, index)) != Some(&store.after)
+            || self.context_before(block, index) != Some(&store.before)
+            || self.after.get(&(block, index)).map(Shared::as_ref) != Some(&store.after)
         {
             return None;
         }
@@ -739,13 +758,14 @@ impl PointResolveContexts {
         relocation: &crate::var_resolve::VariableProofRelocation,
     ) {
         self.entry = self.entry.relocated(relocation);
+        let mut retained = RetainedContext::default();
         for context in self
             .statements
             .values_mut()
             .chain(self.terminators.values_mut())
             .chain(self.after.values_mut())
         {
-            *context = context.relocated(relocation);
+            *context = retained.share(&context.relocated(relocation));
         }
         for accesses in self.reads.values_mut() {
             for access in accesses {
@@ -760,13 +780,17 @@ impl PointResolveContexts {
     /// The entry context is also the conservative answer for unreachable sites.
     #[must_use]
     pub fn before_statement(&self, block: BlockId, index: usize) -> &ResolveContext {
-        self.statements.get(&(block, index)).unwrap_or(&self.entry)
+        self.statements
+            .get(&(block, index))
+            .map_or(&self.entry, Shared::as_ref)
     }
 
     /// Context on the successful continuation of a statement.
     #[must_use]
     pub fn after_statement(&self, block: BlockId, index: usize) -> &ResolveContext {
-        self.after.get(&(block, index)).unwrap_or(&self.entry)
+        self.after
+            .get(&(block, index))
+            .map_or(&self.entry, Shared::as_ref)
     }
 
     /// Retained contexts at each lexical substitution, before its own observer.
@@ -800,12 +824,15 @@ impl PointResolveContexts {
         } else {
             self.statements.get(&(block, index))
         }
+        .map(Shared::as_ref)
     }
 
     /// Context after the block's statements, before condition evaluation.
     #[must_use]
     pub fn before_terminator(&self, block: BlockId) -> &ResolveContext {
-        self.terminators.get(&block).unwrap_or(&self.entry)
+        self.terminators
+            .get(&block)
+            .map_or(&self.entry, Shared::as_ref)
     }
 }
 
@@ -842,6 +869,7 @@ pub fn build_point_resolve_contexts_with_entry(
     retain_source_tokens(&mut result, cfg, registry);
     let mut incoming = HashMap::from([(cfg.entry, entry)]);
     let mut queue = VecDeque::from([cfg.entry]);
+    let mut retained = RetainedContext::default();
     while let Some(id) = queue.pop_front() {
         let Some(block) = cfg.blocks.get(&id) else {
             continue;
@@ -850,7 +878,9 @@ pub fn build_point_resolve_contexts_with_entry(
         let mut abrupt = state.clone();
         for (index, statement) in block.statements.iter().enumerate() {
             refresh_source_context(&mut state, statement, cfg);
-            result.statements.insert((id, index), state.clone());
+            result
+                .statements
+                .insert((id, index), retained.share(&state));
             let logical_store = cfg
                 .source_input_tokens_at(id, index)
                 .and_then(|tokens| tokens.source_binding().zip(Some(tokens)))
@@ -870,10 +900,10 @@ pub fn build_point_resolve_contexts_with_entry(
                 result.logical_scalar_stores.remove(&(id, index));
                 transfer_statement(&mut state, statement, registry);
             }
-            result.after.insert((id, index), state.clone());
+            result.after.insert((id, index), retained.share(&state));
             abrupt.join(&state);
         }
-        result.terminators.insert(id, state.clone());
+        result.terminators.insert(id, retained.share(&state));
         for successor in block.successors() {
             propagate(&mut incoming, &mut queue, successor, &state);
         }
@@ -964,10 +994,7 @@ fn refresh_source_context(state: &mut ResolveContext, statement: &Statement, cfg
         .condition_owners
         .get(&statement.span())
         .map_or_else(|| statement.span(), |owner| owner.command);
-    let site = cfg
-        .command_binding_sites
-        .iter()
-        .find(|site| site.span == owner);
+    let site = cfg.command_binding_sites.at_span(owner).next();
     if let Some(context) = site.and_then(|site| site.variable_context.as_ref()) {
         replace_source_context(state, context);
         return;

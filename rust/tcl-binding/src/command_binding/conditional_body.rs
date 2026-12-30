@@ -579,7 +579,7 @@ impl SourceCommandBindings {
                             )
                         })
                 }),
-            frame: Some(binding.variable_frame),
+            frame: Some(binding.variable_frame.clone()),
             declared_receiver: None,
             procedure,
             declared_procedure: None,

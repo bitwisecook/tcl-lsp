@@ -92,6 +92,7 @@ impl SourceCommandBindings {
                 }) {
                     valid = false;
                 }
+                let proof = proof.into_record();
                 site.known_namespaces = Some(proof.known_namespaces);
                 site.variable_frame = Some(proof.variable_frame);
                 site.variable_context = Some(proof.variable_context);
@@ -421,6 +422,52 @@ impl SourceCommandBindings {
         let attachment = self.original_declaration_source_operand_attachment(tokens);
         if let Some(binding) = &mut tokens.facts.source_binding {
             binding.original_source_operand_attachment = attachment;
+        }
+        self.stamped_bindings.share(&mut tokens.facts);
+    }
+}
+
+/// The records stamped so far, by command offset. The spellings of one command
+/// that different consumers hold (a segment, its lowered statement, a registry
+/// view) are each stamped, nearly always with equal answers; equal answers
+/// share one record. A copy of the interpretation starts empty.
+#[derive(Default)]
+pub(super) struct StampedBindings(
+    std::sync::Mutex<std::collections::HashMap<u32, Vec<SourceInvocationBinding>>>,
+);
+
+impl Clone for StampedBindings {
+    fn clone(&self) -> Self {
+        Self::default()
+    }
+}
+
+impl std::fmt::Debug for StampedBindings {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StampedBindings").finish_non_exhaustive()
+    }
+}
+
+impl StampedBindings {
+    fn share(&self, facts: &mut crate::command_binding::ir_facts::InvocationBinding) {
+        const RECORDS_PER_COMMAND: usize = 4;
+        let mut records = self
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let nested = Arc::make_mut(&mut facts.nested_bindings)
+            .iter_mut()
+            .map(|(_, binding)| binding);
+        for binding in facts.source_binding.iter_mut().chain(nested) {
+            let Some(offset) = binding.dispatch_site.as_ref().map(|site| site.offset) else {
+                continue;
+            };
+            let known = records.entry(offset).or_default();
+            if let Some(record) = known.iter().find(|record| record.is_same_stamp(binding)) {
+                binding.clone_from(record);
+            } else if known.len() < RECORDS_PER_COMMAND {
+                known.push(binding.clone());
+            }
         }
     }
 }

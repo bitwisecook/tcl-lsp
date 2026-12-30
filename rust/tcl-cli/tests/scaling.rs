@@ -174,3 +174,59 @@ fn aggressive_minifying_grows_with_the_procedures() {
         })
     });
 }
+
+/// The most memory `tcl diag` held for `source`, in kibibytes, read from the
+/// kernel while the process runs.
+#[cfg(target_os = "linux")]
+fn peak_memory(source: &str) -> u64 {
+    let file = std::env::temp_dir().join(format!("tcl-cli-memory-{}.tcl", std::process::id()));
+    std::fs::write(&file, source).expect("write the input");
+    let mut child = Command::new(env!("CARGO_BIN_EXE_tcl"))
+        .args(["diag", "--dialect", "tcl9.0"])
+        .arg(&file)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("tcl runs");
+    let mut peak = 0;
+    while child.try_wait().expect("tcl runs").is_none() {
+        let status =
+            std::fs::read_to_string(format!("/proc/{}/status", child.id())).unwrap_or_default();
+        peak = status
+            .lines()
+            .find_map(|line| {
+                line.strip_prefix("VmHWM:")?
+                    .split_whitespace()
+                    .next()?
+                    .parse()
+                    .ok()
+            })
+            .unwrap_or(peak);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    std::fs::remove_file(&file).expect("remove the input");
+    peak
+}
+
+/// #3462: what each command of a long procedure adds to the memory held.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_long_procedure_holds_little_for_each_command() {
+    const COMMANDS_PER_GROUP: u64 = 5;
+    const LIMIT_PER_COMMAND: u64 = 250;
+    let _alone = MACHINE.lock().unwrap_or_else(PoisonError::into_inner);
+    let procedure = |groups: usize| {
+        let body = lines(groups, |index| {
+            format!("if {{[N leshort {index} 0 0 {{}} {{}} > 0]}} {{\n>\nemit {{item: %d}}\n<\n}}")
+        });
+        format!("proc analyze {{}} {{\n{body}}}\n")
+    };
+    let small = peak_memory(&procedure(100));
+    let large = peak_memory(&procedure(400));
+    let each = large.saturating_sub(small) / (300 * COMMANDS_PER_GROUP);
+    assert!(
+        each < LIMIT_PER_COMMAND,
+        "{each} KiB for each command: {small} KiB for 100 groups, {large} KiB for 400"
+    );
+}

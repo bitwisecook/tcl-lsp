@@ -1059,12 +1059,10 @@ fn finalize_function(
     let mut source_owner: Option<SourceCommandOwner> = None;
     let mut nested_start_owner: Option<SourceCommandOwner> = None;
     for instruction in &mut ctx.instructions {
-        if let Some(site) = instruction.source_span.and_then(|span| {
-            cfg.command_binding_sites
-                .iter()
-                .rev()
-                .find(|site| site.span == span)
-        }) {
+        if let Some(site) = instruction
+            .source_span
+            .and_then(|span| cfg.command_binding_sites.at_span(span).next_back())
+        {
             instruction.source_command_namespace =
                 super::super::namespace_path_for_binding(&site.binding);
             instruction

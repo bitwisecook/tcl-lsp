@@ -107,8 +107,9 @@ mod tests {
     ) -> tcl_binding::command_binding::cfg::Function {
         let mut module = tcl_lowering::lowering::lower_to_ir("", registry.facts());
         module.top_level = script.clone();
-        tcl_lowering::cfg_builder::build_cfg_with_registry(&module, false, registry.facts())
-            .top_level
+        let built =
+            tcl_lowering::cfg_builder::build_cfg_with_registry(&module, false, registry.facts());
+        tcl_core_types::Shared::into_inner(built.top_level)
     }
 
     /// `script` built without the analysis-only edges, through the public

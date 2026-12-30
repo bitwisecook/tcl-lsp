@@ -526,13 +526,14 @@ pub(crate) fn refine_facts(
 mod tests {
 
     use super::*;
+    use crate::command_binding::SourceInvocationRecord;
 
     #[test]
     fn object_effect_sidecars_intersect_and_never_grant_compiler_admission() {
-        let mut known = SourceInvocationBinding {
+        let mut known = SourceInvocationBinding::from(SourceInvocationRecord {
             object_callback_effects: Some(ObjectCallbackEffects::Closed),
             ..Default::default()
-        };
+        });
         let missing = SourceInvocationBinding::default();
         assert!(known.object_callback_effects_closed());
         assert_eq!(
@@ -541,10 +542,12 @@ mod tests {
         );
         known.join_object_callback_effects(&missing);
         assert!(!known.object_callback_effects_closed());
-        known.join_object_callback_effects(&SourceInvocationBinding {
-            object_callback_effects: Some(ObjectCallbackEffects::Closed),
-            ..Default::default()
-        });
+        known.join_object_callback_effects(&SourceInvocationBinding::from(
+            SourceInvocationRecord {
+                object_callback_effects: Some(ObjectCallbackEffects::Closed),
+                ..Default::default()
+            },
+        ));
         assert!(!known.object_callback_effects_closed());
     }
 }

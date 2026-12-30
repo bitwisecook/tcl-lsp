@@ -340,7 +340,7 @@ pub(crate) struct CfgBuilder<'a> {
     inline_body_error_sites: Vec<tcl_binding::command_binding::cfg::InlineBodyErrorSite>,
     /// Structured command dependencies collected from every recursively
     /// flattened IR script in this function.
-    command_binding_sites: Vec<CommandBindingSite>,
+    command_binding_sites: tcl_binding::command_binding::ir::CommandBindingSiteTable,
     /// User-procedure dependencies retained by executable IR inlining.
     procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
     /// Block name to exact owning structured Tcl command for synthetic runtime
@@ -426,7 +426,7 @@ impl<'a> CfgBuilder<'a> {
         statement: &'s Statement,
     ) -> Option<&'s CommandTokens> {
         tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-            self.command_binding_sites.iter(),
+            self.command_binding_sites.at_span(statement.span()),
             statement,
         )
     }
@@ -434,8 +434,7 @@ impl<'a> CfgBuilder<'a> {
     fn original_tokens_at(&self, span: Span) -> Option<&CommandTokens> {
         let mut candidates = self
             .command_binding_sites
-            .iter()
-            .filter(|site| site.span == span)
+            .at_span(span)
             .filter_map(|site| site.source_tokens.as_deref());
         let first = candidates.next()?;
         candidates
@@ -540,7 +539,8 @@ impl<'a> CfgBuilder<'a> {
             throw_blocks: None,
             last_terminal_block: None,
             inline_body_error_sites: Vec::new(),
-            command_binding_sites: Vec::new(),
+            command_binding_sites:
+                tcl_binding::command_binding::ir::CommandBindingSiteTable::default(),
             procedure_binding_requirements: Vec::new(),
             command_boundary_sites: HashMap::new(),
             condition_binding_sites: HashMap::new(),
@@ -1088,7 +1088,9 @@ fn build_cfg_inner_with_context(
         let mut builder = new_builder(true)
             .with_invocation_namespace(namespace)
             .with_source_binding_timeline(timeline);
-        let cfg = builder.build_function(&proc.qualified_name, &proc.body);
+        let cfg = builder
+            .build_function(&proc.qualified_name, &proc.body)
+            .into();
         if declared_frame {
             declared_cfgs.insert(*qname, cfg);
         } else {
@@ -1097,7 +1099,7 @@ fn build_cfg_inner_with_context(
     }
 
     CfgModule {
-        top_level: top_cfg,
+        top_level: top_cfg.into(),
         procedures: proc_cfgs,
         declared_frame_procedures: declared_cfgs,
     }

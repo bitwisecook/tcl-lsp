@@ -73,6 +73,7 @@ use tcl_binding::command_binding::cfg::{CfgModule, Function as CfgFunction};
 use tcl_binding::command_binding::ir::Module as IrModule;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_core_types::Shared;
 
 mod body_invocations;
 mod call_recording;
@@ -746,7 +747,7 @@ pub(crate) struct ExtraCallSiteScanContext {
     /// per-unit lattice build. Upframe-only scan contexts leave this absent.
     analysis_body: Option<tcl_binding::command_binding::ir::ProcedureId>,
     /// Variable-scope identity carried by the CFG itself.
-    cfg: CfgFunction,
+    cfg: Shared<CfgFunction>,
     /// The namespace Tcl selects when this body actually executes.  `TclOO`
     /// instance methods receive their object's namespace only at runtime.
     execution_namespace: tcl_binding::command_binding::ir::ExecutionNamespace,
@@ -759,7 +760,7 @@ impl ExtraCallSiteScanContext {
     pub(crate) fn body_analysis_cfg(
         &self,
         id: tcl_binding::command_binding::ir::ProcedureId,
-    ) -> Option<&CfgFunction> {
+    ) -> Option<&Shared<CfgFunction>> {
         (self.analysis_body == Some(id)).then_some(&self.cfg)
     }
 }
@@ -914,17 +915,17 @@ fn call_site_scan_functions<'a>(
     cfg: &'a CfgModule,
     extra: &'a [ExtraCallSiteScanContext],
 ) -> impl Iterator<Item = (CallerScopeId, &'a CfgFunction)> {
-    std::iter::once((CallerScopeId::TopLevel, &cfg.top_level))
+    std::iter::once((CallerScopeId::TopLevel, cfg.top_level.as_ref()))
         .chain(
             cfg.procedures
                 .iter()
-                .map(|(id, body)| (CallerScopeId::Procedure(*id), body)),
+                .map(|(id, body)| (CallerScopeId::Procedure(*id), body.as_ref())),
         )
         .chain(extra.iter().enumerate().map(|(index, caller)| {
             let scope = caller
                 .analysis_body
                 .map_or(CallerScopeId::Extra(index), CallerScopeId::Procedure);
-            (scope, &caller.cfg)
+            (scope, caller.cfg.as_ref())
         }))
 }
 

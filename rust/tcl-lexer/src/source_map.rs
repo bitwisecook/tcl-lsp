@@ -126,9 +126,34 @@ const KEEP_CHECKED_TEXT_FROM: usize = 1024;
 /// document and the few nested scripts a consumer alternates with it.
 const RECENT_DOCUMENT_LIMIT: usize = 4;
 
+/// From this many bytes, a document image is found again for as long as
+/// anything holds it, however many nested scripts were read since: a second
+/// allocation would turn every later equality into a complete comparison.
+const LONG_DOCUMENT_FROM: usize = 64 * 1024;
+
+type HeldLongDocument = (std::sync::Weak<[u8]>, std::sync::Weak<SourceImageGeometry>);
+
 std::thread_local! {
     static RECENT_DOCUMENTS: std::cell::RefCell<Vec<SourceImage>> =
         const { std::cell::RefCell::new(Vec::new()) };
+    static LONG_DOCUMENTS: std::cell::RefCell<Vec<HeldLongDocument>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The long document image still in use on this thread that `matches`.
+fn held_long_document(matches: impl Fn(&SourceImage) -> bool) -> Option<SourceImage> {
+    LONG_DOCUMENTS.with_borrow_mut(|held| {
+        held.retain(|(_, geometry)| geometry.strong_count() != 0);
+        held.iter()
+            .filter_map(|(bytes, geometry)| {
+                Some(SourceImage {
+                    bytes: bytes.upgrade()?,
+                    channel: SourceChannel::Document,
+                    geometry: geometry.upgrade()?,
+                })
+            })
+            .find(|image| matches(image))
+    })
 }
 
 impl PartialEq for SourceImage {
@@ -147,9 +172,12 @@ impl PartialOrd for SourceImage {
 }
 impl Ord for SourceImage {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        self.bytes
-            .cmp(&other.bytes)
-            .then_with(|| self.channel.cmp(&other.channel))
+        let bytes = if std::sync::Arc::ptr_eq(&self.bytes, &other.bytes) {
+            std::cmp::Ordering::Equal
+        } else {
+            self.bytes.cmp(&other.bytes)
+        };
+        bytes.then_with(|| self.channel.cmp(&other.channel))
     }
 }
 impl std::hash::Hash for SourceImage {
@@ -341,15 +369,32 @@ impl SourceImage {
                 recent[..=found].rotate_right(1);
                 return recent[0].clone();
             }
-            let text = std::sync::Arc::<str>::from(text);
-            let image = Self {
-                bytes: std::sync::Arc::from(std::sync::Arc::clone(&text)),
-                channel: SourceChannel::Document,
-                geometry: std::sync::Arc::new(SourceImageGeometry {
-                    text: Some(text),
-                    ..SourceImageGeometry::default()
-                }),
+            let long = text.len() >= LONG_DOCUMENT_FROM;
+            let image = if long {
+                held_long_document(|image| image.has_bytes_of(text))
+            } else {
+                None
             };
+            let image = image.unwrap_or_else(|| {
+                let text = std::sync::Arc::<str>::from(text);
+                let image = Self {
+                    bytes: std::sync::Arc::from(std::sync::Arc::clone(&text)),
+                    channel: SourceChannel::Document,
+                    geometry: std::sync::Arc::new(SourceImageGeometry {
+                        text: Some(text),
+                        ..SourceImageGeometry::default()
+                    }),
+                };
+                if long {
+                    LONG_DOCUMENTS.with_borrow_mut(|held| {
+                        held.push((
+                            std::sync::Arc::downgrade(&image.bytes),
+                            std::sync::Arc::downgrade(&image.geometry),
+                        ));
+                    });
+                }
+                image
+            });
             if recent.len() == RECENT_DOCUMENT_LIMIT {
                 recent.pop();
             }
@@ -364,15 +409,17 @@ impl SourceImage {
         &self.bytes
     }
 
-    /// The line positions of the recent document image whose own buffer
+    /// The line positions of the retained document image whose own buffer
     /// `text` is; `None` for any other text. The positions are a function of
     /// the bytes, so they are the ones a scan of `text` would produce.
     fn recent_line_index(text: &str) -> Option<LineIndex> {
+        let owns_text = |image: &Self| std::ptr::eq(image.bytes.as_ref(), text.as_bytes());
+        if text.len() >= LONG_DOCUMENT_FROM {
+            return held_long_document(owns_text)?.line_index().cloned();
+        }
         RECENT_DOCUMENTS.with_borrow(|recent| {
-            recent
-                .iter()
-                .find(|image| std::ptr::eq(image.bytes.as_ref(), text.as_bytes()))
-                .and_then(|image| image.line_index().cloned())
+            let image = recent.iter().find(|image| owns_text(image))?;
+            image.line_index().cloned()
         })
     }
 
@@ -841,6 +888,19 @@ mod tests {
         let rebuilt = SourceImage::document("set a 1");
         assert!(!std::sync::Arc::ptr_eq(&first.bytes, &rebuilt.bytes));
         assert_eq!(first, rebuilt);
+    }
+
+    #[test]
+    fn a_long_document_in_use_keeps_one_image() {
+        let long = "set a 1\n".repeat(16 * 1024);
+        let first = SourceImage::document(&long);
+        for index in 0..32 {
+            let _ = SourceImage::document(&format!("set filler {index}"));
+        }
+        let again = SourceImage::document(&long);
+        assert!(std::sync::Arc::ptr_eq(&first.bytes, &again.bytes));
+        let longer = SourceImage::document(&format!("{long}set b 2"));
+        assert_ne!(first, longer);
     }
 
     #[test]

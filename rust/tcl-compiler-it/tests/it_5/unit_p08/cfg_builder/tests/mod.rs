@@ -69,7 +69,8 @@ fn native_registry() -> CommandRegistry {
 fn analysis_function(script: &Script, registry: &CommandRegistry) -> Function {
     let mut module = tcl_lowering::lowering::lower_to_ir("", registry.facts());
     module.top_level = script.clone();
-    build_cfg_with_registry(&module, false, registry.facts()).top_level
+    let built = build_cfg_with_registry(&module, false, registry.facts());
+    tcl_core_types::Shared::into_inner(built.top_level)
 }
 
 fn build_test_cfg_function(name: &str, script: &Script, inline_loops: bool) -> Function {

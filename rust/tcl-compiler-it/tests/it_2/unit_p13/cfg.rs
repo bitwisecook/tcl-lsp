@@ -34,8 +34,8 @@ fn module_construction() {
     let id =
         tcl_unit::interprocedural::test_body_identity::fixture_id(&original.procedures, "::greet");
     let module = CfgModule {
-        top_level: top,
-        procedures: HashMap::from([(id, proc)]),
+        top_level: top.into(),
+        procedures: HashMap::from([(id, proc.into())]),
         declared_frame_procedures: HashMap::new(),
     };
     assert_eq!(module.top_level.name, "::top");

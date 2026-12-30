@@ -444,7 +444,7 @@ impl SourceCommandBindings {
             observer_execution,
             realm: context.realm(),
             compilation: context.compilation(),
-            compiled_execution: compiled.clone(),
+            compiled_execution: compiled.clone().into(),
             head: head.map(str::to_owned),
             original_head_input: original_name_value::original_command_head_input(
                 words,
@@ -677,7 +677,7 @@ impl SourceCommandBindings {
             self.points[*index].invalidate_derived();
         } else {
             indices.push(self.points.len());
-            self.points.push(point);
+            self.points.push(point.into());
         }
     }
 }

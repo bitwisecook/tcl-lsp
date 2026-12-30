@@ -259,10 +259,10 @@ fn module_aot_coverage_counts_clean_functions() {
         .push(barrier_stmt());
     let issuer = Module::default().procedure_ids;
     let mut procedures = HashMap::new();
-    procedures.insert(issuer.allocate(), p);
-    procedures.insert(issuer.allocate(), Function::new("::q", "entry"));
+    procedures.insert(issuer.allocate(), p.into());
+    procedures.insert(issuer.allocate(), Function::new("::q", "entry").into());
     let m = CfgModule {
-        top_level: Function::new("::top", "entry"),
+        top_level: Function::new("::top", "entry").into(),
         procedures,
         declared_frame_procedures: HashMap::new(),
     };

@@ -25,7 +25,6 @@ use super::super::{
     ModuleCommandBindings, PointBindingMemo, SourceBindingPoint, SourceCommandBindings,
     SourceExecutionContext, SourceLifecycleCoverage, SourceLifecycleInvocation,
     SourceLifecyclePhase, SourceOutcomes, SourcePhasePoint, SourceScriptOperands,
-    compiled_invocation,
 };
 use super::outcomes::boxed_source_branch;
 use std::hash::Hash;
@@ -84,7 +83,7 @@ impl SourceCommandBindings {
                     observer_execution: SourceObserverExecution::Unobserved,
                     realm: context.realm(),
                     compilation: context.compilation(),
-                    compiled_execution: compiled_invocation::CompiledInvocationSelection::default(),
+                    compiled_execution: tcl_core_types::Shared::default(),
                     head: None,
                     original_head_input: None,
                     original_written_words: None,

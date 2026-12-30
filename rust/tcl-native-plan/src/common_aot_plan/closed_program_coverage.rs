@@ -178,7 +178,11 @@ fn closed_constant_store(
     }
     let Some(tokens) =
         tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-            &input.function.cfg().command_binding_sites,
+            input
+                .function
+                .cfg()
+                .command_binding_sites
+                .at_span(statement.span()),
             statement,
         )
     else {
@@ -218,7 +222,11 @@ fn closed_native_store_binding(input: &ClosedStatementInputs<'_>, statement: &St
     };
     let Some(tokens) =
         tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-            &input.function.cfg().command_binding_sites,
+            input
+                .function
+                .cfg()
+                .command_binding_sites
+                .at_span(statement.span()),
             statement,
         )
     else {
@@ -250,7 +258,11 @@ fn closed_store_has_execution_trace(
 ) -> bool {
     let Some(tokens) =
         tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-            &input.function.cfg().command_binding_sites,
+            input
+                .function
+                .cfg()
+                .command_binding_sites
+                .at_span(statement.span()),
             statement,
         )
     else {

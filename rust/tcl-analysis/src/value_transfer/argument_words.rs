@@ -247,8 +247,7 @@ pub(super) fn binding_at(
 ) -> Option<&str> {
     let mut identities = cfg
         .command_binding_sites
-        .iter()
-        .filter(|site| site.span == span)
+        .at_span(span)
         .map(|site| site.binding.identity.as_str());
     let first = identities.next()?;
     identities.all(|other| other == first).then_some(first)

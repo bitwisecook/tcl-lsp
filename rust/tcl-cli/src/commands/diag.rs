@@ -39,7 +39,7 @@ use tcl_ide_diagnostics::diagnostic_report::{
     DocumentSource, SourcePass, document_report_with_sources,
 };
 use tcl_ide_diagnostics::source_style::DEFAULT_LINE_LENGTH;
-use tcl_lexer::LineIndex;
+use tcl_lexer::{LineIndex, SourceImage};
 use tcl_unit::unit_scope::CallSiteEvidence;
 
 use crate::cli::{DiagArgs, InputArgs, LintFailureThreshold, ReportArgs, ReportFormat};
@@ -273,6 +273,16 @@ fn collect_document_rows(
             document_proc_names(document, document.effective_dialect(dialect_override))
         })?
     };
+    if let [document] = documents {
+        return Ok(vec![collect_rows(
+            document,
+            document.effective_dialect(dialect_override),
+            layers.builder_for(document.path.as_deref()),
+            None,
+            Surroundings::SourcedFiles,
+            options,
+        )]);
+    }
     let evidence = cross_file_call_site_evidence(documents, dialect_override, &names)?;
     let workspace = diag_workspace(documents, dialect_override);
     let inputs: Vec<_> = documents
@@ -297,10 +307,19 @@ fn collect_document_rows(
             document.effective_dialect(dialect_override),
             policy.clone(),
             slice.as_ref(),
-            *workspace,
+            Surroundings::Inputs(*workspace),
             options,
         )
     })
+}
+
+/// The other files a document is reported with.
+#[derive(Clone, Copy)]
+enum Surroundings<'a> {
+    /// The inputs of one run, and this document's place among them.
+    Inputs(Option<(&'a DiagWorkspace, usize)>),
+    /// The only input: the files it names with `source`, if any.
+    SourcedFiles,
 }
 
 /// Cross-file call-site evidence across every input document, resolved against
@@ -399,7 +418,7 @@ fn collect_rows(
     dialect: &'static tcl_dialect::DialectProfile,
     policy: PolicyBuilder,
     external_call_sites: Option<&CallSiteEvidence>,
-    workspace: Option<(&DiagWorkspace, usize)>,
+    surroundings: Surroundings<'_>,
     options: RowOptions,
 ) -> DocumentRows {
     // The *analysis* form of the document, not the bytes on disk — see
@@ -408,7 +427,9 @@ fn collect_rows(
     // `LineIndex::new_lsp(t)`, so the lexer's line model and the client's
     // coincide, and a span from either text resolves to the same position.
     let source = document.analysis_source();
-    let source = source.as_ref();
+    // The image's own text: its readers recognise it by address.
+    let text = SourceImage::document(&source).shared_text();
+    let source = text.as_deref().unwrap_or(&source);
     let line_index = LineIndex::new(source);
     let base = policy
         .decode(Some(&document.decode))
@@ -469,31 +490,45 @@ fn collect_rows(
     // verb, not latency-sensitive.
     let registry = registry_for_dialect(dialect.name);
     let file_path = document.path.as_deref().map(|p| p.display().to_string());
-    let refine = |analysis: &AnalysisResult, diagnostics: Vec<Diagnostic>| match workspace {
-        Some((shared, i)) => shared.refine(i, dialect, source, analysis, diagnostics, |code| {
-            skip.iter().any(|skipped| skipped.as_str() == code)
-        }),
-        None => diagnostics,
+    let findings = |workspace: Option<(&DiagWorkspace, usize)>| {
+        let refine = |analysis: &AnalysisResult, diagnostics: Vec<Diagnostic>| match workspace {
+            Some((shared, i)) => shared.refine(i, dialect, source, analysis, diagnostics, |code| {
+                skip.iter().any(|skipped| skipped.as_str() == code)
+            }),
+            None => diagnostics,
+        };
+        let shared = workspace.map(|(shared, i)| StandaloneWorkspace {
+            class_defs: shared.class_defs(i),
+            refine: &refine,
+        });
+        standalone_findings_in_workspace(
+            &StandaloneDocument {
+                source,
+                file_path: file_path.as_deref(),
+                dialect,
+                registry: registry.facts(),
+                pack_overlay: tcl_cli_support::spec_pack_key(dialect.name),
+                external_call_sites,
+                script_encoding: document.decode.encoding,
+                defer_file_suppressions: options.ignore_source_suppressions
+                    || options.include_suppressed_findings,
+            },
+            &skip,
+            shared.as_ref(),
+        )
     };
-    let shared = workspace.map(|(shared, i)| StandaloneWorkspace {
-        class_defs: shared.class_defs(i),
-        refine: &refine,
-    });
-    let standalone = standalone_findings_in_workspace(
-        &StandaloneDocument {
-            source,
-            file_path: file_path.as_deref(),
-            dialect,
-            registry: registry.facts(),
-            pack_overlay: tcl_cli_support::spec_pack_key(dialect.name),
-            external_call_sites,
-            script_encoding: document.decode.encoding,
-            defer_file_suppressions: options.ignore_source_suppressions
-                || options.include_suppressed_findings,
-        },
-        &skip,
-        shared.as_ref(),
-    );
+    let standalone = match surroundings {
+        Surroundings::Inputs(workspace) => findings(workspace),
+        // The document's own analysis says which files it names; only one that
+        // names some is analysed again, with those files around it.
+        Surroundings::SourcedFiles => {
+            let alone = findings(None);
+            match DiagWorkspace::around(document, dialect, &alone.analysis) {
+                Some(workspace) => findings(Some((&workspace, 0))),
+                None => alone,
+            }
+        }
+    };
     let directives = if options.ignore_source_suppressions {
         Directives::none()
     } else {

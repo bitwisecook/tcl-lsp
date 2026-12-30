@@ -63,7 +63,8 @@ struct ClosedBodyProjection {
     tainted_global_writes: Option<std::collections::HashSet<String>>,
     analytical: Option<tcl_binding::command_binding::AnalyticalBodyCorrespondence>,
     module_facts: BodyModuleFacts,
-    original_semantic_facts: tcl_analysis::semantic_analysis::SemanticAnalysisBundle,
+    original_semantic_facts:
+        tcl_core_types::Shared<tcl_analysis::semantic_analysis::SemanticAnalysisBundle>,
 }
 
 impl PartialEq for ClosedBodyProjection {

@@ -261,6 +261,7 @@ impl<'a> ModuleInputs<'a> {
             .declared_frame_procedures
             .get(id)
             .or_else(|| self.cfg.procedures.get(id))
+            .map(AsRef::as_ref)
     }
 }
 

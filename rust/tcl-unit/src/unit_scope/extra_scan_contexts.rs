@@ -219,7 +219,7 @@ pub(crate) fn build_extra_call_site_scan_contexts(
             );
             ExtraCallSiteScanContext {
                 analysis_body: Some(*id),
-                cfg,
+                cfg: cfg.into(),
                 execution_namespace,
                 requires_runtime_command_namespace,
             }
@@ -230,7 +230,7 @@ pub(crate) fn build_extra_call_site_scan_contexts(
             );
             ExtraCallSiteScanContext {
                 analysis_body: Some(*id),
-                cfg: build(&unit.qualified_name, &unit.body),
+                cfg: build(&unit.qualified_name, &unit.body).into(),
                 execution_namespace,
                 requires_runtime_command_namespace: false,
             }
@@ -243,7 +243,7 @@ pub(crate) fn build_extra_call_site_scan_contexts(
                 && tcl_binding::ir_helpers::requires_runtime_command_namespace(up.body, registry);
             ExtraCallSiteScanContext {
                 analysis_body: None,
-                cfg: build(&up.scope, up.body),
+                cfg: build(&up.scope, up.body).into(),
                 execution_namespace: up.execution_namespace,
                 requires_runtime_command_namespace,
             }

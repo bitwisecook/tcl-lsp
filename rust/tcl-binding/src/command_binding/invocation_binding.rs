@@ -27,8 +27,8 @@ use super::source_transition_advice::{
 use super::source_walk::{boxed_source_branch, join_evaluated_words};
 use super::{
     DeferredImplementationId, OriginalSourceAnalysisOwner, ReceiverNamespaceContents,
-    SourceCommandTarget, SourceConstructorEntry, SourceInvocationBinding, SourceLookupSnapshot,
-    compiled_invocation,
+    SourceCommandTarget, SourceConstructorEntry, SourceInvocationBinding, SourceInvocationRecord,
+    SourceLookupSnapshot, compiled_invocation,
 };
 use crate::command_binding::ir_facts::CommandTokensBinding;
 use std::hash::Hash;
@@ -131,9 +131,54 @@ impl SourceCompilerNameClosure {
     }
 }
 
+impl SourceInvocationBinding {
+    /// Equal facts from the very same analysis: the owner is compared by
+    /// identity, because consumers authenticate it that way.
+    pub(super) fn is_same_stamp(&self, other: &Self) -> bool {
+        let same_owner = match (
+            &self.original_analysis_owner,
+            &other.original_analysis_owner,
+        ) {
+            (Some(left), Some(right)) => Arc::ptr_eq(left, right),
+            (None, None) => true,
+            _ => false,
+        };
+        same_owner && self == other
+    }
+
+    pub(super) fn into_record(self) -> SourceInvocationRecord {
+        tcl_core_types::Shared::into_inner(self.0)
+    }
+}
+
+impl From<SourceInvocationRecord> for SourceInvocationBinding {
+    fn from(record: SourceInvocationRecord) -> Self {
+        Self(record.into())
+    }
+}
+
+impl std::ops::Deref for SourceInvocationBinding {
+    type Target = SourceInvocationRecord;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl std::ops::DerefMut for SourceInvocationBinding {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
+}
+
+impl std::fmt::Debug for SourceInvocationBinding {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
 /// The dispatch outcome only: the shared lookup, variable and analysis
 /// snapshots a binding retains run to hundreds of megabytes when expanded.
-impl std::fmt::Debug for SourceInvocationBinding {
+impl std::fmt::Debug for SourceInvocationRecord {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("SourceInvocationBinding")
             .field("lookup_namespace", &self.lookup_namespace)
@@ -406,7 +451,7 @@ impl SourceInvocationBinding {
     }
 }
 
-impl Default for SourceInvocationBinding {
+impl Default for SourceInvocationRecord {
     fn default() -> Self {
         Self {
             compiled_candidates: Vec::new(),
@@ -472,7 +517,7 @@ impl Default for SourceInvocationBinding {
     }
 }
 
-impl Hash for SourceInvocationBinding {
+impl Hash for SourceInvocationRecord {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         self.compiled_candidates.hash(state);
         self.compiled_named_candidates.hash(state);
@@ -639,10 +684,11 @@ impl SourceInvocationBinding {
     /// Explicit absence of bounded runtime dispatch and compiler admission.
     #[must_use]
     pub fn unknown() -> Self {
-        Self {
+        SourceInvocationRecord {
             unknown: true,
-            ..Self::default()
+            ..Default::default()
         }
+        .into()
     }
 
     /// Explicit availability phase retained at this exact execution point.
@@ -717,11 +763,14 @@ impl SourceInvocationBinding {
     #[must_use]
     pub fn lookup_command_word(&self, head: &str) -> Self {
         self.lookup_state.as_ref().map_or_else(
-            || Self {
-                unknown: true,
-                variable_context: Arc::clone(&self.variable_context),
-                variable_frame: self.variable_frame.clone(),
-                ..Self::default()
+            || {
+                SourceInvocationRecord {
+                    unknown: true,
+                    variable_context: Arc::clone(&self.variable_context),
+                    variable_frame: self.variable_frame.clone(),
+                    ..Default::default()
+                }
+                .into()
             },
             |snapshot| {
                 let mut binding =

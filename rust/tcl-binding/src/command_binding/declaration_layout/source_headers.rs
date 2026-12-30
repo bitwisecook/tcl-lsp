@@ -233,13 +233,14 @@ impl SourceCommandBindings {
             let original =
                 binding.original_authored_source_body_scope_for_name_roles(tokens, registry)?;
             std::ptr::eq(original, scope).then_some(())?;
-            let source_only = super::super::SourceInvocationBinding {
-                original_analysis_owner: scope.original_analysis_attachment().cloned(),
-                original_authored_source_body_scope: binding
-                    .original_authored_source_body_scope
-                    .clone(),
-                ..Default::default()
-            };
+            let source_only =
+                super::super::SourceInvocationBinding::from(super::super::SourceInvocationRecord {
+                    original_analysis_owner: scope.original_analysis_attachment().cloned(),
+                    original_authored_source_body_scope: binding
+                        .original_authored_source_body_scope
+                        .clone(),
+                    ..Default::default()
+                });
             (binding == &source_only).then_some(())?;
         }
         let original = scope.original_words(tokens, registry)?;
@@ -296,18 +297,19 @@ impl SourceCommandBindings {
         let first = observations
             .iter()
             .find(|row| row.issuer == DeclarationLayoutIssuer::OriginalDeclaration)?;
-        let binding = super::super::SourceInvocationBinding {
-            unknown: true,
-            dispatch_site: Some(site),
-            original_analysis_owner: Some(Arc::clone(owner)),
-            declaration_layout_observations: Some(Arc::from(observations.as_slice())),
-            declaration_flow_inventory: Some(self.current_declaration_flow_inventory()),
-            lookup_namespace: first.namespace.advisory_key()?,
-            lookup_namespace_key: first.namespace.clone(),
-            variable_context: Arc::clone(&first.snapshot.state.source_variables),
-            variable_frame: first.snapshot.state.variable_frame.clone(),
-            ..Default::default()
-        };
+        let binding =
+            super::super::SourceInvocationBinding::from(super::super::SourceInvocationRecord {
+                unknown: true,
+                dispatch_site: Some(site),
+                original_analysis_owner: Some(Arc::clone(owner)),
+                declaration_layout_observations: Some(Arc::from(observations.as_slice())),
+                declaration_flow_inventory: Some(self.current_declaration_flow_inventory()),
+                lookup_namespace: first.namespace.advisory_key()?,
+                lookup_namespace_key: first.namespace.clone(),
+                variable_context: Arc::clone(&first.snapshot.state.source_variables),
+                variable_frame: first.snapshot.state.variable_frame.clone(),
+                ..Default::default()
+            });
         let mut result = tokens.clone();
         result.facts.source_binding = Some(binding);
         Some(result)

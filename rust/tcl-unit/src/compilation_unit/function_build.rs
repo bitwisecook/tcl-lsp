@@ -34,6 +34,7 @@ use tcl_analysis::semantic_analysis::SemanticAnalysisBundle;
 use tcl_analysis::type_infer::{TypePropagationMetadata, propagate_types_with_metadata_context};
 use tcl_binding::command_binding::cfg::Function as CfgFunction;
 use tcl_binding::command_binding::ir_facts::IrulesEventBodyBinding;
+use tcl_core_types::Shared;
 use tcl_lowering::def_use::{DefUseFacts, build_def_use_chains};
 use tcl_lowering::ssa::{SsaFunction, ValueKey, build_ssa_with_context_for_entry_and_metadata};
 use tcl_model::types::TypeLattice;
@@ -316,7 +317,7 @@ impl FunctionUnit {
     #[must_use]
     pub fn build(
         name: impl Into<String>,
-        cfg: CfgFunction,
+        cfg: impl Into<Shared<CfgFunction>>,
         params: &[String],
         registry: FactView<'_>,
         config: tcl_lexer::LexerConfig,
@@ -330,7 +331,7 @@ impl FunctionUnit {
     #[must_use]
     pub fn build_with_param_constants(
         name: impl Into<String>,
-        cfg: CfgFunction,
+        cfg: impl Into<Shared<CfgFunction>>,
         params: &[String],
         registry: FactView<'_>,
         param_constants: Option<
@@ -375,7 +376,7 @@ impl FunctionUnit {
     #[must_use]
     pub fn build_with_param_constants_and_classes(
         name: impl Into<String>,
-        cfg: CfgFunction,
+        cfg: impl Into<Shared<CfgFunction>>,
         params: &[String],
         dialect: UnitDialect<'_>,
         param_constants: Option<
@@ -408,7 +409,7 @@ impl FunctionUnit {
     #[must_use]
     pub fn build_for_lattice(
         name: impl Into<String>,
-        cfg: CfgFunction,
+        cfg: impl Into<Shared<CfgFunction>>,
         params: &[String],
         inputs: FunctionLatticeInputs<'_>,
     ) -> Self {
@@ -470,7 +471,7 @@ impl FunctionUnit {
     pub fn build_for_original_declaration_lattice(
         body_id: tcl_ir::ProcedureId,
         name: &str,
-        cfg: CfgFunction,
+        cfg: impl Into<Shared<CfgFunction>>,
         params: &[String],
         inputs: FunctionLatticeInputs<'_>,
     ) -> Self {
@@ -488,6 +489,7 @@ impl FunctionUnit {
             command_trust,
             event_body: _,
         } = inputs;
+        let cfg = cfg.into();
         let entry =
             tcl_lowering::ssa::conditional_function_source_entry(&cfg, source_metadata_input);
         Self::build_full(
@@ -519,7 +521,7 @@ impl FunctionUnit {
     /// Conditional inherited-frame facts for an admitted original child CFG.
     /// The actual source namespace is independent of the synthetic report name.
     pub(super) fn build_conditional_original_body(
-        cfg: CfgFunction,
+        cfg: impl Into<Shared<CfgFunction>>,
         inputs: FunctionLatticeInputs<'_>,
     ) -> Self {
         let FunctionLatticeInputs {
@@ -536,6 +538,7 @@ impl FunctionUnit {
             command_trust,
             event_body: _,
         } = inputs;
+        let cfg = cfg.into();
         let entry =
             tcl_lowering::ssa::conditional_function_source_entry(&cfg, source_metadata_input);
         let no_extra_escaping = HashSet::new();
@@ -574,7 +577,7 @@ impl FunctionUnit {
     #[must_use]
     pub fn build_with_param_constants_and_classes_under(
         name: impl Into<String>,
-        cfg: CfgFunction,
+        cfg: impl Into<Shared<CfgFunction>>,
         params: &[String],
         dialect: UnitDialect<'_>,
         param_constants: Option<
@@ -623,7 +626,7 @@ impl FunctionUnit {
     #[must_use]
     pub(super) fn build_procedure_in_module(
         (id, is_event_body, name): (tcl_ir::ProcedureId, bool, &str),
-        cfg: CfgFunction,
+        cfg: impl Into<Shared<CfgFunction>>,
         (params, param_constants): (&[String], ParamSeeds<'_>),
         dialect: UnitDialect<'_>,
         known_classes: &HashSet<String>,
@@ -668,7 +671,7 @@ impl FunctionUnit {
     /// [`tcl_analysis::sccp::sccp_with_extra_escaping`]).
     #[must_use]
     pub(crate) fn build_top_level(
-        cfg: CfgFunction,
+        cfg: impl Into<Shared<CfgFunction>>,
         dialect: UnitDialect<'_>,
         known_classes: &HashSet<String>,
         extra_global_escaping: &HashSet<String>,
@@ -720,7 +723,7 @@ impl FunctionUnit {
     #[must_use]
     pub fn build_for_method(
         name: impl Into<String>,
-        cfg: CfgFunction,
+        cfg: impl Into<Shared<CfgFunction>>,
         method: (
             tcl_ir::ProcedureId,
             &tcl_binding::command_binding::ir::MethodDef,
@@ -816,12 +819,13 @@ impl FunctionUnit {
     #[must_use]
     pub(super) fn build_full(
         name: impl Into<String>,
-        mut cfg: CfgFunction,
+        cfg: impl Into<Shared<CfgFunction>>,
         inputs: FunctionBuildInputs<'_>,
     ) -> Self {
         #[cfg(any(test, debug_assertions))]
         let mut phase_trace = super::SourceFunctionPhaseTrace::new();
         let name = name.into();
+        let mut cfg = cfg.into();
         // Complexity guard (block-count half): a pathologically large body
         // would cost seconds of SSA + dataflow for near-zero findings, so skip
         // the deep analysis and flag the unit. The body-byte half is applied by
@@ -866,10 +870,13 @@ impl FunctionUnit {
         );
         #[cfg(any(test, debug_assertions))]
         phase_trace.finish(&cfg);
-        cfg.facts
-            .retain_math_invocations(&derived.sccp.required_math_invocations);
-        cfg.facts
-            .retain_expression_preparations(&derived.sccp.required_expression_preparations);
+        let math = &derived.sccp.required_math_invocations;
+        let preparations = &derived.sccp.required_expression_preparations;
+        if !math.is_empty() || !preparations.is_empty() {
+            let facts = &mut cfg.facts;
+            facts.retain_math_invocations(math);
+            facts.retain_expression_preparations(preparations);
+        }
         Self {
             original_lattice_worker: None,
             original_lattice_callback_admission: None,
@@ -878,7 +885,7 @@ impl FunctionUnit {
             name,
             body_id: None,
             cfg,
-            ssa,
+            ssa: ssa.into(),
             def_use,
             sccp: derived.sccp,
             retained_semantic_value_owner: Some(Arc::clone(&derived.semantic_value_projection)),
@@ -895,7 +902,7 @@ impl FunctionUnit {
             method_facts: None,
             irules_event_body: None,
             original_hosted_procedure_body: None,
-            semantic_facts: SemanticAnalysisBundle::unavailable(None),
+            semantic_facts: SemanticAnalysisBundle::unavailable(None).into(),
         }
     }
 
@@ -904,7 +911,8 @@ impl FunctionUnit {
     /// diagnostic and optimiser passes consult the flag and skip it, so the
     /// empty lattices are never read as real facts.
     #[must_use]
-    pub fn trivial_guarded(name: impl Into<String>, cfg: CfgFunction) -> Self {
+    pub fn trivial_guarded(name: impl Into<String>, cfg: impl Into<Shared<CfgFunction>>) -> Self {
+        let cfg = cfg.into();
         let ssa = SsaFunction::trivial(cfg.name.clone(), cfg.entry, cfg.block_names().to_vec());
         Self {
             original_lattice_worker: None,
@@ -916,7 +924,7 @@ impl FunctionUnit {
             name: name.into(),
             body_id: None,
             cfg,
-            ssa,
+            ssa: ssa.into(),
             def_use: DefUseFacts::default(),
             sccp: SccpResult::default(),
             semantic_value_projection: Arc::default(),
@@ -935,7 +943,7 @@ impl FunctionUnit {
             method_facts: None,
             irules_event_body: None,
             original_hosted_procedure_body: None,
-            semantic_facts: SemanticAnalysisBundle::unavailable(None),
+            semantic_facts: SemanticAnalysisBundle::unavailable(None).into(),
         }
     }
 }

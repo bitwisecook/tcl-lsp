@@ -125,16 +125,16 @@ impl FunctionUnit {
         if let Some(memory) = &mut unit.memory_ssa {
             memory.relocate_variable_proofs(relocation).ok()?;
         }
-        for site in unit
-            .cfg
+        let cfg = &mut *unit.cfg;
+        for site in cfg
             .command_binding_sites
             .iter_mut()
-            .chain(unit.cfg.command_boundary_sites.values_mut())
-            .chain(unit.cfg.condition_binding_sites.values_mut())
+            .chain(cfg.command_boundary_sites.values_mut())
+            .chain(cfg.condition_binding_sites.values_mut())
         {
             site.relocate_variable_proofs(relocation);
         }
-        for block in unit.cfg.blocks.values_mut() {
+        for block in cfg.blocks.values_mut() {
             for statement in &mut block.statements {
                 relocate_statement_variable_proofs(statement, relocation);
             }
@@ -154,7 +154,8 @@ impl FunctionUnit {
                 relocate_statement_variable_proofs(&mut statement.statement, relocation);
             }
         }
-        unit.semantic_facts = SemanticAnalysisBundle::unavailable(self.semantic_facts.context());
+        unit.semantic_facts =
+            SemanticAnalysisBundle::unavailable(self.semantic_facts.context()).into();
         Some(unit)
     }
 }

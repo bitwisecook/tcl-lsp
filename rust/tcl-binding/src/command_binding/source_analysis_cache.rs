@@ -69,7 +69,7 @@ impl SourceAnalysisCacheKey {
     ) -> Option<Self> {
         // Physical provider currency can change independently of an entry's
         // immutable rows. Such entries require a fresh interpretation.
-        if options.native_entry.is_some() || options.unentered || source.len() > MAX_SOURCE_BYTES {
+        if options.native_entry.is_some() || options.unentered {
             return None;
         }
         if options.source_point_entry.is_some() && diagnostic_source_point_memo_bypass() {
@@ -109,8 +109,9 @@ impl SourceAnalysisCacheKey {
     }
 }
 
-// Only genuine source-point results use this lease. Its snapshot never owns
-// a lease, and the TLS history retains only Weak ownership of this object.
+// Source-point results and results over the root limits use this lease. Its
+// snapshot never owns a lease, and the TLS history retains only Weak ownership
+// of this object, so a large interpretation lives no longer than its users.
 pub(super) struct SourcePointCacheLease {
     key: SourceAnalysisCacheKey,
     snapshot: SourceCommandBindings,
@@ -267,7 +268,7 @@ enum CacheEntry {
         key: SourceAnalysisCacheKey,
         bindings: Arc<SourceCommandBindings>,
     },
-    Point {
+    Leased {
         history: SourcePointHistoryKey,
         lease: std::sync::Weak<SourcePointCacheLease>,
         // Intentional bounded keepalive of source identity only, never state.
@@ -278,7 +279,7 @@ impl CacheEntry {
     fn matches(&self, key: &SourceAnalysisCacheKey) -> bool {
         match self {
             Self::Root { key: retained, .. } => retained == key,
-            Self::Point { history, .. } => history.matches(key),
+            Self::Leased { history, .. } => history.matches(key),
         }
     }
     fn lookup(&self, key: &SourceAnalysisCacheKey) -> Option<SourceCommandBindings> {
@@ -287,7 +288,7 @@ impl CacheEntry {
                 key: retained,
                 bindings,
             } => (retained == key).then(|| bindings.as_ref().clone()),
-            Self::Point { lease, .. } => {
+            Self::Leased { lease, .. } => {
                 let lease = lease.upgrade()?;
                 // History is never sufficient: authenticate the complete original
                 // key against the still-live immutable producer before any facts.
@@ -303,7 +304,7 @@ impl CacheEntry {
 }
 
 thread_local! {
-    // Root reuse is unchanged. Point history cannot retain state after the
+    // Root reuse is unchanged. Leased history cannot retain state after the
     // last real bindings/report owner retires; global Eq/Hash stay unchanged.
     static CACHE: RefCell<VecDeque<CacheEntry>> = const { RefCell::new(VecDeque::new()) };
 }
@@ -324,16 +325,15 @@ pub(super) fn retain(key: SourceAnalysisCacheKey, bindings: &mut SourceCommandBi
     if tcl_model::analysis_control::interrupted() {
         return;
     }
-    if bindings.points.len() > MAX_POINTS {
-        return;
-    }
     let mut snapshot = bindings.clone();
     snapshot.source_point_cache_lease = None;
-    let entry = if key.entry.source_point_entry.is_some() {
+    let over_root_limits =
+        key.source.len() > MAX_SOURCE_BYTES || bindings.points.len() > MAX_POINTS;
+    let entry = if key.entry.source_point_entry.is_some() || over_root_limits {
         let history = SourcePointHistoryKey::new(&key);
         let origin = snapshot.root_origin.clone();
         let lease = Arc::new(SourcePointCacheLease { key, snapshot });
-        let entry = CacheEntry::Point {
+        let entry = CacheEntry::Leased {
             history,
             lease: Arc::downgrade(&lease),
             _activation_origin: origin,
@@ -352,7 +352,7 @@ pub(super) fn retain(key: SourceAnalysisCacheKey, bindings: &mut SourceCommandBi
         {
             let key = match &entry {
                 CacheEntry::Root { key, .. } => key,
-                CacheEntry::Point { .. } => {
+                CacheEntry::Leased { .. } => {
                     &bindings
                         .source_point_cache_lease
                         .as_ref()

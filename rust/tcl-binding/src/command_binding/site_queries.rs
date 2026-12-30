@@ -281,8 +281,8 @@ impl SourceCommandBindings {
         original_offset: u32,
         registry: FactView<'_>,
     ) -> bool {
-        let contracts = isolated.invocation_at_source(head, offset).targets;
-        contracts.iter().all(|target| {
+        let binding = isolated.invocation_at_source(head, offset);
+        binding.targets.iter().all(|target| {
             registry
                 .get(&target.command)
                 .and_then(|spec| spec.body_execution)
@@ -534,7 +534,7 @@ impl SourceCommandBindings {
             .get(&offset)
             .into_iter()
             .flatten()
-            .map(|index| &self.points[*index])
+            .map(|index| self.points[*index].as_ref())
             .filter(move |point| view.is_none_or(|view| view.admits(point)))
     }
 
@@ -543,10 +543,10 @@ impl SourceCommandBindings {
         mut points: impl Iterator<Item = &'a SourceBindingPoint>,
     ) -> SourceInvocationBinding {
         let Some(first) = points.next() else {
-            return SourceInvocationBinding {
+            return SourceInvocationBinding::from(super::SourceInvocationRecord {
                 unknown: true,
-                ..SourceInvocationBinding::default()
-            };
+                ..Default::default()
+            });
         };
         let mut result = first.binding(head);
         for point in points {
@@ -564,50 +564,14 @@ impl SourceCommandBindings {
             .into_iter()
             .filter(|point| !actual || !point.declaration_preview);
         let Some(first) = points.next() else {
-            return SourceInvocationBinding {
+            return SourceInvocationBinding::from(super::SourceInvocationRecord {
                 unknown: true,
-                ..SourceInvocationBinding::default()
-            };
+                ..Default::default()
+            });
         };
-        let binding = |point: &SourceBindingPoint| {
-            let mut binding = point.original_dispatch_binding();
-            binding
-                .frozen_head_object
-                .clone_from(&point.frozen_head_object);
-            if point.frozen_head_object.is_some() {
-                binding.entered_execution_observer = point.observer_execution;
-                binding
-                    .frozen_written_words
-                    .clone_from(&point.frozen_written_words);
-                binding
-                    .frozen_written_names
-                    .clone_from(&point.frozen_written_names);
-            }
-            binding
-                .evaluated_argument_values
-                .clone_from(&point.evaluated_argument_values);
-            binding
-                .evaluated_argument_words
-                .clone_from(&point.evaluated_argument_words);
-            // naming.source.logical-original-operation-transfer
-            // docs/design/analysis/name-resolution-proofs/logical-original-operation-transfer.md
-            // Keep the same conditional Logical lookup selected above. It has
-            // no Native head receipt and supplies no Native execution permits.
-            if binding.unknown && binding.targets.is_empty() && point.state.has_opaque_domain() {
-                binding.withdrawn_world_head.clone_from(&point.head);
-            }
-            if point.original_head_input.is_none() && point.original_logical_lookup_head().is_none()
-            {
-                binding.unknown = true;
-                binding.targets.clear();
-                binding.declared_command = None;
-                binding.catalogue_command = None;
-            }
-            binding
-        };
-        let mut result = binding(first);
+        let mut result = first.selected_dispatch_binding();
         for point in points {
-            result.join(&binding(point));
+            result.join(&point.selected_dispatch_binding());
         }
         result
     }
@@ -624,10 +588,10 @@ impl SourceCommandBindings {
             .is_some_and(|entry| entry.conditional_region().is_some())
             && !self.dispatch_points.contains_key(&offset)
         {
-            return SourceInvocationBinding {
+            return SourceInvocationBinding::from(super::SourceInvocationRecord {
                 unknown: true,
-                ..SourceInvocationBinding::default()
-            };
+                ..Default::default()
+            });
         }
 
         let point = self.point_covering(offset);
@@ -651,10 +615,10 @@ impl SourceCommandBindings {
             .as_ref()
             .is_some_and(|entry| entry.conditional_region().is_some())
         {
-            return SourceInvocationBinding {
+            return SourceInvocationBinding::from(super::SourceInvocationRecord {
                 unknown: true,
-                ..SourceInvocationBinding::default()
-            };
+                ..Default::default()
+            });
         }
 
         if let Some(projection) = self
@@ -704,7 +668,7 @@ impl SourceCommandBindings {
 pub(super) struct DispatchJoinMemo(Arc<DispatchJoins>);
 
 type DispatchJoins = InventoryPairMemo<
-    Vec<SourceBindingPoint>,
+    Vec<super::SharedSourcePoint>,
     BTreeMap<u32, Vec<usize>>,
     u32,
     SourceInvocationBinding,

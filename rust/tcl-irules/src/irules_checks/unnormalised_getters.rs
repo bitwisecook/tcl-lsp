@@ -84,7 +84,7 @@ pub fn find_unnormalised_getter_warnings(
             for statement in &block.statements {
                 let Some(tokens) =
                     tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
-                        function.cfg.command_binding_sites.iter(),
+                        function.cfg.command_binding_sites.at_span(statement.span()),
                         statement,
                     )
                     .filter(|tokens| tokens.synthetic.is_none())

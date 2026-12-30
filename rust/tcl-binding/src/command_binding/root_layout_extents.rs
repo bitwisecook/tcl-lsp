@@ -30,19 +30,15 @@ use tcl_names::origin::SourceOriginId;
 
 type LayoutRows = Vec<declaration_layout::DeclarationLayoutObservation>;
 
-struct RootLayoutExtent {
-    start: u32,
-    end: u32,
-    /// The furthest end of this and every extent that starts no later.
-    end_through: u32,
-    site: usize,
-}
-
 pub(super) struct RootLayoutExtentIndex {
-    /// Root-origin sites in inventory order.
+    /// Every site in inventory order.
     sites: Vec<CommandAllocationSite>,
-    /// One extent per site that has a word, ordered by `start`.
-    extents: Vec<RootLayoutExtent>,
+    /// The sites of other origins, which no extent describes.
+    foreign: Vec<usize>,
+    /// The start and site of each root-origin site that has a word, ordered
+    /// by start.
+    extents: Vec<(u32, usize)>,
+    covering: super::covering_extents::CoveringExtents,
     /// Sites by the span of a word's sole variable substitution.
     sole_variables: rustc_hash::FxHashMap<tcl_lexer::Span, Vec<usize>>,
 }
@@ -58,14 +54,16 @@ impl RootLayoutExtentIndex {
         origin: &Arc<SourceOriginId>,
     ) -> Self {
         let mut sites = Vec::new();
+        let mut foreign = Vec::new();
         let mut extents = Vec::new();
         let mut sole_variables = rustc_hash::FxHashMap::<tcl_lexer::Span, Vec<usize>>::default();
         for (site, rows) in layouts {
-            if &site.source != origin {
-                continue;
-            }
             let index = sites.len();
             sites.push(site.clone());
+            if &site.source != origin {
+                foreign.push(index);
+                continue;
+            }
             let mut extent: Option<(u32, u32)> = None;
             for word in rows.iter().flat_map(|row| row.words.iter()) {
                 let span = word.source().span;
@@ -80,25 +78,31 @@ impl RootLayoutExtentIndex {
                 }
             }
             if let Some((start, end)) = extent {
-                extents.push(RootLayoutExtent {
-                    start,
-                    end,
-                    end_through: end,
-                    site: index,
-                });
+                extents.push((start, end, index));
             }
         }
-        extents.sort_by_key(|extent| extent.start);
-        let mut through = 0;
-        for extent in &mut extents {
-            through = extent.end.max(through);
-            extent.end_through = through;
-        }
+        extents.sort_by_key(|(start, _, _)| *start);
         Self {
             sites,
-            extents,
+            foreign,
+            covering: super::covering_extents::CoveringExtents::new(
+                extents.iter().map(|(_, end, _)| *end).collect(),
+            ),
+            extents: extents
+                .into_iter()
+                .map(|(start, _, site)| (start, site))
+                .collect(),
             sole_variables,
         }
+    }
+
+    /// The root-origin sites that start at or before `start` and end at or
+    /// after `end`.
+    fn starting_through(&self, start: u32, end: u32) -> impl Iterator<Item = usize> {
+        let upper = self.extents.partition_point(|(first, _)| *first <= start);
+        self.covering
+            .reaching(upper, end)
+            .map(|at| self.extents[at].1)
     }
 }
 
@@ -137,15 +141,27 @@ impl SourceCommandBindings {
         let Some(index) = self.root_layout_extent_index() else {
             return self.declaration_layouts.iter().collect();
         };
-        let upper = index
-            .extents
-            .partition_point(|extent| extent.start <= start);
-        let sites = index.extents[..upper]
-            .iter()
-            .rev()
-            .take_while(|extent| extent.end_through >= end)
-            .filter(|extent| extent.end >= end)
-            .map(|extent| extent.site)
+        let sites = index.starting_through(start, end).collect();
+        self.root_layout_rows(&index, sites)
+    }
+
+    /// Layout sites in inventory order, including every site, of any origin,
+    /// with a word that shares a byte with `region`. Other sites may be
+    /// included; the caller applies its own exact tests.
+    pub(super) fn layouts_overlapping(
+        &self,
+        region: tcl_lexer::Span,
+    ) -> Vec<(&CommandAllocationSite, &LayoutRows)> {
+        let Some(index) = self.root_layout_extent_index() else {
+            return self.declaration_layouts.iter().collect();
+        };
+        let (Some(last), Some(end)) = (region.end().checked_sub(1), region.start().checked_add(1))
+        else {
+            return Vec::new();
+        };
+        let sites = index
+            .starting_through(last, end)
+            .chain(index.foreign.iter().copied())
             .collect();
         self.root_layout_rows(&index, sites)
     }

@@ -357,8 +357,7 @@ impl SourceCommandBindings {
             return Vec::new();
         }
         let mut occurrences: Vec<OriginalMathFunctionOccurrence> = Vec::new();
-        for (site, retained) in &self.declaration_layouts {
-            // The cheapest test first: most commands end before the region.
+        for (site, retained) in self.layouts_overlapping(region) {
             if site.offset >= region.end()
                 || retained.iter().all(|row| {
                     row.words

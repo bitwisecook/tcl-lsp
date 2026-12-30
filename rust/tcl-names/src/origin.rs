@@ -237,6 +237,13 @@ impl SourceOriginId {
         }
     }
 
+    /// Whether the interner already found these kinds equal: it gives a key to
+    /// one kind and to those it compared equal with it, never to another.
+    /// Equal kinds may still hold different keys.
+    fn is_same_instance(&self, other: &Self) -> bool {
+        self.activation_key == other.activation_key || Arc::ptr_eq(&self.kind, &other.kind)
+    }
+
     const fn fingerprint(&self) -> u64 {
         self.fingerprint
     }
@@ -250,7 +257,7 @@ impl SourceOriginId {
 
 impl PartialEq for SourceOriginId {
     fn eq(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.kind, &other.kind)
+        self.is_same_instance(other)
             || (self.fingerprint() == other.fingerprint() && self.kind == other.kind)
     }
 }
@@ -271,7 +278,7 @@ impl PartialOrd for SourceOriginId {
 
 impl Ord for SourceOriginId {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        if Arc::ptr_eq(&self.kind, &other.kind) {
+        if self.is_same_instance(other) {
             return std::cmp::Ordering::Equal;
         }
         self.fingerprint()
