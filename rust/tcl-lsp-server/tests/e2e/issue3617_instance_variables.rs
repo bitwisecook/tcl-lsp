@@ -104,6 +104,11 @@ fn an_instance_variable_rename_that_would_miss_a_place_is_refused_3617() {
             "oo::class create C {\n    variable n\n    constructor {} {set |n 4}\n    method get {what} {return [set $what]}\n}\nputs [[C new] get n]\n",
             "m",
         ),
+        // A helper that reads the caller's variable by name.
+        (
+            "proc readCaller {} {upvar 1 n v; return $v}\noo::class create C {\n    variable n\n    constructor {} {set |n 4}\n    method get {} {readCaller}\n}\nputs [[C new] get]\n",
+            "m",
+        ),
         // The one-line form of a later definition, whose body is not analysed.
         (
             "oo::class create C {\n    variable n\n    constructor {} {set |n 4}\n}\noo::define C method get {} {return $n}\nputs [[C new] get]\n",

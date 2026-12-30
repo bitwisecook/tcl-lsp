@@ -21,7 +21,9 @@
 use super::argument_override::{ArgOverride, head_is_computed};
 use super::command_tokens::document_member;
 use super::legend::{MOD_DECLARATION, MOD_DEFAULT_LIBRARY, TokenKind};
-use super::object_dispatch::{insert_object_method_overrides, retag_original_variable_argument};
+use super::object_dispatch::{
+    insert_method_by_name, insert_object_method_overrides, retag_original_variable_argument,
+};
 use super::script_walk::ScriptCtx;
 use super::variable_name_roles::{
     OriginalProcArgRoles, proc_command_indices, proc_var_read_indices, proc_var_write_indices,
@@ -120,6 +122,7 @@ pub(super) fn command_role_overrides(
         // independent source-display branch requires the selected original
         // class/instance and preserves stronger role overrides on insertion.
         receiver_source::insert_project_method(ctx, seg, providers, &mut overrides);
+        insert_method_by_name(ctx, seg, ctx.classes, &mut overrides);
     } else {
         insert_object_method_overrides(ctx, seg, ctx.classes, &mut overrides);
     }

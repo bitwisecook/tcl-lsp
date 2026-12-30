@@ -22,6 +22,7 @@ use crate::workspace_records::WorkspaceMethod;
 use tcl_binding::command_binding::ir::MethodKind;
 use tcl_binding::declarations::MethodDef;
 use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::class_hierarchy::class_method_of_instances;
 use tcl_lexer::Span;
 use tcl_model::class_members::{MemberRetractionRecord, MemberSide};
 use tcl_registry::definer::DeclaredMemberVisibility;
@@ -226,6 +227,13 @@ impl WorkspaceClass {
             .iter()
             .find(|m| m.name == name && m.kind == MethodKind::ClassMethod.as_str())
     }
+
+    /// The class method that this record's instances run for `name`.
+    #[must_use]
+    pub fn class_method_of_instances(&self, name: &str) -> Option<&WorkspaceMethod> {
+        self.class_method(name)
+            .filter(|method| method.answers_instances)
+    }
 }
 
 /// The definition-body grammar of the family that declared `class`, from the
@@ -315,6 +323,7 @@ fn workspace_method(method: &MethodDef, kind: &str) -> WorkspaceMethod {
         exported: method.visibility == DeclaredMemberVisibility::Public.as_str(),
         private: method.visibility == DeclaredMemberVisibility::Private.as_str(),
         is_self_method: method.is_self_method,
+        answers_instances: false,
         name_span: method.name_span,
     }
 }
@@ -363,7 +372,11 @@ pub fn workspace_classes<'a>(
                 .chain(
                     sorted_by_span(class_def.class_methods.values(), |m| m.name_span)
                         .into_iter()
-                        .map(|m| workspace_method(m, MethodKind::ClassMethod.as_str())),
+                        .map(|m| WorkspaceMethod {
+                            answers_instances: class_method_of_instances(class_def, &m.name)
+                                .is_some(),
+                            ..workspace_method(m, MethodKind::ClassMethod.as_str())
+                        }),
                 )
                 .collect();
         let grammar = class_definition_grammar(analysis, class_def);

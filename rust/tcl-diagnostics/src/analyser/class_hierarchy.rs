@@ -28,6 +28,7 @@
 //! for devirtualisation and call graph construction.
 
 mod dispatch;
+pub use dispatch::class_method_of_instances;
 /// Original byte-joined relation order for source declaration assistance.
 pub mod original_metadata;
 

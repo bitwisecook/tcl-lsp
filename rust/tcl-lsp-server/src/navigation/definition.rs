@@ -33,7 +33,7 @@ use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::documents::{DocumentSourceResult, canonical_file_uri};
-use crate::{Backend, DocumentState};
+use crate::{Backend, DocumentState, readonly_reference_reports};
 use tcl_lsp_session::positions::{lift_lsp_range, line_col_to_byte_offset};
 
 use super::{
@@ -289,7 +289,15 @@ impl Backend {
         uri: &Uri,
         pos: Position,
     ) -> jsonrpc::Result<Vec<Location>> {
-        for _ in 0..3 {
+        for attempt in 0..readonly_reference_reports::READONLY_CURRENCY_ATTEMPTS {
+            if attempt != 0 {
+                let _ = crate::rt::timeout(
+                    readonly_reference_reports::source_views::SOURCE_VIEW_CONTENTION_BACKOFF,
+                    self.session.live_publication.subscribe_progress(),
+                )
+                .await;
+            }
+            let plan = self.capture_workspace_source_plan().await;
             let source_epoch = self.diag_inputs_epoch();
             let source_generation = self.live_publication_uri_generation(uri);
             let factory_generation = *self.session.workspace.class_factory_generation.read().await;
@@ -376,12 +384,18 @@ impl Backend {
             if !advised.is_empty() {
                 return Ok(advised);
             }
+            if let Some(sourced) = self.sourced_declaration(&doc, &analysis, pos).await? {
+                return Ok(vec![sourced]);
+            }
             let Some(observation) = observation else {
                 return Ok(locations);
             };
+            // A library may still have been loading: an answer read from an
+            // index that moved since says nothing about the current one.
             if !self
                 .autoload_query_requires_recapture(uri, &doc, pos, source_generation, &observation)
                 .await?
+                && self.capture_workspace_source_plan().await == plan
             {
                 return Ok(locations);
             }

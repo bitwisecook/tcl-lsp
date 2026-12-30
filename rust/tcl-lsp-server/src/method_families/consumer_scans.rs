@@ -30,7 +30,7 @@ use tcl_ide_names::receiver_identity::{
     constructed_receiver, constructor_call_at, made_instances, selector_at, workspace_method_words,
 };
 use tcl_ide_nav::references as core_references;
-use tcl_ide_workspace::workspace_index::MethodAccess;
+use tcl_ide_workspace::workspace_index::{MethodAccess, WorkspaceIndex};
 use tower_lsp_server::ls_types::{Position, Range, Uri};
 
 /// How wide a document set a pure-consumer method scan covers.
@@ -128,6 +128,27 @@ fn lift_spans(doc: &ConsumerDoc, spans: Vec<tcl_lexer::Span>) -> Vec<Range> {
     ranges.sort_by_key(|r| (r.start.line, r.start.character, r.end.line, r.end.character));
     ranges.dedup();
     ranges
+}
+
+/// The classes of one method's override family.
+pub(crate) struct MethodFamilyClasses {
+    pub(crate) family: Vec<String>,
+    /// Those whose instances, or for a class method whose own commands, reach
+    /// the method: a later `classmethod` of the name takes the instances away.
+    pub(crate) reaching: Vec<String>,
+    pub(crate) commands: Arc<WorkspaceCommands>,
+}
+
+/// Whether an instance of `class` runs a class method for `method`.
+pub(crate) fn instances_run_class_method(
+    index: &WorkspaceIndex,
+    class: &str,
+    method: &str,
+) -> bool {
+    index
+        .method_dispatch_chain(class, method, MethodAccess::Internal)
+        .first()
+        .is_some_and(|provider| provider.class_method_of_instances(method).is_some())
 }
 
 impl Backend {
@@ -302,16 +323,28 @@ impl Backend {
         Ok(out)
     }
 
-    /// The classes whose instances reach `target`'s method, and the commands of
-    /// the workspace.
+    /// The classes that `target`'s method belongs to, and the commands of the
+    /// workspace.
     pub(in super::super) async fn method_family_classes(
         &self,
         dialect: &'static tcl_dialect::DialectProfile,
         target: ConsumerTarget<'_>,
-    ) -> Option<(Vec<String>, Arc<WorkspaceCommands>)> {
-        self.consumer_scan_plan(dialect, target)
-            .await
-            .map(|plan| (plan.family, plan.commands))
+    ) -> Option<MethodFamilyClasses> {
+        let plan = self.consumer_scan_plan(dialect, target).await?;
+        let reaching = if target.is_classmethod {
+            plan.classmethod_cmd_names
+        } else {
+            let through_class = &plan.through_class;
+            (plan.family.iter())
+                .filter(|class| !through_class.contains(*class))
+                .cloned()
+                .collect()
+        };
+        Some(MethodFamilyClasses {
+            family: plan.family,
+            reaching,
+            commands: plan.commands,
+        })
     }
 
     /// What the procedures and methods of `files` make, once every one of them
@@ -420,6 +453,11 @@ impl Backend {
                 .cloned()
                 .collect()
         };
+        let through_class = family
+            .iter()
+            .filter(|class| instances_run_class_method(&index, class, method))
+            .cloned()
+            .collect();
         let mut commands = index.commands(dialect_registry.facts());
         let maker_files = index.maker_files(&commands.replaced);
         drop(index);
@@ -440,6 +478,7 @@ impl Backend {
             classmethod_cmd_names,
             commands,
             answered_elsewhere,
+            through_class,
         })
     }
 
@@ -469,6 +508,7 @@ impl Backend {
         let method_owned = method.to_owned();
         let classmethod_cmd_names = plan.classmethod_cmd_names.clone();
         let answered_elsewhere = plan.answered_elsewhere.clone();
+        let through_class = plan.through_class.clone();
         let (calls, foreign, other_callbacks) = crate::rt::spawn_blocking(move || {
             // Resolved once for the whole closure rather than per class in the
             // family — the profile is a pure function of `dialect`.
@@ -487,24 +527,30 @@ impl Backend {
             }
             let mut foreign = Vec::new();
             let mut other_callbacks = Vec::new();
+            let words = workspace_method_words(&analysis, &source, &method_owned, &commands);
             if is_classmethod {
+                all.extend(
+                    (words.named.iter())
+                        .filter(|word| through_class.contains(&word.class))
+                        .map(WorkspaceMethodWord::span),
+                );
+                let (ours, others): (Vec<_>, Vec<_>) =
+                    class_object_calls(&analysis, &source, &method_owned, &commands)
+                        .into_iter()
+                        .partition(|call| classmethod_cmd_names.contains(&call.class));
+                all.extend(ours.iter().map(WorkspaceMethodWord::span));
                 // A class of another file can shadow the one this file declares.
                 foreign.extend(
-                    class_object_calls(&analysis, &source, &method_owned, &commands)
+                    others
                         .iter()
-                        .filter(|call| {
-                            !family.contains(&call.class)
-                                && !classmethod_cmd_names.contains(&call.class)
-                        })
+                        .filter(|call| !family.contains(&call.class))
                         .map(WorkspaceMethodWord::span),
                 );
                 all.retain(|site| !foreign.contains(site));
             } else {
-                let words = workspace_method_words(&analysis, &source, &method_owned, &commands);
-                let (ours, others): (Vec<_>, Vec<_>) = words
-                    .named
-                    .into_iter()
-                    .partition(|word| family.contains(&word.class));
+                let (ours, others): (Vec<_>, Vec<_>) = words.named.into_iter().partition(|word| {
+                    family.contains(&word.class) && !through_class.contains(&word.class)
+                });
                 foreign = words.elsewhere;
                 foreign.extend(
                     others

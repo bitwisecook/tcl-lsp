@@ -23,7 +23,7 @@ use super::{
     WorkspacePackageIfneeded, WorkspacePackagePrefer, WorkspacePackageProvide,
     WorkspacePackageRequire, WorkspaceSource,
 };
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_diagnostics::auto_path_eval::FoldedPathConstants;
@@ -95,39 +95,75 @@ impl WorkspaceIndex {
             .collect()
     }
 
+    /// Every `source` whose file the installed resolver can place, with the URI
+    /// of that file.
+    fn placed_sources(&self) -> Vec<(&WorkspaceSource, String)> {
+        let Some(resolve) = self.source_resolver else {
+            return Vec::new();
+        };
+        let imports = self.imported_constants();
+        let empty = FoldedPathConstants::default();
+        self.sources()
+            .filter_map(|source| {
+                let child = resolve(
+                    &source.uri,
+                    &source.raw_path,
+                    source.original_path_expression.as_ref(),
+                    source.range.start(),
+                    self.path_constant_assignments(&source.uri),
+                    imports.get(&source.uri).unwrap_or(&empty),
+                )?;
+                Some((source, child))
+            })
+            .collect()
+    }
+
     /// Candidate source edges using the same genuine expression plans and
     /// retained inventories as import folding, namespace seeds and run order.
     /// These are conditional source routes, not completed file evaluation.
     #[must_use]
     pub fn resolved_source_edges(&self) -> Vec<tcl_ide_names::source_graph::RunEdge> {
-        let imports = self.imported_constants();
-        let empty = FoldedPathConstants::default();
-        self.source_resolver
+        self.placed_sources()
             .into_iter()
-            .flat_map(|resolve| {
-                self.sources()
-                    .filter_map(|source| {
-                        resolve(
-                            &source.uri,
-                            &source.raw_path,
-                            source.original_path_expression.as_ref(),
-                            source.range.start(),
-                            self.path_constant_assignments(&source.uri),
-                            imports.get(&source.uri).unwrap_or(&empty),
-                        )
-                        .map(|child| {
-                            tcl_ide_names::source_graph::RunEdge {
-                                parent: source.uri.clone(),
-                                child,
-                                at: source.range.start(),
-                                enclosing_body: source.enclosing_body,
-                                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
-                            }
-                        })
-                    })
-                    .collect::<Vec<_>>()
+            .map(|(source, child)| tcl_ide_names::source_graph::RunEdge {
+                parent: source.uri.clone(),
+                child,
+                at: source.range.start(),
+                enclosing_body: source.enclosing_body,
+                kind: tcl_ide_names::source_graph::RunEdgeKind::Source,
             })
             .collect()
+    }
+
+    /// The namespaces, other than the global one, that each file is sourced
+    /// in. A file that such a file sources at its top level runs there too.
+    #[must_use]
+    pub fn source_namespaces(&self) -> BTreeMap<String, BTreeSet<String>> {
+        let global = |namespace: &str| matches!(namespace, "" | "::");
+        let placed = self.placed_sources();
+        let mut homes: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for (source, child) in &placed {
+            if !global(&source.site_namespace) && *child != source.uri {
+                homes
+                    .entry(child.clone())
+                    .or_default()
+                    .insert(source.site_namespace.clone());
+            }
+        }
+        loop {
+            let mut grown = false;
+            for (source, child) in &placed {
+                if !global(&source.site_namespace) || *child == source.uri {
+                    continue;
+                }
+                for namespace in homes.get(&source.uri).cloned().unwrap_or_default() {
+                    grown |= homes.entry(child.clone()).or_default().insert(namespace);
+                }
+            }
+            if !grown {
+                return homes;
+            }
+        }
     }
 
     /// Package names available through the installed conditional source edge

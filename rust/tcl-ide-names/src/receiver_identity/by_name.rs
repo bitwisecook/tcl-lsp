@@ -24,6 +24,7 @@ mod object_methods;
 mod workspace_methods;
 
 use tcl_binding::declarations::{ClassDef, MethodDef};
+use tcl_diagnostics::analyser::class_hierarchy::class_method_of_instances;
 use tcl_diagnostics::analyser::indirection::in_effect;
 use tcl_diagnostics::analyser::{AnalysisResult, Scope};
 use tcl_ide_model::dispatch_regions::strip_outer_braces;
@@ -237,7 +238,7 @@ impl<'a, 's> NamedScan<'a, 's> {
             method,
             metadata,
             own_entry: None,
-            receiver: match target.side {
+            receiver: match metadata.side() {
                 MemberSide::Instance => SourceMethodReceiver::Instance,
                 MemberSide::ClassObject => SourceMethodReceiver::Class,
             },
@@ -805,10 +806,19 @@ impl<'a, 's> NamedScan<'a, 's> {
             target.side,
         )?;
         let class = self.analysis.all_classes.get(class)?;
+        let shared = target.side == MemberSide::Instance
+            && class_method_of_instances(class, name)
+                .is_some_and(|shared| shared.name_span == method.name_span);
+        let side = if shared {
+            MemberSide::ClassObject
+        } else {
+            target.side
+        };
         let declared = |matches: &dyn Fn(&MethodDef) -> bool| {
-            class.original_members.declarations().find(|declaration| {
-                declaration.side() == target.side && matches(declaration.metadata())
-            })
+            class
+                .original_members
+                .declarations()
+                .find(|declaration| declaration.side() == side && matches(declaration.metadata()))
         };
         if let Some(declaration) =
             declared(&|declaration| declaration.name_span == method.name_span)
@@ -816,7 +826,7 @@ impl<'a, 's> NamedScan<'a, 's> {
             return Some((class, declaration.metadata(), declaration));
         }
         // `renamemethod old new` moves the body of `old` to a new name word.
-        let table = match target.side {
+        let table = match side {
             MemberSide::Instance => &class.methods,
             MemberSide::ClassObject => &class.class_methods,
         };

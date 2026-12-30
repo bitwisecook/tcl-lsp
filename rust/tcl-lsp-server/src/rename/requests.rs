@@ -28,7 +28,7 @@ use crate::{
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_edit::named_variable_rename::NamedVariable;
 use tower_lsp_server::ls_types::{
-    Position, Range, TextDocumentIdentifier, Uri, WorkDoneProgressParams,
+    Position, Range, TextDocumentIdentifier, TextEdit, Uri, WorkDoneProgressParams,
 };
 
 /// Whether the word at `pos` calls a method that its object keeps to itself. No
@@ -194,7 +194,7 @@ impl Backend {
         {
             return Ok(None);
         }
-        let answer = self.settled_rename(&params).await;
+        let answer = self.rename_with_sourced_calls(&params).await;
         let uncovered = match &answer {
             Ok(edit) => edit.is_none(),
             Err(refusal) => refused_for_member_coverage(refusal),
@@ -340,7 +340,7 @@ impl Backend {
             return Ok(None);
         }
         let edit = self
-            .settled_rename(&RenameParams {
+            .rename_with_sourced_calls(&RenameParams {
                 text_document_position: TextDocumentPositionParams {
                     text_document: TextDocumentIdentifier {
                         uri: declaration.uri.clone(),
@@ -417,6 +417,58 @@ impl Backend {
             text_document: TextDocumentIdentifier { uri },
             position: Position::new(place.line, place.character.get()),
         }))
+    }
+
+    /// [`Self::settled_rename`], with the calls that use a name the command
+    /// has only where its file is sourced into a namespace.
+    async fn rename_with_sourced_calls(
+        &self,
+        params: &RenameParams,
+    ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
+        let Some(mut edit) = self.settled_rename(params).await? else {
+            return Ok(None);
+        };
+        let place = &params.text_document_position;
+        let uri = &place.text_document.uri;
+        let Some(doc) = self.read_document(uri).await? else {
+            return Ok(Some(edit));
+        };
+        let analysis = self
+            .analysis_for(uri, doc.text.clone(), doc.dialect.clone())
+            .await?;
+        let calls = self
+            .sourced_calls(uri, &doc, &analysis, place.position)
+            .await?;
+        let new_name = &params.new_name;
+        for (name, call) in calls {
+            let holder = tcl_syntax::naming::key_holder_and_tail(&name).0;
+            let taken = tcl_syntax::naming::qualify(holder, new_name);
+            let index = self.session.workspace.workspace_index.read().await;
+            if tcl_syntax::naming::key_tail(new_name) != new_name
+                || index.workspace_command_exists(&taken)
+            {
+                return Err(rename_refusal_error(&core_rename_safety::RenameRefusal {
+                    reason: format!(
+                        "cannot rename: another file calls this command as `{name}`, \
+                         and that call cannot take the name `{new_name}`"
+                    ),
+                    range: None,
+                }));
+            }
+            drop(index);
+            let edits = edit
+                .changes
+                .get_or_insert_default()
+                .entry(call.uri)
+                .or_default();
+            if !edits.iter().any(|edit| edit.range == call.range) {
+                edits.push(TextEdit {
+                    range: call.range,
+                    new_text: new_name.clone(),
+                });
+            }
+        }
+        Ok(Some(edit))
     }
 
     async fn settled_rename(

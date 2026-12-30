@@ -315,3 +315,40 @@ fn explicit_f5_naming_provider_is_separate_from_default_unknown_inventory() {
     );
     assert_eq!(wrong.naming_policy(), None);
 }
+
+/// In Tcl 8, `set d` in a namespace body writes `::d` if there is one and
+/// `::x::d` otherwise. `$d` in the same body reads the one it wrote.
+#[test]
+fn an_unsettled_namespace_write_keeps_its_value_in_its_own_body() {
+    crate::install_surfaces();
+    let read_at = |source: &str, name: &str| {
+        let at = u32::try_from(source.find("puts").unwrap()).unwrap();
+        view(source, "tcl8.6").lookup_at(name, at)
+    };
+    let written = "namespace eval ::x { set d /LIB; puts $d }";
+    assert_eq!(read_at(written, "d").as_deref(), Some("/LIB"));
+    for (source, name) in [
+        (written, "::x::d"),
+        (written, "::d"),
+        ("namespace eval ::x { set d /LIB }; puts $d", "d"),
+        (
+            "namespace eval ::x { set d /LIB }; namespace eval ::x { puts $d }",
+            "d",
+        ),
+        (
+            "namespace eval ::x { set d /ONE; set d /TWO; puts $d }",
+            "d",
+        ),
+        (
+            "namespace eval ::x { set d /ONE; set ::x::d /TWO; puts $d }",
+            "d",
+        ),
+        (
+            "namespace eval ::x { set d /ONE; set ::d /TWO; puts $d }",
+            "d",
+        ),
+        ("namespace eval ::x { set d /ONE; unset d; puts $d }", "d"),
+    ] {
+        assert_eq!(read_at(source, name), None, "{source}: {name}");
+    }
+}

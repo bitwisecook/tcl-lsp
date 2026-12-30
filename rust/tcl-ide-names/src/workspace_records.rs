@@ -91,6 +91,9 @@ pub struct WorkspaceMethod {
     /// carrying it here is what lets a *cross-file* consumer scan tell the
     /// two apart.
     pub is_self_method: bool,
+    /// A class method that instances run too, as Tcl 9.0's `classmethod` makes
+    /// it, unless a later `method` of the class takes its name.
+    pub answers_instances: bool,
     /// Byte span of the method's name token in the declaring record's
     /// document.  Carried so `workspace/symbol` can locate a method in a file
     /// the editor has never opened; cross-file *dispatch* uses

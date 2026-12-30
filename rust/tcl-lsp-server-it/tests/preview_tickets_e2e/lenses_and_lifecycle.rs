@@ -76,10 +76,11 @@ async fn all_rich_document_lenses_resolve_to_a_command() {
             .await
             .expect("resolved lens");
         let reply: serde_json::Value = serde_json::from_str(&reply).unwrap();
-        let command = reply["result"]["command"]["command"]
-            .as_str()
-            .expect("resolved command");
-        assert!(!command.is_empty(), "{reply}");
+        let command = &reply["result"]["command"];
+        let run = command["command"].as_str().expect("resolved command");
+        // A partial count of zero claims nothing, so it has nothing to open.
+        let unavailable = command["title"] == "References unavailable";
+        assert_eq!(run.is_empty(), unavailable, "{reply}");
     }
     drop(writer);
     server.abort();
@@ -98,10 +99,11 @@ async fn method_lens_resolves_external_dispatch() {
 #[tokio::test]
 async fn same_named_method_and_classmethod_have_distinct_lenses() {
     crate::install();
-    let source = "oo::class create Factory {\n    method make {} { return 1 }\n    classmethod make {} { return [Factory new] }\n}\nset f [Factory new]\n$f make\nFactory make\n";
+    // An object runs the later of the two.
+    let source = "oo::class create Factory {\n    classmethod make {} { return [Factory new] }\n    method make {} { return 1 }\n}\nset f [Factory new]\n$f make\nFactory make\n";
     let commands = resolved_member_commands(source, &[1, 2]).await;
     for command in &commands {
-        assert_eq!(command["title"], "1 reference");
+        assert_eq!(command["title"], "at least 1 reference");
         assert_eq!(command["arguments"][2].as_array().unwrap().len(), 1);
     }
     assert_ne!(commands[0]["arguments"][2], commands[1]["arguments"][2]);

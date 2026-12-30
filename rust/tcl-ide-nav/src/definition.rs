@@ -56,7 +56,9 @@
 //! dialect consumer and does not supply Tcl command or cell authority.
 
 use crate::method_definition::instance_method_definition;
-use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_binding::signature_scan::types::SignatureCommandAliasTarget;
+use tcl_diagnostics::analyser::{AnalysisResult, Scope};
+use tcl_ide_model::MAX_SCOPE_WALK_DEPTH;
 use tcl_ide_model::original_context::CurrentSourcePosition;
 use tcl_ide_model::positions::{LspRange, span_to_range};
 use tcl_ide_model::{profile_for_analysis, registry_for_analysis};
@@ -76,7 +78,7 @@ use tcl_ide_names::variable_queries::{
     substituting_var_at_position, var_def_at_declaration_offset,
 };
 use tcl_ide_names::written_member::{WrittenMember, written_member_at};
-use tcl_lexer::LineIndex;
+use tcl_lexer::{LineIndex, Span};
 
 /// Compute "go-to-definition" locations for the symbol at the
 /// cursor.
@@ -97,6 +99,45 @@ pub fn definition(
     analysis: &AnalysisResult,
 ) -> Vec<LspRange> {
     definition_with(source, line, character, analysis, None)
+}
+
+/// The declaration that a call in a child interpreter's script reaches. A child
+/// shares no command with another interpreter, so `Some(None)` ends the search.
+fn child_interpreter_definition(analysis: &AnalysisResult, cursor: u32) -> Option<Option<Span>> {
+    let declared = |name: &str| {
+        let procedure = analysis.all_procs.get(name).map(|own| own.name_span);
+        procedure.or_else(|| analysis.all_classes.get(name).map(|own| own.name_span))
+    };
+    if !is_in_child_interpreter(&analysis.global_scope, cursor, 0) {
+        return None;
+    }
+    let mut calls = analysis
+        .command_invocations
+        .iter()
+        .filter(|call| call.range.start() <= cursor && cursor <= call.range.end())
+        .peekable();
+    calls.peek()?;
+    let mut names = calls
+        .filter_map(|call| call.resolved_qualified_name.as_deref())
+        .filter(|name| name.starts_with("::@interp@"));
+    Some(names.find_map(|name| {
+        declared(name).or_else(|| match &analysis.command_aliases.get(name)?.target {
+            SignatureCommandAliasTarget::Constructed(target) => declared(target),
+            _ => None,
+        })
+    }))
+}
+
+/// Whether `offset` is in a script that a child interpreter runs.
+fn is_in_child_interpreter(scope: &Scope, offset: u32, depth: u32) -> bool {
+    !MAX_SCOPE_WALK_DEPTH.exceeded(depth)
+        && scope.children.iter().any(|child| {
+            child
+                .body_span
+                .is_some_and(|body| body.start() <= offset && offset <= body.end())
+                && (child.name.starts_with("@interp@")
+                    || is_in_child_interpreter(child, offset, depth + 1))
+        })
 }
 
 /// [`definition`] with the caller's whole-program export view attached.
@@ -168,6 +209,12 @@ pub fn definition_with(
                 candidate.declaration_span(),
             )]
         });
+    }
+    if let Some(declared) = child_interpreter_definition(analysis, decl_byte_offset) {
+        return declared
+            .into_iter()
+            .map(|span| span_to_range(source, &line_index, span))
+            .collect();
     }
     // Steps 1a-1d are cursor-position decisions: a `$var` read, bareword
     // declaration, `expr` math-function call, and two pure-data positions.

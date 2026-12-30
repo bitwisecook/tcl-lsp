@@ -245,7 +245,7 @@ impl Backend {
         Ok(())
     }
 
-    pub(super) async fn capture_workspace_source_plan(&self) -> WorkspaceSourcePlanToken {
+    pub(in super::super) async fn capture_workspace_source_plan(&self) -> WorkspaceSourcePlanToken {
         let index = self.session.workspace.workspace_index.read().await;
         WorkspaceSourcePlanToken {
             index_generation: index.generation(),

@@ -20,9 +20,28 @@
 //! `private` are taken into account.
 
 use super::ClassHierarchy;
-use tcl_binding::declarations::MethodDef;
+use tcl_binding::declarations::{ClassDef, MethodDef};
 use tcl_model::class_members::MemberSide;
 use tcl_registry::definer::DeclaredMemberVisibility;
+
+/// The class method that `class`'s instances run for `name`. Tcl 9.0's
+/// `classmethod` also makes an instance method of its name, which takes the
+/// place of an earlier `method` and gives way to a later one. A `self method`
+/// makes none.
+#[must_use]
+pub fn class_method_of_instances<'a>(class: &'a ClassDef, name: &str) -> Option<&'a MethodDef> {
+    let shared = class.class_methods.get(name)?;
+    let on_instances = class.original_members.declarations().any(|row| {
+        row.side() == MemberSide::Instance && row.metadata().name_span == shared.name_span
+    });
+    let replaced = (class.methods.get(name))
+        .is_some_and(|own| own.name_span.start() > shared.name_span.start());
+    (on_instances && !replaced).then_some(shared)
+}
+
+fn instance_entry<'a>(class: &'a ClassDef, name: &str) -> Option<&'a MethodDef> {
+    class_method_of_instances(class, name).or_else(|| class.methods.get(name))
+}
 
 impl ClassHierarchy {
     /// The **first applicable implementation** of `method` on `class_q`'s
@@ -80,12 +99,7 @@ impl ClassHierarchy {
                 continue;
             };
             let md = match side {
-                // A class-side method is never itself instance-callable (real
-                // tclsh: `unknown method` when an instance calls a
-                // classmethod) — no `class_methods` fallback here, matching
-                // `completion.rs`'s `method_items`, which already excludes it
-                // for the identical reason.
-                MemberSide::Instance => cd.methods.get(method),
+                MemberSide::Instance => instance_entry(cd, method),
                 MemberSide::ClassObject => cd
                     .class_methods
                     .get(method)

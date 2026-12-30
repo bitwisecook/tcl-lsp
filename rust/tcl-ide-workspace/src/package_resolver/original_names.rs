@@ -23,6 +23,7 @@ mod file_candidates;
 pub(super) mod index_loader;
 pub use file_candidates::{OriginalPackageFileCandidate, OriginalPackageFileCandidateKind};
 
+use super::reachability::{Availability, Conditions};
 use super::{LoaderIndexAnalysis, PackageResolver};
 use std::{
     any::TypeId,
@@ -78,14 +79,19 @@ impl<Host: LoaderIndexAnalysis> PackageResolver<Host> {
         // The same text read with core `package`/`if` semantics, as
         // `tclPkgUnknown` sources it, decides version guards the original
         // survey keeps undecidable. An entry it excludes for a release is not
-        // offered for that release.
+        // offered for that release, and one it reaches is certain, so that a
+        // `package require` picks one version among several.
         let decided = super::parse_pkg_index(content, directory, index, exists, list_files);
         for &version in releases {
-            for info in original_package_entries::<Host>(
+            for mut info in original_package_entries::<Host>(
                 content, directory, index, exists, list_files, version,
             ) {
-                if guard_excludes(&decided, &info.info, version) {
-                    continue;
+                match decided_availability(&decided, &info.info, version) {
+                    Some(Availability::Unavailable) => continue,
+                    Some(Availability::Available) => {
+                        info.info.conditions = Conditions::default();
+                    }
+                    Some(Availability::Conditional) | None => {}
                 }
                 self.original_packages
                     .entry(info.name.clone())
@@ -716,19 +722,18 @@ fn analyse_index_with<Host: LoaderIndexAnalysis>(
     analysis
 }
 
-fn guard_excludes(
+/// What every declaration of `entry`'s version in the core reading agrees on.
+fn decided_availability(
     decided: &[super::PackageInfo],
     entry: &super::PackageInfo,
     version: tcl_dialect::TclVersion,
-) -> bool {
+) -> Option<Availability> {
     let mut same = decided
         .iter()
         .filter(|info| info.name == entry.name && info.version == entry.version)
-        .peekable();
-    same.peek().is_some()
-        && same.all(|info| {
-            info.availability(Some(version)) == super::reachability::Availability::Unavailable
-        })
+        .map(|info| info.availability(Some(version)));
+    let first = same.next()?;
+    same.all(|other| other == first).then_some(first)
 }
 
 fn original_package_entries<Host: LoaderIndexAnalysis>(

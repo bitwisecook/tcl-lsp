@@ -674,7 +674,9 @@ impl WorkspaceIndex {
             // it is for a method no record defines; a `renamemethod`ed one is
             // present under its destination and absent under its source.
             for em in self.effective_members(&class_q) {
-                if em.name != method || method_side(em.method) != side {
+                let answers = method_side(em.method) == side
+                    || side == MemberSide::Instance && em.method.answers_instances;
+                if em.name != method || !answers {
                     continue;
                 }
                 // A stock `self method` is not inherited: the class object

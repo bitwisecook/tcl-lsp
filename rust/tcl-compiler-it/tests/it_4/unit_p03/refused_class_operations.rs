@@ -261,6 +261,29 @@ fn issue_3619_nothing_is_said_after_a_command_that_cannot_be_followed() {
 }
 
 /// The class of the object decides what follows a `next` in a mixin.
+/// The class of the object may be known and its constructor still removes a
+/// command that an earlier line made.
+#[test]
+fn a_constructor_that_reaches_commands_leaves_no_name_certain() {
+    let source = |constructor: &str| {
+        format!(
+            "proc other {{}} {{rename x {{}}}}\noo::class create B {{}}\nB create x\n\
+             oo::class create A {{constructor {{}} {{{constructor}}}}}\nA create y\nB create x\n"
+        )
+    };
+    for (constructor, refused) in [
+        ("other", 0),
+        ("if {1} {rename ::x {}}", 0),
+        ("set z [other]", 0),
+        ("eval {rename ::x {}}", 0),
+        ("set z 1; if {$z} {incr z}", 1),
+    ] {
+        let found = findings(&source(constructor), "tcl9.0");
+        let count = found.iter().filter(|(code, _)| code == "W159").count();
+        assert_eq!(count, refused, "{constructor}: {found:?}");
+    }
+}
+
 #[test]
 fn issue_3619_next_in_a_class_that_others_use_is_left_alone() {
     for source in [

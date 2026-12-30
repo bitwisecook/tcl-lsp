@@ -268,7 +268,7 @@ impl Analyser {
             );
         }
         let original = original_target_namespace.and_then(|namespace| {
-            let name = self.original_qualified_variable_input(target_span, false)?;
+            let name = self.original_alias_target_input(target_span)?;
             let input = self.resolved_analysis_input();
             if input.has_logical_source_name_context() {
                 let scope = self.head_identities.original_logical_variable_scope_at(
@@ -300,6 +300,27 @@ impl Analyser {
         }
 
         original
+    }
+
+    /// The name an alias's target word spells. `a($key)` spells the array: a
+    /// value the key had in one call is no part of the name.
+    pub(in super::super) fn original_alias_target_input(
+        &self,
+        span: Span,
+    ) -> Option<tcl_binding::signature_scan::scope::SignatureSourceNameInput> {
+        let policy = self.declaration_name_policy()?;
+        let computed = (!self.selected_logical_declaration_advice())
+            .then(|| {
+                self.head_identities
+                    .original_c_array_operand_root_at_span_in_source(
+                        &tcl_lexer::SourceImage::document(&self.source),
+                        span,
+                        self.file_lexer_config(),
+                        policy,
+                    )
+            })
+            .flatten();
+        computed.or_else(|| self.original_qualified_variable_input(span, false))
     }
 
     pub(in super::super) fn define_original_namespace_alias_target(

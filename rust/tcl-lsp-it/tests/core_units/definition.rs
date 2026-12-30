@@ -31,6 +31,19 @@ fn jumps_to_procedure_definition() {
 }
 
 #[test]
+fn each_name_of_a_subcommand_list_reaches_its_procedure() {
+    crate::install_surfaces();
+    let source = "namespace eval t {\n    namespace ensemble create -subcommands {elist edict}\n}\nproc t::elist {} {}\nproc t::edict {} {}\n";
+    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    for (name, line) in [("elist", 3), ("edict", 4)] {
+        let column = source.lines().nth(1).unwrap().find(name).unwrap();
+        let locations = definition(source, 1, u32::try_from(column).unwrap() + 2, &analysis);
+        assert_eq!(locations.len(), 1, "{name}: {locations:?}");
+        assert_eq!(locations[0].start_line, line, "{name}");
+    }
+}
+
+#[test]
 fn returns_no_definition_for_an_unknown_word() {
     crate::install_surfaces();
     let source = "puts hello\n";

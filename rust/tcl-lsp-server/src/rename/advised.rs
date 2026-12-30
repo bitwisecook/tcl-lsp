@@ -29,6 +29,7 @@ use tcl_binding::signature_scan::types::{
     EnsembleSubcommandProvenance, SignatureCommandInvocation,
 };
 use tcl_diagnostics::analyser::ensemble_exports::exports_in_force_at;
+use tcl_diagnostics::analyser::innermost_scope_is_oo_method_frame;
 use tcl_ide_workspace::workspace_index::displaced_procedure_at;
 use tcl_syntax::glob;
 use tcl_syntax::naming::{
@@ -495,7 +496,14 @@ impl CommandWords {
             });
             taken.extend(imports.map(|import| qualify(&import.ns, new_name)));
         }
-        core_rename::is_builtin_command_name(new_name, registry.facts())
+        // `next` and its like are commands in method bodies alone.
+        let only_in_methods = registry.resolves_only_in_method_context(new_name)
+            && !(self.documents.iter()).any(|(uri, _, analysis)| {
+                (self.tails.get(uri).into_iter().flatten()).any(|&(start, _)| {
+                    innermost_scope_is_oo_method_frame(&analysis.global_scope, start)
+                })
+            });
+        core_rename::is_builtin_command_name(new_name, registry.facts()) && !only_in_methods
             || self.documents.iter().any(|(_, _, analysis)| {
                 analysis
                     .all_procs
@@ -608,6 +616,29 @@ impl Backend {
                         .entry(owner.clone())
                         .or_default()
                         .insert((end - width, end));
+                }
+            }
+        }
+        // A second `proc` of the name in a file replaces the first at run time,
+        // so both take the new name.
+        for (owner, source, analysis) in &documents {
+            let Some(tails) = tails.get_mut(owner) else {
+                continue;
+            };
+            let again = analysis
+                .proc_declaration_sites
+                .iter()
+                .filter(|(name, span)| {
+                    same_name(name, &qualified)
+                        && displaced_procedure_at(analysis, owner, span.start()).is_none()
+                });
+            for (_, span) in again {
+                let word = source.get(span.as_range()).unwrap_or_default();
+                if let Some(at) = word.rfind(&simple).and_then(|at| u32::try_from(at).ok())
+                    && let Ok(width) = u32::try_from(simple.len())
+                {
+                    let start = span.start() + at;
+                    tails.insert((start, start + width));
                 }
             }
         }
