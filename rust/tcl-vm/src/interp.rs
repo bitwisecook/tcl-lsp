@@ -6142,12 +6142,14 @@ impl Vm {
     /// state addressable in the arena throughout.
     /// Errors and completion codes propagate through the ordinary return path
     /// (the target's `-errorcode`/`-errorinfo` reach the caller — tclsh-pinned).
-    /// The script's own commands are evaluated as `evaluation` says.
+    /// The script's own commands are evaluated as `evaluation` says, and
+    /// `location` is where the caller finds the script.
     pub(crate) fn eval_in_interp(
         &mut self,
         id: InterpId,
         script: &str,
         evaluation: CommandEvaluation,
+        location: crate::cmd_frames::ScriptFrame,
     ) -> Completion<Value> {
         if !self.interp_alive(id) {
             return err("could not find interpreter");
@@ -6155,7 +6157,7 @@ impl Vm {
         let completion = self.in_interp(id, |vm| {
             vm.reset_idle_descendant_cancellations();
             let outermost = !vm.interps[vm.cur.0].is_root() && vm.interps[vm.cur.0].active == 1;
-            let mut completion = match vm.eval_source_as(script, evaluation) {
+            let mut completion = match vm.eval_source_at(script, evaluation, location) {
                 Ok(c) => c,
                 Err(e) => err(e.message),
             };
@@ -6637,13 +6639,10 @@ impl Vm {
             "bgerror" => err_wrong_args(&format!("{name} bgerror ?cmdPrefix?")),
             "eval" if rest.is_empty() => err_wrong_args(&format!("{name} eval arg ?arg ...?")),
             "eval" => {
-                let script = rest
-                    .iter()
-                    .map(|v| v.to_str().to_string())
-                    .collect::<Vec<_>>()
-                    .join(" ");
+                let script = crate::command::eval_script_text(rest);
                 let evaluation = self.script_evaluation(rest);
-                self.eval_in_interp(id, &script, evaluation)
+                let location = self.interp_eval_frame(rest, evaluation);
+                self.eval_in_interp(id, &script, evaluation, location)
             }
             "set" if matches!(rest, [_] | [_, _]) => {
                 if !self.interp_alive(id) {
@@ -12003,6 +12002,45 @@ impl Vm {
             })
     }
 
+    /// Where an `eval` of `words` finds its script: a sole literal word, or one
+    /// an active procedure was called with, keeps its place in the file.
+    pub(crate) fn eval_words_frame(
+        &self,
+        words: &[Value],
+        evaluation: CommandEvaluation,
+    ) -> crate::cmd_frames::ScriptFrame {
+        self.eval_words_origin(words)
+            .map_or(crate::cmd_frames::ScriptFrame::Eval, |origin| {
+                self.located_frame(origin, evaluation)
+            })
+    }
+
+    /// [`Self::eval_words_frame`] for an `eval` in an interpreter, where a sole
+    /// word that is no literal passes for the command's name.
+    pub(crate) fn interp_eval_frame(
+        &self,
+        words: &[Value],
+        evaluation: CommandEvaluation,
+    ) -> crate::cmd_frames::ScriptFrame {
+        self.eval_words_origin(words)
+            .or_else(|| {
+                (words.len() == 1 && evaluation == CommandEvaluation::Compiled)
+                    .then(|| self.command_frame.as_ref()?.command_origin())
+                    .flatten()
+            })
+            .map_or(crate::cmd_frames::ScriptFrame::Eval, |origin| {
+                self.located_frame(origin, evaluation)
+            })
+    }
+
+    fn eval_words_origin(&self, words: &[Value]) -> Option<crate::cmd_frames::FrameOrigin> {
+        let [body] = words else {
+            return None;
+        };
+        self.literal_body_location(body)
+            .or_else(|| self.forwarded_literal_location(body))
+    }
+
     pub(crate) fn located_frame(
         &self,
         origin: crate::cmd_frames::FrameOrigin,
@@ -15579,12 +15617,22 @@ impl Vm {
         src: &str,
         evaluation: CommandEvaluation,
     ) -> Result<Completion<Value>, TclError> {
+        self.eval_source_at(src, evaluation, crate::cmd_frames::ScriptFrame::Eval)
+    }
+
+    /// [`Self::eval_source_as`] for a script found at `location`.
+    pub(crate) fn eval_source_at(
+        &mut self,
+        src: &str,
+        evaluation: CommandEvaluation,
+        location: crate::cmd_frames::ScriptFrame,
+    ) -> Result<Completion<Value>, TclError> {
         self.eval_source_in_role(
             src,
             evaluation,
             crate::exec::ActivationRole::Plain,
             None,
-            crate::cmd_frames::ScriptFrame::Eval,
+            location,
         )
     }
 

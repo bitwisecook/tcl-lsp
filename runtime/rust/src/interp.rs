@@ -251,6 +251,7 @@ pub(crate) enum SubstPlace {
 /// `if`/`while`/`for`/`foreach` body (those run in the enclosing frame). The
 /// `cmd`/`line` are updated to the currently-executing command of the
 /// frame-owning script as the eval loop steps through it.
+#[derive(Clone)]
 struct CmdFrame {
     /// The frame's location `type` (`eval`/`proc`/`source`). Explicit rather than
     /// derived: an `uplevel` body is `type eval` yet still names the invoking
@@ -375,18 +376,6 @@ impl CmdFrame {
             lambda: None,
         }
     }
-}
-
-/// Join argument objects with single spaces (the `eval`/`interp eval` body form).
-fn join_words(args: &[*mut TclObj]) -> Vec<u8> {
-    let mut out = Vec::new();
-    for (i, &a) in args.iter().enumerate() {
-        if i > 0 {
-            out.push(b' ');
-        }
-        out.extend_from_slice(&obj_bytes(a));
-    }
-    out
 }
 
 /// The 1-based source line of byte `offset` in `src` — `1 + count('\n' in
@@ -8325,7 +8314,21 @@ impl Interp {
 
     /// `info frame` (no arg): the depth of the source-location stack.
     pub(crate) fn cmd_frame_depth(&self) -> usize {
-        self.cmd_frames.borrow().len()
+        self.resumer_frames(<[CmdFrame]>::len).iter().sum::<usize>()
+            + self.cmd_frames.borrow().len()
+    }
+
+    /// What `read` makes of the `info frame` stack of each flow around the
+    /// running coroutine, outermost first: that of the first resumer, then
+    /// those of the coroutines that resumed one another.
+    fn resumer_frames<T>(&self, read: impl Fn(&[CmdFrame]) -> T) -> Vec<T> {
+        let coroutines = self.coros.borrow();
+        let mut running: Vec<_> = coroutines
+            .values()
+            .filter_map(|entry| Some((entry.running?, &entry.context.cmd_frames)))
+            .collect();
+        running.sort_by_key(|(order, _)| *order);
+        running.iter().map(|(_, frames)| read(frames)).collect()
     }
 
     /// The `info frame N` description for stack position `n` (C's level
@@ -8334,13 +8337,21 @@ impl Interp {
     /// (key, value) pairs in C's key order (`type line [file] cmd [proc]
     /// level`), or `None` if out of range.
     pub(crate) fn cmd_frame_info(&self, n: i64) -> Option<Vec<(Vec<u8>, Vec<u8>)>> {
-        let cmd_frames = self.cmd_frames.borrow();
-        let depth = cmd_frames.len() as i64;
+        let depth = self.cmd_frame_depth() as i64;
         let pos = if n > 0 { n } else { depth + n };
         if pos < 1 || pos > depth {
             return None;
         }
-        let f = &cmd_frames[(pos - 1) as usize];
+        let cmd_frames = self.cmd_frames.borrow();
+        let index = (pos - 1) as usize;
+        let own = (index + cmd_frames.len()).checked_sub(depth as usize);
+        let resumer;
+        let f = if let Some(own) = own {
+            &cmd_frames[own]
+        } else {
+            resumer = self.resumer_frames(<[CmdFrame]>::to_vec).concat();
+            &resumer[index]
+        };
         let mut pairs = vec![
             (b"type".to_vec(), f.kind.as_bytes().to_vec()),
             (b"line".to_vec(), f.line.to_string().into_bytes()),
@@ -8372,7 +8383,13 @@ impl Interp {
         // the explicit `uplevel`-body case (C's `framePtr->framePtr == NULL`).
         if !f.omit_level {
             let frames = self.frames.borrow();
-            if frames.caller_chain_indices().contains(&f.frame_index) {
+            // A coroutine's call frames stand on the global one alone.
+            let reachable = if own.is_some() {
+                frames.caller_chain_indices().contains(&f.frame_index)
+            } else {
+                f.frame_index == 0
+            };
+            if reachable {
                 let level = frames.current_level().saturating_sub(f.level);
                 pairs.push((b"level".to_vec(), level.to_string().into_bytes()));
             }
@@ -8596,10 +8613,21 @@ impl Interp {
         evaluation: CommandEvaluation,
         project: impl FnOnce(&mut Self, Code) -> T,
     ) -> T {
+        let owned = self.cmd_frames.borrow().is_empty().then(CmdFrame::root);
+        self.eval_framed_boundary(src, evaluation, owned, project)
+    }
+
+    /// [`Self::eval_str_boundary`] in the `info frame` level `owned`, if any.
+    fn eval_framed_boundary<T>(
+        &mut self,
+        src: &[u8],
+        evaluation: CommandEvaluation,
+        owned: Option<CmdFrame>,
+        project: impl FnOnce(&mut Self, Code) -> T,
+    ) -> T {
         if self.eval_depth.get() == 0 {
             self.clear_return_options();
         }
-        let owned = self.cmd_frames.borrow().is_empty().then(CmdFrame::root);
         if owned.is_some() {
             self.next_evaluation.set(Some(evaluation));
         }
@@ -9340,24 +9368,43 @@ impl Interp {
             return self.dispatch_list_obj(obj, frame);
         }
         self.error_line.set(1);
-        let mut frame = self.inherited_cmd_frame();
-        match self.arg_loc(obj) {
-            // A located literal body keeps its file+line (`type source`).
-            Some((file, line)) => {
-                frame.kind = FrameKind::Source;
-                frame.file = file;
-                frame.line_base = line.saturating_sub(1);
-            }
-            // A dynamic body (`eval $script`) is `type eval`, body-relative — it
-            // does not inherit the enclosing file's lines (C's `TclEvalObjEx`).
-            None => {
-                frame.kind = FrameKind::Eval;
-                frame.file = None;
-                frame.line_base = 0;
-            }
-        }
+        let frame = self.script_frame(self.arg_loc(obj));
         let bytes = obj_bytes(obj);
         self.eval_framed(&bytes, frame)
+    }
+
+    /// The frame of a script written at `location`, which keeps its file and
+    /// line (`type source`). A dynamic one (`eval $script`) is `type eval`,
+    /// body-relative: it does not inherit the enclosing file's lines (C's
+    /// `TclEvalObjEx`).
+    fn script_frame(&self, location: Option<(Option<Rc<[u8]>>, u32)>) -> CmdFrame {
+        let Some((file, line)) = location else {
+            return self.unlocated_frame();
+        };
+        let mut frame = self.inherited_cmd_frame();
+        frame.kind = FrameKind::Source;
+        frame.file = file;
+        frame.line_base = line.saturating_sub(1);
+        frame.proc_line_base = frame.line_base;
+        frame
+    }
+
+    /// Where an `eval` in an interpreter finds the script that `words` make:
+    /// a sole word that is no literal passes for the command's name.
+    pub(crate) fn sole_script_location(
+        &self,
+        words: &[*mut TclObj],
+    ) -> Option<(Option<Rc<[u8]>>, u32)> {
+        match words {
+            &[script] => self.arg_loc(script).or_else(|| {
+                let frames = self.cmd_frames.borrow();
+                let command = frames
+                    .last()
+                    .filter(|_| !crate::list::is_pure_list(script))?;
+                Some((Some(command.file.clone()?), command.line))
+            }),
+            _ => None,
+        }
     }
 
     /// The error of a `break` or `continue` that left a procedure
@@ -9426,8 +9473,8 @@ impl Interp {
 
     /// `uplevel` of a single body **object** — the redirected-scope variant of
     /// [`eval_body_obj`](Self::eval_body_obj). A located literal keeps its source
-    /// provenance unless a procedure body holds it and it runs in
-    /// another frame; any other body is `type eval`, no file.
+    /// provenance unless a procedure body holds it; any other body is
+    /// `type eval`, no file.
     pub(crate) fn eval_uplevel_obj(&mut self, target_level: usize, obj: *mut TclObj) -> Code {
         self.clear_return_options();
         let loc = (self.arg_locs.borrow().iter().rev())
@@ -9445,7 +9492,7 @@ impl Interp {
         } else {
             self.error_line.set(1);
             let mut frame = self.uplevel_frame(target_level);
-            if let Some((file, line, _)) = loc.filter(|loc| !(loc.2 && frame.omit_level)) {
+            if let Some((file, line, _)) = loc.filter(|loc| !loc.2) {
                 frame.kind = FrameKind::Source;
                 frame.file = file;
                 frame.line_base = line.saturating_sub(1);
@@ -10847,8 +10894,9 @@ impl Interp {
                 if argv.len() < 3 {
                     return self.child_wrong_args(argv, b" eval arg ?arg ...?");
                 }
-                let script = join_words(&argv[2..]);
-                let code = self.eval_in_child(&[name.to_vec()], &script);
+                let script = crate::cmd_eval::join_body(&argv[2..]);
+                let location = self.sole_script_location(&argv[2..]);
+                let code = self.eval_in_child(&[name.to_vec()], &script, location);
                 self.clear_error_logged();
                 code
             }
@@ -11913,14 +11961,26 @@ impl Interp {
     /// Runs through [`with_child`](Self::with_child), so a parent command invoked
     /// *during* this eval — via a child→parent alias — can re-enter the same child
     /// (`interp invokehidden $child …`), which the Safe Base relies on.
-    pub(crate) fn eval_in_child(&mut self, path: &[Vec<u8>], script: &[u8]) -> Code {
+    ///
+    /// `location` is the file and line that hold `script`, if any do.
+    pub(crate) fn eval_in_child(
+        &mut self,
+        path: &[Vec<u8>],
+        script: &[u8],
+        location: Option<(Option<Rc<[u8]>>, u32)>,
+    ) -> Code {
         YIELD_BARRIERS.with(|d| d.set(d.get() + 1));
-        let code = self.eval_at_path(path, script);
+        let code = self.eval_at_path(path, script, location);
         YIELD_BARRIERS.with(|d| d.set(d.get() - 1));
         code
     }
 
-    fn eval_at_path(&mut self, path: &[Vec<u8>], script: &[u8]) -> Code {
+    fn eval_at_path(
+        &mut self,
+        path: &[Vec<u8>],
+        script: &[u8],
+        location: Option<(Option<Rc<[u8]>>, u32)>,
+    ) -> Code {
         let reset_descendants = |target: &Self| {
             target.update_descendant_cancellations(|state| {
                 if state.eval_depth.get() == 0 {
@@ -11930,7 +11990,9 @@ impl Interp {
         };
         if path.is_empty() {
             reset_descendants(self);
-            return self.eval_str_boundary(script, CommandEvaluation::Compiled, |_, code| code);
+            let frame = Some(self.script_frame(location));
+            let evaluation = CommandEvaluation::Compiled;
+            return self.eval_framed_boundary(script, evaluation, frame, |_, code| code);
         }
         match self.with_child_path(path, |target| {
             reset_descendants(target);
@@ -11938,7 +12000,9 @@ impl Interp {
             // completion as it leaves (`numLevels == 0`), though it lets an
             // exceptional one through (`Tcl_AllowExceptions`).
             let outermost = target.eval_depth.get() == 0;
-            target.eval_str_boundary(script, CommandEvaluation::Compiled, |target, code| {
+            let frame = Some(target.script_frame(location));
+            let evaluation = CommandEvaluation::Compiled;
+            target.eval_framed_boundary(script, evaluation, frame, |target, code| {
                 let code = if outermost {
                     target.settle_return(code)
                 } else {
