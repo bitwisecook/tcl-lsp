@@ -41,6 +41,7 @@ pub mod helpers;
 pub mod peephole;
 pub mod statements;
 pub mod structured;
+mod try_command;
 pub mod values;
 pub mod wasm;
 
@@ -198,6 +199,11 @@ pub struct CodegenCtx<'r> {
     pub start_cmd_end_label: Option<String>,
     /// Loop break target label (set by the emitter loop).
     pub break_target: Option<String>,
+    /// The end of the stream where a compiled `break` or `continue` has just
+    /// left it.
+    pub(crate) escaped_at: Option<usize>,
+    /// Where the instructions of the statement being emitted begin.
+    pub(crate) statement_start: usize,
     /// Loop continue target label (set by the emitter loop).
     pub continue_target: Option<String>,
     /// Whether the innermost exception range is a catch range rather than a
@@ -208,6 +214,9 @@ pub struct CodegenCtx<'r> {
     pub(crate) inline_loops: Vec<InlineLoop>,
     /// Catch nesting depth for `beginCatch4` operand.
     pub catch_depth: u32,
+    /// Lines between the enclosing command's start and that of the script
+    /// command being emitted inline in it.
+    pub(crate) inline_line: u32,
     /// Whether a generic invoke (`invokeStk1`) has been seen.
     pub seen_generic_invoke: bool,
     /// Whether a generic invoke was actually used (for peephole).
@@ -342,6 +351,15 @@ impl<'r> CodegenCtx<'r> {
         }
     }
 
+    /// [`Self::parse_compile_expr`] for the word of an `expr` command.
+    pub(crate) fn parse_result_expr(&self, source: &str) -> crate::expr_ast::ExprNode {
+        crate::expr_parser::keep_grouped_spellings(
+            self.parse_compile_expr(source),
+            source,
+            &|text| self.parse_compile_expr(text),
+        )
+    }
+
     /// Create a new emission context.
     ///
     /// When `is_proc` is true, variable references use LVT-based
@@ -369,10 +387,13 @@ impl<'r> CodegenCtx<'r> {
             cmd_index: 0,
             start_cmd_end_label: None,
             break_target: None,
+            escaped_at: None,
+            statement_start: 0,
             continue_target: None,
             in_catch_range: false,
             inline_loops: Vec::new(),
             catch_depth: 0,
+            inline_line: 0,
             seen_generic_invoke: false,
             used_generic_invoke: false,
             used_inline_cmd_subst: false,
@@ -710,37 +731,6 @@ impl<'r> CodegenCtx<'r> {
         SiteBinding { binding, claim }
     }
 
-    /// Resolve a registry-described lowering specialisation for an inline
-    /// emitter which operates below the normal IR lowering boundary.
-    ///
-    /// The returned identity is the dependency the caller must retain if it
-    /// consumes the command head. Keeping the proof and its identity together
-    /// prevents ad-hoc nested-body emitters from specialising on a raw command
-    /// name without participating in runtime command-table revalidation.
-    pub(crate) fn inline_lowering_hook(
-        &self,
-        command: &str,
-        args: &[&str],
-    ) -> Option<(
-        tcl_registry::hooks::LoweringHookId,
-        tcl_runtime_api::CommandBindingIdentity,
-    )> {
-        if self.plain_command_dispatch || !self.trusts_builtin(command) {
-            return None;
-        }
-        let resolved =
-            self.registry
-                .resolve_call(command, args, self.registry.own_surface_query())?;
-        if resolved.spec.name != command {
-            return None;
-        }
-        Some((
-            resolved.lowering_hook?,
-            self.command_binding_identity(command, resolved.spec.name)
-                .with_member(literal_member_word(resolved.spec.name, args)),
-        ))
-    }
-
     /// Clear source ownership before emitting compiler-generated block
     /// machinery. A later `START_CMD` remains a non-boundary until its exact
     /// owning Tcl command is supplied explicitly.
@@ -878,6 +868,12 @@ impl<'r> CodegenCtx<'r> {
         }
         self.cmd_index += 1;
         end
+    }
+
+    /// Whether the next command gets a `startCommand`: C leaves it out where
+    /// the command begins the bytecode, where entry has just checked it.
+    pub(crate) fn past_entry(&self) -> bool {
+        !self.instructions.is_empty()
     }
 
     /// Begin a compiled nested command as C's `TclCompileScript` does: where
@@ -1103,7 +1099,7 @@ impl<'r> CodegenCtx<'r> {
         }
     }
 
-    fn command_span_text(&self) -> String {
+    pub(crate) fn command_span_text(&self) -> String {
         if self.current_span_is_command {
             self.span_text()
         } else {

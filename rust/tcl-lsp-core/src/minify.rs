@@ -137,6 +137,7 @@ use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit, UnitBuildOpt
 use tcl_compiler::expr_ast::render_expr;
 use tcl_compiler::ir::Statement;
 use tcl_compiler::lambda_literal::{split_lambda_literal, split_lambda_literal_decoded};
+use tcl_compiler::other_irules::OtherIrules;
 use tcl_compiler::signature_scan::arity::is_variadic_binding;
 use tcl_compiler::ssa::Version;
 use tcl_compiler::taint::{TaintColour, TaintLattice};
@@ -603,8 +604,20 @@ pub fn minify_tcl_aggressive_with(
 
     // Apply the optimiser's semantic-preserving rewrites.
     let profile = dialect;
-    let optimisations =
-        tcl_compiler::optimiser::optimise_with_dialect(source, registry, Some(profile));
+    let beside = if isolated {
+        OtherIrules::none()
+    } else {
+        OtherIrules::Unknown
+    };
+    let optimisations = tcl_compiler::optimiser::manager::optimise_declaring(
+        source,
+        tcl_compiler::optimiser::DocumentFacts {
+            other_irules: Some(&beside),
+            ..Default::default()
+        },
+        registry,
+        Some(profile),
+    );
     let opt_count = optimisations.iter().filter(|o| !o.hint_only).count();
     let opt_edits: Vec<Edit> = optimisations
         .iter()
@@ -1562,6 +1575,7 @@ fn compact_names(
             external_call_sites: None,
             declared_commands: Some(&declared),
             source_binding_files: None,
+            other_irules: None,
         },
     );
     let env = MinifyEnv {
@@ -3466,8 +3480,7 @@ fn parse_commands(source: &str, tokens: &[Token]) -> Vec<Vec<Arg>> {
         // segmentation-drift-ok: the minifier's own `parse_commands` is a
         // word grouper, distinct from the formatter's segmenter.
         let is_start = matches!(prev_type, TokenType::Sep | TokenType::Eol);
-        let detected_quoted =
-            is_start && source.as_bytes().get(tok.span.start() as usize) == Some(&b'"');
+        let detected_quoted = source.as_bytes().get(tok.span.start() as usize) == Some(&b'"');
 
         if is_start || current.is_empty() {
             current.push(Arg {
@@ -3476,7 +3489,9 @@ fn parse_commands(source: &str, tokens: &[Token]) -> Vec<Vec<Arg>> {
                 is_quoted: detected_quoted,
             });
         } else {
-            current.last_mut().expect("non-empty").tokens.push(tok);
+            let word = current.last_mut().expect("non-empty");
+            word.is_quoted |= prev_type == TokenType::Expand && detected_quoted;
+            word.tokens.push(tok);
         }
         prev_type = tok.kind;
     }
@@ -3922,22 +3937,27 @@ fn utf8_len(b: u8) -> usize {
 
 /// Rebuild the source text of an argument from its tokens.
 fn reconstruct_arg(sm: &SourceMap, arg: &Arg, env: MinifyEnv<'_>, depth: u32) -> String {
+    // The quotation marks of `{*}"…"` open after the `{*}`.
+    let (expand, tokens) = match arg.tokens.split_first() {
+        Some((first, rest)) if first.kind == TokenType::Expand => ("{*}", rest),
+        _ => ("", arg.tokens.as_slice()),
+    };
     let mut raw = String::new();
-    for (idx, &tok) in arg.tokens.iter().enumerate() {
+    for (idx, &tok) in tokens.iter().enumerate() {
         // The next token within the *same* word can extend a preceding
         // `${var}` reference whether the word is quoted or bare
         // (`"${a}jumps"` and bare `${a}jumps` both read `ajumps` if the braces
         // are dropped), so the name-extension guard must see it in both cases.
-        let next = arg.tokens.get(idx + 1).copied();
+        let next = tokens.get(idx + 1).copied();
         raw.push_str(&reconstruct_raw(sm, tok, next, env, arg.is_quoted, depth));
     }
     if arg.is_quoted
         && (!can_strip_quotes(&raw, env.dialect.grammar.braced_var)
             || has_literal_close_bracket(sm, arg, env.dialect.grammar.escapes))
     {
-        format!("\"{raw}\"")
+        format!("{expand}\"{raw}\"")
     } else {
-        raw
+        format!("{expand}{raw}")
     }
 }
 
@@ -4385,19 +4405,24 @@ fn tokenise_expr(text: &str, env: MinifyEnv<'_>, nest_depth: u32) -> Vec<ExprTok
     let bytes = text.as_bytes();
     // Strings, commands and variable references are taken whole from the
     // expression lexer, so each ends exactly where the lexer ends it.
-    let mut whole_operands: HashMap<usize, String> =
-        tcl_lexer::tokenise_expr_for_profile(text, env.dialect)
-            .into_iter()
-            .filter(|token| {
-                matches!(
-                    token.kind,
-                    tcl_lexer::ExprTokenType::String
-                        | tcl_lexer::ExprTokenType::Variable
-                        | tcl_lexer::ExprTokenType::Command
-                )
-            })
-            .map(|token| (token.start as usize, token.text))
-            .collect();
+    let tokens = tcl_lexer::tokenise_expr_for_profile(text, env.dialect);
+    let mut comments: HashMap<usize, usize> = tokens
+        .iter()
+        .filter(|token| token.kind == tcl_lexer::ExprTokenType::Comment)
+        .map(|token| (token.start as usize, token.text.len()))
+        .collect();
+    let mut whole_operands: HashMap<usize, String> = tokens
+        .into_iter()
+        .filter(|token| {
+            matches!(
+                token.kind,
+                tcl_lexer::ExprTokenType::String
+                    | tcl_lexer::ExprTokenType::Variable
+                    | tcl_lexer::ExprTokenType::Command
+            )
+        })
+        .map(|token| (token.start as usize, token.text))
+        .collect();
     let n = bytes.len();
     let mut out = Vec::new();
     let mut i = 0;
@@ -4416,6 +4441,9 @@ fn tokenise_expr(text: &str, env: MinifyEnv<'_>, nest_depth: u32) -> Vec<ExprTok
                 }
                 None => ExprTok::Other(literal),
             });
+        } else if let Some(length) = comments.remove(&i) {
+            i += length;
+            out.push(ExprTok::Space);
         } else if c.is_ascii_whitespace() {
             while i < n && bytes[i].is_ascii_whitespace() {
                 i += 1;

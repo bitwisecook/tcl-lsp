@@ -271,6 +271,9 @@ pub(super) struct PhiUndefCtx<'a> {
     pub may_defs: &'a MayDefMap,
     pub considered: &'a HashSet<BlockId>,
     pub executable_edges: &'a HashSet<(BlockId, BlockId)>,
+    /// The edges only a loop jump not written as one takes, which reach no
+    /// undef origin ([`crate::cfg::Function::possible_jumps`]).
+    pub possible_jumps: &'a FxHashSet<(BlockId, BlockId)>,
     /// The function's solver result, whose existence guards
     /// ([`crate::sccp::SccpResult::guarded`]) prove a place bound in the
     /// region a guard's edge enters: an incoming whose predecessor, or a
@@ -283,12 +286,73 @@ pub(super) struct PhiUndefCtx<'a> {
     pub global_aliases: &'a HashSet<String>,
     pub dialect: Option<SurfaceQuery<'a>>,
     pub ssa: &'a crate::ssa::SsaFunction,
+    /// [`crate::cfg::Function::finally_exits`].
+    pub finally_exits: &'a [crate::cfg::FinallyExit],
     /// The definitions a route's outcome preserved, each with the version
     /// it read ([`crate::sccp::SccpResult::preserved`]).
     pub preserved: &'a std::collections::HashMap<crate::ssa::ValueKey, crate::ssa::Version>,
     /// Where code the module cannot see runs that may set any name
     /// ([`w210_unseen`]).
     pub unseen: UnseenView<'a>,
+}
+
+/// Marks a phi of the block a `finally` clause starts from as the code after
+/// the `try` sees it: merged over the completing ways into the clause only.
+const COMPLETED: crate::ssa::Version = 1 << 31;
+
+impl PhiUndefCtx<'_> {
+    /// [`completed_version`] of the binding `version` reads in `block`.
+    fn reaching(
+        &self,
+        symbol: crate::ssa::Symbol,
+        version: crate::ssa::Version,
+        block: BlockId,
+    ) -> crate::ssa::Version {
+        let origin = binding_origin(self.ssa, self.preserved, symbol, version);
+        completed_version(self.ssa, self.finally_exits, (symbol, origin), block)
+    }
+}
+
+/// What `block` sees of `version`: the version itself, or, where it is a
+/// merge of the ways into a `finally` clause and `block` runs only after the
+/// `try` completed, that merge without the ways that go elsewhere (#3535).
+fn completed_version(
+    ssa: &crate::ssa::SsaFunction,
+    finally_exits: &[crate::cfg::FinallyExit],
+    (symbol, version): VersionKey,
+    block: BlockId,
+) -> crate::ssa::Version {
+    let completed = finally_exits.iter().any(|exit| {
+        ssa.blocks.get(&exit.entry).is_some_and(|entry| {
+            entry
+                .phis
+                .iter()
+                .any(|phi| (phi.name, phi.version) == (symbol, version))
+        }) && crate::loops::dominates(ssa, exit.after, block)
+    });
+    if completed {
+        version | COMPLETED
+    } else {
+        version
+    }
+}
+
+/// The version of `name` a read of `version` in `block` reaches.
+pub(super) fn version_read_in(
+    fu: &crate::compilation_unit::FunctionUnit,
+    name: &str,
+    version: crate::ssa::Version,
+    block: BlockId,
+) -> crate::ssa::Version {
+    if fu.cfg.finally_exits.is_empty() {
+        return version;
+    }
+    let Some(symbol) = fu.ssa.var_symbol(name) else {
+        return version;
+    };
+    let origin = binding_origin(&fu.ssa, &fu.sccp.preserved, symbol, version);
+    let reached = completed_version(&fu.ssa, &fu.cfg.finally_exits, (symbol, origin), block);
+    if reached == origin { version } else { reached }
 }
 
 /// The version whose binding a read of `version` reads: through the
@@ -483,7 +547,8 @@ impl PhiUndefIndex {
             // edge.
             let this_block = ctx.phi_block.get(key).copied();
             for (&pred, &incoming) in &phi.incoming {
-                if !ctx.considered.contains(&pred) {
+                if !ctx.considered.contains(&pred) || ctx.sccp.needs_an_unseen_unset(ctx.ssa, pred)
+                {
                     continue;
                 }
                 // A phi has one operand per predecessor *edge*; an operand
@@ -494,8 +559,9 @@ impl PhiUndefIndex {
                 // This filter is only applied when SCCP edge info is available
                 // (a non-empty set).
                 if let Some(block) = this_block
-                    && !ctx.executable_edges.is_empty()
-                    && !ctx.executable_edges.contains(&(pred, block))
+                    && (ctx.possible_jumps.contains(&(pred, block))
+                        || (!ctx.executable_edges.is_empty()
+                            && !ctx.executable_edges.contains(&(pred, block))))
                 {
                     continue;
                 }
@@ -518,7 +584,7 @@ impl PhiUndefIndex {
                 // A definition a route preserved, and the fresh version a call
                 // to code the module cannot see leaves, read the binding of an
                 // earlier version.
-                let incoming = binding_origin(ctx.ssa, ctx.preserved, symbol, incoming);
+                let incoming = ctx.reaching(symbol, incoming, pred);
                 // An entry binding that reaches the edge only after code the
                 // module cannot see may be one that code set, as a version-0
                 // read after it is.
@@ -563,6 +629,7 @@ impl PhiUndefIndex {
                 .entry(symbol)
                 .or_insert_with(|| StartupFacts::for_name(&key.0, ctx));
             let prior = through_preserved(ctx.preserved, symbol, prior);
+            let prior = completed_version(ctx.ssa, ctx.finally_exits, (symbol, prior), block);
             walk.take(
                 node,
                 (symbol, prior),
@@ -727,12 +794,29 @@ pub(super) fn call_steps(
             continue;
         };
         for (index, statement) in block.statements.iter().enumerate() {
-            for (place, step) in crate::value_transfer::summary_steps(
+            let view = (&config, registry.profile());
+            let summary =
+                crate::value_transfer::summary_steps(module, &fu.name, &statement.statement, view);
+            if summary.is_empty() {
+                continue;
+            }
+            // A loop of the callee is taken to run, as one of this function is.
+            let loops_bind = crate::value_transfer::places_loops_bind(
                 module,
                 &fu.name,
                 &statement.statement,
-                (&config, registry.profile()),
-            ) {
+                view,
+            );
+            for (place, step) in summary {
+                let step = if loops_bind.contains(&place) {
+                    crate::value_transfer::ExistenceStep::of(
+                        tcl_registry::value_transfer::ExistenceOutcome::Bind(
+                            tcl_registry::value_transfer::BindingKind::Either,
+                        ),
+                    )
+                } else {
+                    step
+                };
                 let Some(symbol) = fu.ssa.var_symbol(&place) else {
                     continue;
                 };
@@ -956,20 +1040,27 @@ impl CaughtWrites<'_> {
                 CaughtStep::Destroy(names) => held.retain(|name| !names.contains(name)),
                 CaughtStep::Call(call, writes) => self.call(call, writes, held),
                 CaughtStep::Arms { arms, exhaustive } => {
-                    let mut left: Option<HashSet<String>> = (!exhaustive).then(|| held.clone());
+                    let mut past: Option<HashSet<String>> = (!exhaustive).then(|| held.clone());
+                    let mut stopped = None;
                     for arm in arms {
                         let mut after = held.clone();
-                        if self.follow(arm, &mut after) {
-                            left = Some(match left {
-                                Some(left) => left.intersection(&after).cloned().collect(),
-                                None => after,
-                            });
-                        }
+                        let end = if self.follow(arm, &mut after) {
+                            &mut past
+                        } else {
+                            &mut stopped
+                        };
+                        *end = Some(match end.take() {
+                            Some(held) => held.intersection(&after).cloned().collect(),
+                            None => after,
+                        });
                     }
-                    let Some(left) = left else {
+                    let gets_past = past.is_some();
+                    if let Some(left) = past.or(stopped) {
+                        *held = left;
+                    }
+                    if !gets_past {
                         return false;
-                    };
-                    *held = left;
+                    }
                 }
             }
         }
@@ -1121,6 +1212,9 @@ fn add_arm_may_defs(
         &mut FxHashSet<(String, crate::ssa::Version)>,
     ),
 ) {
+    if crate::ssa::is_passed_names_marker(&s.statement) {
+        return;
+    }
     let unbinds = fu.cfg.arm_unbinds.get(&s.statement.span());
     // A base the statement refreshes only for an element it may write reads
     // its prior version for liveness alone: it stays the definition it is here.
@@ -1142,6 +1236,35 @@ fn add_arm_may_defs(
                 binding_arms.insert((name.to_owned(), version));
             }
         }
+    }
+}
+
+/// Record the phis of block `bn`, each without the values a caught failure
+/// rules out, and beside it the one a completed `try` … `finally` leaves.
+fn index_phis(
+    fu: &crate::compilation_unit::FunctionUnit,
+    (bn, sblock): (BlockId, &crate::ssa::SsaBlock),
+    caught_failures: &FxHashMap<(BlockId, crate::ssa::Symbol), FxHashSet<BlockId>>,
+    phi_def: &mut PhiDefMap,
+    phi_block: &mut PhiBlockMap,
+) {
+    for phi in &sblock.phis {
+        let phi_name = fu.ssa.var_name(phi.name).to_owned();
+        let phi = drop_failures(phi, caught_failures.get(&(bn, phi.name)));
+        phi_block.insert((phi_name.clone(), phi.version), bn);
+        for exit in &fu.cfg.finally_exits {
+            if exit.entry == bn {
+                let mut completed = phi.clone();
+                completed.version |= COMPLETED;
+                completed
+                    .incoming
+                    .retain(|pred, _| exit.completing.contains(pred));
+                let key = (phi_name.clone(), completed.version);
+                phi_block.insert(key.clone(), bn);
+                phi_def.insert(key, completed);
+            }
+        }
+        phi_def.insert((phi_name, phi.version), phi);
     }
 }
 
@@ -1175,12 +1298,13 @@ pub(super) fn build_phi_undef_index(
         let Some(sblock) = ssa.blocks.get(&bn) else {
             continue;
         };
-        for phi in &sblock.phis {
-            let phi_name = ssa.var_name(phi.name).to_owned();
-            let phi = drop_failures(phi, caught_failures.get(&(bn, phi.name)));
-            phi_block.insert((phi_name.clone(), phi.version), bn);
-            phi_def.insert((phi_name, phi.version), phi);
-        }
+        index_phis(
+            fu,
+            (bn, sblock),
+            &caught_failures,
+            &mut phi_def,
+            &mut phi_block,
+        );
         for (index, s) in sblock.statements.iter().enumerate() {
             // A definition the existence rung holds unbound where it is
             // established — the variable of a `foreach` or `lmap` over a list
@@ -1214,13 +1338,10 @@ pub(super) fn build_phi_undef_index(
             // A killing call is one the registry declares
             // `DESTROYS_VARIABLE`, under its canonical or its source spelling.
             let destroys = |name: &str| {
-                registry
-                    .unwrap_or_else(|| tcl_registry::default_registry())
-                    .get(name)
-                    .is_some_and(|spec| {
-                        spec.traits
-                            .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
-                    })
+                commands.get(name).is_some_and(|spec| {
+                    spec.traits
+                        .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
+                })
             };
             if !(canonical_command.as_deref().is_some_and(destroys) || destroys(command)) {
                 continue;
@@ -1307,6 +1428,9 @@ pub(super) struct UndefSuppression {
     /// `g` a later `$g` reads, under an SSA name the read does not carry.
     /// Name-level, suppress-only.
     root_frame_peers: HashSet<String>,
+    /// Root-frame names another name is linked to. A write through the link
+    /// binds them, so a read asks whether there may be one.
+    linked_peers: HashSet<String>,
     /// `(name, version)` pairs killed by an `unset` — undef at their reads,
     /// so a direct read of one is read-before-set just like a version-0
     /// origin.
@@ -1357,15 +1481,16 @@ impl UndefSuppression {
         self.suppresses_strict(name) || self.dict_with_blanket(name)
     }
 
-    /// [`Self::suppresses`] for a read of the version `key`. A version in
-    /// [`Self::preserved_undef`] was written by no substitution, so the
-    /// condition-write suppression does not speak for it; every other one
-    /// still does.
+    /// [`Self::suppresses`] for a read of the version `key`, but for a link to
+    /// the name ([`Self::links_to`]).
     pub(super) fn suppresses_read(&self, key: &(String, crate::ssa::Version)) -> bool {
-        if self.preserved_undef.contains(key) {
-            return self.suppresses_unsubstituted(&key.0) || self.dict_with_blanket(&key.0);
-        }
-        self.suppresses(&key.0)
+        self.suppresses_unlinked(&key.0) || self.dict_with_blanket(&key.0)
+    }
+
+    /// Whether another name of the root frame is linked to `name`.
+    pub(super) fn links_to(&self, name: &str) -> bool {
+        self.linked_peers
+            .contains(crate::naming::normalise_var_name(name))
     }
 
     /// The unknown-shape `dict with` blanket of [`Self::suppresses`].
@@ -1439,6 +1564,10 @@ impl UndefSuppression {
 
     /// The name-level suppressions, none of them a substitution's write.
     fn suppresses_unsubstituted(&self, name: &str) -> bool {
+        self.links_to(name) || self.suppresses_unlinked(name)
+    }
+
+    fn suppresses_unlinked(&self, name: &str) -> bool {
         if self.alias_tails.contains(name)
             || self.dict_vars.contains(name)
             || self.script_concat_writes.contains(name)
@@ -1847,11 +1976,13 @@ pub(super) fn build_undef_suppression(
         may_defs: &may_defs,
         considered,
         executable_edges: &fu.sccp.executable_edges,
+        possible_jumps: &fu.cfg.possible_jumps,
         sccp: &fu.sccp,
         initial_global,
         global_aliases,
         dialect,
         ssa: &fu.ssa,
+        finally_exits: &fu.cfg.finally_exits,
         preserved: &fu.sccp.preserved,
         unseen: w210_unseen(fu, considered, initial_global),
     };
@@ -1896,7 +2027,8 @@ pub(super) fn build_undef_suppression(
     let mut s = UndefSuppression {
         cmd_sub_writes: collect_expr_cmd_sub_writes(fu, considered, commands),
         script_concat_writes: collect_script_concat_writes(fu, considered, commands),
-        root_frame_peers: crate::optimiser::store_observers::root_frame_peers(
+        root_frame_peers: crate::optimiser::store_observers::spelled_frame_peers(&fu.cfg, &fu.ssa),
+        linked_peers: crate::optimiser::store_observers::root_frame_peers(
             &fu.cfg, &fu.ssa, commands,
         ),
         killed,
@@ -1919,6 +2051,58 @@ pub(super) fn build_undef_suppression(
 
     s.alias_tails = collect_qualified_variable_alias_tails(fu, considered, commands);
     s
+}
+
+/// Add to `out` each phi that joins such a loop's exit with a
+/// [possible jump](crate::cfg::Function::possible_jumps) out of it: apart from
+/// that jump it holds what the exit does. So does a later phi of one in
+/// `extended`, where the added ones are noted. Whether any was added.
+fn extend_over_possible_jumps(
+    fu: &crate::compilation_unit::FunctionUnit,
+    can_undef: &FxHashSet<(String, crate::ssa::Version)>,
+    ctx: &PhiUndefCtx<'_>,
+    memo: &mut PhiUndefMemo,
+    extended: &mut FxHashSet<(crate::ssa::Symbol, crate::ssa::Version)>,
+    out: &mut FxHashMap<(String, crate::ssa::Version), FxHashSet<String>>,
+) -> bool {
+    if ctx.possible_jumps.is_empty() {
+        return false;
+    }
+    let joins: FxHashSet<BlockId> = ctx.possible_jumps.iter().map(|edge| edge.1).collect();
+    let mut changed = false;
+    for (&join, block) in &fu.ssa.blocks {
+        for phi in &block.phis {
+            let carries = |&version: &crate::ssa::Version| {
+                extended.contains(&(phi.name, fu.ssa.binding_version(phi.name, version)))
+            };
+            if !joins.contains(&join) && !phi.incoming.values().any(carries) {
+                continue;
+            }
+            let name = fu.ssa.var_name(phi.name);
+            let key = (name.to_owned(), phi.version);
+            if out.contains_key(&key) || !can_undef.contains(&key) {
+                continue;
+            }
+            let mut body = FxHashSet::default();
+            let all = phi.incoming.iter().all(|(&pred, &version)| {
+                if !ctx.considered.contains(&pred) || ctx.possible_jumps.contains(&(pred, join)) {
+                    return true;
+                }
+                let binding = fu.ssa.binding_version(phi.name, version);
+                if let Some(blocks) = out.get(&(name.to_owned(), binding)) {
+                    body.extend(blocks.iter().cloned());
+                    return true;
+                }
+                !phi_can_undef(name, version, ctx, memo)
+            });
+            if all && !body.is_empty() && !body.contains(fu.cfg.block_name(join)) {
+                extended.insert((phi.name, phi.version));
+                out.insert(key, body);
+                changed = true;
+            }
+        }
+    }
+    changed
 }
 
 /// Build the [`UndefSuppression::loop_entry_only_undef`] map: loop-header phi
@@ -1950,6 +2134,7 @@ fn build_loop_entry_only_undef(
     // loops run). Innermost loops are marked first; a pass that marks nothing
     // new terminates. Bounded by the forest size (each pass marks ≥1 phi or
     // stops), so at most `loops.len()` passes.
+    let mut extended = FxHashSet::default();
     loop {
         let mut changed = false;
         for natural in &forest.loops {
@@ -1958,7 +2143,7 @@ fn build_loop_entry_only_undef(
             };
             // A provably-empty `foreach` runs zero times: its body-assigned
             // variables are never set, so tclsh always errors — keep firing.
-            if foreach_header_provably_empty(fu, header_id, rules) {
+            if crate::loops::foreach_makes_no_pass(&fu.cfg, header_id, rules) {
                 continue;
             }
             let body_blocks: FxHashSet<String> = natural.blocks.iter().cloned().collect();
@@ -1981,7 +2166,9 @@ fn build_loop_entry_only_undef(
                     // Only in-loop (back-edge) predecessors gate the verdict;
                     // the pre-header entry edge carries the zero-trip undef we
                     // assume away. Non-executable predecessors never read.
-                    if !ctx.considered.contains(&pred) {
+                    if !ctx.considered.contains(&pred)
+                        || ctx.possible_jumps.contains(&(pred, header_id))
+                    {
                         return true;
                     }
                     if !body_blocks.contains(fu.cfg.block_name(pred)) {
@@ -1991,7 +2178,7 @@ fn build_loop_entry_only_undef(
                     if out.contains_key(&(name.clone(), binding)) {
                         return true;
                     }
-                    !phi_can_undef(&name, ver_in, ctx, memo)
+                    !phi_can_undef(&name, ctx.reaching(phi.name, ver_in, pred), ctx, memo)
                 });
                 if entry_only {
                     out.insert(key, body_blocks.clone());
@@ -1999,6 +2186,7 @@ fn build_loop_entry_only_undef(
                 }
             }
         }
+        changed |= extend_over_possible_jumps(fu, can_undef, ctx, memo, &mut extended, &mut out);
         if !changed {
             break;
         }
@@ -2022,33 +2210,6 @@ fn build_loop_entry_only_undef(
         }
     }
     out
-}
-
-/// True when `header_id` is the header of a `foreach` / `lmap` / `dict for`
-/// whose iterator lists are *all* statically-empty literals (so the loop body
-/// provably never runs). The synthetic iterator-binding node placed at the
-/// loop header records each iterator list's text in `args`; an argument splits
-/// to zero elements only for an empty literal (a `$`/`[` substitution splits
-/// to a single opaque element, a non-empty literal to ≥1 element).
-fn foreach_header_provably_empty(
-    fu: &crate::compilation_unit::FunctionUnit,
-    header_id: BlockId,
-    rules: tcl_syntax::word_rules::WordValueRules,
-) -> bool {
-    use crate::ir::Statement;
-    let Some(block) = fu.cfg.blocks.get(&header_id) else {
-        return false;
-    };
-    block.statements.iter().any(|stmt| {
-        matches!(
-            stmt,
-            Statement::Call { foreach_groups: Some(_), args, .. }
-                if !args.is_empty()
-                    && args
-                        .iter()
-                        .all(|a| crate::tcl_expr_eval::split_tcl_list(a, rules).is_empty())
-        )
-    })
 }
 
 /// Local-alias tail names declared by a *qualified* `variable`

@@ -896,6 +896,10 @@ impl crate::expr::ExprCtx for InterpExprCtx<'_> {
         self.operand_start = start as usize;
     }
 
+    fn turns_negated_jumps(&self) -> bool {
+        self.compiled && self.interp.runtime_version().optimises_bytecode()
+    }
+
     fn read_var(&mut self, name: &str) -> Result<crate::expr::Owned, crate::expr::ExprError> {
         let (base, elem) = split_array_ref(name.as_bytes());
         // `expr {$arr($i)}`: the array index is itself substituted (Tcl parses
@@ -1056,13 +1060,13 @@ fn expr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // on that object. A multi-word `expr` concatenates into fresh text that
     // belongs to no object, and re-parses.
     let cached_on = (argv.len() == 2).then(|| argv[1]);
-    let node = match parse_runtime_expr_cached(interp, cached_on, src) {
-        Ok(node) => node,
-        Err(e) => return raise_expr_parse_error(interp, src, &e),
-    };
     // One literal word is compiled with the command.
     let words = interp.compiled_words(argv);
     let compiled = argv.len() == 2 && words.as_ref().is_some_and(|literal| literal[1]);
+    let node = match parse_runtime_expr_cached(interp, cached_on, src, compiled) {
+        Ok(node) => node,
+        Err(e) => return raise_expr_parse_error(interp, src, &e),
+    };
     let replaces = words.is_some() && interp.runtime_version() < tcl_dialect::TclVersion::V8_6;
     let saved = cached_on
         .and_then(|word| interp.arg_line(word))
@@ -1165,7 +1169,7 @@ pub(crate) fn eval_bool_expr(
         Some(line) => interp.push_cond_line_base(line),
         None => None,
     };
-    let node = match parse_runtime_expr_cached(interp, Some(cond), s) {
+    let node = match parse_runtime_expr_cached(interp, Some(cond), s, false) {
         Ok(node) => node,
         Err(e) => {
             if let Some(old) = saved {
@@ -1175,8 +1179,10 @@ pub(crate) fn eval_bool_expr(
         }
     };
     let mut ctx = InterpExprCtx::new(&mut *interp, s, compiled);
-    let result = if compiled && ctx.interp.runtime_version() >= tcl_dialect::TclVersion::V8_6 {
-        crate::expr::eval_condition(&node, &mut ctx)
+    let turns = crate::expr::ExprCtx::turns_negated_jumps(&ctx);
+    let (operand, negated) = tcl_syntax::expr::jump_operand(&node, turns);
+    let result = if turns {
+        crate::expr::eval_condition(operand, &mut ctx)
     } else {
         crate::expr::eval_expr(&node, &mut ctx)
     };
@@ -1189,10 +1195,13 @@ pub(crate) fn eval_bool_expr(
         // The boolean-context refusal keeps its own `-errorcode` (tclsh:
         // `set x o; if {$x} {}` is `TCL VALUE NUMBER`, a NaN condition is
         // `TCL VALUE DOUBLE NAN`), exactly as the eval failure below does.
-        Ok(r) => crate::expr::to_bool(r.as_ptr()).map_err(|e| match e.code {
-            Some(c) => interp.error_with_code(&e.msg, &c),
-            None => interp.set_error(&e.msg),
-        }),
+        Ok(r) => match crate::expr::to_bool(r.as_ptr()) {
+            Ok(holds) => Ok(holds != negated),
+            Err(e) => Err(match e.code {
+                Some(c) => interp.error_with_code(&e.msg, &c),
+                None => interp.set_error(&e.msg),
+            }),
+        },
         // A propagated sub-eval code unwinds the condition: an error keeps its
         // trace (no condition `expr` frame); a `return`/`break`/`continue` from a
         // `[cmd]` substitution carries that code out of the loop/`if`.
@@ -1289,7 +1298,8 @@ fn parse_runtime_expr(
 /// Without this the condition of every `if`/`while`/`for` iteration is re-lexed,
 /// re-parsed, and re-validated from its text on every evaluation. `cached_on`
 /// is `None` where the text belongs to no single object (a multi-word
-/// `expr`), which simply re-parses.
+/// `expr`), which simply re-parses. `compiled_result` is said of the word of
+/// an `expr` the release compiles.
 ///
 /// Only a *successful* parse is cached: an invalid expression must raise its
 /// error on every evaluation, and caching a failure would need the message to be
@@ -1299,16 +1309,27 @@ fn parse_runtime_expr_cached(
     interp: &Interp,
     cached_on: Option<*mut TclObj>,
     source: &str,
+    compiled_result: bool,
 ) -> Result<std::rc::Rc<tcl_syntax::expr::ExprNode>, crate::expr::ExprError> {
     let version = interp.runtime_version();
+    let reading = crate::expr::ExprReading {
+        version,
+        result: compiled_result && version.raises_folded_expr_errors(),
+    };
     if let Some(obj) = cached_on {
-        if let Some(node) = crate::expr::cached_expr(obj, version) {
+        if let Some(node) = crate::expr::cached_expr(obj, reading) {
             return Ok(node);
         }
     }
-    let node = std::rc::Rc::new(parse_runtime_expr(interp, source)?);
+    let mut node = parse_runtime_expr(interp, source)?;
+    if reading.result {
+        node = crate::expr::keep_result_spellings(node, source, &|text| {
+            tcl_syntax::expr::parse_expr(text, None)
+        });
+    }
+    let node = std::rc::Rc::new(node);
     if let Some(obj) = cached_on {
-        crate::expr::cache_expr(obj, version, &node);
+        crate::expr::cache_expr(obj, reading, &node);
     }
     Ok(node)
 }

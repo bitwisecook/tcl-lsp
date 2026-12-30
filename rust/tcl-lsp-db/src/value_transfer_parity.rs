@@ -891,7 +891,7 @@ fn only_a_call_a_summary_may_answer_reads_the_module() {
     let surface = declared_command_surface(&db, file);
     let registry = db.registry(&dialect);
     let options = unit_build_options(&db, file, cfg_key, registry, None, &surface, None);
-    let (_, keys) = build_unit_with_keys(&db, source, options);
+    let (_, keys) = memoised_compilation_unit(&db, source, options);
     let reads = |qname: &str| function_lattice(&db, keys[qname]).sccp.reads_module;
     assert!(reads("::p"));
     assert!(!reads("::q"));

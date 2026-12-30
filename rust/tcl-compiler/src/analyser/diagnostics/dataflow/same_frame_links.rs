@@ -16,6 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 use tcl_registry::frame_effect::FrameLevel;
@@ -24,21 +25,15 @@ use tcl_registry::{
     CallerFrameSelection, CommandRegistry, StateTransition, Traits, VariableAliasTarget,
 };
 
-use crate::command_binding::ModuleCommandMutations;
 use crate::compilation_unit::{ExistencePoint, FunctionUnit};
-use crate::ir::Statement;
+use crate::ir::{Statement, SyntheticMarker};
 use crate::naming::split_element_ref;
-
-mod ordered_host;
-
-use ordered_host::HostProof;
 
 #[derive(Default)]
 pub(super) struct ReadFacts {
     names: HashSet<String>,
     block: String,
     reads: HashMap<i32, HashMap<String, Existence>>,
-    ordered: Option<(i32, HashSet<String>)>,
 }
 
 impl ReadFacts {
@@ -48,7 +43,6 @@ impl ReadFacts {
         params: &HashSet<&str>,
         opaque: &HashSet<String>,
         realm: &crate::realm::CommandBindingRealm,
-        (source, mutations): (&str, Option<&ModuleCommandMutations>),
     ) -> Self {
         let Some(registry) = registry else {
             return Self::default();
@@ -67,7 +61,6 @@ impl ReadFacts {
         // to the ordinary reaching-definition and existence checks.
         let mut cell_state = Cells::new(params, registry, opaque);
         let mut reads = HashMap::new();
-        let mut ordered = None;
         for (index, statement) in block.statements.iter().enumerate() {
             let Ok(index) = i32::try_from(index) else {
                 break;
@@ -81,8 +74,13 @@ impl ReadFacts {
                 break;
             }
             let state = &cell_state;
-            for &symbol in statement.uses.keys() {
-                let name = unit.ssa.var_name(symbol);
+            // The effects of a host's words stand before it and name none of
+            // its reads.
+            let of_words = statement.statement.word_effects_host().is_some();
+            let named = (statement.uses.keys().chain(statement.defs.keys()))
+                .map(|&symbol| unit.ssa.var_name(symbol));
+            let observed = state.observed.iter().map(String::as_str);
+            for name in named.chain(observed.filter(|_| of_words)) {
                 if state.observed.contains(name) {
                     let fact = state.existence(name);
                     if split_element_ref(name).is_some() && fact == Existence::Unbound {
@@ -94,50 +92,15 @@ impl ReadFacts {
                         .insert(name.to_owned(), fact);
                 }
             }
-            let mut proof = HostProof::Unexamined;
-            if index == 1
-                && cell_state.aliases.len() == 1
-                && !cell_state.jim
-                && let Some(mutations) = mutations
-                && mutations.trusts(block.statements[0].statement.canonical_command_or_source())
-                && let Statement::Call {
-                    tokens: Some(tokens),
-                    ..
-                } = &statement.statement
-            {
-                proof = ordered_host::prove(&cell_state, tokens, unit, source, registry, mutations);
-            }
-            match proof {
-                HostProof::Nested(bound) => {
-                    ordered = Some((index, bound));
-                    break;
-                }
-                HostProof::NoCommands => {
-                    if !cell_state.advance_direct(statement, unit, registry) {
-                        break;
-                    }
-                }
-                HostProof::Unexamined => {
-                    if !cell_state.advance(statement, unit, registry) {
-                        break;
-                    }
-                }
+            if !cell_state.advance(statement, unit, registry) {
+                break;
             }
         }
         Self {
             names: cell_state.observed,
             block: block.name.clone(),
             reads,
-            ordered,
         }
-    }
-
-    pub(super) fn ordered_bound(&self, block: &str, at: i32, name: &str) -> bool {
-        block == self.block
-            && self
-                .ordered
-                .as_ref()
-                .is_some_and(|(index, bound)| at == *index && bound.contains(name))
     }
 
     pub(super) fn tracks(&self, name: &str) -> bool {
@@ -263,16 +226,6 @@ impl<'a> Cells<'a> {
         if nested.opaque || nested.all_commands().next().is_some() {
             return false;
         }
-        self.advance_direct(statement, unit, registry)
-    }
-
-    fn advance_direct(
-        &mut self,
-        statement: &crate::ssa::SsaStatement,
-        unit: &FunctionUnit,
-        registry: &CommandRegistry,
-    ) -> bool {
-        let direct = &statement.statement;
         match direct {
             Statement::AssignConst {
                 name, name_braced, ..
@@ -360,6 +313,75 @@ fn exact_link<'a>(
     let (local, target) = (alias.local.literal()?, variable.literal()?);
     let base = split_element_ref(target).map_or(target, |(base, _)| base);
     (level.is_current_frame() && local_name(local) && local_name(base)).then_some((local, target))
+}
+
+/// `aliases` without the links to a name of this very frame that a script
+/// makes in it (`time {upvar 0 b a}`), where nothing binds the name linked
+/// to: such a link leaves both unset.
+pub(in crate::analyser::diagnostics) fn without_unset_links<'a>(
+    aliases: &'a HashSet<String>,
+    unit: &FunctionUnit,
+    bound: impl Fn(&str) -> bool,
+    registry: &CommandRegistry,
+) -> Cow<'a, HashSet<String>> {
+    let is_link =
+        |statement: &Statement| statement.synthetic_marker() == Some(SyntheticMarker::FrameLink);
+    let statements = unit.ssa.blocks.values().flat_map(|block| &block.statements);
+    if !statements
+        .clone()
+        .any(|statement| is_link(&statement.statement))
+    {
+        return Cow::Borrowed(aliases);
+    }
+    let mut kept = HashSet::new();
+    let mut unset = HashSet::new();
+    let defined: HashSet<&str> = statements
+        .clone()
+        .flat_map(|statement| statement.defs.keys())
+        .map(|&symbol| unit.ssa.var_name(symbol))
+        .map(|name| split_element_ref(name).map_or(name, |(base, _)| base))
+        .collect();
+    for statement in statements {
+        let statement = &statement.statement;
+        let Statement::Call { command, args, .. } = statement else {
+            continue;
+        };
+        let link = is_link(statement)
+            .then(|| only_link(statement, registry))
+            .flatten()
+            .filter(|(_, target)| {
+                let base = split_element_ref(target).map_or(target.as_str(), |(base, _)| base);
+                !defined.contains(base) && !aliases.contains(base) && !bound(base)
+            });
+        if let Some((local, _)) = link {
+            unset.insert(local);
+        } else {
+            let mut locals = crate::var_scoping::scope_alias_local_indices(registry, command, args);
+            locals.extend(crate::lowering::variable_trace_write_indices(
+                registry, command, args,
+            ));
+            kept.extend(
+                locals
+                    .into_iter()
+                    .filter_map(|index| args.get(index).cloned()),
+            );
+        }
+    }
+    unset.retain(|local| !kept.contains(local));
+    Cow::Owned(aliases.difference(&unset).cloned().collect())
+}
+
+/// The local and the target of a statement that makes one link in its frame.
+fn only_link(statement: &Statement, registry: &CommandRegistry) -> Option<(String, String)> {
+    let facts = crate::var_escape::helpers::invocation_facts(statement, registry)?;
+    let [fact] = facts.state_transitions.declared()?.facts() else {
+        return None;
+    };
+    let StateTransition::VariableCellAlias(alias) = &fact.transition else {
+        return None;
+    };
+    let (local, target) = exact_link(alias, registry)?;
+    Some((local.to_owned(), target.to_owned()))
 }
 
 fn local_name(name: &str) -> bool {

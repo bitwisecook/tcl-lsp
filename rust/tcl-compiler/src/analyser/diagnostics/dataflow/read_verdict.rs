@@ -33,23 +33,29 @@
 use std::collections::HashSet;
 
 use rustc_hash::FxHashMap;
-use tcl_registry::value_transfer::{DomainFact, Existence, FactView};
+use tcl_registry::value_transfer::{BindingKind, DomainFact, Existence, FactView};
 
-use super::super::helpers::{PhiUndefCtx, PhiUndefMemo, UndefSuppression, phi_can_undef};
+use super::super::helpers::{
+    PhiUndefCtx, PhiUndefMemo, UndefSuppression, phi_can_undef, version_read_in,
+};
+use super::ordered_guards::Guards;
 use super::same_frame_links;
 use super::{
     ArrayDefaults, array_base_may_be_defined, barrier_body_locally_sets,
-    computed_command_is_given_the_name, embedded_cell_update_read, is_existence_query_word,
-    may_define_at, reads_only_array_base, reportable, statement_is_synthetic_effect,
-    substituted_before_it_is_set, unbound_element_base, use_site_safe_initialises,
+    computed_command_is_given_the_name, computed_command_may_have_bound, embedded_cell_update_read,
+    is_existence_query_word, may_define_at, reads_only_array_base, reportable,
+    statement_is_synthetic_effect, substituted_before_it_is_set, unbound_element_base,
+    use_site_safe_initialises,
 };
 use crate::analyser::state::Analyser;
 use crate::cfg::{BlockId, Terminator};
 use crate::compilation_unit::{ExistencePoint, FunctionUnit};
 use crate::def_use::{DefKind, DefUseChain};
 use crate::ir::Statement;
+use crate::realm::HeadVerdict;
 use crate::ssa::{UseClass, Version};
 use crate::unseen_effects::UnseenView;
+use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(in crate::analyser::diagnostics) enum TraceEvidence {
@@ -91,10 +97,12 @@ pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
     pub unseen: UnseenView<'a>,
     /// The function has a procedure behind it (a `proc`, method or lambda).
     pub in_procedure: bool,
+    /// Which arguments of a call `head` makes with that many words the
+    /// procedure of the module it names never looks at; the flag says a `proc`
+    /// is known to have taken the name over there.
+    pub unread_arguments: UnreadArguments<'a>,
     /// Whole-module mutations that can invalidate a result-dependent write.
     pub command_mutations: Option<&'a crate::command_binding::ModuleCommandMutations>,
-    /// Whole-module dispatch and trace facts for the exact alias replay.
-    pub ordered_alias_mutations: Option<&'a crate::command_binding::ModuleCommandMutations>,
 }
 
 /// One read put to the verdict.
@@ -132,14 +140,14 @@ pub(in crate::analyser::diagnostics) enum Verdict {
 
 /// The per-function state the verdict fills as it goes.
 pub(in crate::analyser::diagnostics) struct ReadState<'a> {
-    links: same_frame_links::ReadFacts,
+    pub(super) links: same_frame_links::ReadFacts,
     array_defaults: ArrayDefaults<'a>,
     memo: PhiUndefMemo,
-    names: FxHashMap<(String, Version, bool), Option<NameFacts>>,
+    names: FxHashMap<(String, Version, Version, bool), Option<NameFacts>>,
 }
 
-/// The facts of one `(name, version)` the verdict reads at each of its
-/// reads; `None` in [`ReadState::names`] where no read of it can report.
+/// The facts of one name, by the version a read names and the one it reaches
+/// ([`version_read_in`]), that the verdict reads at each of its reads; `None` in [`ReadState::names`] where no read of it can report.
 #[derive(Clone, Copy)]
 struct NameFacts {
     startup: StartupReadFacts,
@@ -193,9 +201,14 @@ pub(super) enum EarlierScript {
     Binds,
     /// The script may have unbound it.
     Unbinds,
+    /// The statement runs no script a replay covers.
+    NoScript,
     /// No replay of the statement says.
     Unknown,
 }
+
+/// Which arguments of a call the callee never looks at.
+pub(crate) type UnreadArguments<'a> = &'a dyn Fn(&str, usize, bool) -> Option<Vec<bool>>;
 
 /// The [`EarlierScript`] a statement of the block, by its index, leaves of a
 /// place.
@@ -212,15 +225,21 @@ impl Analyser {
         index: i32,
         name: &str,
     ) -> Existence {
-        use tcl_registry::value_transfer::BindingKind;
         if frame.params.contains(name)
             || frame.extra_known_defined.contains(name)
             || self.startup_read_facts(frame, name, 0, false).readable
         {
             return Existence::Bound(BindingKind::Either);
         }
+        // An element may be any of an array the frame did not make.
+        let array = crate::naming::split_element_ref(name).map(|(array, _)| array);
         if name.contains("::")
             || frame.scope_aliases.contains(name)
+            || array.is_some_and(|array| {
+                frame.scope_aliases.contains(array)
+                    || frame.params.contains(array)
+                    || frame.extra_known_defined.contains(array)
+            })
             || frame.supp.suppresses(name)
             || frame.unseen.ran_before_must(&fu.ssa, block, index)
             || frame.unseen.callee_may_write_before(&fu.ssa, block, index)
@@ -253,13 +272,18 @@ impl Analyser {
         if entry == OrderedEntry::Invocation && fact != Existence::MayBound {
             return fact;
         }
-        let (Some(symbol), Some(body), Ok(index)) = (
-            fu.ssa.var_symbol(name),
-            fu.ssa.blocks.get(&block),
-            usize::try_from(index),
-        ) else {
+        if entry == OrderedEntry::SelectedScript
+            && fact == Existence::Pending
+            && self.unbound_since_its_twin(fu, frame, (block, index), name, earlier)
+        {
+            return Existence::MayBound;
+        }
+        let (Some(symbol), Some(body)) = (fu.ssa.var_symbol(name), fu.ssa.blocks.get(&block))
+        else {
             return fact;
         };
+        // A negative index is the block's terminator.
+        let index = usize::try_from(index).unwrap_or(body.statements.len());
         let defining = body.statements[..index]
             .iter()
             .enumerate()
@@ -274,10 +298,14 @@ impl Analyser {
         let Some(registry) = self.registry.as_deref() else {
             return fact;
         };
+        let can_undef = frame
+            .supp
+            .can_undef
+            .contains(&(name.to_owned(), version_read_in(fu, name, binding, block)));
         let projected = match fact {
             Existence::MayBound
                 if binding != 0
-                    && !frame.supp.can_undef.contains(&key)
+                    && !can_undef
                     && !frame.supp.killed.contains(&key)
                     && (!frame.supp.may_defs.contains_key(&key)
                         || frame.supp.binding_arms.contains(&key))
@@ -286,11 +314,11 @@ impl Analyser {
                             !truthy_output_writer(&body.statements[at].statement, registry)
                         })) =>
             {
-                Existence::Bound(tcl_registry::value_transfer::BindingKind::Either)
+                Existence::Bound(BindingKind::Either)
             }
             Existence::Pending if frame.supp.killed.contains(&key) => Existence::Unbound,
             Existence::Pending
-                if version == 0
+                if (version == 0 || (entry == OrderedEntry::BeforePrelude && can_undef))
                     && !name.contains("::")
                     && !frame.scope_aliases.contains(name)
                     && !frame.supp.suppresses(name)
@@ -328,26 +356,64 @@ impl Analyser {
         if projected != fact && entry == OrderedEntry::SelectedScript {
             // No statement since the place's last binding names it, so only
             // what an earlier script's replay shows of it is evidence.
-            let mut entered = projected;
-            for at in clobbers {
-                match (earlier(at, name), fact) {
-                    (EarlierScript::Keeps, _) => {}
-                    (EarlierScript::Binds, Existence::MayBound) => break,
-                    (EarlierScript::Unknown, Existence::MayBound) => entered = Existence::Pending,
-                    _ => return fact,
-                }
-            }
-            return entered;
+            return after_earlier_scripts(clobbers.map(|at| earlier(at, name)), projected, fact);
         }
-        if projected != fact && clobbers.next().is_none() {
-            if fact == Existence::MayBound {
-                Existence::Pending
-            } else {
-                projected
-            }
-        } else {
-            fact
+        match fact {
+            // Every path binds it. Code since then that may do anything is no
+            // evidence that it unset the name.
+            Existence::MayBound if projected != fact => Existence::Pending,
+            _ if projected != fact && clobbers.next().is_none() => projected,
+            _ => fact,
         }
+    }
+
+    /// Whether an earlier script of the block unset `name`, which the root
+    /// frame's `::name` had bound, with no write of either spelling since.
+    fn unbound_since_its_twin(
+        &self,
+        fu: &FunctionUnit,
+        frame: &ReadFrame<'_>,
+        (block, index): (BlockId, i32),
+        name: &str,
+        earlier: EarlierScripts<'_>,
+    ) -> bool {
+        let (Some(registry), Some(body), Ok(index)) = (
+            self.registry.as_deref(),
+            fu.ssa.blocks.get(&block),
+            usize::try_from(index),
+        ) else {
+            return false;
+        };
+        if frame.scope_aliases.contains(name) || frame.supp.suppresses(name) {
+            return false;
+        }
+        let place = crate::naming::root_variable_spelling(name);
+        let array = crate::naming::split_element_ref(place).map(|(array, _)| array);
+        for at in (0..index).rev() {
+            match earlier(at, name) {
+                EarlierScript::Unbinds => return fu.cfg.in_root_frame(),
+                EarlierScript::Binds => return false,
+                EarlierScript::Keeps => continue,
+                EarlierScript::NoScript | EarlierScript::Unknown => {}
+            }
+            let statement = &body.statements[at];
+            let written = statement.defs.keys().any(|&symbol| {
+                let written = crate::naming::root_variable_spelling(fu.ssa.var_name(symbol));
+                written == place || Some(written) == array
+            });
+            if written
+                || crate::sccp::may_clobber_existence(
+                    &statement.statement,
+                    (&fu.ssa, &fu.cfg),
+                    registry,
+                    self.lexer_config(),
+                    (place, Existence::Bound(BindingKind::Either)),
+                )
+            {
+                return false;
+            }
+        }
+        false
     }
 
     /// The per-function state for [`Self::read_verdict`].
@@ -363,7 +429,6 @@ impl Analyser {
                 &frame.params,
                 frame.extra_known_defined,
                 &self.head_identities,
-                (&self.source, frame.ordered_alias_mutations),
             )
         } else {
             same_frame_links::ReadFacts::default()
@@ -400,13 +465,13 @@ impl Analyser {
         {
             return Verdict::Silent;
         }
-        if self.rebound_name_read(fu, read) {
+        if self.rebound_name_read(fu, read) || self.only_in_unread_arguments(frame, read) {
             return Verdict::Silent;
         }
         let Some(facts) = self.read_name_facts(fu, frame, state, read) else {
             return Verdict::Silent;
         };
-        if read_path_writes(fu, frame, facts, read) {
+        if self.read_path_writes(fu, frame, facts, read) {
             return Verdict::Silent;
         }
         let linked = state.links.at(read.block_name, read.index, read.name);
@@ -455,18 +520,75 @@ impl Analyser {
         {
             return destroy_verdict(args, facts, read, fact());
         }
-        if state
-            .links
-            .ordered_bound(read.block_name, read.index, read.name)
-        {
-            return Verdict::Silent;
-        }
         if facts.startup.readable
             || (use_site_safe_initialises(read.statement, read.name) && set_before_read())
         {
             return Verdict::Silent;
         }
-        fact().map_or(Verdict::Silent, Verdict::ReadBeforeSet)
+        match fact() {
+            Some(fact)
+                if facts.kill == Some(Kill::Unset)
+                    || !computed_command_may_have_bound(
+                        fu,
+                        (read.block, read.index),
+                        read.name,
+                    ) =>
+            {
+                Verdict::ReadBeforeSet(fact)
+            }
+            _ => Verdict::Silent,
+        }
+    }
+
+    /// Whether the statement mentions the name only in braced words of a call
+    /// to a procedure of the module that never looks at them (#3106). A braced
+    /// word is otherwise taken for a script the callee may run in this frame.
+    fn only_in_unread_arguments(&self, frame: &ReadFrame<'_>, read: &Read<'_>) -> bool {
+        let Some(
+            statement @ Statement::Call {
+                command,
+                args,
+                tokens: Some(tokens),
+                ..
+            },
+        ) = read.statement
+        else {
+            return false;
+        };
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        let taken_over = matches!(
+            self.head_identities.verdict_at(command, read.span.start()),
+            HeadVerdict::Rebound { .. }
+        );
+        if read.class != UseClass::Substituted
+            || !(0..args.len()).any(|index| tokens.arg_is_braced_literal(index))
+            || (registry.get(command).is_some() && !taken_over)
+        {
+            return false;
+        }
+        let head = statement.canonical_command_or_source();
+        let Some(unread) = (frame.unread_arguments)(head, args.len(), taken_over) else {
+            return false;
+        };
+        let mut scanner = VarReferenceScanner::with_config(
+            VarScanOptions {
+                include_var_read_roles: true,
+                element_qualified: true,
+                ..Default::default()
+            },
+            self.lexer_config(),
+        );
+        let mut mentions = |text: &str| scanner.scan_word(text, registry).contains(read.name);
+        !mentions(command)
+            && args
+                .iter()
+                .zip(unread)
+                .enumerate()
+                .all(|(index, (arg, unread))| {
+                    (unread && tokens.arg_is_braced_literal(index)) || !mentions(arg)
+                })
     }
 
     /// The registry's by-name role belongs to the command the head reaches.
@@ -511,11 +633,17 @@ impl Analyser {
         state: &mut ReadState<'_>,
         read: &Read<'_>,
     ) -> Option<NameFacts> {
-        let key = (read.name.to_owned(), read.version, read.chain.is_some());
+        let reached = version_read_in(fu, read.name, read.version, read.block);
+        let key = (
+            read.name.to_owned(),
+            read.version,
+            reached,
+            read.chain.is_some(),
+        );
         if let Some(facts) = state.names.get(&key) {
             return *facts;
         }
-        let facts = self.compute_name_facts(fu, frame, state, read);
+        let facts = self.compute_name_facts(fu, frame, state, read, reached);
         state.names.insert(key, facts);
         facts
     }
@@ -526,6 +654,7 @@ impl Analyser {
         frame: &ReadFrame<'_>,
         state: &mut ReadState<'_>,
         read: &Read<'_>,
+        reached: Version,
     ) -> Option<NameFacts> {
         let (name, version) = (read.name, read.version);
         let key = (name.to_owned(), version);
@@ -538,9 +667,9 @@ impl Analyser {
             Some(chain) => {
                 chain.definition.kind == DefKind::Parameter
                     || killed
-                    || supp.can_undef.contains(&key)
+                    || supp.can_undef.contains(&(name.to_owned(), reached))
             }
-            None => self.return_version_can_undef(fu, frame, &mut state.memo, name, version),
+            None => self.return_version_can_undef(fu, frame, &mut state.memo, name, reached),
         };
         let link_read = state.links.tracks(name);
         if (!undef || frame.params.contains(name)) && !link_read {
@@ -608,11 +737,13 @@ impl Analyser {
             may_defs: &frame.supp.may_defs,
             considered: frame.considered,
             executable_edges: &fu.sccp.executable_edges,
+            possible_jumps: &fu.cfg.possible_jumps,
             sccp: &fu.sccp,
             initial_global: frame.initial_global,
             global_aliases: frame.global_aliases,
             dialect: Some(context.context().authoring_query()),
             ssa: &fu.ssa,
+            finally_exits: &fu.cfg.finally_exits,
             preserved: &fu.sccp.preserved,
             unseen: frame.unseen,
         };
@@ -678,7 +809,7 @@ impl Analyser {
             (&self.head_identities, read.span.start()),
         ) || read.statement.is_some_and(statement_is_synthetic_effect)
             || is_existence_query_word(read.statement, read.name, registry, config)
-            || self.tolerates_absent_read(read.statement, read.name, read.span)
+            || self.tolerates_absent_read(read.statement, read.terminator, read.name, read.span)
             || self.expression_guards_use(read.statement, read.terminator, read.name, read.span)
             || computed_command_is_given_the_name(read.statement, read.name, registry, config)
             || (fu.sccp.guarded(&fu.ssa, read.name, read.block)
@@ -687,32 +818,58 @@ impl Analyser {
     }
 }
 
-/// Whether the path to the read writes the name where SSA does not see
-/// it: a route the solver proved never runs past a preserved
-/// definition, a loop that may run and assigns it on every pass, an
-/// `expr` substitution or a `dict with` key ahead of the read, or, for
-/// the entry version, code the module cannot see that runs first on
-/// every path.
-fn read_path_writes(
-    fu: &FunctionUnit,
-    frame: &ReadFrame<'_>,
-    facts: NameFacts,
-    read: &Read<'_>,
-) -> bool {
-    let supp = frame.supp;
-    let key = (read.name.to_owned(), read.version);
-    (supp.preserved_undef.contains(&key) && !fu.sccp.executable_blocks.contains(&read.block))
-        || supp.after_loop_defined(&key, read.block_name)
-        || supp.written_by_substitution_before(read.name, &fu.ssa, read.block, read.index)
-        || (facts.kill.is_none()
-            && supp.written_by_dictionary_before(read.name, &fu.ssa, read.block, read.index))
-        || (unseen_may_supply_entry(fu, frame, facts, read)
-            && (frame
-                .unseen
-                .ran_before_must(&fu.ssa, read.block, read.index)
-                || frame
+impl Analyser {
+    /// Whether the path to the read writes the name where SSA does not see
+    /// it: a route the solver proved never runs past a preserved
+    /// definition, a loop that may run and assigns it on every pass, an
+    /// `expr` substitution or a `dict with` key ahead of the read, or, for
+    /// the entry version, code the module cannot see that runs first on
+    /// every path.
+    fn read_path_writes(
+        &self,
+        fu: &FunctionUnit,
+        frame: &ReadFrame<'_>,
+        facts: NameFacts,
+        read: &Read<'_>,
+    ) -> bool {
+        let supp = frame.supp;
+        let key = (read.name.to_owned(), read.version);
+        (supp.preserved_undef.contains(&key) && !fu.sccp.executable_blocks.contains(&read.block))
+            || supp.after_loop_defined(&key, read.block_name)
+            || supp.written_by_substitution_before(read.name, &fu.ssa, read.block, read.index)
+            || (facts.kill.is_none()
+                && supp.written_by_dictionary_before(read.name, &fu.ssa, read.block, read.index))
+            || (facts.kill.is_none()
+                && self.registry.as_deref().is_some_and(|registry| {
+                    Guards::new(self, registry, frame).caught_link_may_set(
+                        fu,
+                        (read.block, read.index),
+                        read.name,
+                    )
+                }))
+            || (supp.links_to(read.name)
+                && self.registry.as_deref().is_none_or(|registry| {
+                    Guards::new(self, registry, frame).link_may_set(
+                        fu,
+                        (read.block, read.index),
+                        read.name,
+                    )
+                }))
+            || (unseen_may_supply_entry(fu, frame, facts, read)
+                && (frame
                     .unseen
-                    .callee_may_write_before(&fu.ssa, read.block, read.index)))
+                    .ran_before_must(&fu.ssa, read.block, read.index)
+                    || frame
+                        .unseen
+                        .callee_may_write_before(&fu.ssa, read.block, read.index)
+                    || self.registry.as_deref().is_some_and(|registry| {
+                        Guards::new(self, registry, frame).script_elsewhere_may_set(
+                            fu,
+                            (read.block, read.index),
+                            read.name,
+                        )
+                    })))
+    }
 }
 
 /// Code that runs after a merge can supply its missing entry binding. A
@@ -823,7 +980,7 @@ fn root_twin_existence(
     index: i32,
     name: &str,
 ) -> Option<Existence> {
-    if !fu.cfg.root_frame {
+    if !fu.cfg.in_root_frame() {
         return None;
     }
     let base = crate::naming::split_element_ref(name).map(|(base, _)| base);
@@ -870,4 +1027,25 @@ fn guard_tested_possibly_bound(fu: &FunctionUnit, name: &str, block: BlockId) ->
         .guard_tests(&fu.ssa, name, block)
         .into_iter()
         .any(|test| reportable(&place_fact_at(fu, test, -1, name)) != Some(Existence::Unbound))
+}
+
+/// What a place holds after the `earlier` scripts, latest first: `projected`,
+/// unless one of them leaves only the sparse `fact` as evidence.
+fn after_earlier_scripts(
+    earlier: impl Iterator<Item = EarlierScript>,
+    projected: Existence,
+    fact: Existence,
+) -> Existence {
+    let mut entered = projected;
+    for script in earlier {
+        match (script, fact) {
+            (EarlierScript::Keeps, _) | (EarlierScript::NoScript, Existence::Pending) => {}
+            (EarlierScript::Binds, Existence::MayBound) => break,
+            (EarlierScript::Unknown | EarlierScript::NoScript, Existence::MayBound) => {
+                entered = Existence::Pending;
+            }
+            _ => return fact,
+        }
+    }
+    entered
 }

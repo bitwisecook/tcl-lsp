@@ -120,6 +120,8 @@ pub struct ConnectionScoped {
     pub names: Vec<String>,
     /// Whether a handler writes a computed name, so any name may be bound.
     pub any: bool,
+    /// The iRules beside the module, which share the connection.
+    pub others: crate::other_irules::OtherIrules,
 }
 
 impl ConnectionScoped {
@@ -131,6 +133,7 @@ impl ConnectionScoped {
                 .names
                 .binary_search_by(|held| held.as_str().cmp(name))
                 .is_ok()
+            || self.others.may_use_variable(name)
     }
 }
 
@@ -787,8 +790,9 @@ pub(crate) fn call_literal_words(
 
 /// The step each place a call statement's `Name` arguments name takes from
 /// its callee's transfer summary: what the read-before-set check reads of the
-/// call. Empty for any other statement, and for a call the summary does not
-/// answer or that never completes normally.
+/// call. A callee that always fails before it touches them leaves each as it
+/// was. Empty for any other statement, and for a call the summary does not
+/// answer or that never completes normally for another reason.
 pub(crate) fn summary_steps(
     module: &crate::interprocedural::ModuleProcedures<'_>,
     function: &str,
@@ -797,8 +801,50 @@ pub(crate) fn summary_steps(
 ) -> Vec<(String, ExistenceStep)> {
     match statement_transfer(module, function, statement, view) {
         Some(crate::interprocedural::CallTransfer::Places(places)) => places,
-        _ => Vec::new(),
+        Some(crate::interprocedural::CallTransfer::Never) => {
+            call_places(module, function, statement, view)
+                .map_or_else(Default::default, |(callee, words)| {
+                    let words: Vec<_> = words.iter().map(Option::as_deref).collect();
+                    module.places_left_alone(&callee, &words)
+                })
+                .into_iter()
+                .map(|place| (place, ExistenceStep::PRESERVE))
+                .collect()
+        }
+        None => Vec::new(),
     }
+}
+
+/// The places the call `statement` names that its callee binds unless one of its
+/// loops makes no pass
+/// ([`crate::interprocedural::ModuleProcedures::places_loops_bind`]).
+pub(crate) fn places_loops_bind(
+    module: &crate::interprocedural::ModuleProcedures<'_>,
+    function: &str,
+    statement: &Statement,
+    (config, profile): (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
+) -> Vec<String> {
+    let Statement::Call {
+        command,
+        args,
+        tokens,
+        ..
+    } = statement
+    else {
+        return Vec::new();
+    };
+    let Some(callee) = module.resolve(command, function, FoldTrust::ObservedBindings) else {
+        return Vec::new();
+    };
+    let Some(words) = call_literal_words(args, tokens.as_ref(), config, profile) else {
+        return Vec::new();
+    };
+    let words: Vec<Option<&str>> = words.iter().map(Option::as_deref).collect();
+    module
+        .places_loops_bind(&callee, &words)
+        .into_iter()
+        .map(str::to_owned)
+        .collect()
 }
 
 /// The transfer summary of a call statement's callee, resolved from
@@ -807,8 +853,21 @@ fn statement_transfer(
     module: &crate::interprocedural::ModuleProcedures<'_>,
     function: &str,
     statement: &Statement,
-    (config, profile): (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
+    view: (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
 ) -> Option<crate::interprocedural::CallTransfer> {
+    let (callee, words) = call_places(module, function, statement, view)?;
+    let words: Vec<Option<&str>> = words.iter().map(Option::as_deref).collect();
+    module.call_transfer(&callee, &words)
+}
+
+/// The procedure a call statement reaches from `function`, and its literal
+/// words.
+fn call_places(
+    module: &crate::interprocedural::ModuleProcedures<'_>,
+    function: &str,
+    statement: &Statement,
+    (config, profile): (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
+) -> Option<(String, Vec<Option<String>>)> {
     let Statement::Call {
         command,
         args,
@@ -824,8 +883,7 @@ fn statement_transfer(
     }
     let callee = module.resolve(command, function, FoldTrust::ObservedBindings)?;
     let words = call_literal_words(args, tokens.as_ref(), config, profile)?;
-    let words: Vec<Option<&str>> = words.iter().map(Option::as_deref).collect();
-    module.call_transfer(&callee, &words)
+    Some((callee, words))
 }
 
 /// Each word's literal text, `None` for a word that substitutes.
@@ -2723,6 +2781,15 @@ impl<'a> LatticeDriver<'a> {
             .is_some_and(|f| f.mutations.builtin_verdict(head, f.trust).trusted())
     }
 
+    /// Whether an existence test spelled `head` guards the reads after it
+    /// ([`crate::command_binding::ModuleCommandMutations::keeps_existence_test`]).
+    pub(crate) fn guards(&self, head: &str) -> bool {
+        self.trusted(head)
+            || self
+                .folds
+                .is_some_and(|f| f.mutations.keeps_existence_test(head))
+    }
+
     /// Whether the call `statement` runs the command it was lowered to: that
     /// name holds ([`Self::trusted`]), and so does the alias or renamed name
     /// the source spells.
@@ -3604,6 +3671,29 @@ impl<'a> LatticeDriver<'a> {
         }
     }
 
+    /// Whether a nested command of `statement`'s words may write a variable:
+    /// one it names or may compute, or a definition of the statement that no
+    /// word of its own spells (a procedure's write through `upvar`).
+    fn words_may_store(
+        &self,
+        statement: &Statement,
+        args: &[String],
+        defs: &[(String, ValueKey)],
+    ) -> bool {
+        if !args.iter().any(|word| word.contains('[')) {
+            return false;
+        }
+        let nested = crate::ir_helpers::evaluated_command_substitutions(statement, self.registry);
+        let written = crate::ir_helpers::variable_write_effects_from_commands(
+            nested.all_commands(),
+            self.registry,
+        );
+        nested.opaque
+            || written.opaque
+            || !written.names.is_empty()
+            || defs.iter().any(|(name, _)| !args.contains(name))
+    }
+
     /// A `Call` statement's defs, each with its value. The synthetic loop
     /// header the CFG builder emits — the one `Call` carrying
     /// `foreach_groups` — has a declared structure the solver applies: its
@@ -3641,7 +3731,19 @@ impl<'a> LatticeDriver<'a> {
                 &self.lexer_config,
                 self.context.profile,
             );
-            return self.evaluate_source_call(head, &cooked, &defs, (uses, values, ssa), true);
+            let answer = self.evaluate_source_call(head, &cooked, &defs, (uses, values, ssa), true);
+            // A nested command that a word runs may have stored before the
+            // raise, and the answer names only what this command stores. No
+            // store counted keeps the path from before the statement open.
+            return match answer {
+                DefValues::Raised(_) if self.words_may_store(&stmt_ssa.statement, args, &defs) => {
+                    DefValues::Raised(Box::new(RaisedDefs {
+                        prefix: Some(widened(&defs)),
+                        written: 0,
+                    }))
+                }
+                answer => answer,
+            };
         };
         // Extra definitions mirror qualified binders in the namespace frame.
         let binder_count = groups.iter().sum::<usize>();
@@ -4376,6 +4478,7 @@ impl<'a> LatticeDriver<'a> {
             policy
         };
         let answer = self.route_answer(semantics, &inputs, (&binding, nested));
+        let answer = inputs.after_unread_words(answer);
         let raised = self.word_error.get();
         self.word_error.set(outer || raised);
         let answer = if raised {
@@ -6907,6 +7010,36 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> LatticeInputs<'_, S
         }
     }
 
+    /// `answer`, once the nested commands of every word have run. A route may
+    /// answer without reading the words (`error` raises whatever its message
+    /// is), but Tcl runs them first: a word that is not exact leaves the
+    /// effects of its commands unknown.
+    fn after_unread_words(&self, answer: LiftedAnswer) -> LiftedAnswer {
+        let LiftedAnswer::Evaluated(outcomes) = &answer else {
+            return answer;
+        };
+        // Effect-free words are not kept once read, so a route that completes
+        // normally, having read them, is not asked to run them again.
+        if matches!(self.words, Words::Independent)
+            && outcomes
+                .iter()
+                .all(|outcome| outcome.completion.is_normal())
+        {
+            return answer;
+        }
+        for (index, (source, operand)) in self.sources.iter().zip(&self.view.operands).enumerate() {
+            if !matches!(source, OperandSource::Substituted) || !operand.text.contains('[') {
+                continue;
+            }
+            match self.operand(OperandId(index), FactDomain::ExactValue) {
+                FactView::Exact(..) => {}
+                FactView::Pending => return LiftedAnswer::Pending,
+                _ => return LiftedAnswer::Declined(DeclineReason::StatefulNested),
+            }
+        }
+        answer
+    }
+
     /// `answer` with the writes the words made ahead of each outcome's own,
     /// for a route that does not carry them itself: the expression engine
     /// starts from the words' state, and every other route's outcome says
@@ -7685,6 +7818,34 @@ impl StateInputs<'_> {
         Ok(exact_of_bytes(bytes))
     }
 
+    /// Whether the nested commands of every word are known to store nothing
+    /// ahead of `completion`. A route may raise without reading its words
+    /// (`error` raises whatever its message is), but Tcl runs their commands
+    /// first; an exact word stored nothing ([`Self::run_nested`]).
+    fn ran_nested_words(&self, completion: &CompletionOutcome) -> Result<(), DeclineReason> {
+        if completion.is_normal() {
+            return Ok(());
+        }
+        let known = self
+            .view
+            .operands
+            .iter()
+            .enumerate()
+            .all(|(index, operand)| {
+                operand.kind == InvocationWordKind::Literal
+                    || !operand.text.contains('[')
+                    || matches!(
+                        self.operand(OperandId(index), FactDomain::ExactValue),
+                        FactView::Exact(..)
+                    )
+            });
+        if known {
+            Ok(())
+        } else {
+            Err(DeclineReason::StatefulNested)
+        }
+    }
+
     /// The one command of `script` run over the state by its declared route —
     /// a registry-owned evaluator or the expression engine — under the
     /// effect-free policy: a command that stores declines, as one with no
@@ -7743,6 +7904,11 @@ impl StateInputs<'_> {
             EvalRoute::None { reason } => EvalAnswer::Declined(DeclineReason::NoRoute(reason)),
             _ => EvalAnswer::Declined(DeclineReason::Unsupported),
         };
+        if let EvalAnswer::Evaluated(outcome) = &answer
+            && let Err(reason) = inputs.ran_nested_words(&outcome.completion)
+        {
+            return EvalAnswer::Declined(reason);
+        }
         match answer {
             EvalAnswer::Evaluated(outcome)
                 if !outcome.ordered_stores.is_empty() || !outcome.nested_writes.is_empty() =>
@@ -7842,6 +8008,7 @@ impl LatticeDriver<'_> {
             EvalAnswer::Pending => return Err(DeclineReason::NotExact),
             EvalAnswer::Declined(reason) => return Err(reason),
         };
+        inputs.ran_nested_words(&outcome.completion)?;
         let mut stores = outcome.nested_writes.clone();
         for store in &outcome.ordered_stores {
             stores.push((inputs.place(store.target().0)?, store.clone()));

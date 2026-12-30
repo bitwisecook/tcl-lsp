@@ -1197,7 +1197,7 @@ proc Configure {name default description} {
     proc $name {x} [subst -nocommands {return $default}]
 }
 Configure port 8080 {the port}       ;# W214 on `x` of proc `::port`, anchored at this call
-puts [port ignored]                  ;# W123: the analyser does not know the procedure the factory makes (#2143)
+puts [port ignored]                  ;# nothing: the factory call made the procedure (#2143)
 ```
 
 `subst -nocommands {hello $name}` is `hello world` and `port ignored` is
@@ -1208,9 +1208,10 @@ unreadable call answers every kind. The factory specialisation reads the
 same answer from the template-word plan (`literal_template_plan`): a
 braced `-nocommands` template materialises the child `::port`, whose W214
 is anchored at the `Configure` call, since the child has no span of its
-own. The analyser does not know the command the factory materialises, so
-the call `port ignored` is W123
-([#2143](https://github.com/bitwisecook/tcl-lsp/issues/2143)).
+own. The analyser records the procedures such calls make
+(`AnalysisResult::materialised_procs`,
+[#2143](https://github.com/bitwisecook/tcl-lsp/issues/2143)), so the call
+`port ignored` draws no W123.
 
 ### S100, S101, S102, S103, S110 · representation
 

@@ -537,6 +537,7 @@ impl Value {
                 Number::Double(f) => Ok(f != 0.0),
                 // A parsed `Big` is beyond `i64`, hence never zero.
                 Number::Big { .. } => Ok(true),
+                Number::Nan { .. } if number::classic_nan(&s).is_some() => Ok(true),
                 // NaN is a domain error in a boolean context (tclsh 8.6/9.0:
                 // "floating point value is Not a Number"), never truthy.
                 Number::Nan { .. } => Err(TclError::with_error_code(

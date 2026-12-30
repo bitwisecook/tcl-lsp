@@ -613,6 +613,19 @@ pub fn refused_range_double(text: &str, syntax: NumberSyntax) -> Option<f64> {
     }
 }
 
+/// The NaN `text` spells in 8.4, where `strtod` reads it as any other double,
+/// or `None` for another text or release.
+#[must_use]
+pub fn classic_nan(text: &str) -> Option<f64> {
+    if runtime_release() != Some(tcl_dialect::TclVersion::V8_4) {
+        return None;
+    }
+    match parse_whole(text)? {
+        Number::Nan { negative, .. } => Some(f64::NAN.copysign(if negative { -1.0 } else { 1.0 })),
+        _ => None,
+    }
+}
+
 /// Format an `f64` as Tcl's canonical double string, byte-for-byte with
 /// `Tcl_PrintDouble` (`tclStrToD.c`): `NaN`, `Inf`/`-Inf`, signed zero
 /// (`0.0`/`-0.0`), and otherwise the shortest decimal that round-trips, laid out

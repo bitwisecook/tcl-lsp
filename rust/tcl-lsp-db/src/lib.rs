@@ -2449,6 +2449,20 @@ pub fn lower_proc_body<'db>(db: &'db dyn TclDb, key: ProcBodyKey<'db>) -> Arc<Sc
     ))
 }
 
+/// `qname`'s offset-0 lattice key, when the unit reads its lattice from the
+/// memo: a lattice that read another procedure of the module was built
+/// afresh for the unit (`SccpResult::reads_module`), and every reader of the
+/// memo — the checks, the rewrites, the taint cascade — takes the unit's.
+fn memo_key<'db>(
+    db: &'db dyn TclDb,
+    keys: &HashMap<String, FnLatticeKey<'db>>,
+    qname: &str,
+) -> Option<FnLatticeKey<'db>> {
+    keys.get(qname)
+        .copied()
+        .filter(|&key| !function_lattice(db, key).sccp.reads_module)
+}
+
 /// Build a `CompilationUnit` (with interprocedural summary applied) whose
 /// per-procedure baseline lattices are memoised by the salsa-native
 /// [`function_lattice`] query.
@@ -2480,43 +2494,14 @@ pub fn lower_proc_body<'db>(db: &'db dyn TclDb, key: ProcBodyKey<'db>) -> Arc<Sc
 /// The sanctioned entry point is the tracked [`compilation_unit`] query, which
 /// reads [`SourceFile`] (`LOW`) before building.  See the crate docs' "The
 /// interned garbage collector is load-bearing".
-#[must_use]
-pub(crate) fn memoised_compilation_unit(
-    db: &dyn TclDb,
-    source: &str,
-    options: UnitBuildOptions<'_>,
-) -> CompilationUnit {
-    build_unit_with_keys(db, source, options).0
-}
-
-/// `qname`'s offset-0 lattice key, when the unit reads its lattice from the
-/// memo: a lattice that read another procedure of the module was built
-/// afresh for the unit (`SccpResult::reads_module`), and every reader of the
-/// memo — the checks, the rewrites, the taint cascade — takes the unit's.
-fn memo_key<'db>(
-    db: &'db dyn TclDb,
-    keys: &HashMap<String, FnLatticeKey<'db>>,
-    qname: &str,
-) -> Option<FnLatticeKey<'db>> {
-    keys.get(qname)
-        .copied()
-        .filter(|&key| !function_lattice(db, key).sccp.reads_module)
-}
-
-/// `memoised_compilation_unit` that also returns the per-procedure
-/// [`FnLatticeKey`] map built during lowering (qname → offset-0 baseline key).
 ///
-/// [`proc_taint_solve`] needs those keys to memoise the interprocedural summary
-/// fixpoint per procedure ([`proc_summary_cascade`]), but they **cannot be
-/// threaded out of the shared [`compilation_unit`] query**: a salsa tracked
-/// return must be `'static`, and `FnLatticeKey<'db>` is `'db`-interned (the
-/// finished `CompilationUnit` keeps only the rebased `FunctionUnit`s, not the
-/// offset-0 bodies the keys are built from).  So the checks path re-derives them
-/// with this second build — whose per-procedure lattice/cascade demands hit the
-/// **same** [`function_lattice`] / [`taint_cascade`] memos the shared build
-/// already populated, making the duplicate build mostly cache hits (~29 ms warm
-/// vs ~57 ms cold, measured on `linalg.tcl`).
-fn build_unit_with_keys<'db>(
+/// Also returns the per-procedure [`FnLatticeKey`] map built during lowering
+/// (qname → offset-0 baseline key). [`proc_taint_solve`] needs those keys to
+/// memoise the interprocedural summary fixpoint per procedure
+/// ([`proc_summary_cascade`]); [`built_compilation_unit`] keeps them with the
+/// unit, whose rebased `FunctionUnit`s no longer have the offset-0 bodies the
+/// keys are built from.
+pub(crate) fn memoised_compilation_unit<'db>(
     db: &'db dyn TclDb,
     source: &str,
     options: UnitBuildOptions<'_>,
@@ -3027,9 +3012,8 @@ pub fn function_checks<'db>(db: &'db dyn TclDb, key: FnLatticeKey<'db>) -> Arc<V
 
 /// The checks-path memoised solve for one document: the taint-family checks
 /// over the interprocedural taint solve **and** the rebased per-procedure
-/// non-taint checks, both gathered from a single re-derived
-/// [`build_unit_with_keys`] so the duplicate build is paid once for both
-/// halves.  `PartialEq` for salsa early-cutoff.
+/// non-taint checks, both gathered from the shared [`built_compilation_unit`].
+/// `PartialEq` for salsa early-cutoff.
 #[derive(Clone, PartialEq)]
 pub struct CheckSolve {
     /// Per-procedure non-taint checks (`function_checks`-memoised), already
@@ -3047,11 +3031,8 @@ pub struct CheckSolve {
 ///
 /// Runs on the **checks path only** (demanded by [`compiler_check_diagnostics`],
 /// never the analyser walk / `semantic_tokens`), so it cannot regress
-/// time-to-first-tokens.  Re-derives the offset-0 [`FnLatticeKey`]s with its own
-/// [`build_unit_with_keys`] (they cannot be shared from [`compilation_unit`] —
-/// salsa returns must be `'static`; the duplicate build is mostly
-/// `function_lattice` cache hits, ~28 ms warm), then from that one build produces
-/// both:
+/// time-to-first-tokens.  From the shared [`built_compilation_unit`] and its offset-0
+/// [`FnLatticeKey`]s it produces both:
 /// * the taint-family checks over the interprocedural taint solve via
 ///   [`tcl_compiler::taint_interproc::solve_interprocedural_taints_with`] with an
 ///   `infer` deferring to [`proc_summary_cascade`] (collapses the ~120 ms pass-1
@@ -3112,22 +3093,13 @@ pub fn proc_taint_solve<'db>(
         return abstain();
     };
     let registry: &CommandRegistry = &registry;
-    let external = file.external_call_sites(db).clone();
-    let declared = declared_command_surface(db, file);
-    let source_binding_files = active_source_binding_files(db, file);
-    let (cu, lattice_keys) = build_unit_with_keys(
-        db,
-        file.text(db),
-        unit_build_options(
-            db,
-            file,
-            cfg,
-            registry,
-            external.as_deref(),
-            &declared,
-            source_binding_files.as_deref(),
-        ),
-    );
+    let Some(BuiltCompilationUnit {
+        unit: cu,
+        lattice_keys,
+    }) = built_compilation_unit(db, file, cfg, overlay)
+    else {
+        return abstain();
+    };
     let taints = solve_taints(db, &cu, &lattice_keys, registry, &dialect);
 
     // Per-procedure non-taint checks.  The memoised [`function_checks`] returns
@@ -3466,7 +3438,6 @@ pub fn function_optimisations<'db>(
         ia.procedures
             .insert(c.qname.clone(), opt_callee_to_summary(c));
     }
-    let redefined: HashSet<String> = deps.redefined(db).iter().cloned().collect();
 
     let body_len = u32::try_from(body_source.len()).unwrap_or(u32::MAX);
     let proc = tcl_compiler::ir::Procedure {
@@ -3518,7 +3489,7 @@ pub fn function_optimisations<'db>(
         methods: HashMap::new(),
         body_units: HashMap::new(),
         lambda_body_units: std::collections::BTreeSet::new(),
-        redefined_procedures: redefined,
+        redefined_procedures: deps.redefined(db).iter().cloned().collect(),
         redefined_methods: HashMap::new(),
         oo_unanalysed_classes: HashSet::new(),
         oo_evidence: tcl_compiler::ir::OoDefinitionEvidence::default(),
@@ -3553,7 +3524,7 @@ pub fn function_optimisations<'db>(
         ),
     );
     let cfg_procs = HashMap::from([(qname.clone(), fu.cfg.clone())]);
-    let fu_procs = HashMap::from([(qname, (*fu).clone())]);
+    let fu_procs = HashMap::from([(qname.clone(), (*fu).clone())]);
     let cu = CompilationUnit {
         source: body_source,
         ir_module,
@@ -3576,6 +3547,7 @@ pub fn function_optimisations<'db>(
         caller_scope: tcl_compiler::compilation_unit::UnitCallerScope::default(),
         declared_commands: tcl_registry::model::DeclaredSurface::new(),
         transfers: tcl_compiler::interprocedural::TransferSummaries::default(),
+        other_irules: tcl_compiler::other_irules::OtherIrules::default(),
         source_encoding: key.lexer_config(db).source.declared(),
         rewrite_unit: None,
     };
@@ -3849,6 +3821,7 @@ fn top_level_only_unit(
         caller_scope: cu.caller_scope.clone(),
         declared_commands: cu.declared_commands.clone(),
         transfers: cu.transfers.clone(),
+        other_irules: cu.other_irules.clone(),
         source_encoding: cu.source_encoding,
         rewrite_unit: None,
     }
@@ -4041,6 +4014,7 @@ fn unit_build_options<'a>(
         external_call_sites: external,
         declared_commands: Some(declared),
         source_binding_files,
+        other_irules: None,
     }
 }
 
@@ -4089,14 +4063,31 @@ pub fn declared_command_surface(db: &dyn TclDb, file: SourceFile) -> Arc<Declare
 /// published in its place, and the abstention reads the overlay epoch
 /// ([`set_overlay_epoch`]), so it runs again — and so does everything that
 /// read it — once the host installs the packs and moves the epoch.
-// LRU-capped: per-item key, see the crate docs' "Deep-memo eviction".
-#[salsa::tracked(lru = 512, returns(clone))]
 pub fn compilation_unit<'db>(
     db: &'db dyn TclDb,
     file: SourceFile,
     cfg: LexerCfgKey<'db>,
     overlay: u64,
 ) -> Option<Arc<CompilationUnit>> {
+    built_compilation_unit(db, file, cfg, overlay).map(|built| built.unit)
+}
+
+/// A document's [`compilation_unit`] with the offset-0 lattice keys of the
+/// procedures it was built from.
+#[derive(Clone, PartialEq, salsa::SalsaValue)]
+struct BuiltCompilationUnit<'db> {
+    unit: Arc<CompilationUnit>,
+    lattice_keys: Arc<HashMap<String, FnLatticeKey<'db>>>,
+}
+
+// LRU-capped: per-item key, see the crate docs' "Deep-memo eviction".
+#[salsa::tracked(lru = 512, returns(clone))]
+fn built_compilation_unit<'db>(
+    db: &'db dyn TclDb,
+    file: SourceFile,
+    cfg: LexerCfgKey<'db>,
+    overlay: u64,
+) -> Option<BuiltCompilationUnit<'db>> {
     let _hooks = DiagnosticHookUse::observe(db);
     let dialect = file.dialect(db).clone();
     let Ok(registry) = unit_registry(db, &dialect, overlay) else {
@@ -4105,7 +4096,7 @@ pub fn compilation_unit<'db>(
     let external = file.external_call_sites(db).clone();
     let declared = declared_command_surface(db, file);
     let source_binding_files = active_source_binding_files(db, file);
-    Some(Arc::new(memoised_compilation_unit(
+    let (unit, lattice_keys) = memoised_compilation_unit(
         db,
         file.text(db),
         unit_build_options(
@@ -4117,7 +4108,11 @@ pub fn compilation_unit<'db>(
             &declared,
             source_binding_files.as_deref(),
         ),
-    )))
+    );
+    Some(BuiltCompilationUnit {
+        unit: Arc::new(unit),
+        lattice_keys: Arc::new(lattice_keys),
+    })
 }
 
 /// Incremental whole-file analysis: the per-item path with each `proc` body's
@@ -4686,6 +4681,7 @@ pub fn compiler_check_diagnostics_uncached_with_version(
             external_call_sites,
             declared_commands: Some(&declared),
             source_binding_files: None,
+            other_irules: None,
         },
     )
     .with_interprocedural(registry, dialect_opt);
@@ -5623,6 +5619,30 @@ mod tests {
             let evidence = file_external_call_sites(&db, lib, project);
             lib.set_external_call_sites(&mut db).to(Some(evidence));
             document_compilation_unit(&db, lib)
+        }
+
+        /// A file whose per-item analysis falls back to a whole-file one
+        /// still reads the project's callers.
+        #[test]
+        fn a_whole_file_fallback_reads_the_project_evidence() {
+            use salsa::Setter as _;
+            let folds = |tail: &str, call: &str| {
+                let mut db = TclDatabase::default();
+                let dialect = || "tcl8.6".to_owned();
+                let lib = SourceFile::new(&db, format!("{LIB}{tail}"), dialect(), None);
+                let main = SourceFile::new(&db, call.to_owned(), dialect(), None);
+                let project = Project::new(&db, vec![lib, main]);
+                let evidence = file_external_call_sites(&db, lib, project);
+                lib.set_external_call_sites(&mut db).to(Some(evidence));
+                file_analysis_incremental(&db, lib, cfg(&db))
+                    .diagnostics
+                    .iter()
+                    .any(|d| d.code == DiagCode::I230)
+            };
+            for tail in ["", "proc p {} { namespace import ::a::b }\n"] {
+                assert!(folds(tail, "helper prod\n"), "{tail:?}");
+                assert!(!folds(tail, "helper dev\n"), "{tail:?}");
+            }
         }
 
         /// Build a project from `(path, source)` pairs and return the

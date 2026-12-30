@@ -78,6 +78,7 @@ fn continue_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"continue");
     }
     interp.set_result_bytes(b"");
+    interp.continue_leaves_script.set(false);
     Code::Continue
 }
 
@@ -326,6 +327,7 @@ fn while_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Err(code) => return code,
         }
         match interp.eval_compiled_control_body(body, compiled) {
+            Code::Continue if interp.continue_leaves_script.get() => return Code::Continue,
             Code::Ok | Code::Continue => {}
             Code::Break => break,
             Code::Error => {
@@ -385,6 +387,7 @@ fn for_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Err(code) => return code,
         }
         match interp.eval_compiled_control_body(body, compiled) {
+            Code::Continue if interp.continue_leaves_script.get() => return Code::Continue,
             Code::Ok | Code::Continue => {} // `continue` still runs `next`
             Code::Break => break,
             Code::Error => {
@@ -402,6 +405,11 @@ fn for_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             // `Tcl_ForObjCmd`: `case TCL_BREAK: result = TCL_OK`), unlike
             // `continue`/`return`, which propagate.
             Code::Break => break,
+            Code::Continue => {
+                let leaves = compiled && !interp.runtime_version().for_step_continues_outer_loop();
+                interp.continue_leaves_script.set(leaves);
+                return Code::Continue;
+            }
             Code::Error => {
                 // `("for" loop-end command)` (no line) — interpreted `Tcl_ForObjCmd`.
                 if !compiled {
@@ -551,6 +559,7 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
                     }
                 }
             },
+            Code::Continue if interp.continue_leaves_script.get() => return Code::Continue,
             Code::Continue => {} // skip collection, keep looping
             Code::Break => break,
             Code::Error => {
@@ -712,6 +721,43 @@ mod tests {
                 b"tailcall can only be called from a proc, lambda or method"
             );
         });
+    }
+
+    /// The command waits for the proc to end, so a `catch` around `tailcall`
+    /// does not stop it (tclsh 8.6 to 9.1, #3322).
+    #[test]
+    fn a_tailcall_runs_once_its_proc_is_done() {
+        for (body, result, y) in [
+            ("catch {tailcall set y 3}; return end", "3", "3"),
+            (
+                "catch {tailcall set y 3}; catch {tailcall set y 4}",
+                "4",
+                "4",
+            ),
+            ("catch {tailcall set y 3}; tailcall", "", "-"),
+            ("catch {catch {tailcall set y 3}; error x}", "3", "3"),
+            (
+                "set r [catch {tailcall set y 3} e]; tailcall set y $r<$e>",
+                "2<>",
+                "2<>",
+            ),
+            (
+                "set ::l [list [catch {tailcall error boom}]]; return 1",
+                "boom",
+                "-",
+            ),
+            ("catch {tailcall set y 3}; error x", "x", "-"),
+            ("tailcall name", "N", "-"),
+        ] {
+            leak_free(|i| {
+                let script = format!(
+                    "set y -; namespace eval N {{proc name {{}} {{return N}}; proc p {{}} {{{body}}}}}\n\
+                     catch {{N::p}} m; list $m $y"
+                );
+                let expected = format!("{} {y}", if result.is_empty() { "{}" } else { result });
+                assert_eq!(run(i, script.as_bytes()), expected.as_bytes(), "{body}");
+            });
+        }
     }
 
     #[cfg(have_tommath)]

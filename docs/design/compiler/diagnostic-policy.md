@@ -115,7 +115,7 @@ and it is the one call the fast push (`publish_fast_tier`), the deep push
 (`refine_and_lift_diagnostics`), the pull (`analysed_diagnostics_for`) and
 the F5 model report (`f5_model_report`) each make. The lightbulb reads
 `published_report` over the same findings — `code_action_report` composes
-`published_findings`, over the uncached checks, with `published_report`
+`published_findings`, over the checks the push path published, with `published_report`
 and decides nothing — `tcl-lsp.optimiseDocument` runs
 `optimise_under_policy`, and `tcl-lsp.fixAllSafeIssues` applies the fixes
 of the findings its report shows.

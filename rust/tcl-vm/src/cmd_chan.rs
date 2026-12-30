@@ -193,7 +193,7 @@ fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 });
                 ok(Value::string(id))
             }
-            Err(e) => err(format!("couldn't open \"{name}\": {}", io_reason(&e))),
+            Err(e) => couldnt_open(vm, &name, &e),
         }
     } else {
         let mut opts = OpenOptions::new();
@@ -220,7 +220,7 @@ fn cmd_open(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 });
                 ok(Value::string(id))
             }
-            Err(e) => err(format!("couldn't open \"{name}\": {}", io_reason(&e))),
+            Err(e) => couldnt_open(vm, &name, &e),
         }
     }
 }
@@ -276,6 +276,14 @@ pub(crate) fn open_temporary(vm: &mut Vm, path: &str, variable: Option<&str>) ->
         return error;
     }
     ok(Value::string(id))
+}
+
+fn couldnt_open(vm: &Vm, name: &str, error: &std::io::Error) -> Completion<Value> {
+    completion_from_cmd_error(tcl_cmd_core::files::open_failure(
+        name,
+        &tcl_host_native::map_io(error),
+        vm.runtime_version(),
+    ))
 }
 
 fn io_reason(e: &std::io::Error) -> String {

@@ -4858,6 +4858,28 @@ fn a_command_renamed_by_a_procedure_keeps_its_arity_3116() {
     ]);
 }
 
+/// A relative `rename` in a namespace names that namespace's commands, so the
+/// global `g` stays free (tclsh 8.6 and 9.0: `::n::g` takes two arguments).
+#[test]
+fn a_rename_in_a_namespace_gives_the_global_name_no_arity_3196() {
+    let program = |call: &str| {
+        format!(
+            "namespace eval n {{}}\nproc f {{a}} {{return 1}}\n\
+             namespace eval n {{proc f {{a b}} {{return 2}}}}\n\
+             namespace eval n {{rename n::f g}}\n\
+             namespace eval n {{proc f {{a b c d}} {{return 4}}}}\n{call}\n"
+        )
+    };
+    assert_arity_codes(&[
+        (program("g 1"), None),
+        (program("::g 1"), None),
+        (program("n::g 1 2"), None),
+        (program("n::g 1"), Some("E002")),
+        (program("n::f 1 2 3 4"), None),
+        (program("f 1"), None),
+    ]);
+}
+
 fn assert_arity_codes(cases: &[(String, Option<&str>)]) {
     for (src, expected) in cases {
         let expected: Vec<String> = expected.iter().map(|&code| code.to_owned()).collect();
@@ -6001,6 +6023,7 @@ fn memoized_compilation_unit_diagnostics_match_whole_file() {
     use crate::compilation_unit::{CompilationUnit, FunctionUnit};
     use std::collections::HashMap;
     use std::sync::Arc;
+    let profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
     for src in MEMOIZED_DIAGNOSTIC_SNIPPETS {
         // The permissive `tcl` profile loads no pack of its own.
         let registry = tcl_registry::CommandRegistry::build_default();
@@ -6019,12 +6042,11 @@ fn memoized_compilation_unit_diagnostics_match_whole_file() {
                     registry: &registry,
                     defer_top_level: false,
                     config: tcl_lexer::LexerConfig::default(),
-                    dialect: Some(
-                        tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-                    ),
+                    dialect: Some(profile),
                     external_call_sites: None,
                     source_binding_files: None,
                     declared_commands: None,
+                    other_irules: None,
                 },
                 &mut |req: &crate::compilation_unit::LatticeRequest<'_>| -> FunctionUnit {
                     // Key + build mirror the db's `function_lattice` query,
@@ -6084,10 +6106,7 @@ fn memoized_compilation_unit_diagnostics_match_whole_file() {
                     fu
                 },
             )
-            .with_interprocedural(
-                &registry,
-                Some(tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile()),
-            )
+            .with_interprocedural(&registry, Some(profile))
         };
 
         let cold = build_cu(&mut cache);
@@ -6152,6 +6171,7 @@ fn memoized_compilation_unit_shift_correctness() {
                 external_call_sites: None,
                 source_binding_files: None,
                 declared_commands: None,
+                other_irules: None,
             },
             // Position-independent key: the body is normalised to offset 0
             // before the callback sees it, so a shifted-but-unedited proc
@@ -8258,10 +8278,8 @@ fn the_existence_branch_fact_is_stored_once() {
         .filter(|d| d.code == DiagCode::I230)
         .map(|d| d.message.as_str())
         .collect();
-    assert!(
-        reported.len() == 1 && reported[0].contains("never_set"),
-        "{reported:?}"
-    );
+    // Another iRule on the connection may set either (#3453).
+    assert!(reported.is_empty(), "{reported:?}");
 }
 
 /// I231 on an opaque `switch` reports each arm whose body no member of the
@@ -12586,6 +12604,7 @@ fn analyse_w123_package_require_gate_suppresses_when_recorded() {
             is_mathfunc_call: false,
             ensemble_dispatch: None,
             subcommand_word: None,
+            command_end: None,
         });
     let registry = tcl_registry::CommandRegistry::build_default();
     a.emit_unresolved_command_diagnostics(&registry);
@@ -17840,6 +17859,63 @@ fn w123_spares_the_source_of_a_rename_onto_an_existing_command_issue_3110() {
     }
 }
 
+/// The codes of `src` on `dialect` that say its last command is gone.
+fn gone_codes(src: &str, dialect: &str) -> Vec<DiagCode> {
+    Analyser::new()
+        .analyse(src, dialect)
+        .diagnostics
+        .into_iter()
+        .map(|d| d.code)
+        .filter(|code| matches!(code, DiagCode::W123 | DiagCode::W128))
+        .collect()
+}
+
+#[test]
+fn a_rename_onto_a_stock_command_keeps_its_source_issue_3204() {
+    // tclsh 8.4.20 to 9.1.0, where the command is in that release: `can't
+    // rename to "…": command already exists`, and `src` still runs.
+    for (destination, dialect) in [
+        ("tclLog", "tcl8.4"),
+        ("auto_load", "tcl8.6"),
+        ("unknown", "tcl9.1"),
+        ("::tcl::mathop::+", "tcl8.5"),
+        ("tcl::mathfunc::sin", "tcl8.6"),
+        ("::oo::define", "tcl8.6"),
+        ("set", "tcl9.0"),
+    ] {
+        let src =
+            format!("proc src {{}} {{}}\ncatch {{rename src {destination}}}\nputs [src]\nsrc\n");
+        assert_eq!(gone_codes(&src, dialect), [], "{destination} on {dialect}");
+    }
+}
+
+#[test]
+fn a_rename_onto_a_command_that_may_be_gone_moves_its_source_issue_3204() {
+    // tclsh: the rename succeeds and the last `src` is `invalid command
+    // name`. `parray` is autoloaded, `bgerror` is the application's to define,
+    // and `tcl::chan::cat` needs its package.
+    for (before, destination, dialect) in [
+        ("", "parray", "tcl8.6"),
+        ("", "bgerror", "tcl8.6"),
+        ("", "history", "tcl9.0"),
+        ("", "::tcl::mathop", "tcl8.6"),
+        ("", "::tcl::chan::cat", "tcl8.6"),
+        ("", "::tcl::mathop::+", "tcl8.4"),
+        ("rename ::oo::define {}\n", "::oo::define", "tcl8.6"),
+        (
+            "namespace delete ::tcl::mathop\nnamespace eval ::tcl::mathop {}\n",
+            "::tcl::mathop::+",
+            "tcl8.6",
+        ),
+    ] {
+        let src = format!("{before}proc src {{}} {{}}\nrename src {destination}\nsrc\n");
+        assert!(
+            gone_codes(&src, dialect).contains(&DiagCode::W123),
+            "{before}{destination} on {dialect}"
+        );
+    }
+}
+
 #[test]
 fn w123_fires_after_a_rename_onto_a_free_name_issue_3110() {
     // tclsh 8.4.20 to 9.1.0: the rename succeeds, so the caught `a` is
@@ -18159,5 +18235,107 @@ fn a_return_value_reads_its_array_index_3337() {
             .filter(|code| ["W210", "W211", "W220"].contains(&code.as_str()))
             .collect();
         assert_eq!(codes, Vec::from_iter(expected), "{body}");
+    }
+}
+
+/// A script inside a substitution runs in the frame its command names, so a
+/// name in it is looked up there, as in the plain statement (#3631). Each
+/// verdict is what tclsh 9.0 raises.
+#[test]
+fn a_nested_script_resolves_names_in_its_own_namespace() {
+    let one = "namespace eval n {proc f {a} {return $a}}\n";
+    let both = "proc f {a b} {return $a}\nnamespace eval n {proc f {a} {return $a}}\n";
+    let ensemble = "namespace eval n {proc f {a} {return $a}; namespace export f}\n";
+    let cases = [
+        (one, "namespace eval n {f 1}", None),
+        (one, "namespace eval n {f 1 2}", Some("E003")),
+        (one, "namespace eval n f 1", None),
+        (one, "namespace eval n {f 1} 2", Some("E003")),
+        (one, "namespace eval n {f} 1", None),
+        (one, "namespace eval n f 1 2", Some("E003")),
+        (one, "namespace eval n {f}", Some("E002")),
+        (one, "namespace eval n {g 1}", Some("W123")),
+        (one, "namespace eval n {set ::x 5; g 1}", Some("W123")),
+        (one, "f 1", Some("W123")),
+        (one, "namespace inscope n {f 1}", None),
+        (one, "namespace inscope n {f} 1", None),
+        (one, "namespace eval n {if 1 {f 1}}", None),
+        (one, "namespace eval n {list [f 1]}", None),
+        (one, "namespace eval m {namespace eval ::n {f 1}}", None),
+        (
+            one,
+            "namespace eval m {namespace eval n {f 1}}",
+            Some("W123"),
+        ),
+        (one, "eval {namespace eval n {f 1}}", None),
+        (one, "namespace eval n {lsort -command f {}}", None),
+        (one, "namespace eval m {namespace path ::n; f 1}", None),
+        (
+            ensemble,
+            "namespace eval m {namespace import ::n::f; f 1}",
+            None,
+        ),
+        (
+            ensemble,
+            "namespace eval n {namespace ensemble create}; n f 1",
+            None,
+        ),
+        (both, "namespace eval n {f 1}", None),
+        (both, "namespace eval n {f 1 2}", Some("E003")),
+        (both, "namespace eval n {uplevel #0 {f 1 2}}", None),
+        (both, "namespace eval n {uplevel #0 {f 1}}", Some("E002")),
+        (both, "f 1", Some("E002")),
+    ];
+    for (before, script, expected) in cases {
+        for host in [
+            "puts [@]",
+            "puts \"a[@]b\"",
+            "if {[@] ne {}} {puts a}",
+            "puts [list [@]]",
+        ] {
+            let source = format!("{before}{}\n", host.replace('@', script));
+            let mut codes = codes_for_dialect(&source, "tcl9.0");
+            codes.retain(|code| matches!(code.as_str(), "W123" | "E002" | "E003"));
+            assert_eq!(
+                codes,
+                Vec::from_iter(expected.map(str::to_owned)),
+                "{source}"
+            );
+        }
+    }
+}
+
+/// A procedure that a nested `namespace eval` defines belongs to that
+/// namespace.
+#[test]
+fn a_nested_namespace_script_defines_in_its_namespace() {
+    let define = "set r [namespace eval n {proc f {a} {return $a}}]\n";
+    for (call, expected) in [("n::f 1", 0), ("namespace eval n {f 1}", 0), ("f 1", 1)] {
+        let codes = codes_for_dialect(&format!("{define}{call}\n"), "tcl9.0");
+        let found = codes.iter().filter(|code| *code == "W123").count();
+        assert_eq!(found, expected, "{call}: {codes:?}");
+    }
+}
+
+/// Where the namespace is known only at run time, a name that some namespace
+/// defines may be that one, with or without brackets.
+#[test]
+fn a_script_in_an_unknown_namespace_may_reach_any_definition() {
+    for script in [
+        "uplevel 1 {@ 1}",
+        "uplevel {@ 1}",
+        "namespace eval $ns {@ 1}",
+    ] {
+        for host in ["%", "puts [%]"] {
+            for (name, expected) in [("f", 0), ("g", 1)] {
+                let call = host.replace('%', &script.replace('@', name));
+                let source = format!(
+                    "namespace eval n {{proc f {{a}} {{return $a}}}}\nproc p {{ns}} {{{call}}}\np n\n"
+                );
+                let codes = codes_for_dialect(&source, "tcl9.0");
+                let found = codes.iter().filter(|code| *code == "W123").count();
+                assert_eq!(found, expected, "{source}{codes:?}");
+            }
+        }
     }
 }

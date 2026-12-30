@@ -26,3 +26,6 @@ audit_sourced_return stdin
 # interprets its commands.
 issue_2616_a
 issue_2616_c
+# tcl_precision: the WASM runtime prints every double at the release's default
+# precision, and its foreach reads the list's string without converting it.
+double_string_reread_precision

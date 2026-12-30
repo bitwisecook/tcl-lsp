@@ -158,6 +158,12 @@ when:
   to the other would replace it;
 - an `export` / `unexport` / `filter` naming the member was recorded but its
   word cannot be located to rewrite;
+- another file calls the proc through an ensemble that takes `-parameters`, or
+  through an ensemble inside an ensemble, because only the file that creates
+  the ensembles can find the subcommand in those calls;
+- the name is written in a body that a **loop evaluates in several
+  namespaces** (`foreach n {a b} { namespace eval $n { proc work … } }`), so it
+  stands for a command in each of them;
 - a proc is reached through an **ensemble built from its namespace's
   exports**, and no `namespace export` pattern in force at the call would
   still match the new name. "In force" follows load order: a call in a proc

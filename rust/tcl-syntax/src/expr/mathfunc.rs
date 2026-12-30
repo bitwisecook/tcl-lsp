@@ -574,7 +574,7 @@ pub fn accepts_boolean_operand(name: &str) -> bool {
 /// The message and `-errorcode` `release` gives an argument of the math
 /// function `name` that is no number: 8.4's `ExprUnaryFunc` and kin one
 /// message and no code, from 8.5 the reader's own words with `TCL VALUE
-/// NUMBER`.
+/// NUMBER`. A NaN, which only 8.4 computes with, has a message of its own.
 #[must_use]
 pub fn non_numeric_argument_error(
     name: &str,
@@ -590,6 +590,17 @@ pub fn non_numeric_argument_error(
         return (message.to_owned(), "NONE");
     }
     let classic_min_max = matches!(name, "min" | "max") && release < tcl_dialect::TclVersion::V9_0;
+    if matches!(
+        crate::number::parse_whole(value),
+        Some(crate::number::Number::Nan { .. })
+    ) {
+        let code = if classic_min_max || release == tcl_dialect::TclVersion::V8_5 {
+            "NONE"
+        } else {
+            "TCL VALUE DOUBLE NAN"
+        };
+        return (super::errors::NAN_MESSAGE.to_owned(), code);
+    }
     let expected = if classic_min_max || expects_floating_operand_error(name) {
         "floating-point number"
     } else {

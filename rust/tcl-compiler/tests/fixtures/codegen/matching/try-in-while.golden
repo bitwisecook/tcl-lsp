@@ -1,0 +1,65 @@
+ByteCode ::top, 6 instructions, 11 bytes, 4 literals, 0 variables
+  Literals:
+    0: "proc"
+    1: "in_while"
+    2: "x"
+    3: "while {$x} {try {foo $x} on error {m}..."
+  Instructions:
+    (0) push1 0	# "proc"
+    (2) push1 1	# "in_while"
+    (4) push1 2	# "x"
+    (6) push1 3	# "while {$x} {try {foo $x} on error {m}..."
+    (8) invokeStk1 4	# proc
+    (10) done
+
+ByteCode ::in_while, 40 instructions, 79 bytes, 5 literals, 2 variables
+  Literals:
+    0: ""
+    1: "foo"
+    2: "baz"
+    3: "1"
+    4: "-during"
+  Local variables:
+    %v0: "x"
+    %v1: "m"
+  Instructions:
+    (0) jump1 +71	# pc 71
+    (2) nop
+    (3) nop
+    (4) nop
+    (5) beginCatch4 1
+    (10) push1 1	# "foo"
+    (12) loadScalar1 %v0	# var "x"
+    (14) invokeStk1 2	# foo
+    (16) jump1 +3	# pc 19
+    (18) pushResult
+    (19) pushReturnOpts
+    (20) endCatch
+    (21) beginCatch4 2
+    (26) push1 2	# "baz"
+    (28) invokeStk1 1	# baz
+    (30) endCatch
+    (31) pop
+    (32) jump1 +33	# pc 65
+    (34) pushResult
+    (35) pushReturnOpts
+    (36) pushReturnCode
+    (37) endCatch
+    (38) push1 3	# "1"
+    (40) eq
+    (41) jumpFalse1 +15	# pc 56
+    (43) push1 4	# "-during"
+    (45) over 3
+    (50) list 2
+    (55) listConcat
+    (56) reverse 4
+    (61) pop
+    (62) pop
+    (63) jump1 +7	# pc 70
+    (65) reverse 2
+    (70) returnStk
+    (71) loadScalar1 %v0	# var "x"
+    (73) nop
+    (74) jumpTrue1 -72	# pc 2
+    (76) push1 0	# ""
+    (78) done

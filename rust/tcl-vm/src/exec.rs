@@ -72,6 +72,57 @@ struct ForeachState {
     accum: Vec<Value>,
 }
 
+impl ForeachState {
+    /// The state before the first iteration over `lists`.
+    fn new(
+        var_groups: Vec<Vec<String>>,
+        lists: &[Value],
+        body_idx: usize,
+        collect: bool,
+    ) -> Result<Self, crate::error::TclError> {
+        let lists = lists
+            .iter()
+            .map(|list| list.as_list().map(|items| (*items).clone()))
+            .collect::<Result<Vec<_>, _>>()?;
+        let iter_max = var_groups
+            .iter()
+            .zip(&lists)
+            .map(|(group, items)| items.len().div_ceil(group.len().max(1)))
+            .max()
+            .unwrap_or(0);
+        Ok(Self {
+            var_groups,
+            lists,
+            iter_num: 0,
+            iter_max,
+            body_idx,
+            collect,
+            accum: Vec::new(),
+        })
+    }
+
+    /// What the next iteration assigns, or `None` when every list is used up.
+    fn next_values(&mut self) -> Option<Vec<(String, Value)>> {
+        if self.iter_num >= self.iter_max {
+            return None;
+        }
+        let iteration = self.iter_num;
+        self.iter_num += 1;
+        Some(
+            self.var_groups
+                .iter()
+                .zip(&self.lists)
+                .flat_map(|(group, items)| {
+                    group.iter().enumerate().map(move |(index, name)| {
+                        let value = items.get(iteration * group.len() + index);
+                        (name.clone(), value.cloned().unwrap_or_else(Value::empty))
+                    })
+                })
+                .collect(),
+        )
+    }
+}
+
 /// Iterator state for a compiled `dict for` / `dict map` loop, keyed by the
 /// local slot named in the `dictFirst` / `dictNext` operand. Holds the dict's
 /// key/value pairs in insertion order plus the current position — the analogue
@@ -163,6 +214,8 @@ pub(crate) struct Frame {
     entered_commands: Vec<EnteredCommand>,
     /// Active `foreach` loops in this activation (innermost last).
     foreach_stack: Vec<ForeachState>,
+    /// `foreach_start4` loops by their auxiliary index.
+    foreach_locals: HashMap<i32, ForeachState>,
     /// Compiled `dict for`/`map` iterators, keyed by their local slot.
     dict_iters: HashMap<i32, DictIterState>,
     /// Stack-depth markers for in-progress `{*}` argument expansions (innermost
@@ -562,6 +615,7 @@ impl Frame {
             stack: Vec::new(),
             entered_commands: Vec::new(),
             foreach_stack: Vec::new(),
+            foreach_locals: HashMap::new(),
             dict_iters: HashMap::new(),
             expand_markers: Vec::new(),
             catch_ranges: Vec::new(),
@@ -842,6 +896,63 @@ impl Frame {
             .iter()
             .rposition(|entered| entered.continuation == self.pc)?;
         Some(self.entered_commands.remove(index))
+    }
+}
+
+/// Where the activation of `asm` goes on once the source command that begins at
+/// instruction `at` was evaluated afresh: its trailing `pop`, or what follows
+/// it.
+fn replayed_command_end(asm: &FunctionAsm, off2idx: &HashMap<i32, usize>, at: usize) -> usize {
+    let instr = &asm.instructions[at];
+    if let Some(end) = instr
+        .command_end
+        .as_deref()
+        .and_then(|label| label_to_idx(asm, off2idx, label))
+    {
+        return end;
+    }
+    let mut after = at + 1;
+    while after < asm.instructions.len() {
+        let candidate = &asm.instructions[after];
+        let spans = instr.source_span.zip(candidate.source_span);
+        if candidate.source_command_boundary.is_start() {
+            // A command substitution has its own executable source
+            // boundary inside the enclosing command. Replaying the
+            // enclosing command already executes that substitution,
+            // so resuming at the nested boundary would execute the
+            // outer command repeatedly and eventually consume a
+            // half-rebuilt operand stack. The compiler's exact spans
+            // give the nesting relation without naming either
+            // command; the first non-contained boundary is this
+            // command's continuation.
+            let nested = spans.is_some_and(|(outer, inner)| {
+                outer.start() <= inner.start() && inner.end() <= outer.end()
+            });
+            if !nested {
+                break;
+            }
+        }
+        // Control flow such as an inline loop test has a source
+        // span but no replayable command. Keep it as a continuation
+        // when it follows the owning command's result discard.
+        let preceding = &asm.instructions[after - 1];
+        if preceding.op == Op::POP
+            && preceding.source_span == instr.source_span
+            && candidate.source_cmd_text.is_empty()
+            && spans.is_some_and(|(command, control)| {
+                command.end() <= control.start() || control.end() <= command.start()
+            })
+        {
+            break;
+        }
+        after += 1;
+    }
+    // Resume on this command's trailing POP so the transparent
+    // child's result becomes the parent's ordinary last result.
+    if after > at + 1 && asm.instructions[after - 1].op == Op::POP {
+        after - 1
+    } else {
+        after
     }
 }
 
@@ -3785,49 +3896,7 @@ impl Vm {
                         return Tick::Return(crate::command::completion_from_tcl_error(error));
                     }
                 };
-                let mut after = f.pc + 1;
-                while after < asm.instructions.len() {
-                    let candidate = &asm.instructions[after];
-                    let spans = instr.source_span.zip(candidate.source_span);
-                    if candidate.source_command_boundary.is_start() {
-                        // A command substitution has its own executable source
-                        // boundary inside the enclosing command. Replaying the
-                        // enclosing command already executes that substitution,
-                        // so resuming at the nested boundary would execute the
-                        // outer command repeatedly and eventually consume a
-                        // half-rebuilt operand stack. The compiler's exact spans
-                        // give the nesting relation without naming either
-                        // command; the first non-contained boundary is this
-                        // command's continuation.
-                        let nested = spans.is_some_and(|(outer, inner)| {
-                            outer.start() <= inner.start() && inner.end() <= outer.end()
-                        });
-                        if !nested {
-                            break;
-                        }
-                    }
-                    // Control flow such as an inline loop test has a source
-                    // span but no replayable command. Keep it as a continuation
-                    // when it follows the owning command's result discard.
-                    let preceding = &asm.instructions[after - 1];
-                    if preceding.op == Op::POP
-                        && preceding.source_span == instr.source_span
-                        && candidate.source_cmd_text.is_empty()
-                        && spans.is_some_and(|(command, control)| {
-                            command.end() <= control.start() || control.end() <= command.start()
-                        })
-                    {
-                        break;
-                    }
-                    after += 1;
-                }
-                // Resume on this command's trailing POP so the transparent
-                // child's result becomes the parent's ordinary last result.
-                f.pc = if after > f.pc + 1 && asm.instructions[after - 1].op == Op::POP {
-                    after - 1
-                } else {
-                    after
-                };
+                f.pc = replayed_command_end(&asm, &f.off2idx, f.pc);
                 return Tick::PushScript {
                     script: self.compiled_unit(child, instr.source_command_namespace.clone()),
                     label: None,
@@ -4884,56 +4953,22 @@ impl Vm {
                 if f.stack.len() < n {
                     return Tick::Return(err("foreach: stack underflow"));
                 }
-                let raw = f.stack.split_off(f.stack.len() - n);
-                let mut value_lists = Vec::with_capacity(n);
-                let mut iter_max = 0;
-                for (gi, lv) in raw.iter().enumerate() {
-                    let items = match lv.as_list() {
-                        Ok(x) => (*x).clone(),
-                        Err(e) => return Tick::Return(err(e.message)),
-                    };
-                    let nv = groups[gi].len().max(1);
-                    iter_max = iter_max.max(items.len().div_ceil(nv));
-                    value_lists.push(items);
+                let value_lists = f.stack.split_off(f.stack.len() - n);
+                match ForeachState::new(groups, &value_lists, body_idx, instr.foreach_collect) {
+                    Ok(state) => f.foreach_stack.push(state),
+                    Err(e) => return Tick::Return(err(e.message)),
                 }
-                f.foreach_stack.push(ForeachState {
-                    var_groups: groups,
-                    lists: value_lists,
-                    iter_num: 0,
-                    iter_max,
-                    body_idx,
-                    collect: instr.foreach_collect,
-                    accum: Vec::new(),
-                });
                 if let Some(&step) = f.foreach_pairs.get(&start_idx) {
                     f.pc = step;
                 }
             }
             Op::FOREACH_STEP => {
                 let collect = f.foreach_stack.last().is_some_and(|loop_| loop_.collect);
-                let (binds, body, more) = {
-                    match f.foreach_stack.last_mut() {
-                        None => (Vec::new(), 0usize, false),
-                        Some(st) if st.iter_num >= st.iter_max => (Vec::new(), 0, false),
-                        Some(st) => {
-                            let it = st.iter_num;
-                            let mut binds: Vec<(String, Value)> = Vec::new();
-                            for (gi, group) in st.var_groups.iter().enumerate() {
-                                let nv = group.len();
-                                for (j, var) in group.iter().enumerate() {
-                                    let v = st.lists[gi]
-                                        .get(it * nv + j)
-                                        .cloned()
-                                        .unwrap_or_else(Value::empty);
-                                    binds.push((var.clone(), v));
-                                }
-                            }
-                            st.iter_num += 1;
-                            (binds, st.body_idx, true)
-                        }
-                    }
-                };
-                if more {
+                let next = f
+                    .foreach_stack
+                    .last_mut()
+                    .and_then(|state| Some((state.next_values()?, state.body_idx)));
+                if let Some((binds, body)) = next {
                     f.last_options = Value::empty();
                     for (name, v) in binds {
                         let stored = self.set_var(&name, v).map_err(|failed| {
@@ -4948,6 +4983,31 @@ impl Vm {
                         try_op!(stored);
                     }
                     f.pc = body;
+                }
+            }
+            // The 8.4 and 8.5 form: the lists wait in locals, and `jumpFalse`
+            // behind the step leaves the loop.
+            Op::FOREACH_START4 => {
+                f.last_options = Value::empty();
+                let groups = instr.foreach_vars.clone().unwrap_or_default();
+                let mut value_lists = Vec::with_capacity(groups.len());
+                for name in &instr.foreach_lists {
+                    value_lists.push(self.get_var(name).unwrap_or_else(Value::empty));
+                }
+                match ForeachState::new(groups, &value_lists, f.pc, false) {
+                    Ok(state) => f.foreach_locals.insert(imm0(instr), state),
+                    Err(e) => return Tick::Return(err(e.message)),
+                };
+            }
+            Op::FOREACH_STEP4 => {
+                f.last_options = Value::empty();
+                let next = f
+                    .foreach_locals
+                    .get_mut(&imm0(instr))
+                    .and_then(ForeachState::next_values);
+                f.stack.push(Value::bool(next.is_some()));
+                for (name, v) in next.into_iter().flatten() {
+                    try_op!(self.set_var(&name, v));
                 }
             }
             Op::LMAP_COLLECT => {
@@ -5445,6 +5505,20 @@ impl Vm {
                 }
             }
 
+            Op::JUMP_TABLE_NUM => {
+                let Ok(key) = pop(f).as_int() else {
+                    return Tick::Return(err("jumpTableNum: TOS not an integer"));
+                };
+                if let Some(label) = instr
+                    .jump_table
+                    .as_ref()
+                    .and_then(|t| t.get(&key.to_string()))
+                    && let Some(idx) = label_to_idx(&asm, &f.off2idx, label)
+                {
+                    f.pc = idx;
+                }
+            }
+
             // Break / continue.
             Op::BREAK => {
                 return Tick::Return(Completion::new(Code::Break, Value::empty(), Value::empty()));
@@ -5745,7 +5819,7 @@ impl Vm {
                 if let Some(expression) = self.expression_activation(&s) {
                     return Tick::PushActivation(expression);
                 }
-                match self.eval_expr(&s) {
+                match self.eval_expr_command(&s) {
                     Ok(v) => f.stack.push(v),
                     // Through `completion_from_tcl_error`, not `err`: a syntax
                     // error in the expression carries a `TCL PARSE EXPR …`
@@ -5886,6 +5960,35 @@ impl Vm {
             // Reverse the top `N` stack elements in place (C Tcl `INST_REVERSE`;
             // operand = N). Used to reorder operands an inline emitter pushed in
             // the convenient order.
+            Op::SWAP => {
+                let len = f.stack.len();
+                if len < 2 {
+                    return Tick::Return(err("swap: stack underflow"));
+                }
+                f.stack.swap(len - 2, len - 1);
+            }
+            Op::DICT_PUT => {
+                let value = pop(f);
+                let key = pop(f);
+                let mut dict = pop(f);
+                match dict.dict_put(&[key], value, 1) {
+                    Ok(()) => f.stack.push(dict),
+                    Err(e) => return Tick::Return(dict_parse_err(&e.message)),
+                }
+            }
+            // C `INST_ERROR_PREFIX_EQ`: a list that ends early compares its
+            // missing elements as empty.
+            Op::ERROR_PREFIX_EQ => {
+                let count = usize::try_from(imm0(instr)).unwrap_or(0);
+                let pattern = try_op!(pop(f).as_list().map_err(|e| err(e.message)));
+                let code = try_op!(pop(f).as_list().map_err(|e| err(e.message)));
+                let element = |list: &[Value], index: usize| {
+                    list.get(index)
+                        .map_or_else(|| Value::empty().to_str(), Value::to_str)
+                };
+                let same = (0..count).all(|i| element(&code, i) == element(&pattern, i));
+                f.stack.push(Value::int(i64::from(same)));
+            }
             Op::REVERSE => {
                 let n = usize::try_from(imm0(instr)).unwrap_or(0);
                 let len = f.stack.len();
@@ -7567,7 +7670,7 @@ impl Vm {
                     if let Some(expression) = self.expression_activation(&text) {
                         return Tick::PushActivation(expression);
                     }
-                    self.eval_expr(&text)
+                    self.eval_expr_command(&text)
                         .map_or_else(crate::command::completion_from_tcl_error, ok)
                 }
             };

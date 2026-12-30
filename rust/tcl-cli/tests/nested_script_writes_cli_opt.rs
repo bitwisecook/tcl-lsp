@@ -307,6 +307,28 @@ fn assert_taints<const N: usize>(cases: [(&str, &str, Vec<&str>); N]) {
     }
 }
 
+/// The variable a nested loop binds keeps its taint where the loop may run no
+/// step.
+#[test]
+fn a_loop_over_nothing_cleans_no_loop_variable() {
+    assert_taints([
+        ("gets stdin c", "puts [foreach c {} {}]$c", vec!["T101"]),
+        (
+            "gets stdin c",
+            "puts [foreach c {} {set q 1}]$c",
+            vec!["T101"],
+        ),
+        ("gets stdin c", "puts [lmap c {} {break}]$c", vec!["T101"]),
+        (
+            "gets stdin c",
+            "puts [foreach c $x {set q 1}]$c",
+            vec!["T101"],
+        ),
+        ("gets stdin c", "puts [foreach c 1 {}]$c", vec![]),
+        ("gets stdin c", "puts [set c 1; foreach c $x {}]$c", vec![]),
+    ]);
+}
+
 /// A script is no evidence of a clean value where the file replaces one of its
 /// commands: `proc eval args {…}` need not run its argument.
 #[test]
@@ -613,7 +635,7 @@ fn a_nested_write_that_may_not_happen_leaves_a_name_unset() {
         "if {$c} {set a 1}",
         "if 0 {set a 1}",
         "if {$c} {set a 1} else {list 1}",
-        "if {$c} {incr a}",
+        "if {$c} {append a 1}",
         "if {$c} {regexp x y a}",
         "if {$c} {set a(1) 2}",
         "if 1 {if {$c} {set a 1}}",
@@ -652,6 +674,21 @@ fn a_nested_write_that_may_not_happen_leaves_a_name_unset() {
         for (scripts, warned) in [(&skipped[..], true), (&certain[..], false)] {
             assert_reads_unset(host, scripts, warned);
         }
+    }
+}
+
+/// `incr` reads the name first, and Tcl 8.4 fails there when it is unset.
+#[test]
+fn a_nested_incr_that_may_not_happen_leaves_a_name_unset() {
+    let source = "proc p {c} {\nset r [if {$c} {incr a}]\nputs $a\n}\n";
+    for series in RELEASES {
+        let found: Vec<u64> = diagnostics_at(source, &format!("tcl{series}"), &[])
+            .into_iter()
+            .filter(|(_, _, code)| code == "W210")
+            .map(|(line, _, _)| line)
+            .collect();
+        let expected = if series == "8.4" { 2 } else { 3 };
+        assert_eq!(found, [expected], "tcl{series}");
     }
 }
 

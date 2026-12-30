@@ -232,6 +232,7 @@ impl CodegenCtx<'_> {
                 SubstPart::Lit(t) => self.push_lit_exact(t),
                 SubstPart::EscapedLit(t) => self.push_escaped_word(t),
                 SubstPart::Var(name) => self.load_var(name),
+                SubstPart::BracedElement(name) => self.load_braced_var(name),
                 SubstPart::Cmd(cmd_text) => {
                     let at = word[searched..].find(cmd_text).map(|at| searched + at);
                     searched = at.map_or(searched, |at| at + cmd_text.len());
@@ -493,11 +494,7 @@ impl CodegenCtx<'_> {
         // folds and fails to: mark its operations so an error they raise is
         // reported as that fold failure. A statement evaluated directly
         // evaluates its expressions as it runs, with no fold to fail.
-        if foldable
-            && self.vm_release().raises_folded_expr_errors()
-            && node.is_constant()
-            && !self.in_direct_statement()
-        {
+        if foldable && node.is_constant() && self.folds_constants() {
             let start = self.instructions.len();
             let emitted = self.emit_expr_operation(node, depth);
             for instruction in &mut self.instructions[start..] {
@@ -506,6 +503,12 @@ impl CodegenCtx<'_> {
             return emitted;
         }
         self.emit_expr_operation(node, depth)
+    }
+
+    /// Whether the release runs a constant of the expression being emitted as
+    /// it compiles.
+    fn folds_constants(&self) -> bool {
+        self.vm_release().raises_folded_expr_errors() && !self.in_direct_statement()
     }
 
     /// [`Self::emit_expr_at`] past constant folding.
@@ -522,13 +525,19 @@ impl CodegenCtx<'_> {
                 } else {
                     self.emit_value_word(text, false);
                 }
-                false
+                self.folds_constants()
             }
 
             ExprNode::Var { text, name, .. } => {
-                let var_ref = tcl_lexer::whole_var_ref(text, self.lexer_config())
+                let extent = tcl_lexer::whole_var_ref(text, self.lexer_config());
+                let var_ref = extent
+                    .as_ref()
                     .map_or(name.as_str(), |extent| extent.variable_in(text));
-                self.load_var(var_ref);
+                if extent.as_ref().is_some_and(|extent| extent.braced) {
+                    self.load_braced_var(var_ref);
+                } else {
+                    self.load_var(var_ref);
+                }
                 false
             }
 
@@ -556,19 +565,23 @@ impl CodegenCtx<'_> {
                 let end_lbl = self.fresh_label("tern_end");
                 self.emit_expr_at(condition, depth + 1);
                 self.emit(Op::JUMP_FALSE4, vec![Operand::Label(false_lbl.clone())]);
-                self.emit_expr_at(true_branch, depth + 1);
+                let settled = self.emit_expr_at(true_branch, depth + 1);
                 self.emit(Op::JUMP4, vec![Operand::Label(end_lbl.clone())]);
                 self.place_label(&false_lbl);
-                self.emit_expr_at(false_branch, depth + 1);
+                let settled = self.emit_expr_at(false_branch, depth + 1) && settled;
                 self.place_label(&end_lbl);
-                false
+                // `CompileExprTree` converts a choice when either of its
+                // results would be converted.
+                settled && self.folds_constants()
             }
 
             ExprNode::Raw { text } => {
                 if let Some(var_name) = parse_simple_var_ref(text, self.braced_var) {
-                    self.load_var(var_name);
+                    self.load_braced_var(var_name);
                 } else {
-                    self.push_lit(text);
+                    // Text that does not parse: the runtime reports it, before
+                    // any substitution in it is made (#3396).
+                    self.push_lit_verbatim(text);
                     self.emit(Op::EXPR_STK, vec![]);
                     return false;
                 }

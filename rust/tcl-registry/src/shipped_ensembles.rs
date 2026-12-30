@@ -340,6 +340,7 @@ const NAMESPACES: &[(&str, TclVersion)] = &[
     ("tcl::unsupported::clock", TclVersion::V9_0),
     ("tcl::zipfs", TclVersion::V9_0),
     ("tcl::zlib", TclVersion::V8_6),
+    ("zlib", TclVersion::V8_6),
     ("oo", TclVersion::V8_6),
     ("oo::configurable", TclVersion::V9_0),
     ("oo::configuresupport", TclVersion::V9_0),
@@ -362,8 +363,8 @@ pub fn builtin_namespace_exists(name: &str, release: TclVersion) -> bool {
         .is_none_or(|shipped| release >= shipped.since)
 }
 
-/// The built-in namespaces directly in `::tcl` that `release` has, whether or
-/// not a runtime binds a command in them.
+/// The built-in namespaces directly in `::tcl` that `release` has, and
+/// `::zlib`, whether or not a runtime binds a command in them.
 pub fn builtin_tcl_namespaces(release: TclVersion) -> impl Iterator<Item = String> {
     NAMESPACES
         .iter()
@@ -373,6 +374,7 @@ pub fn builtin_tcl_namespaces(release: TclVersion) -> impl Iterator<Item = Strin
             shipped_ensemble_names().filter(|name| InfoOoEnsembleKind::of_command(name).is_none()),
         )
         .map(|tail| format!("tcl::{tail}"))
+        .chain(["zlib".to_owned()])
         .filter(move |name| builtin_namespace_exists(name, release))
 }
 

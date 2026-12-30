@@ -227,14 +227,19 @@ pub(crate) fn interp_options(vm: &Vm, options: &'static [&'static str]) -> &'sta
 }
 
 /// The on-demand autoloader bootstrap (see [`Vm::init_auto_load`]). A focused
-/// subset of C's `init.tcl`: `auto_load_index` reads each `tclIndex` on
-/// `auto_path` (which sets `auto_index(cmd)` to a loader), `auto_load` evaluates that loader on first reference, and `unknown`
-/// drives it — erroring `invalid command name` when no loader applies. No
-/// auto-exec of external programs (the VM is not a shell).
+/// subset of C's `init.tcl`: `auto_load_index` seeds the embedded library
+/// procs, then reads each `tclIndex` on `auto_path` (which sets
+/// `auto_index(cmd)` to a `::tcl::Pkg::source <file>` loader), `auto_load`
+/// evaluates that loader on first reference, and `unknown` drives it —
+/// erroring `invalid command name` when no loader applies. The loaded command
+/// completes as if called directly: `unknown` passes its completion on and
+/// trims its own `uplevel` from the stack trace. No auto-exec of external
+/// programs (the VM is not a shell).
 const AUTO_LOAD_BOOTSTRAP: &str = r#"
-@PKG_SOURCE@
+@PKG@
 proc auto_load_index {} {
     global auto_index dir
+    array set auto_index @EMBEDDED@
     foreach dir $::auto_path {
         set f [file join $dir tclIndex]
         if {[file exists $f]} { source $f }
@@ -253,19 +258,32 @@ proc auto_load {cmd args} {
     }
     return 0
 }
-proc unknown {cmd args} {
+proc unknown args {
+    set cmd [lindex $args 0]
     if {[auto_load $cmd]} {
-        return [uplevel 1 [linsert $args 0 $cmd]]
+        set code [catch {uplevel 1 $args} msg@OPTIONS@]
+        if {$code != 1} {
+            @RETHROW@
+        }
+        set info $::errorInfo
+        set word $args
+        if {[string length $word] > 150} { set word [string range $word 0 149]... }
+        foreach tail [list "\n    (\"uplevel\" body line 1)\n    invoked from within\n\"uplevel 1 \$args\"" "\"$word\"" "\n    invoked from within\n" "\n    while executing\n"] {
+            set last [string last $tail $info]
+            if {$last >= 0 && $last + [string length $tail] == [string length $info]} {
+                set info [string range $info 0 [expr {$last - 1}]]
+            }
+        }
+        if {$info eq $msg} { return -code error -errorcode $::errorCode $msg }
+        return -code error -errorcode $::errorCode -errorinfo $info $msg
     }
     # `unknown` is bootstrap Tcl shared by every emulated release.  `throw`
     # did not exist in 8.4/8.5, so using it here recursively invokes `unknown`
     # precisely when an older profile rejects a newer command.
     return -code error @LOOKUP_ERRORCODE@ "invalid command name \"$cmd\""
 }
-if {![info exists ::auto_path] || $::auto_path eq {}} {
-    set ::auto_path {}
-    if {[info exists ::tcl_library]} { lappend ::auto_path $::tcl_library }
-}
+if {![info exists ::auto_path]} { set ::auto_path {} }
+if {![llength $::auto_path] && [info exists ::tcl_library] && $::tcl_library ne ""} { lappend ::auto_path $::tcl_library }
 "#;
 
 /// Build an `OK` completion (empty options dict).
@@ -1066,8 +1084,14 @@ struct CommandSurface {
     registry: Option<&'static tcl_registry::CommandRegistry>,
 }
 
+/// Whether the interpreter ships the namespace at `path`: `::tcl`, `::oo` and
+/// what they hold. A package's (`::thread`) is there from its own load.
+fn is_core_namespace(path: &[String]) -> bool {
+    matches!(path.first().map(String::as_str), Some("tcl" | "oo"))
+}
+
 impl CommandSurface {
-    /// The surface of `profile` as shipped.
+    /// The surface `profile` offers at its own point.
     fn of_profile(profile: &'static tcl_dialect::DialectProfile) -> Self {
         Self::new(profile, crate::environment::surface_point(profile))
     }
@@ -1082,11 +1106,23 @@ impl CommandSurface {
     }
 }
 
-/// The runtime context and effective command surface captured at the same time.
+/// The runtime context, spec-pack facts and effective command surface captured
+/// at the same time.
 #[derive(Clone)]
 pub(crate) struct InheritedPin {
     pin: PinnedContext,
+    pack_facts: Vec<tcl_runtime_api::PackFactStamp>,
     command_surface: CommandSurface,
+}
+
+/// How an interpreter found its script library.
+#[derive(Clone)]
+enum LibraryStart {
+    None,
+    /// [`InterpState::init_auto_load`] ran.
+    AutoLoad,
+    /// [`InterpState::init_library`] sourced the one at this path.
+    Initialised(Rc<str>),
 }
 
 pub struct InterpState {
@@ -1146,6 +1182,9 @@ pub struct InterpState {
     ns_id_stack: Vec<NsId>,
     /// Existing namespaces (canonical names; `""` global is implicit).
     namespaces: std::collections::HashSet<NamespacePath>,
+    /// The core namespaces of later releases, whose tokens hold the builtins
+    /// registered whatever the pin ([`Self::publish_core_namespaces`]).
+    unreleased_namespaces: HashSet<NsId>,
     /// Namespace-owned ensemble tokens in C's intrusive-list order: oldest at
     /// the front, newest at the back. `Tcl_CreateEnsemble` pushes at the head
     /// and `Tcl_DeleteNamespace` repeatedly removes that live head, so a token
@@ -1341,8 +1380,9 @@ pub struct InterpState {
     // (stateless) compile service, so these are `Rc` rather than owned.
     out: Rc<RefCell<Box<dyn Write>>>,
     compiler: Option<Rc<dyn CompileService<Module = ModuleAsm>>>,
-    /// Library selected by a successful explicit `init_library` call.
-    initialised_library: Option<Rc<str>>,
+    /// How this interpreter found its script library, for a trusted child to
+    /// do the same.
+    library: LibraryStart,
     /// The spec-pack facts this VM runs under ([`Vm::set_pack_facts`]): a
     /// unit whose site claims a stamp not among them is not admitted.
     /// Empty — the default — admits exactly the units that claim nothing.
@@ -2035,6 +2075,7 @@ impl Vm {
     pub(crate) fn inherited_pin(&self) -> InheritedPin {
         InheritedPin {
             pin: self.pin.clone(),
+            pack_facts: self.pack_facts.clone(),
             command_surface: self.command_surface,
         }
     }
@@ -2045,8 +2086,10 @@ impl Vm {
             profile,
             profile.vm_runtime_version,
         );
+        let pack_facts = self.pack_facts.clone();
         self.inherit_pin(InheritedPin {
             pin,
+            pack_facts,
             command_surface: CommandSurface::new(profile, point),
         });
     }
@@ -2055,16 +2098,18 @@ impl Vm {
     pub(crate) fn inherit_pin(&mut self, inherited: InheritedPin) {
         let InheritedPin {
             mut pin,
+            pack_facts,
             command_surface,
         } = inherited;
         let profile = pin.profile;
         let profile_changed = !std::ptr::eq(self.pin.profile, profile);
-        pin.restate(&self.pack_facts);
-        if pin.context != self.pin.context {
+        pin.restate(&pack_facts);
+        if pin.context != self.pin.context || pack_facts != self.pack_facts {
             // A unit admitted under the old context is checked again at its
             // next entry.
             self.bump_trace_deopt_epoch();
         }
+        self.pack_facts = pack_facts;
         self.pin = pin;
         // The 8.4 `namespace path` tier gate (M10.1) and the availability
         // gate change resolution outcomes, so the command-resolution memo
@@ -2081,6 +2126,7 @@ impl Vm {
             self.module_procs.clear();
         }
         self.command_surface = command_surface;
+        self.publish_core_namespaces();
         let version = profile.vm_runtime_version;
         if self.runtime_version != version {
             self.package_state.package_ifneeded.retain(|_, loaders| {
@@ -2119,6 +2165,45 @@ impl Vm {
         // command itself is registered; that call site provides them directly.
         if self.commands.contains_key("package") {
             crate::cmd_package::provide_core_packages(self);
+        }
+    }
+
+    /// Hold exactly the core namespaces the pinned release starts with. The
+    /// builtins of every release are registered whatever the pin, so a
+    /// namespace of a later one is taken out of the namespace tables (its
+    /// commands are filtered as they are resolved), and a script that creates
+    /// it gets it back.
+    pub(crate) fn publish_core_namespaces(&mut self) {
+        let Some(registry) = self.command_surface.registry else {
+            return;
+        };
+        let semantics = registry.effective_semantics();
+        let held = semantics.interpreter_namespaces();
+        for namespace in held {
+            // An ancestor sorts ahead of what it holds. The pin settles the
+            // lookup guards itself, so this is no creation to them.
+            self.enter_namespace_tables(tcl_syntax::naming::qualifier_segments_owned(namespace));
+        }
+        let later: Vec<NamespacePath> = self
+            .namespaces
+            .iter()
+            .filter(|path| {
+                is_core_namespace(path) && !held.contains(&format!("::{}", path.join("::")))
+            })
+            .filter(|path| path.as_slice() != ["tcl"])
+            .cloned()
+            .collect();
+        for mut path in later {
+            self.namespaces.remove(&path);
+            if let Some(&id) = self.ns_intern.get(&path) {
+                self.unreleased_namespaces.insert(id);
+            }
+            let tail = path.pop().expect("a core namespace is not the root");
+            let parent = self.ns_intern.get(&path).copied().unwrap_or(ROOT_NS);
+            self.ns_children.remove(&(parent, tail.clone()));
+            if let Some(order) = self.ns_child_order.get_mut(&parent) {
+                order.remove(tail.as_bytes());
+            }
         }
     }
 
@@ -2407,7 +2492,26 @@ impl InterpState {
         {
             return false;
         }
-        matches!(command, Command::Native(_)) || self.profile_admits_registry_builtin(&origin)
+        matches!(command, Command::Native(_))
+            || (self.release_holds_namespace_of(&origin)
+                && self.profile_admits_registry_builtin(&origin))
+    }
+
+    /// Whether the pinned release has the core namespace the builtin `name`
+    /// lives in: 8.4 has no `::tcl::string`, so no `::tcl::string::length`.
+    fn release_holds_namespace_of(&self, name: &str) -> bool {
+        let (holder, _) = key_holder_and_tail_unrooted(name);
+        if holder.is_empty() || holder == "tcl" {
+            return true;
+        }
+        let Some(registry) = self.command_surface.registry else {
+            return true;
+        };
+        !is_core_namespace(&tcl_syntax::naming::key_segments(&holder))
+            || registry
+                .effective_semantics()
+                .interpreter_namespaces()
+                .contains(&format!("::{holder}"))
     }
 
     fn profile_admits_registry_builtin(&self, name: &str) -> bool {
@@ -2452,6 +2556,7 @@ impl InterpState {
             ns_stack: vec![String::new()],
             ns_id_stack: vec![ROOT_NS],
             namespaces: std::collections::HashSet::new(),
+            unreleased_namespaces: HashSet::new(),
             namespace_ensembles: HashMap::new(),
             ns_exports: HashMap::new(),
             imported_commands: HashMap::new(),
@@ -2494,7 +2599,7 @@ impl InterpState {
             set_aside_calls: Vec::new(),
             out,
             compiler: None,
-            initialised_library: None,
+            library: LibraryStart::None,
             pack_facts: Vec::new(),
             pin: PinnedContext::for_profile(unpinned),
             debug: DebugSeams::default(),
@@ -3014,6 +3119,9 @@ impl Vm {
     /// name`, matching C's miss. Requires a compiler (uses `eval_source`); call
     /// after [`Self::set_compiler`]. Returns the bootstrap's completion.
     pub fn init_auto_load(&mut self) -> Completion<Value> {
+        if matches!(self.library, LibraryStart::None) {
+            self.library = LibraryStart::AutoLoad;
+        }
         match self.eval_source(&Self::autoload_source(self.runtime_version)) {
             Ok(completion) => {
                 if completion.is_ok() && self.runtime_version == tcl_dialect::TclVersion::V8_4 {
@@ -3042,17 +3150,32 @@ impl Vm {
         } else {
             ""
         };
-        // The command a 9.0 `tclIndex` loads its files with.
-        let pkg_source = if version >= tcl_dialect::TclVersion::V9_0 {
+        // The options dictionary carries a completion's level from 8.5 on.
+        let (options, rethrow) = if version >= tcl_dialect::TclVersion::V8_5 {
+            (" opts", "dict incr opts -level; return -options $opts $msg")
+        } else {
+            ("", "return -code $code $msg")
+        };
+        let embedded: Vec<Value> = tcl_cmd_core::script_library::procs(version)
+            .flat_map(|(name, source)| [Value::string(name), Value::string(source)])
+            .collect();
+        // The command a 9.x `tclIndex` loads its files with.
+        let pkg = if version >= tcl_dialect::TclVersion::V9_0 {
             "namespace eval ::tcl::Pkg {}\n\
              proc ::tcl::Pkg::source {file} { uplevel #0 [list source $file] }"
         } else {
             ""
         };
         AUTO_LOAD_BOOTSTRAP
-            .replace("@PKG_SOURCE@", pkg_source)
+            .replace("@PKG@", pkg)
             .replace("@LOOKUP_ERRORCODE@", errorcode)
             .replace("@LIBRARY_INDEX@", index)
+            .replace("@OPTIONS@", options)
+            .replace("@RETHROW@", rethrow)
+            .replace(
+                "@EMBEDDED@",
+                &tcl_syntax::list::list_element(&Value::list(embedded).to_str()),
+            )
     }
 
     /// Initialise the selected Tcl script library through the same compiler and
@@ -3079,7 +3202,7 @@ impl Vm {
             .eval_source(&script)
             .unwrap_or_else(|error| err(error.message));
         if completion.is_ok() {
-            self.initialised_library = Some(library);
+            self.library = LibraryStart::Initialised(library);
         }
         completion
     }
@@ -4853,6 +4976,7 @@ impl Vm {
         self.in_interp(id, |vm| {
             vm.inherit_pin(pin);
             register_builtins(vm);
+            vm.publish_core_namespaces();
             vm.bootstrap_globals();
             vm.enable_command_semantics_tracking();
             if safe {
@@ -4878,7 +5002,12 @@ impl Vm {
             }
             return Err(err("interpreter no longer exists"));
         }
-        if !safe && let Some(library) = self.initialised_library.clone() {
+        let library = if safe {
+            LibraryStart::None
+        } else {
+            self.library.clone()
+        };
+        if let LibraryStart::Initialised(library) = library {
             let completion = self.in_interp(id, |vm| {
                 // The child looks at `TCL_LIBRARY` itself, as `Tcl_Init` does.
                 let own = vm.get_var("::tcl_library").filter(|own| {
@@ -4904,6 +5033,9 @@ impl Vm {
                 }
                 return Err(completion);
             }
+        } else if matches!(library, LibraryStart::AutoLoad) {
+            let completion = self.in_interp(id, Self::init_auto_load);
+            debug_assert!(completion.is_ok());
         }
         let limits = self.limits.interp.inherited();
         self.in_interp(id, |vm| vm.limits.interp = limits);
@@ -7610,9 +7742,7 @@ impl Vm {
         if path.is_empty() {
             return ROOT_NS;
         }
-        let mut parent = path.clone();
-        let tail = parent.pop().expect("non-root namespace has a tail");
-        let parent_id = self.activate_namespace_path(parent);
+        self.activate_namespace_path(path[..path.len() - 1].to_vec());
         if self.namespace_path_is_closed(&path) {
             return self
                 .ns_intern
@@ -7620,13 +7750,8 @@ impl Vm {
                 .copied()
                 .unwrap_or_else(|| self.intern_ns_path(path));
         }
-        let created = self.namespaces.insert(path.clone());
-        let id = self.intern_ns_path(path);
-        if created {
-            self.ns_children.insert((parent_id, tail.clone()), id);
-            self.note_namespace_created(parent_id, &tail);
-        }
-        id
+        self.publish_namespace(&path);
+        self.intern_ns_path(path)
     }
 
     /// Push a canonical, unrooted **constructed namespace key** onto the
@@ -7875,22 +8000,36 @@ impl Vm {
         }
     }
 
-    /// Publish one namespace whose ancestors are settled.
-    fn publish_namespace(&mut self, path: &[String]) {
-        if self.namespaces.contains(path) {
-            if !self.ns_intern.contains_key(path) {
-                self.intern_ns_path(path.to_vec());
-            }
-            return;
-        }
+    /// Enter the namespace at `path`, whose parent is there, in the namespace
+    /// tables, its tail in the parent's retained Tcl string-hash order;
+    /// whether it was new. The caller moves the lookup guards.
+    fn enter_namespace_tables(&mut self, path: NamespacePath) -> bool {
         let Some((tail, parent)) = path.split_last() else {
-            return;
+            return false;
         };
         let parent_id = self.ns_intern.get(parent).copied().unwrap_or(ROOT_NS);
-        self.namespaces.insert(path.to_vec());
-        let id = self.intern_ns_path(path.to_vec());
-        self.ns_children.insert((parent_id, tail.clone()), id);
-        self.note_namespace_created(parent_id, tail);
+        let tail = tail.clone();
+        let created = self.namespaces.insert(path.clone());
+        let id = self.intern_ns_path(path);
+        if created {
+            self.unreleased_namespaces.remove(&id);
+            self.ns_child_order
+                .entry(parent_id)
+                .or_default()
+                .insert(tail.as_bytes());
+            self.ns_children.insert((parent_id, tail), id);
+        }
+        created
+    }
+
+    /// Publish one namespace whose ancestors are settled.
+    fn publish_namespace(&mut self, path: &[String]) {
+        if self.namespaces.contains(path) && self.ns_intern.contains_key(path) {
+            return;
+        }
+        if self.enter_namespace_tables(path.to_vec()) {
+            self.on_namespace_event(NamespaceEvent::Created);
+        }
     }
 
     /// Leave only those built-in namespaces in the tree that the pinned release
@@ -7943,17 +8082,6 @@ impl Vm {
     pub(crate) fn declare_namespace(&mut self, ns: &str) {
         let path = tcl_syntax::naming::qualifier_segments_owned(ns);
         self.declare_namespace_path_with_origin(&path, ns.starts_with("::"));
-    }
-
-    /// Insert a newly-created namespace's tail into its parent's retained Tcl
-    /// string-hash table. `ns` is already the canonical, unrooted key. Every
-    /// creation comes here, so this is where it moves the lookup guards.
-    fn note_namespace_created(&mut self, parent: NsId, tail: &str) {
-        self.on_namespace_event(NamespaceEvent::Created);
-        self.ns_child_order
-            .entry(parent)
-            .or_default()
-            .insert(tail.as_bytes());
     }
 
     /// Delete a rename destination's hash entry again after the alias-loop
@@ -12548,7 +12676,10 @@ impl Vm {
                     .entries()
                     .iter()
                     .filter(|name| lvt.is_source_local(name));
-                let dynamic = f.locals.keys().filter(|name| !lvt.is_source_local(name));
+                let dynamic = f
+                    .locals
+                    .keys()
+                    .filter(|name| !lvt.is_source_local(name) && !lvt.is_synthetic(name));
                 return compiled
                     .chain(dynamic)
                     .filter(|name| {
@@ -12565,6 +12696,11 @@ impl Vm {
             }
             f.locals
                 .iter()
+                .filter(|(name, _)| {
+                    f.compiled_body
+                        .as_ref()
+                        .is_none_or(|body| !body.lvt.is_synthetic(name))
+                })
                 .filter(|(_, id)| {
                     self.var_arena.get(**id).is_some_and(|cell| {
                         if include_links {
@@ -15294,7 +15430,7 @@ impl Vm {
     /// The parser and operator validation share the emulated release's
     /// grammar, or the F5 grammar when the VM is pinned to an F5 profile.
     pub fn eval_expr(&mut self, src: &str) -> Result<Value, TclError> {
-        self.eval_expr_in(src, false)
+        self.eval_expr_node(src, false).map(|(_, value)| value)
     }
 
     /// The line the last of the `argc` words of the `subst` running now
@@ -15317,10 +15453,30 @@ impl Vm {
                 .command_frame
                 .as_ref()
                 .is_some_and(|frame| frame.runs_compiled_command());
-        self.eval_expr_in(src, replaces)
+        self.eval_expr_result(src, replaces)
     }
 
-    fn eval_expr_in(&mut self, src: &str, replaces: bool) -> Result<Value, TclError> {
+    /// [`Self::eval_expr`] as a compiled `expr` command returns it.
+    pub(crate) fn eval_expr_command(&mut self, src: &str) -> Result<Value, TclError> {
+        self.eval_expr_result(src, false)
+    }
+
+    /// Only a value no operator produced is read as a number once more
+    /// (`INST_TRY_CVT_TO_NUMERIC`).
+    fn eval_expr_result(&mut self, src: &str, replaces: bool) -> Result<Value, TclError> {
+        let (node, value) = self.eval_expr_node(src, replaces)?;
+        if node.is_computed() {
+            Ok(value)
+        } else {
+            crate::expr::cvt_to_numeric(value)
+        }
+    }
+
+    fn eval_expr_node(
+        &mut self,
+        src: &str,
+        replaces: bool,
+    ) -> Result<(tcl_syntax::expr::ExprNode, Value), TclError> {
         self.claim_number_grammar();
         let has_f5_grammar = self.pin.profile.f5_core_expr_grammar().is_some();
         // Stock 8.4 also needs its own parser's numeral and syntax checks.
@@ -15350,7 +15506,8 @@ impl Vm {
         }
         let mut ops = ExprEval::new(self, src);
         ops.replaces_command = replaces;
-        eval(&node, &mut ops)
+        let value = eval(&node, &mut ops)?;
+        Ok((node, value))
     }
 
     fn expression_surface(&self) -> RuntimeExprSurface {
@@ -16714,7 +16871,9 @@ impl Namespaces for Vm {
     }
 
     fn namespace_is_live(&self, ns: NsId) -> bool {
-        !self.dead_namespaces.contains(&ns) && !self.ns_deferral.dying.contains(&ns)
+        !self.dead_namespaces.contains(&ns)
+            && !self.ns_deferral.dying.contains(&ns)
+            && !self.unreleased_namespaces.contains(&ns)
     }
 
     fn parent(&self, ns: NsId) -> Option<NsId> {

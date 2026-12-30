@@ -21,7 +21,7 @@
 //! Post-emission passes that clean up the instruction stream to match
 //! tclsh 9.0 output.
 
-use super::statements::{NO_DEDUP_TAG, SC_GENERIC_TAG};
+use super::statements::{CATCH_RESULT_TAG, NO_DEDUP_TAG, SC_GENERIC_TAG};
 use super::{CodegenCtx, Instruction, Op, Operand};
 
 /// The instructions C's `IsCompactibleCompileEnv` refuses to compact around:
@@ -64,17 +64,12 @@ impl CodegenCtx<'_> {
         if self.instructions[n - 2].op != Op::POP {
             return;
         }
-        // Don't strip pop after reverse — it's part of catch epilogue.
-        if n >= 3 && self.instructions[n - 3].op == Op::REVERSE {
+        // Nor does the pop of `catch`'s stored result, or the one behind the
+        // `reverse` of a compiled `try`, end a statement.
+        if self.instructions[n - 2].comment == CATCH_RESULT_TAG {
             return;
         }
-        // Nor after `reverse; store <resultVar>` — the same epilogue pop with
-        // the result variable stored, left by a `catch … var` that ends an
-        // `if` arm (the arm already took back the statement pop).
-        if n >= 4
-            && self.instructions[n - 4].op == Op::REVERSE
-            && self.instructions[n - 3].op != Op::POP
-        {
+        if n >= 3 && self.instructions[n - 3].op == Op::REVERSE {
             return;
         }
 
@@ -108,51 +103,66 @@ impl CodegenCtx<'_> {
         }
     }
 
-    /// Replace `push1 N; pop` with a `nop` per byte they took (3, or 6
-    /// under Tcl 9.1's 5-byte `push`).
-    ///
-    /// tclsh constant-folds `expr` commands that aren't the script's
-    /// last statement into those nops.  Skip pairs inside a `startCommand`
-    /// wrapper — tclsh keeps those so the epoch check spans a real
-    /// instruction sequence.
+    /// Blank a `not` that a conditional jump follows and turn the jump round, as
+    /// `ConvertZeroEffectToNOP` does, unless something leads to the jump. The
+    /// `not` of a literal is not blanked: C runs a constant part on its own.
+    pub fn fold_negated_jumps(&mut self) {
+        if !self.vm_release().optimises_bytecode() {
+            return;
+        }
+        let targets = self.jump_targets();
+        for at in 1..self.instructions.len() {
+            let constant = at > 1 && matches!(self.instructions[at - 2].op, Op::PUSH1 | Op::PUSH4);
+            if self.instructions[at - 1].op != Op::NOT || constant || targets.contains(&at) {
+                continue;
+            }
+            let turned = match self.instructions[at].op {
+                Op::JUMP_TRUE1 => Op::JUMP_FALSE1,
+                Op::JUMP_FALSE1 => Op::JUMP_TRUE1,
+                Op::JUMP_TRUE4 => Op::JUMP_FALSE4,
+                Op::JUMP_FALSE4 => Op::JUMP_TRUE4,
+                _ => continue,
+            };
+            self.instructions[at].op = turned;
+            self.instructions[at - 1].op = Op::NOP;
+        }
+    }
+
+    /// Replace `push; pop` with a `nop` per byte they took (3, or 6 under Tcl
+    /// 9.1's 5-byte `push`), as `ConvertZeroEffectToNOP` of `tclOptimize.c`
+    /// does, unless a jump or a `startCommand` leads to the `pop`.
     pub fn fold_const_push_pop_nops(&mut self) {
-        let mut i = 0;
-        while i + 1 < self.instructions.len() {
-            let after_start_cmd = i > 0 && self.instructions[i - 1].op == Op::START_CMD;
-            // The empty-string result of a declaration command folds to nops:
-            // `unset`/`variable` leave it directly after their op, while
-            // `global`/`upvar` leave it after the `pop` that discards the
-            // reused namespace/level reference (… nsupvar|upvar ; pop ; push "" ; pop).
-            let after_unset = (i > 0
-                && matches!(
-                    self.instructions[i - 1].op,
-                    Op::UNSET_STK | Op::UNSET_SCALAR | Op::UNSET_ARRAY
-                ))
-                || (i >= 2
-                    && self.instructions[i - 1].op == Op::POP
-                    && matches!(self.instructions[i - 2].op, Op::UPVAR | Op::NSUPVAR));
-            if self.instructions[i].op == Op::PUSH1
-                && self.instructions[i + 1].op == Op::POP
-                && (self.instructions[i].comment != "\"\"" || after_unset)
-                && !self.instructions[i].no_fold
-                && !after_start_cmd
+        if !self.vm_release().optimises_bytecode() {
+            return;
+        }
+        let targets = self.jump_targets();
+        let encoding = self.operand_encoding();
+        let mut folded = Vec::with_capacity(self.instructions.len());
+        let mut moved = Vec::with_capacity(self.instructions.len() + 1);
+        let mut instructions = std::mem::take(&mut self.instructions)
+            .into_iter()
+            .enumerate()
+            .peekable();
+        while let Some((_, instruction)) = instructions.next() {
+            moved.push(folded.len());
+            let size = instruction.op.encoded_size(encoding);
+            if matches!(instruction.op, Op::PUSH1 | Op::PUSH4)
+                && let Some((_, pop)) =
+                    instructions.next_if(|(at, next)| next.op == Op::POP && !targets.contains(at))
             {
-                let blanked = self.blanked_push_pop_len();
-                self.instructions.splice(
-                    i..i + 2,
-                    std::iter::repeat_with(|| Instruction::new(Op::NOP, vec![])).take(blanked),
-                );
-                // Shift labels past the insertion point.
-                for pos in self.label_positions.values_mut() {
-                    if *pos > i + 1 {
-                        *pos += blanked - 2;
-                    }
-                }
-                i += blanked;
+                moved.push(folded.len() + 1);
+                let blanked = size + pop.op.encoded_size(encoding);
+                folded.extend((0..blanked).map(|_| Instruction::new(Op::NOP, vec![])));
             } else {
-                i += 1;
+                folded.push(instruction);
             }
         }
+        moved.push(folded.len());
+        // An inline form given up on leaves its labels past the end.
+        for position in self.label_positions.values_mut() {
+            *position = moved.get(*position).copied().unwrap_or(folded.len());
+        }
+        self.instructions = folded;
     }
 
     /// Re-dedup push operands whose earliest slot was nop-ed.
@@ -258,56 +268,119 @@ impl CodegenCtx<'_> {
         self.remove_instructions(&empty);
     }
 
-    /// Strip `startCommand` markers from bytecode that cannot need them.
-    ///
-    /// From 8.6 this is C's compaction pass: a script or procedure body with
-    /// no [hazard](COMPACTION_HAZARDS) compiles with no marker at all
-    /// ([`TclVersion::compacts_hazard_free_bytecode`]). Earlier releases mark
-    /// every compiled command; there only a top-level script with no generic
-    /// invoke loses its source markers, keeping nested inline replay
-    /// boundaries.
+    /// Compile without `startCommand` markers the script or procedure body
+    /// that has no [hazard](COMPACTION_HAZARDS), where the release does
+    /// ([`TclVersion::compacts_hazard_free_bytecode`]).
     ///
     /// [`TclVersion::compacts_hazard_free_bytecode`]: tcl_dialect::TclVersion::compacts_hazard_free_bytecode
     pub fn strip_unused_start_cmd(&mut self) {
-        if self.vm_release().compacts_hazard_free_bytecode() {
-            if self.compacts_without_hazards() {
-                self.remove_start_cmds(|_| true);
+        if self.vm_release().compacts_hazard_free_bytecode() && self.compacts_without_hazards() {
+            self.remove_start_cmds(|_| true);
+            self.drop_unreached_done();
+            self.renumber_temporaries();
+        }
+    }
+
+    /// Drop the body's own `done` behind the one a final `return` compiled to,
+    /// which no `startCommand` continues at any more.
+    fn drop_unreached_done(&mut self) {
+        let end = self.instructions.len();
+        if let [.., first, last] = self.instructions.as_slice()
+            && first.op == Op::DONE
+            && last.op == Op::DONE
+            && !self.jump_targets().contains(&(end - 1))
+        {
+            self.instructions.pop();
+        }
+    }
+
+    /// Blank the code behind a `done` up to the next instruction something
+    /// continues at, a `nop` per byte, as `TrimUnreachable` of `tclOptimize.c`
+    /// does. `loop_labels` are where the loops of the body continue and end.
+    /// Code that runs to the end of the body stays.
+    pub fn blank_unreached<'l>(&mut self, loop_labels: impl Iterator<Item = &'l str>) {
+        let mut targets = self.jump_targets();
+        targets.extend(loop_labels.filter_map(|label| self.label_positions.get(label).copied()));
+        let total = self.instructions.len();
+        let mut unreached = vec![false; total];
+        let mut at = 0;
+        while at < total {
+            let done = self.instructions[at].op == Op::DONE;
+            at += 1;
+            if done {
+                let end = (at..total).find(|index| targets.contains(index));
+                if let Some(end) = end {
+                    unreached[at..end].fill(true);
+                    at = end;
+                }
             }
+        }
+        if !unreached.contains(&true) {
             return;
         }
-        if self.is_proc {
-            return;
+        let encoding = self.operand_encoding();
+        let mut blanked = Vec::with_capacity(total);
+        let mut moved = Vec::with_capacity(total + 1);
+        for (instruction, unreached) in std::mem::take(&mut self.instructions)
+            .into_iter()
+            .zip(unreached)
+        {
+            moved.push(blanked.len());
+            if unreached {
+                let size = instruction.op.encoded_size(encoding);
+                blanked.extend((0..size).map(|_| Instruction::new(Op::NOP, vec![])));
+            } else {
+                blanked.push(instruction);
+            }
         }
-        let generic_ops = [
-            Op::INVOKE_STK1,
-            Op::INVOKE_STK4,
-            Op::INVOKE_EXPANDED,
-            Op::INVOKE_REPLACE,
-        ];
-        let replaced_ops = [Op::UPVAR, Op::NSUPVAR];
-
-        // A `returnImm` that is *not* the plain `(code 0, level 1)` return stands
-        // in for a non-trivial `return`/`error`/`syntax` (which tclsh reaches via
-        // a generic invoke). Keyed on the plain-return encoding, not `(0, 0)`:
-        // C's default `-level` is 1.
-        let has_generic = self.instructions.iter().any(|i| {
-            generic_ops.contains(&i.op)
-                || replaced_ops.contains(&i.op)
-                || (i.op == Op::RETURN_IMM && i.operands != [Operand::Imm(0), Operand::Imm(1)])
-        });
-
-        if has_generic {
-            return;
+        moved.push(blanked.len());
+        for position in self.label_positions.values_mut() {
+            *position = moved.get(*position).copied().unwrap_or(blanked.len());
         }
+        self.instructions = blanked;
+    }
 
-        // No generic invokes — strip the C-parity source markers, but retain
-        // nested inline replay boundaries. A specialised operation earlier in
-        // the same command may run a variable trace that mutates the command
-        // table; the replay marker is then the only thing preventing a later
-        // constant-folded substitution from executing stale builtin semantics.
-        self.remove_start_cmds(|instruction| {
-            !instruction.source_command_boundary.is_inline_replay()
-        });
+    /// The instructions that a jump, a `startCommand` or a caught error
+    /// continues at.
+    fn jump_targets(&self) -> std::collections::HashSet<usize> {
+        self.instructions
+            .iter()
+            .flat_map(|instruction| {
+                let operands = instruction
+                    .operands
+                    .iter()
+                    .filter_map(|operand| match operand {
+                        Operand::Label(label) => Some(label),
+                        Operand::Imm(_) => None,
+                    });
+                operands.chain(&instruction.catch_target).chain(
+                    instruction
+                        .jump_table
+                        .iter()
+                        .flat_map(|table| table.values()),
+                )
+            })
+            .filter_map(|label| self.label_positions.get(label).copied())
+            .collect()
+    }
+
+    /// C compacts a procedure body by compiling it again over the locals the
+    /// first compile made, where a named one is found and each of the
+    /// compiler's own is made anew behind them.
+    fn renumber_temporaries(&mut self) {
+        let renumbered = self.lvt.renew_synthetic();
+        for instruction in &mut self.instructions {
+            let Some(at) = instruction.op.slot_operand() else {
+                continue;
+            };
+            if let Some(Operand::Imm(slot)) = instruction.operands.get_mut(at)
+                && let Some(&(_, renewed)) = renumbered
+                    .iter()
+                    .find(|&&(old, _)| i32::try_from(old) == Ok(*slot))
+            {
+                *slot = i32::try_from(renewed).expect("a local's slot fits in i32");
+            }
+        }
     }
 
     /// C's `IsCompactibleCompileEnv`: a procedure of the `::tcl` namespace
@@ -332,6 +405,13 @@ impl CodegenCtx<'_> {
             .filter(|(_, instruction)| instruction.op == Op::START_CMD && remove(instruction))
             .map(|(at, _)| at)
             .collect();
+        for &at in &removed {
+            if let Some(Operand::Label(end)) = self.instructions[at].operands.first().cloned()
+                && let Some(first) = self.instructions.get_mut(at + 1)
+            {
+                first.command_end = Some(end);
+            }
+        }
         self.remove_instructions(&removed);
     }
 
@@ -353,33 +433,21 @@ impl CodegenCtx<'_> {
         }
     }
 
-    /// Remove `startCommand` for generic invoke commands in top-level.
-    ///
-    /// In top-level compilation, Tcl 9.0 only wraps *compiled* commands
-    /// with `startCommand`.  Commands that fall through to `invokeStk`
-    /// never get `startCommand`.
-    pub fn fixup_top_level_start_cmd(&mut self) {
-        if self.is_proc {
-            return;
-        }
-
-        // Collect indices of all generic-tagged startCommand instructions.
-        let to_remove: Vec<usize> = self
-            .instructions
-            .iter()
-            .enumerate()
-            .filter(|(_, instr)| instr.op == Op::START_CMD && instr.comment == SC_GENERIC_TAG)
-            .map(|(i, _)| i)
-            .collect();
-
-        self.remove_instructions(&to_remove);
+    /// Remove the `startCommand` of each command left to a generic invoke: C
+    /// marks only the commands it compiles, and an invoke looks its command
+    /// up as it runs.
+    pub fn strip_invoked_start_cmds(&mut self) {
+        self.remove_start_cmds(|instruction| instruction.comment == SC_GENERIC_TAG);
     }
 
-    /// Strip internal no-dedup tags from comments.
+    /// Strip the internal tags that the passes before this one read from
+    /// comments.
     pub fn strip_nodedup_tags(&mut self) {
         for instr in &mut self.instructions {
             if instr.comment.contains(NO_DEDUP_TAG) {
                 instr.comment = instr.comment.replace(NO_DEDUP_TAG, "");
+            } else if instr.comment == CATCH_RESULT_TAG {
+                instr.comment.clear();
             }
         }
     }
@@ -539,112 +607,19 @@ mod tests {
     }
 
     #[test]
-    fn strip_unused_start_cmd_no_generic() {
+    fn strip_unused_start_cmd_keeps_every_marker_before_8_6() {
         let registry = CommandRegistry::build_default();
-        let mut ctx = ctx_on(&registry, false, TclVersion::V8_5);
-        ctx.emit(
-            Op::START_CMD,
-            vec![Operand::Label("end_0".into()), Operand::Imm(1)],
-        );
-        ctx.push_lit("42");
-        ctx.emit(Op::DONE, vec![]);
-        assert_eq!(ctx.instructions.len(), 3);
-        ctx.strip_unused_start_cmd();
-        // startCommand removed since no generic invoke
-        assert_eq!(ctx.instructions.len(), 2);
-        assert!(!ctx.instructions.iter().any(|i| i.op == Op::START_CMD));
-    }
-
-    #[test]
-    fn strip_unused_start_cmd_preserves_inline_replay_without_generic_invoke() {
-        let registry = CommandRegistry::build_default();
-        let mut ctx = ctx_on(&registry, false, TclVersion::V8_5);
-        let mut replay = Instruction::new(
-            Op::START_CMD,
-            vec![Operand::Label("end_0".into()), Operand::Imm(1)],
-        );
-        replay.source_cmd_text = "list a b".to_owned();
-        replay.source_command_boundary = SourceCommandBoundary::InlineReplay;
-        ctx.instructions.push(replay);
-        ctx.push_lit("a b");
-        ctx.emit(Op::DONE, vec![]);
-
-        ctx.strip_unused_start_cmd();
-
-        assert_eq!(ctx.instructions[0].op, Op::START_CMD);
-        assert!(
-            ctx.instructions[0]
-                .source_command_boundary
-                .is_inline_replay()
-        );
-    }
-
-    #[test]
-    fn strip_unused_start_cmd_with_generic() {
-        let registry = CommandRegistry::build_default();
-        let mut ctx = ctx_on(&registry, false, TclVersion::V8_5);
-        ctx.emit(
-            Op::START_CMD,
-            vec![Operand::Label("end_0".into()), Operand::Imm(1)],
-        );
-        ctx.push_lit("cmd");
-        ctx.emit(Op::INVOKE_STK1, vec![Operand::Imm(1)]);
-        ctx.emit(Op::DONE, vec![]);
-        let n = ctx.instructions.len();
-        ctx.strip_unused_start_cmd();
-        // Should keep startCommand since generic invoke exists
-        assert_eq!(ctx.instructions.len(), n);
-    }
-
-    /// The `returnImm` proxy is keyed on the plain-return pair: a top-level
-    /// plain `return` is `(0, 1)` and must NOT read as a generic invoke, or
-    /// `startCommand` stops being stripped and the emitted bytes change.
-    #[test]
-    fn strip_unused_start_cmd_plain_return_is_not_generic() {
-        let registry = CommandRegistry::build_default();
-        let mut ctx = ctx_on(&registry, false, TclVersion::V8_5);
-        ctx.emit(
-            Op::START_CMD,
-            vec![Operand::Label("end_0".into()), Operand::Imm(1)],
-        );
-        ctx.push_lit("");
-        ctx.push_lit("");
-        ctx.emit(Op::RETURN_IMM, vec![Operand::Imm(0), Operand::Imm(1)]);
-        ctx.strip_unused_start_cmd();
-        assert!(!ctx.instructions.iter().any(|i| i.op == Op::START_CMD));
-    }
-
-    /// A non-plain `returnImm` (here `error msg`'s `(1, 0)`) still stands in for
-    /// a generic invoke, so `startCommand` is kept.
-    #[test]
-    fn strip_unused_start_cmd_non_plain_return_is_generic() {
-        let registry = CommandRegistry::build_default();
-        let mut ctx = ctx_on(&registry, false, TclVersion::V8_5);
-        ctx.emit(
-            Op::START_CMD,
-            vec![Operand::Label("end_0".into()), Operand::Imm(1)],
-        );
-        ctx.push_lit("boom");
-        ctx.push_lit("");
-        ctx.emit(Op::RETURN_IMM, vec![Operand::Imm(1), Operand::Imm(0)]);
-        ctx.strip_unused_start_cmd();
-        assert!(ctx.instructions.iter().any(|i| i.op == Op::START_CMD));
-    }
-
-    #[test]
-    fn strip_unused_start_cmd_proc_always_keeps() {
-        let registry = CommandRegistry::build_default();
-        let mut ctx = ctx_on(&registry, true, TclVersion::V8_5); // proc
-        ctx.emit(
-            Op::START_CMD,
-            vec![Operand::Label("end_0".into()), Operand::Imm(1)],
-        );
-        ctx.push_lit("42");
-        ctx.emit(Op::DONE, vec![]);
-        let n = ctx.instructions.len();
-        ctx.strip_unused_start_cmd();
-        // Proc always keeps startCommand
-        assert_eq!(ctx.instructions.len(), n);
+        for is_proc in [false, true] {
+            let mut ctx = ctx_on(&registry, is_proc, TclVersion::V8_5);
+            ctx.emit(
+                Op::START_CMD,
+                vec![Operand::Label("end_0".into()), Operand::Imm(1)],
+            );
+            ctx.push_lit("42");
+            ctx.emit(Op::DONE, vec![]);
+            ctx.strip_unused_start_cmd();
+            assert_eq!(ctx.instructions.len(), 3);
+        }
     }
 
     #[test]
@@ -662,7 +637,7 @@ mod tests {
         ctx.emit(Op::INVOKE_STK1, vec![Operand::Imm(1)]);
         ctx.emit(Op::DONE, vec![]);
         let n = ctx.instructions.len();
-        ctx.fixup_top_level_start_cmd();
+        ctx.strip_invoked_start_cmds();
         assert_eq!(ctx.instructions.len(), n - 1);
     }
 

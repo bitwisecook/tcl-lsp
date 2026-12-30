@@ -1254,6 +1254,9 @@ pub struct InterpState {
     /// Whether the release compiles the control command whose body
     /// [`Interp::eval_control_body`] runs next, where its caller says.
     compiled_control_body: Cell<Option<bool>>,
+    /// Set while a `continue` completes that no loop of its script takes
+    /// (`TclVersion::for_step_continues_outer_loop`).
+    pub(crate) continue_leaves_script: Cell<bool>,
     /// `eval_str` nesting depth. The outermost eval (depth returning to 0)
     /// publishes the accumulated error trace to the `::errorInfo`/`::errorCode`
     /// globals; nested evals (proc bodies, `[cmd]` subst, control bodies) just
@@ -1586,6 +1589,7 @@ impl Interp {
             next_proc_body: Cell::new(false),
             next_top_level_file: Cell::new(false),
             compiled_control_body: Cell::new(None),
+            continue_leaves_script: Cell::new(false),
             eval_depth: Cell::new(0),
             var_trace_epoch: Cell::new(1),
             cmd_count: Cell::new(0),
@@ -3794,6 +3798,7 @@ impl Interp {
 
     /// Traces that keep C Tcl from incrementing this cell inline: all traces
     /// in 8.4, and read and write traces in the Tcl 9 local immediate opcode.
+    #[cfg(have_tommath)]
     pub(crate) fn incr_has_traces(&self, base: &[u8], elem: Option<&[u8]>, classic: bool) -> bool {
         if !self.traces_may_observe(base) {
             return false;
@@ -8870,7 +8875,14 @@ impl Interp {
     /// Evaluate `src` as the body of its own `info frame` level (`frame` is
     /// pushed for the duration). Used by proc calls, `eval`/`uplevel`, and
     /// `source`.
-    fn eval_framed(&mut self, src: &[u8], mut frame: CmdFrame) -> Code {
+    fn eval_framed(&mut self, src: &[u8], frame: CmdFrame) -> Code {
+        let code = self.eval_inlined(src, frame);
+        self.continue_leaves_script.set(false);
+        code
+    }
+
+    /// [`Self::eval_framed`] for a body in the bytecode of the script around it.
+    fn eval_inlined(&mut self, src: &[u8], mut frame: CmdFrame) -> Code {
         frame.proc_line_base = frame.line_base;
         self.eval_script(src, Some(frame))
     }
@@ -9080,6 +9092,7 @@ impl Interp {
             self.compiled_control_body.set(Some(true));
         }
         let code = self.eval_control_body(body);
+        self.continue_leaves_script.set(false);
         let nested_skip = self.skip_inline_handlers.replace(saved_skip);
         self.cancellation_handler_frame.set(enclosing);
 
@@ -9161,7 +9174,12 @@ impl Interp {
             // bytecode unit as the enclosing exception range.
             self.cancellation_handler_frame.set(Some(depth + 1));
         }
-        let code = self.eval_unlocated_body(&obj_bytes(body));
+        let frame = self.unlocated_frame();
+        let code = if inline {
+            self.eval_inlined(&obj_bytes(body), frame)
+        } else {
+            self.eval_framed(&obj_bytes(body), frame)
+        };
         self.cancellation_handler_frame.set(handler_frame);
         code
     }
@@ -10670,22 +10688,27 @@ impl Interp {
             release_all(&new_argv);
             return code;
         }
-        if self.import_indexed_command(name) {
+        if self.load_indexed_command(name) {
             return self.dispatch(argv);
         }
         self.invalid_command(name)
     }
 
-    /// Without the Tcl library there is no `unknown` to read its `tclIndex`.
-    /// Of every release's, one entry needs no library file, and it is made
-    /// good here: 8.6 imports `timerate` when it is first called.
-    fn import_indexed_command(&mut self, name: &[u8]) -> bool {
-        self.runtime_version() == tcl_dialect::TclVersion::V8_6
-            && !self.is_safe.get()
-            && name.strip_prefix(b"::").unwrap_or(name) == b"timerate"
-            && self.eval_str(b"namespace eval :: {namespace import ::tcl::unsupported::timerate}")
-                == Code::Ok
-            && self.resolve_dispatchable(GLOBAL, b"::timerate").is_some()
+    /// Without the Tcl library there is no `unknown` to read its `tclIndex`,
+    /// so the entries that need no library file are made good here
+    /// ([`tcl_cmd_core::script_library`]).
+    fn load_indexed_command(&mut self, name: &[u8]) -> bool {
+        if self.is_safe.get() {
+            return false;
+        }
+        let bare = name.strip_prefix(b"::").unwrap_or(name);
+        let script = core::str::from_utf8(bare).ok().and_then(|bare| {
+            tcl_cmd_core::script_library::load_script(self.runtime_version(), bare)
+        });
+        script.is_some_and(|script| {
+            self.eval_str(script.as_bytes()) == Code::Ok
+                && self.resolve_dispatchable(GLOBAL, bare).is_some()
+        })
     }
 
     /// Invoke an already-resolved command handle with `argv`.
