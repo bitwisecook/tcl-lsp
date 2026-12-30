@@ -651,4 +651,14 @@ fn a_length_of_the_running_methods_name() {
     changes(program, "go", "run");
     let program = "oo::class create C {\n method |go {} {set m [self method]\nputs [string length $m]}\n}\n[C new] go\n";
     refused(program, "run", "line 3");
+
+    let program = "oo::class create |A {\n method go {} {puts a}\n}\noo::class create B {\n\
+                   method go {} {puts [string length [self class]]}\n}\n[A new] go\n[B new] go\n";
+    changes(program, "A", "Other");
+    let program = "oo::class create A {\n method go {} {puts a}\n}\noo::class create |B {\n\
+                   method go {} {puts [string length [self class]]}\n}\n[A new] go\n[B new] go\n";
+    refused(program, "Other", "line 5");
+    let program = "oo::class create C {\n variable |count\n\
+                   method go {} {set count 1; puts [string length [self method]]$count}\n}\n[C new] go\n";
+    changes(program, "count", "n");
 }

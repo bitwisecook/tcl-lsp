@@ -625,6 +625,16 @@ impl File<'_> {
             })
     }
 
+    /// The methods, constructors and destructors of `class`.
+    pub(super) fn methods_of(class: &ClassDef) -> impl Iterator<Item = &MethodDef> {
+        class
+            .methods
+            .values()
+            .chain(class.class_methods.values())
+            .chain(&class.constructors)
+            .chain(&class.destructor)
+    }
+
     /// The methods, constructors and destructors that this file writes.
     pub(super) fn methods(&self) -> impl Iterator<Item = &MethodDef> {
         let analysis = self.document.analysis;
@@ -636,14 +646,7 @@ impl File<'_> {
         analysis
             .all_classes
             .values()
-            .flat_map(|class| {
-                class
-                    .methods
-                    .values()
-                    .chain(class.class_methods.values())
-                    .chain(&class.constructors)
-                    .chain(&class.destructor)
-            })
+            .flat_map(Self::methods_of)
             .chain(of_objects)
             .filter(|method| is_in_this_document(method.body_span))
     }
