@@ -5370,6 +5370,9 @@ fn collect_procedure_upvars(
         alias_trace,
     );
     info.script_params.clone_from(&body.script_params);
+    if body.scripts.applies_an_unread_lambda(&procedure.params) {
+        info.note_called_command(ComputedCommand::InText);
+    }
     info.param_defaults = upvar_info::name_param_defaults(&info, &procedure.params_raw, rules);
     let classes = CfgCommandClasses::from_registry(registry);
     let jumps = jumps::body_jumps(

@@ -620,6 +620,58 @@ fn a_helper_that_reaches_no_caller_keeps_no_store_3566() {
     }
 }
 
+/// The same where the lambda is not written in the call, or only one of the
+/// values it may have is.
+#[test]
+fn a_lambda_that_is_not_written_in_the_call_reaches_the_caller_3720() {
+    const CALLER: &str = "proc p {} {set loc 5; puts [g loc]}\n\
+                          proc q {} {set loc 5; g loc; puts [expr {$loc + 1}]}\np\nq\n";
+    const LAMBDA: &str = "{n {upvar 2 $n v; append v 7}}";
+    let mut programs: Vec<String> = [
+        "proc g nm {apply $::lam $nm}",
+        "proc g nm {global lam; apply $lam $nm}",
+        "proc g nm {if {$nm eq {}} {set lam {x {}}}; global lam; apply $lam $nm}",
+        "proc g nm {set f {x {}}; if {[set f $::lam] ne {}} {apply $f $nm}}",
+        "proc g nm {set f {x {}}; lassign [list $::lam] f; apply $f $nm}",
+        "proc g nm {set f {x {}}; foreach f [list $::lam] {}; apply $f $nm}",
+        "proc g nm {apply [lindex [list $::lam] 0] $nm}",
+        "proc g nm {apply {*}[list $::lam $nm]}",
+        "proc g nm {catch {apply $::lam $nm} r; return $r}",
+        "proc g nm {apply [list n [lindex $::lam 1]] $nm}",
+        "proc g nm {apply [list n {upvar 2 $n v; append v 7}] $nm}",
+        "proc g nm {set f [list n {upvar 2 $n v; append v 7}]; apply $f $nm}",
+    ]
+    .iter()
+    .map(|g| format!("set lam {LAMBDA}\n{g}\n{CALLER}"))
+    .collect();
+    for h in [
+        "apply $f $nm",
+        "if {$nm eq {}} {set f {x {}}}; apply $f $nm",
+    ] {
+        programs.push(format!(
+            "proc h {{f nm}} {{{h}}}\n\
+             proc g nm {{h {{n {{upvar 3 $n v; append v 7}}}} $nm}}\n{CALLER}"
+        ));
+    }
+    let programs: Vec<(&str, &str)> = programs.iter().map(|it| ("8.5", it.as_str())).collect();
+    assert_rewrites_behave_alike(&programs);
+}
+
+/// A lambda every value of which is written reaches no more than it spells.
+#[test]
+fn a_lambda_that_is_written_elsewhere_and_reaches_no_caller_keeps_no_store_3720() {
+    for g in [
+        "proc g nm {set f {n {set k $n}}; apply $f $nm}",
+        "proc g nm {set f {n {set k $n}}; if {$nm eq {}} {set f {n {}}}; apply $f $nm}",
+        "proc g nm {apply [list n {set k $n}] $nm}",
+        "proc g nm {set f [list n {set k $n}]; apply $f $nm}",
+    ] {
+        let source = format!("{g}\nproc p {{}} {{set loc 5; g loc; return 1}}\np\n");
+        let report = opt_under(&source, "8.6");
+        assert!(!report.contains("set loc 5"), "{source}\n{report}");
+    }
+}
+
 /// The clause list of these is the value of the word, not its text (#3508).
 #[test]
 fn a_switch_with_a_computed_clause_list_is_kept_3508() {
