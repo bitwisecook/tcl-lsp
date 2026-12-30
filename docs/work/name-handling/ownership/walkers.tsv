@@ -69,7 +69,7 @@ rust/tcl-diagnostics/src/analyser/interp_visibility/child_visibility.rs	source-r
 rust/tcl-diagnostics/src/analyser/interp_visibility/child_visibility.rs	source-reader	original_interpreter_invocation:segment_commands_with_offset_and_config	-	1
 rust/tcl-diagnostics/src/analyser/interp_visibility/source_schemas.rs	source-reader	observe_original_list_quote:segment_commands_with_offset_and_config	-	1
 rust/tcl-ide-assist/src/completion/open_command.rs	source-reader	closed_at:native_script_words_in	-	1
-rust/tcl-ide-edit/src/named_variable_rename.rs	source-reader	caller_frame_use:visit_analysis_executable_commands	-	1
+rust/tcl-ide-edit/src/named_variable_rename.rs	source-reader	caller_frame_word:visit_analysis_executable_commands	-	1
 rust/tcl-ide-edit/src/named_variable_rename.rs	source-reader	name_passed_or_computed:visit_analysis_executable_commands	-	1
 rust/tcl-ide-model/src/original_invocation.rs	source-reader	registry_commands_in_source:visit_analysis_executable_commands	-	1
 rust/tcl-ide-names/src/named_variables.rs	source-reader	variable_operands:visit_analysis_executable_commands	-	1

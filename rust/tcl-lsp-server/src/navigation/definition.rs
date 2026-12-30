@@ -318,44 +318,15 @@ impl Backend {
             {
                 return Ok(locations);
             }
-            let observation = if analysis.allows_lexical_declaration_advice() {
-                None
-            } else if let Some(request) =
-                tcl_ide_workspace::package_resolver::original_autoload_request_at(
-                    &doc.text,
+            let observation = self
+                .autoload_observation(
+                    &doc,
                     &analysis,
-                    pos.line,
-                    pos.character,
+                    pos,
+                    (source_epoch, factory_generation),
+                    (sidecar, sidecar_published),
                 )
-            {
-                let resolver = self.session.workspace.package_resolver.read().await;
-                let resolver_revision = resolver.revision();
-                let candidates = request.files(&resolver);
-                drop(resolver);
-                let index = self.session.workspace.workspace_index.read().await;
-                let providers = candidates
-                    .iter()
-                    .filter_map(canonical_file_uri)
-                    .map(|uri| {
-                        (
-                            uri.as_str().to_owned(),
-                            index.document_revision(uri.as_str()),
-                        )
-                    })
-                    .collect();
-                drop(index);
-                Some(AutoloadQueryObservation {
-                    request,
-                    inputs_epoch: source_epoch,
-                    factory_generation,
-                    sidecar,
-                    sidecar_published,
-                    resolver_revision,
-                    providers,
-                })
-            } else {
-                None
-            };
+                .await;
             let locations = self
                 .compute_definition_for_snapshot(
                     uri,
@@ -401,6 +372,51 @@ impl Backend {
             }
         }
         Ok(Vec::new())
+    }
+
+    /// The autoload query for the word at `pos`, with the state it was made in.
+    async fn autoload_observation(
+        &self,
+        doc: &DocumentState,
+        analysis: &AnalysisResult,
+        pos: Position,
+        (inputs_epoch, factory_generation): (u64, u64),
+        (sidecar, sidecar_published): (Arc<tcl_lsp_session::db_state::SidecarRevision>, bool),
+    ) -> Option<AutoloadQueryObservation> {
+        if analysis.allows_lexical_declaration_advice() {
+            return None;
+        }
+        let request = tcl_ide_workspace::package_resolver::original_autoload_request_at(
+            &doc.text,
+            analysis,
+            pos.line,
+            pos.character,
+        )?;
+        let resolver = self.session.workspace.package_resolver.read().await;
+        let resolver_revision = resolver.revision();
+        let candidates = request.files(&resolver);
+        drop(resolver);
+        let index = self.session.workspace.workspace_index.read().await;
+        let providers = candidates
+            .iter()
+            .filter_map(canonical_file_uri)
+            .map(|uri| {
+                (
+                    uri.as_str().to_owned(),
+                    index.document_revision(uri.as_str()),
+                )
+            })
+            .collect();
+        drop(index);
+        Some(AutoloadQueryObservation {
+            request,
+            inputs_epoch,
+            factory_generation,
+            sidecar,
+            sidecar_published,
+            resolver_revision,
+            providers,
+        })
     }
 
     /// The declaration the word at `pos` names, where a native profile's

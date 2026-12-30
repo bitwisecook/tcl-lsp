@@ -359,6 +359,54 @@ impl CommandWords {
         }
     }
 
+    /// Leave the calls in other files that reach the procedure that took the
+    /// place of the displaced one `key` names.
+    fn set_displaced_calls_apart(
+        &mut self,
+        index: &tcl_ide_workspace::workspace_index::WorkspaceIndex,
+        uri: &str,
+        key: &str,
+    ) {
+        for (owner, _, other) in self.documents.iter().filter(|(owner, _, _)| owner != uri) {
+            self.apart.extend(
+                other
+                    .command_invocations
+                    .iter()
+                    .filter(|call| key_tail(&call.name) == self.simple)
+                    .filter(|call| index.call_misses_displaced(owner, call.range, key))
+                    .map(|call| (owner.clone(), call.range.start())),
+            );
+        }
+    }
+
+    /// A second `proc` of the name in a file replaces the first at run time, so
+    /// both take the new name.
+    fn add_later_declarations(&mut self) {
+        for (owner, source, analysis) in &self.documents {
+            let Some(tails) = self.tails.get_mut(owner) else {
+                continue;
+            };
+            let again = analysis
+                .proc_declaration_sites
+                .iter()
+                .filter(|(name, span)| {
+                    same_name(name, &self.qualified)
+                        && displaced_procedure_at(analysis, owner, span.start()).is_none()
+                });
+            for (_, span) in again {
+                let word = source.get(span.as_range()).unwrap_or_default();
+                if let Some(at) = word
+                    .rfind(&self.simple)
+                    .and_then(|at| u32::try_from(at).ok())
+                    && let Ok(width) = u32::try_from(self.simple.len())
+                {
+                    let start = span.start() + at;
+                    tails.insert((start, start + width));
+                }
+            }
+        }
+    }
+
     /// Add the name in the exports and imports that spell it out: a rename
     /// that left them would break every call through the import.
     fn add_export_words(&mut self) {
@@ -619,29 +667,6 @@ impl Backend {
                 }
             }
         }
-        // A second `proc` of the name in a file replaces the first at run time,
-        // so both take the new name.
-        for (owner, source, analysis) in &documents {
-            let Some(tails) = tails.get_mut(owner) else {
-                continue;
-            };
-            let again = analysis
-                .proc_declaration_sites
-                .iter()
-                .filter(|(name, span)| {
-                    same_name(name, &qualified)
-                        && displaced_procedure_at(analysis, owner, span.start()).is_none()
-                });
-            for (_, span) in again {
-                let word = source.get(span.as_range()).unwrap_or_default();
-                if let Some(at) = word.rfind(&simple).and_then(|at| u32::try_from(at).ok())
-                    && let Ok(width) = u32::try_from(simple.len())
-                {
-                    let start = span.start() + at;
-                    tails.insert((start, start + width));
-                }
-            }
-        }
         let mut words = CommandWords {
             qualified,
             simple,
@@ -653,27 +678,17 @@ impl Backend {
         if words.simple.is_empty() {
             return Ok(None);
         }
+        let displaced = line_col_to_byte_offset(&doc.text, pos.line, pos.character)
+            .and_then(|at| u32::try_from(at).ok())
+            .and_then(|at| displaced_procedure_at(analysis, uri.as_str(), at));
+        if displaced.is_none() {
+            words.add_later_declarations();
+        }
         words.set_alias_calls_apart();
         words.add_export_words();
-        if let Some(key) = line_col_to_byte_offset(&doc.text, pos.line, pos.character)
-            .and_then(|at| u32::try_from(at).ok())
-            .and_then(|at| displaced_procedure_at(analysis, uri.as_str(), at))
-        {
+        if let Some(key) = displaced {
             let index = self.session.workspace.workspace_index.read().await;
-            for (owner, _, other) in words
-                .documents
-                .iter()
-                .filter(|(owner, _, _)| owner != uri.as_str())
-            {
-                words.apart.extend(
-                    other
-                        .command_invocations
-                        .iter()
-                        .filter(|call| key_tail(&call.name) == words.simple)
-                        .filter(|call| index.call_misses_displaced(owner, call.range, &key))
-                        .map(|call| (owner.clone(), call.range.start())),
-                );
-            }
+            words.set_displaced_calls_apart(&index, uri.as_str(), &key);
         }
         Ok(Some(
             match words.missed_word().or_else(|| words.unexplained_word()) {

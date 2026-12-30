@@ -102,8 +102,10 @@ async fn same_named_method_and_classmethod_have_distinct_lenses() {
     // An object runs the later of the two.
     let source = "oo::class create Factory {\n    classmethod make {} { return [Factory new] }\n    method make {} { return 1 }\n}\nset f [Factory new]\n$f make\nFactory make\n";
     let commands = resolved_member_commands(source, &[1, 2]).await;
+    // The receiver of `$f make` is read by name, so its count is a minimum.
+    assert_eq!(commands[0]["title"], "1 reference", "{commands:?}");
+    assert_eq!(commands[1]["title"], "at least 1 reference", "{commands:?}");
     for command in &commands {
-        assert_eq!(command["title"], "at least 1 reference");
         assert_eq!(command["arguments"][2].as_array().unwrap().len(), 1);
     }
     assert_ne!(commands[0]["arguments"][2], commands[1]["arguments"][2]);

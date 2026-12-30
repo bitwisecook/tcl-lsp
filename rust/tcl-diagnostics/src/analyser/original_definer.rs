@@ -63,7 +63,7 @@ impl OriginalClassDefinerSource {
             if word.group().expand {
                 return None;
             }
-            let (value, token) = reported_argument_projection(word, argument.value.as_deref()?)?;
+            let (value, token) = original_argument_projection(word, argument.value.as_deref()?)?;
             arguments.push(value);
             tokens.push(token);
         }
@@ -187,7 +187,7 @@ impl OriginalClassConfigurationSource {
         let mut single = Vec::new();
         for argument in target.consumer().arguments() {
             let (value, token) =
-                reported_argument_projection(&argument.original, argument.value.as_deref()?)?;
+                original_argument_projection(&argument.original, argument.value.as_deref()?)?;
             arguments.push(value);
             tokens.push(token);
             single.push(argument.original.tokens().len() == 1);
@@ -198,20 +198,6 @@ impl OriginalClassConfigurationSource {
             tokens,
             single,
         })
-    }
-}
-
-/// [`original_argument_projection`], with the written word standing in for a
-/// value that is not Unicode text, such as the name `C\uD800`. The original
-/// name input still holds the exact value.
-fn reported_argument_projection(
-    word: &tcl_lexer::NativeWord,
-    value: &[u8],
-) -> Option<(String, Token)> {
-    if std::str::from_utf8(value).is_ok() {
-        original_argument_projection(word, value)
-    } else {
-        original_argument_projection(word, word.try_text().ok()?.as_bytes())
     }
 }
 
@@ -402,16 +388,23 @@ impl Analyser {
                 &self.result,
                 token.span.start(),
             )?;
-        if let Some(record) =
-            capture_counted_class_declaration(self, token.span.start(), scope_path, &declaration)
-            && !self
+        let Some(original) =
+            OriginalClassDefinerSource::from_declaration(&self.result, declaration.clone())
+        else {
+            if let Some(record) = capture_counted_class_declaration(
+                self,
+                token.span.start(),
+                scope_path,
+                &declaration,
+            ) && !self
                 .result
                 .original_counted_class_metadata
                 .contains(&record)
-        {
-            self.result.original_counted_class_metadata.push(record);
-        }
-        let original = OriginalClassDefinerSource::from_declaration(&self.result, declaration)?;
+            {
+                self.result.original_counted_class_metadata.push(record);
+            }
+            return None;
+        };
         let call = ClassDefinerCall {
             cmd_name: original.declaration.factory().command(),
             args: &original.arguments,

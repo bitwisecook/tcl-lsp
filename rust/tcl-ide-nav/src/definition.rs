@@ -102,8 +102,8 @@ pub fn definition(
 }
 
 /// The declaration that a call in a child interpreter's script reaches. A child
-/// shares no command with another interpreter, so `Some(None)` ends the search.
-fn child_interpreter_definition(analysis: &AnalysisResult, cursor: u32) -> Option<Option<Span>> {
+/// shares no command with another interpreter, so an empty answer ends the search.
+fn child_interpreter_definition(analysis: &AnalysisResult, cursor: u32) -> Option<Vec<Span>> {
     let declared = |name: &str| {
         let procedure = analysis.all_procs.get(name).map(|own| own.name_span);
         procedure.or_else(|| analysis.all_classes.get(name).map(|own| own.name_span))
@@ -120,12 +120,13 @@ fn child_interpreter_definition(analysis: &AnalysisResult, cursor: u32) -> Optio
     let mut names = calls
         .filter_map(|call| call.resolved_qualified_name.as_deref())
         .filter(|name| name.starts_with("::@interp@"));
-    Some(names.find_map(|name| {
+    let declaration = names.find_map(|name| {
         declared(name).or_else(|| match &analysis.command_aliases.get(name)?.target {
             SignatureCommandAliasTarget::Constructed(target) => declared(target),
             _ => None,
         })
-    }))
+    });
+    Some(declaration.into_iter().collect())
 }
 
 /// Whether `offset` is in a script that a child interpreter runs.

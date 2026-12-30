@@ -510,14 +510,6 @@ fn push_cross_namespace_vars(
         if !qname.starts_with(partial) {
             continue;
         }
-        // A local already offered as `$foo` hides the global until the author
-        // starts to type `$::`.
-        if partial.is_empty()
-            && tcl_syntax::naming::unroot_rooted_key(&qname)
-                .is_some_and(|bare| seen.contains(&format!("${bare}")))
-        {
-            continue;
-        }
         let label = format!("${qname}");
         if !seen.insert(label.clone()) {
             continue;

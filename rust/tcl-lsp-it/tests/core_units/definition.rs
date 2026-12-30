@@ -34,7 +34,7 @@ fn jumps_to_procedure_definition() {
 fn each_name_of_a_subcommand_list_reaches_its_procedure() {
     crate::install_surfaces();
     let source = "namespace eval t {\n    namespace ensemble create -subcommands {elist edict}\n}\nproc t::elist {} {}\nproc t::edict {} {}\n";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = Analyser::new().analyse(source, "tcl8.6").for_name_advice();
     for (name, line) in [("elist", 3), ("edict", 4)] {
         let column = source.lines().nth(1).unwrap().find(name).unwrap();
         let locations = definition(source, 1, u32::try_from(column).unwrap() + 2, &analysis);

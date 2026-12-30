@@ -233,7 +233,7 @@ impl Analyser {
         }
     }
 
-    /// Registry folding keeps the module's observed command bindings and exact original variable sources.
+    /// Registry folding keeps whole-module command trust and exact original variable sources.
     /// Declaration labels cannot supply entered object-frame facts.
     fn try_fold_const_cmd_subst_rhs(
         &mut self,
@@ -254,10 +254,7 @@ impl Analyser {
         let version = (!self.result.dialect.is_empty())
             .then(|| self.profile.const_fold_version())
             .flatten();
-        // The value only names a command for navigation, so a head that the
-        // module cannot resolve, such as `${ns}::setdef` itself, does not
-        // withhold it.
-        let trusts = |name: &str| trust.observed_binding_is_the_builtin(name);
+        let trusts = |name: &str| trust.trusts(name);
         let lookup = |arena: &tcl_lexer::ExecutablePartArena,
                       component: &tcl_lexer::SpannedExecutablePart| {
             self.lookup_logical_const_component(arena, component)

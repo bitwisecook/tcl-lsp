@@ -755,7 +755,7 @@ oo::class create Child {superclass B\uD800}";
 }
 
 #[tokio::test]
-async fn original_method_queries_keep_opaque_routes_owners_and_a_second_provider() {
+async fn original_method_queries_keep_opaque_routes_owners_and_terminal_ambiguity() {
     let provider =
         r"oo::class create C\uD800 {self method m\uD800 {} {}; self method m\uD801 {} {}}";
     let consumer = r"C\uD800 m\uD800";
@@ -772,9 +772,10 @@ async fn original_method_queries_keep_opaque_routes_owners_and_a_second_provider
         "{hover}"
     );
     session.open(OTHER, provider, "tcl8.6").await;
-    // Either file can be the one that is loaded, as for any other class name.
-    let rows = definition(&mut session, APP, (0, 11)).await;
-    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(
+        definition(&mut session, APP, (0, 11)).await,
+        [] as [serde_json::Value; 0]
+    );
 }
 
 #[tokio::test]

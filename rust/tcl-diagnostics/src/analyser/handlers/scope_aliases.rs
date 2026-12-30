@@ -77,7 +77,9 @@ impl Analyser {
         // The token of a computed element, as in `upvar ::a($key) b`, ends
         // before the `$`; the recorded operand is the whole word.
         let target_span = (self.result.original_variable_alias_source_operands.iter())
-            .flat_map(|source| source.operands())
+            .flat_map(
+                tcl_binding::registry_invocation::OriginalSourceVariableAliasOperands::operands,
+            )
             .find(|(own, target, _)| {
                 *own == local_tok.span && target.start() == target_tok.span.start()
             })

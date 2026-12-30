@@ -65,6 +65,7 @@ pub struct WorkspaceProc {
 /// One method a class record directly defines, as indexed for cross-file
 /// dispatch.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[allow(clippy::struct_excessive_bools)] // independent facts, not a state machine
 pub struct WorkspaceMethod {
     /// Simple method name.
     pub name: String,

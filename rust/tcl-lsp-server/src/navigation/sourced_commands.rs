@@ -204,7 +204,7 @@ impl Backend {
             let Ok(owner) = owner.parse::<Uri>() else {
                 continue;
             };
-            let Some(caller) = self.read_document(&owner).await? else {
+            let Some(document) = self.read_document(&owner).await? else {
                 continue;
             };
             let Some(start) = u32::try_from(key_tail(&name).len())
@@ -213,7 +213,7 @@ impl Backend {
             else {
                 continue;
             };
-            let found = location(&owner, &caller.text, Span::new(start, word.end()));
+            let found = location(&owner, &document.text, Span::new(start, word.end()));
             if !locations.iter().any(|(_, listed)| *listed == found) {
                 locations.push((name, found));
             }
