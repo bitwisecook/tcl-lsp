@@ -185,8 +185,9 @@ pub(crate) struct SharedStores(HashMap<String, Stored>);
 
 #[derive(Default)]
 struct Stored {
-    /// Of the variable, or of the elements not known, by how their key starts.
-    whole: BTreeMap<String, TaintLattice>,
+    /// Of the elements with a computed key, by how that starts; under `None` of
+    /// the variable itself.
+    whole: BTreeMap<Option<String>, TaintLattice>,
     elements: HashMap<String, TaintLattice>,
 }
 
@@ -212,7 +213,8 @@ impl SharedStores {
             for place in &names.places[&key.0] {
                 if inferred {
                     let known = self.of(place);
-                    if known.is_tainted() && known.join(*taint) == known {
+                    let shown = known.join(*taint).with(TaintColour::NOT_MISREAD);
+                    if known.is_tainted() && shown == known.with(TaintColour::NOT_MISREAD) {
                         continue;
                     }
                 }
@@ -220,7 +222,7 @@ impl SharedStores {
                 let slot = match &place.element {
                     Some(element) => stored.elements.entry(element.clone()).or_default(),
                     None => {
-                        let prefix = names.prefixes.get(key).cloned().unwrap_or_default();
+                        let prefix = names.prefixes.get(key).cloned();
                         stored.whole.entry(prefix).or_default()
                     }
                 };
@@ -242,21 +244,22 @@ impl SharedStores {
             Some(element) => stored.elements.get(element).copied().into_iter().collect(),
             None => {
                 let some = stored.elements.values();
-                some.map(|taint| taint.with(TaintColour::OTHER_ELEMENT))
+                some.map(|taint| taint.with(TaintColour::NOT_MISREAD))
                     .collect()
             }
         };
         let is_known = place.element.is_none() && stored.elements.is_empty();
-        let is_read = |prefix: &str| {
+        let is_read = |prefix: &Option<String>| {
+            let prefix = prefix.as_deref().unwrap_or_default();
             let element = place.element.as_deref();
             element.is_none_or(|element| element.starts_with(prefix))
         };
         let whole = stored.whole.iter().filter(|(prefix, _)| is_read(prefix));
         taints.extend(whole.map(|(prefix, taint)| {
-            if is_known && prefix.is_empty() {
+            if is_known && prefix.is_none() {
                 *taint
             } else {
-                taint.with(TaintColour::OTHER_ELEMENT)
+                taint.with(TaintColour::NOT_MISREAD)
             }
         }));
         taints
@@ -525,6 +528,65 @@ fn hold(
 /// The text that starts the key of the one element of `array` that `stmt`
 /// writes, where the rest is computed.
 fn key_prefix(stmt: &Statement, array: &str, registry: &CommandRegistry) -> Option<String> {
+    let name = written_element(stmt, array, registry)?;
+    let known = key_of(name)?.split(['$', '[', '\\', ')']).next()?;
+    Some(known.to_owned())
+}
+
+/// The key in the name of an element.
+fn key_of(name: &str) -> Option<&str> {
+    let (_, key) = name.split_once('(')?;
+    Some(key.strip_suffix(')').unwrap_or(key))
+}
+
+/// The text that ends a key, after the last part of it that is computed.
+fn key_end(key: &str) -> &str {
+    let after_script = key.rfind([']', '\\']).map_or(0, |at| at + 1);
+    let Some(dollar) = key.rfind('$').filter(|&at| at >= after_script) else {
+        return &key[after_script..];
+    };
+    let name = &key[dollar + 1..];
+    if name.starts_with('{') {
+        return name.split_once('}').map_or("", |(_, end)| end);
+    }
+    name.trim_start_matches(|c: char| c.is_alphanumeric() || c == '_' || c == ':')
+}
+
+/// Whether `spelled` is an element with a computed key (`data($token,stream)`)
+/// and the array has its taint only from writes to elements whose keys end
+/// differently (`data($token,buffer)`).
+pub(super) fn holds_other_elements(
+    spelled: &str,
+    array: Symbol,
+    (ssa, registry): (&SsaFunction, &CommandRegistry),
+    is_tainted: impl Fn(&(Symbol, Version)) -> bool,
+) -> bool {
+    let Some(end) = key_of(spelled).map(key_end) else {
+        return false;
+    };
+    if end.is_empty() || is_tainted(&(array, 0)) {
+        return false;
+    }
+    let name = ssa.var_name(array);
+    let statements = ssa.blocks.values().flat_map(|block| &block.statements);
+    let mut writes = statements.filter(|stmt| {
+        let version = stmt.defs.get(&array);
+        version.is_some_and(|&version| is_tainted(&(array, version)))
+    });
+    writes.all(|stmt| {
+        written_element(&stmt.statement, name, registry)
+            .and_then(key_of)
+            .map(key_end)
+            .is_some_and(|other| !other.ends_with(end) && !end.ends_with(other))
+    })
+}
+
+/// The one element of `array` that `stmt` writes, as it spells that.
+fn written_element<'a>(
+    stmt: &'a Statement,
+    array: &str,
+    registry: &CommandRegistry,
+) -> Option<&'a str> {
     let names: Vec<&str> = match stmt {
         Statement::AssignConst { name, .. }
         | Statement::AssignExpr { name, .. }
@@ -543,9 +605,7 @@ fn key_prefix(stmt: &Statement, array: &str, registry: &CommandRegistry) -> Opti
     let &[name] = names.as_slice() else {
         return None;
     };
-    let key = name.strip_prefix(array)?.strip_prefix('(')?;
-    let known = key.split(['$', '[', '\\', ')']).next()?;
-    Some(known.to_owned())
+    name.strip_prefix(array)?.starts_with('(').then_some(name)
 }
 
 /// The names `stmt` spells for what it writes. A call lists the array for an

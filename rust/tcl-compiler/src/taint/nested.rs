@@ -34,8 +34,8 @@ use tcl_registry::value_transfer::{Existence, HandlerMatch};
 use tcl_registry::{ArgRole, CommandRegistry};
 
 use super::{
-    TaintCtx, TaintIndex, TaintLattice, Traits, call_result_taint, expr_command_taint,
-    expr_yields_boolean, is_sanitiser, join_uses, solve_taints, var_taint,
+    TaintCtx, TaintIndex, TaintLattice, Traits, call_result_taint, expr_taint, expr_yields_boolean,
+    is_sanitiser, solve_taints, var_taint,
 };
 use crate::analyses::LatticeValue;
 use crate::cell_reads::CellRead;
@@ -1307,6 +1307,7 @@ impl NestedScript {
                 let refs: Vec<&str> = args.iter().map(String::as_str).collect();
                 if reports_on_script(ctx.registry, command, &refs)
                     || is_sanitiser(ctx.registry, command, &refs)
+                    || tcl_registry::taint::gives_a_count(ctx.registry, command, &refs)
                 {
                     return false;
                 }
@@ -1327,10 +1328,7 @@ impl NestedScript {
                     || call_result_taint((command, &args, &refs), uses, seen, ctx).is_tainted()
             }
             Statement::ExprEval { expr, .. } => {
-                !expr_yields_boolean(expr)
-                    && join_uses(uses, seen)
-                        .join(expr_command_taint(expr, uses, seen, ctx, 0))
-                        .is_tainted()
+                !expr_yields_boolean(expr) && expr_taint(expr, uses, seen, ctx).is_tainted()
             }
             _ => stored(),
         }

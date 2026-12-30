@@ -180,10 +180,10 @@ bitflags! {
         const PATH_JOINED        = 1 << 15;
         /// Value is an I/O channel handle.
         const CHANNEL            = 1 << 16;
-        /// The taint is that of some element of an array, not known to be this
-        /// one: `state(size)` where `state($key)` is tainted. Too little for a
-        /// coercion warning.
-        const OTHER_ELEMENT       = 1 << 17;
+        /// A coercion misreads nothing: a number an expression computed, or
+        /// an array element known tainted only through another one
+        /// (`state(size)` where `state($key)` is tainted).
+        const NOT_MISREAD       = 1 << 17;
     }
 }
 
@@ -342,14 +342,13 @@ impl TaintLattice {
     #[must_use]
     pub fn shape_unproven(self) -> Self {
         Self {
-            colours: self.colours & (TaintColour::TAINTED | TaintColour::OTHER_ELEMENT),
+            colours: self.colours & (TaintColour::TAINTED | TaintColour::NOT_MISREAD),
         }
     }
 
-    /// Whether a value's number may be the input's: the taint is not only that
-    /// of some other element of its array.
+    /// Whether reading the value as a number may misread the input.
     fn may_be_misread(self) -> bool {
-        self.is_tainted() && !self.colours.contains(TaintColour::OTHER_ELEMENT)
+        self.is_tainted() && !self.colours.contains(TaintColour::NOT_MISREAD)
     }
 }
 
@@ -1044,7 +1043,9 @@ fn word_taint_at<S: std::hash::BuildHasher>(
     if let Some((cmd, args)) = parse_command_substitution_with_config(stripped, ctx.lexer_config())
     {
         let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
-        if is_sanitiser(ctx.registry, &cmd, &arg_refs) {
+        if is_sanitiser(ctx.registry, &cmd, &arg_refs)
+            || tcl_registry::taint::gives_a_count(ctx.registry, &cmd, &arg_refs)
+        {
             return TaintLattice::clean();
         }
         if let Some(t) = source_colour(
@@ -1392,14 +1393,10 @@ fn var_taint<S: std::hash::BuildHasher>(
         .unwrap_or(TaintLattice::clean())
 }
 
-/// Join the taint contributed by every command substitution embedded in an
-/// expression AST (`[cmd …]` retained as [`ExprNode::Command`], or `[cmd …]`
-/// inside a quoted `ExprNode::String`).
-///
-/// Variable references are intentionally *not* re-scanned here — they are
-/// already covered by the `AssignExpr` statement's SSA `uses` join — so this
-/// adds only the command-substitution taint that variable joining misses.
-fn expr_command_taint<S: std::hash::BuildHasher>(
+/// Join the taint of every variable and command substitution in an expression
+/// AST. One that a nested command reads counts for that command's result alone:
+/// `[string length $x]` is clean.
+fn expr_node_taint<S: std::hash::BuildHasher>(
     node: &ExprNode,
     uses: &HashMap<Symbol, u32>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
@@ -1443,44 +1440,46 @@ fn expr_command_taint<S: std::hash::BuildHasher>(
                 word_taint(text, uses, taints, ctx)
             }
         }
-        ExprNode::Binary { left, right, .. } => expr_command_taint(
-            left,
-            uses,
-            taints,
-            ctx,
-            depth + 1,
-        )
-        .join(expr_command_taint(right, uses, taints, ctx, depth + 1)),
-        ExprNode::Unary { operand, .. } => {
-            expr_command_taint(operand, uses, taints, ctx, depth + 1)
-        }
+        ExprNode::Binary { left, right, .. } => expr_node_taint(left, uses, taints, ctx, depth + 1)
+            .join(expr_node_taint(right, uses, taints, ctx, depth + 1)),
+        ExprNode::Unary { operand, .. } => expr_node_taint(operand, uses, taints, ctx, depth + 1),
         ExprNode::Ternary {
             condition,
             true_branch,
             false_branch,
             ..
-        } => expr_command_taint(condition, uses, taints, ctx, depth + 1)
-            .join(expr_command_taint(
-                true_branch,
-                uses,
-                taints,
-                ctx,
-                depth + 1,
-            ))
-            .join(expr_command_taint(
-                false_branch,
-                uses,
-                taints,
-                ctx,
-                depth + 1,
-            )),
+        } => expr_node_taint(condition, uses, taints, ctx, depth + 1)
+            .join(expr_node_taint(true_branch, uses, taints, ctx, depth + 1))
+            .join(expr_node_taint(false_branch, uses, taints, ctx, depth + 1)),
         ExprNode::Call { args, .. } => args.iter().fold(TaintLattice::clean(), |acc, a| {
-            acc.join(expr_command_taint(a, uses, taints, ctx, depth + 1))
+            acc.join(expr_node_taint(a, uses, taints, ctx, depth + 1))
         }),
-        // Literals and variable references carry no command substitution
-        // (variables are covered by the statement's `uses` join).
-        ExprNode::Literal { .. } | ExprNode::Var { .. } => TaintLattice::clean(),
+        ExprNode::Var { text, .. } => read_taint(text, uses, taints, ctx),
+        ExprNode::Literal { .. } => TaintLattice::clean(),
     }
+}
+
+/// The taint of what an expression gives. A number the expression computes is
+/// one, whatever its operands were, so a coercion has nothing left to misread.
+fn expr_taint<S: std::hash::BuildHasher>(
+    expr: &ExprNode,
+    uses: &HashMap<Symbol, u32>,
+    taints: &HashMap<ValueKey, TaintLattice, S>,
+    ctx: TaintCtx<'_>,
+) -> TaintLattice {
+    let taint = expr_node_taint(expr, uses, taints, ctx, 0);
+    if taint.is_tainted() && expr_computes(expr) {
+        taint.with(TaintColour::NOT_MISREAD)
+    } else {
+        taint
+    }
+}
+
+fn expr_computes(expr: &ExprNode) -> bool {
+    matches!(
+        expr,
+        ExprNode::Binary { .. } | ExprNode::Unary { .. } | ExprNode::Call { .. }
+    )
 }
 
 fn expr_yields_boolean(expr: &ExprNode) -> bool {
@@ -1518,21 +1517,16 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
 ) -> TaintLattice {
     let ctx = ctx.at(stmt.span().start());
     match stmt {
-        // Expression: join taint from all used variables AND from any command
-        // substitution embedded in the expression AST. `join_uses` only sees
-        // `$var` SSA uses, so a taint source nested in an `[expr {…}]` command
-        // substitution (`set x [expr {[gets stdin] + 1}]`) would otherwise
-        // launder the taint — a false-negative security diagnostic.
         Statement::AssignExpr { expr, .. } if expr_yields_boolean(expr) => TaintLattice::clean(),
-        Statement::AssignExpr { expr, .. } => {
-            join_uses(uses, taints).join(expr_command_taint(expr, uses, taints, ctx, 0))
-        }
+        Statement::AssignExpr { expr, .. } => expr_taint(expr, uses, taints, ctx),
 
         // Value assignment: evaluate the RHS word.
         Statement::AssignValue { value, .. } => word_taint(value, uses, taints, ctx),
 
         // incr propagates taint from the variable being incremented.
-        Statement::Incr { name, .. } => read_taint(name, uses, taints, ctx),
+        Statement::Incr { name, .. } => {
+            read_taint(name, uses, taints, ctx).with(TaintColour::NOT_MISREAD)
+        }
 
         // Generic call that defines variables.
         Statement::Call {
@@ -1574,7 +1568,8 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
                 return var_taint(defined_name, uses, taints, ssa);
             }
             let stored = *shared.get_or_insert_with(|| {
-                call_result_taint((command, args, &arg_refs), uses, taints, ctx)
+                call_own_taint((command, args, &arg_refs), uses, taints, ctx)
+                    .unwrap_or_else(|| value_words_taint((command, args), uses, taints, ctx))
             });
             if adds_to(ctx, command, &arg_refs, defined_name) {
                 stored.join(var_taint(defined_name, uses, taints, ssa))
@@ -1586,11 +1581,9 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
         // Barrier has unknown semantics — propagate taint conservatively
         // from its arguments so attacker-influenced data flowing through
         // an opaque command taints any output variables it defines.
-        Statement::Barrier { args, .. } => *shared.get_or_insert_with(|| {
-            args.iter().fold(TaintLattice::clean(), |t, arg| {
-                t.join(word_taint(arg, uses, taints, ctx))
-            })
-        }),
+        Statement::Barrier { command, args, .. } => {
+            *shared.get_or_insert_with(|| value_words_taint((command, args), uses, taints, ctx))
+        }
 
         // `AssignConst` and any unhandled statement variant (e.g.
         // structured control flow that survives in some code paths) are
@@ -1621,11 +1614,36 @@ fn stored_text_taint<S: std::hash::BuildHasher>(
     // anywhere in it; a second word may add others.
     let kept = if text.words.len() == 1 {
         input.colours
-            & (TaintColour::CRLF_FREE | TaintColour::SHELL_ATOM | TaintColour::OTHER_ELEMENT)
+            & (TaintColour::CRLF_FREE | TaintColour::SHELL_ATOM | TaintColour::NOT_MISREAD)
     } else {
         TaintColour::empty()
     };
     TaintLattice::tainted().with(kept | reg_colour(text.colours))
+}
+
+/// The taint of the words that may give a value to the variables a command
+/// writes. The name of one is no part of it: `variable $name`.
+fn value_words_taint<S: std::hash::BuildHasher>(
+    (command, args): (&str, &[String]),
+    uses: &HashMap<Symbol, u32>,
+    taints: &HashMap<ValueKey, TaintLattice, S>,
+    ctx: TaintCtx<'_>,
+) -> TaintLattice {
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    let names: Vec<usize> = if words.iter().any(|word| word.starts_with("{*}")) {
+        Vec::new()
+    } else {
+        [ArgRole::VarWrite, ArgRole::VarCell]
+            .into_iter()
+            .flat_map(|role| ctx.registry.arg_indices_for_role(command, &words, role))
+            .collect()
+    };
+    args.iter()
+        .enumerate()
+        .filter(|(index, _)| !names.contains(index))
+        .fold(TaintLattice::clean(), |taint, (_, word)| {
+            taint.join(word_taint(word, uses, taints, ctx))
+        })
 }
 
 /// The taint a call gives each place it writes that its own facts say nothing
@@ -1682,18 +1700,6 @@ fn colour_from_rendered(lat: TaintLattice, props: RenderedValueProps) -> TaintLa
         out = out.with(TaintColour::NON_DASH_PREFIXED);
     }
     out
-}
-
-/// Join taint from all SSA uses in a statement.
-///
-/// A version-0 use has the taint the function was entered with.
-fn join_uses<S: std::hash::BuildHasher>(
-    uses: &HashMap<Symbol, u32>,
-    taints: &HashMap<ValueKey, TaintLattice, S>,
-) -> TaintLattice {
-    uses.iter()
-        .filter_map(|(&sym, &ver)| taints.get(&(sym, ver)))
-        .fold(TaintLattice::clean(), |t, taint| t.join(*taint))
 }
 
 /// One function's CFG/SSA analyses plus the CFG-derived indices
@@ -4071,7 +4077,7 @@ fn emit_statement_warnings<S: std::hash::BuildHasher, H: std::hash::BuildHasher>
     context: &SinkWarningContext<'_, H>,
     command_head_ctx: Option<CommandHeadContext<'_>>,
 ) {
-    if emit_expr_statement_warnings(ssa_stmt, taints, warnings, ssa, context.grammar()) {
+    if emit_expr_statement_warnings(ssa_stmt, taints, warnings, ssa, context) {
         return;
     }
 
@@ -4735,12 +4741,12 @@ fn ambient_command_setup<H: std::hash::BuildHasher>(
 /// Emit the direct expression-injection case and report whether this statement
 /// was expression-shaped. Keeping it separate leaves call classification
 /// focused on registry-backed command invocations.
-fn emit_expr_statement_warnings<S: std::hash::BuildHasher>(
+fn emit_expr_statement_warnings<S: std::hash::BuildHasher, H>(
     ssa_stmt: &SsaStatement,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     warnings: &mut Vec<TaintWarning>,
     ssa: &SsaFunction,
-    grammar: tcl_dialect::LexerGrammar,
+    context: &SinkWarningContext<'_, H>,
 ) -> bool {
     let stmt = &ssa_stmt.statement;
     let (Statement::AssignExpr { expr, .. } | Statement::ExprEval { expr, .. }) = stmt else {
@@ -4751,7 +4757,18 @@ fn emit_expr_statement_warnings<S: std::hash::BuildHasher>(
         let ver = *ssa_stmt.uses.get(&sym)?;
         Some((sym, ver))
     };
-    emit_expr_coercion_warnings(expr, None, stmt.span(), resolve, taints, warnings, grammar);
+    let grammar = context.grammar();
+    let facts = (ssa, context.registry);
+    emit_expr_coercion_warnings(
+        expr,
+        None,
+        stmt.span(),
+        resolve,
+        facts,
+        taints,
+        warnings,
+        grammar,
+    );
     true
 }
 
@@ -5157,6 +5174,8 @@ struct CoercionOperand {
     /// The variable whose taint the operand has: `a(k)` for a constant key,
     /// the array for a computed one.
     place: String,
+    /// What the occurrence spells, a computed key included.
+    spelled: String,
     /// Offset of this occurrence relative to the expr's own source text,
     /// when known. `None` for a var recovered from an unparsed
     /// [`ExprNode::Raw`] fallback, which carries no per-occurrence
@@ -5276,6 +5295,7 @@ fn collect_coercion_operands(
                 out.push(CoercionOperand {
                     name: name.clone(),
                     place: crate::naming::element_var_name(text).to_owned(),
+                    spelled: text.clone(),
                     rel_span: Some((*start, *end)),
                 });
             }
@@ -5320,6 +5340,7 @@ fn collect_coercion_operands(
             for place in names {
                 out.push(CoercionOperand {
                     name: crate::naming::normalise_var_name(&place).to_owned(),
+                    spelled: place.clone(),
                     place,
                     rel_span: None,
                 });
@@ -5344,6 +5365,7 @@ fn emit_expr_coercion_warnings<S: std::hash::BuildHasher>(
     base_offset: Option<u32>,
     fallback_span: Span,
     resolve: impl Fn(&str) -> Option<(Symbol, u32)>,
+    (ssa, registry): (&SsaFunction, &CommandRegistry),
     taints: &HashMap<ValueKey, TaintLattice, S>,
     warnings: &mut Vec<TaintWarning>,
     grammar: tcl_dialect::LexerGrammar,
@@ -5362,7 +5384,11 @@ fn emit_expr_coercion_warnings<S: std::hash::BuildHasher>(
             .get(&(sym, ver))
             .copied()
             .unwrap_or(TaintLattice::clean());
-        if !t.may_be_misread() {
+        if !t.may_be_misread()
+            || shared::holds_other_elements(&hit.spelled, sym, (ssa, registry), |key| {
+                taints.get(key).is_some_and(|taint| taint.may_be_misread())
+            })
+        {
             continue;
         }
         emitted.insert(hit.name.clone());
@@ -5522,6 +5548,7 @@ fn emit_branch_condition_warnings<S: std::hash::BuildHasher>(
         None,
         *fallback_span,
         resolve,
+        (ctx.ssa, ctx.registry),
         ctx.taints,
         warnings,
         ctx.dialect
@@ -6756,7 +6783,7 @@ mod tests {
     }
 
     /// `word_taint` recurses once per nested `[cmd …]` command substitution
-    /// inside a single word's raw text (Tier 1B), and `expr_command_taint`
+    /// inside a single word's raw text (Tier 1B), and `expr_node_taint`
     /// recurses once per `ExprNode` operator-tree level (Tier 1A) — both
     /// genuinely unbounded axes, independent of any statement-tree cap.
     /// Uncapped, each overflows the native stack (SIGABRT) in the low
@@ -6805,7 +6832,7 @@ mod tests {
                 operand: Box::new(node),
             };
         }
-        let _ = expr_command_taint(&node, &uses, &taints, ctx, 0);
+        let _ = expr_node_taint(&node, &uses, &taints, ctx, 0);
     }
 
     /// `extract_guard_var` and `collect_coercion_operands` each recurse once

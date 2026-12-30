@@ -508,6 +508,18 @@ pub fn is_irules_data_getter(command: &str) -> bool {
         .any(|p| command.starts_with(p))
 }
 
+/// Whether the call is of a source that stores what it reads, so that its
+/// result is only a count: `gets $chan line`.
+#[must_use]
+pub fn gives_a_count(registry: &CommandRegistry, command: &str, args: &[&str]) -> bool {
+    registry.get(command).is_some_and(|spec| {
+        spec.traits.contains(Traits::TAINT_SOURCE)
+            && spec
+                .assigns_variable_at
+                .is_some_and(|at| args.len() > usize::from(at))
+    })
+}
+
 /// Return `true` when `command` (with optional subcommand in `args`)
 /// is a sanitiser — its return value is a fixed numeric type that
 /// cannot carry taint through it.
@@ -528,7 +540,7 @@ pub fn is_sanitiser(registry: &CommandRegistry, command: &str, args: &[&str]) ->
     };
     matches!(
         spec.return_type_for_call(args),
-        Some(TclType::Int | TclType::Boolean)
+        Some(TclType::Int | TclType::Boolean | TclType::Channel)
     )
 }
 
