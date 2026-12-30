@@ -4326,13 +4326,13 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 
 ### 16 Performance: runtimes and tooling
 - Owner: Claude Code / Opus 5.6 / session_017u5g3JCbZvm43xSC3MMirn
-- State: active: pull request 7 is #3732, open; its second CI run is going
-- Last check-in: 2026-12-30T19:46Z
-- Synced to rust at: `1d0d55276a` (through pull request 2's first runtime branch)
+- State: waiting: pull request 7 (#3732) is merged as a059a8b845 and replayed; one commit waits for pull request 10
+- Last check-in: 2026-12-30T22:19Z
+- Synced to rust at: a059a8b845 (#3732)
 - Claimed: #2948 #2949 #2951 #2973 #2974 #2978 #2980 #2983 (baselines first; James moved these before 2.2.8 at 11:54Z)
-- Branches & PRs: **#3732** (pull request 7, runtime and speed), `claude/project-thread-04urmf` at `a0aff9a658`: `rust` f3239f129f and all parts of 01, 02, 03, 06, 08 to 15 and 17, `tcl test`, test panels, TclOO parts 1 and 2, #3694. The first CI run on `4897fe229e` failed in three jobs: a parity script printed `glob`'s unsorted order, and two tests of `wasm-real-link` failed, which a local `cargo test` skips without a WebAssembly compiler. All are repaired; steps for these tests: `release-2.2.8/wasm-tests.md` in the project files. On `4897fe229e` 27,588 tests pass; on `a0aff9a658` Clippy, all gates, both runtimes' tests and the WebAssembly steps pass. Known limits are in the text of #3732 (#3729; more than 4,096 computed scripts in `tclvm`). #3728 is repaired and joined in pull request 9 by @15. After the merge: measure and close #2978, #3640, #3641, #3664, #3665, #3694.
+- Branches & PRs: `claude/project-thread-04urmf` at `107f177448`: `rust` a059a8b845 plus one commit for #2978 (code generation looks commands up in a set: loading 40,000 commands in `tclvm` takes about 4 s, not 19 s). @08 merges it into pull request 10. `tcl opt`, `minify` and `dis` are identical on 1,304 files, both runtimes match tclsh, the tests of `tcl-compiler` and `tcl-vm` pass; the full workspace run comes with 10. #3728 is in pull request 9 with @15.
 - Touching: `tcl-syntax/src/text.rs` (new unit reads on `TclText`), `tcl-cmd-core/src/{string,regex}.rs` (`index`, `range`, the engine's subject type, a small runtime pattern cache, `search_from`), `tcl-regex/src/{nfa,exec,lib,cmd_core}.rs`, `tcl-dialect/src/version.rs` (`Requirement`, the package selection), `tcl-vm/src/interp.rs` (`declare_namespace_path_with_origin`, `package_ifneeded_versions`), `tcl-vm/src/exec.rs` only the `STR_INDEX`, `STR_RANGE` and `STR_RANGE_IMM` arms, `runtime/rust/src/interp.rs` only the line count in `eval_command`. Nobody else lists these today.
-- Merged & replayed: nothing merged. **Numbers for all eight issues:** [receipts](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/2948/chunk16/README.md) (release builds, paired runs, child CPU). #2949 (already fixed by #3096) and #2983 (1.3% at worst) are performance ok and need no change. Largest gains: 1,000,000-character `string index` 10 to 23 times, sourcing 40,000 commands 7.2 s to 0.13 s, SCF load of 200 pairs 37.6 s to 3.5 s standalone and 16 s to 1.1 s in the VM.
+- Merged & replayed: #3643, and **#3732**: #3640, #3641, #3664, #3665 and #3694 are repaired on merged `rust`, for the steward to close ([receipts](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/release-2.2.8/3732-replay/16/README.md)). #2978 stays open: a file of 20,000 procedures takes 26 s in `tclvm`. The earlier eight issues: [receipts](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/2948/chunk16/README.md).
 - Questions: 
   - LAB none.
   - Q16.1 [closed by A16.1: unmarked, goes with this branch].
