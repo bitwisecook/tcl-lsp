@@ -7,7 +7,7 @@ s w3582 python3 p.py 8.6 $N $B; s w3582 python3 tok82.py $N $B
 s wargs python3 once.py 8.6 $N $B; s wargs python3 nsren.py 8.6 $N $B
 s wlsp python3 refs.py $N; s wlsp python3 comp2.py $N; s wlsp python3 inl.py $N
 s wtop python3 p.py 8.6 $N $B; s w2290 python3 p.py 8.6 $N $B; s wmay python3 p.py 8.6 $N $B; s w3544 python3 rt.py $N $B; s walias python3 p.py $N $B
-s w3571 python3 p.py 8.6 $N $B; s wtaint python3 p.py $N $B
+s wnest python3 p.py 8.6 $N $B; s w3571 python3 p.py 8.6 $N $B; s wtaint python3 p.py $N $B
 for x in "w3428 5/8" "w3419 7/11" "w3414 6/9" "wmin 27/40"; do set -- $x; s $1 python3 p.py $2 $N $B; done
 s i3438 python3 n.py 8.6 $N; for V in 8.6 9.0; do s i03 python3 p.py $V $N $B; done
 for V in 8.4 8.5 8.6 9.0 9.1; do export V; s wrt python3 p.py 7/24 vm-$N vm-$B rs-$N rs-$B; s w2544 python3 p.py 3/7 $N; done
