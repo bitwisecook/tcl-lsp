@@ -2334,7 +2334,12 @@ fn propagate_statement_taints(
             {
                 inferred = inferred.join(*before);
             }
-            if let Some(shared) = ctx.shared {
+            let is_placed = |shared: SharedTaints<'_>| {
+                let calls = calls.as_ref();
+                shared.is_own(var)
+                    && calls.is_some_and(|calls| calls.places(var, solve.taints, ctx))
+            };
+            if let Some(shared) = ctx.shared.filter(|&shared| !is_placed(shared)) {
                 inferred = inferred.join(shared.after((bn, index), var));
             }
             // Enrich the inferred taint with rendered-property
