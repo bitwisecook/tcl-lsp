@@ -489,6 +489,10 @@ fn a_caught_script_may_succeed_without_its_write() {
             &[(2, 6)],
         ),
         (
+            &format!("if {{($argc == 0) && {caught}}} {{exit}}\nputs $x"),
+            &[(2, 6)],
+        ),
+        (
             &format!("if {{$argc == 0 && !{caught}}} {{puts ok}}\nputs $x"),
             &[(2, 6)],
         ),

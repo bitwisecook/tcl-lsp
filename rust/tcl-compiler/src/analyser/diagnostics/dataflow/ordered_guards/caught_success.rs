@@ -20,7 +20,7 @@
 //! the script and the command that looks at the answer of its `catch`.
 
 use super::root_script::with_bare;
-use super::{Existence, FunctionUnit, Guards, Role, Span, mentions, word_spans};
+use super::{Existence, FunctionUnit, Guards, Role, Span, mentions};
 
 impl Guards<'_> {
     /// Whether the global `name`, read at `read`, may be unset there because
@@ -109,30 +109,11 @@ impl Guards<'_> {
         let tail = source.get(answer.before.end() as usize..host.end() as usize)?;
         let mut texts = vec![(host, format!("{script}\n{head}0{tail}\n{later}"))];
         if answer.chosen {
-            let words = word_spans(&command, host.end());
-            let word = *words
-                .iter()
-                .rfind(|word| (word.start() as usize) < answer.bracket)?;
+            let (word, value) = answer.passed?;
             let head = source.get(host.start() as usize..word.start() as usize)?;
-            let word = self.slice(word);
-            let tail = &self.slice(host)[head.len() + word.len()..];
-            let value = passed_over(word)?;
+            let tail = source.get(word.end() as usize..host.end() as usize)?;
             texts.push((host, format!("{head}{{{value}}}{tail}\n{later}")));
         }
         Some(texts)
-    }
-}
-
-/// The value of `condition` where it does not get to a later operand: that of
-/// the one operator between all of them.
-fn passed_over(condition: &str) -> Option<u8> {
-    let grouped = condition
-        .match_indices('(')
-        .any(|(at, _)| !condition[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_'));
-    match (condition.contains("&&"), condition.contains("||")) {
-        _ if grouped || condition.contains('?') => None,
-        (true, false) => Some(0),
-        (false, true) => Some(1),
-        _ => None,
     }
 }

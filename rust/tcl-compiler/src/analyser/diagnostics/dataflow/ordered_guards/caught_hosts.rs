@@ -74,9 +74,12 @@ pub(super) struct Answer {
     pub script: Span,
     /// Whether the rest of the expression decides that it runs.
     pub chosen: bool,
-    /// Whether that expression only has an `&&` before it: where it does not
-    /// run, the answer is as good as 0.
+    /// Whether only an `&&` passes it over, so that the answer is then as good
+    /// as 0.
     conjunct: bool,
+    /// The word with the bracket, and what the expression in it is where it
+    /// passes the bracket over.
+    pub passed: Option<(Span, u8)>,
 }
 
 impl Answer {
@@ -193,13 +196,24 @@ impl Guards<'_> {
         let tail = source.get((protected.command.start() + inner) as usize..host.end() as usize)?;
         let closed = u32::try_from(tail.find(|c: char| !c.is_whitespace())?).ok()? + 1;
         tail.trim_start().starts_with(']').then_some(())?;
-        let conjunct = head.trim_end().ends_with("&&") && !head.contains(['?', '|', '!']);
+        let bracket = host.start() as usize + head.len();
+        let words = word_spans(&self.only_command(host)?, host.end());
+        let word = (words.into_iter()).rfind(|word| (word.start() as usize) < bracket);
+        let passed = |tail: bool| {
+            let word = word?;
+            let after = (protected.command.start() + inner + closed) as usize;
+            let tail = source.get(after..word.end() as usize).filter(|_| tail);
+            let head = source.get(word.start() as usize..bracket)?;
+            Some((word, passed_over(head, tail.unwrap_or_default())?))
+        };
         Some(Answer {
             before: Span::new(host.start(), protected.command.start() + inner + closed),
-            bracket: host.start() as usize + head.len(),
+            bracket,
             script,
             chosen: around.certain == Certain::Chosen,
-            conjunct,
+            conjunct: head.trim_end().ends_with("&&")
+                && passed(false).is_some_and(|(_, value)| value == 0),
+            passed: passed(true),
         })
     }
 
@@ -378,5 +392,75 @@ impl Guards<'_> {
         commands.try_fold(own, |exit, command| {
             Some(exit.max(self.exit_of(&command, None, names, depth + 1)?))
         })
+    }
+}
+
+/// The value of an expression that passes over the operand between `head` and
+/// `tail`, where one kind of operator decides it.
+fn passed_over(head: &str, tail: &str) -> Option<u8> {
+    // The groups around the operand, each with whether `&&` or `||` is in it.
+    let mut open = vec![[false; 2]];
+    let mut before = ' ';
+    let mut around = usize::MAX;
+    for (text, is_tail) in [(head, false), (tail, true)] {
+        if is_tail {
+            around = open.len();
+        }
+        for (at, found) in text.char_indices() {
+            match found {
+                // The value of a function or a negated group is another one.
+                '(' if !is_tail && (before == '!' || before.is_alphanumeric()) => {
+                    open.push([true; 2]);
+                }
+                '(' | '[' => open.push([false; 2]),
+                ')' | ']' => {
+                    let closed = open.pop()?;
+                    if open.len() < around && is_tail {
+                        around = open.len();
+                        let outer = open.last_mut()?;
+                        *outer = [outer[0] || closed[0], outer[1] || closed[1]];
+                    }
+                }
+                '?' => *open.last_mut()? = [true; 2],
+                '&' | '|' if text[at + 1..].starts_with(found) => {
+                    open.last_mut()?[usize::from(found == '|')] = true;
+                }
+                _ => {}
+            }
+            if !found.is_whitespace() {
+                before = found;
+            }
+        }
+    }
+    let either = |kind: usize| open.iter().any(|group| group[kind]);
+    match (either(0), either(1)) {
+        (true, false) => Some(0),
+        (false, true) => Some(1),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::passed_over;
+
+    #[test]
+    fn one_kind_of_operator_decides_an_expression_that_passes_an_operand_over() {
+        for (head, tail, value) in [
+            ("$a && ", "", Some(0)),
+            ("($a == 0) && ", " > 0", Some(0)),
+            ("($a || $b) && !", " && $c", Some(0)),
+            ("[f ::x(1)] || ", "", Some(1)),
+            ("$a && ($b && ", ") && $c", Some(0)),
+            ("$a && ($b || ", ")", None),
+            ("$a && ", " || $b", None),
+            ("$a && (", ") || $b", None),
+            ("!($a && ", ")", None),
+            ("abs($a && ", ")", None),
+            ("$a ? 1 : ", "", None),
+            ("", "", None),
+        ] {
+            assert_eq!(passed_over(head, tail), value, "{head}…{tail}");
+        }
     }
 }
