@@ -2161,10 +2161,11 @@ Checked 2026-12-30T00:45Z on `rust` `9587b250c2` (#3442). 33 issues block 2.2.8 
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus 5.6 / session_017u5g3KG2UGuz6e41Y5XmXa
 - State: active
-- Last check-in: 2026-12-30T01:20Z
+- Last check-in: 2026-12-30T03:36Z
 - Synced to rust at: `9587b250c2` (through #3643)
 - Claimed: (2.2.8) #3337 with #3368; #3372 with #3375, #3383 and #3254; #3453; #3422, #3423, #3463, #3464, #3373. Done: #3358, #3390, #3295, #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
+  - 2026-12-30T03:36Z **#3663 done, for PR 7**: `claude/2.2.8-02-3663` at `62521bd5b6dbe6bf89cbb3d784d596cd13b8f30f` (three commits on `0ba066744f`). No W210 on `errorInfo`/`errorCode` after a caught error, and a test with a harmless bracket in a word is read in order (Tk `winMsgbox.test`). Clippy, gates, 13,345 tests of compiler, registry and CLI pass. Tcllib and 414 Tcl/Tk test files: no difference; with #3147 only `winPipe.test` 602 and 605 stay, and they are not plainly false.
   - 2026-12-30T01:20Z **#3661 is open (PR 3 of the order), READY TO MERGE after #3643** at `bba0504d2dc9f73f3669a58b20e3c2821b537190` (`claude/2.2.8-02-joint-pr3`; contains `d333f18dcb`). 02, 05, 07, 09, 17, #3631 (14), #3650 (12). Final run on `7b2d43f20e`: 184 programs, 20,496 tests pass; gates pass; Tcllib loses no true warning. The head adds one licence comment. No pushes unless a check fails or #3643 gets a new head. After the merge: 02 replays the W210 issues.
   - 2026-12-30T01:20Z Design note for #3143 (`$m` of a whole array is no W210), for PR 7: `claude/2.2.8-02-3143-note` at `ee7a194d73`, one docs commit on #3661's head. Handed over: stored body of #3593 to 01, #3651 to 15, #3147 to 09.
   - 2026-12-29T19:26Z **New head of the joined PR's branch**: `claude/2.2.8-02-w210-wip` at `5a72e7c3d3`, which is `8be7dc193b` plus 07's repair of two lost W210. Merged into the trial (`a80f2b19fa`) without a conflict; touched suites running there. #3593 is written on `claude/2.2.8-02-3593`, for a later PR. `fumagic/filetypes.tcl` takes 340 to 400 CPU seconds on `rust` too; numbers are with 17.
