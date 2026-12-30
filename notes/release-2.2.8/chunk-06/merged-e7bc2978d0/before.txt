@@ -1,0 +1,47 @@
+3540 BAD set a 1; string le| | 1 offered
+3540 BAD if {1} {string le| abc} | 1 offered
+3540 BAD proc p {} {string le| abc} | 1 offered
+3540 BAD time {set c [string le| abc]} 3 | 1 offered
+3540 BAD after 10 {set c [string le| abc]} | 1 offered
+3540 BAD try {set c [string le| abc]} finally {} | 1 offered
+3540 BAD try {} finally {set c [string le| abc]} | 1 offered
+3540 BAD oo::define C {method m {} {set c [string le| abc]}} | 1 offered
+3540 BAD if {[catch {set c [string le| abc]} m]} {} | 1 offered
+3540 BAD if {1} {set c [expr {[string le|} | 1 offered
+3412 ok  control: no ensemble | ' O119  Remove packed set (moved to lassign)\n# O119  Remove packed set (moved to lassign)\n# O119  Pack set statements into lassign\n'
+3412 BAD the issue's program | 'al ::n {namespace ensemble create}\nproc ::n::p {x} {\n    set a false\n    set b false\n    set c 1\n    foreach q $x {puts $a$b$c}\n}\n'
+3412 BAD `-command` | ' ensemble create -command ::n::go}\nproc ::n::p {x} {\n    set a false\n    set b false\n    set c 1\n    foreach q $x {puts $a$b$c}\n}\n'
+3412 BAD a literal `-map` | 'e ensemble create -map {p ::n::p}}\nproc ::n::p {x} {\n    set a false\n    set b false\n    set c 1\n    foreach q $x {puts $a$b$c}\n}\n'
+3204 BAD rename onto tclLog | tclsh 'can\'t rename to "tclLog": command already exists', ['W123@3', 'W128@3']
+3204 BAD rename onto ::tcl::mathop::+ | tclsh 'can\'t rename to "::tcl::mathop::+": command already exists', ['W123@3', 'W128@3']
+3204 BAD rename onto ::oo::define | tclsh 'can\'t rename to "::oo::define": command already exists', ['W123@3', 'W128@3']
+3204 BAD rename onto set | tclsh 'can\'t rename to "set": command already exists', ['W128@3']
+3204 BAD rename onto ::tcl::dict::get | tclsh 'can\'t rename to "::tcl::dict::get": command already exists', ['W123@3', 'W128@3']
+3204 BAD rename onto auto_load | tclsh 'can\'t rename to "auto_load": command already exists', ['W123@3', 'W128@3']
+3196 BAD a call between two aliases | [0, 3, 5]
+3196 BAD a forced import over the source, old source | [0, 2, 4]
+3196 BAD a forced import over the source, new source | [1, 3]
+3196 BAD L2 the alias of an import | [0, 1, 2, 4]
+3196 BAD L3 an imported class | [0, 2]
+3202 BAD apply in ::T | tclsh 'went\n' '', symbol False
+3202 BAD apply in T | tclsh 'went\n' '', symbol False
+3202 BAD apply in ::Empty | tclsh 'went\n' '', symbol False
+3202 BAD inscope ::T | tclsh 'went\n' '', symbol False
+3202 BAD inscope ::Empty | tclsh 'went\n' '', symbol False
+3202 ok  control: ::Missing made only in a procedure never called | tclsh '' 'namespace "::Missing" not found', symbol False
+3202 ok  control: ::Nope | tclsh '' 'namespace "::Nope" not found', symbol False
+3202 ok  `{*}{}` gives apply no argument | tclsh '' 'wrong # args: should be "apply lambdaExpr required"', symbol False
+3202 ok  F3 a callee that no call defines | tclsh '' 'invalid command name "helper"', symbol False
+3202 ok  F4 an unset variable | tclsh '' 'can\'t read "x": no such variable', symbol False
+3202 BAD F4 a direct read of an unset variable | tclsh '' 'can\'t read "x": no such variable', symbol True
+3582 BAD body after `::oo::objdefine::method` | 6 tokens, short form 10
+3582 BAD body after `oo::objdefine::method` | 6 tokens, short form 10
+3591 BAD f5-query query .ltm.pool[].name | ''
+3591 BAD f5-query validate | 'validate: no findings\n'
+3591 BAD f5-query stats | 'objects: 2 total\n  data-group     0\n  generic        1\n  monitor        0\n  node           0\n  persistence    0\n  pool           0\n  profile        0\n  rule           1\n  snatpool       0\n  virtual        0\n\npartitions:\n\niRules: 1 (11 non-blank lines)\n  /Common/a                                11 lo'
+3539 BAD ensemble made in the sourcing file, from the procedure | 5 edits, before ('11111\n', '') after ('', 'unknown or ambiguous subcommand "helper": must be fresh')
+3539 BAD the same, from a call | 3 edits, before ('11111\n', '') after ('', 'unknown subcommand "helper": namespace ::e does not export any commands')
+3539 BAD nested ensembles | 2 edits, before ('h\n', '') after ('', 'unknown or ambiguous subcommand "helper": must be fresh')
+3539 BAD `-map [list ...]` | 2 edits, before ('hh\n', '') after ('', 'invalid command name "::m::helper"')
+3539 BAD a body a loop runs in several namespaces | None
+{3540: 10, 3412: 3, 3204: 6, 3196: 5, 3202: 6, 3582: 2, 3591: 3, 3539: 5} (6 of 46)

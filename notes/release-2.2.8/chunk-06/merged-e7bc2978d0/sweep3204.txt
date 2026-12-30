@@ -1,0 +1,5 @@
+tcl8.4: 85 registry commands refuse the rename, 0 lose the source []; 1 more that the registry does not name
+tcl8.5: 165 registry commands refuse the rename, 0 lose the source []; 74 more that the registry does not name
+tcl8.6: 186 registry commands refuse the rename, 0 lose the source []; 232 more that the registry does not name
+tcl9.0: 215 registry commands refuse the rename, 0 lose the source []; 324 more that the registry does not name
+tcl9.1: 245 registry commands refuse the rename, 0 lose the source []; 343 more that the registry does not name
