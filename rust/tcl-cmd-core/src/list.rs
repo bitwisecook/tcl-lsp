@@ -240,6 +240,12 @@ pub fn lrepeat<O: ValueOps>(
     if n == 0 || values.is_empty() {
         return Ok(ops.new_list(Vec::new()));
     }
+    value_size::charge(ops, |ops, cap| {
+        let once = value_size::joined(ops, values, 1, cap);
+        (once.saturating_add(1))
+            .saturating_mul(n as u64)
+            .saturating_sub(1)
+    })?;
     let most = list_length_limit(release);
     if n > most / values.len() {
         let message = if release < TclVersion::V9_1 {
@@ -253,12 +259,6 @@ pub fn lrepeat<O: ValueOps>(
             CmdError::with_error_code(message, "TCL MEMORY")
         });
     }
-    value_size::charge(ops, |ops, cap| {
-        let once = value_size::joined(ops, values, 1, cap);
-        (once.saturating_add(1))
-            .saturating_mul(n as u64)
-            .saturating_sub(1)
-    })?;
     // C panics where its allocator refuses the list.
     let length = n * values.len();
     let mut out = Vec::new();

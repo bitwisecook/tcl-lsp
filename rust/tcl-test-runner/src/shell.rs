@@ -113,7 +113,7 @@ impl Shell {
     pub fn find(options: &Options) -> Result<Self, String> {
         let kind = options.shell.unwrap_or_default();
         let path = match &options.tclsh {
-            Some(path) => path.clone(),
+            Some(path) => runnable_anywhere(path)?,
             None => locate(kind).ok_or_else(|| missing(kind))?,
         };
         let shell = Self::probe(&path)?;
@@ -162,6 +162,15 @@ impl Shell {
             tcltest: tcltest.to_owned(),
         })
     }
+}
+
+/// `path`, still the same file from another directory: a file runs from
+/// `--cwd`. A bare name stays, for `PATH` to find.
+fn runnable_anywhere(path: &Path) -> Result<PathBuf, String> {
+    if path.components().count() < 2 {
+        return Ok(path.to_path_buf());
+    }
+    std::path::absolute(path).map_err(|error| format!("{}: {error}", path.display()))
 }
 
 fn missing(kind: ShellKind) -> String {
