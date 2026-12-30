@@ -195,3 +195,17 @@ fn definition_prefixes_resolve_in_the_selected_namespace() {
     assert!(result.diagnostics.iter().any(|d| d.code.as_str() == "E005"));
     assert!(w123(source, "tcl9.0").is_empty());
 }
+
+/// tclsh 8.6.18 and 9.0.5 run `forward go my speak`, and refuse
+/// `forward go next`: `next may only be called from inside a method`.
+#[test]
+fn a_forward_to_my_is_known() {
+    let with = |target: &str| {
+        format!("oo::class create C {{\n    method speak {{}} {{}}\n    forward go {target}\n}}\n")
+    };
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        assert_eq!(w123(&with("my speak"), dialect), []);
+        assert_eq!(w123(&with("next"), dialect).len(), 1);
+        assert_eq!(w123(&with("nosuch"), dialect).len(), 1);
+    }
+}

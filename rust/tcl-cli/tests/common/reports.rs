@@ -19,7 +19,7 @@
 //! What a run reported: whether `tclsh` succeeded and what it printed, and the
 //! diagnostics of `tcl diag`.
 
-use crate::common::{run_tclsh_file, tcl};
+use crate::common::{run_tcl, run_tclsh_file};
 use std::path::Path;
 
 /// Run `script` from a file under `tclsh`: whether it exited cleanly and
@@ -35,22 +35,12 @@ pub fn run_tclsh(tclsh: &str, script: &str) -> Option<(bool, String)> {
 /// `(line, column, code)` of every diagnostic `tcl diag` reports for
 /// `source` under `dialect`, with `enable` turned on.
 pub fn diagnostics_at(source: &str, dialect: &str, enable: &[&str]) -> Vec<(u64, u64, String)> {
-    let mut args = vec!["diag", "--json", "--source", source, "--dialect", dialect];
+    let mut args = vec!["diag", "--json", "--fail-on", "none"];
+    args.extend(["--source", source, "--dialect", dialect]);
     for code in enable {
         args.extend(["--enable", code]);
     }
-    let output = tcl()
-        .args(&args)
-        .output()
-        .expect("failed to spawn tcl binary");
-    // `tcl diag` exits 1 when it reports a warning or an error, 0 otherwise.
-    assert!(
-        matches!(output.status.code(), Some(0 | 1)),
-        "tcl {args:?} exited {:?}\nstderr: {}",
-        output.status.code(),
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).expect("diag JSON");
+    let report: serde_json::Value = serde_json::from_str(&run_tcl(&args)).expect("diag JSON");
     report
         .as_array()
         .expect("a report per input")
