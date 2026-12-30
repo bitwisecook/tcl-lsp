@@ -61,9 +61,9 @@
   {
     "key": "C5",
     "github_issue": 2290,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "The full #2290 source still reports both undefined reads",
-    "evidence": "Exact historical source at d1b9c601 shows W210 for data and type at lines 364 and 501. The previously merged simplified existence-guard control does not cover the full report. A focused five-release interpreter fixture confirms both logical patterns and four unsafe mutations. Use existing shared CFG/SCCP facts for reaching Boolean predicates and branch coverage. See notes/2290/relational. Tcl 9.0.5 executes both sites cleanly in the unchanged historical source with built Tclmeasure 0.9, real argparse 0.61 and Tcllib 2.0. The trace confirms all three selected C commands. Tcl 8.6 cannot compile that revision's Tcl 9 C APIs. See notes/2290/full. Sol found the existing SCCP proof in 3db291fbc1. The #2561 test changes only reduced cases. The exact full-source CFG also has opaque FromTo caller-frame effects and nested computed-call barriers. Need sound caller effects and evaluation order before extending W210. The old binary was refused by tcl-probe freshness. The freshly built CLI and settled LSP reproduce both warnings at 1-based 364:13 and 501:9 under Tcl 8.6 and 9.0. Reduced positives stay clean and all four genuinely undefined controls warn. See notes/2290/fresh. Owner: group 6 agent (2026-12-08)."
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2290#issuecomment-8220230714). Issue closed."
   },
   {
     "key": "P6",
@@ -2328,9 +2328,9 @@
   {
     "key": "C271",
     "github_issue": 3083,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 counts `info exists` as a read when nested inside another command substitution",
-    "evidence": "`proc p {} {puts [list [info exists zz]]}; p`: tclsh 8.4-9.1 print `0`; `tcl diag` gives W210 at 1:12 on tcl8.4/9.0/9.1 at `rust` `d8f42ef3`, and also at `d457b2d0`. [Report](notes/release-2.2.8/validation/chunk-02-2960/REPORT.md)"
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3083#issuecomment-8220321130). Issue closed."
   },
   {
     "key": "C272",
@@ -2392,9 +2392,9 @@
   {
     "key": "C280",
     "github_issue": 3099,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false positive: a computed command call inside a proc does not taint its locals",
-    "evidence": "Found by the independent validation of #3088 (#2914). `proc run {} {set cmd set; $cmd absent 1; puts $absent}; run` prints 1 on tclsh 8.4-9.1; rc `e8bf0787` and `d457b2d0` report W210 on tcl8.6 and tcl9.1. Older than #3088; 86 identical false-positive rows before and after. Verified by hand by the steward."
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3099#issuecomment-8220321437). Issue closed."
   },
   {
     "key": "C281",
@@ -2504,16 +2504,16 @@
   {
     "key": "C296",
     "github_issue": 3124,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210: the #3096 same-command alias recovery covers only the exact proc-first shape (older)",
-    "evidence": "Found by the independent validation of #3092/#3096 (notes/release-2.2.8/validation/chunk-02-2954-2658/). Global `upvar 0 target alias; puts [list [set alias 7] $target]`: W210 at 1:48 on 899dcbed; tclsh prints 7 7."
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3124#issuecomment-8220322091). Issue closed."
   },
   {
     "key": "C297",
     "github_issue": 3125,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210: rebound builtin setters are not resolved inside procs (older)",
-    "evidence": "Found by the independent validation of #3092/#3096 (notes/release-2.2.8/validation/chunk-02-2954-2658/). `proc p {} {rename set myset; puts [list [myset x 1] $x]}; p`: W210 x at 3:28; tclsh prints 1 1."
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3125#issuecomment-8220322441). Issue closed."
   },
   {
     "key": "C298",
@@ -2588,9 +2588,9 @@
   {
     "key": "C308",
     "github_issue": 3142,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false negative: read after a computed-head or eval-args setter call (new with #3112)",
-    "evidence": "Found by the independent validation of #3112/#3113 (notes/release-2.2.8/validation/chunk-02-3098-3102/). `proc Make {} {set c set; $c absent 1}; Make; puts $absent`: 67b9a2b7 W210 3:6; 899dcbed and 504254ba silent; tclsh cannot read."
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3142#issuecomment-8220493078). Issue closed."
   },
   {
     "key": "C309",
@@ -2630,16 +2630,16 @@
   {
     "key": "C314",
     "github_issue": 3148,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false positive: #3098 setters called inside catch/if/foreach/switch or via apply (older)",
-    "evidence": "Found by the independent validation of #3112/#3113 (notes/release-2.2.8/validation/chunk-02-3098-3102/). `proc Make {} {uplevel 1 {set absent 1}}; catch {Make}; puts $absent`: W210 3:6 on all builds; tclsh clean."
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3148#issuecomment-8220494617). Issue closed."
   },
   {
     "key": "C315",
     "github_issue": 3152,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false negative: reads next to an array-element by-name writer (lost since #3092/#3130)",
-    "evidence": "Found by the independent validation of #3130 (notes/release-2.2.8/validation/chunk-02-3121/). Loop `puts [incr a($k)]; set k 1`: e8bf0787 and 504254ba W210 k 3:22; ed81f841 silent; tclsh cannot read k."
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3152#issuecomment-8220496385). Issue closed."
   },
   {
     "key": "C316",
@@ -3036,30 +3036,30 @@
   {
     "key": "C372",
     "github_issue": 3270,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false negative: an `upvar` helper that writes a literal silences reads of names it was not given",
-    "evidence": "Filed by chunk 02 with pinned Tcl results. A lost warning, in v2.2.7 too. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3270)"
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3270#issuecomment-8220534577). Issue closed."
   },
   {
     "key": "C373",
     "github_issue": 3275,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false positive: a variable set in a `try ... on ok` handler",
-    "evidence": "Filed by chunk 02 with pinned Tcl results. In v2.2.7 too. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3275)"
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3275#issuecomment-8220541663). Issue closed."
   },
   {
     "key": "C374",
     "github_issue": 3279,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false negative: a helper after nested loops that return, inside `catch`",
-    "evidence": "Filed by chunk 02 with pinned Tcl results. A lost warning since PR #3269, rare shape. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3279)"
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3279#issuecomment-8220547991). Issue closed."
   },
   {
     "key": "C375",
     "github_issue": 3280,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 inside `catch`: a `for` init that returns, and `finally` after a handler that returns",
-    "evidence": "Filed by chunk 02 with pinned Tcl results. Two lost warnings since PR #3269, rare shapes, and one older false one. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3280)"
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3280#issuecomment-8220550241). Issue closed."
   },
   {
     "key": "C376",
@@ -3071,9 +3071,9 @@
   {
     "key": "C377",
     "github_issue": 3288,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false negative: a tcltest body reads a variable an earlier test unset, when top-level code set it first",
-    "evidence": "Filed by chunk 02 with pinned Tcl results. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3288)"
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3288#issuecomment-8220555374). Issue closed."
   },
   {
     "key": "C378",
@@ -3676,5 +3676,26 @@
     "status": "verified complete",
     "title": "Miscompile: O109 deletes a scalar store before `array set` on the same name, which fails on a scalar",
     "evidence": "PR #3442 merged at `rust` `9587b250c2`; clean merge build replayed on five pinned Tcl releases, 80 of 80 the same. [Receipts](notes/release-2.2.8/chunk-03/merged-9587b250c/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3403#issuecomment-8202162940). Issue closed."
+  },
+  {
+    "key": "C464",
+    "github_issue": 3118,
+    "status": "verified complete",
+    "title": "W210 false positive when a previous tcltest script binds a variable in a different CFG block",
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3118#issuecomment-8220321761). Issue closed."
+  },
+  {
+    "key": "C465",
+    "github_issue": 3228,
+    "status": "verified complete",
+    "title": "W210 false positive: a variable set by an `upvar` helper whose other path raises an error",
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3228#issuecomment-8220515845). Issue closed."
+  },
+  {
+    "key": "C466",
+    "github_issue": 3274,
+    "status": "verified complete",
+    "title": "False W210: `info exists` under another name counts as a read before set (`rename info add; add exists x`)",
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3274#issuecomment-8220538843). Issue closed."
   }
 ]
