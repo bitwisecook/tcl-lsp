@@ -577,3 +577,26 @@ fn a_script_of_the_global_frame_in_a_test_body_may_leave_a_name_unset() {
         .collect();
     check(&cases);
 }
+
+/// Tk sets the variable of an option (`-textvariable x`) that has none, in the
+/// body of a test as elsewhere.
+#[test]
+fn a_widget_in_a_test_body_sets_the_variable_of_its_option() {
+    for (body, expected) in [
+        ("ttk::entry .e -textvariable x", vec![]),
+        ("unset -nocomplain x; label .l -textvariable x", vec![]),
+        ("checkbutton .c -variable x", vec![]),
+        ("label .l -text $x -textvariable y", vec![(3, 43)]),
+        ("dict with x {}", vec![(3, 38)]),
+    ] {
+        let script = format!(
+            "package require Tk\npackage require tcltest\n::tcltest::test t d -body {{{body}}}"
+        );
+        let reads: Vec<(u64, u64)> = diagnostics_at(&script, "tcl8.6", &["W210"])
+            .into_iter()
+            .filter(|(_, _, code)| code == "W210")
+            .map(|(line, column, _)| (line, column))
+            .collect();
+        assert_eq!(reads, expected, "{body}");
+    }
+}
