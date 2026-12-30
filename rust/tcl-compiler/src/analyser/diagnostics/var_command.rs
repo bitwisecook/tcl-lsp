@@ -2855,7 +2855,8 @@ impl Analyser {
             .iter()
             .flat_map(|(receiver, states)| states.iter().map(move |state| (receiver, state)))
             .any(|(receiver, state)| {
-                state.methods.contains_key(method)
+                self.declared_for_an_object(method)
+                    || state.methods.contains_key(method)
                     || state.exports.contains(method)
                     || state.members_unread
                         && !crate::naming::is_dynamic_word(receiver)
@@ -2864,6 +2865,16 @@ impl Analyser {
                                 && state.anchor_offset <= proc.body_span.end()
                         })
             })
+    }
+
+    /// Whether an `oo::objdefine` declares `method`, though a later one may
+    /// delete or rename it.
+    fn declared_for_an_object(&self, method: &str) -> bool {
+        self.result
+            .object_methods
+            .values()
+            .flatten()
+            .any(|record| record.def.name == method)
     }
 
     /// Whether a method of `class` runs an unreadable `oo::objdefine [self] …`.
@@ -2895,6 +2906,7 @@ impl Analyser {
             .flatten()
             .any(|state| {
                 state.members_unread
+                    || self.declared_for_an_object(method)
                     || state.methods.contains_key(method)
                     || state.exports.contains(method)
                     || unknown.is_some_and(|name| state.methods.contains_key(name))

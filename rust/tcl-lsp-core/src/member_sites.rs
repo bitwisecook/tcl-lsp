@@ -721,15 +721,13 @@ fn unproven_call(
         return;
     }
     let unproven = match head.kind {
-        TokenType::Cmd => !is_another_construction(document, member, word, offset),
+        TokenType::Cmd => !is_another_construction(document, member, word, (commands, offset)),
         // The command name was given to an object by a call this analysis does
         // not follow (`oo::copy $o NAME`).
         TokenType::Esc => {
             !document.is_definition_word(offset)
                 && !document.is_known_command(word, offset)
-                && commands
-                    .iter()
-                    .any(|other| other.texts.iter().skip(1).any(|argument| argument == word))
+                && is_an_argument(commands, word)
         }
         _ => false,
     };
@@ -740,6 +738,16 @@ fn unproven_call(
     }
 }
 
+fn is_an_argument(commands: &[SegmentedCommand], word: &str) -> bool {
+    commands.iter().any(|command| {
+        command
+            .texts
+            .iter()
+            .skip(1)
+            .any(|argument| argument == word)
+    })
+}
+
 /// Whether `[K new]` at `offset`, which does not make an object of the
 /// member's class here, can be left alone: `K` is that class, and something
 /// else answers `new`, or `K` is another class and answers by itself.
@@ -748,7 +756,7 @@ fn is_another_construction(
     document: Document<'_>,
     member: Member<'_>,
     receiver: &str,
-    offset: u32,
+    (commands, offset): (&[SegmentedCommand], u32),
 ) -> bool {
     let analysis = document.analysis;
     let config = LexerConfig::for_profile(Some(document.dialect));
@@ -774,27 +782,25 @@ fn is_another_construction(
         .get(&namespace)
         .map_or(&[][..], Vec::as_slice);
     let candidates = tcl_syntax::naming::command_resolution_candidates(&namespace, path, &command);
-    let class = candidates
-        .iter()
-        .find_map(|name| analysis.all_classes.get(name));
-    if makes
-        && class.is_some_and(|class| {
-            let made = (class.qualified_name.clone(), MethodBucket::Instance);
-            document.provider(&made, member.name) == Some(member.class_q)
-        })
-    {
-        return true;
-    }
     let is_rebound = candidates.iter().any(|name| {
         analysis.all_procs.contains_key(name) || def::rebinding_in_effect_at(analysis, name, offset)
     });
-    if is_rebound {
+    let class = candidates
+        .iter()
+        .find_map(|name| analysis.all_classes.get(name));
+    let Some(class) = class else {
+        // `oo::copy C D` and the like make a class whose name is an argument.
+        return makes && !is_rebound && !is_an_argument(commands, &command);
+    };
+    if class.is_computed() || analysis.class_object_may_answer(class, called) {
         return false;
     }
     // A class without a method of that name makes no object at all.
-    class.map_or(makes, |class| {
-        !class.is_computed() && !analysis.class_object_may_answer(class, called)
-    })
+    !is_rebound
+        || document.provider(
+            &(class.qualified_name.clone(), MethodBucket::Instance),
+            member.name,
+        ) == Some(member.class_q)
 }
 
 /// Whether something other than a class of the document gives the object the

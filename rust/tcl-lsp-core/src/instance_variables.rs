@@ -98,6 +98,41 @@ pub(crate) fn property_kept_in(
         .map(|property| property.name_span)
 }
 
+/// A definition word that Tcl does not have, `accessor v` of a procedure
+/// `oo::define::accessor`, may write code that names the instance variable
+/// `var_def`. Answers the word that is its name.
+pub(crate) fn named_by_a_procedure(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    var_def: &VarDef,
+) -> Option<Span> {
+    let document = Document::new(source, dialect, analysis);
+    let query = Some(dialect.surface_query());
+    cell_words(source, dialect, analysis, var_def)
+        .iter()
+        .filter_map(|word| Some((analysis.all_classes.get(word.class_q)?, word.class_q)))
+        .filter_map(|(class, class_q)| Some((class, document.grammar(class_q)?)))
+        .flat_map(|(class, grammar)| {
+            crate::references::class_definition_statements(source, dialect, analysis, class)
+                .into_iter()
+                .filter(move |(statement, at)| {
+                    statement.texts.get(*at).is_some_and(|word| {
+                        grammar
+                            .tcloo_definition_member(word, TclOoDefinitionSide::Class, query)
+                            .is_none()
+                    })
+                })
+        })
+        .find_map(|(statement, at)| {
+            (at + 1..statement.argv.len()).find_map(|index| {
+                crate::member_sites::literal(&statement, index)
+                    .filter(|(text, _)| *text == var_def.name)
+                    .map(|(_, token)| token.span)
+            })
+        })
+}
+
 /// The classes whose code names the variable `name` of their objects.
 pub(crate) fn classes_naming<'a>(
     document: Document<'a>,

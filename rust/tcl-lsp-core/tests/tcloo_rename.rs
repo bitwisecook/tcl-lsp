@@ -249,6 +249,10 @@ fn a_call_in_a_method_of_one_object() {
 /// `[K new] m` where something else than `K` answers `new`.
 #[test]
 fn a_constructor_that_makes_another_object() {
+    refused("oo::class create C {method |g {} {return g}}\noo::copy C D\nputs [[D new] g]\n");
+    refused(
+        "oo::class create Single {\n    superclass oo::class\n    method new args {return [next {*}$args]}\n}\nSingle create S {method |x {} {return 1}}\nputs [[S new] x]\n",
+    );
     let alias = |actual: &str, kid: &str| {
         format!(
             "oo::class create Actual {{\n    method {actual} {{}} {{return a}}\n    self method make args {{return [Actual new]}}\n}}\noo::class create Kid {{method {kid} {{}} {{return k}}}}\ninterp alias {{}} Kid {{}} Actual make\nputs [[Kid new] greet]\n"
@@ -261,5 +265,12 @@ fn a_constructor_that_makes_another_object() {
     );
     changes(
         "oo::class create Kid {method #greet# {} {return k}}\nputs [catch {[Kid make] greet}][[Kid new] #greet#]\n",
+    );
+}
+
+#[test]
+fn a_variable_that_a_procedure_of_the_definition_gets() {
+    refused(
+        "proc ::oo::define::accessor a {uplevel 1 [list method $a {} \"my variable $a; return \\$$a\"]}\noo::class create C {\n    accessor p\n    constructor {} {my variable |p; set p 1}\n}\nputs [[C new] p]\n",
     );
 }

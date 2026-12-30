@@ -448,6 +448,19 @@ fn named_variable_refusal(
             Some(variable.definition_span),
         ));
     }
+    if let Some(word) =
+        crate::instance_variables::named_by_a_procedure(source, dialect, analysis, variable)
+    {
+        return Some(crate::rename_safety::RenameRefusal::at(
+            format!(
+                "cannot rename `{}`: a procedure of the class definition gets this name.",
+                variable.name
+            ),
+            source,
+            line_index,
+            Some(word),
+        ));
+    }
     let property =
         crate::instance_variables::property_kept_in(source, dialect, analysis, variable)?;
     Some(crate::rename_safety::RenameRefusal::at(
