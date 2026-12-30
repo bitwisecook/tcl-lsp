@@ -452,7 +452,8 @@ impl SsaFunction {
     /// base refresh of an element write, or the element fan of a dynamic-key
     /// / whole-array write — rather than a write the statement performs
     /// itself. Unused-variable / dead-store reporting skips these: the user
-    /// wrote one assignment, not one per fanned symbol.
+    /// wrote one assignment, not one per fanned symbol. A `set n` that may run
+    /// another command than the builtin still spells its write.
     #[must_use]
     pub fn is_synthetic_def(&self, block_name: &str, stmt_idx: i32, name: &str) -> bool {
         let Some(sym) = self.var_symbol(name) else {
@@ -465,7 +466,7 @@ impl SsaFunction {
             .values()
             .find(|b| b.name == block_name)
             .and_then(|b| b.statements.get(idx))
-            .is_some_and(|st| st.may_defs.contains(&sym))
+            .is_some_and(|st| st.may_defs.contains(&sym) && !spells_target(&st.statement, name))
     }
 
     /// The [`Symbol`] a variable name resolves to, if it was interned during
@@ -1039,21 +1040,52 @@ pub(crate) fn switch_may_defs(stmt: &Statement, registry: &CommandRegistry) -> V
     written.into_iter().collect()
 }
 
+/// Whether `stmt` assigns to `name` without reading it: a use of the name there
+/// says only that another command may run in its place.
+pub(crate) fn only_assigns(stmt: &Statement, name: &str, registry: &CommandRegistry) -> bool {
+    let mut scanner = VarReferenceScanner::for_registry(VarScanOptions::default(), registry);
+    spells_target(stmt, name)
+        && !uses_of(stmt, &mut scanner, registry)
+            .iter()
+            .any(|read| read == name)
+}
+
+/// Whether `stmt` is an assignment to `name` itself.
+fn spells_target(stmt: &Statement, name: &str) -> bool {
+    matches!(
+        stmt,
+        Statement::AssignConst { name: target, .. }
+            | Statement::AssignValue { name: target, .. }
+            | Statement::AssignExpr { name: target, .. }
+            | Statement::Incr { name: target, .. } if target == name
+    )
+}
+
 /// The names `stmt` may write or leave as they were in `func`: those of
 /// [`switch_may_defs`], and every name of a statement lowered from a builtin
 /// that may run another command (`set n 5` where the namespace has its own
-/// `set`, #3520).
+/// `set`, #3520), also in an arm of a `switch` kept whole.
 fn may_defs_in(func: &cfg::Function, stmt: &Statement, registry: &CommandRegistry) -> Vec<String> {
     let mut names = switch_may_defs(stmt, registry);
-    if matches!(
-        stmt,
-        Statement::AssignConst { .. }
-            | Statement::AssignValue { .. }
-            | Statement::AssignExpr { .. }
-            | Statement::Incr { .. }
-    ) && func.rebound_command_bindings.contains(&stmt.span())
-    {
-        names.extend(defs_of_with_registry(stmt, Some(registry)));
+    if !func.knows_module_bindings || func.rebound_command_bindings.is_empty() {
+        return names;
+    }
+    let mut add = |stmt: &Statement| {
+        if matches!(
+            stmt,
+            Statement::AssignConst { .. }
+                | Statement::AssignValue { .. }
+                | Statement::AssignExpr { .. }
+                | Statement::Incr { .. }
+        ) && func.rebound_command_bindings.contains(&stmt.span())
+        {
+            names.extend(defs_of_with_registry(stmt, Some(registry)));
+        }
+    };
+    if matches!(stmt, Statement::Switch { .. }) {
+        crate::ir::for_each_statement_in(stmt, &mut add);
+    } else {
+        add(stmt);
     }
     names
 }

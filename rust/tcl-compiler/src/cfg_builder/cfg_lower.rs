@@ -930,6 +930,11 @@ impl CfgBuilder<'_> {
     fn lower_opaque_switch(&mut self, stmt: &Statement, block_name: &str) -> String {
         use crate::cfg_builder::Completion;
         self.block_mut(block_name).statements.push(stmt.clone());
+        crate::ir::for_each_script_in(stmt, &mut |script| {
+            for site in script.command_binding_sites.iter() {
+                self.record_rebound_binding(site);
+            }
+        });
         // A command an arm runs is inside the statement, so the scans of the
         // statements the graph lowers never reach it.
         for effect in self.opaque_arm_effects(stmt) {

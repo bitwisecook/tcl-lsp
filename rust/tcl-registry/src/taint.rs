@@ -524,7 +524,7 @@ pub fn is_sanitiser(registry: &CommandRegistry, command: &str, args: &[&str]) ->
     };
     matches!(
         spec.return_type_for_call(args),
-        Some(TclType::Int | TclType::Boolean)
+        Some(TclType::Int | TclType::Boolean | TclType::Channel)
     )
 }
 

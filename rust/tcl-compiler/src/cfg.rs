@@ -463,6 +463,9 @@ pub struct Function {
     pub command_binding_sites: Vec<CommandBindingSite>,
     /// Typed source commands whose known bindings may differ from the lowered builtin.
     pub(crate) rebound_command_bindings: FxHashSet<Span>,
+    /// Whether [`Self::rebound_command_bindings`] comes from the module's own
+    /// bindings. A body built alone has none, so it lists every command.
+    pub(crate) knows_module_bindings: bool,
     /// Post-dispatch effects of literal calls for the read-before-set verdict.
     pub(crate) diagnostic_call_frames: FxHashMap<Span, DiagnosticCallFrame>,
     /// The names of this frame that a procedure each statement reaches writes
@@ -588,6 +591,7 @@ impl Function {
             inline_body_error_sites: Vec::new(),
             command_binding_sites: Vec::new(),
             rebound_command_bindings: FxHashSet::default(),
+            knows_module_bindings: false,
             diagnostic_call_frames: FxHashMap::default(),
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),

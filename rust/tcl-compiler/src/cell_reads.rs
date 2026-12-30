@@ -428,7 +428,7 @@ fn transfer_block(
             while let Some(early) = pending.next_if(|early| early.after <= upto) {
                 if let Some(&version) = statement.defs.get(&early.symbol) {
                     let strong = !early.may_not_run && !statement.may_defs.contains(&early.symbol);
-                    write(model, state, early.symbol, version, strong);
+                    write(model, state, (early.symbol, version), &HashMap::new(), strong);
                     if !early.last {
                         written_early.insert(early.symbol);
                     }
@@ -456,7 +456,7 @@ fn transfer_block(
                     continue;
                 }
                 let strong = !statement.may_defs.contains(&symbol);
-                write(model, state, symbol, version, strong);
+                write(model, state, (symbol, version), &statement.defs, strong);
             }
         }
         if let Some(versions) = ssa
@@ -465,7 +465,7 @@ fn transfer_block(
             .and_then(|markers| markers.get(&index))
         {
             for (&symbol, &(_, fresh)) in versions {
-                write(model, state, symbol, fresh, false);
+                write(model, state, (symbol, fresh), &statement.defs, false);
             }
         }
     }
@@ -474,7 +474,20 @@ fn transfer_block(
 /// A write of `version` through `symbol` reaches every cell the spelling may
 /// name; it replaces the cell's writes when the spelling names that cell alone,
 /// and otherwise hides them from the spelling's own later reads.
-fn write(model: &Model, state: &mut State, symbol: Symbol, version: Version, strong: bool) {
+/// Write `version` through `symbol`. The other spellings the same statement
+/// writes (`others`) are not replaced: a call that writes `::x` states `x` too
+/// where both name one variable.
+fn write(
+    model: &Model,
+    state: &mut State,
+    (symbol, version): (Symbol, Version),
+    others: &HashMap<Symbol, Version>,
+    strong: bool,
+) {
+    let beside = |source: &Source| {
+        matches!(source, Source::Write(other, version)
+            if *other != symbol && others.get(other) == Some(version))
+    };
     let Some(&spelling) = model.index.get(&symbol) else {
         return;
     };
@@ -487,9 +500,10 @@ fn write(model: &Model, state: &mut State, symbol: Symbol, version: Version, str
     let replace = strong && !model.weak && cells.len() == 1;
     for &cell in cells {
         if replace {
-            state.cells[cell].clear();
+            state.cells[cell].retain(|source, _| beside(source));
         } else if strong {
-            for hidden in state.cells[cell].values_mut() {
+            let earlier = state.cells[cell].iter_mut();
+            for (_, hidden) in earlier.filter(|(source, _)| !beside(source)) {
                 hidden.insert(spelling);
                 hidden.extend(&state.same[spelling]);
             }
@@ -1271,7 +1285,10 @@ fn read_points(
 
 /// The names `statement`'s own command writes, apart from the commands it
 /// substitutes; `None` when they cannot be named.
-fn own_writes(statement: &crate::ir::Statement, registry: &CommandRegistry) -> Option<Vec<String>> {
+pub(crate) fn own_writes(
+    statement: &crate::ir::Statement,
+    registry: &CommandRegistry,
+) -> Option<Vec<String>> {
     use crate::ir::{Statement, WordExpr};
     use crate::ir_helpers::CommandWord;
     let (Statement::Call { tokens, .. } | Statement::Barrier { tokens, .. }) = statement else {

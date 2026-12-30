@@ -3211,6 +3211,7 @@ impl<'a> CfgBuilder<'a> {
         func.inline_body_error_sites = std::mem::take(&mut self.inline_body_error_sites);
         func.command_binding_sites = std::mem::take(&mut self.command_binding_sites);
         func.rebound_command_bindings = std::mem::take(&mut self.rebound_command_bindings);
+        func.knows_module_bindings = self.source_binding_timeline.is_some();
         func.diagnostic_call_frames = std::mem::take(&mut self.diagnostic_call_frames);
         func.callee_writes = std::mem::take(&mut self.callee_writes);
         func.caught_steps = std::mem::take(&mut self.caught_steps);
@@ -3262,16 +3263,20 @@ impl<'a> CfgBuilder<'a> {
     }
 
     fn record_command_binding_site(&mut self, site: CommandBindingSite) {
+        self.record_rebound_binding(&site);
+        self.command_binding_sites.push(site);
+    }
+
+    fn record_rebound_binding(&mut self, site: &CommandBindingSite) {
         let bindings = self.bindings_before_call(site.span);
         if crate::command_binding::command_binding_site_may_be_rebound(
-            &site,
+            site,
             bindings,
             &self.invocation_namespace,
             self.registry,
         ) {
             self.rebound_command_bindings.insert(site.span);
         }
-        self.command_binding_sites.push(site);
     }
 
     /// Lower a script (sequence of IR statements) into CFG blocks.
