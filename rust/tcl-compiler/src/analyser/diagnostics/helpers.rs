@@ -1253,10 +1253,9 @@ fn add_arm_may_defs(
     if crate::ssa::is_guessed_names_marker(&s.statement) {
         for (symbol, &version) in &s.defs {
             if let Some(&prior) = s.uses.get(symbol) {
-                may_defs.insert(
-                    (fu.ssa.var_name(*symbol).to_owned(), version),
-                    (block, prior),
-                );
+                let key = (fu.ssa.var_name(*symbol).to_owned(), version);
+                may_defs.insert(key.clone(), (block, prior));
+                binding_arms.insert(key);
             }
         }
         return;
