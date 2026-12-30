@@ -1085,7 +1085,7 @@ impl Reads<'_> {
         };
         let Some(lookup) = resolved_head(self.analyser, head, base) else {
             self.unknown_command(flow);
-            Self::may_write_given(&arguments(args), flow);
+            self.replaced_command(head, &arguments(args), base, flow);
             return;
         };
         if is_declared_head(self.declared_heads, self.execution_namespace, &lookup) {
@@ -1106,21 +1106,7 @@ impl Reads<'_> {
                 Self::may_write_given(&values, flow);
                 return;
             }
-            let written = self.guards.written_by_call(&lookup, at);
-            self.may_write(written, flow);
-            let given: Option<Vec<&str>> = values.iter().map(|word| word.literal()).collect();
-            if !self.guards.procedure_reaches_caller(&lookup, at) {
-                return;
-            }
-            let reached = given.and_then(|given| self.guards.names_reached(&lookup, at, &given));
-            match (reached, flow.normal.as_mut()) {
-                (Some(names), Some(facts)) => {
-                    for name in &names {
-                        facts.write(name, Existence::Pending);
-                    }
-                }
-                _ => self.unknown_script(flow),
-            }
+            self.defined_command(&lookup, &values, at, flow);
             return;
         };
         if let Some(select) =
@@ -1447,6 +1433,45 @@ impl Reads<'_> {
         }
         flow.set_conditional(entered || flow.leaves());
         Some(())
+    }
+
+    /// A call of `name`, a procedure of the document.
+    fn defined_command(&self, name: &str, words: &[InvocationWord<'_>], at: u32, flow: &mut Flow) {
+        let written = self.guards.written_by_call(name, at);
+        self.may_write(written, flow);
+        if !self.guards.procedure_reaches_caller(name, at) {
+            return;
+        }
+        let given: Option<Vec<&str>> = words.iter().map(|word| word.literal()).collect();
+        let reached = given.and_then(|given| self.guards.names_reached(name, at, &given));
+        match (reached, flow.normal.as_mut()) {
+            (Some(names), Some(facts)) => {
+                for name in &names {
+                    facts.write(name, Existence::Pending);
+                }
+            }
+            _ => self.unknown_script(flow),
+        }
+    }
+
+    /// A call whose head is computed, or names a command that the document may
+    /// have replaced.
+    fn replaced_command(
+        &self,
+        head: &WordExpr,
+        words: &[InvocationWord<'_>],
+        base: u32,
+        flow: &mut Flow,
+    ) {
+        let word = crate::registry_invocation::invocation_word(head);
+        let at = head.source().span.start() + base;
+        match word.literal() {
+            None => Self::may_write_given(words, flow),
+            Some(name) if self.guards.defines(name, at) => {
+                self.defined_command(name, words, at, flow);
+            }
+            Some(_) => {}
+        }
     }
 
     /// A command the document doesn't define may write each variable it is given

@@ -2619,3 +2619,24 @@ proc plain {n} {return $n}";
     .collect();
     check(&cases);
 }
+
+/// A procedure that replaces a standard command does what its own body says.
+#[test]
+fn a_replaced_command_is_given_a_name_in_a_test_3093() {
+    let cases: Vec<Case> = [
+        ("args", "return 1", "fblocked y; list $y", &["y"][..]),
+        ("n", "upvar 1 $n v; set v 1", "fblocked y; list $y", &[]),
+        ("n", "upvar 1 $n v; set v 1", "fblocked x; list $y", &["y"]),
+    ]
+    .into_iter()
+    .map(|(params, does, body, unset)| {
+        let script = format!(
+            "package require tcltest\n\
+             rename ::fblocked ::old\nproc ::fblocked {{{params}}} {{{does}}}\n\
+             ::tcltest::test t d -body {{{body}}}"
+        );
+        right(script.leak(), unset)
+    })
+    .collect();
+    check(&cases);
+}
