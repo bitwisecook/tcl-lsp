@@ -18,7 +18,9 @@
 
 //! The commands `tclsh` loads through `tclIndex` on their first call, in an
 //! interpreter without the script library (#3483). Every expected value is
-//! that of tclsh 8.4.20, 8.6.18, 9.0.5 and 9.1.0.
+//! that of tclsh 8.4.20, 8.6.18, 9.0.5 and 9.1.0. The library's own code
+//! needs `if`, which needs the bignum backend.
+#![cfg(have_tommath)]
 
 use tcl_dialect::TclVersion;
 use tcl_runtime::interp::{Code, Interp};

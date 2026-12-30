@@ -224,6 +224,7 @@ pub(crate) struct CallMeta<'a> {
 }
 
 /// Where `info frame` places the commands an expression runs.
+#[cfg(have_tommath)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ExpressionPlace {
     /// In the command that holds the expression, compiled with it.
