@@ -1360,6 +1360,13 @@ The list and release watch notes of 21 December that stood here are finished; th
   - 7 does not wait for #3673.
 - 2026-12-30T09:05Z **CI (maintainer: yes):** 270 queued runs of `bigip-control-rs` were cancelled at 08:47Z, so that these pull requests get runners. They are restarted when the pull requests are merged.
 
+- 2026-12-30T12:36Z **After the merge of 2 to 5 (steward):**
+  - Merge `rust` `e7bc2978d0` before your next push. Chunk 13 may stay on the tree of 7 until 7 is merged.
+  - The check of the merged tree is through: optimiser, minifier, formatter, `tclvm` and the standalone runtime have no program that is worse than before. W210 no longer warns after `[subst $x]` or `switch a [list a $x]` where the text can set the variable; that is accepted.
+  - Build `run_script` with `TCL_TOMMATH_DIR` set. Without it there is no `expr`, `for` or `if`, and most programs fail for that reason alone.
+  - #3143 closes with 7, which holds the sentence for `w210-read-verdict.md`. #3204: a `rename` onto a stock command that the registry does not name is an accepted limit.
+  - 6 opens when a Tk 8.6.18 test file takes no more than twice the time it takes with 5, and `tcl diag` ends on every one of 200 runs of `walk` (#3699).
+
 ### Questions for the maintainer
 
 Two are open. This is the only list; the chunks have no others.
@@ -1384,29 +1391,29 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-30T12:30Z, 240 open, 50 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-30T12:36Z, 149 open, 35 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
 | 01 | — | #3284 #3404 #3574 #3575 #3590 #3592 #3656 |
-| 02 | #3514 #3541 | #3453 #3126 #3143 #3146 #3397 #3413 #3470 #3471 #3535 #3400 #3401 #3506 #3559 #3593 #3644 #3651 #3662 #3663 #3673 #3677 #3716 #3718 |
-| 03 | #3507 #3570 #3691 | #3436 #3406 #3407 #3408 #3437 #3636 #3637 #3638 #3654 #3655 #3675 |
-| 04 | #3629 #3678 #3699 | #3480 #3531 #3095 #3520 #3521 #3563 #3473 #3474 #3533 #3666 #3688 #3689 |
-| 05 | #3682 | #3542 #3551 #3607 #3608 |
-| 06 | #3582 #3591 #3606 | #3196 #3412 #3540 #3569 #3630 #3649 |
-| 07 | — | #3093 #3106 #3250 #3251 #3468 #3469 #3538 #3548 #3564 #3642 |
-| 08 | #3660 | #3539 #3720 #3721 #3722 |
-| 09 | — | #3555 #3609 #3610 #3611 #3612 #3613 #3614 #3623 #3147 #3669 #3671 |
-| 10 | — | #2189 #3259 #3260 #3504 |
-| 11 | #3529 | #3008 #3502 #3512 #3518 #3519 #3267 #3530 #3536 #3537 #3560 #3561 #3562 #3573 #3634 #3635 #3659 #3685 #3719 |
-| 12 | #3645 #3647 #3650 #3653 | #2998 #2999 #3000 #3004 #3011 #3016 #3701 |
-| 13 | #3411 #3667 #3684 #3686 #3702 #3703 #3704 #3705 #3706 #3707 #3708 #3709 #3710 #3711 #3712 #3713 | #3014 #3395 #3396 #3443 #3461 #3482 #3483 #3484 #3485 #3486 #3487 #3415 #3416 #3523 #3524 #3532 #3565 #3626 #3639 #3668 #3714 #3715 |
-| 14 | #3631 #3683 | #2551 #3010 #3171 #3670 #3672 #3681 #3692 |
+| 02 | — | #3126 #3143 #3471 #3593 #3651 #3663 #3673 #3677 #3716 #3718 |
+| 03 | #3691 | #3675 |
+| 04 | #3629 #3699 | #3095 #3563 #3473 #3474 #3533 #3688 #3689 |
+| 05 | #3682 | #3551 #3607 #3608 |
+| 06 | #3606 | #3196 #3569 #3630 #3649 |
+| 07 | — | #3093 #3106 #3250 #3251 #3548 #3564 |
+| 08 | — | #3539 #3720 #3721 #3722 |
+| 09 | — | #3609 #3610 #3611 #3612 #3613 #3614 #3623 #3147 #3669 #3671 |
+| 10 | — | #3259 #3260 |
+| 11 | — | #3008 #3519 #3267 #3530 #3573 #3634 #3635 #3659 #3685 #3719 |
+| 12 | #3645 #3647 #3650 #3653 | #2998 #3000 #3701 |
+| 13 | #3684 #3702 #3703 #3704 #3705 #3706 #3707 #3708 #3709 #3710 #3711 #3712 #3713 | #3014 #3639 #3714 #3715 |
+| 14 | #3683 | #2551 #3010 #3171 #3681 #3692 |
 | 15 | — | #3628 |
-| 16 | #3664 #3665 | #2948 #2978 #3500 #3571 #3620 #3621 #3622 #3625 #3641 #3640 #3694 |
-| 17 | #3552 | #2546 #2950 #2969 #3462 #3550 #3556 #3586 #3657 |
+| 16 | #3664 #3665 | #2978 #3620 #3621 #3622 #3625 #3641 #3640 #3694 |
+| 17 | — | #2546 #2950 #2969 #3657 |
 | 18 | — | #3231 |
-| TclOO | #3605 #3615 #3616 #3617 #3618 #3619 | — |
+| TclOO | #3615 #3616 #3617 #3618 #3619 | — |
 | tcltest | #3598 #3599 #3600 #3601 #3602 | — |
 | maintainer | — | #2559 #2577 #2723 #2740 #2741 #2742 #2743 #2744 #2745 #2746 #2747 #2748 #2749 #2750 #2751 #2752 #2753 #2754 #2755 #2756 #2757 #2758 #2759 #3203 |
 
@@ -1451,37 +1458,37 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-30T12:30Z on `rust` `9587b250c2` (#3442). 44 issues block 2.2.8 (the titles with "(2.2.8)" decide). Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests: 2 #3643, 3 #3661, 4 #3687, 5 #3693, each stacked on the one before; 6 to 10 are not open yet.
+Checked 2026-12-30T12:36Z on `rust` `e7bc2978d0`. The titles with "(2.2.8)" decide what blocks 2.2.8: 35 of 149 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693) were merged at 11:36Z.** 6 to 10 are not open yet.
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | Checks of the open pull requests, merges, board | #3503: draft, on hold | Merge 2 to 5 as CI passes |
-| 01 | active | #3593 #3642 done; W210 repairs in 5, 6 and 7 | — | 7 |
-| 02 | active | #3673 (`7f39579387` is too slow, one more commit), #3677; #3663 done | #3661: queued, 0 threads | 7 or 9 |
-| 03 | active | #3691 and #3675 at `f124fd1251` | #3693: queued | 7 |
-| 04 | active | #3688 and #3689 filed; taint repairs are in 6 | #3687: queued, 0 threads | CI of 4 |
-| 05 | active | Collects 6 at `a1952c9506`, last runs | — | Opens 6 |
-| 06 | active | Go to definition after a nested ensemble (`212fc56d55`, in 6) | #3643: queued, 0 threads | 2; 6 |
-| 07 | active | Checks #3673; tcltest F | — | 10 |
-| 08 | active | tcltest E: rename must not change test results | — | 10 |
-| 09 | active | #3147, #3669, #3671 done; replays 5 | — | 7 and 9 |
-| 10, 12, 16 | active | Joined tree of 7 at `428a81b8ec`; #3694 | — | 7 |
-| 11 | active | #3685 done | — | 7 |
-| 13 | active | #3684 ready; #3667, #3668 and #3686 in 5 | — | 7 |
-| 14 | active | Rename of procedures, namespaces and variables (#3692), after the head of 8 | — | 10 |
-| 15 | active | Collects 9 at `62187eda98` | — | 9 |
-| 17 | active | #2978, speed on 5's head | — | 7 |
-| 18 | active | Replays 6 and 7; #3090 after the release | #3090: conflicts | 7 |
+| 00 | active | 2 to 5 checked on the merged tree; closing the issues they fix | #3503: draft, on hold | 6, when it opens |
+| 01 | active | #3593 (stored bodies) | — | 7 |
+| 02 | active | #3677; #3673 in 7 (`c73984f163`); #3716 for 9; #3718 | — | 7 and 9 |
+| 03 | active | #3691 in 7 (`18ed89b992`, `a19e45388b`); #3675 for 9 | — | 7 and 9 |
+| 04 | active | #3699 repaired (`0776282109`, with the cloud); makes the test-script pass of 6 faster | — | 6 |
+| 05 | active | Collects 6 | — | Opens 6 on `rust` after 04 |
+| 06 | active | Issues of 2 replayed; #3196 and #3539 wait | — | 6 |
+| 07 | active | tcltest F | — | 10 |
+| 08 | active | tcltest E; #3720 and #3721 for 9; #3722 after the release | — | 9 and 10 |
+| 09 | active | Issues of 4 and 5 replayed | — | 7 and 9 |
+| 10, 12, 16 | active | Joined tree of 7; Windows step `7b8ad37ad0`; #3701 after the release | — | 7, after 6 |
+| 11 | active | #3719 | — | 9 |
+| 13 | active | #3702 to #3715: repairs of the quick fixes and refactorings | — | 10 |
+| 14 | active | Rename of procedures, namespaces and variables (#3692) | — | 10 |
+| 15 | active | Collects 9 | — | 9 |
+| 17 | active | #2978 in 7; #2546 and #2950 after the release | — | 7 |
+| 18 | active | Issues of 2 and 3 replayed; #3090 after the release | #3090: conflicts | 7 |
 | tcltest | active | A in 7, C and D in 9, E and F in 10 | — | 9 and 10 |
-| TclOO | active | Parts 1 to 5; rename: 75 of 2,653 silent faults left. New checks on parts 1 to 5 | — | 8 and 10 |
+| TclOO | active | 8 is with the cloud | — | 8 and 10 |
 
 ## Chunks
 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (on the maintainer's Mac) / Opus / project thread of James (takes over from session_017u5g3M54Ux3THkRMpJ3oSg)
 - State: active, resumed from the handoff below
-- Last check-in: 2026-12-30T09:05Z
-- Synced to rust at: `1d0d55276a`
+- Last check-in: 2026-12-30T12:36Z
+- Synced to rust at: `e7bc2978d0`
 - **State, 2026-12-24T11:21Z.** #3402 merged and accepted (564 older and 1,080 new iRules, none wrong; 267 of the 564 wrong before it). Comparison builds: `08636d0f1`, `b1337f041` and v2.2.7. All earlier merges up to #3392 and #3410 are accepted. My program sets: `notes/release-2.2.8/validation/steward/` on the audit branch. **To do:** each merge as it comes; tracker rows from #3228 on; then freeze, RC and replay.
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
