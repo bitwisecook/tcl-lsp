@@ -237,12 +237,22 @@ impl UnspelledSites {
         let predecessors = code.cfg.predecessors();
         let mut seen = HashSet::new();
         let read = (block, usize::try_from(index).unwrap_or(usize::MAX));
+        // A `catch` or `try` body does not dominate the code after it, as it
+        // may fail at once, but whenever the block before the body runs, so
+        // does the body, from its first command on.
+        let mut entered = vec![block];
+        while let Some(before) = code.block_before(entered[entered.len() - 1], &predecessors)
+            && !entered.contains(&before)
+        {
+            entered.push(before);
+        }
         // One that only comes after the read is too late for its first time.
         let comes_later = |site: BlockId, at: usize| {
             if site == read.0 {
                 at >= read.1
             } else {
-                crate::loops::dominates(code.ssa, read.0, site)
+                !entered.contains(&site)
+                    && (entered.iter()).any(|&from| crate::loops::dominates(code.ssa, from, site))
             }
         };
         let undoes = |block: BlockId, at: usize| {
@@ -316,6 +326,25 @@ pub(crate) struct FunctionCode<'a> {
 }
 
 impl FunctionCode<'_> {
+    /// The one block that `block` always follows: the one before a `catch` or
+    /// `try` body, or the step before it in such a body.
+    fn block_before(
+        &self,
+        block: BlockId,
+        predecessors: &HashMap<BlockId, HashSet<BlockId>>,
+    ) -> Option<BlockId> {
+        let mut entries = self.cfg.region_entries.iter();
+        if let Some(entry) = entries.find(|entry| entry.first == block) {
+            return Some(entry.source);
+        }
+        let mut sources = predecessors.get(&block)?.iter().copied();
+        let (before, None) = (sources.next()?, sources.next()) else {
+            return None;
+        };
+        let end = self.cfg.blocks.get(&before)?.terminator.as_ref();
+        matches!(end, Some(Terminator::Goto { .. })).then_some(before)
+    }
+
     /// Whether an edge is only the failure of an `unset` of `name` that starts
     /// a `catch` or `try` body: it fails where the name is not set.
     fn fails_unset(&self, name: &str, from: BlockId, to: BlockId) -> bool {
