@@ -2858,7 +2858,10 @@ impl CommandRegistry {
         let describes = |spec: &CommandSpec| {
             spec.defines_symbol
                 .and_then(|symbol| symbol.detail_arg)
-                .is_some_and(|detail| usize::from(detail) == index)
+                .is_some_and(|detail| {
+                    usize::from(detail) == index
+                        && !spec.command_prefixes.iter().any(|(at, _)| *at == detail)
+                })
         };
         let name = name.trim_start_matches("::");
         match self.spec_for_this_registry(name) {

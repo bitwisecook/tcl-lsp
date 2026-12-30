@@ -45,6 +45,15 @@ pub(super) fn taken(program: &Program<'_>, new_name: &str) -> Option<Finding> {
     })
 }
 
+/// Whether the program calls the command by just `name`.
+fn is_written_as(file: &File<'_>, statement: &Statement, name: &str) -> bool {
+    let head = statement.command.argv.first();
+    head.and_then(|token| file.document.source.get(token.span.start() as usize..))
+        .map(|text| text.trim_start_matches("::"))
+        .and_then(|text| text.strip_prefix(name))
+        .is_some_and(|rest| !rest.starts_with(|c: char| c.is_alphanumeric() || "_:".contains(c)))
+}
+
 pub(super) type Taken = (usize, Option<Span>, String);
 
 /// The first file that `find` answers for.
@@ -87,7 +96,7 @@ fn command_named(program: &Program<'_>, command: &str, new_name: &str) -> Option
             let called = file.statements.iter().find(|statement| {
                 statement.definition.is_none()
                     && matches!(program.target.kind, Kind::Class(_))
-                    && statement.command.name().trim_start_matches("::") == new_name
+                    && is_written_as(file, statement, new_name)
             });
             called
                 .or_else(|| {

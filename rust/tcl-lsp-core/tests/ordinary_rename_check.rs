@@ -333,3 +333,14 @@ fn a_variable_that_two_procedures_share_carries_the_name() {
         "proc job {} {puts ok}\nproc a {} {set h work; puts $h}\nproc b {} {global h; $h}\na\n",
     );
 }
+
+#[test]
+fn a_procedure_given_to_an_imported_command_of_a_package_refuses() {
+    let imports = "package require tcltest\nnamespace import ::tcltest::*\n";
+    for program in [
+        "proc eq|ual {a b} {string equal $a $b}\nproc mode {n c} {customMatch $n $c}\nmode near equal\n",
+        "proc eq|ual {} {return 1}\nproc t {n b r} {test $n d -body $b -result $r}\nt a-1 {set x [equal]} 1\n",
+    ] {
+        refused(&format!("{imports}{program}"), "same", "");
+    }
+}

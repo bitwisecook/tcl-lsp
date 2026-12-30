@@ -18,7 +18,7 @@
 
 //! The program a rename works on, and what it renames.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use tcl_compiler::analyser::class_hierarchy::{ClassHierarchy, build_class_hierarchy};
 use tcl_compiler::analyser::program_objects::is_in_this_document;
@@ -43,6 +43,66 @@ pub(super) struct File<'a> {
     pub(super) document: Document<'a>,
     pub(super) edits: Vec<Span>,
     pub(super) statements: Vec<Statement>,
+}
+
+/// Gives a command that comes from a `namespace import` of a package its whole
+/// name, by which the registry knows it: `test` is `tcltest::test`.
+fn name_imported_commands(files: &mut [File<'_>]) {
+    let imports: Vec<(String, String)> = files
+        .iter()
+        .flat_map(|file| &file.document.analysis.namespace_imports)
+        .map(|import| {
+            (
+                tcl_syntax::naming::qualify("::", &import.ns),
+                import.pattern.clone(),
+            )
+        })
+        .collect();
+    let own: HashSet<String> = files
+        .iter()
+        .flat_map(|file| file.document.analysis.all_procs.keys())
+        .map(|name| tcl_syntax::naming::key_tail(name).to_owned())
+        .collect();
+    if imports.is_empty() {
+        return;
+    }
+    for file in files {
+        let File {
+            document,
+            statements,
+            ..
+        } = file;
+        let (analysis, registry) = (document.analysis, document.registry);
+        for statement in statements {
+            let command = &mut statement.command;
+            let head = command.name();
+            if head.contains("::")
+                || own.contains(head)
+                || is_dynamic_word(head)
+                || registry
+                    .get(head)
+                    .is_some_and(|spec| spec.required_package.is_none())
+            {
+                continue;
+            }
+            let here = crate::definition::namespace_context_at(
+                &analysis.global_scope,
+                command.span.start(),
+                &analysis.namespace_overrides,
+            );
+            let known = imports
+                .iter()
+                .filter(|(namespace, _)| namespace == "::" || *namespace == here)
+                .filter_map(|(_, pattern)| {
+                    tcl_cmd_core::namespace::imported_command_candidate(pattern, head)
+                })
+                .map(|name| name.trim_start_matches("::").to_owned())
+                .find(|name| registry.get(name).is_some());
+            if let Some(name) = known {
+                command.texts[0] = name;
+            }
+        }
+    }
 }
 
 /// A command, or one statement of a class or object definition.
@@ -140,6 +200,7 @@ impl<'a> Program<'a> {
         for file in &mut files {
             file.statements = file.read_statements();
         }
+        name_imported_commands(&mut files);
         Some(Self {
             files,
             hierarchy,
