@@ -52,6 +52,15 @@ impl Interp {
         locations
     }
 
+    /// The present name of the private `my` command of `owner`, wherever a
+    /// script moved it.
+    pub(crate) fn oo_my_command_name(&self, owner: OoId) -> Option<Vec<u8>> {
+        self.oo_command_locations(owner, Some(OoCommandRole::My))
+            .into_iter()
+            .next()
+            .map(|(name, _)| name)
+    }
+
     /// Fire one delete-trace walk per command generation, resolving the
     /// generation's current placement immediately before its turn. An earlier
     /// callback may rename or hide a later token. The callback may also move

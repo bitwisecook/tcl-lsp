@@ -376,6 +376,18 @@ enum OriginalVariableOperandPurpose {
 }
 
 impl OriginalCompiledVariableOperand {
+    pub(crate) fn activation(&self) -> Option<&String> {
+        self.activation.as_ref()
+    }
+
+    /// This operand in another activation of the body that holds it.
+    pub(crate) fn in_activation(&self, activation: &str) -> Self {
+        Self {
+            activation: self.activation.as_ref().map(|_| activation.to_owned()),
+            ..self.clone()
+        }
+    }
+
     pub(crate) fn resolve(
         &self,
         context: &ResolveContext,
@@ -648,6 +660,18 @@ pub(crate) struct OriginalCompiledNamespaceLocal {
 }
 
 impl OriginalCompiledNamespaceLocal {
+    pub(crate) fn activation(&self) -> &String {
+        &self.activation
+    }
+
+    /// This local in another activation of the body that holds it.
+    pub(crate) fn in_activation(&self, activation: &str) -> Self {
+        Self {
+            activation: activation.to_owned(),
+            ..self.clone()
+        }
+    }
+
     pub(crate) fn binding_slot(&self, context: &ResolveContext) -> Option<Place> {
         (context.activation.as_ref() == Some(&self.activation)
             && context.frame_kind == self.frame

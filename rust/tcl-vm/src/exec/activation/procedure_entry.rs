@@ -268,13 +268,11 @@ impl Vm {
             return Err(self.raise_procedure_parse_failure(tail, invoked));
         }
         let bindings = self.procedure_argument_bindings(proc, invoked, argv)?;
-        let skip_bindings = if proc.parameter_grammar == tcl_dialect::ParameterGrammar::Jim {
-            self.native_name_operand_bytes_checked(&proc.body_src)
+        let skip_bindings = proc.parameter_grammar == tcl_dialect::ParameterGrammar::Jim
+            && self
+                .native_name_operand_bytes_checked(&proc.body_src)
                 .map_err(|error| crate::command::completion_from_cmd_error(self, error))?
-                .is_empty()
-        } else {
-            false
-        };
+                .is_empty();
         if !skip_bindings && self.recursion_depth() >= self.recursion_limit() {
             return Err(err("too many nested evaluations (infinite loop?)"));
         }

@@ -322,7 +322,7 @@ pub fn symbol_graph(
     let total_procs = original
         .as_ref()
         .and_then(|graph| graph["nodes"].as_array())
-        .map_or_else(|| result.all_procs.len(), Vec::len);
+        .map_or(result.all_procs.len(), Vec::len);
     let total_variables = count_variables(&result.global_scope, 0);
     let total_namespaces = count_namespaces(&result.global_scope, 0);
 

@@ -25,3 +25,9 @@ proc p {x} {return [expr {$x * 2}]}
 proc q {} {set y 4; return [expr {$y < 5 ? $y + 1 : 0}]}
 set a 3; puts [p [expr {$a + 1}]][q]; puts [p [expr {$a > 1}]]
 if {$a > 2} {puts [expr {$a * 1.5}]}
+=== a result whose printed form is another number in Tcl 8.4
+proc third {} {return [expr {1.0 / 3.0}]}
+proc kept {} {set r [expr {0.1 + 0.2}]; return $r}
+proc last {} {expr {1.1 * 1.1}}
+puts [expr {[third] * 3 == 1}],[expr {[kept] == 0.1 + 0.2}],[expr {[last] == 1.1 * 1.1}]
+set t [expr {1.23456789012345 + 0}]; puts [expr {$t == 1.23456789012345}]

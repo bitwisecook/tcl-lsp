@@ -455,3 +455,59 @@ fn a_declaration_after_the_call_leaves_the_alias_in_place_issue_3109() {
                proc ::dst::p {} {return new}\n";
     assert!(!reference_lines_at(src, 0, 25).contains(&4), "{src}");
 }
+
+#[test]
+fn each_alias_over_the_import_takes_the_calls_after_it_issue_3196() {
+    // tclsh 8.4.20 to 9.1.0 print `other`.
+    let lines = reference_lines_from_source(
+        "namespace eval src {proc p {} {return src}; namespace export p}\n\
+         proc other {} {return other}\n\
+         proc third {} {return third}\n\
+         namespace eval dst {namespace import ::src::p}\n\
+         interp alias {} ::dst::p {} ::other\n\
+         puts [dst::p]\n\
+         interp alias {} ::dst::p {} ::third\n",
+    );
+    assert!(
+        !lines.contains(&5),
+        "the call between the aliases runs `::other`: {lines:?}"
+    );
+}
+
+#[test]
+fn a_forced_import_over_the_source_takes_its_later_calls_issue_3196() {
+    // tclsh 8.4.20 to 9.1.0 print `src`, then `other`.
+    let source = "namespace eval src {proc p {} {return src}; namespace export p}\n\
+         namespace eval other {proc p {} {return other}; namespace export p}\n\
+         namespace eval dst {namespace import ::src::p}\n\
+         puts [dst::p]\n\
+         namespace eval src {namespace import -force ::other::p}\n\
+         puts [dst::p]\n";
+    let replaced = reference_lines_from_source(source);
+    assert!(
+        replaced.contains(&3) && !replaced.contains(&5),
+        "only the first call runs `::src::p`: {replaced:?}"
+    );
+    let imported = reference_lines_at(source, 1, 27);
+    assert!(
+        imported.contains(&5) && !imported.contains(&3),
+        "only the second call runs `::other::p`: {imported:?}"
+    );
+}
+
+#[test]
+fn a_forced_import_into_a_vacated_source_slot_leaves_the_import_issue_3196() {
+    // tclsh 8.4.20 to 9.1.0 print `src`: the rename moved the import's command.
+    let lines = reference_lines_from_source(
+        "namespace eval src {proc p {} {return src}; namespace export p}\n\
+         namespace eval other {proc p {} {return other}; namespace export p}\n\
+         namespace eval dst {namespace import ::src::p}\n\
+         rename ::src::p ::src::pp\n\
+         namespace eval src {namespace import -force ::other::p}\n\
+         puts [dst::p]\n",
+    );
+    assert!(
+        lines.contains(&5),
+        "the call still runs the moved procedure: {lines:?}"
+    );
+}

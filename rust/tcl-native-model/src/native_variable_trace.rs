@@ -27,84 +27,6 @@ pub struct NativeVariableTraceProtocol {
     version: TclVersion,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{NativeTraceStatePurpose as Purpose, NativeTraceStateRecipe as Recipe, *};
-
-    #[test]
-    fn command_prefix_storage_reporting_removal_and_eval_extents_are_distinct() {
-        for version in TclVersion::ALL {
-            let protocol = NativeVariableTraceProtocol { version };
-            assert!(protocol.command_prefix_matches(b"cb\xff\0A", b"cb\xff\0B"));
-            assert!(!protocol.command_prefix_matches(b"cb\xff\0A", b"cb\xff\0BB"));
-            assert!(!protocol.command_prefix_matches(b"cb\xff\0A", b"cbx\0A"));
-            assert_eq!(protocol.command_prefix_report(b"cb\xff\0A"), b"cb\xff");
-            let script = b"cb\xff\0A target enter";
-            assert_eq!(protocol.command_callback_source(false, script), script);
-            assert_eq!(
-                protocol.command_callback_source(true, script),
-                if version <= TclVersion::V8_5 {
-                    b"cb\xff".as_slice()
-                } else {
-                    script
-                }
-            );
-        }
-    }
-
-    #[test]
-    fn variable_prefix_copy_remove_report_and_counted_eval_keep_independent_extents() {
-        // Native proof: naming.variable.copied-prefix-storage-removal-report-evaluation
-        // docs/design/analysis/name-resolution-proofs/copied-prefix-storage-removal-report-evaluation.md
-        for version in TclVersion::ALL {
-            let protocol = NativeVariableTraceProtocol { version };
-            let original = b"watch A\0X";
-            assert_eq!(protocol.variable_prefix_storage(original), original);
-            assert!(protocol.variable_prefix_matches(original, b"watch A\0Y"));
-            assert!(!protocol.variable_prefix_matches(original, b"watch A\0YY"));
-            assert!(!protocol.variable_prefix_matches(original, b"watch A\xc0\x80X"));
-            assert_eq!(protocol.variable_prefix_report(original), b"watch A");
-            assert_eq!(protocol.variable_callback_source(original), original);
-        }
-    }
-
-    #[test]
-    fn callback_purposes_select_native_result_and_metadata_ownership() {
-        for version in [
-            TclVersion::V8_4,
-            TclVersion::V8_5,
-            TclVersion::V8_6,
-            TclVersion::V9_0,
-            TclVersion::V9_1,
-        ] {
-            let protocol = NativeVariableTraceProtocol { version };
-            let chain = if version == TclVersion::V8_4 {
-                Recipe::None
-            } else {
-                Recipe::Interpreter
-            };
-            assert_eq!(protocol.state_recipe(Purpose::VariableChain), chain);
-            assert_eq!(protocol.state_recipe(Purpose::CommandChain), chain);
-            assert_eq!(
-                protocol.state_recipe(Purpose::VariableScript),
-                if version == TclVersion::V8_4 {
-                    Recipe::MoveResult
-                } else {
-                    Recipe::None
-                }
-            );
-            assert_eq!(
-                protocol.state_recipe(Purpose::CommandScript),
-                if version == TclVersion::V8_4 {
-                    Recipe::MoveResultAndCode
-                } else {
-                    Recipe::None
-                }
-            );
-        }
-    }
-}
-
 /// The reached callback boundary whose interpreter state is preserved.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NativeTraceStatePurpose {
@@ -245,5 +167,83 @@ impl InvocationDialect {
         purpose: NativeTraceStatePurpose,
     ) -> Option<NativeTraceStateRecipe> {
         Some(self.native_variable_trace_protocol()?.state_recipe(purpose))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{NativeTraceStatePurpose as Purpose, NativeTraceStateRecipe as Recipe, *};
+
+    #[test]
+    fn command_prefix_storage_reporting_removal_and_eval_extents_are_distinct() {
+        for version in TclVersion::ALL {
+            let protocol = NativeVariableTraceProtocol { version };
+            assert!(protocol.command_prefix_matches(b"cb\xff\0A", b"cb\xff\0B"));
+            assert!(!protocol.command_prefix_matches(b"cb\xff\0A", b"cb\xff\0BB"));
+            assert!(!protocol.command_prefix_matches(b"cb\xff\0A", b"cbx\0A"));
+            assert_eq!(protocol.command_prefix_report(b"cb\xff\0A"), b"cb\xff");
+            let script = b"cb\xff\0A target enter";
+            assert_eq!(protocol.command_callback_source(false, script), script);
+            assert_eq!(
+                protocol.command_callback_source(true, script),
+                if version <= TclVersion::V8_5 {
+                    b"cb\xff".as_slice()
+                } else {
+                    script
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn variable_prefix_copy_remove_report_and_counted_eval_keep_independent_extents() {
+        // Native proof: naming.variable.copied-prefix-storage-removal-report-evaluation
+        // docs/design/analysis/name-resolution-proofs/copied-prefix-storage-removal-report-evaluation.md
+        for version in TclVersion::ALL {
+            let protocol = NativeVariableTraceProtocol { version };
+            let original = b"watch A\0X";
+            assert_eq!(protocol.variable_prefix_storage(original), original);
+            assert!(protocol.variable_prefix_matches(original, b"watch A\0Y"));
+            assert!(!protocol.variable_prefix_matches(original, b"watch A\0YY"));
+            assert!(!protocol.variable_prefix_matches(original, b"watch A\xc0\x80X"));
+            assert_eq!(protocol.variable_prefix_report(original), b"watch A");
+            assert_eq!(protocol.variable_callback_source(original), original);
+        }
+    }
+
+    #[test]
+    fn callback_purposes_select_native_result_and_metadata_ownership() {
+        for version in [
+            TclVersion::V8_4,
+            TclVersion::V8_5,
+            TclVersion::V8_6,
+            TclVersion::V9_0,
+            TclVersion::V9_1,
+        ] {
+            let protocol = NativeVariableTraceProtocol { version };
+            let chain = if version == TclVersion::V8_4 {
+                Recipe::None
+            } else {
+                Recipe::Interpreter
+            };
+            assert_eq!(protocol.state_recipe(Purpose::VariableChain), chain);
+            assert_eq!(protocol.state_recipe(Purpose::CommandChain), chain);
+            assert_eq!(
+                protocol.state_recipe(Purpose::VariableScript),
+                if version == TclVersion::V8_4 {
+                    Recipe::MoveResult
+                } else {
+                    Recipe::None
+                }
+            );
+            assert_eq!(
+                protocol.state_recipe(Purpose::CommandScript),
+                if version == TclVersion::V8_4 {
+                    Recipe::MoveResultAndCode
+                } else {
+                    Recipe::None
+                }
+            );
+        }
     }
 }

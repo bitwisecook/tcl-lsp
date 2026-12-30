@@ -181,18 +181,16 @@ pub(super) fn resolve_invocation_semantics<'r, 'w>(
     } else {
         inherited_traits
     };
-    let inherited_side_effects = sub
-        .filter(|sub| !sub.side_effects.is_unknown())
-        .map_or_else(
-            || {
-                if inherit_command {
-                    spec.side_effects
-                } else {
-                    crate::knowledge::Knowledge::Unknown
-                }
-            },
-            |sub| sub.side_effects,
-        );
+    let inherited_side_effects = sub.filter(|sub| !sub.side_effects.is_unknown()).map_or(
+        {
+            if inherit_command {
+                spec.side_effects
+            } else {
+                crate::knowledge::Knowledge::Unknown
+            }
+        },
+        |sub| sub.side_effects,
+    );
     let operation = if inherit_command {
         resolved_operation(spec, sub, form, query)
     } else {

@@ -1202,7 +1202,7 @@ impl DefinitionBodyGrammar {
     /// Whether `keyword` is a recognised member sub-keyword.
     #[must_use]
     pub fn is_member(&self, keyword: &str) -> bool {
-        self.members.iter().any(|m| m.keyword == keyword)
+        self.member(keyword).is_some()
     }
 
     /// Whether a member named `name` is **exported by default** under this

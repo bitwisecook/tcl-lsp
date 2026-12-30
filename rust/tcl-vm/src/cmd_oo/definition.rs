@@ -18,12 +18,15 @@
 
 //! `oo::define` and `oo::objdefine`: the definition script and the definition-body commands.
 
+use super::class_delegates::def_classmethod;
 use super::declared_variables::declare_variable;
 use super::introspection::object_key;
+use super::slots::{
+    ClassSlot, def_class, def_class_slot, def_definition_namespace, def_filter, def_initialise,
+};
 use super::{
     DefTarget, Method, MethodParameters, display_oo_bytes, err_code, native_context,
-    native_method_cache, native_method_key_for_target, object_message, original_name_operands,
-    resolve_class_value,
+    native_method_cache, native_method_key_for_target, original_name_operands,
 };
 use crate::command::parse_params_value;
 use crate::interp::{Vm, err, ok};
@@ -76,15 +79,15 @@ pub(super) fn cmd_oo_objdefine(vm: &mut Vm, args: &[Value]) -> Completion<Value>
 /// (`target {body}`) and the single-command form (`target sub args…`).
 pub(super) fn run_define(vm: &mut Vm, args: &[Value], is_class: bool) -> Completion<Value> {
     original_name_operands::run(vm, None, |vm, original_names| {
-        let verb = if is_class {
-            "oo::define"
+        let (verb, operand) = if is_class {
+            ("oo::define", "className")
         } else {
-            "oo::objdefine"
+            ("oo::objdefine", "objectName")
         };
         if args.len() < 2 {
             return crate::command::native_wrong_arguments_message(
                 vm,
-                format!("wrong # args: should be \"{verb} target ?arg ...?\""),
+                format!("wrong # args: should be \"{verb} {operand} arg ?arg ...?\""),
             );
         }
         let target = match object_key(vm, &args[0]) {
@@ -92,12 +95,12 @@ pub(super) fn run_define(vm: &mut Vm, args: &[Value], is_class: bool) -> Complet
             Err(completion) => return completion,
         };
         if is_class && !vm.oo.classes.contains_key(&target) {
-            return err(object_message(
-                vm,
-                target,
-                b"",
-                b" does not refer to a class",
-            ));
+            let mut message = match original_names.read(vm, &args[0]) {
+                Ok(name) => name.to_vec(),
+                Err(error) => return crate::command::completion_from_cmd_error(vm, error),
+            };
+            message.extend_from_slice(b" does not refer to a class");
+            return super::err_code_bytes(&message, &["TCL", "LOOKUP", "CLASS", &args[0].to_str()]);
         }
         if let Err(error) = original_names.select_target(vm, is_class, target) {
             return crate::command::completion_from_cmd_error(vm, error);
@@ -237,13 +240,17 @@ pub(super) fn def_body_cmd(vm: &mut Vm, verb: &str, args: &[Value]) -> Completio
         "renamemethod" => native_method_cache::rename_method(vm, is_class, target, args),
         "constructor" => def_constructor(vm, is_class, target, args),
         "destructor" => def_destructor(vm, is_class, target, args),
-        "superclass" => def_superclass(vm, is_class, target, args),
+        "superclass" => def_class_slot(vm, ClassSlot::Superclass, is_class, target, args),
         "export" => def_export(vm, is_class, target, args, true),
         "unexport" => def_export(vm, is_class, target, args, false),
-        "mixin" => def_mixin(vm, is_class, target, args),
+        "mixin" => def_class_slot(vm, ClassSlot::Mixin, is_class, target, args),
         "filter" => def_filter(vm, is_class, target, args),
         "forward" => def_forward(vm, is_class, target, args),
         "variable" => declare_variable(vm, args, vm.oo.private_depth > 0),
+        "class" => def_class(vm, target, args),
+        "classmethod" => def_classmethod(vm, target, args),
+        "definitionnamespace" => def_definition_namespace(vm, target, args),
+        "initialise" | "initialize" => def_initialise(vm, verb, target, args),
         _ => err(format!("unknown definition command \"{verb}\"")),
     }
 }
@@ -495,64 +502,6 @@ pub(super) fn def_destructor(
     })
 }
 
-fn def_superclass(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Completion<Value> {
-    original_name_operands::run(vm, Some((is_class, target)), |vm, original_names| {
-        if !is_class {
-            return err("superclass is only for classes");
-        }
-        let mut selected = Vec::new();
-        let mut facets = Vec::new();
-        for argument in args {
-            let Some(selected_class) = (match resolve_class_value(vm, argument) {
-                Ok(class) => class,
-                Err(completion) => return completion,
-            }) else {
-                return err("only a class can be a superclass");
-            };
-            if let Err(error) = original_names.check_target(vm) {
-                return crate::command::completion_from_cmd_error(vm, error);
-            }
-            let facet = vm
-                .oo
-                .classes
-                .get(&selected_class)
-                .map(|entry| Rc::downgrade(&entry.birth));
-            if let Err(error) = original_names.require_current(
-                vm,
-                facet.is_some(),
-                "original OO relation class facet",
-            ) {
-                return crate::command::completion_from_cmd_error(vm, error);
-            }
-            facets.push((selected_class, facet.unwrap()));
-            if selected_class == target {
-                return err("attempt to form circular dependency graph");
-            }
-            selected.push(selected_class);
-        }
-        let current = facets.iter().all(|(id, original)| {
-            original.upgrade().is_some_and(|birth| {
-                vm.oo
-                    .classes
-                    .get(id)
-                    .is_some_and(|entry| Rc::ptr_eq(&birth, &entry.birth))
-            })
-        });
-        if let Err(error) =
-            original_names.require_current(vm, current, "original OO relation class facet")
-        {
-            return crate::command::completion_from_cmd_error(vm, error);
-        }
-        if let Some(entry) = vm.oo.classes.get_mut(&target) {
-            entry.supers = selected;
-        }
-        if let Err(error) = vm.native_property_structure_changed(target, is_class) {
-            return crate::command::completion_from_cmd_error(vm, error);
-        }
-        ok(Value::empty())
-    })
-}
-
 fn def_export(
     vm: &mut Vm,
     is_class: bool,
@@ -609,104 +558,12 @@ fn def_export(
     })
 }
 
-fn def_mixin(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Completion<Value> {
-    original_name_operands::run(vm, Some((is_class, target)), |vm, original_names| {
-        let mut selected = Vec::new();
-        let mut facets = Vec::new();
-        for argument in args {
-            let Some(selected_class) = (match resolve_class_value(vm, argument) {
-                Ok(class) => class,
-                Err(completion) => return completion,
-            }) else {
-                return err("may only mix in classes");
-            };
-            if let Err(error) = original_names.check_target(vm) {
-                return crate::command::completion_from_cmd_error(vm, error);
-            }
-            let facet = vm
-                .oo
-                .classes
-                .get(&selected_class)
-                .map(|entry| Rc::downgrade(&entry.birth));
-            if let Err(error) = original_names.require_current(
-                vm,
-                facet.is_some(),
-                "original OO relation class facet",
-            ) {
-                return crate::command::completion_from_cmd_error(vm, error);
-            }
-            facets.push((selected_class, facet.unwrap()));
-            selected.push(selected_class);
-        }
-        let current = facets.iter().all(|(id, original)| {
-            original.upgrade().is_some_and(|birth| {
-                vm.oo
-                    .classes
-                    .get(id)
-                    .is_some_and(|entry| Rc::ptr_eq(&birth, &entry.birth))
-            })
-        });
-        if let Err(error) =
-            original_names.require_current(vm, current, "original OO relation class facet")
-        {
-            return crate::command::completion_from_cmd_error(vm, error);
-        }
-        if is_class {
-            if let Some(entry) = vm.oo.classes.get_mut(&target) {
-                entry.mixins = selected;
-            }
-        } else {
-            if let Some(entry) = vm.oo.objects.get_mut(&target) {
-                entry.mixins = selected;
-            }
-            vm.oo.recompute_native_method_class_cache(target);
-        }
-        if let Err(error) = vm.native_property_structure_changed(target, is_class) {
-            return crate::command::completion_from_cmd_error(vm, error);
-        }
-        ok(Value::empty())
-    })
-}
-
-/// The `filter` slot: methods wrapping every call. Bare names append (C's
-/// default); `-set`, `-append`, `-remove` and `-clear` select the operation.
-/// Duplicates are stored as given; dispatch collapses them.
-fn def_filter(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Completion<Value> {
-    let (op, names) = match args.split_first() {
-        Some((first, rest)) if first.to_str().starts_with('-') => {
-            (first.to_str().to_string(), rest)
-        }
-        _ => ("-append".to_owned(), args),
-    };
-    let mut selected = Vec::with_capacity(names.len());
-    for name in names {
-        let key = match native_method_key_for_target(vm, name, Some((is_class, target))) {
-            Ok(key) => key,
-            Err(completion) => return completion,
-        };
-        selected.push(tcl_core_types::NameBytes::from(
-            vm.oo.method_name_bytes(&key),
-        ));
-    }
-    let list = if is_class {
-        vm.oo.classes.get_mut(&target).map(|c| &mut c.filters)
-    } else {
-        vm.oo.objects.get_mut(&target).map(|o| &mut o.filters)
-    };
-    let Some(list) = list else {
-        return ok(Value::empty());
-    };
-    match op.as_str() {
-        "-set" => *list = selected,
-        "-append" => list.extend(selected),
-        "-remove" => list.retain(|n| !selected.contains(n)),
-        "-clear" => list.clear(),
-        other => return err(format!("unsupported slot operation \"{other}\"")),
-    }
-    ok(Value::empty())
-}
-
-fn def_forward(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Completion<Value> {
+pub(super) fn def_forward(
+    vm: &mut Vm,
+    is_class: bool,
+    target: OoId,
+    args: &[Value],
+) -> Completion<Value> {
     original_name_operands::run(vm, Some((is_class, target)), |vm, original_names| {
         use tcl_native_model::native_tcloo_method_definition::{
             NativeTclooMethodDefinitionProtocol, NativeTclooMethodVisibility,

@@ -86,6 +86,7 @@ mod class_dispatch;
 mod class_objects;
 mod command_settlement;
 mod declarations;
+mod displaced;
 mod document_records;
 mod foreign_classes;
 mod load_order;
@@ -99,6 +100,10 @@ mod symbol_search;
 
 pub use class_dispatch::EffectiveMember;
 use command_settlement::IncrementalSettledTargets;
+pub use displaced::{
+    displaced_procedure_at, displaced_procedure_at_new_name, displaced_procedure_sites,
+    is_displaced_procedure,
+};
 pub use logical_navigation::{
     LogicalWorkspaceCommandCandidate, WorkspaceLogicalClassMemberTargets,
     WorkspaceLogicalSelfMemberTargets,

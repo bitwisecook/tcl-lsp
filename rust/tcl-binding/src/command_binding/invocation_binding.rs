@@ -865,7 +865,24 @@ impl SourceInvocationBinding {
         }
     }
 
+    /// `other` in this binding's activation of the body both are read from
+    /// (see [`crate::var_resolve::ResolveContext::activation_alignment`]).
+    fn in_this_activation(&self, other: &Self) -> Option<Self> {
+        let alignment = self
+            .variable_context
+            .activation_alignment(&other.variable_context)?;
+        let mut aligned = other.clone();
+        aligned.relocate_variable_proofs(&alignment);
+        aligned
+            .method_prefix_arguments
+            .clone_from(&other.method_prefix_arguments);
+        aligned.original_argument_completion = other.original_argument_completion;
+        Some(aligned)
+    }
+
     pub(super) fn join(&mut self, other: &Self) {
+        let aligned = self.in_this_activation(other);
+        let other = aligned.as_ref().unwrap_or(other);
         if self.original_logical_declaration_targets != other.original_logical_declaration_targets {
             self.original_logical_declaration_targets = None;
         }

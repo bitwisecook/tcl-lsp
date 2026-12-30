@@ -19,7 +19,6 @@
 //! TIP 558 configurable objects: the `oo::configurable` metaclass, the `property` definition command, the `configure` method and the property sets.
 
 use super::definition::{def_target, install_method_vis, MethodVis};
-use super::installation::install_abstract_singleton;
 use super::introspection::set_list;
 use super::{native_context, native_properties, wrong_args, DefTarget, Method};
 use crate::interp::{Code, Command, Interp, Param};
@@ -123,7 +122,6 @@ pub(super) fn install_configurable(interp: &mut Interp) {
         }
     };
     interp.oo.borrow_mut().configurable_root = Some(configurable_root);
-    install_abstract_singleton(interp);
     // The 9.0 metaclasses are engine-installed on the registry's behalf too,
     // so the release gate hides them below their introducing release the way
     // it hides a builtin — real tclsh 8.6.16 has no `oo::configurable`.

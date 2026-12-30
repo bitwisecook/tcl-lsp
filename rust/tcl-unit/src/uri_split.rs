@@ -233,6 +233,8 @@ struct TraceCtx<'a> {
     /// The text of an SSA value the lattice proves constant, whatever the
     /// constant's kind: how a computed operand reads.
     constants: &'a dyn Fn(ValueKey) -> Option<String>,
+    /// The BIG-IP release that the rule is checked for.
+    bigip_version: Option<&'a str>,
 }
 
 impl<'a> TraceCtx<'a> {
@@ -434,9 +436,10 @@ impl<'a> TraceCtx<'a> {
 
     fn has_normalised_form(self, command: &str) -> bool {
         self.registry.get(command).is_some_and(|spec| {
-            spec.options
-                .iter()
-                .any(|option| option.name == NORMALISED_OPTION)
+            spec.options.iter().any(|option| {
+                option.name == NORMALISED_OPTION
+                    && option.lifecycle.available_at(self.bigip_version)
+            })
         })
     }
 }
@@ -1101,6 +1104,13 @@ fn with_trace_context<T>(
                 tcl_model::input::ResolvedAnalysisInput::lexer_config,
             ),
         constants: &constant,
+        bigip_version: cu
+            .ir_module
+            .facts
+            .retained_source_bindings
+            .as_deref()
+            .and_then(|bindings| bindings.analyser_source_settings())
+            .and_then(|settings| settings.library_versions.bigip_version.as_deref()),
     }))
 }
 

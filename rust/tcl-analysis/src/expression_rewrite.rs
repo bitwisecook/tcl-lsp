@@ -75,8 +75,9 @@ pub fn expression_result_protocol_equivalence(
 
 /// A contents-only replacement for an evaluated normal result: the result's
 /// string stands in for the object whichever operator produced it. The
-/// evaluator owns the string, and answers none where the program may change how
-/// a computed double is spelled.
+/// evaluator owns the string: it answers none for a double whose string reads
+/// back as another number (`1.0 / 3.0` in Tcl 8.4), and none where the program
+/// may change how a computed double is spelled.
 pub fn contents_only_result_equivalence(
     original: &tcl_registry::runtime_expr_validation::PreparedExpressionWitness,
 ) -> Result<(), ExpressionRewriteDecline> {

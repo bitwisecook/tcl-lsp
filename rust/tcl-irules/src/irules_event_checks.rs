@@ -600,7 +600,18 @@ impl EventCheck<'_, '_> {
             return;
         };
         let command_token = self.site.command_token;
+        let release = self.site.library_versions.bigip_version.as_deref();
         let fires = original.with_schema(|schema| {
+            let options = &schema.semantics.options;
+            options
+                .base
+                .iter()
+                .chain(options.form)
+                .any(|option| {
+                    option.name == crate::irules_checks::NORMALISED_OPTION
+                        && option.lifecycle.available_at(release)
+                })
+                .then_some(())?;
             let arguments = schema.words.arguments();
             let values = (0..arguments.exact_argv_len()?)
                 .map(|ordinal| {

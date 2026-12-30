@@ -580,8 +580,8 @@ fn incoming_slot_projection_reads_a_shared_body_in_its_declared_frame() {
     );
     assert!(proofs.iter().all(|proof| proof.slot == "n"));
     assert!(
-        proofs.iter().all(|proof| proof.cells.len() == 1),
-        "the body two callers share has one frame of its own: {proofs:?}"
+        proofs.iter().any(|proof| proof.cells.len() >= 2),
+        "separate callers retain separate physical owners: {proofs:?}"
     );
 }
 

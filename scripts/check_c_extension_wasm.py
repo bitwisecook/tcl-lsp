@@ -26,7 +26,7 @@ does not implement is a compile error and never a call that fails at run time.
 This gate keeps that true in both directions, and keeps the header's
 `Tcl_Obj` layout the one the WASM runtime's `TclObj` has.
 
-Two checks:
+Three checks:
 
 * **Declarations and exports agree.** Offline, so it runs anywhere.
   Every function a leg declares is exported by its host, and every C-API
@@ -34,6 +34,10 @@ Two checks:
   as `Tcl_IncrRefCount` and `Tcl_DecrRefCount` are). The runtime's exports are
   the `#[no_mangle]` functions of `runtime/rust/src/capi.rs`; the shim's are the
   `export_name` functions of `rust/tcl-cshim/src/ffi.rs`.
+
+* **The Tcl 9.1 table is right.** Offline. The table in
+  `docs/design/runtime/c-extension-abi.md` names every function Tcl 9.1.0 adds
+  to 9.0.5, and neither leg declares one (#2757).
 
 * **The header compiles for wasm32.** With wasi-sdk's `clang`
   (`$WASI_SDK_PATH`, else `/opt/wasi-sdk`): `tests/c/layout.c`, whose static
@@ -53,7 +57,7 @@ Usage:
     python3 scripts/check_c_extension_wasm.py [-v]
     python3 scripts/check_c_extension_wasm.py --self-test
 
-Exit status 0 when both checks pass (or the second was skipped); 1 otherwise.
+Exit status 0 when every check passes (or the last was skipped); 1 otherwise.
 `--self-test` runs this script's own regression tests against synthetic
 fixtures and never touches the real tree.
 """
@@ -77,6 +81,7 @@ from check_c_api_ownership import classify_exports, find_capi_exports
 HEADER = REPO_ROOT / "runtime/rust/include/tcl.h"
 RUNTIME_CAPI = REPO_ROOT / "runtime/rust/src/capi.rs"
 SHIM_FFI = REPO_ROOT / "rust/tcl-cshim/src/ffi.rs"
+ABI_DOC = REPO_ROOT / "docs/design/runtime/c-extension-abi.md"
 C_TESTS = REPO_ROOT / "rust/tcl-cshim/tests/c"
 
 #: The two legs, by the macro that selects each.
@@ -236,6 +241,68 @@ def check_declarations(
     return compare(
         "runtime", "WASM", wasm_declared, wasm_macros, runtime_exports(capi)
     ) + compare("shim", "native", native_declared, native_macros, shim_exports(ffi))
+
+
+#: The functions and macros Tcl 9.1.0's `generic/tcl.decls` and `tcl.h` add to
+#: those of 9.0.5.
+TCL_9_1_ADDITIONS = frozenset(
+    [
+        "Tcl_AttemptCreateHashEntry",
+        "Tcl_ClearPostInitProcs",
+        "Tcl_ConditionWait2",
+        "Tcl_CreateTimerHandlerMicroSeconds",
+        "Tcl_DbCreateHashEntry",
+        "Tcl_ExternalToUtfEx",
+        "Tcl_GetDayTime",
+        "Tcl_GetEncodingNameForUser",
+        "Tcl_GetMonotonicTime",
+        "Tcl_IsEmpty",
+        "Tcl_LimitGetTime2",
+        "Tcl_LimitSetTime2",
+        "Tcl_ListObjRange",
+        "Tcl_ListObjRepeat",
+        "Tcl_ListObjReverse",
+        "Tcl_RegisterPostInitProc",
+        "Tcl_SetMaxBlockTime2",
+        "Tcl_SetTimer2",
+        "Tcl_SleepMicroSeconds",
+        "Tcl_UnregisterPostInitProc",
+        "Tcl_UtfToExternalEx",
+        "Tcl_UtfToNormalized",
+        "Tcl_UtfToNormalizedDString",
+        "Tcl_WaitForEvent2",
+    ]
+)
+
+_ADDITIONS_TABLE_RE = re.compile(
+    r"^\| Tcl 9\.1 function \|.*\n((?:\|.*\n)+)", re.MULTILINE
+)
+
+
+def check_9_1_table(doc: str, legs: dict[str, tuple[list[str], set[str]]]) -> list[str]:
+    """Where the 9.1 table of `doc` disagrees with 9.1.0 or with the header."""
+    table = _ADDITIONS_TABLE_RE.search(doc)
+    if table is None:
+        return [f"{ABI_DOC.name} has no table of Tcl 9.1 functions"]
+    named = {
+        name
+        for row in table[1].splitlines()
+        for name in re.findall(r"`(Tcl_\w+)`", row.split("|")[1])
+    }
+    problems = [
+        f"{ABI_DOC.name}'s 9.1 table does not name {name}"
+        for name in sorted(TCL_9_1_ADDITIONS - named)
+    ]
+    problems += [
+        f"{ABI_DOC.name}'s 9.1 table names {name}, which 9.1.0 does not add"
+        for name in sorted(named - TCL_9_1_ADDITIONS)
+    ]
+    for leg, (declared, macros) in legs.items():
+        problems += [
+            f"the {leg} leg has {name}, which {ABI_DOC.name} says it does not declare"
+            for name in sorted((set(declared) | macros) & TCL_9_1_ADDITIONS)
+        ]
+    return problems
 
 
 # The wasm32 compiles.
@@ -449,6 +516,7 @@ def main() -> int:
 
     legs = header_legs(HEADER.read_text(encoding="utf-8"))
     problems = check_declarations()
+    problems += check_9_1_table(ABI_DOC.read_text(encoding="utf-8"), legs)
     if args.verbose:
         for leg, (declared, macros) in legs.items():
             print(
@@ -475,7 +543,7 @@ def main() -> int:
 
     if problems:
         print(
-            f"{len(problems)} problem(s) with runtime/rust/include/tcl.h:",
+            f"{len(problems)} problem(s) with runtime/rust/include/tcl.h or its documentation:",
             file=sys.stderr,
         )
         for problem in problems:
@@ -630,6 +698,22 @@ def _self_test_the_shipped_header_has_the_two_legs_it_documents(tmp: Path) -> No
     assert "Tcl_DecrRefCount" in legs["wasm"][1], "the refcount operations are macros"
 
 
+def _self_test_the_9_1_table_and_the_header_agree(tmp: Path) -> None:
+    def doc(names: list[str]) -> str:
+        rows = "".join(f"| `{name}` | Not declared; `Tcl_Other`. |\n" for name in names)
+        return f"| Tcl 9.1 function | Here |\n|---|---|\n{rows}\n`Tcl_After`\n"
+
+    every = sorted(TCL_9_1_ADDITIONS)
+    legs: dict[str, tuple[list[str], set[str]]] = {"wasm": (["Tcl_NewObj"], set())}
+    assert check_9_1_table(doc(every), legs) == []
+    problems = check_9_1_table(doc([*every[1:], "Tcl_NewObj"]), legs)
+    assert len(problems) == 2, problems
+    assert "does not name" in problems[0] and "does not add" in problems[1], problems
+    problems = check_9_1_table(doc(every), {"wasm": ([every[0]], {every[1]})})
+    assert len(problems) == 2 and "the wasm leg has" in problems[0], problems
+    assert len(check_9_1_table("", legs)) == 1
+
+
 _SELF_TESTS = (
     _self_test_a_leg_declares_the_shared_part_and_its_own,
     _self_test_a_major_version_selects_the_eight_dot_x_branch,
@@ -639,6 +723,7 @@ _SELF_TESTS = (
     _self_test_an_unbalanced_conditional_is_an_error,
     _self_test_compare_names_both_directions_of_drift,
     _self_test_shim_exports_are_the_export_names,
+    _self_test_the_9_1_table_and_the_header_agree,
     _self_test_the_shipped_header_has_the_two_legs_it_documents,
 )
 

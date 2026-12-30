@@ -138,11 +138,46 @@ impl OriginalVariableInvocation {
         }
     }
 
+    /// The activation the compiled words were read in.
+    pub(crate) fn activation(&self) -> Option<&String> {
+        self.compiled_operands
+            .iter()
+            .flatten()
+            .find_map(|operand| operand.activation())
+            .or_else(|| {
+                let local = self.compiled_locals.iter().flatten().next()?;
+                Some(local.activation())
+            })
+    }
+
+    /// These operands in another activation of the body that holds the
+    /// command. What a word names in its frame does not depend on the call.
+    pub(crate) fn in_activation(&self, activation: &str) -> Self {
+        Self {
+            compiled_operands: self
+                .compiled_operands
+                .iter()
+                .map(|operand| Some(operand.as_ref()?.in_activation(activation)))
+                .collect(),
+            inputs: self.inputs.clone(),
+            compiled_locals: self
+                .compiled_locals
+                .iter()
+                .map(|local| Some(local.as_ref()?.in_activation(activation)))
+                .collect(),
+        }
+    }
+
     /// What two runs of one invocation agree on: an operand whose bytes differ
     /// between them, such as a value a loop changes, names no place, and the
     /// others keep theirs. `None` where the runs disagree on the operand count
     /// or on a compiled local.
     pub(crate) fn join(&self, other: &Self) -> Option<Self> {
+        let aligned = self
+            .activation()
+            .filter(|own| other.activation().is_some_and(|other| other != *own))
+            .map(|own| other.in_activation(own));
+        let other = aligned.as_ref().unwrap_or(other);
         if self.inputs.len() != other.inputs.len()
             || self.compiled_operands.len() != other.compiled_operands.len()
             || self.compiled_locals != other.compiled_locals

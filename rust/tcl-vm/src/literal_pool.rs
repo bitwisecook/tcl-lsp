@@ -150,8 +150,8 @@ impl NativeLiteralWorld {
         let shared = Rc::clone(&world.borrow().shared);
         let check = || original.map_or(Ok(()), |original| (original.check)());
         let refuse = |error| {
-            original.map_or_else(
-                || NativeLiteralUnavailable("changed original literal registration"),
+            original.map_or(
+                NativeLiteralUnavailable("changed original literal registration"),
                 |original| (original.refuse)(error),
             )
         };
@@ -1415,8 +1415,8 @@ pub(crate) fn create_local_names_using(
     let shared = Rc::clone(&world.borrow().shared);
     let check = || original.map_or(Ok(()), |original| (original.check)());
     let refuse = |error| {
-        original.map_or_else(
-            || NativeLiteralUnavailable("changed original canonical local registration"),
+        original.map_or(
+            NativeLiteralUnavailable("changed original canonical local registration"),
             |original| (original.refuse)(error),
         )
     };

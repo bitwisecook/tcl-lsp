@@ -1316,3 +1316,18 @@ fn definition_after_a_rename_follows_the_command_table_3111_3204() {
         assert_eq!(!uses.is_empty(), found, "{src}: {uses:?}");
     }
 }
+
+/// A `source` line in the calling file must not hide the procedure that the
+/// sourced file declares.
+#[test]
+fn a_call_after_source_reaches_the_sourced_procedure() {
+    let mut lsp = Lsp::tcl();
+    let lib = unique_uri("tcl");
+    let app = unique_uri("tcl");
+    lsp.open_ready(&lib, "proc helper {} {return 1}\n");
+    let name = lib.rsplit('/').next().unwrap();
+    lsp.open_ready(&app, &format!("source {name}\nputs [helper]\n"));
+    let found = lsp.definition(&app, 1, 7);
+    assert_eq!(found[0]["uri"], lib.as_str(), "{found}");
+    assert_eq!(found[0]["range"]["start"]["line"], 0, "{found}");
+}

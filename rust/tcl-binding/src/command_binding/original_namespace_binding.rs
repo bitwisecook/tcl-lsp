@@ -288,12 +288,52 @@ pub(super) fn apply_import(
         let (mut links, source_bindings) =
             super::imported_binding_links(state, &key, implementations, name_binding);
         state.replace(key, source_bindings);
-        if exported != exports.len() || force.is_none() || (force == Some(false) && prior.len() > 1)
-        {
+        let certain = exported == exports.len()
+            && !(force.is_none() || (force == Some(false) && prior.len() > 1));
+        if !name_binding {
+            relink_imports(state, &prior, &links, certain)?;
+        }
+        if !certain {
             links.extend(prior);
         }
         state.replace(imported, links);
     }
+    Some(())
+}
+
+/// Tcl hands the imports of a command to the one that replaces it, so every
+/// import of a `replaced` command now reaches what `links` reach. `None` where
+/// that would make an import reach itself, which Tcl refuses.
+fn relink_imports(
+    state: &mut ModuleCommandBindings,
+    replaced: &BTreeSet<MayBinding>,
+    links: &BTreeSet<MayBinding>,
+    certain: bool,
+) -> Option<()> {
+    let of_replaced = |binding: &MayBinding| {
+        matches!(binding, MayBinding::Imported(import) if replaced.iter().any(|replaced| {
+            matches!(replaced, MayBinding::Target(target)
+                if target.token.as_ref() == Some(&import.origin))
+        }))
+    };
+    if links.iter().any(of_replaced) {
+        return None;
+    }
+    let relinked = state
+        .bindings
+        .iter()
+        .filter(|(_, alternatives)| alternatives.iter().any(of_replaced))
+        .map(|(key, alternatives)| {
+            let kept = alternatives
+                .iter()
+                .filter(|binding| !certain || !of_replaced(binding))
+                .chain(links)
+                .cloned()
+                .collect();
+            (key.clone(), kept)
+        })
+        .collect::<Vec<(_, BTreeSet<_>)>>();
+    state.replace_bindings(relinked);
     Some(())
 }
 

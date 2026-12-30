@@ -428,6 +428,13 @@ impl<'a> TaintSourceContext<'a> {
         Some(&self.solved?.summaries)
     }
 
+    /// Whether some body stores input under `name` in a global that it links by
+    /// a computed name.
+    pub(super) fn stores_linked_input(self, name: &str) -> bool {
+        self.solved
+            .is_some_and(|solved| solved.linked_input.contains(name))
+    }
+
     pub(crate) fn instance_classes(self) -> Option<&'a super::LocalInstanceClasses> {
         self.solved?.instance_classes.get(&self.body_id)
     }

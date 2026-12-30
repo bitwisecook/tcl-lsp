@@ -80,6 +80,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use tcl_core_types::{OoId, RecursionLimit};
+use tcl_dialect::TclVersion;
 #[cfg(test)]
 use tcl_native_model::native_tcloo_info::InfoOoEnsembleKind;
 
@@ -153,10 +154,12 @@ macro_rules! oo_original_check {
     };
 }
 
+mod class_delegates;
 mod configurable;
 mod copying;
 mod definition;
 mod engine;
+mod helpers;
 mod installation;
 mod introspection;
 mod method_context;
@@ -592,9 +595,17 @@ pub struct OoState {
     class_root: Option<OoId>,
     configurable_root: Option<OoId>,
     next_oo_id: u64,
-    counter: usize,
-    /// Monotonic source of object creation IDs (`info object creationid`).
-    next_id: u64,
+    /// The number of the latest object: its creation id (`info object
+    /// creationid`) and, unless a script named one, its `::oo::ObjN` namespace.
+    counter: u64,
+    /// Set while the stock classes, which have no delegates, are being made.
+    installing: bool,
+    /// The class holding the class methods of each class.
+    delegates: BTreeMap<OoId, OoId>,
+    /// `oo::SingletonInstance`, which guards the instances of singletons.
+    singleton_instance: Option<OoId>,
+    /// The commands `link` made for each object, by command generation.
+    links: BTreeMap<OoId, Vec<u64>>,
     /// The Foundation's original constructor-to-define invocation head.
     define_name: Option<obj::Owned>,
     /// Original definition target, issued variable activation, creation identity
@@ -731,7 +742,7 @@ pub struct OoExec {
 
 impl OoState {
     /// Swap this interp's OO execution stacks with `e` (the class/object
-    /// *definitions* — `classes`/`objects`/`counter`/`next_id` — stay shared).
+    /// *definitions* — `classes`/`objects`/`counter` — stay shared).
     pub(crate) fn swap_exec(&mut self, e: &mut OoExec) {
         std::mem::swap(&mut self.def_stack, &mut e.def_stack);
         std::mem::swap(&mut self.call_stack, &mut e.call_stack);
@@ -799,11 +810,11 @@ impl Interp {
             .map(|(t, _, _, _, _)| t.clone())
     }
 
-    /// Allocate the next monotonic object creation ID.
-    fn oo_next_id(&self) -> u64 {
-        let mut oo = self.oo.borrow_mut();
-        oo.next_id += 1;
-        oo.next_id
+    /// Whether classes keep their class methods on a delegate class.
+    fn oo_has_delegates(&self) -> bool {
+        self.native_invocation_dialect()
+            .tcl_version
+            .is_some_and(|version| version >= TclVersion::V9_0)
     }
 }
 

@@ -689,3 +689,25 @@ fn w214_nested_proc_names_its_defining_namespace_and_anchors_on_the_param() {
         "W214 must span only `unusedp`, not the whole nested definition",
     );
 }
+
+/// A document publishes the same findings on opening and after an edit that
+/// changes nothing, also for a body that three calls reach (#3556).
+#[test]
+fn a_called_body_has_its_findings_from_the_first_publish_3556() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let source = "proc helper {mode} {\n    if {$mode eq \"prod\"} { set x 1 } else { set x 2 }\n}\nhelper prod\nhelper prod\nset cmd helper\n$cmd prod\n";
+    let codes = |diags: &[Value]| {
+        let mut codes: Vec<String> = diags
+            .iter()
+            .filter_map(|found| found["code"].as_str().map(str::to_owned))
+            .collect();
+        codes.sort();
+        codes
+    };
+    let opened = codes(&lsp.open_ready(&uri, source));
+    assert_eq!(opened, ["W211", "W220"]);
+    lsp.replace_document(&uri, 2, &format!("{source}\n"));
+    let edited = lsp.await_diagnostics_version(&uri, Some(2), std::time::Duration::from_secs(20));
+    assert_eq!(codes(&edited), opened);
+}

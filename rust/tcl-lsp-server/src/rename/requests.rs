@@ -19,11 +19,13 @@
 //! The rename and prepare-rename request handlers.
 
 use super::advised_methods::refused_for_member_coverage;
+use super::{core_rename_safety, rename_refusal_error};
 use crate::{
     Backend, ControlFlow, PrepareRenameResponse, RenameParams, TextDocumentPositionParams,
-    WorkspaceEdit, core_rename, jsonrpc, lift_lsp_range, readonly_reference_reports,
+    WorkspaceEdit, core_rename, jsonrpc, lift_lsp_range, line_col_to_byte_offset,
+    readonly_reference_reports,
 };
-use tower_lsp_server::ls_types::{Range, TextDocumentIdentifier, WorkDoneProgressParams};
+use tower_lsp_server::ls_types::{Position, Range, TextDocumentIdentifier, WorkDoneProgressParams};
 
 impl Backend {
     pub(crate) async fn serve_prepare_rename(
@@ -150,7 +152,85 @@ impl Backend {
         if uncovered && let Ok(Some(edit)) = Box::pin(self.rename_from_declaration(&params)).await {
             return Ok(Some(edit));
         }
+        if let Ok(Some(edit)) = &answer
+            && self
+                .misses_word_at(edit, &params.text_document_position)
+                .await?
+        {
+            return Err(rename_refusal_error(&core_rename_safety::RenameRefusal {
+                reason: "cannot rename: the edit would leave the selected word as it is".to_owned(),
+                range: None,
+            }));
+        }
         answer
+    }
+
+    /// Whether `edit` should change the word at `place` and does not. A plan
+    /// that misses the word it started from misses other uses of the name too.
+    /// An ensemble's subcommand may keep its word: `-map` gives it a name of
+    /// its own.
+    async fn misses_word_at(
+        &self,
+        edit: &WorkspaceEdit,
+        place: &TextDocumentPositionParams,
+    ) -> jsonrpc::Result<bool> {
+        let (uri, position) = (&place.text_document.uri, place.position);
+        let Some(changes) = &edit.changes else {
+            return Ok(false);
+        };
+        let Some(doc) = self.read_document(uri).await? else {
+            return Ok(false);
+        };
+        let Some(line) = doc.text.lines().nth(position.line as usize) else {
+            return Ok(false);
+        };
+        let units: Vec<u16> = line.encode_utf16().collect();
+        let cursor = (position.character as usize).min(units.len());
+        let blank = |unit: &u16| matches!(unit, 0x09 | 0x20);
+        let start = units[..cursor]
+            .iter()
+            .rposition(blank)
+            .map_or(0, |at| at + 1);
+        let end = units[cursor..]
+            .iter()
+            .position(blank)
+            .map_or(units.len(), |at| cursor + at);
+        let edits = changes.get(uri).map_or(&[][..], Vec::as_slice);
+        let covered = edits.iter().any(|edit| {
+            let (from, to) = (edit.range.start, edit.range.end);
+            (from.line, from.character as usize) <= (position.line, end)
+                && (position.line, start) <= (to.line, to.character as usize)
+        });
+        if covered {
+            return Ok(false);
+        }
+        let word = tcl_ide_model::positions::find_word_span_at_position(
+            &doc.text,
+            position.line,
+            position.character,
+        );
+        let offset = |at: Position| line_col_to_byte_offset(&doc.text, at.line, at.character);
+        let same_spelling = edits.iter().any(|edit| {
+            offset(edit.range.start)
+                .zip(offset(edit.range.end))
+                .and_then(|(from, to)| doc.text.get(from..to))
+                .zip(word.as_ref())
+                .is_some_and(|(old, (word, _, _))| {
+                    old == tcl_syntax::naming::key_holder_and_tail(word).1
+                })
+        });
+        if same_spelling || edits.is_empty() {
+            return Ok(true);
+        }
+        let analysis = self
+            .analysis_for(uri, doc.text.clone(), doc.dialect.clone())
+            .await?;
+        Ok(crate::navigation::position_is_command_head(
+            &doc.text,
+            position,
+            &analysis,
+            &doc.line_index,
+        ))
     }
 
     /// The rename of the declaration the word names, where no plan starts at

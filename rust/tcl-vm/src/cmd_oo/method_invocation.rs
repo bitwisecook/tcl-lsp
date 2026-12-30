@@ -18,12 +18,14 @@
 
 //! Invoking a method: running each step of the chain, intrinsic, property and forwarded methods, and the object built-ins `variable`, `varname` and `eval`.
 
+use super::class_delegates::{construct_class, singleton_new, singleton_refusal};
 use super::configurable_properties::configure_method;
-use super::construction::{evaluate_class_definition, factory};
+use super::construction::{Naming, factory};
+use super::copying::{class_cloned, object_cloned};
 use super::declared_variables::{declared_variable_error, frame_private_storage_name};
-use super::definition::definition_wrong_args;
 use super::destruction::oo_destroy;
 use super::method_resolution::{invocation_method_chain, is_exported_builtin, unknown_method};
+use super::slots::slot_method;
 use super::{
     DeclaredVariable, OoFrame, Step, StepRole, display_oo_bytes, method_preparation,
     native_method_cache, native_properties, object_message, original_name_operands,
@@ -415,6 +417,13 @@ fn prepare_method_step(
             intrinsic,
             args,
             usage_prefix,
+            &IntrinsicStep {
+                chain,
+                index,
+                method,
+                external,
+                invoked,
+            },
         ));
     }
     if let Some(property) = &m.property {
@@ -567,6 +576,15 @@ fn prepare_method_step(
     MethodStep::Procedure(Box::new(proc), link_vars)
 }
 
+/// Where on its call chain an intrinsic method runs.
+struct IntrinsicStep<'a> {
+    chain: &'a native_method_cache::ReachedMethodChain,
+    index: usize,
+    method: &'a str,
+    external: bool,
+    invoked: &'a Value,
+}
+
 /// An intrinsic method step (`destroy`, `create`/`new`, `configure`, a
 /// class constructor), out of line from [`prepare_method_step`].
 #[inline(never)]
@@ -576,6 +594,7 @@ fn run_intrinsic_method(
     intrinsic: tcl_runtime_api::native_oo::NativeOoIntrinsicMethod,
     args: &[Value],
     usage_prefix: &[Value],
+    step: &IntrinsicStep<'_>,
 ) -> Completion<Value> {
     use tcl_runtime_api::native_oo::NativeOoIntrinsicMethod;
     match intrinsic {
@@ -589,23 +608,43 @@ fn run_intrinsic_method(
             }
             oo_destroy(vm, obj_key)
         }
-        NativeOoIntrinsicMethod::Create | NativeOoIntrinsicMethod::New => factory(
-            vm,
-            obj_key,
-            usage_prefix,
-            intrinsic == NativeOoIntrinsicMethod::New,
-            args,
-        ),
+        NativeOoIntrinsicMethod::Create => factory(vm, obj_key, usage_prefix, Naming::Named, args),
+        NativeOoIntrinsicMethod::CreateWithNamespace => {
+            factory(vm, obj_key, usage_prefix, Naming::WithNamespace, args)
+        }
+        NativeOoIntrinsicMethod::New => factory(vm, obj_key, usage_prefix, Naming::Anonymous, args),
+        NativeOoIntrinsicMethod::SingletonNew => singleton_new(vm, obj_key, usage_prefix, args),
+        NativeOoIntrinsicMethod::SingletonInstanceDestroy => singleton_refusal("destroy"),
+        NativeOoIntrinsicMethod::SingletonInstanceCloned => singleton_refusal("clone"),
         NativeOoIntrinsicMethod::Configure => configure_method(vm, obj_key, args),
         NativeOoIntrinsicMethod::ClassConstructor
         | NativeOoIntrinsicMethod::ConfigurableConstructor => {
-            if args.len() > 1 {
-                return definition_wrong_args(vm, "?definitionScript?");
+            construct_class(vm, obj_key, args, usage_prefix)
+        }
+        NativeOoIntrinsicMethod::ObjectCloned => object_cloned(vm, obj_key, args, usage_prefix),
+        NativeOoIntrinsicMethod::ClassCloned => {
+            if step.index + 1 < step.chain.len() {
+                let reached = run_step(
+                    vm,
+                    obj_key,
+                    step.chain,
+                    step.index + 1,
+                    step.method.to_owned(),
+                    args,
+                    step.external,
+                    step.invoked.clone(),
+                    usage_prefix,
+                    original_call_words(usage_prefix.iter().chain(args)),
+                );
+                let completion = vm.settle_native_invoke(reached);
+                if !completion.code.is_ok() {
+                    return completion;
+                }
             }
-            args.first().map_or_else(
-                || ok(Value::empty()),
-                |body| evaluate_class_definition(vm, obj_key, body),
-            )
+            class_cloned(vm, obj_key, args)
+        }
+        NativeOoIntrinsicMethod::Slot(method) => {
+            slot_method(vm, obj_key, method, args, usage_prefix)
         }
     }
 }

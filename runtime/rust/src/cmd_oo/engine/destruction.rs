@@ -60,11 +60,6 @@ impl Interp {
                 None => wrong_args(self, b"my destroy"),
             };
         }
-        if self.oo.borrow().classes.contains_key(&obj) {
-            self.oo_destroy_class(obj);
-            self.set_result_bytes(b"");
-            return Code::Ok;
-        }
         self.oo_destroy(obj)
     }
 
@@ -135,6 +130,7 @@ impl Interp {
         // callbacks. The public object command deliberately remains visible
         // through that namespace phase, matching Tcl's `FreeObject` boundary.
         self.remove_prefired_oo_private_commands(obj);
+        self.retire_linked_commands(obj);
         let _ = self.check_entered_native_operation();
         // Then delete the instance namespace — this unsets its variables and
         // fires their unset traces while the object is still registered and
@@ -221,62 +217,6 @@ impl Interp {
         )
     }
 
-    pub(in super::super) fn oo_destroy_class(&mut self, class: OoId) {
-        let scope = crate::interp::native_operation_currency::NativeOperationScope::enter(self);
-        if let Err(first) = &scope {
-            self.refuse_native_execution(first.clone());
-        }
-        // Already being torn down (a cycle of mixins/superclasses, or reached
-        // again via an instance cascade) — nothing more to do.
-        if self
-            .oo
-            .borrow()
-            .objects
-            .get(&class)
-            .is_none_or(|o| o.destroyed)
-        {
-            return;
-        }
-        // Destroying a class cascades to its subclasses and instances (TclOO),
-        // then removes the class object itself. Mark it destroyed first so the
-        // cascade does not re-enter it.
-        if let Some(o) = self.oo.borrow_mut().objects.get_mut(&class) {
-            o.destroyed = true;
-            o.torn_down = true;
-        }
-        let var_ns = self
-            .oo
-            .borrow()
-            .objects
-            .get(&class)
-            .map(|owner| owner.var_ns);
-        self.oo_destroy_class_descendants(class);
-        let _ = self.check_entered_native_operation();
-        // Drop the registry entries, the command, the per-object `my`/`myclass`,
-        // and the class's own instance namespace — a class created with an
-        // explicit target namespace (`oo::copy … <ns>`) owns it, so destroying
-        // the class must delete it too (oo-15.13.x), as `oo_destroy` does.
-        self.retire_oo_command_identity(class);
-        let _ = self.check_entered_native_operation();
-        self.native_method_structure_changed(class, true);
-        self.retire_original_oo_class_record(class);
-        let retired_name = self
-            .oo
-            .borrow()
-            .objects
-            .get(&class)
-            .and_then(|owner| owner.cached_name.borrow_mut().take());
-        drop(retired_name);
-        let _ = self.check_entered_native_operation();
-        let _ = self.retire_native_properties(class);
-        self.retire_original_oo_object_record(class);
-        self.oo.borrow_mut().names.remove(&class);
-        if let Some(ns) = var_ns {
-            self.delete_namespace_by_id(ns);
-        }
-        let _ = self.check_entered_native_operation();
-    }
-
     /// Destroy a class's subclasses and instances (C's `TclOODeleteDescendants`),
     /// leaving the class object itself intact. Shared by full class destruction
     /// and by demoting a class to a plain object (oo-13.6). Already-destroyed
@@ -301,7 +241,7 @@ impl Interp {
             })
             .collect();
         for s in subs {
-            self.oo_destroy_class(s);
+            self.oo_destroy_bg(s);
         }
         // Then this class's direct instances *and* any object that mixes it in
         // (C's instances list includes the objects we're mixed into).

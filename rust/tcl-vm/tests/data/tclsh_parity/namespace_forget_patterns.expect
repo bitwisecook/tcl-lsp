@@ -1,0 +1,650 @@
+==== 8.4 file ====
+b forgets x1: 0: ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+c forgets x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets x*: 0: ::b::y / ::c::y / ::d::y
+c forgets x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::y
+b forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::x1: 0: ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+c forgets ::a::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets ::a::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::x*: 0: ::b::y / ::c::y / ::d::y
+c forgets ::a::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets ::a::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::y
+b forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::*: 0:  /  / 
+c forgets ::a::*: 0: ::b::x1 ::b::x2 ::b::y /  / 
+d forgets ::a::*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / 
+b forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::[xy]*: 0:  /  / 
+c forgets ::a::[xy]*: 0: ::b::x1 ::b::x2 ::b::y /  / 
+d forgets ::a::[xy]*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / 
+b forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+::c::x2
+0:
+::c::x1 ::c::x2 ::c::y
+::c::own ::c::x2 ::c::y
+::c::x2 ::c::y
+::c::x2 ::c::y
+<>
+<>
+mine
+::c::y2
+==== 8.4 stdin ====
+b forgets x1: 0: ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+c forgets x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets x*: 0: ::b::y / ::c::y / ::d::y
+c forgets x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::y
+b forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::x1: 0: ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+c forgets ::a::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets ::a::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::x*: 0: ::b::y / ::c::y / ::d::y
+c forgets ::a::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets ::a::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::y
+b forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::*: 0:  /  / 
+c forgets ::a::*: 0: ::b::x1 ::b::x2 ::b::y /  / 
+d forgets ::a::*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / 
+b forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::[xy]*: 0:  /  / 
+c forgets ::a::[xy]*: 0: ::b::x1 ::b::x2 ::b::y /  / 
+d forgets ::a::[xy]*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / 
+b forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+::c::x2
+0:
+::c::x1 ::c::x2 ::c::y
+::c::own ::c::x2 ::c::y
+::c::x2 ::c::y
+::c::x2 ::c::y
+<>
+<>
+mine
+::c::y2
+==== 8.5 file ====
+b forgets x1: 0: ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+c forgets x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets x*: 0: ::b::y / ::c::y / ::d::y
+c forgets x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::y
+b forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::x1: 0: ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+c forgets ::a::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets ::a::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::x*: 0: ::b::y / ::c::y / ::d::y
+c forgets ::a::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets ::a::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::y
+b forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::*: 0:  /  / 
+c forgets ::a::*: 0: ::b::x1 ::b::x2 ::b::y /  / 
+d forgets ::a::*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / 
+b forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::[xy]*: 0:  /  / 
+c forgets ::a::[xy]*: 0: ::b::x1 ::b::x2 ::b::y /  / 
+d forgets ::a::[xy]*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / 
+b forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+::c::x2
+0:
+::c::x1 ::c::x2 ::c::y
+::c::own ::c::x2 ::c::y
+::c::x2 ::c::y
+::c::x2 ::c::y
+<>
+<>
+mine
+::c::y2
+==== 8.5 stdin ====
+b forgets x1: 0: ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+c forgets x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets x*: 0: ::b::y / ::c::y / ::d::y
+c forgets x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::y
+b forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::x1: 0: ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+c forgets ::a::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets ::a::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::x*: 0: ::b::y / ::c::y / ::d::y
+c forgets ::a::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets ::a::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::y
+b forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::*: 0:  /  / 
+c forgets ::a::*: 0: ::b::x1 ::b::x2 ::b::y /  / 
+d forgets ::a::*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / 
+b forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::[xy]*: 0:  /  / 
+c forgets ::a::[xy]*: 0: ::b::x1 ::b::x2 ::b::y /  / 
+d forgets ::a::[xy]*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / 
+b forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+::c::x2
+0:
+::c::x1 ::c::x2 ::c::y
+::c::own ::c::x2 ::c::y
+::c::x2 ::c::y
+::c::x2 ::c::y
+<>
+<>
+mine
+::c::y2
+==== 8.6 file ====
+b forgets x1: 0: ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+c forgets x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets x*: 0: ::b::y / ::c::y / ::d::y
+c forgets x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::y
+b forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::x1: 0: ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+c forgets ::a::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets ::a::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::x*: 0: ::b::y / ::c::y / ::d::y
+c forgets ::a::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets ::a::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::y
+b forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::*: 0:  /  / 
+c forgets ::a::*: 0: ::b::x1 ::b::x2 ::b::y /  / 
+d forgets ::a::*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / 
+b forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::[xy]*: 0:  /  / 
+c forgets ::a::[xy]*: 0: ::b::x1 ::b::x2 ::b::y /  / 
+d forgets ::a::[xy]*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / 
+b forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+::c::x2
+0:
+::c::x1 ::c::x2 ::c::y
+::c::own ::c::x2 ::c::y
+::c::x2 ::c::y
+::c::x2 ::c::y
+<>
+<>
+mine
+::c::y2
+==== 8.6 stdin ====
+b forgets x1: 0: ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+c forgets x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets x*: 0: ::b::y / ::c::y / ::d::y
+c forgets x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::y
+b forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::x1: 0: ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+c forgets ::a::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets ::a::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::x*: 0: ::b::y / ::c::y / ::d::y
+c forgets ::a::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets ::a::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::y
+b forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::*: 0:  /  / 
+c forgets ::a::*: 0: ::b::x1 ::b::x2 ::b::y /  / 
+d forgets ::a::*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / 
+b forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::[xy]*: 0:  /  / 
+c forgets ::a::[xy]*: 0: ::b::x1 ::b::x2 ::b::y /  / 
+d forgets ::a::[xy]*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / 
+b forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+::c::x2
+0:
+::c::x1 ::c::x2 ::c::y
+::c::own ::c::x2 ::c::y
+::c::x2 ::c::y
+::c::x2 ::c::y
+<>
+<>
+mine
+::c::y2
+==== 9.0 file ====
+b forgets x1: 0: ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+c forgets x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets x*: 0: ::b::y / ::c::y / ::d::y
+c forgets x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::y
+b forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::x1: 0: ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+c forgets ::a::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets ::a::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::x*: 0: ::b::y / ::c::y / ::d::y
+c forgets ::a::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets ::a::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::y
+b forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::*: 0:  /  / 
+c forgets ::a::*: 0: ::b::x1 ::b::x2 ::b::y /  / 
+d forgets ::a::*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / 
+b forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::[xy]*: 0:  /  / 
+c forgets ::a::[xy]*: 0: ::b::x1 ::b::x2 ::b::y /  / 
+d forgets ::a::[xy]*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / 
+b forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+::c::x2
+0:
+::c::x1 ::c::x2 ::c::y
+::c::own ::c::x2 ::c::y
+::c::x2 ::c::y
+::c::x2 ::c::y
+<>
+<>
+mine
+::c::y2
+==== 9.0 stdin ====
+b forgets x1: 0: ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+c forgets x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets x*: 0: ::b::y / ::c::y / ::d::y
+c forgets x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::y
+b forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::x1: 0: ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+c forgets ::a::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets ::a::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::x*: 0: ::b::y / ::c::y / ::d::y
+c forgets ::a::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets ::a::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::y
+b forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::*: 0:  /  / 
+c forgets ::a::*: 0: ::b::x1 ::b::x2 ::b::y /  / 
+d forgets ::a::*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / 
+b forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::[xy]*: 0:  /  / 
+c forgets ::a::[xy]*: 0: ::b::x1 ::b::x2 ::b::y /  / 
+d forgets ::a::[xy]*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / 
+b forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+::c::x2
+0:
+::c::x1 ::c::x2 ::c::y
+::c::own ::c::x2 ::c::y
+::c::x2 ::c::y
+::c::x2 ::c::y
+<>
+<>
+mine
+::c::y2
+==== 9.1 file ====
+b forgets x1: 0: ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+c forgets x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets x*: 0: ::b::y / ::c::y / ::d::y
+c forgets x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::y
+b forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::x1: 0: ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+c forgets ::a::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets ::a::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::x*: 0: ::b::y / ::c::y / ::d::y
+c forgets ::a::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets ::a::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::y
+b forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::*: 0:  /  / 
+c forgets ::a::*: 0: ::b::x1 ::b::x2 ::b::y /  / 
+d forgets ::a::*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / 
+b forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::[xy]*: 0:  /  / 
+c forgets ::a::[xy]*: 0: ::b::x1 ::b::x2 ::b::y /  / 
+d forgets ::a::[xy]*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / 
+b forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+::c::x2
+0:
+::c::x1 ::c::x2 ::c::y
+::c::own ::c::x2 ::c::y
+::c::x2 ::c::y
+::c::x2 ::c::y
+<>
+<>
+mine
+::c::y2
+==== 9.1 stdin ====
+b forgets x1: 0: ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+c forgets x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets x*: 0: ::b::y / ::c::y / ::d::y
+c forgets x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::y
+b forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::x1: 0: ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+c forgets ::a::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets ::a::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x2 ::c::y / ::d::x2 ::d::y
+d forgets ::b::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::c::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x2 ::d::y
+b forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::d::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::x*: 0: ::b::y / ::c::y / ::d::y
+c forgets ::a::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets ::a::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::y
+b forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::y / ::d::y
+d forgets ::b::x*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::*: 0:  /  / 
+c forgets ::a::*: 0: ::b::x1 ::b::x2 ::b::y /  / 
+d forgets ::a::*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / 
+b forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets b::x1: 1:unknown namespace in namespace forget pattern "b::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets a::x1: 1:unknown namespace in namespace forget pattern "a::x1" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::[xy]*: 0:  /  / 
+c forgets ::a::[xy]*: 0: ::b::x1 ::b::x2 ::b::y /  / 
+d forgets ::a::[xy]*: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / 
+b forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::nosuch::x: 1:unknown namespace in namespace forget pattern "::nosuch::x" ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::a::nosuch: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets : 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::a::: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+b forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+c forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+d forgets ::x1: 0: ::b::x1 ::b::x2 ::b::y / ::c::x1 ::c::x2 ::c::y / ::d::x1 ::d::x2 ::d::y
+::c::x2
+0:
+::c::x1 ::c::x2 ::c::y
+::c::own ::c::x2 ::c::y
+::c::x2 ::c::y
+::c::x2 ::c::y
+<>
+<>
+mine
+::c::y2
