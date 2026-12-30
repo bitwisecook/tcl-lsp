@@ -4078,6 +4078,51 @@ fn w210_a_script_built_by_list_counts_where_its_command_may_set_a_variable() {
     }
 }
 
+/// The same for one that a command joins, runs in a frame it selects, or takes
+/// as a clause after a computed subject; one that surely raises an error ends
+/// the code around it.
+#[test]
+fn w210_a_built_script_of_eval_namespace_or_switch_counts_for_its_names() {
+    for (host, global_too) in [
+        ("catch {eval SCRIPT}", true),
+        ("eval SCRIPT", true),
+        ("if {[catch {eval SCRIPT}]} {puts e}", false),
+        ("while {[catch {eval SCRIPT}]} {break}", false),
+        ("switch $c 0 SCRIPT 1 {}", true),
+        ("namespace eval :: SCRIPT", true),
+        ("namespace eval space SCRIPT", true),
+    ] {
+        for (script, expected) in [
+            ("[list puts $c]", 1),
+            ("[list incr z]", 1),
+            ("[list set ::b 1]", 0),
+            ("[list $c x]", 0),
+            ("$c", 0),
+        ] {
+            let body = format!("{}\nputs $b\n", host.replace("SCRIPT", script));
+            let local = !host.starts_with("namespace") && !script.contains("::");
+            let sources = [
+                local.then(|| format!("proc q {{c}} {{\nset z 0\n{body}}}\n")),
+                global_too.then(|| format!("set c [gets stdin]; set z 0\n{body}")),
+            ];
+            for source in sources.into_iter().flatten() {
+                let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+                let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+                assert_eq!(count, expected, "{source}");
+            }
+        }
+    }
+    for source in [
+        "proc q {c} {eval [list error $c]; puts $b}",
+        "set c 1; namespace eval :: [list error $c]; puts $b",
+    ] {
+        assert!(
+            diagnostics_at(source, "tcl8.6", &["W210"]).is_empty(),
+            "{source}"
+        );
+    }
+}
+
 /// A read that no script known only at run time can precede, and one after an
 /// `unset` that follows the script, keep their warning, in a procedure and at
 /// the top level (#3724).

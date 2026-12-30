@@ -2596,7 +2596,13 @@ fn walk_frame_scripts(
             let script: Option<Vec<String>> = (start..args.len())
                 .map(|index| script_at(index).or_else(|| context.built_script(written(index))))
                 .collect();
-            out.add_built(script.map(|script| concat_strings(script.iter().map(String::as_str))));
+            let script = script.map(|script| concat_strings(script.iter().map(String::as_str)));
+            // The code after `eval [list error $x]` does not run.
+            let completes = |script: &String| {
+                let commands = context.commands(script);
+                !(commands.iter()).any(|words| never_completes(words, registry).is_some())
+            };
+            out.add_built(script.filter(|script| reach == Reach::Protected || completes(script)));
         }
         return;
     }
@@ -2627,7 +2633,9 @@ fn walk_frame_scripts(
     let case = registry
         .case_invocation(lookup, &case_args, registry.own_surface_query())
         .filter(|_| !unresolved);
-    out.opaque |= !unresolved && !case_layout_is_known(registry, lookup, &case_args, words, shift);
+    let layout_is_known = case_layout_is_known(registry, lookup, &case_args, words, shift)
+        || context.built.is_some() && first_word_is_the_subject(args, shift);
+    out.opaque |= !unresolved && !layout_is_known;
     bodies.extend(case.as_ref().and_then(|(_, call)| call.clause_list_index));
     bodies.sort_unstable();
     bodies.dedup();
@@ -2661,6 +2669,13 @@ fn walk_frame_scripts(
     if !unresolved {
         walk_template_regions(words, (lookup, args, shift), context, depth, out);
     }
+}
+
+/// Whether the first word of a command with a clause list is the value it
+/// compares, computed or not: as an option (`switch $o a b {…}`) it would leave
+/// a pattern without a body.
+fn first_word_is_the_subject(args: &[&str], shift: usize) -> bool {
+    shift == 0 && args.len() > 3 && args.len() % 2 == 1 && args[0].is_empty()
 }
 
 /// Whether a command that takes a clause list has one layout whatever its
@@ -2824,7 +2839,7 @@ fn walk_frame_script(
 
 /// The head of the command `words` calls, where the registry says that the
 /// call never completes normally (`error`, `return`, `break`).
-fn never_completes(words: &[CommandWord], registry: &CommandRegistry) -> Option<String> {
+pub(crate) fn never_completes(words: &[CommandWord], registry: &CommandRegistry) -> Option<String> {
     let (head, args) = words.split_first()?;
     let args: Vec<tcl_registry::InvocationWord<'_>> = args
         .iter()

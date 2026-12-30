@@ -670,6 +670,12 @@ impl<'a> Guards<'a> {
                 && !writer.links
         });
         let writes = writes || containers(&global).any(|name| uses.written.contains(name));
+        // The other effects of a script that `list` builds are known where the
+        // statement stands ([`crate::cfg::Function::opaque_scripts`]).
+        let mut built = fu.cfg.built_elsewhere.iter();
+        if !writes && built.any(|statement| statement.start() == command.start()) {
+            return false;
+        }
         (writes && !self.command_may_leave(fu, command, &global))
             || uses.unspelled != Unspelled::No
             || (containers(&global).any(|name| uses.linked.contains(name))

@@ -424,7 +424,8 @@ that only comes later in a loop does not count for a read, or for a `catch
 
 A script that `list` builds spells its command, so it may only write what that
 command does (`ScriptWrites::Names`), whether it is run by a statement, in a
-condition or as the body of a loop: `catch [list set b 1]` silences a read of
+condition or as the body of a loop, joined by `eval` or run in another
+namespace: `catch [list set b 1]` silences a read of
 `b`, `catch [list incr z]` and `catch [list puts $c]` do not. `[list $c x]` and
 `[list {*}$c]` may write any name, and so may a script in the brackets of a
 statement (`set r [catch [list puts $c]]`).
