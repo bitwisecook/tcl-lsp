@@ -1840,6 +1840,14 @@ impl ImportScan {
                     {
                         continue;
                     }
+                    // A loaded file imports the command globally, so the name
+                    // runs it with this import and without it.
+                    ImportedCommand::Registry(key)
+                        if registry.is_loaded_import(&tail, key.name())
+                            && map.fact_at(&tail, at).is_none() =>
+                    {
+                        continue;
+                    }
                     ImportedCommand::Registry(key) => Some(FactBinding::Spec(key)),
                     ImportedCommand::Document => {
                         let qualified = tcl_syntax::naming::qualify(&source, &tail);
@@ -2251,6 +2259,32 @@ namespace import tcltest::test\ntest top\n";
             called(&format!("namespace eval n {{{header}}}\ntest a")),
             import
         );
+    }
+
+    /// Tcl's `io.test`: the tests stand in a namespace that imports tcltest
+    /// under a condition, and a helper it sources imports tcltest globally.
+    /// Either way `test` is tcltest's.
+    #[test]
+    fn a_conditional_import_agrees_with_one_of_a_loaded_file_3628() {
+        let src =
+            "namespace eval io {\nif {$new} {namespace import -force ::tcltest::*}\ntest a\n}\n";
+        let environment = tcl_registry::model::ingress::resolve_environment("tcl9.0");
+        let called = |src: &str, command: &str| {
+            let at = u32::try_from(src.rfind("test a").unwrap()).unwrap();
+            let pair = ("test".to_owned(), command.to_owned());
+            let overlay = tcl_registry::overlay_with_imports(0, &[pair]);
+            let context = environment
+                .context_registry(&tcl_registry::model::KeyedVersions::default(), overlay)
+                .unwrap();
+            let commands = context.commands();
+            document_realm_bindings(src, environment.analyser_profile(), commands)
+                .verdict_at("test", at)
+        };
+        let tests = HeadVerdict::Builtin("test".to_owned());
+        assert_eq!(called(src, "tcltest::test"), tests);
+        assert_ne!(called(src, "tcltest::makeFile"), tests);
+        let own = src.replace("if {$new}", "proc test args {}\nif {$new}");
+        assert_ne!(called(&own, "tcltest::test"), tests);
     }
 
     /// Review of #2287. Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 agree: a

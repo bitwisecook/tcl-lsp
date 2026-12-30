@@ -1522,6 +1522,24 @@ fn diag_reads_test_bodies_when_a_helper_loads_tcltest() {
         diag_rows_in(&scratch, &["a.test"]),
         vec![row("a.test", "E002", 2, 14), row("a.test", "E002", 4, 5)]
     );
+    // As in Tcl's `io.test` and `chanio.test`: the namespace of the tests
+    // imports tcltest too, if it is not there yet.
+    let guard = "if {\"::tcltest\" ni [namespace children]} {\n    \
+                 package require tcltest\n    namespace import -force ::tcltest::*\n}\n";
+    for (before, first) in [("", 7), (guard, 11)] {
+        scratch.write(
+            "inner.test",
+            &format!("{before}namespace eval io {{\n{guard}source tools.tcl\n{tests}}}\n"),
+        );
+        assert_eq!(
+            diag_rows_in(&scratch, &["inner.test"]),
+            vec![
+                row("inner.test", "E002", first, 14),
+                row("inner.test", "E002", first + 2, 5)
+            ],
+            "{before}"
+        );
+    }
     // The project's own `test` is not tcltest's.
     scratch.write(
         "own.test",

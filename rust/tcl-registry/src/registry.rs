@@ -3434,6 +3434,14 @@ impl CommandRegistry {
         self.generation = next_registry_generation();
     }
 
+    /// Whether the bare `name` is `command`, imported by a file that the
+    /// document loads ([`crate::overlay_with_imports`]).
+    #[must_use]
+    pub fn is_loaded_import(&self, name: &str, command: &str) -> bool {
+        self.overlay_generation()
+            .is_some_and(|overlay| crate::cache::overlay_imports(overlay, name, command))
+    }
+
     /// Record the workspace pack overlay this registry carries; `0` is none.
     pub(crate) fn set_overlay(&mut self, overlay: u64) {
         self.overlay = (overlay != 0).then_some(overlay);
