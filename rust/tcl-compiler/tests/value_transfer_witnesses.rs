@@ -1215,6 +1215,26 @@ fn format_folds_through_the_shared_core() {
     }
 }
 
+/// A nested command is evaluated once however deep it sits, not once more for
+/// each command around it that reads its operands twice (#3657).
+#[test]
+fn a_nested_command_is_evaluated_once_per_level() {
+    let direct = |levels: usize| {
+        let word = (0..levels).fold("x".to_owned(), |inner, _| format!("[list {inner}]"));
+        let source = format!("proc p {{}} {{set r {word}; return $r}}");
+        unit_of(&source, "tcl9.0")
+            .procedures
+            .get("::p")
+            .expect("the procedure")
+            .sccp
+            .route_tally
+            .direct
+    };
+    let (ten, eleven, twelve) = (direct(10), direct(11), direct(12));
+    assert!(ten >= 9, "{ten}");
+    assert_eq!(twelve - eleven, eleven - ten);
+}
+
 /// The route tally counts every family's entries once — the fixed point
 /// re-evaluates each statement several times before it settles, so only
 /// the settled sweep counts — with a nested route entry counted beside its

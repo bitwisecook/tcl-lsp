@@ -2583,7 +2583,7 @@ impl<'a> LatticeDriver<'a> {
         let inputs = LatticeInputs {
             driver: self,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view: view_of(&resolved, &texts, &words, InvocationLayout::Source),
             uses,
             values,
@@ -2690,7 +2690,7 @@ impl<'a> LatticeDriver<'a> {
         let inputs = LatticeInputs {
             driver: self,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view: view_of(&resolved, &texts, &words, InvocationLayout::Source),
             uses: &stmt_ssa.uses,
             values,
@@ -3000,7 +3000,7 @@ impl<'a> LatticeDriver<'a> {
         let inputs = LatticeInputs {
             driver: self,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view,
             uses,
             values,
@@ -3730,7 +3730,7 @@ impl<'a> LatticeDriver<'a> {
         LatticeInputs {
             driver: self,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view: ResolvedInvocationView {
                 canonical_command: "expr",
                 subcommand: None,
@@ -4162,7 +4162,7 @@ impl<'a> LatticeDriver<'a> {
         let inputs = LatticeInputs {
             driver: self,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view,
             uses,
             values,
@@ -4263,7 +4263,7 @@ impl<'a> LatticeDriver<'a> {
         let mut inputs = LatticeInputs {
             driver: self,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view,
             uses,
             values,
@@ -4888,7 +4888,7 @@ impl<'a> LatticeDriver<'a> {
                 .chain(&state.writes)
                 .cloned()
                 .collect(),
-            words: Words::Independent,
+            words: Words::independent(),
             view: view_of(&resolved, &texts, &words, InvocationLayout::Source),
             uses: from.uses,
             values: from.values,
@@ -6927,8 +6927,11 @@ struct LatticeInputs<'a, S1, S2> {
 
 /// How an invocation's substituting operand words are evaluated.
 enum Words {
-    /// Each word on its own, under the effect-free policy.
-    Independent,
+    /// Each word on its own, under the effect-free policy, evaluated when it
+    /// is first read and kept, by operand: the lift reads every operand
+    /// before the route does, so evaluating at each read would double the
+    /// work at each level of `[list [list …]]`.
+    Independent(RefCell<HashMap<usize, SubstitutedWord>>),
     /// Every substituting word once, in operand order, under one ordered
     /// state, evaluated when the first is read: the writes one word's
     /// commands make are seen by the next word and by the route that
@@ -6939,12 +6942,24 @@ enum Words {
     Ordered(RefCell<Option<Box<OrderedWords>>>),
 }
 
+/// One independent word after its evaluation.
+struct SubstitutedWord {
+    fact: FactView,
+    /// Whether a command of the word raised an error.
+    raised: bool,
+}
+
 impl Words {
+    /// Words each evaluated on its own, none of them yet.
+    fn independent() -> Self {
+        Self::Independent(RefCell::default())
+    }
+
     /// How an invocation's words are evaluated under `policy`: each on its
     /// own where it runs effect-free, else in order under one state.
     fn under(policy: NestedPolicy) -> Self {
         match policy {
-            NestedPolicy::EffectFreeOnly => Self::Independent,
+            NestedPolicy::EffectFreeOnly => Self::independent(),
             NestedPolicy::LocalWrites | NestedPolicy::Protected => {
                 Self::Ordered(RefCell::new(None))
             }
@@ -6959,7 +6974,7 @@ impl Words {
                 .borrow()
                 .as_ref()
                 .map_or_default(|words| words.state.writes.clone()),
-            Self::Independent => Vec::new(),
+            Self::Independent(_) => Vec::new(),
         }
     }
 }
@@ -7060,7 +7075,7 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> LatticeInputs<'_, S
     /// command's reads come after them.
     fn words_written(&self, name: &str) -> WrittenPlace {
         match &self.words {
-            Words::Independent => WrittenPlace::Untouched,
+            Words::Independent(_) => WrittenPlace::Untouched,
             Words::Ordered(evaluated) => evaluated
                 .borrow()
                 .as_ref()
@@ -7173,7 +7188,9 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> AnalysisInputs
             }
             InvocationWordKind::Dynamic => match self.sources.get(id.0) {
                 Some(OperandSource::Substituted) => match &self.words {
-                    Words::Independent => self.substituted(operand.text),
+                    Words::Independent(evaluated) => {
+                        self.independent_word(evaluated, id, operand.text)
+                    }
                     Words::Ordered(evaluated) => self.ordered_word(evaluated, id),
                 },
                 _ => simple_var_ref_name(operand.text, self.driver.lexer_config)
@@ -7313,7 +7330,7 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> AnalysisInputs
 
     fn word_state(&self) -> Option<EvaluationState> {
         match &self.words {
-            Words::Independent => None,
+            Words::Independent(_) => None,
             Words::Ordered(evaluated) => {
                 evaluated.borrow().as_ref().map(|words| words.state.clone())
             }
@@ -7334,6 +7351,34 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> AnalysisInputs
 }
 
 impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> LatticeInputs<'_, S1, S2> {
+    /// The fact operand `id`, whose word is `text`, holds on its own
+    /// ([`Words::Independent`]). Each read leaves the driver's word-error flag
+    /// as evaluating the word would.
+    fn independent_word(
+        &self,
+        evaluated: &RefCell<HashMap<usize, SubstitutedWord>>,
+        id: OperandId,
+        text: &str,
+    ) -> FactView {
+        let flag = &self.driver.word_error;
+        if let Some(word) = evaluated.borrow().get(&id.0) {
+            flag.set(flag.get() || word.raised);
+            return word.fact.clone();
+        }
+        let outer = flag.replace(false);
+        let fact = self.substituted(text);
+        let raised = flag.get();
+        flag.set(outer || raised);
+        evaluated.borrow_mut().insert(
+            id.0,
+            SubstitutedWord {
+                fact: fact.clone(),
+                raised,
+            },
+        );
+        fact
+    }
+
     /// The fact operand `id` holds once every substituting word has been
     /// evaluated in order under one state ([`Words::Ordered`]): the first
     /// read evaluates them all, so the order of the reads never orders the
@@ -10398,7 +10443,7 @@ mod tests {
         let inputs = LatticeInputs {
             driver: &driver,
             prior_writes: Vec::new(),
-            words: Words::Independent,
+            words: Words::independent(),
             view: ResolvedInvocationView {
                 canonical_command: "expr",
                 subcommand: None,
