@@ -1,0 +1,8 @@
+$ (cd run/wrt; python3 p.py 13/24 vm-p7h vm-p7z rs-p7h rs-p7z)
+8.4 7199 300 skip 0
+  vm-p7h wrong 5 [('C.lsort -integer', 1), ('C.info vars', 1), ('C.linsert {a b c}', 1), ('C.time', 1), ('E.13', 1)]
+  vm-p7z wrong 5 [('C.lsort -integer', 1), ('C.info vars', 1), ('C.linsert {a b c}', 1), ('C.time', 1), ('E.13', 1)]
+  rs-p7h wrong 13 [('C.lsort -integer', 1), ('C.info vars', 1), ('C.linsert {a b c}', 1), ('C.time', 1), ('E.0', 1), ('E.1', 1), ('E.2', 1), ('E.3', 1), ('E.11', 1), ('E.12', 1), ('E.13', 1), ('F.ceil', 1), ('F.atan2', 1)]
+  rs-p7z wrong 13 [('C.lsort -integer', 1), ('C.info vars', 1), ('C.linsert {a b c}', 1), ('C.time', 1), ('E.0', 1), ('E.1', 1), ('E.2', 1), ('E.3', 1), ('E.11', 1), ('E.12', 1), ('E.13', 1), ('F.ceil', 1), ('F.atan2', 1)]
+  worse than rs-p7z 0 []
+[exit 0, 22 s]

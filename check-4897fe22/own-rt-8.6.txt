@@ -1,0 +1,15 @@
+$ (cd run/own; python3 rt.py 8.6 p7h p7z)
+8.6 522
+tclvm p7h wrong 21 {'F.': 2, 'T.try': 12, 'T.cat': 2, 'T.aft': 3, 'T.ap': 1, 'S.': 1}
+tclvm p7z wrong 20 {'F.': 2, 'T.try': 12, 'T.cat': 2, 'T.aft': 2, 'T.ap': 1, 'S.': 1}
+  tclvm WORSE than p7z 1 ['T.aft.pk']
+     T.aft.pk 'proc inner {} {error deep}\nputs [catch {\nafter 0 {package require nosuchpkg 9}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\ncan\'t find package nosuchpkg 9\n    while executing\n"package require nosuchpkg 9"\n    ("after" script)\nTCL PACKAGE UNFOUND\n' 
+        got  '0:\n'
+run_script p7h wrong 19 {'F.': 2, 'T.try': 12, 'T.cat': 2, 'T.aft': 3}
+run_script p7z wrong 18 {'F.': 2, 'T.try': 12, 'T.cat': 2, 'T.aft': 2}
+  run_script WORSE than p7z 1 ['T.aft.idx']
+     T.aft.idx 'proc inner {} {error deep}\nputs [catch {\nafter 0 {lindex {a b} foo}\nafter 5 {set d 1}\nvwait d\n} m]:$m\nputs $errorInfo\nputs $errorCode\n' 
+        want '0:\nbad index "foo": must be integer?[+-]integer? or end?[+-]integer?\n    while executing\n"lindex {a b} foo"\n    ("after" script)\nTCL VALUE INDEX\n' 
+        got  '0:\n'
+[exit 0, 85 s]

@@ -1,0 +1,6 @@
+$ (cd run/wrt; python3 p.py 13/24 vm-p7k vm-p7z)
+8.6 7562 315 skip 0
+  vm-p7k wrong 21 [('C.format %c', 2), ('C.format %ld', 2), ('C.format %o', 2), ('C.::tcl::mathop::+ 1', 2), ('C.tailcall', 2), ('C.format %d', 1), ('C.format %e', 1), ('C.format %b', 1), ('C.format %#x', 1), ('C.format %s%s', 1), ('C.info vars', 1), ('C.switch a', 1), ('C.apply', 1), ('C.time', 1), ('U.try', 1), ('U.cn', 1)]
+  vm-p7z wrong 21 [('C.format %c', 2), ('C.format %ld', 2), ('C.format %o', 2), ('C.::tcl::mathop::+ 1', 2), ('C.tailcall', 2), ('C.format %d', 1), ('C.format %e', 1), ('C.format %b', 1), ('C.format %#x', 1), ('C.format %s%s', 1), ('C.info vars', 1), ('C.switch a', 1), ('C.apply', 1), ('C.time', 1), ('U.try', 1), ('U.cn', 1)]
+  worse than vm-p7z 0 []
+[exit 0, 22 s]

@@ -1,0 +1,6 @@
+$ (cd run/wsock; python3 p.py p7h p7z)
+2368 programs, with a T warning {'p7h': 1728, 'p7z': 1728}
+vs p7z LOST 0 {} {} {} []
+vs p7z NEW 0 {} {} {} []
+p7h silent 256 {'srv': 64, 'srvl': 64, 'cli': 32, 'tls': 32, 'srvm': 32, 'srva': 32} {'all': 64, 'err': 64, 'arg-addr': 64, 'arg-port': 64} {'eval': 16, 'evalc': 16, 'exec': 16, 'exec2': 16, 'open': 16, 'openp': 16, 'openf': 16, 'puts': 16, 'expr': 16, 'exprb': 16, 'subst': 16, 'up': 16, 'src': 16, 'file': 16, 'regexp': 16, 'sock': 16}
+[exit 0, 47 s]

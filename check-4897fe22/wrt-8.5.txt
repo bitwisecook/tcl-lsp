@@ -1,0 +1,8 @@
+$ (cd run/wrt; python3 p.py 13/24 vm-p7h vm-p7z rs-p7h rs-p7z)
+8.5 7338 306 skip 0
+  vm-p7h wrong 6 [('C.::tcl::mathop::+ 1', 2), ('C.info vars', 1), ('C.clock foo', 1), ('C.linsert {a b c}', 1), ('C.time', 1)]
+  vm-p7z wrong 6 [('C.::tcl::mathop::+ 1', 2), ('C.info vars', 1), ('C.clock foo', 1), ('C.linsert {a b c}', 1), ('C.time', 1)]
+  rs-p7h wrong 3 [('C.info vars', 1), ('C.clock foo', 1), ('C.linsert {a b c}', 1)]
+  rs-p7z wrong 3 [('C.info vars', 1), ('C.clock foo', 1), ('C.linsert {a b c}', 1)]
+  worse than rs-p7z 3 ['C.190.1', 'C.194.1', 'C.194.25']
+[exit 0, 22 s]

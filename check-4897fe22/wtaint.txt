@@ -1,0 +1,5 @@
+$ (cd run/wtaint; python3 p.py p7h p7z)
+p7h 864 warn w/o flow 36 {'aset': 15, 'dyn': 15, 'clr': 6} silent with flow 21 {'appj': 3, 'asetc': 9, 'dync': 9} {'tm': 3, 'ev': 6, 'loop': 6, 'pl': 6}
+p7z 864 warn w/o flow 36 {'aset': 15, 'dyn': 15, 'clr': 6} silent with flow 21 {'appj': 3, 'asetc': 9, 'dync': 9} {'tm': 3, 'ev': 6, 'loop': 6, 'pl': 6}
+vs p7z ADDED 0 [] GONE 0 [] 0 with flow
+[exit 0, 24 s]

@@ -1,0 +1,9 @@
+$ (cd run/own; python3 rt.py 8.4 p7h p7z)
+8.4 379
+tclvm p7h wrong 15 {'F.': 1, 'T.aft': 14}
+tclvm p7z wrong 15 {'F.': 1, 'T.aft': 14}
+  tclvm WORSE than p7z 0 []
+run_script p7h wrong 143 {'F.': 48, 'T.aft': 14, 'T.top': 2, 'T.ev': 2, 'T.cat': 2, 'T.sub': 2, 'T.wh': 2, 'T.sw': 2, 'T.tm': 2, 'T.ns': 2, 'T.fe': 1, 'T.ch': 1, 'S.': 63}
+run_script p7z wrong 143 {'F.': 48, 'T.aft': 14, 'T.top': 2, 'T.ev': 2, 'T.cat': 2, 'T.sub': 2, 'T.wh': 2, 'T.sw': 2, 'T.tm': 2, 'T.ns': 2, 'T.fe': 1, 'T.ch': 1, 'S.': 63}
+  run_script WORSE than p7z 0 []
+[exit 0, 31 s]

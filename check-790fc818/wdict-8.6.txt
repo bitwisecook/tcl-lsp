@@ -1,0 +1,13 @@
+$ (cd run/wdict; python3 p.py 8.6 p7k p7z)
+8.6 1000 programs, stopped in tclsh 0
+vm p7k wrong 1 ['00281']
+vm p7z wrong 1 ['00281']
+  vm WORSE than p7z 0 []
+    00281 want A=a {c 1 d 2z} b {$x} z 1 {x y} 010|B=a 1 b 2 c 3 d x|C=a {c 1 d 2} b {$x} z 1|L=| 
+      got A=a {c 1 d 2z} b {$x} z 1 {x y} 010|B=a 1 b 2 c 3 d x|C=a {c 1 d 2} b $x z 1|L=|
+rs p7k wrong 1 ['00281']
+rs p7z wrong 1 ['00281']
+  rs WORSE than p7z 0 []
+    00281 want A=a {c 1 d 2z} b {$x} z 1 {x y} 010|B=a 1 b 2 c 3 d x|C=a {c 1 d 2} b {$x} z 1|L=| 
+      got A=a {c 1 d 2z} b {$x} z 1 {x y} 010|B=a 1 b 2 c 3 d x|C=a {c 1 d 2} b $x z 1|L=|
+[exit 0, 156 s]

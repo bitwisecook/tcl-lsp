@@ -1,0 +1,2 @@
+p7h diag programs 200 runs 200 hung programs 0 runs 0 []
+p7h diag programs 200 runs 200 hung programs 0 runs 0 []

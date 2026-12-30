@@ -1,0 +1,1 @@
+$ (cd run/wdict; python3 big.py 9.1 p7h p7z)
