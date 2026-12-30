@@ -234,21 +234,14 @@ fn cmd_namespace(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         // `info commands`; this lifecycle-aware predicate distinguishes the
         // namespace-existence query.
         "exists" => {
-            let written = first(rest);
-            let exists = vm
-                .namespace_token_for_written(&written)
-                .is_some_and(|id| tcl_runtime_api::Namespaces::namespace_is_live(vm, id));
+            let exists = vm.live_namespace_for_written(&first(rest)).is_some();
             ok(Value::bool(exists))
         }
         "parent" => {
             let name = rest.first().map(|v| v.to_str().to_string());
             match tcl_cmd_core::namespace::parent(vm, name.as_deref()) {
                 Ok(v) => ok(v),
-                Err(_) => lookup_error(
-                    ns_not_found(vm, name.as_deref().unwrap_or_default()),
-                    "NAMESPACE",
-                    name.as_deref().unwrap_or_default(),
-                ),
+                Err(_) => missing_namespace(vm, "parent", name.as_deref().unwrap_or_default()),
             }
         }
         "children" => {
@@ -256,17 +249,17 @@ fn cmd_namespace(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             let pattern = rest.get(1).map(|v| v.to_str().to_string());
             match tcl_cmd_core::namespace::children(vm, name.as_deref(), pattern.as_deref()) {
                 Ok(v) => ok(v),
-                Err(_) => lookup_error(
-                    ns_not_found(vm, name.as_deref().unwrap_or_default()),
-                    "NAMESPACE",
-                    name.as_deref().unwrap_or_default(),
-                ),
+                Err(_) => missing_namespace(vm, "children", name.as_deref().unwrap_or_default()),
             }
         }
         // `namespace code script` captures the current namespace as a callback
         // command prefix: `::namespace inscope <ns> <script>`.
         "code" => {
             let script = first(rest);
+            if tcl_cmd_core::namespace::is_captured_script(script.as_bytes(), vm.runtime_version())
+            {
+                return ok(rest[0].clone());
+            }
             let ns = display_ns(vm.current_ns());
             ok(Value::list(vec![
                 Value::string("::namespace"),
@@ -321,15 +314,18 @@ fn cmd_namespace(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         "export" => ns_export(vm, rest),
         "import" => ns_import(vm, rest),
         // `namespace delete ?ns ...?` — destroy each namespace (and its
-        // descendants, commands, and variables). An unknown namespace errors,
-        // after deleting any that preceded it (matching tclsh).
+        // descendants, commands, and variables). An unknown namespace errors
+        // before any goes.
         "delete" => {
-            for n in rest {
-                if !vm.delete_namespace_written(&n.to_str()) {
-                    return err(format!(
-                        "unknown namespace \"{}\" in namespace delete command",
-                        n.to_str()
-                    ));
+            if let Some(missing) = rest
+                .iter()
+                .find(|name| vm.linked_namespace_for_written(&name.to_str()).is_none())
+            {
+                return missing_namespace(vm, "delete", &missing.to_str());
+            }
+            for name in rest {
+                if vm.linked_namespace_for_written(&name.to_str()).is_some() {
+                    vm.delete_namespace_written(&name.to_str());
                 }
             }
             ok(Value::empty())
@@ -356,7 +352,7 @@ fn cmd_namespace(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 let mut path = Vec::with_capacity(elems.len());
                 for e in elems.iter() {
                     let written = e.to_str().to_string();
-                    let Some(namespace) = vm.namespace_token_for_written(&written) else {
+                    let Some(namespace) = vm.live_namespace_for_written(&written) else {
                         return err(ns_not_found(vm, &written));
                     };
                     path.push(namespace);
@@ -442,7 +438,7 @@ fn ns_upvar(
     }
 
     let namespace_word = rest[0].to_str();
-    let Some(namespace) = vm.namespace_token_for_written(&namespace_word) else {
+    let Some(namespace) = vm.live_namespace_for_written(&namespace_word) else {
         return namespace_not_found(vm, &namespace_word);
     };
 
@@ -468,6 +464,18 @@ fn ns_not_found(vm: &Vm, written: &str) -> String {
             display_ns(vm.current_ns())
         )
     }
+}
+
+/// The error of `namespace <subcommand> written` for a missing namespace.
+fn missing_namespace(vm: &Vm, subcommand: &str, written: &str) -> Completion<Value> {
+    let release = vm.runtime_version();
+    let message = tcl_cmd_core::namespace::NamespaceLookupError::new(written.as_bytes())
+        .message_of(subcommand, display_ns(vm.current_ns()).as_bytes(), release);
+    let message = String::from_utf8_lossy(&message).into_owned();
+    if release == tcl_dialect::TclVersion::V8_4 {
+        return err(message);
+    }
+    lookup_error(message, "NAMESPACE", written)
 }
 
 /// The error of a command that needs the namespace `written`.
@@ -908,6 +916,9 @@ fn ns_inscope(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         return err("wrong # args: should be \"namespace inscope name arg ?arg...?\"");
     };
     let written = ns.to_str().to_string();
+    if vm.live_namespace_for_written(&written).is_none() {
+        return missing_namespace(vm, "inscope", &written);
+    }
     let body = match inscope_script(vm, script, extra) {
         Ok(body) => body,
         Err(error) => return vm.cmd_error(error),
@@ -977,6 +988,9 @@ fn ns_eval(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         return err("wrong # args: should be \"namespace eval name arg ?arg...?\"");
     }
     let written = ns.to_str().to_string();
+    if vm.is_misplaced_empty_name(&written) {
+        return err(tcl_cmd_core::namespace::EMPTY_NAME_MESSAGE);
+    }
     // Multiple body args are concatenated (`Tcl_ConcatObj`), as a script.
     let body = if let [single] = body_parts {
         single.to_str().to_string()

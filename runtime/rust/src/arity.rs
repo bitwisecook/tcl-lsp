@@ -58,6 +58,23 @@ impl Rewrite {
     }
 }
 
+/// Give the member that the ensemble call `last` found its full name where the
+/// callers in `rewrites` wrote it.
+pub(crate) fn spell_member(rewrites: &mut [Rewrite], last: &Rewrite) {
+    let Some(member) = last.source.last().filter(|_| last.source.len() > 1) else {
+        return;
+    };
+    let mut places = Vec::new();
+    tcl_cmd_core::ensemble::trace_written_word(
+        rewrites.iter().map(|it| (it.source.len(), it.inserted)),
+        last.source.len() - 1,
+        |rewrite, word| places.push((rewrite, word)),
+    );
+    for (rewrite, word) in places {
+        rewrites[rewrite].source[word].clone_from(member);
+    }
+}
+
 impl Interp {
     /// Raise `error`, which the commands the call went through may reword.
     pub(crate) fn raise_arity_error(&mut self, error: ArityError) -> Code {

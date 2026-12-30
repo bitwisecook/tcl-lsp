@@ -1,0 +1,562 @@
+==== 8.4 file ====
+namespace exists {} => 0:1
+in n: namespace exists {} => 0:0
+namespace eval {} {namespace current} => 0:::
+in n: namespace eval {} {namespace current} => 1:can't create namespace "": only global namespace can have empty name
+namespace parent {} => 0:
+in n: namespace parent {} => 1:unknown namespace "" in namespace parent command
+namespace parent zz => 1:unknown namespace "zz" in namespace parent command
+in n: namespace parent zz => 1:unknown namespace "zz" in namespace parent command
+namespace children {} n => 0:::n
+in n: namespace children {} n => 1:unknown namespace "" in namespace children command
+namespace children zz => 1:unknown namespace "zz" in namespace children command
+in n: namespace children zz => 1:unknown namespace "zz" in namespace children command
+namespace inscope {} {namespace current} => 0:::
+in n: namespace inscope {} {namespace current} => 1:unknown namespace "" in inscope namespace command
+namespace inscope zz {set a} => 1:unknown namespace "zz" in inscope namespace command
+in n: namespace inscope zz {set a} => 1:unknown namespace "zz" in inscope namespace command
+namespace inscope zz::y {set a} => 1:unknown namespace "zz::y" in inscope namespace command
+in n: namespace inscope zz::y {set a} => 1:unknown namespace "zz::y" in inscope namespace command
+namespace inscope ::zz {set a} => 1:unknown namespace "::zz" in inscope namespace command
+in n: namespace inscope ::zz {set a} => 1:unknown namespace "::zz" in inscope namespace command
+namespace inscope c {namespace current} => 1:unknown namespace "c" in inscope namespace command
+in n: namespace inscope c {namespace current} => 0:::n::c
+namespace inscope c list a b => 1:unknown namespace "c" in inscope namespace command
+in n: namespace inscope c list a b => 0:a b
+namespace eval c:: {namespace current} => 0:::c
+in n: namespace eval c:: {namespace current} => 0:::n::c
+namespace eval x::{} {namespace current} => 0:::x::{}
+in n: namespace eval x::{} {namespace current} => 0:::n::x::{}
+a {::namespace inscope ::n a}
+{namespace inscope ::x a} {namespace inscope ::x a}
+{::namespace inscope ::x a} {::namespace inscope ::x a}
+{::namespace  inscope ::x a} {::namespace  inscope ::x a}
+{::namespace inscope} {::namespace inscope ::n {::namespace inscope}}
+{::namespace inscope } {::namespace inscope }
+{::namespace inscopex a} {::namespace inscopex a}
+{ ::namespace inscope ::x a} {::namespace inscope ::n { ::namespace inscope ::x a}}
+{::namespaceinscope d} {::namespaceinscope d}
+{:namespace inscope x} {:namespace inscope x}
+:::::namespaceinscope {::namespace inscope ::n :::::namespaceinscope}
+{::namespace	inscope ::x a} {::namespace inscope ::n {::namespace	inscope ::x a}}
+0::0
+own: 1 ::t::b::xyz 0:::t::b
+a: 0 1:unknown namespace "::t::b" in namespace delete command
+b: 1:unknown namespace "::t::a" in namespace delete command
+0::0
+1:unknown namespace "zz" in namespace delete command:1
+0:
+1:unknown namespace "" in namespace delete command:1
+==== 8.4 stdin ====
+namespace exists {} => 0:1
+in n: namespace exists {} => 0:0
+namespace eval {} {namespace current} => 0:::
+in n: namespace eval {} {namespace current} => 1:can't create namespace "": only global namespace can have empty name
+namespace parent {} => 0:
+in n: namespace parent {} => 1:unknown namespace "" in namespace parent command
+namespace parent zz => 1:unknown namespace "zz" in namespace parent command
+in n: namespace parent zz => 1:unknown namespace "zz" in namespace parent command
+namespace children {} n => 0:::n
+in n: namespace children {} n => 1:unknown namespace "" in namespace children command
+namespace children zz => 1:unknown namespace "zz" in namespace children command
+in n: namespace children zz => 1:unknown namespace "zz" in namespace children command
+namespace inscope {} {namespace current} => 0:::
+in n: namespace inscope {} {namespace current} => 1:unknown namespace "" in inscope namespace command
+namespace inscope zz {set a} => 1:unknown namespace "zz" in inscope namespace command
+in n: namespace inscope zz {set a} => 1:unknown namespace "zz" in inscope namespace command
+namespace inscope zz::y {set a} => 1:unknown namespace "zz::y" in inscope namespace command
+in n: namespace inscope zz::y {set a} => 1:unknown namespace "zz::y" in inscope namespace command
+namespace inscope ::zz {set a} => 1:unknown namespace "::zz" in inscope namespace command
+in n: namespace inscope ::zz {set a} => 1:unknown namespace "::zz" in inscope namespace command
+namespace inscope c {namespace current} => 1:unknown namespace "c" in inscope namespace command
+in n: namespace inscope c {namespace current} => 0:::n::c
+namespace inscope c list a b => 1:unknown namespace "c" in inscope namespace command
+in n: namespace inscope c list a b => 0:a b
+namespace eval c:: {namespace current} => 0:::c
+in n: namespace eval c:: {namespace current} => 0:::n::c
+namespace eval x::{} {namespace current} => 0:::x::{}
+in n: namespace eval x::{} {namespace current} => 0:::n::x::{}
+a {::namespace inscope ::n a}
+{namespace inscope ::x a} {namespace inscope ::x a}
+{::namespace inscope ::x a} {::namespace inscope ::x a}
+{::namespace  inscope ::x a} {::namespace  inscope ::x a}
+{::namespace inscope} {::namespace inscope ::n {::namespace inscope}}
+{::namespace inscope } {::namespace inscope }
+{::namespace inscopex a} {::namespace inscopex a}
+{ ::namespace inscope ::x a} {::namespace inscope ::n { ::namespace inscope ::x a}}
+{::namespaceinscope d} {::namespaceinscope d}
+{:namespace inscope x} {:namespace inscope x}
+:::::namespaceinscope {::namespace inscope ::n :::::namespaceinscope}
+{::namespace	inscope ::x a} {::namespace inscope ::n {::namespace	inscope ::x a}}
+0::0
+own: 1 ::t::b::xyz 0:::t::b
+a: 0 1:unknown namespace "::t::b" in namespace delete command
+b: 1:unknown namespace "::t::a" in namespace delete command
+0::0
+1:unknown namespace "zz" in namespace delete command:1
+0:
+1:unknown namespace "" in namespace delete command:1
+==== 8.5 file ====
+namespace exists {} => 0:1
+in n: namespace exists {} => 0:0
+namespace eval {} {namespace current} => 0:::
+in n: namespace eval {} {namespace current} => 1:can't create namespace "": only global namespace can have empty name
+namespace parent {} => 0:
+in n: namespace parent {} => 1:namespace "" not found in "::n"
+namespace parent zz => 1:namespace "zz" not found in "::"
+in n: namespace parent zz => 1:namespace "zz" not found in "::n"
+namespace children {} n => 0:::n
+in n: namespace children {} n => 1:namespace "" not found in "::n"
+namespace children zz => 1:namespace "zz" not found in "::"
+in n: namespace children zz => 1:namespace "zz" not found in "::n"
+namespace inscope {} {namespace current} => 0:::
+in n: namespace inscope {} {namespace current} => 1:namespace "" not found in "::n"
+namespace inscope zz {set a} => 1:namespace "zz" not found in "::"
+in n: namespace inscope zz {set a} => 1:namespace "zz" not found in "::n"
+namespace inscope zz::y {set a} => 1:namespace "zz::y" not found in "::"
+in n: namespace inscope zz::y {set a} => 1:namespace "zz::y" not found in "::n"
+namespace inscope ::zz {set a} => 1:namespace "::zz" not found
+in n: namespace inscope ::zz {set a} => 1:namespace "::zz" not found
+namespace inscope c {namespace current} => 1:namespace "c" not found in "::"
+in n: namespace inscope c {namespace current} => 0:::n::c
+namespace inscope c list a b => 1:namespace "c" not found in "::"
+in n: namespace inscope c list a b => 0:a b
+namespace eval c:: {namespace current} => 0:::c
+in n: namespace eval c:: {namespace current} => 0:::n::c
+namespace eval x::{} {namespace current} => 0:::x::{}
+in n: namespace eval x::{} {namespace current} => 0:::n::x::{}
+a {::namespace inscope ::n a}
+{namespace inscope ::x a} {::namespace inscope ::n {namespace inscope ::x a}}
+{::namespace inscope ::x a} {::namespace inscope ::x a}
+{::namespace  inscope ::x a} {::namespace inscope ::n {::namespace  inscope ::x a}}
+{::namespace inscope} {::namespace inscope ::n {::namespace inscope}}
+{::namespace inscope } {::namespace inscope ::n {::namespace inscope }}
+{::namespace inscopex a} {::namespace inscope ::n {::namespace inscopex a}}
+{ ::namespace inscope ::x a} {::namespace inscope ::n { ::namespace inscope ::x a}}
+{::namespaceinscope d} {::namespace inscope ::n {::namespaceinscope d}}
+{:namespace inscope x} {::namespace inscope ::n {:namespace inscope x}}
+:::::namespaceinscope {::namespace inscope ::n :::::namespaceinscope}
+{::namespace	inscope ::x a} {::namespace inscope ::n {::namespace	inscope ::x a}}
+0::0
+own: 1 ::t::b::xyz 0:::t::b
+a: 0 1:unknown namespace "::t::b" in namespace delete command
+b: 1:unknown namespace "::t::a" in namespace delete command
+0::0
+1:unknown namespace "zz" in namespace delete command:1
+0:
+1:unknown namespace "" in namespace delete command:1
+namespace upvar {} v w; set w => 1:can't read "w": no such variable
+in n: namespace upvar {} v w; set w => 1:namespace "" not found in "::n"
+namespace path {{}} => 0:
+in n: namespace path {{}} => 1:namespace "" not found in "::n"
+namespace path => 0:::
+in n: namespace path => 0:
+foo0 foo1 foo2
+foo0 foo1 foo2
+foo2
+==== 8.5 stdin ====
+namespace exists {} => 0:1
+in n: namespace exists {} => 0:0
+namespace eval {} {namespace current} => 0:::
+in n: namespace eval {} {namespace current} => 1:can't create namespace "": only global namespace can have empty name
+namespace parent {} => 0:
+in n: namespace parent {} => 1:namespace "" not found in "::n"
+namespace parent zz => 1:namespace "zz" not found in "::"
+in n: namespace parent zz => 1:namespace "zz" not found in "::n"
+namespace children {} n => 0:::n
+in n: namespace children {} n => 1:namespace "" not found in "::n"
+namespace children zz => 1:namespace "zz" not found in "::"
+in n: namespace children zz => 1:namespace "zz" not found in "::n"
+namespace inscope {} {namespace current} => 0:::
+in n: namespace inscope {} {namespace current} => 1:namespace "" not found in "::n"
+namespace inscope zz {set a} => 1:namespace "zz" not found in "::"
+in n: namespace inscope zz {set a} => 1:namespace "zz" not found in "::n"
+namespace inscope zz::y {set a} => 1:namespace "zz::y" not found in "::"
+in n: namespace inscope zz::y {set a} => 1:namespace "zz::y" not found in "::n"
+namespace inscope ::zz {set a} => 1:namespace "::zz" not found
+in n: namespace inscope ::zz {set a} => 1:namespace "::zz" not found
+namespace inscope c {namespace current} => 1:namespace "c" not found in "::"
+in n: namespace inscope c {namespace current} => 0:::n::c
+namespace inscope c list a b => 1:namespace "c" not found in "::"
+in n: namespace inscope c list a b => 0:a b
+namespace eval c:: {namespace current} => 0:::c
+in n: namespace eval c:: {namespace current} => 0:::n::c
+namespace eval x::{} {namespace current} => 0:::x::{}
+in n: namespace eval x::{} {namespace current} => 0:::n::x::{}
+a {::namespace inscope ::n a}
+{namespace inscope ::x a} {::namespace inscope ::n {namespace inscope ::x a}}
+{::namespace inscope ::x a} {::namespace inscope ::x a}
+{::namespace  inscope ::x a} {::namespace inscope ::n {::namespace  inscope ::x a}}
+{::namespace inscope} {::namespace inscope ::n {::namespace inscope}}
+{::namespace inscope } {::namespace inscope ::n {::namespace inscope }}
+{::namespace inscopex a} {::namespace inscope ::n {::namespace inscopex a}}
+{ ::namespace inscope ::x a} {::namespace inscope ::n { ::namespace inscope ::x a}}
+{::namespaceinscope d} {::namespace inscope ::n {::namespaceinscope d}}
+{:namespace inscope x} {::namespace inscope ::n {:namespace inscope x}}
+:::::namespaceinscope {::namespace inscope ::n :::::namespaceinscope}
+{::namespace	inscope ::x a} {::namespace inscope ::n {::namespace	inscope ::x a}}
+0::0
+own: 1 ::t::b::xyz 0:::t::b
+a: 0 1:unknown namespace "::t::b" in namespace delete command
+b: 1:unknown namespace "::t::a" in namespace delete command
+0::0
+1:unknown namespace "zz" in namespace delete command:1
+0:
+1:unknown namespace "" in namespace delete command:1
+namespace upvar {} v w; set w => 1:can't read "w": no such variable
+in n: namespace upvar {} v w; set w => 1:namespace "" not found in "::n"
+namespace path {{}} => 0:
+in n: namespace path {{}} => 1:namespace "" not found in "::n"
+namespace path => 0:::
+in n: namespace path => 0:
+foo0 foo1 foo2
+foo0 foo1 foo2
+foo2
+==== 8.6 file ====
+namespace exists {} => 0:1
+in n: namespace exists {} => 0:0
+namespace eval {} {namespace current} => 0:::
+in n: namespace eval {} {namespace current} => 1:can't create namespace "": only global namespace can have empty name
+namespace parent {} => 0:
+in n: namespace parent {} => 1:namespace "" not found in "::n"
+namespace parent zz => 1:namespace "zz" not found in "::"
+in n: namespace parent zz => 1:namespace "zz" not found in "::n"
+namespace children {} n => 0:::n
+in n: namespace children {} n => 1:namespace "" not found in "::n"
+namespace children zz => 1:namespace "zz" not found in "::"
+in n: namespace children zz => 1:namespace "zz" not found in "::n"
+namespace inscope {} {namespace current} => 0:::
+in n: namespace inscope {} {namespace current} => 1:namespace "" not found in "::n"
+namespace inscope zz {set a} => 1:namespace "zz" not found in "::"
+in n: namespace inscope zz {set a} => 1:namespace "zz" not found in "::n"
+namespace inscope zz::y {set a} => 1:namespace "zz::y" not found in "::"
+in n: namespace inscope zz::y {set a} => 1:namespace "zz::y" not found in "::n"
+namespace inscope ::zz {set a} => 1:namespace "::zz" not found
+in n: namespace inscope ::zz {set a} => 1:namespace "::zz" not found
+namespace inscope c {namespace current} => 1:namespace "c" not found in "::"
+in n: namespace inscope c {namespace current} => 0:::n::c
+namespace inscope c list a b => 1:namespace "c" not found in "::"
+in n: namespace inscope c list a b => 0:a b
+namespace eval c:: {namespace current} => 0:::c
+in n: namespace eval c:: {namespace current} => 0:::n::c
+namespace eval x::{} {namespace current} => 0:::x::{}
+in n: namespace eval x::{} {namespace current} => 0:::n::x::{}
+a {::namespace inscope ::n a}
+{namespace inscope ::x a} {::namespace inscope ::n {namespace inscope ::x a}}
+{::namespace inscope ::x a} {::namespace inscope ::x a}
+{::namespace  inscope ::x a} {::namespace inscope ::n {::namespace  inscope ::x a}}
+{::namespace inscope} {::namespace inscope ::n {::namespace inscope}}
+{::namespace inscope } {::namespace inscope ::n {::namespace inscope }}
+{::namespace inscopex a} {::namespace inscope ::n {::namespace inscopex a}}
+{ ::namespace inscope ::x a} {::namespace inscope ::n { ::namespace inscope ::x a}}
+{::namespaceinscope d} {::namespace inscope ::n {::namespaceinscope d}}
+{:namespace inscope x} {::namespace inscope ::n {:namespace inscope x}}
+:::::namespaceinscope {::namespace inscope ::n :::::namespaceinscope}
+{::namespace	inscope ::x a} {::namespace inscope ::n {::namespace	inscope ::x a}}
+0::0
+own: 1 ::t::b::xyz 0:::t::b
+a: 0 1:unknown namespace "::t::b" in namespace delete command
+b: 1:unknown namespace "::t::a" in namespace delete command
+0::0
+1:unknown namespace "zz" in namespace delete command:1
+0:
+1:unknown namespace "" in namespace delete command:1
+namespace upvar {} v w; set w => 1:can't read "w": no such variable
+in n: namespace upvar {} v w; set w => 1:namespace "" not found in "::n"
+namespace path {{}} => 0:
+in n: namespace path {{}} => 1:namespace "" not found in "::n"
+namespace path => 0:::
+in n: namespace path => 0:
+foo0 foo1 foo2
+foo0 foo1 foo2
+foo2
+==== 8.6 stdin ====
+namespace exists {} => 0:1
+in n: namespace exists {} => 0:0
+namespace eval {} {namespace current} => 0:::
+in n: namespace eval {} {namespace current} => 1:can't create namespace "": only global namespace can have empty name
+namespace parent {} => 0:
+in n: namespace parent {} => 1:namespace "" not found in "::n"
+namespace parent zz => 1:namespace "zz" not found in "::"
+in n: namespace parent zz => 1:namespace "zz" not found in "::n"
+namespace children {} n => 0:::n
+in n: namespace children {} n => 1:namespace "" not found in "::n"
+namespace children zz => 1:namespace "zz" not found in "::"
+in n: namespace children zz => 1:namespace "zz" not found in "::n"
+namespace inscope {} {namespace current} => 0:::
+in n: namespace inscope {} {namespace current} => 1:namespace "" not found in "::n"
+namespace inscope zz {set a} => 1:namespace "zz" not found in "::"
+in n: namespace inscope zz {set a} => 1:namespace "zz" not found in "::n"
+namespace inscope zz::y {set a} => 1:namespace "zz::y" not found in "::"
+in n: namespace inscope zz::y {set a} => 1:namespace "zz::y" not found in "::n"
+namespace inscope ::zz {set a} => 1:namespace "::zz" not found
+in n: namespace inscope ::zz {set a} => 1:namespace "::zz" not found
+namespace inscope c {namespace current} => 1:namespace "c" not found in "::"
+in n: namespace inscope c {namespace current} => 0:::n::c
+namespace inscope c list a b => 1:namespace "c" not found in "::"
+in n: namespace inscope c list a b => 0:a b
+namespace eval c:: {namespace current} => 0:::c
+in n: namespace eval c:: {namespace current} => 0:::n::c
+namespace eval x::{} {namespace current} => 0:::x::{}
+in n: namespace eval x::{} {namespace current} => 0:::n::x::{}
+a {::namespace inscope ::n a}
+{namespace inscope ::x a} {::namespace inscope ::n {namespace inscope ::x a}}
+{::namespace inscope ::x a} {::namespace inscope ::x a}
+{::namespace  inscope ::x a} {::namespace inscope ::n {::namespace  inscope ::x a}}
+{::namespace inscope} {::namespace inscope ::n {::namespace inscope}}
+{::namespace inscope } {::namespace inscope ::n {::namespace inscope }}
+{::namespace inscopex a} {::namespace inscope ::n {::namespace inscopex a}}
+{ ::namespace inscope ::x a} {::namespace inscope ::n { ::namespace inscope ::x a}}
+{::namespaceinscope d} {::namespace inscope ::n {::namespaceinscope d}}
+{:namespace inscope x} {::namespace inscope ::n {:namespace inscope x}}
+:::::namespaceinscope {::namespace inscope ::n :::::namespaceinscope}
+{::namespace	inscope ::x a} {::namespace inscope ::n {::namespace	inscope ::x a}}
+0::0
+own: 1 ::t::b::xyz 0:::t::b
+a: 0 1:unknown namespace "::t::b" in namespace delete command
+b: 1:unknown namespace "::t::a" in namespace delete command
+0::0
+1:unknown namespace "zz" in namespace delete command:1
+0:
+1:unknown namespace "" in namespace delete command:1
+namespace upvar {} v w; set w => 1:can't read "w": no such variable
+in n: namespace upvar {} v w; set w => 1:namespace "" not found in "::n"
+namespace path {{}} => 0:
+in n: namespace path {{}} => 1:namespace "" not found in "::n"
+namespace path => 0:::
+in n: namespace path => 0:
+foo0 foo1 foo2
+foo0 foo1 foo2
+foo2
+==== 9.0 file ====
+namespace exists {} => 0:1
+in n: namespace exists {} => 0:0
+namespace eval {} {namespace current} => 0:::
+in n: namespace eval {} {namespace current} => 1:can't create namespace "": only global namespace can have empty name
+namespace parent {} => 0:
+in n: namespace parent {} => 1:namespace "" not found in "::n"
+namespace parent zz => 1:namespace "zz" not found in "::"
+in n: namespace parent zz => 1:namespace "zz" not found in "::n"
+namespace children {} n => 0:::n
+in n: namespace children {} n => 1:namespace "" not found in "::n"
+namespace children zz => 1:namespace "zz" not found in "::"
+in n: namespace children zz => 1:namespace "zz" not found in "::n"
+namespace inscope {} {namespace current} => 0:::
+in n: namespace inscope {} {namespace current} => 1:namespace "" not found in "::n"
+namespace inscope zz {set a} => 1:namespace "zz" not found in "::"
+in n: namespace inscope zz {set a} => 1:namespace "zz" not found in "::n"
+namespace inscope zz::y {set a} => 1:namespace "zz::y" not found in "::"
+in n: namespace inscope zz::y {set a} => 1:namespace "zz::y" not found in "::n"
+namespace inscope ::zz {set a} => 1:namespace "::zz" not found
+in n: namespace inscope ::zz {set a} => 1:namespace "::zz" not found
+namespace inscope c {namespace current} => 1:namespace "c" not found in "::"
+in n: namespace inscope c {namespace current} => 0:::n::c
+namespace inscope c list a b => 1:namespace "c" not found in "::"
+in n: namespace inscope c list a b => 0:a b
+namespace eval c:: {namespace current} => 0:::c
+in n: namespace eval c:: {namespace current} => 0:::n::c
+namespace eval x::{} {namespace current} => 0:::x::{}
+in n: namespace eval x::{} {namespace current} => 0:::n::x::{}
+a {::namespace inscope ::n a}
+{namespace inscope ::x a} {::namespace inscope ::n {namespace inscope ::x a}}
+{::namespace inscope ::x a} {::namespace inscope ::x a}
+{::namespace  inscope ::x a} {::namespace inscope ::n {::namespace  inscope ::x a}}
+{::namespace inscope} {::namespace inscope ::n {::namespace inscope}}
+{::namespace inscope } {::namespace inscope ::n {::namespace inscope }}
+{::namespace inscopex a} {::namespace inscope ::n {::namespace inscopex a}}
+{ ::namespace inscope ::x a} {::namespace inscope ::n { ::namespace inscope ::x a}}
+{::namespaceinscope d} {::namespace inscope ::n {::namespaceinscope d}}
+{:namespace inscope x} {::namespace inscope ::n {:namespace inscope x}}
+:::::namespaceinscope {::namespace inscope ::n :::::namespaceinscope}
+{::namespace	inscope ::x a} {::namespace inscope ::n {::namespace	inscope ::x a}}
+0::0
+own: 1 ::t::b::xyz 0:::t::b
+a: 0 1:unknown namespace "::t::b" in namespace delete command
+b: 1:unknown namespace "::t::a" in namespace delete command
+0::0
+1:unknown namespace "zz" in namespace delete command:1
+0:
+1:unknown namespace "" in namespace delete command:1
+namespace upvar {} v w; set w => 1:can't read "w": no such variable
+in n: namespace upvar {} v w; set w => 1:namespace "" not found in "::n"
+namespace path {{}} => 0:
+in n: namespace path {{}} => 1:namespace "" not found in "::n"
+namespace path => 0:::
+in n: namespace path => 0:
+foo0 foo1 foo2
+foo0 foo1 foo2
+foo2
+==== 9.0 stdin ====
+namespace exists {} => 0:1
+in n: namespace exists {} => 0:0
+namespace eval {} {namespace current} => 0:::
+in n: namespace eval {} {namespace current} => 1:can't create namespace "": only global namespace can have empty name
+namespace parent {} => 0:
+in n: namespace parent {} => 1:namespace "" not found in "::n"
+namespace parent zz => 1:namespace "zz" not found in "::"
+in n: namespace parent zz => 1:namespace "zz" not found in "::n"
+namespace children {} n => 0:::n
+in n: namespace children {} n => 1:namespace "" not found in "::n"
+namespace children zz => 1:namespace "zz" not found in "::"
+in n: namespace children zz => 1:namespace "zz" not found in "::n"
+namespace inscope {} {namespace current} => 0:::
+in n: namespace inscope {} {namespace current} => 1:namespace "" not found in "::n"
+namespace inscope zz {set a} => 1:namespace "zz" not found in "::"
+in n: namespace inscope zz {set a} => 1:namespace "zz" not found in "::n"
+namespace inscope zz::y {set a} => 1:namespace "zz::y" not found in "::"
+in n: namespace inscope zz::y {set a} => 1:namespace "zz::y" not found in "::n"
+namespace inscope ::zz {set a} => 1:namespace "::zz" not found
+in n: namespace inscope ::zz {set a} => 1:namespace "::zz" not found
+namespace inscope c {namespace current} => 1:namespace "c" not found in "::"
+in n: namespace inscope c {namespace current} => 0:::n::c
+namespace inscope c list a b => 1:namespace "c" not found in "::"
+in n: namespace inscope c list a b => 0:a b
+namespace eval c:: {namespace current} => 0:::c
+in n: namespace eval c:: {namespace current} => 0:::n::c
+namespace eval x::{} {namespace current} => 0:::x::{}
+in n: namespace eval x::{} {namespace current} => 0:::n::x::{}
+a {::namespace inscope ::n a}
+{namespace inscope ::x a} {::namespace inscope ::n {namespace inscope ::x a}}
+{::namespace inscope ::x a} {::namespace inscope ::x a}
+{::namespace  inscope ::x a} {::namespace inscope ::n {::namespace  inscope ::x a}}
+{::namespace inscope} {::namespace inscope ::n {::namespace inscope}}
+{::namespace inscope } {::namespace inscope ::n {::namespace inscope }}
+{::namespace inscopex a} {::namespace inscope ::n {::namespace inscopex a}}
+{ ::namespace inscope ::x a} {::namespace inscope ::n { ::namespace inscope ::x a}}
+{::namespaceinscope d} {::namespace inscope ::n {::namespaceinscope d}}
+{:namespace inscope x} {::namespace inscope ::n {:namespace inscope x}}
+:::::namespaceinscope {::namespace inscope ::n :::::namespaceinscope}
+{::namespace	inscope ::x a} {::namespace inscope ::n {::namespace	inscope ::x a}}
+0::0
+own: 1 ::t::b::xyz 0:::t::b
+a: 0 1:unknown namespace "::t::b" in namespace delete command
+b: 1:unknown namespace "::t::a" in namespace delete command
+0::0
+1:unknown namespace "zz" in namespace delete command:1
+0:
+1:unknown namespace "" in namespace delete command:1
+namespace upvar {} v w; set w => 1:can't read "w": no such variable
+in n: namespace upvar {} v w; set w => 1:namespace "" not found in "::n"
+namespace path {{}} => 0:
+in n: namespace path {{}} => 1:namespace "" not found in "::n"
+namespace path => 0:::
+in n: namespace path => 0:
+foo0 foo1 foo2
+foo0 foo1 foo2
+foo2
+==== 9.1 file ====
+namespace exists {} => 0:1
+in n: namespace exists {} => 0:0
+namespace eval {} {namespace current} => 0:::
+in n: namespace eval {} {namespace current} => 1:can't create namespace "": only global namespace can have empty name
+namespace parent {} => 0:
+in n: namespace parent {} => 1:namespace "" not found in "::n"
+namespace parent zz => 1:namespace "zz" not found in "::"
+in n: namespace parent zz => 1:namespace "zz" not found in "::n"
+namespace children {} n => 0:::n
+in n: namespace children {} n => 1:namespace "" not found in "::n"
+namespace children zz => 1:namespace "zz" not found in "::"
+in n: namespace children zz => 1:namespace "zz" not found in "::n"
+namespace inscope {} {namespace current} => 0:::
+in n: namespace inscope {} {namespace current} => 1:namespace "" not found in "::n"
+namespace inscope zz {set a} => 1:namespace "zz" not found in "::"
+in n: namespace inscope zz {set a} => 1:namespace "zz" not found in "::n"
+namespace inscope zz::y {set a} => 1:namespace "zz::y" not found in "::"
+in n: namespace inscope zz::y {set a} => 1:namespace "zz::y" not found in "::n"
+namespace inscope ::zz {set a} => 1:namespace "::zz" not found
+in n: namespace inscope ::zz {set a} => 1:namespace "::zz" not found
+namespace inscope c {namespace current} => 1:namespace "c" not found in "::"
+in n: namespace inscope c {namespace current} => 0:::n::c
+namespace inscope c list a b => 1:namespace "c" not found in "::"
+in n: namespace inscope c list a b => 0:a b
+namespace eval c:: {namespace current} => 0:::c
+in n: namespace eval c:: {namespace current} => 0:::n::c
+namespace eval x::{} {namespace current} => 0:::x::{}
+in n: namespace eval x::{} {namespace current} => 0:::n::x::{}
+a {::namespace inscope ::n a}
+{namespace inscope ::x a} {::namespace inscope ::n {namespace inscope ::x a}}
+{::namespace inscope ::x a} {::namespace inscope ::x a}
+{::namespace  inscope ::x a} {::namespace inscope ::n {::namespace  inscope ::x a}}
+{::namespace inscope} {::namespace inscope ::n {::namespace inscope}}
+{::namespace inscope } {::namespace inscope ::n {::namespace inscope }}
+{::namespace inscopex a} {::namespace inscope ::n {::namespace inscopex a}}
+{ ::namespace inscope ::x a} {::namespace inscope ::n { ::namespace inscope ::x a}}
+{::namespaceinscope d} {::namespace inscope ::n {::namespaceinscope d}}
+{:namespace inscope x} {::namespace inscope ::n {:namespace inscope x}}
+:::::namespaceinscope {::namespace inscope ::n :::::namespaceinscope}
+{::namespace	inscope ::x a} {::namespace inscope ::n {::namespace	inscope ::x a}}
+0::0
+own: 1 ::t::b::xyz 0:::t::b
+a: 0 1:unknown namespace "::t::b" in namespace delete command
+b: 1:unknown namespace "::t::a" in namespace delete command
+0::0
+1:unknown namespace "zz" in namespace delete command:1
+0:
+1:unknown namespace "" in namespace delete command:1
+namespace upvar {} v w; set w => 1:can't read "w": no such variable
+in n: namespace upvar {} v w; set w => 1:namespace "" not found in "::n"
+namespace path {{}} => 0:
+in n: namespace path {{}} => 1:namespace "" not found in "::n"
+namespace path => 0:::
+in n: namespace path => 0:
+foo0 foo1 foo2
+foo0 foo1 foo2
+foo2
+==== 9.1 stdin ====
+namespace exists {} => 0:1
+in n: namespace exists {} => 0:0
+namespace eval {} {namespace current} => 0:::
+in n: namespace eval {} {namespace current} => 1:can't create namespace "": only global namespace can have empty name
+namespace parent {} => 0:
+in n: namespace parent {} => 1:namespace "" not found in "::n"
+namespace parent zz => 1:namespace "zz" not found in "::"
+in n: namespace parent zz => 1:namespace "zz" not found in "::n"
+namespace children {} n => 0:::n
+in n: namespace children {} n => 1:namespace "" not found in "::n"
+namespace children zz => 1:namespace "zz" not found in "::"
+in n: namespace children zz => 1:namespace "zz" not found in "::n"
+namespace inscope {} {namespace current} => 0:::
+in n: namespace inscope {} {namespace current} => 1:namespace "" not found in "::n"
+namespace inscope zz {set a} => 1:namespace "zz" not found in "::"
+in n: namespace inscope zz {set a} => 1:namespace "zz" not found in "::n"
+namespace inscope zz::y {set a} => 1:namespace "zz::y" not found in "::"
+in n: namespace inscope zz::y {set a} => 1:namespace "zz::y" not found in "::n"
+namespace inscope ::zz {set a} => 1:namespace "::zz" not found
+in n: namespace inscope ::zz {set a} => 1:namespace "::zz" not found
+namespace inscope c {namespace current} => 1:namespace "c" not found in "::"
+in n: namespace inscope c {namespace current} => 0:::n::c
+namespace inscope c list a b => 1:namespace "c" not found in "::"
+in n: namespace inscope c list a b => 0:a b
+namespace eval c:: {namespace current} => 0:::c
+in n: namespace eval c:: {namespace current} => 0:::n::c
+namespace eval x::{} {namespace current} => 0:::x::{}
+in n: namespace eval x::{} {namespace current} => 0:::n::x::{}
+a {::namespace inscope ::n a}
+{namespace inscope ::x a} {::namespace inscope ::n {namespace inscope ::x a}}
+{::namespace inscope ::x a} {::namespace inscope ::x a}
+{::namespace  inscope ::x a} {::namespace inscope ::n {::namespace  inscope ::x a}}
+{::namespace inscope} {::namespace inscope ::n {::namespace inscope}}
+{::namespace inscope } {::namespace inscope ::n {::namespace inscope }}
+{::namespace inscopex a} {::namespace inscope ::n {::namespace inscopex a}}
+{ ::namespace inscope ::x a} {::namespace inscope ::n { ::namespace inscope ::x a}}
+{::namespaceinscope d} {::namespace inscope ::n {::namespaceinscope d}}
+{:namespace inscope x} {::namespace inscope ::n {:namespace inscope x}}
+:::::namespaceinscope {::namespace inscope ::n :::::namespaceinscope}
+{::namespace	inscope ::x a} {::namespace inscope ::n {::namespace	inscope ::x a}}
+0::0
+own: 1 ::t::b::xyz 0:::t::b
+a: 0 1:unknown namespace "::t::b" in namespace delete command
+b: 1:unknown namespace "::t::a" in namespace delete command
+0::0
+1:unknown namespace "zz" in namespace delete command:1
+0:
+1:unknown namespace "" in namespace delete command:1
+namespace upvar {} v w; set w => 1:can't read "w": no such variable
+in n: namespace upvar {} v w; set w => 1:namespace "" not found in "::n"
+namespace path {{}} => 0:
+in n: namespace path {{}} => 1:namespace "" not found in "::n"
+namespace path => 0:::
+in n: namespace path => 0:
+foo0 foo1 foo2
+foo0 foo1 foo2
+foo2

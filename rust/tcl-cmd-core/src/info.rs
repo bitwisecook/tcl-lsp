@@ -25,6 +25,8 @@
 //! Family-B role trait. Both runtimes (`tcl-vm`, `runtime/rust`) satisfy the
 //! bound and wrap the `Result<V, CmdError>` in their own command ABI.
 
+use std::collections::HashSet;
+
 use tcl_dialect::TclVersion;
 use tcl_runtime_api::{Frames, Introspect, Namespaces, NsId, Procs, ROOT_NS, VarStore};
 use tcl_syntax::glob::{is_literal_bytes, string_match, string_match_bytes};
@@ -178,12 +180,12 @@ fn not_a_proc(name: &str) -> CmdError {
 ///   (`::ns::name`). The qualifier resolves relative to the current namespace; an
 ///   unknown namespace yields the empty list.
 /// - An **unqualified** `pattern` (or none) lists the current namespace's members
-///   glob-filtered. For `info commands` only, the global namespace's commands are
-///   merged in when the current namespace is not global (command resolution falls
-///   back to global) — `info procs` never merges global. The asymmetry is C's.
+///   glob-filtered. For `info commands` only, the commands of the namespace path
+///   and of the global namespace are merged in, as command resolution finds them
+///   there — `info procs` never merges them. The asymmetry is C's.
 ///
-/// Results are sorted, so the listing is deterministic rather than following
-/// C's hash order.
+/// The commands of one namespace are sorted, so the listing is deterministic
+/// rather than following C's hash order. The namespaces keep their order.
 pub fn command_list<O, V>(ops: &mut O, pattern: Option<&V>, procs_only: bool) -> V
 where
     O: ValueOps<Value = V> + Namespaces,
@@ -199,16 +201,23 @@ where
             }
         })
     } else {
-        let mut v = if procs_only {
+        let mut groups = vec![if procs_only {
             ops.procs_in(cur)
         } else {
             ops.commands_in(cur)
-        };
-        // `info commands` (not `info procs`) also sees the global commands.
-        if !procs_only && cur != ROOT_NS {
-            v.extend(ops.commands_in(ROOT_NS));
+        }];
+        if !procs_only {
+            groups.extend(ops.path_of(cur).into_iter().map(|ns| ops.commands_in(ns)));
+            if cur != ROOT_NS {
+                groups.push(ops.commands_in(ROOT_NS));
+            }
         }
-        finish_unqualified(v, pat.as_deref())
+        let mut seen = HashSet::new();
+        groups
+            .into_iter()
+            .flat_map(|group| finish_unqualified(group, pat.as_deref()))
+            .filter(|name| seen.insert(name.clone()))
+            .collect()
     };
     build_name_list(ops, names)
 }
