@@ -4030,6 +4030,71 @@ fn w210_a_nested_catch_does_not_stop_a_caught_global_script() {
     }
 }
 
+/// A read that no script known only at run time can precede, and one after an
+/// `unset` that follows the script, keep their warning, in a procedure and at
+/// the top level (#3724).
+#[test]
+fn w210_a_read_no_script_can_supply_is_reported_at_every_level() {
+    let bodies = [
+        ("puts $x; if {$c} $s", true),
+        ("puts $x; catch $s", true),
+        ("puts $x; while {$c} $s", true),
+        ("if {$c} $s; unset x; puts $x", true),
+        ("catch $s; unset -nocomplain x; puts $x", true),
+        ("catch $s; catch {unset x}; puts $x", true),
+        ("catch $s; catch {unset x} m; puts $x", true),
+        ("if {$c} $s; catch {unset -nocomplain x}; puts $x", true),
+        ("catch $s; catch {set x 2; unset x}; puts $x", true),
+        ("catch $s; catch {catch {unset x}}; puts $x", true),
+        ("foreach i {1 2} {catch $s; catch {unset x}; puts $x}", true),
+        ("catch $s; puts $x", false),
+        ("if {$c} $s; puts $x", false),
+        ("catch {unset x}; catch $s; puts $x", false),
+        ("catch $s; catch {unset y}; puts $x", false),
+        ("catch $s; catch {unset x}; catch $s; puts $x", false),
+    ];
+    for (body, unset) in bodies {
+        for source in [
+            format!("set s {{set x 1}}\nset c 1\n{body}\n"),
+            format!("proc p {{s c}} {{\n{body}\n}}\np {{set x 1}} 1\n"),
+        ] {
+            let found = w210_positions(&source, "tcl8.6");
+            assert_eq!(!found.is_empty(), unset, "{source}");
+            for (series, tclsh) in tclshs_from("8.6") {
+                let run = common::run_tclsh_file(std::path::Path::new(&tclsh), &source)
+                    .expect("run the control");
+                let missing = String::from_utf8_lossy(&run.stderr).contains("can't read \"x\"");
+                assert_eq!(missing, unset, "tclsh{series}: {source}");
+            }
+        }
+    }
+}
+
+/// #3574: a script that runs later in a loop does not hide that an `unset` or
+/// a read inside `catch` finds no variable on the first pass.
+#[test]
+fn a_later_script_does_not_hide_a_caught_first_pass_3574() {
+    for (body, code) in [
+        ("catch {unset f}\nset r [switch $t $s]", Some("W213")),
+        ("catch {puts $f}\nset r [switch $t $s]", Some("W210")),
+        ("try {unset f} on error {} {}\ncatch $s", Some("W213")),
+        ("catch {set q 1; unset f}\nset r [if 1 $s]", Some("W213")),
+        ("catch {catch $s; unset f}", None),
+        ("set r [switch $t $s]\ncatch {unset f}", None),
+        ("set r [switch $t $s]\ncatch {puts $f}", None),
+    ] {
+        let source = format!(
+            "proc p {{s t}} {{\nforeach i {{1 2}} {{\n{body}\n}}\n}}\np {{a {{set f 1}}}} a\n"
+        );
+        let found: Vec<_> = diagnostics_at(&source, "tcl8.6", &["W210", "W213"])
+            .into_iter()
+            .map(|(_, _, code)| code)
+            .filter(|code| code == "W210" || code == "W213")
+            .collect();
+        assert_eq!(found, Vec::from_iter(code.map(str::to_owned)), "{source}");
+    }
+}
+
 /// #3228: a helper binds the name it is given where its other path raises, or
 /// where only a loop that makes no pass leaves it unset.
 #[test]
