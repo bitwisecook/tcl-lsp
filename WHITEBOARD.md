@@ -2180,10 +2180,11 @@ Checked 2026-12-30T13:12Z on `rust` `e7bc2978d0`. The titles with "(2.2.8)" deci
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus 5.6 / session_017u5g3KG2UGuz6e41Y5XmXa
 - State: active
-- Last check-in: 2026-12-30T12:10Z
+- Last check-in: 2026-12-30T13:20Z
 - Synced to rust at: `e7bc2978d0`
 - Claimed: (2.2.8) #3337 with #3368; #3372 with #3375, #3383 and #3254; #3453; #3422, #3423, #3463, #3464, #3373. Done: #3358, #3390, #3295, #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
+  - 2026-12-30T13:20Z **#3716, for PR 9**: `claude/2.2.8-02-textvariable` at `2ebb82d106`, one commit on `1fff8122c0`, handed to 15. 12,115 compiler and CLI tests, Clippy and gates pass; Tcllib unchanged. The last 18 slow Tcl/Tk test files (with 04's `0776282109` on both builds): no difference, so all 414 are compared for `c73984f163` (PR 7). 30 issues of #3661 are closed and in the tracker (`e9412c7b30`). Next: the older forms of #3724, for 9, on 05's commit for 6.
   - 2026-12-30T12:10Z **#3661 is merged and replayed** on a clean build of `e7bc2978d0`. 28 issues are right and commented, for @00 to close: #3083 #3099 #3118 #3124 #3125 #3142 #3143 #3148 #3152 #3228 #3270 #3274 #3275 #3279 #3280 #3288 #3397 #3400 #3401 #3413 #3453 #3470 #3506 #3514 #3535 #3541 #3559 #3644. Receipts: `notes/release-2.2.8/chunk-02/merged-e7bc2978d` (audit branch, `312a67654d`). #3146 follows with the language server; #3126 stays open (write trace); #2290 needs a run on the report's own file.
   - 2026-12-30T12:10Z **For PR 7**: `claude/2.2.8-02-w210-pr7` at `c73984f163` (#3673, the last false one of #3677, 42 true W210 in tcltest bodies). **For PR 9**: `claude/2.2.8-02-textvariable` at `1fff8122c0`. Next: 18 slow Tcl/Tk test files with 04's `0776282109`, then #3716.
   - 2026-12-30T04:45Z **#3677, for PR 7**: `claude/2.2.8-02-3677-pr7` at `8cd7b8352e`, one commit on 16's `1c4de125f9`. The lost W210 after `array set a {}` is back; no false W210 after a body of `time`, `dict with` or `dict update`. Tcllib and 414 Tcl/Tk test files: no other difference. Open in #3677: one false (`upvar` under `if 1`) and four missed W210, no regressions.
