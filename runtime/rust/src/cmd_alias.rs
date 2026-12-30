@@ -881,9 +881,8 @@ fn interp_eval(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(path) => path,
         Err(code) => return code,
     };
-    let script = crate::cmd_eval::join_body(&argv[3..]);
-    let location = interp.sole_script_location(&argv[3..]);
-    let code = crate::cmd_coro::without_yield(|| interp.eval_in_child(&path, &script, location));
+    let script = interp.child_script(&argv[3..]);
+    let code = crate::cmd_coro::without_yield(|| interp.eval_in_child(&path, script));
     interp.clear_error_logged();
     code
 }

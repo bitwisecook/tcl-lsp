@@ -320,6 +320,14 @@ struct ArgLoc {
     compiled: bool,
 }
 
+/// A script on its way into an interpreter.
+pub(crate) struct ChildScript {
+    text: Vec<u8>,
+    /// The file and line that hold it, if any do.
+    location: Option<(Option<Rc<[u8]>>, u32)>,
+    evaluation: CommandEvaluation,
+}
+
 /// One variable-trace callback collected during namespace teardown: the
 /// variable's reported name (including any `(element)`), the trace's command
 /// prefix, and whether it was registered through the deprecated 8.x
@@ -9387,21 +9395,29 @@ impl Interp {
         frame
     }
 
-    /// Where an `eval` in an interpreter finds the script that `words` make:
-    /// a sole word that is no literal passes for the command's name.
-    pub(crate) fn sole_script_location(
-        &self,
-        words: &[*mut TclObj],
-    ) -> Option<(Option<Rc<[u8]>>, u32)> {
-        match words {
+    /// The script that the `words` of an `eval` in an interpreter make. A sole
+    /// word that is no literal is found at the command's name, and canonical
+    /// lists run without being compiled.
+    pub(crate) fn child_script(&self, words: &[*mut TclObj]) -> ChildScript {
+        let list = words
+            .iter()
+            .all(|&word| crate::list::is_pure_list(word) || obj_bytes(word).is_empty());
+        let location = match words {
             &[script] => self.arg_loc(script).or_else(|| {
                 let frames = self.cmd_frames.borrow();
-                let command = frames
-                    .last()
-                    .filter(|_| !crate::list::is_pure_list(script))?;
+                let command = frames.last().filter(|_| !list)?;
                 Some((Some(command.file.clone()?), command.line))
             }),
             _ => None,
+        };
+        ChildScript {
+            text: crate::cmd_eval::join_body(words),
+            location,
+            evaluation: if list {
+                CommandEvaluation::Direct
+            } else {
+                CommandEvaluation::Compiled
+            },
         }
     }
 
@@ -10927,9 +10943,8 @@ impl Interp {
                 if argv.len() < 3 {
                     return self.child_wrong_args(argv, b" eval arg ?arg ...?");
                 }
-                let script = crate::cmd_eval::join_body(&argv[2..]);
-                let location = self.sole_script_location(&argv[2..]);
-                let code = self.eval_in_child(&[name.to_vec()], &script, location);
+                let script = self.child_script(&argv[2..]);
+                let code = self.eval_in_child(&[name.to_vec()], script);
                 self.clear_error_logged();
                 code
             }
@@ -11994,26 +12009,19 @@ impl Interp {
     /// Runs through [`with_child`](Self::with_child), so a parent command invoked
     /// *during* this eval — via a child→parent alias — can re-enter the same child
     /// (`interp invokehidden $child …`), which the Safe Base relies on.
-    ///
-    /// `location` is the file and line that hold `script`, if any do.
-    pub(crate) fn eval_in_child(
-        &mut self,
-        path: &[Vec<u8>],
-        script: &[u8],
-        location: Option<(Option<Rc<[u8]>>, u32)>,
-    ) -> Code {
+    pub(crate) fn eval_in_child(&mut self, path: &[Vec<u8>], script: ChildScript) -> Code {
         YIELD_BARRIERS.with(|d| d.set(d.get() + 1));
-        let code = self.eval_at_path(path, script, location);
+        let code = self.eval_at_path(path, script);
         YIELD_BARRIERS.with(|d| d.set(d.get() - 1));
         code
     }
 
-    fn eval_at_path(
-        &mut self,
-        path: &[Vec<u8>],
-        script: &[u8],
-        location: Option<(Option<Rc<[u8]>>, u32)>,
-    ) -> Code {
+    fn eval_at_path(&mut self, path: &[Vec<u8>], script: ChildScript) -> Code {
+        let ChildScript {
+            text,
+            location,
+            evaluation,
+        } = script;
         let reset_descendants = |target: &Self| {
             target.update_descendant_cancellations(|state| {
                 if state.eval_depth.get() == 0 {
@@ -12024,8 +12032,7 @@ impl Interp {
         if path.is_empty() {
             reset_descendants(self);
             let frame = Some(self.script_frame(location));
-            let evaluation = CommandEvaluation::Compiled;
-            return self.eval_framed_boundary(script, evaluation, frame, |_, code| code);
+            return self.eval_framed_boundary(&text, evaluation, frame, |_, code| code);
         }
         match self.with_child_path(path, |target| {
             reset_descendants(target);
@@ -12034,8 +12041,7 @@ impl Interp {
             // exceptional one through (`Tcl_AllowExceptions`).
             let outermost = target.eval_depth.get() == 0;
             let frame = Some(target.script_frame(location));
-            let evaluation = CommandEvaluation::Compiled;
-            target.eval_framed_boundary(script, evaluation, frame, |target, code| {
+            target.eval_framed_boundary(&text, evaluation, frame, |target, code| {
                 let code = if outermost {
                     target.settle_return(code)
                 } else {
