@@ -33,9 +33,10 @@ use tcl_registry::special_vars::SpecialVarSpec;
 use tcl_registry::{ArgRole, Traits};
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 use tcl_source::segment::SegmentedCommand;
-use tcl_syntax::naming::is_qualified;
+use tcl_syntax::naming::{is_qualified, var_reference_for_style};
 
 use super::handed_scripts::words_of;
+use super::method_reads::is_computed;
 use super::relayed_scripts::{NeverRun, Relayed};
 use super::spelled_reads::{
     SpelledReads, commands, scripts_in_frame, spelled_names, variable_base,
@@ -76,7 +77,7 @@ impl Analyser {
             caught: false,
         };
         self.collect_detached(&source, top, &NeverRun::of(cu), &mut reads);
-        if reads.is_empty() || self.sets_a_computed_name() {
+        if reads.is_empty() || self.sets_an_unspelled_name() {
             return;
         }
         for Read {
@@ -165,6 +166,66 @@ impl Analyser {
                     .get_for_surface(word, registry.own_surface_query())
                     .is_some_and(|spec| spec.traits.contains(Traits::SOURCES_FILE))
             })
+    }
+
+    /// Whether the document may set a variable that it does not spell. Where a
+    /// procedure links its own arguments, the calls to it spell them.
+    fn sets_an_unspelled_name(&self) -> bool {
+        let links_arguments = std::cell::Cell::new(false);
+        let writes = self.any_command(&self.source, true, 0, &|command| {
+            let links = self.links_its_arguments(command);
+            links_arguments.set(links_arguments.get() || links);
+            !links && self.writes_computed_name(command)
+        });
+        writes
+            || links_arguments.get()
+                && (self.any_command(&self.source, false, 0, &|command| {
+                    self.calls_a_procedure_with(command, &is_computed)
+                }) || self.any_command(&self.source, true, 0, &|command| {
+                    self.calls_a_procedure_with(command, &|word| {
+                        is_computed(word) && !self.is_an_argument(word)
+                    })
+                }))
+    }
+
+    /// Whether every name that the call links and does not spell is an argument
+    /// of the procedure around it.
+    fn links_its_arguments(&self, command: &SegmentedCommand) -> bool {
+        let registry = self.profile_registry();
+        words_of(command).is_some_and(|(head, words)| {
+            registry
+                .facts()
+                .call_traits(head, &words)
+                .contains(Traits::CREATES_SCOPE_ALIAS)
+                && words
+                    .iter()
+                    .all(|word| !is_computed(word) || self.is_an_argument(word))
+        })
+    }
+
+    /// Whether `word` is `$name`, with the name of some procedure's argument.
+    fn is_an_argument(&self, word: &str) -> bool {
+        let name = var_reference_for_style(word, self.lexer_config().braced_var);
+        let mut procedures = self.result.all_procs.values();
+        word.starts_with('$')
+            && procedures.any(|it| it.params.iter().any(|formal| formal.name == name))
+    }
+
+    fn calls_a_procedure_with(
+        &self,
+        command: &SegmentedCommand,
+        holds: &dyn Fn(&str) -> bool,
+    ) -> bool {
+        command
+            .texts
+            .first()
+            .is_some_and(|head| self.procedures_called(head).next().is_some())
+            && command
+                .argv
+                .iter()
+                .zip(&command.texts)
+                .skip(1)
+                .any(|(token, text)| token.kind != TokenType::Str && holds(text))
     }
 
     fn collect_detached(

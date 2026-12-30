@@ -53,7 +53,7 @@ fn words(text: &str) -> impl Iterator<Item = &str> {
         .filter(|word| !word.is_empty())
 }
 
-fn is_computed(word: &str) -> bool {
+pub(super) fn is_computed(word: &str) -> bool {
     word.contains(['$', '['])
 }
 
@@ -200,7 +200,7 @@ impl Analyser {
 
     /// Whether `holds` holds for a command of `text`, or of a script in it. With
     /// `data`, every braced word is taken for a script.
-    fn any_command(
+    pub(super) fn any_command(
         &self,
         text: &str,
         data: bool,
@@ -244,15 +244,8 @@ impl Analyser {
         })
     }
 
-    /// Whether the document sets a variable whose name it computes.
-    pub(super) fn sets_a_computed_name(&self) -> bool {
-        self.any_command(&self.source, true, 0, &|command| {
-            self.writes_computed_name(command)
-        })
-    }
-
     /// Whether the call sets a variable whose name it computes.
-    fn writes_computed_name(&self, command: &SegmentedCommand) -> bool {
+    pub(super) fn writes_computed_name(&self, command: &SegmentedCommand) -> bool {
         let Some((head, args)) = command.texts.split_first() else {
             return false;
         };

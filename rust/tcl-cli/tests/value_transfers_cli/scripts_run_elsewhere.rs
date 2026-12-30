@@ -123,6 +123,9 @@ fn w210_a_detached_script_after_a_write_through_a_computed_name() {
             "set n [format %c 120]\nset $n 1\ncatch {uplevel #0 {puts $x}}",
             "array set [format %c 120] {a 1}\nafter 0 {puts $x(a)}",
             "set n [format %c 120]\nputs $n\nafter 0 {puts §$x}",
+            "proc p n {upvar 1 $n v; set v 1}\nset k [format %c 120]\np $k\nafter 0 {puts $x}",
+            "proc p n {upvar 1 y$n v; set v 1}\np x\nafter 0 {puts $yx}",
+            "proc p n {upvar 1 $n v; set v 1}\np y\nafter 0 {puts §$x}",
         ],
     );
 }
