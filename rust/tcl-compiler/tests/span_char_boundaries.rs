@@ -34,6 +34,9 @@
 //! aborted on it; the LSP contained the panic and published **nothing**, so the
 //! file read as clean while a `WARNING IRULE3102` URL-evasion finding went
 //! missing.
+//!
+//! A word like that at the end of an unfinished file is the other form: its
+//! value can be longer than what is left of the text.
 
 use tcl_compiler::analyser::Analyser;
 
@@ -194,6 +197,42 @@ fn body_text_in_region_leaves_a_position_preserving_overlay_alone() {
     // An ordinary braced body fills its region exactly and is untouched.
     let src = "if {1} {puts hi}\n";
     assert_eq!(body_text_in_region(src, 8, 15, "puts hi"), "puts hi");
+}
+
+#[test]
+fn a_compound_body_longer_than_the_rest_of_the_text_is_clamped() {
+    use tcl_compiler::segmenter::body_text_in_region;
+
+    // The text spells `$m` as `${m}`, one byte more than the source has left.
+    let src = "proc p x {puts \"}$m$";
+    assert_eq!(body_text_in_region(src, 10, 16, "puts \"${m}$"), "puts \"");
+    // The region of an isolated fragment is not in the source.
+    assert_eq!(body_text_in_region("ab", 0, 9, "set x"), "set x");
+}
+
+/// Programs that a person may be in the middle of typing (#3683).
+const UNFINISHED: &[&str] = &[
+    "proc p x {puts \"}$m$",
+    "proc p } {t {}\"\" \"}$c$x",
+    "if {$a eq \"}$b$\"} {puts \"[c \"$d\"]$\"} else {eval {puts \"}é$m$n\"}}",
+    "namespace eval n {proc q {a {b c}} {foreach i $a {puts \"}$i$b$\"}}}",
+    "switch -- $a {a {puts \"$a[\"} \"b c\" {set b(é$a) \"}$b$\"} default {catch {d} e}}",
+    "when HTTP_REQUEST {if {[HTTP::uri] eq \"}\"} {log \"}$u$v\"; pool p}}",
+];
+
+#[test]
+fn a_text_cut_off_anywhere_is_analysed_and_optimised() {
+    for program in UNFINISHED {
+        for (at, letter) in program.char_indices() {
+            let left_out = format!("{}{}", &program[..at], &program[at + letter.len_utf8()..]);
+            for text in [&program[..at + letter.len_utf8()], &left_out] {
+                assert_spans_are_sliceable(text, "tcl8.6");
+                assert_spans_are_sliceable(text, "f5-irules");
+                let registry = tcl_registry::default_registry();
+                let _ = tcl_compiler::optimiser::optimise_source_multipass(text, registry, None, 3);
+            }
+        }
+    }
 }
 
 // The lowering side of the same guard.
