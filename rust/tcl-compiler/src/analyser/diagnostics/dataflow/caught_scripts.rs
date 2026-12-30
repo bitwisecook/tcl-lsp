@@ -51,8 +51,10 @@ impl Analyser {
         let (judged, others) = std::mem::take(first)
             .into_iter()
             .partition::<HashMap<_, _>, _>(|(name, _)| answers(name));
+        let judged = (judged.into_iter())
+            .filter(|(name, read)| !guards.is_surely_set(fu, &plain.source, (name, *read)));
         // Most answers need no other analysis of the document.
-        let (known, mut missed) = judged.into_iter().partition::<Vec<_>, _>(|(name, read)| {
+        let (known, mut missed) = judged.partition::<Vec<_>, _>(|(name, read)| {
             guards.success_leaves_unset(fu, &plain.source, (name, *read))
         });
         *first = others;
@@ -63,8 +65,9 @@ impl Analyser {
         }
         let document = self.source.clone();
         let reads = self.first_reads_of(&plain.source, frame, &registry);
+        let guards = Guards::new(self, &registry, frame);
         for (name, read) in reads {
-            if answers(&name) {
+            if answers(&name) && !guards.is_surely_set(fu, &plain.source, (&name, read)) {
                 first.entry(name).or_insert(read);
             }
         }
