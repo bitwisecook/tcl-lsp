@@ -1277,9 +1277,8 @@ impl<'a> Solver<'a> {
             .chain(global_scripts);
         for (identity, fu) in functions {
             let frame = match identity {
-                FunctionUnitIdentity::TopLevel | FunctionUnitIdentity::Other("") => {
-                    Frame::Namespace
-                }
+                FunctionUnitIdentity::TopLevel => Frame::Script,
+                FunctionUnitIdentity::Other("") => Frame::Namespace,
                 FunctionUnitIdentity::Procedure(_) => Frame::Local,
                 FunctionUnitIdentity::Other(name) => {
                     let module = &cu.ir_module;

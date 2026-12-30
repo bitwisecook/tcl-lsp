@@ -390,6 +390,7 @@ fn named_param(
         .name_in(word);
     let version = stmt.uses.get(&fu.ssa.var_symbol(name)?);
     let param = params.iter().position(|param| param == name)?;
+    // registry-axis-ok: irreducible — the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact; until never
     let is_rest = name == "args" && param + 1 == params.len();
     (version.is_none_or(|&version| version == 0) && !is_rest).then_some(param)
 }
