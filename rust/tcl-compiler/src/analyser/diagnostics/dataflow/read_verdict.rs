@@ -503,6 +503,7 @@ impl Analyser {
             && reads_only_array_base(
                 read.statement,
                 read.name,
+                may_define_at(fu, read.block, read.index, read.name),
                 self.registry.as_deref(),
                 self.lexer_config(),
             )
