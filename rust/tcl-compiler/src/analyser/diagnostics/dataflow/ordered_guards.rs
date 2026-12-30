@@ -72,6 +72,8 @@ use crate::var_scoping::{
 };
 
 mod caught_errors;
+mod caught_hosts;
+mod plain_form;
 mod root_script;
 
 /// A command that gives a word a meaning: `set n …`, `proc p …`,
@@ -167,6 +169,9 @@ struct Scope {
     certain: Certain,
     /// The same, when the procedure it is in runs.
     certain_there: Certain,
+    /// The outermost script of a `catch` or `try` of the document's own code
+    /// that it is in, which stops its errors.
+    catcher: Option<usize>,
     /// The namespace its command runs in.
     namespace: Rc<str>,
     outer: u32,
@@ -189,6 +194,9 @@ struct Index {
     by_element: FxHashMap<String, Vec<usize>>,
     /// The commands outside any procedure that run a script in another frame.
     elsewhere: Vec<Span>,
+    /// Those of them whose errors a `catch` or `try` stops, with
+    /// [`Scope::catcher`].
+    caught: Vec<(Span, usize)>,
     /// The commands that link variables, each with the tails of their names.
     links: Vec<(Span, Vec<String>)>,
     /// The writers of a qualified name.
@@ -3126,9 +3134,7 @@ impl<'a> Guards<'a> {
                 out.scopes.push(Scope {
                     command: command_span,
                     word: (runs != Certain::Chosen).then_some(word),
-                    procedure: procedure
-                        .then_some(id)
-                        .or_else(|| scope.and_then(|scope| out.scopes[scope].procedure)),
+                    procedure: procedure.then_some(id).or_else(|| out.procedure_of(scope)),
                     parent: scope,
                     local: procedure || (out.is_local(scope) && !(evaluated && shifts_frame)),
                     deferred: procedure || out.is_deferred(scope),
@@ -3141,6 +3147,7 @@ impl<'a> Guards<'a> {
                     } else {
                         runs.given(sure != Sure::No)
                     },
+                    catcher: out.catcher_of(inner, scope, runs).filter(|_| !procedure),
                     namespace: Rc::clone(namespace),
                     outer,
                 });
@@ -3186,6 +3193,8 @@ impl<'a> Guards<'a> {
         if self.runs_elsewhere(head, &args) {
             if !out.is_deferred(scope) {
                 out.elsewhere.push(span);
+                let catcher = out.catcher(scope);
+                out.caught.extend(catcher.map(|catcher| (span, catcher)));
             }
             let bodies = self
                 .registry
@@ -3717,6 +3726,16 @@ impl Index {
     /// Whether a procedure runs `scope`.
     fn is_deferred(&self, scope: Option<usize>) -> bool {
         scope.is_some_and(|scope| self.scopes[scope].deferred)
+    }
+
+    fn catcher(&self, scope: Option<usize>) -> Option<usize> {
+        self.scopes[scope?].catcher
+    }
+
+    /// What stops the errors of the new scope `id`, which stands in `parent`.
+    fn catcher_of(&self, id: usize, parent: Option<usize>, runs: Certain) -> Option<usize> {
+        self.catcher(parent)
+            .or_else(|| (runs == Certain::First).then_some(id))
     }
 
     /// Where the document runs `definer`: at any time, for a procedure's.

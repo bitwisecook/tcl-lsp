@@ -996,29 +996,16 @@ impl Analyser {
         textually_referenced
     }
 
-    /// Per-function diagnostic dispatcher with the full
-    /// suppression context.
-    ///
-    /// Adds `cross_event_vars` on top of
-    /// [`Self::emit_cfg_ssa_diagnostics_for_function_with_extra`].
-    /// Used by the W220 IR-paths port to suppress dead-store
-    /// diagnostics for variables a `::when::*` proc may carry
-    /// across iRule events (`cu.connection_scope.cross_event_defs
-    /// | cross_event_imports`) and for `pkgIndex.tcl` `$dir`,
-    /// which the package loader assigns before the script body
-    /// runs.
-    ///
-    /// `module` holds the module's procedures where the caller has them, so
-    /// the read-before-set check reads what a call to one does to the places
-    /// it names from its transfer summary.
-    fn emit_cfg_ssa_diagnostics_for_function_full(
+    /// Run `check` with what the read-before-set checks of `function_unit` know of
+    /// its frame.
+    fn with_read_frame<R>(
         &mut self,
         function_unit: &crate::compilation_unit::FunctionUnit,
         frame: BodyFrame<'_>,
-        (extra_known_defined, cross_event_vars): (&HashSet<String>, &HashSet<String>),
-        module: Option<&ModuleProcedures<'_>>,
+        (extra_known_defined, module): (&HashSet<String>, Option<&ModuleProcedures<'_>>),
         guards: &dataflow::GuardCache,
-    ) {
+        check: impl FnOnce(&mut Self, &dataflow::ReadFrame<'_>) -> R,
+    ) -> R {
         let defined = collect_defined_vars(&function_unit.cfg);
         // Alias recognition is registry-driven; fall back to the cached
         // default registry when the analyser has none loaded.
@@ -1045,7 +1032,6 @@ impl Analyser {
             |name| params.contains(name) || extra_known_defined.contains(name),
             scan_registry,
         );
-        let textually_referenced = self.textual_references(function_unit, cross_event_vars);
         // Frame identity comes from the caller, which knows which of the
         // compilation unit's body maps it is iterating.  It must not be
         // re-derived by probing those maps for `function_unit.name`: a
@@ -1054,15 +1040,6 @@ impl Analyser {
         // [`BodyFrame`]).
         let ir_proc = frame.procedure();
         let initial_global = frame.is_initial_global();
-        self.emit_dead_store_diagnostics(function_unit, &defined, &observed, cross_event_vars);
-        self.emit_unused_variable_diagnostics(
-            function_unit,
-            &defined,
-            &observed,
-            &textually_referenced,
-        );
-        self.emit_possible_paste_error_diagnostics(function_unit);
-        self.emit_w102_template_plans(function_unit);
         // Shared read-before-set context: the SCCP-executable block set and
         // the name-level suppression (`dict with` keys, qualified-`variable`
         // alias tails, dict vars), threaded through both the version-0
@@ -1108,7 +1085,65 @@ impl Analyser {
             unread_arguments: &unread_arguments,
             command_mutations: module.map(ModuleProcedures::command_mutations),
         };
-        self.emit_read_before_set_diagnostics(function_unit, &read_frame);
+        check(self, &read_frame)
+    }
+
+    /// Per-function diagnostic dispatcher with the full
+    /// suppression context.
+    ///
+    /// Adds `cross_event_vars` on top of
+    /// [`Self::emit_cfg_ssa_diagnostics_for_function_with_extra`].
+    /// Used by the W220 IR-paths port to suppress dead-store
+    /// diagnostics for variables a `::when::*` proc may carry
+    /// across iRule events (`cu.connection_scope.cross_event_defs
+    /// | cross_event_imports`) and for `pkgIndex.tcl` `$dir`,
+    /// which the package loader assigns before the script body
+    /// runs.
+    ///
+    /// `module` holds the module's procedures where the caller has them, so
+    /// the read-before-set check reads what a call to one does to the places
+    /// it names from its transfer summary.
+    fn emit_cfg_ssa_diagnostics_for_function_full(
+        &mut self,
+        function_unit: &crate::compilation_unit::FunctionUnit,
+        frame: BodyFrame<'_>,
+        (extra_known_defined, cross_event_vars): (&HashSet<String>, &HashSet<String>),
+        module: Option<&ModuleProcedures<'_>>,
+        guards: &dataflow::GuardCache,
+    ) {
+        let defined = collect_defined_vars(&function_unit.cfg);
+        // Alias recognition is registry-driven; fall back to the cached
+        // default registry when the analyser has none loaded.
+        let scan_registry = self.registry.as_deref().map_or_else(
+            || {
+                tcl_registry::model::ingress::static_context_for("tcl8.6")
+                    .commands()
+                    .as_ref()
+            },
+            |r| r,
+        );
+        let observed =
+            crate::optimiser::store_observers::ObservedNames::of(function_unit, scan_registry);
+        let textually_referenced = self.textual_references(function_unit, cross_event_vars);
+        let ir_proc = frame.procedure();
+        self.emit_dead_store_diagnostics(function_unit, &defined, &observed, cross_event_vars);
+        self.emit_unused_variable_diagnostics(
+            function_unit,
+            &defined,
+            &observed,
+            &textually_referenced,
+        );
+        self.emit_possible_paste_error_diagnostics(function_unit);
+        self.emit_w102_template_plans(function_unit);
+        self.with_read_frame(
+            function_unit,
+            frame,
+            (extra_known_defined, module),
+            guards,
+            |analyser, read_frame| {
+                analyser.emit_read_before_set_diagnostics(function_unit, read_frame);
+            },
+        );
         self.emit_branch_fact_diagnostics(function_unit);
         self.emit_invalid_ip_diagnostics(function_unit);
         self.emit_w233_divide_by_zero(function_unit);

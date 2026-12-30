@@ -312,6 +312,28 @@ evaluates as written, and a `return`, `break` or `continue`. So a read after
 a loop catches is not taken to hold after it, and neither is an error an event
 handler or the auto-loader meets.
 
+## Caught scripts of the global frame
+
+`uplevel #0 {…}` and `namespace eval` at the document's own level run their
+script in the frame they stand in, but they hide its writes from the control
+flow: an error before a write leaves the global unset, and what the program does
+with that error decides whether a later read may find it so (#3673).
+
+`Guards::plain_form` therefore writes such a script in the place of its command,
+padded with spaces so that every offset stays the same, and
+`judge_caught_scripts` analyses that text as it would the document. Its answer
+replaces the first one for the globals those scripts write, and for nothing else.
+A name is left out where a frame command that cannot be written in place
+mentions it, or where a `namespace eval` script spells it without `::`.
+
+The control flow takes the writes in the `catch` of a condition to happen. Where
+the command that holds that `catch` does nothing that matters to a read
+(`if {[catch {…}]} {puts bad}`, `Guards::idle_host`), the read that was reported
+before stays reported if the `catch` alone would give it, or if the handler
+unsets the name. A `continue` or `break` matters up to the end of its loop, and
+beyond it where the loop ends only once the script succeeds (`while 1`). A
+command that tests a variable holding the outcome counts like a handler.
+
 ## Bodies that always run
 
 The body of `time`, `dict with` or `dict update` runs in the caller's frame

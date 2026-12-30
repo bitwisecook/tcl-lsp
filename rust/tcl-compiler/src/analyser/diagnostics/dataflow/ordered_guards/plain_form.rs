@@ -1,0 +1,253 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The document without the commands that run a caught script in the global
+//! frame.
+//!
+//! `uplevel #0 {…}` and `namespace eval` in code of the document's own level run
+//! their script in the frame they stand in. Where a `catch` or `try` stops an
+//! error of it, what it leaves depends on what handles that error, which the
+//! plain analysis follows once the script stands in the place of its command.
+
+use super::caught_hosts::Host;
+use super::root_script::{Spelling, spelling_of};
+use super::{
+    ArgRole, FxHashSet, Guards, Role, Span, command_args, is_braced, mentions, word_spans,
+};
+
+/// The document's text, as long as before, with each such script in the place of
+/// its command, and the globals that it answers for.
+pub(in super::super) struct PlainForm {
+    pub source: String,
+    pub names: Vec<String>,
+    hosts: Vec<Host>,
+    /// Those that are certainly unset after the last such write, with where.
+    unset: Vec<(String, u32)>,
+}
+
+impl PlainForm {
+    /// The text for the read at `read`, with each command around a `catch` that
+    /// does not matter to it reduced to that, if there is any.
+    pub fn bare_for(&self, read: u32) -> Option<String> {
+        let mut hosts = self.hosts.iter().filter(|host| host.is_idle_at(read));
+        let first = hosts.next()?;
+        let mut bare = self.source.clone().into_bytes();
+        for host in std::iter::once(first).chain(hosts) {
+            host.reduce(&mut bare);
+        }
+        String::from_utf8(bare).ok()
+    }
+
+    /// Whether something may have unset `name` after its last write.
+    pub fn is_unset(&self, name: &str, read: u32) -> bool {
+        (self.unset.iter()).any(|(unset, from)| unset == name && *from < read)
+            || (self.hosts.iter())
+                .any(|host| host.is_idle_at(read) && host.unset.iter().any(|unset| unset == name))
+    }
+}
+
+fn holds(outer: Span, inner: Span) -> bool {
+    outer.as_range().contains(&(inner.start() as usize)) && inner.end() <= outer.end()
+}
+
+impl Guards<'_> {
+    pub(in super::super) fn plain_form(&self) -> Option<PlainForm> {
+        let index = self.index();
+        let caught = |id: usize| self.is_in_caught(id);
+        // `uplevel` in a namespace's script leaves the namespace, too.
+        let shifted = |id: usize| {
+            let scope = index.definers[id].scope;
+            scope.is_some_and(|scope| index.scopes[scope].shifted)
+        };
+        let mut names: FxHashSet<&str> = index
+            .by_variable
+            .iter()
+            .filter_map(|(name, writers)| {
+                let (space, tail) = name.rsplit_once("::")?;
+                let mut writers = writers.iter().filter(|&&id| caught(id));
+                let global = writers.any(|&id| space.is_empty() || shifted(id));
+                (global && !tail.contains(['(', '$', '['])).then_some(tail)
+            })
+            .collect();
+        let mut source = self.analyser.source.clone().into_bytes();
+        let mut in_place = Vec::new();
+        let mut left: Vec<Span> = Vec::new();
+        for &command in &index.elsewhere {
+            if names.is_empty() {
+                return None;
+            }
+            if left.iter().any(|&outer| holds(outer, command)) {
+                continue;
+            }
+            let judged = (index.caught.iter()).any(|&(caught, _)| holds(command, caught));
+            let placed = self.script_in_place(command);
+            // The names it hides: all it mentions, or those of its namespace.
+            let own = match placed {
+                Some((_, true)) => String::new(),
+                Some((script, false)) => self.without_other_frames(script),
+                None => self.slice(command).to_owned(),
+            };
+            let shows = |name: &str| {
+                let global = || matches!(spelling_of(&own, name), Spelling::Global);
+                !mentions(&own, name) || (placed.is_some() && global())
+            };
+            if judged {
+                names.retain(|name| shows(name));
+            } else if placed.is_none() || !names.iter().all(|name| shows(name)) {
+                left.push(command);
+                continue;
+            }
+            if let Some((script, _)) = placed {
+                in_place.push(script);
+                blank_around(&mut source, command, script);
+            }
+        }
+        if names.is_empty() {
+            return None;
+        }
+        for script in in_place {
+            for name in &names {
+                spell_bare(&mut source[script.as_range()], name);
+            }
+        }
+        let source = String::from_utf8(source).ok()?;
+        let catchers: FxHashSet<usize> = index.caught.iter().map(|&(_, id)| id).collect();
+        let hosts = (catchers.into_iter())
+            .filter_map(|catcher| self.idle_host(catcher, &names, &source))
+            .collect();
+        let unset = (names.iter())
+            .filter_map(|name| Some(((*name).to_owned(), self.unset_after_caught(name)?)))
+            .collect();
+        Some(PlainForm {
+            hosts,
+            unset,
+            names: names.into_iter().map(str::to_owned).collect(),
+            source,
+        })
+    }
+
+    /// Whether the definer stands in a caught script of another frame.
+    fn is_in_caught(&self, id: usize) -> bool {
+        let index = self.index();
+        let writer = &index.definers[id];
+        writer.role != Role::Procedure
+            && !index.is_deferred(writer.scope)
+            && index
+                .caught
+                .iter()
+                .any(|&(caught, _)| holds(caught, writer.command))
+    }
+
+    /// Where a command after the last caught write of the global `name` unsets
+    /// it, in the same script or for certain.
+    fn unset_after_caught(&self, name: &str) -> Option<u32> {
+        let index = self.index();
+        let spelled = (index.by_variable.iter()).filter(|(variable, _)| {
+            let parts = variable.rsplit_once("::");
+            parts.is_some_and(|(_, tail)| tail == name)
+        });
+        let ids: Vec<usize> = spelled.flat_map(|(_, ids)| ids).copied().collect();
+        let (unsets, writes): (Vec<_>, Vec<_>) =
+            (ids.into_iter()).partition(|&id| index.definers[id].role == Role::Destroyer);
+        let caught = writes.into_iter().filter(|&id| self.is_in_caught(id));
+        let last = caught.map(|id| index.definers[id].start()).max()?;
+        unsets
+            .into_iter()
+            .filter(|&id| index.definers[id].is_sure() || self.is_in_caught(id))
+            .map(|id| index.definers[id].start())
+            .filter(|&unset| unset > last)
+            .min()
+    }
+
+    /// The script of `command` that may stand in its place, and whether that
+    /// runs in the global namespace.
+    fn script_in_place(&self, span: Span) -> Option<(Span, bool)> {
+        let commands = self.commands(self.slice(span), span.start());
+        let [command] = commands.as_slice() else {
+            return None;
+        };
+        let head = command.texts.first()?;
+        let args = command_args(command);
+        let bodies = self
+            .registry
+            .arg_indices_for_role(head, &args, ArgRole::Body);
+        let last = args.len();
+        if bodies != [last.checked_sub(1)?] || !is_braced(command, last) {
+            return None;
+        }
+        let word = *word_spans(command, command.span.end()).last()?;
+        let text = self.slice(word);
+        let inner = text.strip_prefix('{')?.strip_suffix('}')?;
+        // A comment at its end would go on behind it.
+        let last_line = inner.rsplit('\n').next()?;
+        let mut commands = last_line.split([';', '{', '[']);
+        if commands.any(|text| text.trim_start().starts_with('#')) {
+            return None;
+        }
+        let start = word.start() + 1;
+        let script = Span::new(start, start + u32::try_from(inner.len()).ok()?);
+        let global = *self.namespace_of(command) == *"::";
+        (global || self.calls_builtins_only(script)).then_some((script, global))
+    }
+
+    /// Whether each command of `script`, which a namespace may have replaced, is
+    /// a builtin.
+    fn calls_builtins_only(&self, script: Span) -> bool {
+        self.index().definers.iter().all(|definer| {
+            definer.caller.is_none() || !script.as_range().contains(&(definer.start() as usize))
+        })
+    }
+
+    /// The text of `script` without what it runs in another frame.
+    fn without_other_frames(&self, script: Span) -> String {
+        let text = self.slice(script);
+        let mut own = text.as_bytes().to_vec();
+        let inner = self.index().elsewhere.iter();
+        for command in
+            inner.filter(|command| script.as_range().contains(&(command.start() as usize)))
+        {
+            let from = (command.start() - script.start()) as usize;
+            let to = ((command.end() - script.start()) as usize).min(own.len());
+            own[from..to].fill(b' ');
+        }
+        String::from_utf8(own).unwrap_or_else(|_| text.to_owned())
+    }
+}
+
+/// Spell each word `::name` of `script` as `name`, which the solver follows.
+fn spell_bare(script: &mut [u8], name: &str) {
+    let global = format!("::{name}");
+    let part = |byte: &u8| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b':');
+    for at in 0..script.len().saturating_sub(global.len()) {
+        let end = at + global.len();
+        let is_word = at > 0 && script[at - 1].is_ascii_whitespace();
+        if is_word && script[at..end] == *global.as_bytes() && !script.get(end).is_some_and(part) {
+            script[at..at + 2].fill(b' ');
+        }
+    }
+}
+
+/// Leave of `outer` in `source` only `inner`.
+fn blank_around(source: &mut [u8], outer: Span, inner: Span) {
+    let kept = inner.as_range();
+    for at in outer.as_range().filter(|at| !kept.contains(at)) {
+        if !source[at].is_ascii_whitespace() {
+            source[at] = b' ';
+        }
+    }
+}
