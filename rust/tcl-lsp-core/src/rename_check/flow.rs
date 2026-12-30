@@ -31,7 +31,6 @@ use tcl_registry::completion::CompletionCode;
 use tcl_registry::hooks::{AnalyserHookId, LoweringHookId};
 use tcl_registry::invocation_words::InvocationArguments;
 use tcl_registry::registry::ExactInvocationCompletion;
-use tcl_registry::types::TclType;
 use tcl_registry::value_transfer::completion::ReturnDecoding;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
@@ -40,10 +39,10 @@ use super::program::{Program, Statement};
 use crate::member_sites::contains;
 
 /// A procedure or method: its file, and where its body starts.
-type Scope = (usize, u32);
+pub(super) type Scope = (usize, u32);
 
 /// The code outside of all procedures.
-const TOP: Scope = (usize::MAX, 0);
+pub(super) const TOP: Scope = (usize::MAX, 0);
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 enum Node {
@@ -72,39 +71,47 @@ enum Node {
     Nowhere,
 }
 
-/// The types of results that hold no text of an argument.
-const NAMELESS: [TclType; 5] = [
-    TclType::Int,
-    TclType::Double,
-    TclType::Boolean,
-    TclType::Numeric,
-    TclType::Channel,
-];
-
 /// The words of a definition, and code whose own words are read apart.
 const DEFINING: [ArgRole; 3] = [ArgRole::Name, ArgRole::ParamList, ArgRole::Body];
 
 const WRITTEN: [ArgRole; 3] = [ArgRole::VarWrite, ArgRole::VarCell, ArgRole::LoopVarList];
 
-struct Callable<'p> {
-    name: &'p str,
-    scope: Scope,
-    parameters: Vec<&'p str>,
+pub(super) struct Callable<'p> {
+    pub(super) name: &'p str,
+    pub(super) scope: Scope,
+    pub(super) parameters: Vec<&'p str>,
+}
+
+/// A statement that writes the variable `name`.
+pub(super) struct Write {
+    pub(super) file: usize,
+    pub(super) statement: usize,
+    pub(super) name: String,
 }
 
 pub(super) struct Flow<'p, 'a> {
-    program: &'p Program<'a>,
-    procedures: HashMap<&'p str, Vec<Callable<'p>>>,
+    pub(super) program: &'p Program<'a>,
+    pub(super) procedures: HashMap<&'p str, Vec<Callable<'p>>>,
     /// Constructors have no name.
-    methods: Vec<Callable<'p>>,
+    pub(super) methods: Vec<Callable<'p>>,
+    /// By the last part of the variable's name.
+    pub(super) writes: HashMap<String, Vec<Write>>,
+    /// The names that a body links to a variable elsewhere.
+    pub(super) links: HashSet<(usize, Scope, String)>,
+    /// The parameters that hold the name of a variable of the caller.
+    by_name: HashSet<(usize, Scope, String)>,
+    /// The statement and the word that each nested statement stands in.
+    pub(super) places: Vec<HashMap<usize, (usize, usize)>>,
     /// The bodies of each file.
     bodies: Vec<Vec<Span>>,
     /// The names of variables that another frame can use.
-    shared: HashSet<String>,
+    pub(super) shared: HashSet<String>,
     /// The words of all texts, which can be used as names.
     named: HashSet<&'p str>,
     variables: HashSet<Node>,
     edges: HashMap<Node, Vec<Node>>,
+    /// What gets the name of a method or a class from the language.
+    told: Vec<Node>,
     /// Whether some word is used as a name or run at all.
     uses: bool,
 }
@@ -115,11 +122,16 @@ impl<'p, 'a> Flow<'p, 'a> {
             program,
             procedures: HashMap::new(),
             methods: Vec::new(),
+            writes: HashMap::new(),
+            links: HashSet::new(),
+            by_name: HashSet::new(),
+            places: Vec::new(),
             bodies: Vec::new(),
             shared: HashSet::new(),
             named: HashSet::new(),
             variables: HashSet::new(),
             edges: HashMap::new(),
+            told: Vec::new(),
             uses: false,
         };
         for file in 0..program.files.len() {
@@ -176,6 +188,12 @@ impl<'p, 'a> Flow<'p, 'a> {
                 .is_some_and(|spec| spec.traits.contains(Traits::EVALUATES_IN_SHIFTED_FRAME));
             for (word, text) in texts.iter().enumerate().skip(1) {
                 if links {
+                    let scope = self.scope_at(index, statement.command.span.start());
+                    let names = text.split_whitespace().map(plain_name);
+                    self.links.extend(names.map(|name| (index, scope, name)));
+                    let names = variables_in(text).into_iter();
+                    self.by_name
+                        .extend(names.map(|name| (index, scope, plain_name(&name))));
                     self.shared.extend(text.split_whitespace().map(plain_name));
                 }
                 if shifts {
@@ -237,7 +255,7 @@ impl<'p, 'a> Flow<'p, 'a> {
             .map(move |name| self.variable(scope, name))
     }
 
-    fn scope_at(&self, file: usize, offset: u32) -> Scope {
+    pub(super) fn scope_at(&self, file: usize, offset: u32) -> Scope {
         self.bodies[file]
             .iter()
             .filter(|body| contains(**body, offset))
@@ -282,19 +300,57 @@ impl<'p, 'a> Flow<'p, 'a> {
     }
 
     fn reaches(&self, start: Node) -> bool {
-        let mut seen = HashSet::from([start.clone()]);
-        let mut open = vec![start];
+        self.reached([start]).contains(&Node::Used)
+    }
+
+    fn reached(&self, start: impl IntoIterator<Item = Node>) -> HashSet<Node> {
+        let mut open: Vec<Node> = start.into_iter().collect();
+        let mut seen: HashSet<Node> = open.iter().cloned().collect();
         while let Some(node) = open.pop() {
-            if node == Node::Used {
-                return true;
-            }
             for next in self.edges.get(&node).into_iter().flatten() {
                 if seen.insert(next.clone()) {
                     open.push(next.clone());
                 }
             }
         }
-        false
+        seen
+    }
+
+    /// Whether the text at `offset` can be compared with a name that the
+    /// language tells the program, such as the running method's.
+    pub(super) fn is_compared(&self, file: usize, offset: u32) -> bool {
+        if self.told.is_empty() {
+            return false;
+        }
+        let known = &self.program.files[file];
+        let Some((statement, word)) = known.statement_at(offset) else {
+            return false;
+        };
+        let Some(index) = known
+            .statements
+            .iter()
+            .position(|known| std::ptr::eq(known, statement))
+        else {
+            return false;
+        };
+        let told = self.reached(self.told.iter().cloned());
+        let texts = self.reached([Node::Word(file, index, word)]);
+        texts.iter().any(|node| {
+            let Node::Word(file, index, word) = *node else {
+                return false;
+            };
+            let scan = Scan {
+                program: self.program,
+                file: &self.program.files[file],
+            };
+            let statement = &scan.file.statements[index];
+            let meets = |other: usize| told.contains(&Node::Word(file, index, other));
+            if scan.has_role(statement, word, &[ArgRole::Expr]) {
+                return meets(word);
+            }
+            let words = 1..statement.command.argv.len();
+            scan.tells_no_name(statement) && words.filter(|other| *other != word).any(meets)
+        })
     }
 
     /// Whether no code of the program says what the command does.
@@ -337,6 +393,8 @@ impl<'p, 'a> Flow<'p, 'a> {
                 last.insert(*outer, *index);
             }
         }
+        let outer = |(index, outer): &(usize, Option<_>)| Some((*index, (*outer)?));
+        self.places.push(places.iter().filter_map(outer).collect());
         let mut results: HashMap<usize, Node> = HashMap::new();
         for (index, outer) in places {
             // The argument of `eval [list $o m]` is a statement of its own.
@@ -366,6 +424,11 @@ impl<'p, 'a> Flow<'p, 'a> {
                     ResultOf::Unknown => Node::Script,
                 }
             });
+            if scan.tells_a_name(&statements[index]) {
+                self.told.push(result.clone());
+                let in_word = outer.map(|(outer, word)| Node::Word(file, outer, word));
+                self.told.extend(in_word);
+            }
             if statements[index].definition.is_none() {
                 self.add_statement(&scan, (file, index), &result);
             }
@@ -385,9 +448,8 @@ impl<'p, 'a> Flow<'p, 'a> {
         let statement = &scan.file.statements[index];
         let command = &statement.command;
         let scope = self.scope_at(file, command.span.start());
-        let runs_a_body = runs_a_body(scan, statement);
         for (word, (token, text)) in command.argv.iter().zip(&command.texts).enumerate() {
-            let is_value = !runs_a_body && scan.has_role(statement, word, &[ArgRole::Expr]);
+            let is_value = scan.has_role(statement, word, &[ArgRole::Expr]);
             if token.kind == TokenType::Str && !is_value {
                 continue;
             }
@@ -397,7 +459,7 @@ impl<'p, 'a> Flow<'p, 'a> {
         }
     }
 
-    fn add_statement(&mut self, scan: &Scan<'_, '_>, (file, index): (usize, usize), result: &Node) {
+    fn add_statement(&mut self, scan: &Scan<'p, '_>, (file, index): (usize, usize), result: &Node) {
         let statement = &scan.file.statements[index];
         let command = &statement.command;
         let head = command.name();
@@ -411,6 +473,7 @@ impl<'p, 'a> Flow<'p, 'a> {
                 .collect();
             let results: Vec<Scope> = procedures.iter().map(|known| known.scope).collect();
             self.add_all(&words, &parameters);
+            self.add_writes_by_name((file, index), statement);
             for scope in results {
                 self.add(Node::Returned(scope), result.clone());
             }
@@ -445,11 +508,15 @@ impl<'p, 'a> Flow<'p, 'a> {
         let runs_a_body = runs_a_body(scan, statement);
         let has = |word: usize, roles: &[ArgRole]| scan.has_role(statement, word, roles);
         let mut written = Vec::new();
+        let links = is_scope_alias_call(registry, command.name(), &command.texts[1..]);
         for (word, text) in command.texts.iter().enumerate().skip(1) {
             if !has(word, &WRITTEN) {
                 continue;
             }
             for name in text.split_whitespace() {
+                if !links {
+                    self.add_write((file, index), name);
+                }
                 written.push(if tcl_compiler::naming::is_dynamic_word(name) {
                     Node::SomeVariable
                 } else {
@@ -480,10 +547,7 @@ impl<'p, 'a> Flow<'p, 'a> {
         }
         // `upvar`: two names of one variable.
         self.add_all(&written.clone(), &written);
-        let holds_a_name = !registry
-            .get(command.name())
-            .and_then(|spec| spec.return_type_for_call(&args))
-            .is_some_and(|result| NAMELESS.contains(&result));
+        let holds_a_name = !scan.tells_no_name(statement);
         if holds_a_name {
             self.add_all(&written, std::slice::from_ref(result));
         }
@@ -500,6 +564,42 @@ impl<'p, 'a> Flow<'p, 'a> {
                 self.add_all(&word, std::slice::from_ref(result));
             }
             self.add_all(&word, &written);
+        }
+    }
+
+    fn add_write(&mut self, (file, statement): (usize, usize), name: &str) {
+        self.writes
+            .entry(plain_name(name))
+            .or_default()
+            .push(Write {
+                file,
+                statement,
+                name: name.to_owned(),
+            });
+    }
+
+    /// The variables whose name a procedure gets for an `upvar`.
+    fn add_writes_by_name(&mut self, at: (usize, usize), statement: &'p Statement) {
+        let texts = &statement.command.texts;
+        let by_name = &self.by_name;
+        let procedures = &self.procedures[tcl_syntax::naming::key_tail(statement.command.name())];
+        let written: Vec<&str> = procedures
+            .iter()
+            .flat_map(|procedure| {
+                let (file, start) = procedure.scope;
+                procedure
+                    .parameters
+                    .iter()
+                    .zip(&texts[1..])
+                    .filter(move |(name, _)| {
+                        let name = (file, (file, start), (**name).to_owned());
+                        by_name.contains(&name)
+                    })
+                    .map(|(_, word)| word.as_str())
+            })
+            .collect();
+        for name in written {
+            self.add_write(at, name);
         }
     }
 
@@ -630,7 +730,7 @@ fn result_in(scan: &Scan<'_, '_>, outer: &Statement, word: usize) -> ResultOf {
 }
 
 /// The name in a word, without the `$` and the index of an array.
-fn bare_name(word: &str) -> String {
+pub(super) fn bare_name(word: &str) -> String {
     let name = word.trim_matches(|c: char| matches!(c, '$' | '{' | '}' | '"'));
     name.split('(').next().unwrap_or(name).to_owned()
 }

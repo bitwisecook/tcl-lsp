@@ -242,10 +242,10 @@ fn an_instance_variable_that_a_later_definition_uses() {
         "cnt",
         "fresh",
     );
-    refused(
+    changes(
         "oo::class create C {variable |cnt; constructor {} {set cnt 3}}\noo::define C method go {} {puts $cnt}\n[C new] go\n",
+        "cnt",
         "fresh",
-        "line 2",
     );
     changes(
         "oo::class create C {variable cnt; constructor {} {set cnt 3}}\noo::define C {method go {} {puts $|cnt}}\n[C new] go\n",
@@ -540,4 +540,83 @@ fn two_class_objects_of_one_name_and_a_call_that_fails() {
         "greet",
         "hello",
     );
+}
+
+const TWO: &str = "oo::class create C {method work {} {puts w}}\n\
+                   oo::class create E {method |work {} {puts e}}\n";
+
+#[test]
+fn a_variable_that_gets_an_object_twice() {
+    for later in [
+        "proc mk {} {C new}\nset o [E new]\n$o work\nset o [mk]\n$o work\n",
+        "set o [E new]\n$o work\nset o [oo::copy [C new]]\n$o work\n",
+        "set o [E new]\nif {$argc} {set o [eval {C new}]}\n$o work\n",
+        "set o [E new]\nwhile {[incr i] < 3} {$o work; set o [lindex [list [C new]] 0]}\n",
+        "proc p o {$o work}\np [E new]\np [oo::copy [C new]]\n",
+        "proc r v {upvar 1 $v o; set o [C new]}\nset o [E new]\nr o\n$o work\n",
+        "proc r {} {global o; set o [eval {C new}]}\nset o [E new]\nr\n$o work\n",
+    ] {
+        let place = "nothing proves that this call always reaches the renamed method";
+        refused(&format!("{TWO}{later}"), "wait", place);
+    }
+    for later in [
+        "set o \"\"\nset o [E new]\n$o work\n",
+        "set o [lindex $argv 0]\nset o [E new]\n$o work\n",
+        "set o [E new]\n$o work\nset o [lindex $argv 0]\nputs $o\n",
+        "proc a {} {set o [E new]; $o work}\nproc b {} {set o [eval {C new}]}\n",
+        "proc p o {$o work}\nset e [E new]\np $e\np [E new]\n",
+    ] {
+        let two = TWO.replacen("work", "~work", 1);
+        changes(&format!("{two}{later}"), "work", "wait");
+    }
+}
+
+#[test]
+fn a_call_on_an_object_that_may_be_the_renamed_one() {
+    let program = "oo::class create C {method |work {} {puts w}}\n\
+                   oo::class create D {method go {} {puts g}}\n\
+                   set o [oo::copy [C new]]\n$o work\nset o [D new]\n$o go\n";
+    refused(program, "wait", "line 4");
+}
+
+#[test]
+fn a_name_compared_with_the_running_method_or_class() {
+    for (program, new_name) in [
+        (
+            "oo::class create |C {method m {} {if {[self class] eq \"::C\"} {puts own}}}\n[C new] m\n",
+            "K",
+        ),
+        (
+            "oo::class create |C {method m {} {}}\nset o [C new]\n\
+             if {[info object class $o] eq \"::C\"} {puts yes}\n",
+            "K",
+        ),
+        (
+            "oo::class create |C {method m {} {set c [self class]; if {$c eq \"::C\"} {puts own}}}\n",
+            "K",
+        ),
+        (
+            "oo::class create C {method |work {} {if {[self method] eq \"work\"} {puts own}}}\n[C new] work\n",
+            "wait",
+        ),
+        (
+            "oo::class create C {method |work {} {puts [string equal [self method] work]}}\n[C new] work\n",
+            "wait",
+        ),
+    ] {
+        refused(program, new_name, "can compare");
+    }
+    changes(
+        "oo::class create C {method |work x {puts [self method]; if {$x eq \"~work\"} {puts same}}}\n\
+         [C new] work go\n",
+        "work",
+        "wait",
+    );
+}
+
+#[test]
+fn an_export_behind_the_first_call() {
+    let program = "oo::class create C {method |work {} {}}\nset o [C new]\n$o work\n\
+                   oo::define C {unexport work; export work}\n[C new] work\n";
+    refused(program, "Wait", "line 3");
 }

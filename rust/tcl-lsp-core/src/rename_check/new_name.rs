@@ -21,10 +21,12 @@
 use tcl_compiler::analyser::program_objects::is_in_this_document;
 use tcl_compiler::analyser::{MethodDef, Scope, ScopeKind};
 use tcl_lexer::Span;
+use tcl_registry::definer::MemberEffect;
 
 use super::program::{Family, File, Kind, Program, Statement, Variable};
 use super::{Finding, word_places};
 use crate::definition::{self as def, MethodBucket};
+use crate::member_sites::contains;
 
 /// A definition or a language method that already has the new name.
 pub(super) fn taken(program: &Program<'_>, new_name: &str) -> Option<Finding> {
@@ -291,6 +293,7 @@ pub(super) fn changes_export(program: &Program<'_>, new_name: &str) -> Option<Fi
             .classes
             .iter()
             .all(|class| says_visibility(program, class, family.bucket, old))
+            && !is_used_before_export(program)
     {
         return None;
     }
@@ -328,6 +331,37 @@ fn says_visibility(program: &Program<'_>, class: &str, bucket: MethodBucket, nam
         MethodBucket::Class => {
             class.class_exports.contains(name) || class.class_unexports.contains(name)
         }
+    })
+}
+
+/// Whether a call outside every procedure and method comes before the first
+/// statement that exports or hides the method.
+fn is_used_before_export(program: &Program<'_>) -> bool {
+    program.files.iter().any(|file| {
+        let says = |edit: &Span| {
+            file.statement_at(edit.start())
+                .and_then(|(statement, _)| statement.definition.as_ref()?.member)
+                .is_some_and(|member| member.effect == MemberEffect::Visibility)
+        };
+        let Some(first) = file
+            .edits
+            .iter()
+            .filter(|edit| says(edit))
+            .map(|edit| edit.start())
+            .min()
+        else {
+            return false;
+        };
+        let procedures = file.document.analysis.all_procs.values();
+        let bodies: Vec<Span> = procedures
+            .map(|procedure| procedure.body_span)
+            .chain(file.methods().map(|method| method.body_span))
+            .collect();
+        file.edits.iter().any(|edit| {
+            edit.start() < first
+                && !is_inside_use(file, *edit)
+                && !bodies.iter().any(|body| contains(*body, edit.start()))
+        })
     })
 }
 

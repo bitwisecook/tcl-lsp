@@ -178,6 +178,27 @@ impl<'a> Program<'a> {
         })
     }
 
+    /// Whether something else than the renamed method answers to its name.
+    pub(super) fn has_other_answers(&self) -> bool {
+        let Kind::Method(family) = &self.target.kind else {
+            return false;
+        };
+        let name = &self.target.name;
+        self.files.iter().any(|file| {
+            let analysis = file.document.analysis;
+            let of_objects = analysis.object_methods.values().flatten();
+            of_objects
+                .filter(|record| record.def.name == *name)
+                .any(|record| !file.is_edited(record.def.name_span))
+        }) || self.hierarchy.classes.iter().any(|(class_q, class)| {
+            let has = |name: &str| {
+                class.methods.contains_key(name) || class.class_methods.contains_key(name)
+            };
+            let answers = has(name) || has("unknown");
+            answers && !family.classes.contains(class_q) || class.is_computed()
+        })
+    }
+
     /// Whether an object of `class_q` can have one of `classes`. An empty name
     /// is a class that nothing proves.
     pub(super) fn is_related(&self, class_q: &str, classes: &[String]) -> bool {

@@ -35,6 +35,7 @@ mod flow;
 mod leftovers;
 mod new_name;
 mod program;
+mod sources;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LineIndex, Span};
@@ -103,7 +104,8 @@ pub fn refusal(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<Rena
     let program = Program::of(documents)?;
     let finding = new_name::taken(&program, new_name)
         .or_else(|| new_name::changes_export(&program, new_name))
-        .or_else(|| leftovers::find(&program))?;
+        .or_else(|| leftovers::find(&program))
+        .or_else(|| leftovers::uncertain_edit(&program))?;
     Some(finding.refusal(&program, new_name))
 }
 

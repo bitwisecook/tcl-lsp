@@ -12346,10 +12346,10 @@ impl Analyser {
         super::oo::parse_oo_define_inline_in(
             self,
             grammar,
-            &words,
-            tokens,
+            (&words, tokens),
             class_def,
             Some(dialect),
+            scope_path,
         );
         self.record_member_command_references(grammar, &words, tokens, scope_path);
     }

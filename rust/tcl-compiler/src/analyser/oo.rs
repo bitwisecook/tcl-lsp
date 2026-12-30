@@ -1123,26 +1123,47 @@ impl Analyser {
         let Some((grammar, side)) = definition else {
             return;
         };
-        // The methods walked below home under the class's qualified name;
-        // capture it before the member-collection walk mutates `class_def`.
-        let class_qualified = class_def.qualified_name.clone();
         let base_offset = body_tok.span.start() + u32::from(body_tok.content_offset);
         let cmds = crate::segmenter::segment_commands_with_offset_and_config(
             body_text,
             base_offset,
             self.lexer_config(),
         );
-        let CollectedDefinitionBodies {
-            methods: method_bodies,
-            accessors: accessor_bodies,
-            initialisers: init_bodies,
-        } = self.collect_oo_definition_members(
+        let bodies = self.collect_oo_definition_members(
             (grammar, side),
             &cmds,
             class_def,
             scope_path,
             definer_disabled,
         );
+        let completion_owners = self.event_control_body_owners(body_tok);
+        self.walk_definition_bodies(
+            grammar,
+            &cmds,
+            bodies,
+            completion_owners.as_ref(),
+            class_def,
+            scope_path,
+        );
+    }
+
+    /// Walk the bodies that the members `cmds` of a definition of `class_def`
+    /// declare.
+    fn walk_definition_bodies(
+        &mut self,
+        grammar: &DefinitionBodyGrammar,
+        cmds: &[crate::segmenter::SegmentedCommand],
+        CollectedDefinitionBodies {
+            methods: method_bodies,
+            accessors: accessor_bodies,
+            initialisers: init_bodies,
+        }: CollectedDefinitionBodies,
+        completion_owners: Option<&std::sync::Arc<[Span]>>,
+        class_def: &mut ClassDef,
+        scope_path: &[usize],
+    ) {
+        // The methods walked below home under the class's qualified name.
+        let class_qualified = class_def.qualified_name.clone();
         // A bareword-callable-from-this-class fact, gathered before the
         // per-method body walk below starts (so it's already populated by the
         // time member-lookup
@@ -1161,7 +1182,7 @@ impl Analyser {
         let var_decl_spans = collect_var_decl_spans(
             (&self.source, self.lexer_config()),
             grammar,
-            &cmds,
+            cmds,
             &class_variables,
         );
         // `TclOO` method bodies resolve bare commands globally (object-ns
@@ -1184,10 +1205,7 @@ impl Analyser {
                 var_decl_spans.entry(name).or_insert(span);
             }
         }
-        let completion_owners = self.event_control_body_owners(body_tok);
-        let methods = method_bodies
-            .iter()
-            .map(|mb| (mb, completion_owners.as_ref()));
+        let methods = method_bodies.iter().map(|mb| (mb, completion_owners));
         let accessors = accessor_bodies.iter().map(|mb| (mb, None));
         for (mb, owners) in methods.chain(accessors) {
             let owners = owners.filter(|_| {
@@ -2938,10 +2956,10 @@ pub(super) struct MemberDialect<'a> {
 pub(super) fn parse_oo_define_inline_in(
     analyser: &mut Analyser,
     grammar: &DefinitionBodyGrammar,
-    args: &[String],
-    arg_tokens: &[Token],
+    (args, arg_tokens): (&[String], &[Token]),
     class_def: &mut ClassDef,
     dialect: Option<SurfaceQuery<'_>>,
+    scope_path: &[usize],
 ) {
     if args.is_empty() {
         return;
@@ -2965,9 +2983,23 @@ pub(super) fn parse_oo_define_inline_in(
                 .collect()
         },
     );
+    let mut bodies = CollectedDefinitionBodies::default();
     for (args, arg_tokens) in calls {
         apply_inline_member(analyser, grammar, (args, arg_tokens), class_def, dialect);
+        let rules = analyser.word_rules();
+        bodies.methods.extend(collect_method_body(
+            grammar, args, arg_tokens, dialect, rules,
+        ));
     }
+    collect_class_level_bodies(
+        grammar,
+        args,
+        arg_tokens,
+        dialect,
+        &mut bodies.accessors,
+        &mut bodies.initialisers,
+    );
+    analyser.walk_definition_bodies(grammar, &[], bodies, None, class_def, scope_path);
 }
 
 /// Record one inline member statement (`method NAME ARGS BODY`, `self method
