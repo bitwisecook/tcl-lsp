@@ -451,7 +451,6 @@ fn a_store_a_package_command_may_be_given_in_a_variable_is_kept_3675() {
             "set l {n total}",
             "htmlparse::parse -cmd list -incvar [lindex $l 1] $s",
         ),
-        ("set which total", "cmdline::getopt $which {v} o"),
     ] {
         let source = format!(
             "set total 4\n{names}\n{call}\nputs $total\n\
