@@ -172,3 +172,8 @@ fn a_last_parameter_named_args() {
     changes("oo::class create C {method m {#args# b} {return $#args#$b}}\nputs [[C new] m 1 2]\n");
     changes("oo::class create C {method m {a #b#} {return $a$#b#}}\nputs [[C new] m 1 2]\n");
 }
+
+#[test]
+fn a_method_beside_one_of_the_class_object() {
+    changes("oo::class create A {method #speak# {} {return hi}; self method make {} {return [my new]}}\nputs [[A make] #speak#]\n");
+}

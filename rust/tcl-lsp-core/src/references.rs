@@ -4428,8 +4428,9 @@ impl ObjMethodScan<'_> {
             .then(|| crate::definition::lattice_singleton_class(self.analysis, name, offset))
             .flatten();
         match here {
-            Some(class) => self.lattice_family.contains(class),
-            None => self.shifted_region.is_none() && self.var_set.contains(name),
+            Some(class) if !self.lattice_family.is_empty() => self.lattice_family.contains(class),
+            // A method of one object has no classes to compare with.
+            _ => self.shifted_region.is_none() && self.var_set.contains(name),
         }
     }
 

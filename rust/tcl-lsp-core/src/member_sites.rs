@@ -196,6 +196,16 @@ impl<'a> Document<'a> {
         }
     }
 
+    /// Whether a command word at `offset` stands in the definition script of a
+    /// class, outside the bodies of its methods.
+    fn is_definition_word(&self, offset: u32) -> bool {
+        self.analysis
+            .class_body_spans
+            .iter()
+            .any(|(_, body)| contains(*body, offset))
+            && !self.in_member_body(offset)
+    }
+
     /// Whether `offset` is in the body of a method, constructor or destructor.
     pub(crate) fn in_member_body(&self, offset: u32) -> bool {
         self.analysis.all_classes.values().any(|class| {
@@ -653,7 +663,8 @@ fn unproven_call(
         // The command name was given to an object by a call this analysis does
         // not follow (`oo::copy $o NAME`).
         TokenType::Esc => {
-            !document.is_known_command(word, offset)
+            !document.is_definition_word(offset)
+                && !document.is_known_command(word, offset)
                 && commands
                     .iter()
                     .any(|other| other.texts.iter().skip(1).any(|argument| argument == word))

@@ -1460,10 +1460,10 @@ proc RestoreFocusGrab {grab focus} {
                 .collect();
             assert_eq!(
                 spans,
-                vec![(2, 10), (8, 18), (2, 34), (3, 12)],
-                "{label}: the cell's own two spellings — the `upvar` otherVar word \
-                 and the sibling proc's read — then the two occurrences of the \
-                 `data` alias it introduces: {refs:?}"
+                vec![(2, 10), (2, 34), (3, 12), (8, 18)],
+                "{label}: in source order, the `upvar` otherVar word, the two \
+                 occurrences of the `data` alias it introduces and the sibling \
+                 proc's read: {refs:?}"
             );
         }
     }
