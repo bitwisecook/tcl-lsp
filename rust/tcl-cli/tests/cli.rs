@@ -1506,6 +1506,36 @@ fn diag_shares_procs_across_inputs_and_sourced_files() {
     );
 }
 
+/// #3628: an input that never runs with the others doesn't judge their
+/// calls. `tclsh shape.tcl` (8.6.18 / 9.0.5) prints `<1>`: `wrap` is the
+/// imported one, whatever `html.tcl` defines.
+#[test]
+fn diag_ignores_the_signatures_of_an_unrelated_input() {
+    let scratch = Scratch::new("issue3628");
+    scratch.write(
+        "shape.tcl",
+        "namespace eval ::shape::types {}\n\
+         proc ::shape::wrap {v} {return <$v>}\n\
+         proc ::shape::add {ns} {namespace eval $ns {namespace import ::shape::wrap}}\n\
+         namespace eval ::shape {namespace export wrap}\n\
+         source types.tcl\n\
+         ::shape::add ::shape::types\n\
+         puts [::shape::types::make 1]\n",
+    );
+    scratch.write(
+        "types.tcl",
+        "proc ::shape::types::make {v} {return [wrap $v]}\n",
+    );
+    scratch.write(
+        "html.tcl",
+        "proc wrap {content gi} {return \"<$gi>$content</$gi>\"}\n",
+    );
+    assert_eq!(
+        diag_rows_in(&scratch, &["shape.tcl", "types.tcl", "html.tcl"]),
+        vec![]
+    );
+}
+
 #[cfg(unix)]
 #[test]
 fn diag_uses_the_current_absolute_source_for_dead_store_checks() {

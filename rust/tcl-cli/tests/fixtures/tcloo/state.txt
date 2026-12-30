@@ -1,0 +1,106 @@
+#### store_read_by_my
+oo::class create C {variable n; method a {} {set n 1; my show; set n 2; my show}; method show {} {puts $n}}
+[C new] a
+#### store_read_by_next
+oo::class create A {variable n; method a {} {puts $n}}
+oo::class create B {superclass A; variable n; method a {} {set n 1; next; set n 2; next}}
+[B new] a
+#### store_read_by_other_obj
+oo::class create C {variable n; method set1 {} {set n 1; set o [self]; $o show; set n 2; return}; method show {} {puts $n}}
+[C new] set1
+#### store_changed_by_my
+oo::class create C {variable n; method a {} {set n 1; my bump; puts $n; if {$n == 1} {puts same}}; method bump {} {incr n}}
+[C new] a
+#### const_ivar
+oo::class create C {variable n; constructor {} {set n 1}; method a {} {return [expr {$n + 1}]}; method b {} {set n 5}}
+set c [C new]; $c b; puts [$c a]
+#### sub_changes
+oo::class create A {variable n; constructor {} {set n 1; my init; puts $n}; method init {} {}}
+oo::class create B {superclass A; variable n; method init {} {set n 9}}
+B new
+#### ivar_after_yield
+oo::class create C {variable n; method r {} {set n 1; yield; puts $n}; method s {} {set n 7}}
+set c [C new]; coroutine co $c r; $c s; co
+#### ivar_vwait
+oo::class create C {variable n; method r {} {set n 1; after 0 [list [self] s]; vwait [my varname n]; puts $n}; method s {} {set n 7}}
+[C new] r
+#### loop_my
+oo::class create C {variable n; method r {} {set n 0; while {$n < 3} {my inc}; puts $n}; method inc {} {incr n}}
+[C new] r
+#### loop_len
+oo::class create C {variable l; method r {} {set l {a b c}; for {set i 0} {$i < [llength $l]} {incr i} {puts [lindex $l $i]; my cut}}; method cut {} {set l [lrange $l 0 end-1]}}
+[C new] r
+#### cse_method
+oo::class create C {variable n; constructor {} {set n 0}; method nxt {} {incr n}; method r {} {puts [my nxt][my nxt]; puts [expr {[my nxt] + [my nxt]}]}}
+[C new] r
+#### redefined_builtin_ns
+oo::class create C {constructor {} {proc [namespace current]::string {args} {return hijack}}; method m {} {return [string length abc]}}
+puts [[C new] m]
+#### define_llength
+oo::class create C {method m {} {llength {a b c}}; constructor {} {namespace eval [self namespace] {proc llength x {return X}}}}
+puts [[C new] m]
+#### forward_break
+oo::class create C {forward f break; method m {} {foreach i {1 2 3} {set v $i; my f; set v 9}; return $v}}
+puts [[C new] m]
+#### my_uplevel
+oo::class create C {method up {s} {uplevel 1 $s}; method m {} {set x 1; my up {set x 2}; return $x}}
+puts [[C new] m]
+#### my_upvar
+oo::class create C {method up {v} {upvar 1 $v q; set q 2}; method m {} {set x 1; my up x; return $x}; method rd {v} {upvar 1 $v q; puts $q}; method k {} {set x 1; my rd x; set x 2; my rd x}}
+set c [C new]; puts [$c m]; $c k
+#### obj_upvar_from_proc
+oo::class create C {method up {v} {upvar 1 $v q; set q 2}}
+proc p {} {set c [C new]; set x 1; $c up x; return $x}; puts [p]
+#### global_in_method
+set g 1
+oo::class create C {method m {} {set ::g 5}}
+set c [C new]; $c m; puts $g
+#### global_method_branch
+set g 0
+oo::class create C {method m {} {global g; set g 1; return 1}}
+proc p {c} {global g; set g 0; if {[$c m] && $g} {puts yes} else {puts no}}
+p [C new]
+#### dtor_read
+oo::class create C {variable n; constructor {} {set n 1}; destructor {puts $n}; method m {} {set n 4; my destroy}}
+[C new] m
+#### unknown_side
+oo::class create C {variable n; method unknown {m args} {incr n}; method r {} {set n 1; my zork; puts $n}}
+[C new] r
+#### filter_side
+oo::class create C {variable n; method f args {incr n; next {*}$args}; filter f; method q {} {}; constructor {} {set n 0}; method r {} {set n 1; my q; puts $n}}
+[C new] r
+#### mixin_objvar
+oo::class create M {variable n; method z {} {set n 8}}
+oo::class create C {mixin M; variable n; method r {} {set n 1; my z; puts $n}}
+[C new] r
+#### trace_ivar
+oo::class create C {variable n; constructor {} {trace add variable [my varname n] write [list [self] cb]}; method cb args {puts "w$n"}; method r {} {set n 1; set n 2; return}}
+[C new] r
+#### ns_which
+oo::class create C {variable n; method r {} {set n 1; set [my varname n] 3; puts $n; set [namespace current]::n 4; puts $n}}
+[C new] r
+#### eval_ivar
+oo::class create C {variable n; method r {} {set n 1; my eval {set n 3}; puts $n}}
+[C new] r
+#### array_state
+oo::class create C {variable a; method r {} {set a(x) 1; my w; puts $a(x)}; method w {} {array set a {x 5}}}
+[C new] r
+#### unused_local
+oo::class create C {method r {} {set u 1; set v [self]; return ok}; method t {} {set msg hi; return [my fmt msg]}; method fmt {vn} {upvar 1 $vn m; return <$m>}}
+set c [C new]; puts [$c r][$c t]
+#### method_same_as_param
+oo::class create C {variable name; constructor {nm} {set name $nm}; method hello {name} {return $name}; method nm {} {return $name}}
+set c [C new a]; puts [$c hello b][$c nm]
+#### dict_ivar
+oo::class create C {variable d; constructor {} {set d {a 1}}; method r {} {dict for {k v} $d {my drop $k}; return [dict size $d]}; method drop {k} {dict unset d $k}}
+puts [[C new] r]
+#### tail_opt
+oo::class create C {method f {n {a 1}} {if {$n < 2} {return $a}; my f [expr {$n-1}] [expr {$a*$n}]}}
+puts [[C new] f 5]
+#### minify_ivar_names
+oo::class create Longname {variable counter_value; constructor {initial_value} {set counter_value $initial_value}; method get_value {} {return $counter_value}; method peek {vname} {my variable $vname; return [set $vname]}}
+set longobject [Longname new 5]; puts [$longobject get_value][$longobject peek counter_value]
+puts [info class variables Longname][info object vars $longobject]
+#### minify_params
+oo::class create C {method m {first_arg {second_arg 2}} {return [info args [lindex [self call] 1]]$first_arg}}
+puts [catch {[C new] m 1}]; puts [info class definition C m]

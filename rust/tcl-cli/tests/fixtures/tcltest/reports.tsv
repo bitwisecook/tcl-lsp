@@ -1,0 +1,34 @@
+# program	releases	line	code	severity	status	reason
+cleanup_arg	8.4-9.1	3	E003	error	false	#3598
+runall_arg	8.4-9.1	3	E003	error	false	#3598
+single_list	8.4-9.1	3	E002	error	missing	#3601
+single_list	8.4-9.1	6	E002	error	missing	#3601
+badopt	8.4-9.1	3	*	*	missing	unknown option
+badmatch	8.4-9.1	3	*	*	missing	unknown match mode
+badrc	8.4-9.1	3	*	*	missing	unknown return code, so the test can never pass
+odd	8.4-9.1	3	*	*	missing	option without a value
+six	8.4-9.1	3	*	*	missing	too many words for the positional form
+five_pos	8.4-9.1	3	E002	error	expected	the body fails and nothing expects it
+undef_constraint	8.4-9.1	3	*	*	missing	constraint that nothing defines
+bad_regexp	8.4-9.1	3	*	*	missing	-result is not a valid regular expression
+dup	8.4-9.1	4	*	*	missing	duplicate test name
+setup_return	8.4-9.1	3	*	*	missing	return in -setup fails the test
+errorcode_only	8.4-8.5	3	W004	warning	expected	-errorCode arrived in tcltest 2.5
+errorcode_only	8.4-8.5	3	W136	warning	expected	-errorCode arrived in tcltest 2.5
+errorcode_only	8.4-8.5	3	E002	error	expected	the option is refused, so nothing expects the error
+errorcode_only	8.6-9.1	3	E002	error	false	#3599
+errorcode_only	8.6-9.1	3	E002	hint	missing	#3599
+errorcode_none	8.4-9.1	3	E002	hint	expected	-returnCodes expects it
+nested	8.4-9.1	3	E002	error	expected	the inner test fails
+conf_badv	8.4-9.1	3	*	*	missing	value that configure refuses
+conf_iter	8.4	3	W004	warning	expected	-iterations arrived in tcltest 2.6
+conf_iter	8.4-8.6	3	W136	warning	expected	-iterations arrived in tcltest 2.6
+constraint_badval	8.4-9.1	3	*	*	missing	value that testConstraint refuses
+skip_cmd	8.4-8.5	3	*	*	missing	Skip arrived in tcltest 2.5
+normalize	8.4-9.1	3	W210	warning	false	#3600
+normalize	8.4-9.1	3	W210	warning	false	#3600
+opts_var	8.4	4	E204	error	expected	{*} arrived in Tcl 8.5
+makefile2	8.4-9.1	4	W300	warning	expected	source of a computed path
+interp	8.4-9.1	4	W304	info	expected	exec without --
+nocat	8.4-9.1	4	W211	hint	expected	x is never read
+desc_missing	8.4-9.1	3	E002	error	expected	too few arguments
