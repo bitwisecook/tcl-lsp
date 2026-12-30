@@ -40,9 +40,9 @@ use tcl_dialect::{NumberSyntax, StringCharacterModel};
 
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
-use tcl_registry::hooks::LoweringHookId;
 use tcl_syntax::expr::ast::ExprNode;
 
+use crate::analyses::LatticeValue;
 use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::intervals::{
@@ -52,7 +52,10 @@ use crate::ir::Statement;
 use crate::sccp::SccpResult;
 use crate::segmenter::segment_commands_with_offset_and_config;
 use crate::ssa::{Phi, SsaFunction, Symbol, ValueKey, Version};
+use crate::static_loops::{LoopState, Slot, enumerate_calls};
+use crate::tcl_expr_eval::FoldPolicy;
 use crate::types::TypeLattice;
+use crate::value_transfer::{LatticeDriver, const_to_exact};
 
 /// `(name, version) → Phi` index over every block, for length resolution
 /// through loop-header phis.
@@ -236,6 +239,9 @@ pub struct BoundsFinding {
     pub length: i64,
     /// `"negative"` | `"past_end"` | `"past_append"`.
     pub reason: String,
+    /// The commands in earlier words of the statement whose writes the proof
+    /// reads.
+    pub writers: Vec<String>,
 }
 
 /// One index access: `(command, list_arg, index_arg, is_lset)`.
@@ -780,7 +786,7 @@ where
         ),
         lengths: list_length_map(ssa, grammar),
         grammar,
-        lset_appends_at_length: release.lset_appends_at_length,
+        release,
         str_lengths: string_length_map(ssa, release),
         phi_index: ssa
             .blocks
@@ -822,18 +828,14 @@ where
                         .collect(),
                     _ => Vec::new(),
                 };
-                let set_index = match writers.as_slice() {
-                    [] => None,
-                    [call] => {
-                        let Some(index) =
-                            index_set_by(call, &cand, (grammar, registry), release.numbers)
-                        else {
-                            continue;
-                        };
-                        Some(index)
-                    }
-                    _ => continue,
-                };
+                let mut written = WrittenOperands::default();
+                if !writers.is_empty() {
+                    let Some(left) = ctx.written_operands(&names, &writers, &s.uses, registry)
+                    else {
+                        continue;
+                    };
+                    written = left;
+                }
                 let versions = match (&host, start) {
                     (Some(host), Some(start)) => host.versions_at(Some(start)),
                     _ => Cow::Borrowed(&s.uses),
@@ -845,7 +847,7 @@ where
                     entry_versions: &sb.entry_versions,
                     block_stmts: &sb.statements,
                     stmt_idx: idx,
-                    set_index,
+                    written,
                 };
                 ctx.process(&cand, &site, &mut findings);
             }
@@ -878,27 +880,14 @@ fn statement_substitutions(
     )
 }
 
-/// The integer `call` stores in the variable that `cand` reads as its index,
-/// when it does only that (`[set i 5]`).
-fn index_set_by(
-    call: &crate::word_subst::LiftedCall,
-    cand: &Candidate,
-    (grammar, registry): (tcl_dialect::LexerGrammar, &CommandRegistry),
-    numbers: NumberSyntax,
-) -> Option<i64> {
-    let config = tcl_lexer::LexerConfig::from_grammar(grammar);
-    let index = plain_var_name(&cand.index_arg, config)?;
-    if plain_var_name(&cand.list_arg, config).as_ref() == Some(&index)
-        || registry.get(&call.command)?.lowering_hook != Some(LoweringHookId::Set)
-    {
-        return None;
-    }
-    let [name, value] = call.args.as_slice() else {
-        return None;
-    };
-    (*name == index)
-        .then(|| parse_whole_int(value, numbers))
-        .flatten()
+/// What earlier words of the same command left in the operands of an index
+/// read, for each operand one of them names.
+#[derive(Default)]
+struct WrittenOperands {
+    container: Option<String>,
+    index: Option<i64>,
+    /// The commands of those words.
+    commands: Vec<String>,
 }
 
 /// Read-only analysis state shared by the per-candidate bounds checks,
@@ -915,9 +904,7 @@ struct BoundsCtx<'a, T> {
     str_lengths: HashMap<ValueKey, i64>,
     phi_index: PhiIndex<'a>,
     defs: DefIndex<'a>,
-    /// Whether `lset` appends at a list's length under the target release
-    /// ([`tcl_dialect::TclVersion::lset_appends_at_length_for`]).
-    lset_appends_at_length: Option<bool>,
+    release: BoundsRelease,
     /// The document dialect's lexer grammar — how a literal list word divides
     /// and where a `[…]` substitution's word boundaries fall, so a length
     /// proof matches the document's own parser.
@@ -933,12 +920,57 @@ struct CandidateSite<'a> {
     entry_versions: &'a HashMap<Symbol, Version>,
     block_stmts: &'a [crate::ssa::SsaStatement],
     stmt_idx: usize,
-    /// The index an earlier word of the same command has just stored
-    /// ([`index_set_by`]).
-    set_index: Option<i64>,
+    written: WrittenOperands,
 }
 
 impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
+    /// What the calls `writers` leave in the container and the index `names`
+    /// when they run over the values of `uses`, or `None` where that is not
+    /// exact.
+    fn written_operands(
+        &self,
+        names: &[Option<String>; 2],
+        writers: &[&crate::word_subst::LiftedCall],
+        uses: &HashMap<Symbol, Version>,
+        registry: &CommandRegistry,
+    ) -> Option<WrittenOperands> {
+        let mut state = LoopState::default();
+        for name in names.iter().flatten() {
+            let held = self
+                .ssa
+                .var_symbol(name)
+                .and_then(|symbol| Some((symbol, *uses.get(&symbol)?)))
+                .and_then(|key| match self.sccp.values.get(&key)? {
+                    LatticeValue::Const(value) => Some(const_to_exact(value)),
+                    _ => None,
+                });
+            state.set(name.clone(), held.map_or(Slot::Scalar, Slot::Value));
+        }
+        let driver = LatticeDriver::over_registry(registry, FoldPolicy::from_registry(registry));
+        let state = enumerate_calls(&driver, writers, state)?;
+        let left = |name: &Option<String>| -> Option<Option<String>> {
+            let Some(name) = name
+                .as_ref()
+                .filter(|name| writers.iter().any(|call| call.spells(name)))
+            else {
+                return Some(None);
+            };
+            match state.get(name)? {
+                Slot::Value(value) => Some(Some(value.as_str().ok()?.to_owned())),
+                _ => None,
+            }
+        };
+        let index = match left(&names[1])? {
+            Some(text) => Some(parse_whole_int(&text, self.release.numbers)?),
+            None => None,
+        };
+        Some(WrittenOperands {
+            container: left(&names[0])?,
+            index,
+            commands: writers.iter().map(|call| call.command.clone()).collect(),
+        })
+    }
+
     /// Resolve the list length backing `cand` at one call site, if known.
     fn length_for_list(&self, cand: &Candidate, site: &CandidateSite) -> Option<i64> {
         let ssa = self.ssa;
@@ -1001,7 +1033,16 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
         ) else {
             return;
         };
-        let length = if cand.command == STRING_INDEX {
+        let length = if let Some(text) = &site.written.container {
+            if cand.command == STRING_INDEX {
+                self.release.string_length(text)
+            } else {
+                literal_list_length(
+                    text,
+                    tcl_syntax::word_rules::WordValueRules::from_grammar(&self.grammar),
+                )
+            }
+        } else if cand.command == STRING_INDEX {
             let str_var = plain_var_name(
                 &cand.list_arg,
                 tcl_lexer::LexerConfig::from_grammar(self.grammar),
@@ -1017,7 +1058,7 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
         let Some(length) = length else {
             return;
         };
-        let iv = if let Some(index) = site.set_index {
+        let iv = if let Some(index) = site.written.index {
             constant(index)
         } else {
             let Some(&index_version) = ssa
@@ -1039,7 +1080,12 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
         if iv.is_top() || iv.is_bottom() {
             return;
         }
-        let Some(reason) = classify(iv, length, cand.is_lset, self.lset_appends_at_length) else {
+        let Some(reason) = classify(
+            iv,
+            length,
+            cand.is_lset,
+            self.release.lset_appends_at_length,
+        ) else {
             return;
         };
         let code = if cand.is_lset {
@@ -1057,6 +1103,7 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
             index_interval: iv,
             length,
             reason: reason.to_owned(),
+            writers: site.written.commands.clone(),
         });
     }
 
@@ -1076,7 +1123,7 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
             entry_versions: &sb.exit_versions,
             block_stmts: &sb.statements,
             stmt_idx: sb.statements.len(),
-            set_index: None,
+            written: WrittenOperands::default(),
         };
         match &block.terminator {
             Some(Terminator::Return {
@@ -1590,6 +1637,30 @@ mod tests {
         assert_eq!(read(1, "list [set i 5] [lindex $l $i]"), 1);
         assert_eq!(read(5, "list [set i 1] [lindex $l $i]"), 0);
         assert_eq!(read(1, "list [set i $argc] [lindex $l $i]"), 0);
+        for (i, word, expected) in [
+            (1, "[incr i 4]", 1),
+            (1, "[incr i]", 0),
+            (5, "[append i 0]", 1),
+            (1, "[append i 0]", 1),
+            (1, "[scan 5 %d i]", 1),
+            (5, "[scan 1 %d i]", 0),
+            (5, "[scan x %d i]", 1),
+            (1, "[lassign {5} i]", 1),
+            (5, "[lassign {1 5} i]", 0),
+            (5, "[lappend l d e]", 1),
+            (5, "[lappend l d e f]", 0),
+            (5, "[lappend l $argc e f]", 0),
+            (1, "[set l {}]", 1),
+            (1, "[set l {a b}]", 0),
+            (1, "[set i 9] [set i 2]", 0),
+            (1, "[set i 2] [set i 9]", 1),
+            (1, "[set l {}] [incr i]", 1),
+            (1, "[incr i nine]", 0),
+            (1, "[incr i $argc]", 0),
+        ] {
+            let tail = format!("list {word} [lindex $l $i]");
+            assert_eq!(read(i, &tail), expected, "{i} {word}");
+        }
         assert_eq!(read(1, "set i 9; subst {[lindex $l $i]}"), 1);
         assert_eq!(read(5, "subst {[lindex $l $i]}"), 1);
         assert_eq!(read(1, "subst {[lindex $l $i]}"), 0);

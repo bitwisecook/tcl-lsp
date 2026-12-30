@@ -22,7 +22,7 @@
 //! worklist.
 //!
 //! The intra-procedural pass ([`crate::taint::propagate_taints`]) already
-//! models a single return-passthrough parameter; this module adds two
+//! models a single return-passthrough parameter; this module adds three
 //! more pieces:
 //!
 //! 1. **Colour-aware return summaries** — [`ProcTaintSummary`] records, per
@@ -32,15 +32,20 @@
 //! 2. **Parameter entry-taint** — a worklist that flows tainted call
 //!    arguments into the callee's parameters, so a tainted argument reaching
 //!    a sink *inside* the callee is warned (cross-proc entry-taint).
+//! 3. **Shared variables** — the same worklist carries what one function
+//!    stores in a global or namespace variable to those that read it
+//!    ([`SharedNames`], [`SharedStores`]).
 //!
-//! The result ([`InterprocTaintResult`]) carries `top_taints` (top-level)
-//! and `proc_taints` (per procedure), which the warning consumers
+//! The result ([`InterprocTaintResult`]) carries `top_taints` (top-level),
+//! `proc_taints` (per procedure) and `body_taints` (methods, lambdas and
+//! namespace bodies), which the warning consumers
 //! (`compiler_checks::run_all_checks`, the `dataflow` view) read in place of
 //! the bare per-function [`crate::compilation_unit::FunctionUnit::taints`].
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use tcl_lexer::{Lexer, SourceMap, TokenType};
+use tcl_registry::frame_effect::FrameArgLayout;
 use tcl_registry::{Arity, CommandRegistry};
 
 use crate::cfg::{BlockId, Terminator};
@@ -48,11 +53,13 @@ use crate::compilation_unit::{CompilationUnit, FunctionUnit, FunctionUnitIdentit
 use crate::interprocedural::resolve_call_target;
 use crate::naming::normalise_var_name;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
+use crate::taint::by_name::{NamedLocals, NamedPlace, named_places};
 #[cfg(test)]
 use crate::taint::local_instance_classes;
 use crate::taint::{
-    LocalInstanceClasses, TaintColour, TaintCtx, TaintGraph, TaintLattice,
-    instance_classes_for_function, propagate_taints, word_taint,
+    Frame, LocalInstanceClasses, MAX_TAINT_ROUNDS, SharedNames, SharedStores, SharedTaints,
+    TaintColour, TaintCtx, TaintGraph, TaintLattice, instance_classes_for_function,
+    propagate_taints, word_taint,
 };
 use crate::value_shapes::parse_command_substitution_with_config;
 
@@ -178,6 +185,8 @@ pub struct ProcTaintSummary {
     /// `(param, [taint_per_basis])`, `taint_per_basis[i]` is the taint the
     /// call returns when `param` is seeded with `TaintBasis::ALL[i]`'s lattice.
     pub return_by_param_basis: Vec<(String, Vec<TaintLattice>)>,
+    /// What the call leaves in the variables its arguments name.
+    pub places: Vec<NamedPlace>,
 }
 
 impl ProcTaintSummary {
@@ -200,7 +209,18 @@ impl ProcTaintSummary {
                 .iter()
                 .map(|p| (p.clone(), vec![clean; TaintBasis::ALL.len()]))
                 .collect(),
+            places: Vec::new(),
         }
+    }
+
+    /// The summary with all it speaks of tainted.
+    fn unproven(mut self) -> Self {
+        let tainted = TaintLattice::tainted();
+        self.return_base = tainted;
+        let scenarios = self.return_by_param_basis.iter_mut();
+        scenarios.for_each(|(_, taints)| taints.fill(tainted));
+        self.places = self.places.into_iter().map(NamedPlace::unproven).collect();
+        self
     }
 
     /// The return taint when `param` is tainted with `basis`.
@@ -239,10 +259,7 @@ pub fn apply_proc_return_summary(
                 .unwrap_or_else(TaintLattice::clean);
             bound.push((p.clone(), t));
         }
-        let mut rest = TaintLattice::clean();
-        for t in arg_taints.iter().skip(fixed) {
-            rest = rest.join(*t);
-        }
+        let rest = TaintLattice::join_all(arg_taints.iter().skip(fixed).copied());
         bound.push(("args".to_owned(), rest));
     } else {
         for (i, p) in summary.params.iter().enumerate() {
@@ -339,7 +356,7 @@ fn collect_return_taint(
     taints: &HashMap<ValueKey, TaintLattice>,
     ctx: TaintCtx<'_>,
 ) -> TaintLattice {
-    let mut ret = TaintLattice::clean();
+    let mut returned = Vec::new();
     for bn in &fu.sccp.executable_blocks {
         let Some(block) = fu.cfg.blocks.get(bn) else {
             continue;
@@ -353,14 +370,14 @@ fn collect_return_taint(
             continue;
         };
         let uses = word_uses_at_exit(value, *bn, &fu.ssa, ctx.lexer_config());
-        ret = ret.join(word_taint(
+        returned.push(word_taint(
             value,
             &uses,
             taints,
             ctx.at(span.map_or(0, tcl_lexer::Span::start)),
         ));
     }
-    ret
+    TaintLattice::join_all(returned)
 }
 
 /// Run intra-procedural taint propagation over `fu` with the given entry
@@ -379,6 +396,7 @@ fn run_propagation(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     param_taints: Option<&HashMap<String, TaintLattice>>,
     summaries: &HashMap<String, ProcTaintSummary>,
+    shared: Option<SharedTaints<'_>>,
 ) -> HashMap<ValueKey, TaintLattice> {
     propagate_taints(
         graph,
@@ -389,6 +407,7 @@ fn run_propagation(
         param_taints,
         Some(summaries),
         instance_classes,
+        shared,
     )
 }
 
@@ -414,6 +433,7 @@ fn return_ctx<'a>(
         source_position: None,
         depth: 0,
         pass: 0,
+        shared: None,
     }
 }
 
@@ -493,23 +513,36 @@ pub fn infer_proc_summary(
     // solve.  Every scenario is `clean`, which is exactly what
     // `ProcTaintSummary::untainted` builds.  Checked before the index build
     // below, so a constant-return procedure costs nothing at all.
-    if return_taint_is_constant(fu) {
+    let locals = NamedLocals::of(params, fu, registry);
+    let is_constant = return_taint_is_constant(fu);
+    if is_constant && locals.is_empty() {
         return ProcTaintSummary::untainted(qname, params);
     }
 
     // One index build for the baseline propagation and every scenario below.
     let graph = TaintGraph::new(&fu.cfg, &fu.ssa, &fu.sccp);
     let instance_classes = instance_classes_for_function(&fu.cfg, registry, interproc, true);
-    let base_taints = run_propagation(
-        &graph,
-        fu,
-        &instance_classes,
-        registry,
-        interproc,
-        dialect,
-        None,
-        summaries,
-    );
+    let solve = |seed: &HashMap<String, TaintLattice>| {
+        run_propagation(
+            &graph,
+            fu,
+            &instance_classes,
+            registry,
+            interproc,
+            dialect,
+            Some(seed),
+            summaries,
+            None,
+        )
+    };
+    let places = named_places(&locals, params, fu, registry, solve);
+    if is_constant {
+        return ProcTaintSummary {
+            places,
+            ..ProcTaintSummary::untainted(qname, params)
+        };
+    }
+    let base_taints = solve(&HashMap::new());
     let ctx = return_ctx(
         fu,
         registry,
@@ -538,16 +571,7 @@ pub fn infer_proc_summary(
         for basis in TaintBasis::ALL {
             let mut seed: HashMap<String, TaintLattice> = HashMap::new();
             seed.insert(param.clone(), basis.lattice());
-            let seeded = run_propagation(
-                &graph,
-                fu,
-                &instance_classes,
-                registry,
-                interproc,
-                dialect,
-                Some(&seed),
-                summaries,
-            );
+            let seeded = solve(&seed);
             scenario_values.push(collect_return_taint(fu, &seeded, ctx));
         }
         by_param_basis.push((param.clone(), scenario_values));
@@ -559,6 +583,7 @@ pub fn infer_proc_summary(
         arity: crate::interprocedural::arity_from_names(params),
         return_base,
         return_by_param_basis: by_param_basis,
+        places,
     }
 }
 
@@ -697,9 +722,10 @@ pub fn resolved_callees(
 /// `direct_calls` nor the CFG-statement scan of [`resolved_callees`] captures
 /// (e.g. `symbolNodeOf` in `return [$t get [symbolNodeOf …] …]`).
 ///
-/// A deliberately conservative source scan: every `[` opens a candidate
-/// substitution whose head word is resolved against `known` (a `$`-led dynamic
-/// head is skipped).  It over-approximates (a `[` in a string/comment, an escaped
+/// A deliberately conservative source scan: every `[`, and every `{`, `;` and
+/// line end, after which a script inside a substitution (`[if 1 {name a}]`) may
+/// call one, opens a candidate whose head word is resolved against `known` (a
+/// `$`-led dynamic head is skipped).  It over-approximates (a `[` in a string/comment, an escaped
 /// `\[`) — sound, since an unread callee summary only widens the memo key, never
 /// changes the inferred result — but never misses a real `[name …]` head, so the
 /// cascade memo sees every summary the whole-module solve does.
@@ -715,10 +741,12 @@ pub fn command_subst_callees(
     let mut out: Vec<String> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
     for (i, &b) in bytes.iter().enumerate() {
-        if b != b'[' {
+        // segmentation-drift-ok: this finds no boundary — it takes every byte a
+        // command may follow, in strings and comments too, as a candidate.
+        if !matches!(b, b'[' | b'{' | b';' | b'\n') {
             continue;
         }
-        // Skip leading whitespace after the bracket, then read the head word.
+        // Skip leading whitespace, then read the head word.
         let mut j = i + 1;
         while j < bytes.len() && matches!(bytes[j], b' ' | b'\t' | b'\r' | b'\n') {
             j += 1;
@@ -760,6 +788,8 @@ pub struct InterprocTaintResult {
     pub top_taints: HashMap<ValueKey, TaintLattice>,
     /// Per-procedure taints, keyed by qualified name.
     pub proc_taints: HashMap<String, HashMap<ValueKey, TaintLattice>>,
+    /// Those of the methods and synthetic bodies, keyed by unit name.
+    pub body_taints: HashMap<String, HashMap<ValueKey, TaintLattice>>,
 }
 
 impl InterprocTaintResult {
@@ -774,63 +804,41 @@ impl InterprocTaintResult {
         match identity {
             FunctionUnitIdentity::TopLevel => &self.top_taints,
             FunctionUnitIdentity::Procedure(name) => self.proc_taints.get(name).unwrap_or(fallback),
-            FunctionUnitIdentity::Other => fallback,
+            FunctionUnitIdentity::Other(name) => self.body_taints.get(name).unwrap_or(fallback),
         }
     }
+}
+
+/// Join `taint` into what `entry` has for `name`. Returns whether it changed.
+fn join_into(entry: &mut HashMap<String, TaintLattice>, name: &str, taint: TaintLattice) -> bool {
+    let known = entry.get(name).copied();
+    let joined = known.map_or(taint, |known| known.join(taint));
+    entry.insert(name.to_owned(), joined);
+    joined != known.unwrap_or(TaintLattice::clean())
 }
 
 /// Update a callee's accumulated entry taints with an incoming argument tuple.
 /// Returns `true` when any parameter's entry taint grew.
 fn update_entry(
     summaries: &HashMap<String, ProcTaintSummary>,
-    entry_taints: &mut HashMap<String, HashMap<String, TaintLattice>>,
+    entry: &mut HashMap<String, TaintLattice>,
     callee: &str,
     args: &[TaintLattice],
 ) -> bool {
     let Some(summary) = summaries.get(callee) else {
         return false;
     };
-    let entry = entry_taints.entry(callee.to_owned()).or_default();
+    let clean = TaintLattice::clean();
+    let is_variadic = summary.params.last().is_some_and(|param| param == "args");
+    let fixed = summary.params.len() - usize::from(is_variadic);
     let mut changed = false;
-
-    if summary.params.last().is_some_and(|p| p == "args") {
-        let fixed = summary.params.len() - 1;
-        for (i, param) in summary.params.iter().take(fixed).enumerate() {
-            let incoming = args.get(i).copied().unwrap_or_else(TaintLattice::clean);
-            let slot = entry
-                .entry(param.clone())
-                .or_insert_with(TaintLattice::clean);
-            let merged = slot.join(incoming);
-            if merged != *slot {
-                *slot = merged;
-                changed = true;
-            }
-        }
-        let mut rest = TaintLattice::clean();
-        for t in args.iter().skip(fixed) {
-            rest = rest.join(*t);
-        }
-        let slot = entry
-            .entry("args".to_owned())
-            .or_insert_with(TaintLattice::clean);
-        let merged = slot.join(rest);
-        if merged != *slot {
-            *slot = merged;
-            changed = true;
-        }
-        return changed;
+    for (index, param) in summary.params.iter().take(fixed).enumerate() {
+        let incoming = args.get(index).copied().unwrap_or(clean);
+        changed |= join_into(entry, param, incoming);
     }
-
-    for (i, param) in summary.params.iter().enumerate() {
-        let incoming = args.get(i).copied().unwrap_or_else(TaintLattice::clean);
-        let slot = entry
-            .entry(param.clone())
-            .or_insert_with(TaintLattice::clean);
-        let merged = slot.join(incoming);
-        if merged != *slot {
-            *slot = merged;
-            changed = true;
-        }
+    if is_variadic {
+        let rest = TaintLattice::join_all(args.iter().skip(fixed).copied());
+        changed |= join_into(entry, "args", rest);
     }
     changed
 }
@@ -865,6 +873,31 @@ fn push_unique_edge<'a>(map: &mut HashMap<&'a str, Vec<&'a str>>, key: &'a str, 
     if !entry.contains(&val) {
         entry.push(val);
     }
+}
+
+/// Put `inferred` in the place of the summary of `qname`, which was `stored` so
+/// many times before. Returns whether it differs.
+fn store_summary(
+    summaries: &mut HashMap<String, ProcTaintSummary>,
+    stored: &mut HashMap<String, usize>,
+    qname: &str,
+    inferred: ProcTaintSummary,
+) -> bool {
+    if summaries.get(qname) == Some(&inferred) {
+        return false;
+    }
+    let times = stored.entry(qname.to_owned()).or_default();
+    if *times >= MAX_TAINT_ROUNDS {
+        return false;
+    }
+    *times += 1;
+    let summary = if *times < MAX_TAINT_ROUNDS {
+        inferred
+    } else {
+        inferred.unproven()
+    };
+    summaries.insert(qname.to_owned(), summary);
+    true
 }
 
 /// `registry` and `dialect` feed only the debug-only round-robin guard below, so
@@ -927,6 +960,7 @@ pub fn converge_summaries_with(
         }
         map
     });
+    let mut stored: HashMap<String, usize> = HashMap::new();
     let mut dirty: HashSet<&str> = proc_names.iter().map(|q| q.as_str()).collect();
     // Outer fixpoint-completion loop. The dirty-set worklist below converges
     // fast *when the call graph is complete*, but `callers` is derived from
@@ -951,8 +985,7 @@ pub fn converge_summaries_with(
                 };
                 let proc = &cu.ir_module.procedures[*qname];
                 let inferred = infer_fn(qname, &proc.params, fu, &known, &summaries);
-                if summaries.get(*qname) != Some(&inferred) {
-                    summaries.insert((*qname).clone(), inferred);
+                if store_summary(&mut summaries, &mut stored, qname, inferred) {
                     // Re-queue `qname` itself (a self-recursive proc reads its own
                     // summary) plus its known callers from the reverse call graph.
                     next.insert(qname.as_str());
@@ -973,8 +1006,7 @@ pub fn converge_summaries_with(
             };
             let proc = &cu.ir_module.procedures[*qname];
             let inferred = infer_fn(qname, &proc.params, fu, &known, &summaries);
-            if summaries.get(*qname) != Some(&inferred) {
-                summaries.insert((*qname).clone(), inferred);
+            if store_summary(&mut summaries, &mut stored, qname, inferred) {
                 moved.insert(qname.as_str());
             }
         }
@@ -990,6 +1022,12 @@ pub fn converge_summaries_with(
     // false-negative risk). Zero cost in release; proven clean over the tcllib corpus.
     #[cfg(debug_assertions)]
     for qname in &proc_names {
+        if stored
+            .get(*qname)
+            .is_some_and(|&times| times >= MAX_TAINT_ROUNDS)
+        {
+            continue;
+        }
         if let Some(fu) = cu.procedures.get(*qname) {
             let proc = &cu.ir_module.procedures[*qname];
             let reinferred = infer_proc_summary(
@@ -1017,8 +1055,8 @@ pub fn converge_summaries_with(
 /// Solve interprocedural taints for a compilation unit.
 ///
 /// The unit's `interproc` summary (when present) is threaded through so the
-/// conservative global-write seeding and the dialect handling
-/// match the per-function [`crate::compilation_unit::FunctionUnit::taints`]
+/// dialect handling
+/// matches the per-function [`crate::compilation_unit::FunctionUnit::taints`]
 /// baseline; on top of that the colour-aware return summaries and parameter
 /// entry taints are applied.
 #[must_use]
@@ -1069,18 +1107,26 @@ fn solve_interprocedural_taints_with_seed_option(
     // interpreter-global receiver facts in that mode: a top-level `ttk::entry
     // .user` remains the same command inside a later callback procedure
     // without retroactively typing a procedure invoked before construction.
-    let global_instance_classes =
-        crate::interprocedural::global_instance_classes(&cu.ir_module, registry);
-    let fallback_interproc = crate::interprocedural::InterproceduralAnalysis {
-        tainted_global_writes: crate::interprocedural::tainted_global_writes(
-            &cu.ir_module,
-            registry,
-            &global_instance_classes,
-        ),
-        global_instance_classes,
-        ..crate::interprocedural::InterproceduralAnalysis::default()
+    let fallback_interproc = || {
+        let global_instance_classes =
+            crate::interprocedural::global_instance_classes(&cu.ir_module, registry);
+        crate::interprocedural::InterproceduralAnalysis {
+            tainted_global_writes: crate::interprocedural::tainted_global_writes(
+                &cu.ir_module,
+                registry,
+                &global_instance_classes,
+            ),
+            global_instance_classes,
+            ..crate::interprocedural::InterproceduralAnalysis::default()
+        }
     };
-    let interproc = cu.interproc.as_ref().or(Some(&fallback_interproc));
+    let fallback;
+    let interproc = if let Some(known) = &cu.interproc {
+        Some(known)
+    } else {
+        fallback = fallback_interproc();
+        Some(&fallback)
+    };
     let mut infer = |qname: &str,
                      params: &[String],
                      fu: &FunctionUnit,
@@ -1127,122 +1173,394 @@ fn solve_interprocedural_taints_with_context(
     external_variable_seeds: Option<&HashMap<String, TaintLattice>>,
 ) -> InterprocTaintResult {
     let summaries = converge_summaries_with(cu, registry, interproc, dialect, infer_fn);
-
-    // Procedures in deterministic (sorted) order, and the name set — both consumed
-    // by the entry-taint worklist below.
-    let mut proc_names: Vec<&String> = cu.ir_module.procedures.keys().collect();
-    proc_names.sort();
-    let known: HashSet<String> = summaries.keys().cloned().collect();
-
-    // Top-level taints under the converged summaries.
-    let top_instance_classes =
-        instance_classes_for_function(&cu.top_level.cfg, registry, interproc, false);
-    let top_taints = run_propagation(
-        &TaintGraph::new(&cu.top_level.cfg, &cu.top_level.ssa, &cu.top_level.sccp),
-        &cu.top_level,
-        &top_instance_classes,
-        registry,
-        interproc,
-        dialect,
-        external_variable_seeds,
-        &summaries,
-    );
-
-    // Entry-taint worklist: flow tainted call arguments into callee params,
-    // re-propagating each callee until a fixpoint. Every proc is seeded into
-    // the queue (so each is propagated at least once, with its accumulated —
-    // initially empty — entry taints).
-    let mut entry_taints: HashMap<String, HashMap<String, TaintLattice>> = HashMap::new();
-    let mut proc_taints: HashMap<String, HashMap<ValueKey, TaintLattice>> = HashMap::new();
-    for qname in &proc_names {
-        entry_taints.insert((*qname).clone(), HashMap::new());
-        proc_taints.insert((*qname).clone(), HashMap::new());
-    }
-
-    let mut queue: VecDeque<String> = proc_names.iter().map(|q| (*q).clone()).collect();
-    let mut queued: HashSet<String> = queue.iter().cloned().collect();
-
-    // Initial flows from the top level.
-    let initial_flows = resolve_call_flows(
-        &cu.top_level,
-        &top_taints,
-        &top_instance_classes,
-        registry,
-        interproc,
-        dialect,
-        &known,
-        &summaries,
-    );
-    for (callee, args) in initial_flows {
-        if update_entry(&summaries, &mut entry_taints, &callee, &args)
-            && queued.insert(callee.clone())
-        {
-            queue.push_back(callee);
+    let global_scripts = global_scripts(cu, registry);
+    let mut solver = Solver::new(cu, &global_scripts, registry, dialect, interproc, summaries);
+    loop {
+        while let Some(index) = solver.queue.pop_first() {
+            solver.solve(index, external_variable_seeds);
+        }
+        solver.store_inferred();
+        if solver.queue.is_empty() {
+            break;
         }
     }
-
-    // The entry-taint worklist re-propagates a procedure every time one of its
-    // callers' argument taints move, so its CFG-derived indices are built once
-    // per procedure and cached rather than once per dequeue.
-    let mut graphs: HashMap<String, TaintGraph<'_>> = HashMap::new();
-    let mut instance_classes_by_proc: HashMap<String, LocalInstanceClasses> = HashMap::new();
-
-    while let Some(qname) = queue.pop_front() {
-        queued.remove(&qname);
-        let Some(fu) = cu.procedures.get(&qname) else {
-            continue;
-        };
-        let mut entry = entry_taints.get(&qname).cloned().unwrap_or_default();
-        if let Some(external_variable_seeds) = external_variable_seeds {
-            for (name, taint) in external_variable_seeds {
-                let slot = entry
-                    .entry(name.clone())
-                    .or_insert_with(TaintLattice::clean);
-                *slot = slot.join(*taint);
+    let mut result = InterprocTaintResult::default();
+    for unit in solver.units {
+        match unit.identity {
+            FunctionUnitIdentity::TopLevel => result.top_taints = unit.taints,
+            FunctionUnitIdentity::Procedure(name) => {
+                result.proc_taints.insert(name.to_owned(), unit.taints);
+            }
+            FunctionUnitIdentity::Other("") => {}
+            FunctionUnitIdentity::Other(name) => {
+                result.body_taints.insert(name.to_owned(), unit.taints);
             }
         }
-        let graph = graphs
-            .entry(qname.clone())
-            .or_insert_with(|| TaintGraph::new(&fu.cfg, &fu.ssa, &fu.sccp));
-        let instance_classes = instance_classes_by_proc
-            .entry(qname.clone())
-            .or_insert_with(|| instance_classes_for_function(&fu.cfg, registry, interproc, true));
-        let taints = run_propagation(
-            graph,
-            fu,
-            instance_classes,
-            registry,
-            interproc,
-            dialect,
-            Some(&entry),
-            &summaries,
-        );
+    }
+    result
+}
 
+/// The literal scripts the functions of `cu` run at the global frame (`uplevel
+/// #0 {set code $x}`), each as a script of its own: the function it stands in
+/// has no version for the names it writes.
+fn global_scripts(cu: &CompilationUnit, registry: &CommandRegistry) -> Vec<FunctionUnit> {
+    let mut scripts = BTreeSet::new();
+    for (_, fu) in cu.analysable_body_units_with_identity() {
+        let statements = fu.cfg.blocks.values().flat_map(|block| &block.statements);
+        for stmt in statements {
+            crate::ir::for_each_statement_in(stmt, &mut |stmt| {
+                scripts.extend(global_script(stmt, registry));
+            });
+        }
+    }
+    let build = |script: &String| match registry.profile() {
+        Some(profile) => CompilationUnit::build_for_profile(script, registry, false, profile),
+        None => CompilationUnit::build_for(script, registry, false),
+    };
+    scripts
+        .iter()
+        .map(|script| build(script).top_level)
+        .collect()
+}
+
+fn global_script(stmt: &crate::ir::Statement, registry: &CommandRegistry) -> Option<String> {
+    use crate::ir::Statement;
+    let (Statement::Call { tokens, .. }
+    | Statement::Barrier { tokens, .. }
+    | Statement::UpFrame { tokens, .. }) = stmt
+    else {
+        return None;
+    };
+    let tokens = tokens.as_ref()?;
+    let (head, args) = tokens.argv_texts.split_first()?;
+    let effect = registry.frame_effect(head)?;
+    if effect.layout != FrameArgLayout::ScriptInSelectedFrame {
+        return None;
+    }
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let (level, script) = effect.resolve_for_version(&args, registry.runtime_version());
+    let &[script] = script else {
+        return None;
+    };
+    (level.is_global_frame() && tokens.arg_is_braced_literal(args.len() - 1))
+        .then(|| script.to_owned())
+}
+
+/// One function of the solve, with what its repeated solves share.
+struct Unit<'a> {
+    identity: FunctionUnitIdentity<'a>,
+    fu: &'a FunctionUnit,
+    graph: TaintGraph<'a>,
+    instance_classes: LocalInstanceClasses,
+    /// The global and namespace variables it names.
+    shared: Option<SharedNames>,
+    /// The taints its callers pass to its parameters.
+    entry: HashMap<String, TaintLattice>,
+    /// How often it was solved.
+    rounds: usize,
+    taints: HashMap<ValueKey, TaintLattice>,
+    /// The taints with [`SharedTaints::elements_apart`], where they differ in
+    /// what the unit stores.
+    stored: Option<HashMap<ValueKey, TaintLattice>>,
+}
+
+/// The worklist that carries tainted arguments into the procedures they are
+/// passed to, and what each function stores in a shared variable to those that
+/// read it, until nothing changes.
+struct Solver<'a> {
+    registry: &'a CommandRegistry,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+    interproc: Option<&'a crate::interprocedural::InterproceduralAnalysis>,
+    summaries: HashMap<String, ProcTaintSummary>,
+    known: HashSet<String>,
+    units: Vec<Unit<'a>>,
+    /// The unit of each procedure.
+    procedures: HashMap<&'a str, usize>,
+    stores: SharedStores,
+    /// The units that name each shared variable.
+    readers: HashMap<String, Vec<usize>>,
+    /// The units that call each procedure; filled when first needed.
+    callers: Option<HashMap<String, Vec<usize>>>,
+    /// The procedures whose result a shared variable taints.
+    returning: HashSet<String>,
+    queue: BTreeSet<usize>,
+}
+
+impl<'a> Solver<'a> {
+    fn new(
+        cu: &'a CompilationUnit,
+        global_scripts: &'a [FunctionUnit],
+        registry: &'a CommandRegistry,
+        dialect: Option<&'static tcl_dialect::DialectProfile>,
+        interproc: Option<&'a crate::interprocedural::InterproceduralAnalysis>,
+        summaries: HashMap<String, ProcTaintSummary>,
+    ) -> Self {
+        let mut units = Vec::new();
+        let mut procedures = HashMap::new();
+        let mut readers: HashMap<String, Vec<usize>> = HashMap::new();
+        let global_scripts = global_scripts
+            .iter()
+            .map(|fu| (FunctionUnitIdentity::Other(""), fu));
+        let functions = cu
+            .analysable_body_units_with_identity()
+            .chain(global_scripts);
+        for (identity, fu) in functions {
+            let frame = match identity {
+                FunctionUnitIdentity::TopLevel => Frame::Script,
+                FunctionUnitIdentity::Other("") => Frame::Namespace,
+                FunctionUnitIdentity::Procedure(_) => Frame::Local,
+                FunctionUnitIdentity::Other(name) => {
+                    let module = &cu.ir_module;
+                    let is_namespace = module.body_units.contains_key(name)
+                        && !module.lambda_body_units.contains(name);
+                    if is_namespace {
+                        Frame::Namespace
+                    } else {
+                        Frame::Local
+                    }
+                }
+            };
+            if let FunctionUnitIdentity::Procedure(name) = identity {
+                procedures.insert(name, units.len());
+            }
+            let shared = SharedNames::of((&fu.cfg, &fu.ssa, &fu.sccp), registry, frame, &cu.source);
+            let variables: BTreeSet<&str> =
+                shared.iter().flat_map(SharedNames::variables).collect();
+            for variable in variables {
+                let readers = readers.entry(variable.to_owned()).or_default();
+                readers.push(units.len());
+            }
+            let sees_globals = identity != FunctionUnitIdentity::TopLevel;
+            units.push(Unit {
+                identity,
+                fu,
+                graph: TaintGraph::new(&fu.cfg, &fu.ssa, &fu.sccp),
+                instance_classes: instance_classes_for_function(
+                    &fu.cfg,
+                    registry,
+                    interproc,
+                    sees_globals,
+                ),
+                shared,
+                entry: HashMap::new(),
+                rounds: 0,
+                taints: HashMap::new(),
+                stored: None,
+            });
+        }
+        Self {
+            registry,
+            dialect,
+            interproc,
+            known: summaries.keys().cloned().collect(),
+            summaries,
+            queue: (0..units.len()).collect(),
+            units,
+            procedures,
+            stores: SharedStores::default(),
+            readers,
+            callers: None,
+            returning: HashSet::new(),
+        }
+    }
+
+    fn propagate(
+        &self,
+        unit: &Unit<'_>,
+        entry: Option<&HashMap<String, TaintLattice>>,
+        shared: Option<SharedTaints<'_>>,
+    ) -> HashMap<ValueKey, TaintLattice> {
+        run_propagation(
+            &unit.graph,
+            unit.fu,
+            &unit.instance_classes,
+            self.registry,
+            self.interproc,
+            self.dialect,
+            entry,
+            &self.summaries,
+            shared,
+        )
+    }
+
+    fn shared<'s>(&'s self, unit: &'s Unit<'_>) -> Option<SharedTaints<'s>> {
+        unit.shared.as_ref().map(|names| SharedTaints {
+            names,
+            stores: &self.stores,
+            elements_apart: false,
+        })
+    }
+
+    fn solve(&mut self, index: usize, seeds: Option<&HashMap<String, TaintLattice>>) {
+        let unit = &mut self.units[index];
+        unit.rounds += 1;
+        if unit.rounds > MAX_TAINT_ROUNDS {
+            let entry = unit.entry.values_mut();
+            entry.for_each(|taint| *taint = TaintLattice::tainted());
+        }
+        let unit = &self.units[index];
+        let mut entry = unit.entry.clone();
+        let is_body = matches!(unit.identity, FunctionUnitIdentity::Other(_));
+        for (name, taint) in seeds.into_iter().flatten().filter(|_| !is_body) {
+            join_into(&mut entry, name, *taint);
+        }
+        let shared = self.shared(unit);
+        let taints = self.propagate(unit, Some(&entry), shared);
+        let stored = shared
+            .filter(|shared| shared.writes_arrays(&taints))
+            .map(|shared| SharedTaints {
+                elements_apart: true,
+                ..shared
+            })
+            .map(|shared| self.propagate(unit, Some(&entry), Some(shared)));
         let flows = resolve_call_flows(
-            fu,
+            unit.fu,
             &taints,
-            instance_classes,
-            registry,
-            interproc,
-            dialect,
-            &known,
-            &summaries,
+            &unit.instance_classes,
+            self.registry,
+            self.interproc,
+            self.dialect,
+            &self.known,
+            &self.summaries,
         );
-        proc_taints.insert(qname.clone(), taints);
-
         for (callee, args) in flows {
-            if update_entry(&summaries, &mut entry_taints, &callee, &args)
-                && queued.insert(callee.clone())
+            if let Some(&callee_index) = self.procedures.get(callee.as_str())
+                && update_entry(
+                    &self.summaries,
+                    &mut self.units[callee_index].entry,
+                    &callee,
+                    &args,
+                )
             {
-                queue.push_back(callee);
+                self.queue.insert(callee_index);
             }
+        }
+        self.units[index].taints = taints;
+        self.units[index].stored = stored;
+        self.store(index, false);
+        self.solve_result(index);
+    }
+
+    fn store(&mut self, index: usize, inferred: bool) {
+        let unit = &self.units[index];
+        let Some(names) = &unit.shared else {
+            return;
+        };
+        let taints = unit.stored.as_ref().unwrap_or(&unit.taints);
+        for variable in self.stores.add(names, taints, inferred) {
+            self.queue.extend(&self.readers[&variable]);
         }
     }
 
-    InterprocTaintResult {
-        top_taints,
-        proc_taints,
+    /// Store what statements may have written without spelling the name, once
+    /// all that the others write is known: mostly that is where it comes from.
+    fn store_inferred(&mut self) {
+        for index in 0..self.units.len() {
+            self.store(index, true);
+        }
     }
+
+    /// Taint the result of the procedure that a shared variable, or a call of
+    /// another such procedure, gives it whatever its arguments are.
+    fn solve_result(&mut self, index: usize) {
+        let unit = &self.units[index];
+        let FunctionUnitIdentity::Procedure(name) = unit.identity else {
+            return;
+        };
+        let reads_tainted = self.shared(unit).is_some_and(SharedTaints::any);
+        let calls_one = || {
+            let callers = self.callers.as_ref();
+            callers.is_some_and(|callers| {
+                self.returning
+                    .iter()
+                    .any(|callee| callers.get(callee).is_some_and(|at| at.contains(&index)))
+            })
+        };
+        if return_taint_is_constant(unit.fu) || !(reads_tainted || calls_one()) {
+            return;
+        }
+        let taints = self.propagate(unit, None, self.shared(unit));
+        let ctx = return_ctx(
+            unit.fu,
+            self.registry,
+            self.interproc,
+            self.dialect,
+            &self.known,
+            &self.summaries,
+            &unit.instance_classes,
+        );
+        let result = collect_return_taint(unit.fu, &taints, ctx);
+        let Some(summary) = self.summaries.get_mut(name) else {
+            return;
+        };
+        let joined = summary.return_base.join(result);
+        if joined == summary.return_base {
+            return;
+        }
+        summary.return_base = joined;
+        self.returning.insert(name.to_owned());
+        let callers = self
+            .callers
+            .get_or_insert_with(|| callers_of(&self.units, &self.known, self.registry));
+        self.queue.extend(callers.get(name).into_iter().flatten());
+    }
+}
+
+/// The procedures the commands of `fu` name, those in its words included.
+fn called_procedures(
+    fu: &FunctionUnit,
+    known: &HashSet<String>,
+    registry: &CommandRegistry,
+) -> BTreeSet<String> {
+    let mut heads: BTreeSet<String> = BTreeSet::new();
+    let mut embedded = Vec::new();
+    for block in fu.cfg.blocks.values() {
+        for stmt in &block.statements {
+            if let crate::ir::Statement::Call { command, .. } = stmt {
+                heads.insert(command.clone());
+            }
+            embedded.push(crate::ir_helpers::evaluated_command_substitutions(
+                stmt, registry,
+            ));
+        }
+        match &block.terminator {
+            Some(Terminator::Return {
+                value: Some(value), ..
+            }) => embedded.push(crate::ir_helpers::text_command_substitutions(
+                value, registry,
+            )),
+            Some(Terminator::Branch { condition, .. }) => {
+                embedded.push(crate::ir_helpers::expression_command_substitutions(
+                    condition, registry, None,
+                ));
+            }
+            _ => {}
+        }
+    }
+    for commands in &embedded {
+        let words = commands.all_commands().filter_map(|words| words.first());
+        heads.extend(words.filter_map(|head| Some(head.literal()?.to_owned())));
+    }
+    let caller = fu.ssa.name.as_str();
+    heads
+        .iter()
+        .filter_map(|head| resolve_call_target(head, &[], caller, known))
+        .collect()
+}
+
+/// The units that name each procedure in the head of a command.
+fn callers_of(
+    units: &[Unit<'_>],
+    known: &HashSet<String>,
+    registry: &CommandRegistry,
+) -> HashMap<String, Vec<usize>> {
+    let mut callers: HashMap<String, Vec<usize>> = HashMap::new();
+    for (index, unit) in units.iter().enumerate() {
+        for callee in called_procedures(unit.fu, known, registry) {
+            callers.entry(callee).or_default().push(index);
+        }
+    }
+    callers
 }
 
 #[cfg(test)]
@@ -1272,12 +1590,16 @@ mod tests {
         let (body_role, body) = units.next().expect("namespace body");
         assert_eq!(script_role, FunctionUnitIdentity::TopLevel);
         assert_eq!(procedure_role, FunctionUnitIdentity::Procedure("::top"));
-        assert_eq!(body_role, FunctionUnitIdentity::Other);
+        assert_eq!(
+            body_role,
+            FunctionUnitIdentity::Other("::n::namespace-eval#0")
+        );
         assert!(std::ptr::eq(script, &raw const cu.top_level));
         assert!(std::ptr::eq(procedure, &raw const cu.procedures["::top"]));
         let solved = InterprocTaintResult {
             top_taints: HashMap::new(),
             proc_taints: HashMap::from([("::top".to_owned(), HashMap::new())]),
+            body_taints: HashMap::new(),
         };
         assert!(std::ptr::eq(
             solved.taints_for(script_role, &script.taints),
@@ -1478,6 +1800,7 @@ mod tests {
             None,
             None,
             &summaries,
+            None,
         );
         let ctx = return_ctx(
             fu,
@@ -1504,6 +1827,7 @@ mod tests {
                     None,
                     Some(&seed),
                     &summaries,
+                    None,
                 );
                 values.push(collect_return_taint(fu, &seeded, ctx));
             }
@@ -1515,6 +1839,7 @@ mod tests {
             arity: crate::interprocedural::arity_from_names(&proc.params),
             return_base,
             return_by_param_basis: by_param_basis,
+            places: summaries[target].places.clone(),
         }
     }
 

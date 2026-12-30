@@ -96,6 +96,9 @@ impl CommandExistenceOracle {
 /// suggestions.
 struct KnownNameTiers {
     registry_names: HashSet<String>,
+    /// The commands of a class definition (`method`, `superclass`), from the
+    /// definers among [`Self::registry_names`].
+    definition_commands: HashSet<&'static str>,
     /// Per-tail proc definitions (qualified name, establishing offset) —
     /// a tail may match several qualified names (same simple name in
     /// different namespaces), each with its own deletion history, so
@@ -878,6 +881,7 @@ impl Analyser {
             .collect();
 
         KnownNameTiers {
+            definition_commands: registry.definition_commands(|name| registry_names.contains(name)),
             registry_names,
             proc_defs_by_tail,
             class_defs_by_tail,
@@ -1130,7 +1134,8 @@ impl Analyser {
     /// What the user definitions say of a call of `name` at `call_off` that
     /// looks up `candidates`. Only a definition the lookup reaches proves the
     /// name. The namespace of `uplevel 1 {…}` or `namespace eval $ns {…}` may
-    /// be the one that holds a definition the candidates do not name.
+    /// be the one that holds a definition the candidates do not name, and
+    /// `uplevel` from a class definition reaches the definition commands.
     fn user_definition_knowledge(
         &self,
         known: &KnownNameTiers,
@@ -1145,8 +1150,13 @@ impl Analyser {
                     &self.result.global_scope,
                     call_off,
                 )
-                .then(|| self.live_user_definition_knowledge(known, name, call_off, None))
-                .flatten()
+                .then(|| {
+                    known.definition_commands.contains(name)
+                        || self
+                            .live_user_definition_knowledge(known, name, call_off, None)
+                            .is_some()
+                })
+                .filter(|&reachable| reachable)
                 .map(|_| BindingKnowledge::Unknown)
             })
     }
@@ -1858,7 +1868,7 @@ impl Analyser {
             let Some(spec) = generation.context().resolve_spec(registry, &inv.name) else {
                 continue;
             };
-            if spec.required_package.is_none() {
+            if spec.required_package.is_none() || self.is_imported_registry_command(&inv.name) {
                 continue;
             }
             // A head resolved by a scoped command environment at its call

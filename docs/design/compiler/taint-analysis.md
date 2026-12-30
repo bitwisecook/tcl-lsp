@@ -202,6 +202,16 @@ under-converged fixpoint is a taint **false negative** — a silently missed
 security diagnostic — a much worse failure than one extra `O(F)` sweep when
 the prunes above make each inference cheap.
 
+#### Scripts a command runs in its caller's frame
+
+The registry says which words of `::tcltest::test` are scripts and in what
+order they run. `caller_scripts.rs` writes the document again with each braced
+one standing in the place of the call, at its own byte positions, as a branch
+that may run. It solves that text as a second unit and adds the findings the
+first one doesn't have. This happens only in a file that names a taint source,
+and roughly doubles the taint work for it. A script in quotes, or a cleanup
+written before its body, is not followed.
+
 ### Worked example — `HTTP::header value Host` → `HTTP::respond`
 
 ```tcl

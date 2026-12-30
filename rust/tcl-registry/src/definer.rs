@@ -1563,6 +1563,13 @@ impl DefinerFamily {
         matches!(self, Self::TclOo)
     }
 
+    /// Whether the members are ordinary commands that a script reaches through
+    /// `uplevel` from a definition, as `TclOO`'s in `::oo::define` are.
+    #[must_use]
+    pub const fn members_are_commands(self) -> bool {
+        matches!(self, Self::TclOo)
+    }
+
     /// The member keyword that `word` names. `TclOO`'s members are ordinary
     /// commands of `::oo::define` and `::oo::objdefine`, so a qualified
     /// spelling names the same member (tclsh 8.6.18 and 9.0.4, #3582).
@@ -3511,6 +3518,7 @@ const SPECTCL_COMMAND_MEMBERS: &[MemberSpec] = &[
     setting_word("is_unescape"),
     setting_word("cfg_rewrite_name"),
     setting_word("max_leading_option_words"),
+    setting_word("reserved_trailing_surface"),
 ];
 
 /// The six documentation keys of a `hover { … }` block.  `synopsis` and

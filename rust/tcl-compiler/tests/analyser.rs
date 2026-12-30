@@ -637,10 +637,11 @@ mod list_quoted_script_arguments {
         );
         let up = scope_named(&r.global_scope, tcl_compiler::analyser::ScopeKind::Uplevel)
             .expect("uplevel scope opens");
-        assert!(
-            up.body_span.is_none(),
-            "a list-built uplevel body must not claim the substitution bytes: {:?}",
-            up.body_span
+        let claimed = up.body_span.expect("the command word runs in the frame");
+        assert_eq!(
+            &src[claimed.start() as usize..claimed.end() as usize],
+            "source",
+            "a list-built uplevel body must not claim the substitution bytes"
         );
     }
 
@@ -723,10 +724,14 @@ namespace eval :: [list source [file join $::tk_library $file.tcl]]\n\
             .iter()
             .find(|c| c.kind == tcl_compiler::analyser::ScopeKind::Namespace)
             .expect("the `namespace eval ::` scope exists");
-        assert!(
-            ns.body_span.is_none(),
-            "a `[…]` body is evaluated in the calling frame, so the namespace \
-scope must not own its bytes — owning them made the scope-chain lookup stop \
+        let claimed = ns
+            .body_span
+            .expect("the command word runs in the namespace");
+        assert_eq!(
+            &src[claimed.start() as usize..claimed.end() as usize],
+            "source",
+            "the words after it are substituted in the calling frame, so the \
+namespace scope must not own their bytes: a scope-chain lookup would stop \
 there and answer nothing for `$file`"
         );
     }

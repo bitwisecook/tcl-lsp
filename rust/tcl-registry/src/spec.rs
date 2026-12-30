@@ -1855,6 +1855,11 @@ pub struct CommandSpec {
     /// (W127).  Flattened to the command level alongside `arg_values`.
     pub closed_value_args: &'static [u8],
 
+    /// Whether a [`Self::closed_value_args`] literal is accepted as a unique
+    /// prefix of an allowed value (`fileevent $f r` for `readable`) — the
+    /// command-level twin of [`SubCommand::arg_values_accept_prefix`].
+    pub arg_values_accept_prefix: bool,
+
     /// Layer-based iRules event requirements (transport / profiles /
     /// `also_in` / side / init-only / flow / capability) used by the
     /// IRULE1001 event-validity check. `None` = no requirement.
@@ -2388,6 +2393,11 @@ pub struct CommandSpec {
     /// error, knows the script option's failures are the test's subject.
     pub expected_completion: Option<ExpectedCompletion>,
 
+    /// The argument that, when it is the last one, holds every option of the
+    /// call as one list: `test name description {-body {…} -result …}`.
+    /// Each element then means what the same word would mean on its own.
+    pub packed_options_at: Option<u8>,
+
     /// Select the source arguments a command evaluates in the caller's frame:
     /// setup first, body on normal setup completion, cleanup after either
     /// outcome. A command may skip the sequence altogether.
@@ -2411,7 +2421,7 @@ pub struct OrderedCallerScripts {
 pub type OrderedCallerScriptResolver =
     fn(crate::InvocationArguments<'_>) -> Option<OrderedCallerScripts>;
 
-/// The two options of [`CommandSpec::expected_completion`].
+/// The options of [`CommandSpec::expected_completion`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ExpectedCompletion {
     /// The option whose value lists the completion codes the script may
@@ -2419,6 +2429,19 @@ pub struct ExpectedCompletion {
     pub codes_option: &'static str,
     /// The script option those codes describe (`-body`).
     pub script_option: &'static str,
+    /// The option whose value is the pattern the script's error code must
+    /// match. A value other than `*` admits only an error, whatever the codes
+    /// option says (`-errorCode`).
+    pub error_code_option: Option<&'static str>,
+}
+
+impl ExpectedCompletion {
+    /// Whether `pattern`, the value of the error-code option, asks for an
+    /// error: `*`, the default, matches a script that raises none.
+    #[must_use]
+    pub fn error_code_asks_for_error(pattern: &str) -> bool {
+        pattern != "*"
+    }
 }
 
 /// Count the leading words of `args` that are declared options in
@@ -2778,6 +2801,7 @@ impl CommandSpec {
         excluded_events: &[],
         unsafe_command: false,
         closed_value_args: &[],
+        arg_values_accept_prefix: false,
         event_requires: None,
         event_requirement_forms: &[],
         event_emits: None,
@@ -2843,6 +2867,7 @@ impl CommandSpec {
         oo_context_facts: &[],
         self_receiver_words: &[],
         expected_completion: None,
+        packed_options_at: None,
         ordered_caller_scripts: None,
     };
 
@@ -4282,7 +4307,7 @@ pub struct SubCommand {
     /// prefix* of an allowed value rather than an exact match — C Tcl's
     /// abbreviation rule for `string is <class>` (`boo` → `boolean`). W127
     /// then fires only for a value that is not a prefix of any allowed value
-    /// (`booleanx`). Default `false` (exact match, as the top-level path uses).
+    /// (`booleanx`). Default `false` (exact match).
     pub arg_values_accept_prefix: bool,
 
     /// Implicit-args count for proc-call arity relaxation.  See
@@ -4406,6 +4431,18 @@ pub struct SubCommand {
     /// here keeps the count in registry data rather than as a loop bound in a
     /// consumer.
     pub max_leading_option_words: Option<u8>,
+
+    /// How many words at the end of the call are operands whatever their
+    /// spelling — the subcommand-level twin of
+    /// [`CommandSpec::reserved_trailing_words`].  `string equal -nocase $x`
+    /// compares the literal `-nocase`: C stops its option scan two words
+    /// before the end.
+    pub reserved_trailing_words: usize,
+
+    /// The releases [`Self::reserved_trailing_words`] holds in; `None` means
+    /// all of them.  `namespace which -command` names a command from Tcl 8.5
+    /// and is an error in 8.4.
+    pub reserved_trailing_surface: Option<&'static [SpecSurface]>,
 }
 
 /// A second-level subcommand of a two-level ensemble (`info object <op>`,
@@ -4724,6 +4761,8 @@ impl SubCommand {
         creates_instance_at: None,
         defines_command_at: None,
         max_leading_option_words: None,
+        reserved_trailing_words: 0,
+        reserved_trailing_surface: None,
     };
 
     /// The clause plan of a call to this subcommand: its
@@ -4939,10 +4978,24 @@ impl SubCommand {
     /// them all would shift a positional index past real arguments.
     #[must_use]
     pub fn leading_option_word_count(&self, args: &[&str]) -> usize {
-        let counted = leading_option_word_count_with(self.options, args, self.prefix_matching);
+        let scanned = &args[..args.len().saturating_sub(self.reserved_trailing_words)];
+        let counted = leading_option_word_count_with(self.options, scanned, self.prefix_matching);
         match self.max_leading_option_words {
             Some(cap) => counted.min(usize::from(cap)),
             None => counted,
+        }
+    }
+
+    /// [`Self::reserved_trailing_words`] at `dialect`.
+    #[must_use]
+    pub fn reserved_trailing_words_at(&self, dialect: Option<SurfaceQuery<'_>>) -> usize {
+        let applies = self
+            .reserved_trailing_surface
+            .is_none_or(|surface| tcl_dialect::model::surface_admits(surface, dialect.as_ref()));
+        if applies {
+            self.reserved_trailing_words
+        } else {
+            0
         }
     }
 

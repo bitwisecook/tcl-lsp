@@ -33,7 +33,8 @@ entirely.
   the message "interpreter 'worker' is never created in this file — `interp
   eval` will raise `could not find interpreter`".
 - Where the file created the interpreter and then deleted it, the message says
-  "is deleted before this call" instead.
+  "is deleted before this call" instead. Where the file creates it only later,
+  the message says "is not created before this call".
 
 ## Example that triggers it
 
@@ -98,13 +99,41 @@ have created the interpreter again. It does not warn in these cases:
 - The procedure may not be the one the file shows. Its name is written
   somewhere other than its definition and its calls, or the file sources
   another file, runs a computed command or uses `namespace path`.
-- The eval, or something between the deletion and the eval, is in a condition,
-  a loop or a `catch`. Such code often asks whether the interpreter exists.
+- Something between the deletion and the eval is a condition, a loop or a
+  `catch`. Such code often asks whether the interpreter exists.
+- The eval is in a script that may not run, such as the body of `if {$argc}`,
+  or in a loop that may create the interpreter again. A script that surely
+  runs does not hide the eval: a constant `if` or `while`, `foreach` over a
+  literal list, `catch`, `try` and `namespace eval`.
 - The file writes the interpreter's name anywhere else, such as in an alias, a
   trace or a quoted script. Lines that start with `#` do not count.
 
 After one eval has failed, a later one in the same script gets no second
 warning.
+
+## Creations later in a loop
+
+In a loop, a command written below the eval runs before the eval of the next
+pass. So W140 does not fire here, where the first pass creates the interpreter:
+
+```tcl
+foreach i {1 2} {
+    if {$i == 2} { interp eval worker { puts hi } }
+    catch {interp create worker}
+}
+```
+
+Where the first pass surely runs the eval, the eval fails, and W140 fires.
+
+A deletion in the body of a loop or a branch holds up to the end of that body.
+After the body the interpreter may still exist, so W140 does not count the
+deletion there.
+
+## Names that Tcl chooses
+
+`interp create` without a path names the interpreter `interp0`, `interp1` and
+so on. A file that has such a command gets no warning for an `interp eval` into
+a name of that form, unless the file has deleted that name.
 
 ## Scripts held in a variable
 

@@ -933,7 +933,11 @@ fn add_nested_skipped_writes(
         module: caught.module,
         caller: &fu.cfg,
     };
-    let recorded = || fu.cfg.script_words.get(&s.statement.span()).cloned();
+    let recorded = || {
+        let span = s.statement.span();
+        let in_body = fu.cfg.body_script_words.contains(&span);
+        in_body.then(|| fu.cfg.script_words.get(&span).cloned())?
+    };
     let steps = match s.statement.synthetic_marker() {
         Some(SyntheticMarker::WordEffects(WordEffectsHost::Statement)) => {
             crate::ssa::word_effects_host(&sblock.statements, index).and_then(|host| {
@@ -1440,6 +1444,9 @@ pub(super) struct UndefSuppression {
     dict_with_any_unknown: bool,
     /// Keys provably unpacked by some known-literal dict-with target.
     dict_with_known_keys: FxHashMap<String, Vec<(BlockId, usize)>>,
+    /// Where `dict with` unpacks a dictionary whose keys are not known, and so
+    /// may set any variable.
+    dict_with_unknown_keys: Vec<(BlockId, usize)>,
     /// The dict-with target variable names themselves.
     dict_vars: HashSet<String>,
     /// Names with a concrete (version > 0) statement/phi definition.
@@ -1610,6 +1617,8 @@ impl UndefSuppression {
         })
     }
 
+    /// Whether a `dict with` or `dict update` that may set `name` runs before
+    /// the read at `index` of `block` on every path.
     pub(super) fn written_by_dictionary_before(
         &self,
         name: &str,
@@ -1617,15 +1626,79 @@ impl UndefSuppression {
         block: BlockId,
         index: i32,
     ) -> bool {
-        self.dict_with_known_keys.get(name).is_some_and(|sites| {
-            sites.iter().any(|&(site, at)| {
-                if site == block {
-                    usize::try_from(index).map_or(true, |index| at < index)
-                } else {
-                    crate::loops::dominates(ssa, site, block)
-                }
-            })
-        })
+        self.dictionary_sites_before(name, ssa, block, index)
+            .next()
+            .is_some()
+    }
+
+    /// The `dict with` and `dict update` that may set `name` and run before the
+    /// read at `index` of `block` on every path.
+    fn dictionary_sites_before<'a>(
+        &'a self,
+        name: &str,
+        ssa: &'a crate::ssa::SsaFunction,
+        block: BlockId,
+        index: i32,
+    ) -> impl Iterator<Item = (BlockId, usize)> + 'a {
+        self.dict_with_known_keys
+            .get(name)
+            .into_iter()
+            .flatten()
+            .chain(&self.dict_with_unknown_keys)
+            .copied()
+            .filter(move |&site| crate::unseen_effects::site_precedes(ssa, site, (block, index)))
+    }
+
+    /// Whether `version` of `name`, read at `read`, can come from an `unset`
+    /// that runs after every dictionary command that may have set the name,
+    /// also from one in a nested script (`catch {unset a}`).
+    pub(super) fn unset_since_dictionary(
+        &self,
+        fu: &crate::compilation_unit::FunctionUnit,
+        read: (BlockId, i32),
+        (name, version): (&str, crate::ssa::Version),
+    ) -> bool {
+        let ssa = &fu.ssa;
+        let Some(symbol) = ssa.var_symbol(name) else {
+            return false;
+        };
+        let written: Vec<_> = self
+            .dictionary_sites_before(name, ssa, read.0, read.1)
+            .collect();
+        let mut seen = FxHashSet::default();
+        let mut pending = vec![version];
+        while let Some(version) = pending.pop() {
+            let key = (name.to_owned(), self.made_here(ssa, name, version));
+            if !seen.insert(key.1) {
+                continue;
+            }
+            if let Some(phi) = self.phi_def.get(&key) {
+                pending.extend(phi.incoming.values());
+                continue;
+            }
+            pending.extend(self.may_defs.get(&key).map(|&(_, prior)| prior));
+            let unset = ssa.blocks.iter().any(|(&block, body)| {
+                let made = |(_, s): &(usize, &crate::ssa::SsaStatement)| {
+                    s.defs.get(&symbol) == Some(&key.1)
+                };
+                let Some((at, statement)) = body.statements.iter().enumerate().find(made) else {
+                    return false;
+                };
+                let in_arm = || {
+                    let unbinds = fu.cfg.arm_unbinds.get(&statement.statement.span());
+                    unbinds.is_some_and(|names| names.contains(name))
+                };
+                let index = i32::try_from(at).unwrap_or(i32::MAX);
+                (self.killed.contains(&key) || in_arm())
+                    && written.iter().all(|&site| {
+                        crate::unseen_effects::site_precedes(ssa, site, (block, index))
+                    })
+            });
+            if unset {
+                return true;
+            }
+        }
+        false
     }
 
     /// The name-level suppressions, none of them a substitution's write.
@@ -1942,6 +2015,21 @@ fn harvest_dict_with_suppression(
                 .and_then(|literal| dict_body(registry, command, args, literal))
             else {
                 s.dict_with_any_unknown = true;
+                // `dict update` names the variables it may set.
+                let binders = dict_body(registry, command, args, "").unwrap_or_default();
+                for binder in &binders {
+                    if let DictBinder::Variable { variable, .. } = binder
+                        && let Some(word) = args.get(*variable)
+                    {
+                        s.dict_with_known_keys
+                            .entry(crate::naming::normalise_var_name(word).to_owned())
+                            .or_default()
+                            .push((bn, idx));
+                    }
+                }
+                if binders.is_empty() {
+                    s.dict_with_unknown_keys.push((bn, idx));
+                }
                 continue;
             };
             for binder in binders {

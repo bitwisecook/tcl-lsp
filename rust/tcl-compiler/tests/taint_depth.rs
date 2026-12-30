@@ -356,15 +356,12 @@ mod source_breadth {
     }
 
     #[test]
-    fn gets_is_a_trait_source_regardless_of_arity() {
-        // tclsh: `gets $fd line` (WITH varName) returns the byte COUNT (proven:
-        // `gets $fd line` → `2`), writing the line into `$line`; the getter form
-        // `gets $fd` returns the line itself. The analyser classifies `gets` by
-        // its `TAINT_SOURCE` *command trait*, not by arity, so it conservatively
-        // taints the result of BOTH forms — over-tainting the count form is the
-        // safe (no-false-negative) direction. This pins that conservative,
-        // arity-agnostic source classification.
-        assert!(has("set n [gets $fd line]\neval $n", D, "T100", "n"));
+    fn gets_with_a_variable_returns_a_clean_count() {
+        // tclsh: `gets $fd line` returns the number of characters and stores
+        // the line in `line`; `gets $fd` returns the line itself.
+        assert!(!has("set n [gets $fd line]\neval $n", D, "T100", "n"));
+        assert!(has("set n [gets $fd line]\neval $line", D, "T100", "line"));
+        assert!(has("set n [gets $fd]\neval $n", D, "T100", "n"));
     }
 }
 
@@ -375,6 +372,16 @@ mod source_breadth {
 // tclsh: eval/uplevel/subst run their argument; unbraced expr re-parses it.
 mod t100_sink_family {
     use super::*;
+
+    #[test]
+    fn the_warnings_of_one_call_are_in_the_order_of_the_text() {
+        let source = "set z [gets $f]\nset y [gets $f]\nset x [gets $f]\nset w [gets $f]\nexec echo a$y$w b$z$x";
+        for _ in 0..8 {
+            let found = of_code(source, D, "T100");
+            let names: Vec<&str> = found.iter().map(|w| w.variable.as_str()).collect();
+            assert_eq!(names, ["y", "w", "z", "x"]);
+        }
+    }
 
     #[test]
     fn eval_embedded_in_assignment_rhs_fires() {
@@ -1559,5 +1566,50 @@ mod interproc_depth {
         let src = "proc run {cmd} { eval $cmd }\nset raw [read $fd]\nrun $raw";
         let ws = of_code(src, D, "T100");
         assert!(ws.iter().any(|w| w.sink_command == "eval"));
+    }
+}
+
+mod settling {
+    use super::*;
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    /// The warnings for `src`, the same in many runs, each of which gives the
+    /// hash tables another order.
+    fn settled(src: &'static str) -> Vec<TaintWarning> {
+        let (send, receive) = mpsc::channel();
+        std::thread::spawn(move || {
+            let first = warns(src, D);
+            for _ in 0..60 {
+                assert_eq!(warns(src, D), first);
+            }
+            send.send(first)
+        });
+        let limit = Duration::from_mins(2);
+        receive.recv_timeout(limit).expect("the analysis ends")
+    }
+
+    #[test]
+    fn a_procedure_that_calls_itself_with_differently_proved_values() {
+        let warnings = settled(
+            "proc walk {dir n} {\n    if {$n == 0} { return }\n    \
+             walk [file normalize $dir] [expr {$n - 1}]\n    walk $n 0\n    eval $dir\n}\n\
+             walk [gets stdin] 3\n",
+        );
+        assert!(warnings.iter().any(|w| w.variable == "dir"));
+    }
+
+    #[test]
+    fn a_loop_whose_rounds_leave_differently_proved_values() {
+        settled(
+            "if [_] {\n  foreach b {1 2} {}\n  for {} {} {} {}\n\
+             while {} {foo; set a [expr $a+2]; append a [join {a b} -]; \
+             catch {incr b 2; puts \"$a\"} m; incr i}\n}; if [_] {}\n",
+        );
+        let warnings = settled(
+            "set a [gets stdin]\nset b /x\nset n 3\nwhile {$n} {\n    set t $a\n    set a $b\n    \
+             set b $t\n    catch {incr b 2; foo}\n    set b [file normalize $b]\n    eval $a\n}\n",
+        );
+        assert!(warnings.iter().any(|w| w.variable == "a"));
     }
 }

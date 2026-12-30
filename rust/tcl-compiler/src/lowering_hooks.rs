@@ -196,6 +196,15 @@ pub(crate) fn try_lower_hook_with_binding(
     let resolved =
         tcl_registry::model::resolve_invocation_in_context(registry, context, cmd.name, &arg_refs)?;
     let hook = resolved.semantics.lowering_hook?;
+    // `append v` only reads `v`; the general lowering records that.
+    if hook == LoweringHookId::AppendOrLappend
+        && !has_expansion(cmd)
+        && registry
+            .arg_indices_for_role(cmd.name, &arg_refs, tcl_registry::ArgRole::VarRead)
+            .contains(&0)
+    {
+        return None;
+    }
     let mut statement =
         dispatch_lowering_hook(hook, cmd, aliases, registry, context, safe_on_uninit)?;
     let binding = CommandBindingIdentity::in_rooted_namespace(

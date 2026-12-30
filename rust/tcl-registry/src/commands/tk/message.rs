@@ -68,7 +68,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-anchor",
-        value: OptionValue::enumerated(super::common::ANCHOR, true, "anchor"),
+        value: OptionValue::keyword(super::common::ANCHOR, "anchor"),
         detail: "How information is positioned: n, ne, e, se, s, sw, w, nw, or center.",
         surface: None,
         aliases: &[],
@@ -78,7 +78,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-justify",
-        value: OptionValue::enumerated(super::common::JUSTIFY, true, "justify"),
+        value: OptionValue::keyword(super::common::JUSTIFY, "justify"),
         detail: "Justification of multi-line text: left, center, or right.",
         surface: None,
         aliases: &[],
@@ -118,7 +118,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-relief",
-        value: OptionValue::enumerated(super::common::RELIEF, true, "relief"),
+        value: OptionValue::keyword(super::common::RELIEF, "relief"),
         detail: "3-D effect: flat, groove, raised, ridge, solid, or sunken.",
         surface: None,
         aliases: &[],

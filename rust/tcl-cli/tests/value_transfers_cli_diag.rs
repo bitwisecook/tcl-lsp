@@ -28,6 +28,9 @@ mod reports;
 #[path = "common/program_four.rs"]
 mod program_four;
 
+#[path = "common/w210_hidden_reads.rs"]
+mod w210_hidden_reads;
+
 use common::{RELEASES, run_tcl, tcl, tclshs_from};
 use program_four::{PROGRAM_FOUR_ARMS, PROGRAM_FOUR_BUILD, scratch_workspace};
 use reports::{diagnostics_at, run_tclsh};
@@ -3821,6 +3824,98 @@ fn w210_a_package_command_may_set_the_name_it_is_given_3514() {
         let source = format!("proc p {{argv}} {{\n    {body}\n}}\n");
         let found = w210_positions(&source, "tcl8.6");
         assert_eq!(!found.is_empty(), reported, "{source}");
+    }
+}
+
+/// A computed word given to a package's command says nothing about a variable
+/// whose name the file also spells elsewhere, here as a parameter (#3675).
+#[test]
+fn a_computed_word_for_a_package_command_hides_no_unset_or_unused_variable() {
+    let source = "proc a {html total} {return $html$total}\n\
+                  proc p {html} {\n    htmlparse::parse -cmd list $html\n    puts $total\n}\n\
+                  proc q {html} {\n    set total 1\n    htmlparse::parse -cmd list $html\n}\n";
+    let mut found = diagnostics_at(source, "tcl8.6", &["W210", "W211"]);
+    found.retain(|(_, _, code)| code == "W210" || code == "W211");
+    let codes: Vec<_> = found.iter().map(|(_, _, code)| code.as_str()).collect();
+    assert_eq!(codes, ["W210", "W211"], "{found:?}");
+}
+
+/// An `unset` in a nested script after `dict with` or `dict update` takes the
+/// variable away again; a later dictionary command may set it once more.
+#[test]
+fn w210_an_unset_in_a_nested_script_follows_a_dictionary_command() {
+    let mut cases = Vec::new();
+    for writer in ["dict with d {}", "dict update d x x {}"] {
+        for unset in [
+            "catch {unset x}",
+            "if {[llength $d] > 1} {unset x}",
+            "try {unset x} finally {}",
+            "switch -- 1 {1 {unset x}}",
+            "foreach i {1} {unset x}",
+        ] {
+            let program = |body: &str| format!("proc p {{d}} {{\n    {body}\n}}\np {{x 1}}\n");
+            cases.push((
+                program(&format!("{writer}\n    {unset}\n    puts $x")),
+                true,
+            ));
+            let again =
+                format!("set e $d\n    {writer}\n    {unset}\n    dict with e {{}}\n    puts $x");
+            cases.push((program(&again), false));
+        }
+    }
+    for (source, unset) in &cases {
+        let found = w210_positions(source, "tcl8.6");
+        assert_eq!(!found.is_empty(), *unset, "{source}");
+    }
+    for (series, tclsh) in tclshs_from("8.6") {
+        for (source, unset) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            let error = String::from_utf8_lossy(&run.stderr).into_owned();
+            let missing = error.contains("can't read \"x\"");
+            assert_eq!(missing, *unset, "tclsh{series}: {source}{error}");
+        }
+    }
+}
+
+/// #3724: a script known only at run time may set a variable read after its
+/// loop, unless an `unset` follows it on every path (#3574), but not one read
+/// before it.
+#[test]
+fn w210_a_script_run_in_a_loop_may_set_a_variable_3724() {
+    let mut cases = Vec::new();
+    for run in [
+        "set rc [catch $s msg]",
+        "append out [subst $t]",
+        "set r [if 1 $s]",
+        "set r [time $s]",
+        "set r [try $s]",
+    ] {
+        for (body, unset) in [
+            (format!("foreach i {{1 2}} {{\n{run}\n}}"), false),
+            (format!("if {{$c}} {{\n{run}\n}}"), false),
+            (
+                format!("foreach i {{1 2}} {{\n{run}\nunset -nocomplain x\n}}"),
+                true,
+            ),
+            (format!("foreach i {{1 2}} {{\nputs $x\n{run}\n}}"), true),
+        ] {
+            let source =
+                format!("proc p {{s t c}} {{\n{body}\nputs $x\n}}\np {{incr x}} {{[incr x]}} 1\n");
+            cases.push((source, unset));
+        }
+    }
+    for (source, unset) in &cases {
+        let found = w210_positions(source, "tcl8.6");
+        assert_eq!(!found.is_empty(), *unset, "{source}");
+    }
+    for (series, tclsh) in tclshs_from("8.6") {
+        for (source, unset) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            let missing = String::from_utf8_lossy(&run.stderr).contains("can't read \"x\"");
+            assert_eq!(missing, *unset, "tclsh{series}: {source}");
+        }
     }
 }
 

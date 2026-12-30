@@ -254,7 +254,7 @@ fn resolve_invocation_semantics<'r>(
             },
             |sub| OptionEffectScope {
                 families: sub.option_effect_families,
-                reserved_trailing_words: 0,
+                reserved_trailing_words: sub.reserved_trailing_words,
                 prefix_matching: sub.prefix_matching,
                 parent_surface: sub.surface.or(spec.surface),
             },

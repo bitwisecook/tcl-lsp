@@ -115,6 +115,25 @@ pub enum Terminator {
 }
 
 impl Terminator {
+    /// The condition of a branch that stands for a jump code cannot be seen to
+    /// make: the `break` or `continue` of a script inside a loop.
+    pub(crate) const UNSEEN_JUMP: &'static str = "<switch_jump>";
+
+    /// Whether this leads to `target` only where the script of the statement
+    /// jumps out of its loop. Such a branch tries the normal way on first;
+    /// `in_chain` says that it is a later one of the statement.
+    pub(crate) fn jumps_unseen(&self, target: BlockId, in_chain: bool) -> bool {
+        let Self::Branch {
+            condition: ExprNode::Raw { text },
+            true_target,
+            ..
+        } = self
+        else {
+            return false;
+        };
+        text == Self::UNSEEN_JUMP && (in_chain || *true_target != target)
+    }
+
     /// Return the ids of all successor blocks.
     #[must_use]
     pub fn successors(&self) -> Vec<BlockId> {
@@ -513,9 +532,11 @@ pub struct Function {
     /// they reach may, by the statement's span.
     pub(crate) arm_unbinds: FxHashMap<Span, std::collections::BTreeSet<String>>,
     /// The words of each condition or dispatch, by the span of its definition
-    /// point, whose substitutions hold a script that writes a name in a body
-    /// (`if {[if $c {set l 4}] ne ""}`).
+    /// point, whose substitutions write a name (`if {[gets $f line] >= 0}`).
     pub(crate) script_words: FxHashMap<Span, Vec<crate::ir_helpers::WordStep>>,
+    /// Those of [`Self::script_words`] that write one in a body
+    /// (`if {[if $c {set l 4}] ne ""}`), or through a procedure.
+    pub(crate) body_script_words: FxHashSet<Span>,
     /// The names each statement or condition reads only because its write of
     /// them may not happen (`$c && [set k 2]`), by the span of its definition
     /// point. Such a read keeps the store before it, and uses the value only
@@ -662,6 +683,7 @@ impl Function {
             caught_steps: FxHashMap::default(),
             arm_unbinds: FxHashMap::default(),
             script_words: FxHashMap::default(),
+            body_script_words: FxHashSet::default(),
             kept_reads: FxHashMap::default(),
             elsewhere_writes: FxHashMap::default(),
             elsewhere_unseen: FxHashSet::default(),

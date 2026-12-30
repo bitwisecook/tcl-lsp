@@ -135,7 +135,8 @@ pub(super) fn scan(
         // add … cb`, …) as their own invocations so background-scanned files
         // feed find-references / call-hierarchy / usage counts / callback
         // arity through the same substrate as ordinary calls.
-        record_command_prefix_invocations(&cmd, head, ctx);
+        let imported = imported_registry_command(head, ns_prefix, ctx);
+        record_command_prefix_invocations(&cmd, imported.as_deref().unwrap_or(head), ctx);
         let texts = &cmd.texts;
         let argv = &cmd.argv;
         let handled = resolve_scan_dispatch(ctx.registry, head, texts).is_some_and(|dispatch| {
@@ -390,6 +391,29 @@ fn dispatch_definer(
         return true;
     }
     false
+}
+
+/// The registry command a bare `head` reaches through a `namespace import`
+/// scanned before it, in its own namespace or the global one.
+fn imported_registry_command(head: &str, ns_prefix: &str, ctx: &ScanCtx<'_>) -> Option<String> {
+    let registry = ctx.registry?;
+    if head.contains("::") || registry.get(head).is_some() {
+        return None;
+    }
+    let here = if ns_prefix.is_empty() {
+        "::"
+    } else {
+        ns_prefix
+    };
+    ctx.result
+        .namespace_imports
+        .iter()
+        .rev()
+        .filter(|import| import.ns == "::" || import.ns == here)
+        .filter_map(|import| {
+            tcl_cmd_core::namespace::imported_command_candidate(&import.pattern, head)
+        })
+        .find(|candidate| registry.get(candidate).is_some())
 }
 
 /// Record `cmd`'s [`tcl_registry::arg_role::ArgRole::CommandPrefix`] callback

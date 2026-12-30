@@ -48,16 +48,10 @@ const FORMS: &[FormSpec] = &[FormSpec {
 /// empirically against tclsh 8.6: `seek $chan 2 s`, `seek $chan 2 c`, and
 /// `seek $chan 0 e` all succeed identically to the full words, and `chan
 /// seek` accepts the same abbreviations; `seek $chan 0 bogus` raises `bad
-/// origin "bogus": must be start, current, or end`) — like `open`'s
-/// `ACCESS_VALUES` and `close`'s `DIRECTION_VALUES`, a flat per-word
-/// closed set can't express unique-prefix matching, so this is
-/// completion/hover data only; `seek` has no `closed_value_args` entry
-/// for this position. (`chan seek`'s own sibling subcommand spec in
-/// `chan_.rs` keeps `closed_value_args` for this position, but pairs it
-/// with `arg_values_accept_prefix` — the subcommand-level mechanism the
-/// top-level path has no twin for — so the two spellings agree on
-/// abbreviations, and `chan seek` additionally reports a value that is no
-/// prefix at all, which bare `seek` cannot express.)
+/// origin "bogus": must be start, current, or end`). `seek` has no
+/// `closed_value_args` entry for this position, so this is completion/hover
+/// data only; `chan seek` in `chan_.rs` closes it with
+/// `arg_values_accept_prefix` and reports a value that is no prefix at all.
 const ORIGIN_VALUES: &[ArgValue] = &[
     ArgValue {
         value: "start",

@@ -783,6 +783,52 @@ fn a_recursion_without_an_end_is_no_loop() {
     );
 }
 
+/// #3592: a call runs whichever definition its name has then. One in a branch
+/// that did not run leaves the first in force, with what that rebinds, so
+/// neither `tcl opt` nor `tcl minify` may read `if` as Tcl's own after it.
+#[test]
+fn a_definition_in_a_branch_hides_nothing_the_first_rebinds_3592() {
+    let takes = "proc change {} {rename if saved; proc if {a b} {puts \"<$a|$b>\"}}\n";
+    let used = "if {1   +  1} {puts    hello}\n";
+    let programs: Vec<String> = [
+        "if {$flag} {proc change {} {}}\nchange",
+        "if {!$flag} {} else {proc change {} {}}\nchange",
+        "if {$flag} {rename change {}}\ncatch change",
+        "if {$flag} {interp alias {} change {} list}\nchange",
+        "foreach i [string repeat x $flag] {proc change {} {}}\nchange",
+        "proc go {} {if {$::flag} {proc change {} {}}}\ngo\nchange",
+        "catch {list a; change}",
+        "catch \"list a; change\"",
+    ]
+    .iter()
+    .map(|call| {
+        format!("set flag 0\nif {{[info exists env(FLAG)]}} {{set flag 1}}\n{takes}{call}\n{used}")
+    })
+    .collect();
+    let cases: Vec<(&str, &str, &str)> = programs
+        .iter()
+        .map(|source| (source.as_str(), "<1   +  1|puts    hello>\n", ""))
+        .collect();
+    assert_rewrites("8.4", &cases);
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, expected, _) in &cases {
+            let minified = run_tcl(&[
+                "minify",
+                "--source",
+                source,
+                "--dialect",
+                &format!("tcl{series}"),
+            ]);
+            let output = run_tclsh_file(Path::new(&tclsh), &minified).expect("run minified");
+            assert_eq!(
+                String::from_utf8_lossy(&output.stdout),
+                *expected,
+                "tclsh{series}:\n{source}\n=>\n{minified}"
+            );
+        }
+    }
+}
+
 /// #3531: the summary after the program stays a comment.
 #[test]
 fn a_line_break_in_a_message_does_not_end_the_comment() {

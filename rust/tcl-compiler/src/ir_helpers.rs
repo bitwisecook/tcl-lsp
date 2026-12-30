@@ -24,6 +24,7 @@
 //! modified before an exception, and at condition sites to track
 //! definitions produced by command substitutions.
 
+use rustc_hash::FxHashMap;
 use std::collections::BTreeSet;
 
 use tcl_cmd_core::list::concat_strings;
@@ -968,8 +969,10 @@ pub(crate) fn evaluated_command_substitution_surfaces<'a>(
             ..
         } => {
             let lookup = canonical_command.as_deref().unwrap_or(command.as_str());
-            for arg in invoked_word_surfaces(lookup, args, tokens.as_ref(), registry) {
-                push_command_substitution_text(arg, &mut surfaces);
+            if args.iter().any(|arg| arg.contains('[')) {
+                for arg in invoked_word_surfaces(lookup, args, tokens.as_ref(), registry) {
+                    push_command_substitution_text(arg, &mut surfaces);
+                }
             }
             opaque |= template_escapes_command(lookup, args, tokens.as_ref(), registry);
         }
@@ -1677,14 +1680,8 @@ fn loops_over_an_element(words: &[CommandWord], registry: &CommandRegistry) -> b
     })
 }
 
-/// Whether the recovered command `words` names a conditional writer: the
-/// registry's `CONDITIONAL_VARIABLE_WRITE` trait on the invocation (a
-/// subcommand's included, `binary scan`'s), resolved over its literal words.
-pub(crate) fn conditionally_writes(words: &[CommandWord], registry: &CommandRegistry) -> bool {
-    carries(words, Traits::CONDITIONAL_VARIABLE_WRITE, registry)
-}
-
-/// Whether the invocation `words` name carries any of `traits`.
+/// Whether the invocation `words` name (a subcommand's included, `binary
+/// scan`'s) carries any of `traits`, resolved over its literal words.
 fn carries(words: &[CommandWord], traits: Traits, registry: &CommandRegistry) -> bool {
     let Some(head) = words.first().and_then(CommandWord::literal) else {
         return false;
@@ -1710,7 +1707,40 @@ fn carries(words: &[CommandWord], traits: Traits, registry: &CommandRegistry) ->
 /// about *which* argument sits in a variable-name position, which is a wrong
 /// fact rather than a coarse one for a caller such as
 /// [`crate::dynamic_names`].
+///
+/// Many passes ask for the same text, so the last answers are kept.
 pub(crate) fn tokenise_command_words(source: &str, config: LexerConfig) -> Vec<Vec<CommandWord>> {
+    /// The text the kept answers may hold together.
+    const KEPT_TEXT: usize = 1 << 20;
+    #[derive(Default)]
+    struct Kept {
+        text: usize,
+        answers: FxHashMap<LexerConfig, FxHashMap<String, Vec<Vec<CommandWord>>>>,
+    }
+    thread_local! {
+        static KEPT: std::cell::RefCell<Kept> = std::cell::RefCell::default();
+    }
+    let known = KEPT.with_borrow(|kept| kept.answers.get(&config)?.get(source).cloned());
+    if let Some(commands) = known {
+        return commands;
+    }
+    let commands = tokenise_command_words_afresh(source, config);
+    KEPT.with_borrow_mut(|kept| {
+        if kept.text + source.len() > KEPT_TEXT {
+            *kept = Kept::default();
+        }
+        if source.len() <= KEPT_TEXT {
+            kept.text += source.len();
+            kept.answers
+                .entry(config)
+                .or_default()
+                .insert(source.to_owned(), commands.clone());
+        }
+    });
+    commands
+}
+
+fn tokenise_command_words_afresh(source: &str, config: LexerConfig) -> Vec<Vec<CommandWord>> {
     let sm = SourceMap::new(source);
     crate::segmenter::segment_commands_with_offset_and_config(source, 0, config)
         .iter()
@@ -1863,22 +1893,9 @@ impl EvaluatedCommandSubstitutions {
             .is_empty()
     }
 
-    /// Whether the taint that these commands leave takes solving them as
-    /// scripts of their own. A package's command may leave a variable the value
-    /// it held, which the names it writes do not tell.
-    pub(crate) fn needs_solving(&self, registry: &CommandRegistry) -> bool {
-        let of_a_package = |words: &&Vec<CommandWord>| {
-            words.first().is_some_and(|head| {
-                registry
-                    .get(&head.text)
-                    .is_some_and(|spec| spec.tcllib_package.is_some())
-            })
-        };
-        self.writes_in_body(registry)
-            || !variable_write_effects_from_commands(
-                self.all_commands().filter(of_a_package),
-                registry,
-            )
+    /// Whether any of the commands writes a name.
+    pub(crate) fn writes(&self, registry: &CommandRegistry) -> bool {
+        !variable_write_effects_from_commands(self.all_commands(), registry)
             .names
             .is_empty()
     }
@@ -3521,6 +3538,22 @@ mod tests {
             vec![false, true, false]
         );
         assert!(words[2].braced_literal, "`{{a $b}}` is a literal word");
+    }
+
+    #[test]
+    fn a_text_split_again_gives_the_same_words_after_the_kept_answers_are_dropped() {
+        let spell =
+            |text: &str| format!("{:?}", tokenise_command_words(text, LexerConfig::default()));
+        let first = spell("set a [b]; c {d}");
+        assert_eq!(spell("set a [b]; c {d}"), first);
+        let long = "x ".repeat(1 << 19);
+        for text in [format!("{long}1"), format!("{long}y")] {
+            assert_eq!(
+                tokenise_command_words(&text, LexerConfig::default())[0].len(),
+                (1 << 19) + 1
+            );
+        }
+        assert_eq!(spell("set a [b]; c {d}"), first);
     }
 
     #[test]

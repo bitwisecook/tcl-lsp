@@ -50,7 +50,9 @@ The registry can select an ordered script sequence for a resolved
 invocation. The tcltest spec supplies the setup, body and cleanup positions
 for its positional and option forms. The option form uses the last occurrence
 of each phase. The analyser resolves imported and qualified names through
-the positioned command binding.
+the positioned command binding. An import that may not have been made, as in
+`if {"::tcltest" ni [namespace children]} {…}`, still selects the scripts when
+nothing else in the document binds the name: without it the call fails.
 
 `ordered_scripts` starts from the caller's existence facts at the call site.
 It follows eager words before the scripts, the body after normal setup
@@ -85,19 +87,22 @@ only what decides a registered `expr` or `catch` outright: a constant operand
 (`[info exists x] || 1`), a comparison of a 0-or-1 operand with 0 or 1
 (`[info exists x] == 0`), and a caught script that is certain not to complete
 (`[catch {expr {[info exists x] + [error e]}}]`), whose value is discarded.
+An `expr`, a `subst` template or a caught `expr` whose only substitutions are
+that query and constant commands is worked out for both answers
+(`1[info exists x]` always holds, `[catch {expr {1/[info exists x]}}]` only
+where `x` is unset).
 Where it cannot tell which value is in force it stays silent: a
 value only one branch replaces, a write an earlier command in the same `catch`
-or template may prevent, one element of a list or dictionary, a `subst`
-template whose text happens to be true, or a caught expression that only fails
-for some values (`1/[info exists x]`).
+or template may prevent, or one element of a list or dictionary.
 
 A registration replaces the earlier ones where it is certain to be made and
 its name is known: spelled out, held by a variable with that one value, or
 folded from a constant command (`[format c]`). Besides the document's own
 commands, that holds for one a procedure always makes, when a command of the
 document's own calls it without arguments, and for one in a phase of an
-earlier test that has no constraint. One in a quoted script with escapes
-(`expr "\[testConstraint c \"1\"\]"`) replaces nothing. The walk does not look through
+earlier test that has no constraint. One in a quoted script counts too where
+its words read the same without their escapes
+(`expr "\[testConstraint c \"1\"\]"`). The walk does not look through
 command aliases, renames, traces or sourced files. A constraint that holds only where the
 variable is unset, or that says nothing of it, leaves the read alone, as does
 an `||` with such a side or an `unset` of the variable after the
@@ -115,6 +120,8 @@ applies a conditional loop's true edge at body entry and its false edge to
 the skipped-entry route. Reachable breaks carry their own existence facts.
 A loop that is not proven to run is taken to, as rule 5 takes a CFG loop: a
 place every pass binds is unproven, not missing, on the route that skips it.
+A `break` is taken to end a later pass than the first in the same way, unless a
+literal list gives the loop one pass.
 A condition the literals set before it make false gets no such reading, nor
 does a loop that is a command substitution's own command (`[while {$c} {…}]`).
 An isolated top-level script can omit the normal successor of a direct
@@ -182,7 +189,22 @@ of the name, in either spelling, or of its array ends that.
 
 A test that calls a procedure of the document which may use its caller's frame
 (`upvar`, `uplevel`) may have any variable bound after the call
-(`Guards::procedure_reaches_caller`). Any other procedure leaves them alone.
+(`Guards::procedure_reaches_caller`). Any other procedure may write only the
+globals its text sets by name or through a link (`Guards::written_by_call`).
+A script that a test runs in the global frame is replayed in place, as the test
+runs there too. What one in a namespace or an anonymous procedure sets by a
+full name or a link is unproven afterwards (`Guards::written_by_command`), and
+so is what a stored script (`after 0 {set x 1}`) sets, as any later command may
+enter the event loop. `vwait x` leaves `x` unproven.
+
+An error stops a script where the analysis knows it is raised, and carries its
+`-errorcode` where the words of `error` or a division by zero give it, so a
+`trap` that names it takes it for certain. A command the document doesn't
+define may fail too, but a cleanup reads what the setup and the body set as if
+it had not, and a variable whose bare name it is given is unproven after it.
+
+The words of the test itself are substituted first (`-result [list 1]`), and
+the scripts start from what they leave.
 
 A write through one spelling answers for the other only where every path makes
 it: `if {$c} {set ::x 1}` leaves `$x` to what `x` itself says.
@@ -276,6 +298,11 @@ reads that argument, a read inside it does not happen and gives no W210
 (`only_in_unread_arguments`). `args`, `uplevel`, `info level` and any call the
 summary cannot follow count as looking at every argument. So does a call with
 the wrong number of words, which reports although the call fails first.
+
+The same holds for an argument whose every mention in the procedure is the body
+of a definition (`proc $name $params $body`): that body runs later, in a frame
+of its own (#3593). A procedure that stores the word, or has a command
+substitution, is not followed.
 
 ## Procedures whose text states a computed command
 

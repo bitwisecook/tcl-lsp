@@ -551,6 +551,7 @@ pub(crate) fn option_spec(opt: &OptionSpec) -> (Value, OptionDraftCompleteness) 
                     "variable_scope": catalogue::variant_name(&arg.variable_scope),
                     "values": Value::Array(values),
                     "closed": arg.closed,
+                    "accept_prefix": arg.accept_prefix,
                     "integer": integer_domain(arg.integer),
                     "hint": arg.hint,
                     "appended_arity": appended_arity(arg.appended_arity),
@@ -1761,6 +1762,18 @@ fn subcommand_option_surface(d: &mut Draft, sub: &SubCommand, lost: &mut Unrecov
         "option_placement".into(),
         json!(catalogue::variant_name(&sub.option_placement)),
     );
+    d.insert(
+        "max_leading_option_words".into(),
+        opt_index(sub.max_leading_option_words),
+    );
+    d.insert(
+        "reserved_trailing_words".into(),
+        json!(sub.reserved_trailing_words),
+    );
+    d.insert(
+        "reserved_trailing_surface".into(),
+        dialects(sub.reserved_trailing_surface),
+    );
 }
 
 fn subcommand_rest(d: &mut Draft, sub: &SubCommand, lost: &mut Unrecovered) {
@@ -1858,10 +1871,6 @@ fn subcommand_rest(d: &mut Draft, sub: &SubCommand, lost: &mut Unrecovered) {
     d.insert(
         "defines_command_at".into(),
         opt_index(sub.defines_command_at),
-    );
-    d.insert(
-        "max_leading_option_words".into(),
-        opt_index(sub.max_leading_option_words),
     );
 }
 
@@ -2238,6 +2247,10 @@ fn command_options(d: &mut Draft, spec: &CommandSpec, lost: &mut Unrecovered) {
         "closed_value_args".into(),
         index_list(spec.closed_value_args),
     );
+    d.insert(
+        "arg_values_accept_prefix".into(),
+        json!(spec.arg_values_accept_prefix),
+    );
     command_irules_events(d, spec, lost);
     d.insert("options".into(), option_rows(spec.options, lost));
     let option_relations = if spec.option_relations.is_empty() {
@@ -2429,7 +2442,9 @@ fn command_advanced(d: &mut Draft, spec: &CommandSpec, lost: &mut Unrecovered) {
     d.insert(
         "expected_completion".into(),
         spec.expected_completion.map_or(Value::Null, |e| {
-            str_list(&[e.codes_option, e.script_option])
+            let mut options = vec![e.codes_option, e.script_option];
+            options.extend(e.error_code_option);
+            str_list(&options)
         }),
     );
     d.insert(

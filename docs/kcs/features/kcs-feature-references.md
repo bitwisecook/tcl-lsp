@@ -69,7 +69,8 @@ A name that a `rename` frees and a later `proc` takes stands for two
 procedures. After `proc p …; rename p old; proc p …`, the references of the
 second `p` leave out the first declaration, the calls before the `rename` and
 the calls of `old`, and those of the first leave out the second and its calls.
-Rename edits the same sets. Other files are not split this way yet (#3569).
+Rename edits the same sets. In another file the name is always the last of them,
+and only `old` is the first.
 
 In the file that creates the ensembles, a call through an ensemble that is
 itself a subcommand (`a b work`) is followed too, and so is one that has its
@@ -152,6 +153,18 @@ helper using one of those binds nothing here.
 When nothing binds the name, Find All References returns nothing rather than
 falling back to a command or method of the same name — a `$`-led token can
 only ever be the variable.
+
+### Where a variable is read
+
+A read counts wherever Tcl substitutes it: as the command word (`$obj method`,
+`[$cmd $x]`, `$w.frame configure`), in an array index (`$a($i)`, `$a([f $i])`),
+and in the braced template of `subst`, for the substitutions its switches leave
+on. `${a($i)}` names one variable literally, so it reads no `i`.
+
+The name in `unset v` is a reference too, and so is a read written above the
+first command that sets the variable, as a loop body often has it
+(`if {[info exists v]} {…}; set v $x`). The variable after `switch -matchvar` or
+`-indexvar` is bound there. Not found: the `v` of `upvar 0 v w`.
 
 ### Variable-name arguments
 

@@ -222,6 +222,113 @@ impl UnspelledSites {
                 .iter()
                 .any(|&(site, last)| site == block && last < index)
     }
+
+    /// Whether one may be what sets `name` for a read: some path leads from it
+    /// to the read with no `unset` of the name and no store on the way. That it
+    /// may leave its loop by a `break` of its own does not count.
+    fn may_supply(
+        &self,
+        name: &str,
+        (block, index): (BlockId, i32),
+        code: &FunctionCode<'_>,
+    ) -> bool {
+        if !self.may_precede(block, index) {
+            return false;
+        }
+        let predecessors = code.cfg.predecessors();
+        let mut seen = HashSet::new();
+        let read = (block, usize::try_from(index).unwrap_or(usize::MAX));
+        // One that only comes after the read is too late for its first time.
+        let comes_later = |site: BlockId, at: usize| {
+            if site == read.0 {
+                at >= read.1
+            } else {
+                crate::loops::dominates(code.ssa, read.0, site)
+            }
+        };
+        let mut work = vec![read];
+        while let Some((block, end)) = work.pop() {
+            let statements = code.ssa.blocks.get(&block).map(|block| &block.statements);
+            let before = statements.map_or(&[][..], |all| &all[..end.min(all.len())]);
+            let met = before.iter().enumerate().rev().find_map(|(at, found)| {
+                (self.sites.contains(&(block, at)) && !comes_later(block, at))
+                    .then_some(Met::Script)
+                    .or_else(|| code.met(name, found))
+            });
+            match met {
+                Some(Met::Script) => return true,
+                Some(Met::Name) => continue,
+                None => {}
+            }
+            for &from in predecessors.get(&block).into_iter().flatten() {
+                let source = &code.cfg.blocks[&from];
+                let jumps = source.terminator.as_ref().is_some_and(|terminator| {
+                    let span = terminator.span();
+                    span.is_some_and(|span| code.cfg.opaque_scripts.contains(&span))
+                        && terminator.jumps_unseen(block, source.statements.is_empty())
+                });
+                if jumps || code.fails_unset(name, from, block) || !code.executable.contains(&from)
+                {
+                    continue;
+                }
+                if self.sites.contains(&(from, usize::MAX)) && !comes_later(from, usize::MAX) {
+                    return true;
+                }
+                if seen.insert(from) {
+                    work.push((from, usize::MAX));
+                }
+            }
+        }
+        false
+    }
+}
+
+/// What a path back from a read of a name meets.
+#[derive(Clone, Copy)]
+enum Met {
+    /// An `unset` of it, or a store.
+    Name,
+    /// A script that may store it.
+    Script,
+}
+
+/// The code of a function, for a question about one of its names.
+#[derive(Clone, Copy)]
+pub(crate) struct FunctionCode<'a> {
+    pub(crate) cfg: &'a CfgFunction,
+    pub(crate) ssa: &'a crate::ssa::SsaFunction,
+    pub(crate) registry: &'a CommandRegistry,
+    pub(crate) executable: &'a HashSet<BlockId>,
+}
+
+impl FunctionCode<'_> {
+    /// Whether an edge is only the failure of an `unset` of `name` that starts
+    /// a `catch` or `try` body: it fails where the name is not set.
+    fn fails_unset(&self, name: &str, from: BlockId, to: BlockId) -> bool {
+        if self.cfg.blocks[&from].successors().contains(&to) {
+            return false;
+        }
+        let entries = self.cfg.region_entries.iter();
+        let mut first = entries
+            .filter(|entry| (entry.source, entry.handler) == (from, to))
+            .map(|entry| self.cfg.blocks[&entry.first].statements.first())
+            .peekable();
+        first.peek().is_some()
+            && first.all(|first| {
+                first
+                    .and_then(|first| crate::cfg_builder::destroyed_names(first, self.registry))
+                    .is_some_and(|names| names.first().is_some_and(|unset| unset == name))
+            })
+    }
+
+    fn met(&self, name: &str, found: &crate::ssa::SsaStatement) -> Option<Met> {
+        let unsets = crate::cfg_builder::destroyed_names(&found.statement, self.registry);
+        if unsets.is_some_and(|names| names.iter().any(|unset| unset == name)) {
+            return Some(Met::Name);
+        }
+        let symbol = self.ssa.var_symbol(name)?;
+        (found.defs.contains_key(&symbol) && !found.may_defs.contains(&symbol)).then_some(Met::Name)
+    }
 }
 
 impl UnseenEffects {
@@ -522,6 +629,26 @@ impl<'a> UnseenView<'a> {
             || (effects.by_name.writes
                 && !effects.spelled_writes_only
                 && scripts.is_none_or(|scripts| scripts.may_precede(block, index)))
+    }
+
+    /// Whether such a write may be what sets `name` for a read there. A script that is run-time data counts as
+    /// a store of any name, where it stands; a write through a link to a
+    /// computed name does wherever it may come first.
+    #[must_use]
+    pub(crate) fn may_supply_by_name(
+        self,
+        name: &str,
+        (block, index): (BlockId, i32),
+        code: &FunctionCode<'_>,
+    ) -> bool {
+        self.may_write_by_name_before(block, index)
+            && (matches!(self.policy, Policy::Sound)
+                || self.effects.links.may_precede(block, index)
+                || self
+                    .effects
+                    .scripts
+                    .as_ref()
+                    .is_none_or(|scripts| scripts.may_supply(name, (block, index), code)))
     }
 }
 

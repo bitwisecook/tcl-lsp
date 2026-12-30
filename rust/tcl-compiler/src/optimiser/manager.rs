@@ -324,7 +324,18 @@ pub fn finalise_optimisations(
         return Vec::new();
     }
     let cu = cu.for_rewrites(registry);
-    let raw = without_rewrites_the_module_forbids(raw, cu, registry);
+    let mut raw = without_rewrites_the_module_forbids(raw, cu, registry);
+    let groups = raw
+        .iter()
+        .filter_map(|opt| opt.group)
+        .max()
+        .map_or(0, |last| last + 1);
+    let inside = crate::caller_scripts::optimisations(cu, registry, dialect);
+    raw.extend(inside.into_iter().map(|mut opt| {
+        opt.group = opt.group.map(|group| groups + group);
+        opt
+    }));
+    sort_optimisations(&mut raw);
     let mut selected = select_non_overlapping(&raw);
     // Couple constant propagation with dead-store removal: a `set x <const>`
     // whose every use was propagated away by a *surviving* O100/O101/O102/O103

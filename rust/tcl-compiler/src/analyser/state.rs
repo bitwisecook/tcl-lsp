@@ -438,6 +438,23 @@ impl InterpreterExecution {
     }
 }
 
+/// A child's deletion in a branch the load may not run.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct BranchDeletion {
+    /// The deletion epoch before the branch.
+    pub(super) epoch_before: u32,
+    /// Where the branch last deleted the child.
+    pub(super) offset: u32,
+}
+
+/// What [`super::Analyser::leave_body`] restores.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct EnclosingBody {
+    pub(super) execution: InterpreterExecution,
+    pub(super) branch: InterpreterExecution,
+    pub(super) depth: usize,
+}
+
 /// A conditional or deferred creation that may supply a later eval.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct PossibleInterpCreation {
@@ -517,6 +534,8 @@ pub struct PendingInterpEval {
     pub evaluated_arguments_at: u32,
     /// Definite load-time deletions for this path before the eval executes.
     pub load_deletion_epoch: u32,
+    /// Where a branch around the eval has surely deleted the child.
+    pub deleted_in_branch: Option<u32>,
     /// The eval sits in a procedure or method body, so it runs at call
     /// time and any creation in the document may precede it.
     pub in_body: bool,
@@ -885,6 +904,9 @@ pub struct Analyser {
     /// ([`Self::resolve_loop_terminations`]): set from the compilation unit
     /// the pass reads.
     pub(super) loop_unseen_writes: super::bounds_checks::ModuleUnseenWrites,
+    /// The variables that the module's `namespace eval` bodies set, from the
+    /// same compilation unit.
+    pub(super) namespace_variables: super::diagnostics::NamespaceVariables,
     /// Proven W147 option conflicts whose `OptionRelation` is version-gated
     /// — decided post-walk by [`Self::flush_gated_option_conflicts`], which
     /// promotes the ones the resolved floor actually has onto
@@ -903,6 +925,10 @@ pub struct Analyser {
     /// that predict that error inside one are the test's subject, so the
     /// post-pass [`Self::demote_expected_failures`] reports them as hints.
     pub(super) expected_failure_spans: Vec<tcl_lexer::Span>,
+    /// The scripts of test-definition commands.
+    pub(super) test_script_spans: Vec<tcl_lexer::Span>,
+    /// Scripts whose errors a command turns into its result.
+    pub(super) caught_script_spans: Vec<tcl_lexer::Span>,
     /// Bare calls to *ensembles* whose parent arity is versioned — whether a
     /// subcommand is required at all can flip across releases, so the E001
     /// verdict is deferred to [`Self::flush_gated_bare_ensembles`] for the
@@ -1229,7 +1255,17 @@ pub struct Analyser {
     pub(super) interp_load_deletion_epochs: HashMap<String, u32>,
     /// Every named child the document creates, wherever the creation sits.
     pub(super) created_interp_keys: HashSet<String>,
+    /// An `interp create` without a path ran, so a child `interpN` may exist.
+    pub(super) unnamed_interp_created: bool,
+    /// How surely the innermost branch being walked reaches the command, or the
+    /// load outside any ([`Self::execution`] gives the whole answer).
     pub(super) interpreter_execution: InterpreterExecution,
+    /// How surely the load enters that branch.
+    pub(super) branch_execution: InterpreterExecution,
+    /// For each branch around the command, the children it has deleted.
+    pub(super) interp_branches: Vec<HashMap<String, BranchDeletion>>,
+    /// The number of deletion epochs started.
+    pub(super) interp_load_deletions: u32,
     /// Per-interpreter **deletion epochs** (temporal identity): `interp
     /// delete` bumps the path's epoch, so a later
     /// re-creation of the same path is a *fresh* domain — its evaluation
@@ -1535,6 +1571,8 @@ pub struct Analyser {
     /// def — one of the divergences the per-item path must reproduce.  `None` on
     /// the whole-file `analyse` path (reads resolve against the populated scope).
     pub(super) capture_global_reads: Option<Vec<(String, tcl_lexer::Span)>>,
+    /// Reads that found no binding, for [`Self::attach_early_var_reads`].
+    pub(super) early_var_reads: Vec<super::scope::EarlyVarRead>,
     /// The write-side twin of [`Self::capture_global_reads`].  When `Some`,
     /// an isolated proc-body analysis (the per-item path) records every
     /// variable the body defines **directly in the global scope** — a body
@@ -2071,9 +2109,12 @@ impl Analyser {
             interval_index_sites: HashSet::new(),
             deferred_diagnostics: DeferredDiagnostics::default(),
             loop_unseen_writes: super::bounds_checks::ModuleUnseenWrites::default(),
+            namespace_variables: super::diagnostics::NamespaceVariables::default(),
             pending_option_conflicts: Vec::new(),
             pending_gated_arity: Vec::new(),
             expected_failure_spans: Vec::new(),
+            test_script_spans: Vec::new(),
+            caught_script_spans: Vec::new(),
             pending_gated_bare_ensemble: Vec::new(),
             library_versions: tcl_dialect::LibraryVersionOverrides::default(),
             declared_targets: Vec::new(),
@@ -2128,7 +2169,11 @@ impl Analyser {
             possible_interp_creates: HashMap::new(),
             interp_load_deletion_epochs: HashMap::new(),
             created_interp_keys: HashSet::new(),
+            unnamed_interp_created: false,
             interpreter_execution: InterpreterExecution::Definite,
+            branch_execution: InterpreterExecution::Definite,
+            interp_branches: Vec::new(),
+            interp_load_deletions: 0,
             interp_epochs: HashMap::new(),
             interp_path_stack: Vec::new(),
             safe_interp_stack: Vec::new(),
@@ -2160,6 +2205,7 @@ impl Analyser {
             minted_synthetic_names: std::collections::HashSet::new(),
             cu_override: None,
             capture_global_reads: None,
+            early_var_reads: Vec::new(),
             capture_global_defs: None,
             pending_disabled_commands: Vec::new(),
             pending_w143: Vec::new(),
@@ -3835,23 +3881,34 @@ impl Analyser {
 
     /// Report each diagnostic that predicts a runtime error inside a script
     /// its test declares will raise as a hint: `test x {} -body {set}
-    /// -returnCodes error` exists to provoke that very arity error.
+    /// -returnCodes error` exists to provoke that very arity error, and so
+    /// does `test x {} -body {catch {set} msg}`.
     fn demote_expected_failures(&mut self) {
-        if self.expected_failure_spans.is_empty() {
+        let within = |spans: &[tcl_lexer::Span], span: tcl_lexer::Span| {
+            spans
+                .iter()
+                .any(|s| s.start() <= span.start() && span.end() <= s.end())
+        };
+        let mut caught = std::mem::take(&mut self.caught_script_spans);
+        caught.retain(|&span| within(&self.test_script_spans, span));
+        if self.expected_failure_spans.is_empty() && caught.is_empty() {
             return;
         }
-        let spans = &self.expected_failure_spans;
+        let expected = &self.expected_failure_spans;
         for diag in &mut self.result.diagnostics {
-            if diag.code.predicts_runtime_error()
-                && diag.severity != super::types::Severity::Hint
-                && spans
-                    .iter()
-                    .any(|s| s.start() <= diag.span.start() && diag.span.end() <= s.end())
+            if !diag.code.predicts_runtime_error() || diag.severity == super::types::Severity::Hint
             {
-                diag.severity = super::types::Severity::Hint;
-                diag.message
-                    .push_str(" (expected: the enclosing test accepts an error from this script)");
+                continue;
             }
+            let reason = if within(expected, diag.span) {
+                " (expected: the enclosing test accepts an error from this script)"
+            } else if within(&caught, diag.span) {
+                " (expected: the enclosing test catches errors from this script)"
+            } else {
+                continue;
+            };
+            diag.severity = super::types::Severity::Hint;
+            diag.message.push_str(reason);
         }
     }
 
@@ -3872,6 +3929,8 @@ impl Analyser {
         // — a qualified read can precede its declaring `namespace eval`
         // textually and still resolve at run time.
         self.attach_qualified_var_references();
+        self.attach_early_var_reads();
+        self.early_var_reads.clear();
     }
 
     /// Canonicalise the order of the walk-populated, order-sensitive result
@@ -4031,9 +4090,13 @@ impl Analyser {
         self.possible_interp_creates.clear();
         self.interp_load_deletion_epochs.clear();
         self.created_interp_keys.clear();
+        self.unnamed_interp_created = false;
         self.deferred_diagnostics.pending_w140.clear();
         self.deferred_diagnostics.interp_events.clear();
         self.interpreter_execution = InterpreterExecution::Definite;
+        self.branch_execution = InterpreterExecution::Definite;
+        self.interp_branches.clear();
+        self.interp_load_deletions = 0;
         self.load_time_ensemble_maps.clear();
         self.context = None;
         self.environment = None;
@@ -4044,6 +4107,8 @@ impl Analyser {
         self.seed_namespace_key = None;
         self.seed_scope_path.clear();
         self.expected_failure_spans.clear();
+        self.test_script_spans.clear();
+        self.caught_script_spans.clear();
         self.recovery_known_commands.clear();
         self.minted_synthetic_names.clear();
         self.pending_instances = None;
@@ -4061,6 +4126,7 @@ impl Analyser {
         self.interval_index_sites.clear();
         self.deferred_diagnostics.loop_candidates.clear();
         self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::default();
+        self.namespace_variables.clear();
         self.pending_bareword_dispatch_sites = None;
         self.cached_line_index = tcl_lexer::LineIndex::new("");
         self.cached_line_index_source_len = 0;

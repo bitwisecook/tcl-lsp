@@ -48,10 +48,30 @@ gets: argument counts (`test onlyname` is `wrong # args`), version gating, and
 option gating. An import is in effect only where Tcl applies it: in the
 namespace that made it and, for an import at global scope, everywhere.
 
+Option completion, signature help, references and rename follow imports too. A
+matcher registered with `customMatch exact-ish myMatcher` counts as a use of
+`myMatcher`, so renaming the procedure also changes the registration.
+
+### Options in one word
+
+tcltest also accepts all options of a test as one list, and such a test is
+checked, highlighted and followed by references and rename in the same way:
+
+```tcl
+test math-1.2 "addition" {
+    -body {expr {2 + 2}}
+    -result 4
+}
+```
+
+The list is read when it is written literally in braces. Checks that follow a
+variable's value, such as W210, do not look into it.
+
 ### A test that expects an error
 
 Many tests exist to prove a command fails. When a test's `-returnCodes` is a
-literal list that admits an error (`error`, `1`, `{ok error}`), a diagnostic
+literal list that admits an error (`error`, `1`, `{ok error}`), or it asks for
+an `-errorCode` other than `*`, a diagnostic
 in its `-body` that predicts a runtime error (wrong argument count, an unknown
 subcommand, a command missing in this Tcl version, …) is shown as a hint, with
 the note "expected: the enclosing test accepts an error from this script".
@@ -60,6 +80,11 @@ in `-setup` or `-cleanup`, or in a test whose codes are computed (`$codes`) or
 omitted. A `-body` built by substitution (`-body [set]`, `-body "list [set]"`)
 is not demoted either: Tcl evaluates the substitution before the test runs, so
 the test never sees that error.
+
+The same goes for a script that a test runs through `catch`, as in
+`test t-1 {} {list [catch {string length} msg] $msg} {1 …}`. The note then
+says "the enclosing test catches errors from this script". A `catch` outside a
+test keeps its usual severity.
 
 An imported `test` is checked against tcltest's spec only where the import
 wins. A `test` proc in the calling namespace shadows a global

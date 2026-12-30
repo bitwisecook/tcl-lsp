@@ -48,10 +48,13 @@ use crate::unseen_effects::Policy;
 mod ordered_guards;
 mod ordered_links;
 mod ordered_scripts;
+mod other_frame_scripts;
 mod read_verdict;
 pub(super) mod same_frame_links;
 
 pub(super) use ordered_guards::GuardCache;
+pub(crate) use other_frame_scripts::NamespaceVariables;
+pub(super) use other_frame_scripts::namespace_variables;
 use read_verdict::{Read, Verdict};
 pub(super) use read_verdict::{ReadFrame, TraceEvidence};
 
@@ -1382,6 +1385,7 @@ file; this call falls through to the 'unknown' handler."
             }
         }
         self.first_return_reads(fu, frame, &mut state, &replays, &mut first);
+        self.first_other_frame_reads(fu, frame, &mut state, &mut first);
 
         let mut entries: Vec<(String, tcl_lexer::Span)> = first.into_iter().collect();
         entries.sort_by_key(|(_, span)| span.start());
@@ -2023,8 +2027,14 @@ file; this call falls through to the 'unknown' handler."
                 if channel_indices.is_empty() {
                     continue;
                 }
+                // No position is known from a `{*}` word on.
+                let known = tokens
+                    .as_ref()
+                    .and_then(|tokens| tokens.expand_word.as_deref())
+                    .and_then(|marks| marks.iter().skip(1).position(|&expand| expand))
+                    .unwrap_or(args.len());
                 for idx in channel_indices {
-                    if idx >= args.len() {
+                    if idx >= known {
                         continue;
                     }
                     let arg_text = &args[idx];
@@ -2217,6 +2227,9 @@ file; this call falls through to the 'unknown' handler."
             let span = fu.abs_span(f.span);
             if f.code == DiagCode::W230 && self.list_bounds_shadowed(&f.command, span.start(), None)
             {
+                continue;
+            }
+            if self.is_shadowed_at(&f.writers, span.start()) {
                 continue;
             }
             let bound = if f.reason == "negative" {
@@ -3438,31 +3451,41 @@ fn substituted_before_it_is_set(
             ..
         }) => {
             for word in &tokens.word_exprs {
-                let runs_a_command = match word {
-                    WordExpr::CommandSubstitution { .. } | WordExpr::Opaque { .. } => true,
-                    WordExpr::Expand { word, .. } => !matches!(
-                        **word,
-                        WordExpr::Variable { .. }
-                            | WordExpr::Literal { .. }
-                            | WordExpr::BracedLiteral { .. }
-                    ),
-                    WordExpr::Template { parts, .. } => parts.iter().any(|part| {
-                        !matches!(part, WordPart::Text { .. } | WordPart::Variable { .. })
-                    }),
-                    WordExpr::Literal { .. }
-                    | WordExpr::BracedLiteral { .. }
-                    | WordExpr::Variable { .. } => false,
-                };
-                if runs_a_command {
-                    return false;
-                }
                 let (mut found, mut indexed) = (false, false);
-                word.for_each_variable(&mut |spelling| {
+                let mut read = |spelling: &str| {
                     indexed |= crate::word_subst::indexed_operand(spelling).is_some();
                     found |= !indexed && scanner.scan_word(spelling, registry).contains(var);
-                });
+                };
+                let runs_a_command = match word {
+                    WordExpr::CommandSubstitution { .. } | WordExpr::Opaque { .. } => true,
+                    WordExpr::Expand { word, .. }
+                        if !matches!(
+                            **word,
+                            WordExpr::Variable { .. }
+                                | WordExpr::Literal { .. }
+                                | WordExpr::BracedLiteral { .. }
+                        ) =>
+                    {
+                        true
+                    }
+                    WordExpr::Template { parts, .. } => parts.iter().any(|part| match part {
+                        WordPart::Text { .. } => false,
+                        WordPart::Variable { spelling, .. } => {
+                            read(spelling);
+                            false
+                        }
+                        _ => true,
+                    }),
+                    _ => {
+                        word.for_each_variable(&mut read);
+                        false
+                    }
+                };
                 if found || indexed {
                     return found;
+                }
+                if runs_a_command {
+                    return false;
                 }
             }
             false

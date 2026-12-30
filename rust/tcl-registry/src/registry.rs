@@ -1420,7 +1420,12 @@ pub(crate) fn layout_is_proven_in(
         return true;
     }
     let (options, option_args, prefix_matching, reserved_trailing_words) = match sub {
-        Some(sub) => (sub_options(sub), args.slice_from(1), sub.prefix_matching, 0),
+        Some(sub) => (
+            sub_options(sub),
+            args.slice_from(1),
+            sub.prefix_matching,
+            sub.reserved_trailing_words,
+        ),
         None => (
             spec_options(),
             args,
@@ -4104,6 +4109,22 @@ impl CommandRegistry {
         out
     }
 
+    /// The members that are commands inside the definitions of the `available`
+    /// definers ([`crate::definer::DefinerFamily::members_are_commands`]).
+    #[must_use]
+    pub fn definition_commands(
+        &self,
+        available: impl Fn(&str) -> bool,
+    ) -> std::collections::HashSet<&'static str> {
+        self.by_name
+            .iter()
+            .filter(|(name, _)| available(name))
+            .filter_map(|(_, specs)| specs.last()?.definition_body)
+            .filter(|grammar| grammar.family.members_are_commands())
+            .flat_map(|grammar| grammar.members.iter().map(|member| member.keyword))
+            .collect()
+    }
+
     /// Whether `name` **writes or modifies** the variable named by its
     /// first argument (`set` / `append` / `lappend` / `incr` / `lset`):
     /// [`Traits::FIRST_ARG_VARNAME`] minus the destroy-only `unset`
@@ -6723,7 +6744,8 @@ impl CommandRegistry {
                 scan_start: 1,
                 subcommand: Some(sub.name),
                 options: sub.options,
-                reserved_trailing_words: 0,
+                reserved_trailing_words: sub
+                    .reserved_trailing_words_at(self.own_surface_query().or(dialect)),
             });
         }
 
@@ -7120,7 +7142,7 @@ impl ResolvedCall<'_> {
                 self.spec.reserved_trailing_words,
             ),
             (None, None) => self.spec.reserved_trailing_words,
-            (Some(_), _) => 0,
+            (Some(sub), _) => sub.reserved_trailing_words_at(dialect),
         };
         let scanned = &words[..words.len().saturating_sub(reserved)];
         let mut start = 0;
@@ -7138,7 +7160,7 @@ impl ResolvedCall<'_> {
             ) else {
                 break;
             };
-            start += 1 + option.value_word_count(scanned, start);
+            start += 1 + option.value_word_count(&words, start);
             if option.name == "--" {
                 break;
             }
@@ -12714,6 +12736,18 @@ mod tests {
                 body: 2,
             })
         );
+    }
+
+    #[test]
+    fn definition_commands_come_from_the_available_definers() {
+        let registry = crate::model::ingress::static_context_for("tcl9.0").commands();
+        let commands = registry.definition_commands(|name| name == "oo::define");
+        assert!(commands.contains("method") && commands.contains("superclass"));
+        assert!(!commands.contains("puts"));
+        assert!(registry.definition_commands(|_| false).is_empty());
+        // snit runs a definition in an interpreter of its own.
+        let snit = registry.definition_commands(|name| name.starts_with("snit::"));
+        assert!(snit.is_empty());
     }
 
     #[test]

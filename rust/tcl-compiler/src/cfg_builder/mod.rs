@@ -696,6 +696,8 @@ pub(crate) struct CfgBuilder<'a> {
     arm_unbinds: FxHashMap<Span, BTreeSet<String>>,
     /// [`crate::cfg::Function::script_words`].
     script_words: FxHashMap<Span, Vec<crate::ir_helpers::WordStep>>,
+    /// [`crate::cfg::Function::body_script_words`].
+    body_script_words: FxHashSet<Span>,
     /// [`crate::cfg::Function::kept_reads`].
     kept_reads: FxHashMap<Span, BTreeSet<String>>,
     /// [`crate::cfg::Function::elsewhere_writes`].
@@ -904,6 +906,7 @@ impl<'a> CfgBuilder<'a> {
             opaque_scripts: FxHashSet::default(),
             arm_unbinds: FxHashMap::default(),
             script_words: FxHashMap::default(),
+            body_script_words: FxHashSet::default(),
             kept_reads: FxHashMap::default(),
             elsewhere_writes: FxHashMap::default(),
             elsewhere_unseen: FxHashSet::default(),
@@ -3357,7 +3360,11 @@ impl<'a> CfgBuilder<'a> {
             let effects = self.upvar_effects_from_commands(embedded.all_commands());
             !effects.reached_defs.is_empty()
         };
-        if embedded.needs_solving(self.registry) || reaches_a_writer() {
+        let in_body = embedded.writes_in_body(self.registry) || reaches_a_writer();
+        if in_body {
+            self.body_script_words.insert(span);
+        }
+        if in_body || embedded.writes(self.registry) {
             self.script_words.insert(span, words(self.registry));
         }
     }
@@ -4014,6 +4021,7 @@ impl<'a> CfgBuilder<'a> {
         func.caught_steps = std::mem::take(&mut self.caught_steps);
         func.arm_unbinds = std::mem::take(&mut self.arm_unbinds);
         func.script_words = std::mem::take(&mut self.script_words);
+        func.body_script_words = std::mem::take(&mut self.body_script_words);
         func.kept_reads = std::mem::take(&mut self.kept_reads);
         func.elsewhere_writes = std::mem::take(&mut self.elsewhere_writes);
         func.elsewhere_unseen = std::mem::take(&mut self.elsewhere_unseen);
