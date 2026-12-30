@@ -109,20 +109,42 @@ surface accordingly:
 * `bytestring` is dropped under Tcl 9.0, where the package no longer defines
   it.
 
-### `tclsh` with the package, or the `tcltest` executable
+### Running a file with `tclsh` or with `tcltest`
 
-Tcl's own suite is run by the `tcltest` *executable*, which `make tcltest`
-builds: `tclsh` linked with the C test harness. It is not the same as `tclsh`
-plus `package require tcltest`. The executable adds 72 (8.4) to 112 (9.1)
-commands of its own (`testobj`, `testchannel`, `testthread`, `lgen`, …) and
-presents them as a preloaded package: `Tcltest` in 8.x, `tcl::test` in 9.x.
-Plain `tclsh` can load neither, and the `tcltest` package defines none of
-these commands.
+`tclsh all.test` and `tcltest all.test` are not the same. Three things share a
+name:
+
+| | What it is |
+| --- | --- |
+| the `tcltest` package | Tcl code that gives `test`. Any shell can require it |
+| the `tcltest` shell | `tclsh` linked with Tcl's C test commands. `make tcltest` in the Tcl sources builds it, and `make test` uses it |
+| the `Tcltest` package (8.x), `tcl::test` (9.x) | What the `tcltest` shell calls those commands. No other shell can load it |
+
+The shell has 72 (8.4) to 112 (9.1) commands of its own (`testobj`,
+`testchannel`, `testthread`, `lgen`, …) and they are there from the start, before
+any `package require`. Tk does the same: `make tktest` builds `tktest`, a `wish`
+with `Tktest` (8.x) or `tk::test` (9.x). The Tk commands are not modelled yet.
+
+Tests of these commands guard themselves, so that `tclsh` skips them:
+
+```tcl
+testConstraint testobj [llength [info commands testobj]]
+test obj-1.1 {} -constraints testobj -body {testobj freeallvars} -result {}
+```
+
+A file that looks for a command this way, requires the package, or runs
+`load {} Tcltest` gets no W120 for it. Without any of these, W120 says that the
+command exists only in the `tcltest` shell.
+
+`tcl test FILE` runs a file in the newest `tclsh`, as most projects want. When
+it skips tests for want of these commands, it says how many and which shell has
+them. `tcl test --shell tcltest FILE` runs them there. It looks in `TCL_VENV`,
+beside `tclsh`, and on `PATH`; `--tclsh PATH` names a shell of any kind.
 
 The registry follows that split. A harness command is available only to a
 document that does `package require Tcltest` (8.x) or
 `package require tcl::test` (9.x), as Tcl's own test files do, and only in
-the releases whose executable has it. Elsewhere it draws W120. For example
+the releases whose executable has it. For example
 `teststaticlibrary` is Tcl 9.0+ while its old name `teststaticpkg` is 8.x
 only, and `testcmdobj2` exists in the 9.0 build alone.
 

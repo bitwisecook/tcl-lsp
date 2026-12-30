@@ -134,18 +134,25 @@ fn defer_cmd(
 /// The `defer` package — run scripts on scope exit.
 fn defer_specs() -> Vec<CommandSpec> {
     vec![
-        defer_cmd(
-            "defer::defer",
-            Arity::at_least(1),
-            0,
-            &["defer::defer script ?script ...?"],
-            "Schedule a script to run when the current scope exits.",
-        ),
+        // `defer.tcl`: `proc ::defer::defer {args}` runs its words as one
+        // command, so `defer::defer close $f` calls `close` with `$f`, and a
+        // braced script would be a command name.
+        CommandSpec {
+            command_prefixes: &[(0, AppendedArity::Unknown)],
+            traits: Traits::DEFERS_BODY | Traits::INVOKES_TRAILING_WORDS,
+            ..defer_cmd(
+                "defer::defer",
+                Arity::any(),
+                u8::MAX,
+                &["defer::defer command ?arg ...?"],
+                "Schedule a command to run when the current scope exits.",
+            )
+        },
         defer_cmd(
             "defer::with",
-            Arity::at_least(2),
+            Arity::new(1, 2),
             1,
-            &["defer::with vars script"],
+            &["defer::with ?vars? script"],
             "Schedule a script capturing the named variables at scope exit.",
         ),
         defer_cmd(

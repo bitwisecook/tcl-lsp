@@ -2448,11 +2448,8 @@ fn command_advanced(d: &mut Draft, spec: &CommandSpec, lost: &mut Unrecovered) {
         }),
     );
     d.insert(
-        "ordered_caller_scripts".into(),
-        lost.expr(
-            "ordered_caller_scripts",
-            spec.ordered_caller_scripts.is_some(),
-        ),
+        "test_call".into(),
+        lost.expr("test_call", spec.test_call.is_some()),
     );
     command_object_facts(d, spec, lost);
 }

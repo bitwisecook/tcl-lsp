@@ -8204,6 +8204,28 @@ fn snit_method_implicits_and_declared_vars_do_not_false_positive_w210() {
     );
 }
 
+/// `type` after `namespace import ::snit::*` defines as `snit::type` does.
+#[test]
+fn an_imported_snit_type_reads_its_members_3628() {
+    let src = "package require snit\n\
+               namespace import ::snit::*\n\
+               type dog {\n\
+                   option -color red\n\
+                   method wag {how} { return \"wags $how\" }\n\
+                   typemethod t {a} { return $a }\n\
+               }\n";
+    let result = crate::analyser::Analyser::new()
+        .analyse(src, "tcl8.6")
+        .clone();
+    let mut found = result.diagnostics.iter().map(|d| d.code.as_str());
+    assert!(
+        found.all(|code| !["E002", "W001", "W120"].contains(&code)),
+        "{:?}",
+        result.diagnostics
+    );
+    assert!(result.all_classes["::dog"].methods.contains_key("wag"));
+}
+
 #[test]
 fn snit_widget_win_and_hull_do_not_false_positive_w210() {
     // FP guard — the widget definers additionally inject `win` / `hull`
@@ -15473,6 +15495,7 @@ fn workspace_index_analysis_matches_full_index_facts() {
             all_procs,
             all_classes,
             all_defined_symbols,
+            test_cases,
             command_invocations,
             package_requires,
             package_provides,
@@ -17809,7 +17832,7 @@ fn tcltest_sevs(body: &str, code: &str) -> Vec<String> {
 #[test]
 fn an_error_a_test_expects_is_a_hint() {
     // tclsh 8.4-9.1 pass these tests: the arity error *is* the result.
-    for codes in ["error", "1", "{ok error}", "{return 1}"] {
+    for codes in ["error", "ERROR", "1", "{ok error}", "{return 1}"] {
         assert_eq!(
             tcltest_sevs(
                 &format!("test t-1 {{}} -body {{set}} -returnCodes {codes} -result x"),
@@ -17945,6 +17968,26 @@ fn an_import_wins_over_the_command_of_a_package_not_required() {
         }
     }
     assert_eq!(code_sevs("debug 1", "W120"), ["Warning"]);
+}
+
+#[test]
+fn a_test_shell_command_is_known_to_need_its_shell() {
+    // In `tclsh` each unguarded call fails with `invalid command name`; in the
+    // `tcltest` shell of 8.4-9.1 the command is there from the start.
+    let call = "test t-1 {} -constraints testobj -body {testobj freeallvars} -result {}";
+    assert_eq!(tcltest_sevs(call, "W120"), ["Warning"]);
+    for guard in [
+        "testConstraint testobj [llength [info commands testobj]]",
+        "testConstraint testobj [expr {[info commands testobj] ne {}}]",
+        "if {[info commands testobj] eq {}} {return}",
+        "catch [list package require -exact Tcltest [info patchlevel]]",
+        "load {} Tcltest",
+    ] {
+        assert!(
+            tcltest_sevs(&format!("{guard}\n{call}"), "W120").is_empty(),
+            "{guard}"
+        );
+    }
 }
 
 #[test]
@@ -18597,6 +18640,41 @@ fn a_nested_script_resolves_names_in_its_own_namespace() {
                 codes,
                 Vec::from_iter(expected.map(str::to_owned)),
                 "{source}"
+            );
+        }
+    }
+}
+
+/// `uplevel` from a helper that a class definition calls reaches the
+/// definition commands (Tcllib's `clay`).
+#[test]
+fn a_caller_script_may_run_a_definition_command() {
+    for script in [
+        "uplevel 1 self",
+        "uplevel 1 {self}",
+        "uplevel 1 {method x {} {}}",
+    ] {
+        for host in ["%", "puts [%]"] {
+            let source = format!("proc p {{}} {{{}}}\n", host.replace('%', script));
+            for (dialect, expected) in [("tcl8.4", 1), ("tcl8.6", 0), ("tcl9.0", 0)] {
+                let codes = codes_for_dialect(&source, dialect);
+                let found = codes.iter().filter(|code| *code == "W123").count();
+                assert_eq!(found, expected, "{dialect}: {source}{codes:?}");
+            }
+        }
+    }
+}
+
+/// An escaped level word (`uplevel \#0 $script`) is not the command.
+#[test]
+fn an_escaped_level_word_is_no_command() {
+    for script in ["uplevel \\#0 $x", "uplevel \\#0 [linsert $x end 1]"] {
+        for host in ["%", "puts [%]"] {
+            let source = format!("proc p {{x}} {{{}}}\n", host.replace('%', script));
+            let codes = codes_for_dialect(&source, "tcl9.0");
+            assert!(
+                !codes.iter().any(|code| code == "W123"),
+                "{source}{codes:?}"
             );
         }
     }

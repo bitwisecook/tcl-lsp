@@ -71,6 +71,27 @@ does **not** flag them, for two reasons:
    inheritance is turned off. See
    [what config sections are valid](../kcs-qa-what-config-sections-are-valid.md).
 
+## Commands that only a test shell has
+
+Tcl's own test files use commands such as `testobj` and `testevent`. No package
+gives these to a plain `tclsh`: they are compiled into the `tcltest` program
+that `make tcltest` builds in Tcl's source tree, as package `Tcltest` (8.x) or
+`tcl::test` (9.x). For such a command the message says so, and there is no
+quick fix. The file has to run with `tcltest FILE` instead of `tclsh FILE`, for
+example with `tcl test --shell tcltest FILE`.
+
+A test file normally guards these tests with a constraint, and then the warning
+does not appear:
+
+```tcl
+testConstraint testobj [llength [info commands testobj]]
+test obj-1.1 {needs the test shell} testobj {
+    testobj freeallvars
+} {}
+```
+
+With `tclsh` the test is skipped, and with `tcltest` it runs.
+
 ## Packages that are only a binary extension
 
 Some packages ship no Tcl at all — their `pkgIndex.tcl` just `load`s a

@@ -3207,6 +3207,24 @@ impl CommandRegistry {
         self.by_name.keys().copied()
     }
 
+    /// The commands that `namespace import SOURCE::PATTERN` gives a bare name
+    /// that has no command yet, as `(bare name, command)`. `source` may have a
+    /// leading `::`.
+    pub fn importable_commands<'a>(
+        &'a self,
+        source: &'a str,
+        pattern: &'a str,
+    ) -> impl Iterator<Item = (&'a str, &'a str)> {
+        let source = source.trim_start_matches("::");
+        self.command_names().filter_map(move |command| {
+            let (namespace, name) = command.rsplit_once("::")?;
+            (namespace.trim_start_matches("::") == source
+                && tcl_syntax::glob::string_match(pattern, name)
+                && self.specs(name).is_empty())
+            .then_some((name, command))
+        })
+    }
+
     /// The one-pass semantic projection of this exact registry generation.
     ///
     /// Repeated calls return the same `Arc`. Any later authored insertion or

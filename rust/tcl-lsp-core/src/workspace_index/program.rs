@@ -29,7 +29,7 @@
 //! source [file join $dir util.tcl]   ;# never runs with app.tcl
 //! ```
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 use tcl_lexer::Span;
@@ -246,6 +246,48 @@ impl Program {
 /// a procedure body of a document, and its events still to run, last first.
 type Running = Vec<Event>;
 
+/// What runs when a file does.
+#[derive(Default)]
+struct Run {
+    /// The files it loads, in the order they start.
+    order: Vec<usize>,
+    /// The procedure bodies that are called.
+    called: HashSet<(usize, Span)>,
+}
+
+/// A `namespace import` into the global namespace.
+struct GlobalImport<'a> {
+    source: &'a str,
+    pattern: &'a str,
+    /// The definition body it is in, if any.
+    body: Option<Span>,
+}
+
+impl super::DocumentRecords {
+    fn global_imports(&self) -> impl Iterator<Item = GlobalImport<'_>> {
+        let globs = (self.glob_imports.iter())
+            .filter(|import| import.ns == "::")
+            .map(|import| {
+                (
+                    &import.source_ns,
+                    &import.tail_pattern,
+                    import.enclosing_body,
+                )
+            });
+        let exact = (self.command_links.iter())
+            .filter_map(|link| Some((&link.linked_qname, link.import_gate.as_ref()?)))
+            .filter(|(linked, _)| linked.rfind("::") == Some(0))
+            .map(|(_, gate)| (&gate.source_ns, &gate.name, gate.enclosing_body));
+        globs
+            .chain(exact)
+            .map(|(source, pattern, body)| GlobalImport {
+                source,
+                pattern,
+                body,
+            })
+    }
+}
+
 #[derive(Clone)]
 enum Event {
     Load(usize),
@@ -300,20 +342,28 @@ impl WorkspaceIndex {
     /// [`Program::loads_unplaced`] for whether the list may be incomplete.
     #[must_use]
     pub fn loaded_files(&self, uri: &str) -> Vec<&str> {
-        let Some(&entry) = self.slots.get(uri) else {
-            return Vec::new();
-        };
-        let graph = self.load_graph();
-        let uris: HashMap<usize, &str> = self
-            .slots
+        let uris = self.uris_by_slot();
+        let run = self.slots.get(uri).map(|&entry| self.run(entry, &uris));
+        run.into_iter()
+            .flat_map(|run| run.order)
+            .map(|slot| uris[&slot])
+            .collect()
+    }
+
+    fn uris_by_slot(&self) -> HashMap<usize, &str> {
+        self.slots
             .iter()
             .map(|(uri, &slot)| (slot, uri.as_str()))
-            .collect();
+            .collect()
+    }
+
+    /// The scripts that run when `entry` does.
+    fn run(&self, entry: usize, uris: &HashMap<usize, &str>) -> Run {
+        let graph = self.load_graph();
         let registrars: HashSet<&str> = self.package_ifneededs().map(|p| p.uri.as_str()).collect();
         let mut loading_procs = HashMap::new();
-        let mut order = Vec::new();
+        let mut run = Run::default();
         let mut seen = HashSet::from([entry]);
-        let mut called: HashSet<(usize, Span)> = HashSet::new();
         self.collect_procs(entry, &mut loading_procs);
         let mut running: Vec<Running> = vec![self.events(&graph, entry, None)];
         while let Some(script) = running.last_mut() {
@@ -325,7 +375,7 @@ impl WorkspaceIndex {
                     if !registrars.contains(uris[&child]) && seen.insert(child) {
                         self.collect_procs(child, &mut loading_procs);
                         running.push(self.events(&graph, child, None));
-                        order.push(uris[&child]);
+                        run.order.push(child);
                     }
                 }
                 Some(Event::Call(candidates)) => {
@@ -333,14 +383,62 @@ impl WorkspaceIndex {
                         .iter()
                         .find_map(|c| loading_procs.get(c.as_str()));
                     if let Some(&(slot, body)) = body
-                        && called.insert((slot, body))
+                        && run.called.insert((slot, body))
                     {
                         running.push(self.events(&graph, slot, Some(body)));
                     }
                 }
             }
         }
-        order
+        run
+    }
+
+    /// The registry commands that `uri` has under a bare name through an
+    /// import that isn't at its own load level, as `(bare name, command)`:
+    /// `test` and `tcltest::test` where a helper it loads runs
+    /// `namespace import ::tcltest::*`, at the helper's load level or in a
+    /// procedure that is called. A name that `uri` or one of the files
+    /// defines itself is left out.
+    #[must_use]
+    pub fn loaded_imports(
+        &self,
+        uri: &str,
+        registry: &tcl_registry::CommandRegistry,
+    ) -> Vec<(String, String)> {
+        let Some(&entry) = self.slots.get(uri) else {
+            return Vec::new();
+        };
+        if self.load_graph().loads[entry].is_empty()
+            && !(self.docs[entry].global_imports()).any(|import| import.body.is_some())
+        {
+            return Vec::new();
+        }
+        let run = self.run(entry, &self.uris_by_slot());
+        let mut imported = BTreeMap::new();
+        for slot in run.order.iter().copied().chain([entry]) {
+            for import in self.docs[slot].global_imports() {
+                let runs = import
+                    .body
+                    .map_or(slot != entry, |body| run.called.contains(&(slot, body)));
+                if !runs {
+                    continue;
+                }
+                imported.extend(registry.importable_commands(import.source, import.pattern));
+            }
+        }
+        for slot in run.order.into_iter().chain([entry]) {
+            let doc = &self.docs[slot];
+            let links = doc.command_links.iter();
+            let defined = (doc.procs.iter().map(|p| p.qualified_name.as_str()))
+                .chain(doc.classes.iter().map(|c| c.qualified_name.as_str()))
+                .chain((links.filter(|l| l.import_gate.is_none())).map(|l| &*l.linked_qname));
+            for name in defined {
+                imported.remove(name.trim_start_matches("::"));
+            }
+        }
+        (imported.into_iter())
+            .map(|(name, command)| (name.to_owned(), command.to_owned()))
+            .collect()
     }
 
     /// What one script of `slot` does that matters to
@@ -375,6 +473,7 @@ impl WorkspaceIndex {
             .filter_map(|source| source.enclosing_body)
             .chain(doc.package_requires.iter().filter_map(|r| r.enclosing_body))
             .chain(doc.invocations.iter().filter_map(|i| i.enclosing_body))
+            .chain(doc.glob_imports.iter().filter_map(|i| i.enclosing_body))
             .collect();
         // The name a body belongs to is the last one written before it.
         let mut names: Vec<(u32, Option<&str>)> = doc
@@ -544,6 +643,42 @@ mod tests {
                 "/w/last.tcl"
             ]
         );
+    }
+
+    #[test]
+    fn commands_a_loaded_file_imports_3628() {
+        let index = index(&[
+            ("/w/a.test", "source tools.tcl\ntest a-1 {} {} {}\n"),
+            (
+                "/w/tools.tcl",
+                "package require tcltest\nnamespace import ::tcltest::*\n",
+            ),
+            // Tcllib's way: the import is in a procedure that the file calls.
+            ("/w/b.test", "source dev.tcl\nneed 2\n"),
+            (
+                "/w/dev.tcl",
+                "proc need v {package require tcltest $v; namespace import ::tcltest::test}\n",
+            ),
+            ("/w/uncalled.test", "source dev.tcl\n"),
+            ("/w/own.test", "source tools.tcl\nproc test args {}\n"),
+            (
+                "/w/inner.test",
+                "namespace eval t {namespace import ::tcltest::*}\nsource empty.tcl\n",
+            ),
+            ("/w/empty.tcl", ""),
+        ]);
+        let environment = crate::environment_for_dialect("tcl9.0");
+        let imports = |uri: &str| {
+            index.loaded_imports(uri, environment.default_context_registry().commands())
+        };
+        let test = ("test".to_owned(), "tcltest::test".to_owned());
+        assert!(imports("/w/a.test").contains(&test));
+        assert!(imports("/w/a.test").len() > 10);
+        assert_eq!(imports("/w/b.test"), std::slice::from_ref(&test));
+        assert!(!imports("/w/own.test").contains(&test));
+        for none in ["/w/uncalled.test", "/w/inner.test", "/w/tools.tcl"] {
+            assert_eq!(imports(none), [], "{none}");
+        }
     }
 
     #[test]

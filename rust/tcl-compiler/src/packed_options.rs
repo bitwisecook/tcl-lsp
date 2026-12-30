@@ -18,7 +18,7 @@
 
 //! A command whose options are all written in one word, as a list:
 //! `test name description {-body {…} -result …}`. Which argument that is, the
-//! registry says ([`tcl_registry::CommandSpec::packed_options_at`]).
+//! registry says ([`tcl_registry::test_call::TestCallSpec::packed_at`]).
 
 use tcl_lexer::{LexerConfig, Token, TokenType};
 use tcl_registry::CommandSpec;
@@ -62,10 +62,12 @@ pub fn unpacked(
     command: &SegmentedCommand,
     config: LexerConfig,
 ) -> Option<SegmentedCommand> {
-    let word = usize::from(spec.packed_options_at?) + 1;
+    let word = spec
+        .test_call?
+        .packed_at(command.argv.len().checked_sub(1)?)?
+        + 1;
     let token = *command.argv.get(word)?;
-    if command.argv.len() != word + 1
-        || token.kind != TokenType::Str
+    if token.kind != TokenType::Str
         || command.single_token_word.get(word) != Some(&true)
         || command
             .expand_word
