@@ -908,6 +908,16 @@ impl<'r> CodegenCtx<'r> {
         }
     }
 
+    /// The construct that instructions emitted now belong to, for
+    /// [`Self::set_current_command`] after an inline body.
+    pub(crate) const fn current_command(&self) -> (Option<Span>, bool) {
+        (self.current_span, self.current_span_is_command)
+    }
+
+    pub(crate) const fn set_current_command(&mut self, command: (Option<Span>, bool)) {
+        (self.current_span, self.current_span_is_command) = command;
+    }
+
     /// The surface text of the construct at `current_span`, for `errorInfo`.
     /// Empty when no span is set or no source was supplied.
     ///

@@ -27,6 +27,7 @@ use std::sync::LazyLock;
 use tcl_dialect::TclVersion;
 
 use crate::commands::tcl::{InfoOoEnsembleKind, info_oo_subcommands};
+use crate::registry::{core_spec, release_has_subcommand};
 
 /// A member's subcommand word and its `-map` target.
 pub type Member = (&'static str, &'static str);
@@ -186,18 +187,14 @@ const UNSAFE: &[(&str, TclVersion, &[&str])] = &[
 type Maps = HashMap<&'static str, [Option<Vec<Member>>; TclVersion::ALL.len()]>;
 
 static MAPS: LazyLock<Maps> = LazyLock::new(|| {
-    let registry = crate::CommandRegistry::build_default();
     SHIPPED
         .iter()
         .map(|shipped| {
             let nested = InfoOoEnsembleKind::of_command(shipped.name);
             let head = shipped.name.split(' ').next().unwrap_or_default();
-            let spec = registry.get(head).expect("a registered command");
+            let spec = core_spec(head).expect("a registered command");
             let maps = TclVersion::ALL.map(|release| {
                 (release >= shipped.since).then(|| {
-                    let profile = tcl_dialect::DialectProfile::find(release.dialect_profile_name())
-                        .expect("Tcl release profile");
-                    let context = crate::model::static_document_context_for_profile(profile);
                     let nested = nested.map(|kind| info_oo_subcommands(kind, release));
                     shipped
                         .members
@@ -207,7 +204,7 @@ static MAPS: LazyLock<Maps> = LazyLock::new(|| {
                             Some(nested) => nested.names().contains(name),
                             None => spec
                                 .subcommand(name)
-                                .is_some_and(|sub| context.subcommand_available(spec, sub)),
+                                .is_some_and(|sub| release_has_subcommand(release, spec, sub)),
                         })
                         .map(|(name, target)| {
                             // 8.5's `chan names` borrows `file channels`.
@@ -234,6 +231,11 @@ pub fn shipped_ensemble_map(name: &str, release: TclVersion) -> Option<&'static 
             .then(|| crate::commands::tcl::dict_ensemble_map(release));
     }
     MAPS.get(name)?[release as usize].as_deref()
+}
+
+/// The names of the commands that some release ships as an ensemble.
+pub fn shipped_ensemble_names() -> impl Iterator<Item = &'static str> {
+    SHIPPED.iter().map(|shipped| shipped.name)
 }
 
 /// The registry's own spelling of the shipped ensemble `name`.
@@ -287,6 +289,17 @@ fn nested_ensemble(written: &str) -> Option<&'static str> {
         "oo::InfoClass" => Some("info class"),
         _ => None,
     }
+}
+
+/// Whether the procedure `body` at `command` only loads `clock.tcl`, as those do
+/// that Tcl 8.6's `init.tcl` puts at three members of `clock`. A runtime's own
+/// `clock` stands in for that file, which needs parts of C Tcl.
+#[must_use]
+pub fn loads_clock_script(command: &str, body: &str) -> bool {
+    matches!(
+        split_member_command(command),
+        Some(("clock", "add" | "format" | "scan"))
+    ) && body.contains("clock.tcl")
 }
 
 /// Whether `release` has `command`, where that names a member of a shipped
@@ -393,6 +406,15 @@ mod tests {
         assert_eq!(names(TclVersion::V8_5), ["chan", "info", "string"]);
         assert_eq!(names(TclVersion::V8_6).len(), SHIPPED.len() - 1);
         assert_eq!(names(TclVersion::V9_1).len(), SHIPPED.len());
+    }
+
+    #[test]
+    fn a_stub_that_loads_the_clock_script_is_told_from_a_replacement() {
+        let stub = "variable TclLibDir\nsource [file join $TclLibDir clock.tcl]";
+        assert!(loads_clock_script("::tcl::clock::format", stub));
+        assert!(!loads_clock_script("::tcl::clock::format", "return mine"));
+        assert!(!loads_clock_script("::tcl::clock::seconds", stub));
+        assert!(!loads_clock_script("::tcl::string::length", stub));
     }
 
     #[test]

@@ -41,6 +41,7 @@ use std::rc::Rc;
 use tcl_dialect::{CharacterClass, StringCharacterModel, TclVersion};
 use tcl_syntax::backslash::runtime_characters;
 use tcl_syntax::number::NumberSyntax;
+use tcl_syntax::stored_text::StoredText;
 use tcl_syntax::text::TclText;
 use tcl_syntax::value::ValueOps;
 
@@ -178,8 +179,21 @@ pub fn index_with_model<O: ValueOps>(
     numbers: NumberSyntax,
     model: StringCharacterModel,
 ) -> Result<O::Value, CmdError> {
+    let word = ops.as_str(idx);
+    if let Some(stored) = ops.stored_text(s)
+        && let Some(length) = stored.char_len(model)
+    {
+        let i = index::resolve_with(&word, length, numbers)?;
+        return Ok(match usize::try_from(i).ok().filter(|&i| i < length) {
+            Some(i) => {
+                let character = stored.slice(i, i + 1);
+                ops.new_text(character)
+            }
+            None => ops.empty(),
+        });
+    }
     let text = ops.as_character_text(s);
-    let i = index::resolve_with(&ops.as_str(idx), text.char_len(model), numbers)?;
+    let i = index::resolve_with(&word, text.char_len(model), numbers)?;
     match usize::try_from(i).ok().and_then(|i| text.unit_at(model, i)) {
         Some(point) => Ok(ops.new_text(TclText::from_codepoints([point]))),
         None => Ok(ops.empty()),
@@ -195,10 +209,24 @@ pub fn range<O: ValueOps>(
     numbers: NumberSyntax,
 ) -> Result<O::Value, CmdError> {
     let model = ops.string_character_model();
+    let (first, last) = (ops.as_str(first), ops.as_str(last));
+    if let Some(stored @ StoredText::Utf8(_)) = ops.stored_text(s)
+        && let Some(length) = stored.char_len(model)
+    {
+        let lo = index::resolve_with(&first, length, numbers)?.max(0);
+        let hi = index::resolve_with(&last, length, numbers)?.saturating_add(1);
+        let from = usize::try_from(lo).unwrap_or(length);
+        let to = usize::try_from(hi).unwrap_or(0).min(length);
+        if from >= to {
+            return Ok(ops.empty());
+        }
+        let characters = stored.slice(from, to);
+        return Ok(ops.new_characters(characters));
+    }
     let text = ops.as_character_text(s);
     let len = text.char_len(model);
-    let lo = index::resolve_with(&ops.as_str(first), len, numbers)?;
-    let hi = index::resolve_with(&ops.as_str(last), len, numbers)?;
+    let lo = index::resolve_with(&first, len, numbers)?;
+    let hi = index::resolve_with(&last, len, numbers)?;
     Ok(range_value(ops, s, &text, lo, hi))
 }
 

@@ -644,7 +644,7 @@ fn apply_shared_option(
     use tcl_cmd_core::ensemble::SharedOption;
     match which {
         SharedOption::Map => {
-            let pairs = vm.dict_pairs(val)?;
+            let pairs = crate::cmd_dict::pairs(val)?;
             let mut map = Vec::with_capacity(pairs.len());
             for (key, value) in pairs {
                 let mut prefix = value.as_list().map_err(completion_from_tcl_error)?.to_vec();

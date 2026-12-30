@@ -537,8 +537,9 @@ impl InfoOoSubcommands {
 /// before prefix uniqueness or error rendering is decided.
 #[must_use]
 pub fn info_oo_subcommands(kind: InfoOoEnsembleKind, version: TclVersion) -> InfoOoSubcommands {
-    let dialect =
-        Some(crate::model::static_document_context_for(version.dialect_name()).authoring_query());
+    // The runtimes ask this as they start, so no document context is assembled.
+    let profile = tcl_dialect::DialectProfile::find(version.dialect_profile_name())
+        .expect("every Tcl release has a catalogue profile");
     let info = spec();
     let parent = info
         .subcommands
@@ -549,7 +550,7 @@ pub fn info_oo_subcommands(kind: InfoOoEnsembleKind, version: TclVersion) -> Inf
         kind,
         version,
         names: parent
-            .available_sub_subcommands(dialect, None)
+            .available_sub_subcommands(Some(profile.surface_query()), None)
             .into_iter()
             .map(|subcommand| subcommand.name)
             .collect(),

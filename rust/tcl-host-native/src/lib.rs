@@ -41,7 +41,7 @@ use std::io::Write;
 #[cfg(unix)]
 use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
 use std::rc::Rc;
-#[cfg(not(unix))]
+#[cfg(windows)]
 use std::time::Duration;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -618,13 +618,19 @@ impl Filesystem for NativeFs {
         .map_err(|errno| map_io(&errno.into()))
     }
 
-    #[cfg(not(unix))]
+    /// `TclpUtime`: a handle for the attributes alone, which a read-only file
+    /// and a directory have too.
+    #[cfg(windows)]
     fn set_times(&self, path: &str, atime_secs: i64, mtime_secs: i64) -> Result<(), HostError> {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_WRITE_ATTRIBUTES: u32 = 0x100;
+        const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
         let times = std::fs::FileTimes::new()
             .set_accessed(epoch_time(atime_secs))
             .set_modified(epoch_time(mtime_secs));
         std::fs::OpenOptions::new()
-            .write(true)
+            .access_mode(FILE_WRITE_ATTRIBUTES)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
             .open(path)
             .and_then(|file| file.set_times(times))
             .map_err(|e| map_io(&e))
@@ -645,7 +651,7 @@ fn random_characters() -> String {
         .collect()
 }
 
-#[cfg(not(unix))]
+#[cfg(windows)]
 fn epoch_time(secs: i64) -> SystemTime {
     if secs < 0 {
         UNIX_EPOCH - Duration::from_secs(secs.unsigned_abs())
@@ -803,6 +809,31 @@ mod tests {
             output: None,
             error: ErrorStream::Captured,
         }
+    }
+
+    #[test]
+    fn a_directory_and_a_read_only_file_have_times_to_set() {
+        let dir = std::env::temp_dir().join(format!("tcl-host-times-{}", std::process::id()));
+        std::fs::create_dir(&dir).expect("a directory");
+        let file = dir.join("file");
+        std::fs::write(&file, "x").expect("a file");
+        let writable = std::fs::metadata(&file).expect("its data").permissions();
+        let mut read_only = writable.clone();
+        read_only.set_readonly(true);
+        std::fs::set_permissions(&file, read_only).expect("read only");
+
+        let host = NativeHost::new();
+        let fs = host.filesystem().expect("a filesystem capability");
+        let modified = [&file, &dir].map(|path| {
+            let path = path.to_str().expect("UTF-8");
+            fs.set_times(path, 1_000_000_000, 1_100_000_000)
+                .and_then(|()| fs.metadata(path))
+                .map(|meta| meta.mtime_secs)
+        });
+
+        std::fs::set_permissions(&file, writable).expect("writable");
+        std::fs::remove_dir_all(&dir).expect("removed");
+        assert_eq!(modified, [Ok(1_100_000_000), Ok(1_100_000_000)]);
     }
 
     #[cfg(unix)]

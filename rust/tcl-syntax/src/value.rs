@@ -52,6 +52,7 @@ use std::rc::Rc;
 use tcl_dialect::{StringCharacterModel, TclVersion};
 
 use crate::number::Radix;
+use crate::stored_text::StoredText;
 use crate::text::TclText;
 
 /// Count the release-defined Tcl characters in a UTF-8 string value.
@@ -334,6 +335,12 @@ pub trait ValueOps {
         TclText::utf8(self.as_chars(value))
     }
 
+    /// The value where it is stored, after what [`Self::as_character_text`]
+    /// does to its type, from a runtime for which that text is a copy.
+    fn stored_text(&mut self, _value: &Self::Value) -> Option<StoredText<'_>> {
+        None
+    }
+
     /// The bytes of a byte array that has no string representation (C's
     /// `TclIsPureByteArray`), which the string commands work on as bytes.
     fn pure_bytes(&mut self, _value: &Self::Value) -> Option<Rc<[u8]>> {
@@ -564,6 +571,25 @@ pub trait ValueOps {
                 )
             })
             .collect())
+    }
+
+    /// The value of `key` in the dict `v`. An implementation with a native dict
+    /// rep overrides this, so that it need not copy the pairs.
+    fn dict_lookup(
+        &mut self,
+        v: &Self::Value,
+        key: &Self::Value,
+    ) -> Result<Option<Self::Value>, ValueError> {
+        let key = self.as_text(key);
+        let pairs = self.dict_pairs(v)?;
+        Ok(pairs
+            .into_iter()
+            .find_map(|(held, value)| (self.as_text(&held) == key).then_some(value)))
+    }
+
+    /// The number of keys in the dict `v`.
+    fn dict_len(&mut self, v: &Self::Value) -> Result<usize, ValueError> {
+        Ok(self.dict_pairs(v)?.len())
     }
 
     /// Retained bucket-array size for a native dict representation.

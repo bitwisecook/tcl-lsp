@@ -40,6 +40,7 @@ use std::rc::Rc;
 use tcl_syntax::number::reads::NumberRead;
 #[cfg(have_tommath)]
 use tcl_syntax::number::Radix;
+use tcl_syntax::stored_text::StoredText;
 #[cfg(have_tommath)]
 use tcl_syntax::value::IntegerMagnitude;
 use tcl_syntax::value::{ValueError, ValueOps};
@@ -163,6 +164,16 @@ impl ValueOps for Interp {
         self.as_text(value)
     }
 
+    fn stored_text(&mut self, value: &*mut TclObj) -> Option<StoredText<'_>> {
+        if let Some(bytes) = crate::bytearray::pure_byte_slice(*value) {
+            return Some(StoredText::Bytes(bytes));
+        }
+        list::read_as_string(*value);
+        // SAFETY: the caller holds the value, and reads the slice before it
+        // uses the interpreter again.
+        Some(StoredText::Utf8(unsafe { obj::stored_string(*value) }))
+    }
+
     fn new_int(&mut self, n: i64) -> *mut TclObj {
         obj::new_wide_int_obj(n)
     }
@@ -201,8 +212,15 @@ impl ValueOps for Interp {
     }
 
     fn char_len(&mut self, v: &*mut TclObj) -> usize {
-        self.as_counted_text(v)
-            .char_len(self.string_character_model())
+        let model = self.string_character_model();
+        // SAFETY: the string is only measured.
+        if !obj::has_string_rep(*v) || unsafe { obj::stored_string(*v) }.len() >= 2 {
+            let stored = self.stored_text(v);
+            if let Some(length) = stored.and_then(|stored| stored.char_len(model)) {
+                return length;
+            }
+        }
+        self.as_counted_text(v).char_len(model)
     }
 
     /// `Tcl_GetWideIntFromObj` through the runtime's one typed-read owner, so a
@@ -316,6 +334,19 @@ impl ValueOps for Interp {
         v: &*mut TclObj,
     ) -> Result<Vec<(*mut TclObj, *mut TclObj)>, ValueError> {
         crate::dict::dict_pairs(*v).map_err(|e| ValueError::BadList(e.message()))
+    }
+
+    fn dict_lookup(
+        &mut self,
+        v: &*mut TclObj,
+        key: &*mut TclObj,
+    ) -> Result<Option<*mut TclObj>, ValueError> {
+        crate::dict::dict_get(*v, &crate::obj::bytes_of(*key))
+            .map_err(|e| ValueError::BadList(e.message()))
+    }
+
+    fn dict_len(&mut self, v: &*mut TclObj) -> Result<usize, ValueError> {
+        crate::dict::dict_size(*v).map_err(|e| ValueError::BadList(e.message()))
     }
 
     fn dict_hash_bucket_count(&mut self, v: &*mut TclObj) -> Result<Option<usize>, ValueError> {

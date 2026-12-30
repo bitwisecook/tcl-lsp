@@ -1022,7 +1022,7 @@ fn shared_subcommand<'a>(forms: &[&'a str], argument: &str) -> Option<&'a str> {
 /// Whether `word` is a fixed word of `command`'s syntax rather than the name
 /// of an operand.
 fn is_subcommand(command: &str, depth: usize, word: &str) -> bool {
-    let Some(spec) = crate::default_registry().get(command) else {
+    let Some(spec) = crate::registry::core_spec(command) else {
         return false;
     };
     if depth == 0 {
