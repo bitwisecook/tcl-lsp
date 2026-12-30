@@ -66,7 +66,12 @@ fn check(cases: &[Case]) {
 
 /// [`check`], with Tcl's own verdict from release `first` on.
 fn check_from(first: &str, cases: &[Case]) {
-    for release in RELEASES {
+    check_reports(&RELEASES, cases);
+    check_runs(first, cases);
+}
+
+fn check_reports(releases: &[&str], cases: &[Case]) {
+    for release in releases {
         let dialect = format!("tcl{release}");
         let mut args = vec!["diag", "--json", "--fail-on", "none", "--enable", "W210"];
         args.extend(["--dialect", &dialect]);
@@ -88,6 +93,9 @@ fn check_from(first: &str, cases: &[Case]) {
             assert_eq!(found, case.reported, "{dialect}: {}", case.script);
         }
     }
+}
+
+fn check_runs(first: &str, cases: &[Case]) {
     for (series, tclsh) in tclshs_from(first) {
         for case in cases {
             let run =
@@ -2301,4 +2309,313 @@ puts $a",
 #[test]
 fn a_name_that_code_in_another_frame_touches_3347() {
     check(CASES_3347);
+}
+
+/// The body of a test, and the variable it fails to read.
+type Body = (&'static str, &'static [&'static str]);
+
+/// The bodies of tests that call these procedures, under release `first` and
+/// later.
+fn check_bodies(first: &str, bodies: &[Body]) {
+    const PROCEDURES: &str = "proc full {} {set ::y 1}
+proc linked {} {global y; set y 1}
+proc calls {} {linked}
+proc computed n {set ::$n 1}
+proc reads {} {global y; catch {list $y}}
+proc own {} {set y 1}";
+    let cases: Vec<Case> = bodies
+        .iter()
+        .map(|(body, unset)| {
+            let script = format!(
+                "package require tcltest\n{PROCEDURES}\n::tcltest::test t d -body {{\n{body}\n}}"
+            );
+            right(script.leak(), unset)
+        })
+        .collect();
+    let from = RELEASES.iter().position(|release| *release == first);
+    check_reports(&RELEASES[from.expect("a release")..], &cases);
+    check_runs(first, &cases);
+}
+
+/// A pass before the one that a `break` ends is taken to have run.
+#[test]
+fn a_loop_in_a_test_left_by_break_3093() {
+    check_bodies(
+        "8.4",
+        &[
+            (
+                r"set n 0; while 1 {if {[incr n] > 2} break; set v 1}; puts $v",
+                &[],
+            ),
+            (
+                r"foreach i {1 2 3} {if {$i == 3} break; set v $i}; puts $v",
+                &[],
+            ),
+            (
+                r"for {set i 0} {$i < 9} {incr i} {if {$i == 3} break; set v 1}; puts $v",
+                &[],
+            ),
+            (r"while 1 {break; set v 1}; puts $v", &["v"]),
+            (
+                r"foreach i 1 {if {$i == 1} break; set v 1}; puts $v",
+                &["v"],
+            ),
+            (
+                r"set n 0; while 1 {if {[incr n] > 2} break}; puts $v",
+                &["v"],
+            ),
+            (
+                r"set n 0; while 1 {if {[incr n] > 2} break; set v 1; unset v}; puts $v",
+                &["v"],
+            ),
+        ],
+    );
+}
+
+/// A `trap` takes an error whose code is known.
+#[test]
+fn a_handler_of_a_known_error_code_in_a_test_3093() {
+    check_bodies(
+        "8.6",
+        &[
+            (
+                r"try {expr {1/0}} trap {ARITH DIVZERO} {} {set k 1}; puts $k",
+                &[],
+            ),
+            (
+                r"set z 0; try {expr {1/$z}} trap ARITH {} {set k 1}; puts $k",
+                &[],
+            ),
+            (r"try {error x} trap {} {} {set k 1} finally {puts $k}", &[]),
+            (
+                r"try {error x {} {A B}} trap A {} {set k 1} finally {puts $k}",
+                &[],
+            ),
+            (
+                r"try {error x {} {A B}} trap B {} {set k 1} finally {puts $k}",
+                &["k"],
+            ),
+            (
+                r#"try {error x {} "\{"} trap {} {} {set k 1} finally {puts $k}"#,
+                &["k"],
+            ),
+            (
+                r"set z 1; try {expr {1/$z}} trap ARITH {} {set k 1}; puts $k",
+                &["k"],
+            ),
+        ],
+    );
+}
+
+/// A script or a procedure in another frame sets the test's variable by a name
+/// that means the same there.
+#[test]
+fn another_frame_sets_a_variable_of_a_test_3093() {
+    check_bodies(
+        "8.5",
+        &[
+            (
+                r"catch {unset y}; namespace eval n {set ::y 1}; puts $y",
+                &[],
+            ),
+            (
+                r"unset -nocomplain y; namespace eval :: {set y 1}; puts $y",
+                &[],
+            ),
+            (
+                r"unset -nocomplain y; namespace eval n {upvar #0 y z; set z 1}; puts $y",
+                &[],
+            ),
+            (
+                r"unset -nocomplain y; namespace eval n [list set ::y 1]; puts $y",
+                &[],
+            ),
+            (
+                r"unset -nocomplain y; namespace eval n set ::y 1; puts $y",
+                &[],
+            ),
+            (r"unset -nocomplain y; uplevel #0 {set y 1}; puts $y", &[]),
+            (
+                r"unset -nocomplain y; apply {{} {global y; set y 1}}; puts $y",
+                &[],
+            ),
+            (r"unset -nocomplain y; full; puts $y", &[]),
+            (r"unset -nocomplain y; linked; puts $y", &[]),
+            (
+                r"unset -nocomplain y; namespace eval n {calls}; puts $y",
+                &[],
+            ),
+            (r"unset -nocomplain y; computed y; puts $y", &[]),
+            (
+                r"unset -nocomplain y; namespace eval n {set y 1}; puts $y",
+                &["y"],
+            ),
+            (
+                r"unset -nocomplain y; namespace eval n {proc q {} {set ::y 1}}; puts $y",
+                &["y"],
+            ),
+            (
+                r"unset -nocomplain y; apply {{} {set y 1}}; puts $y",
+                &["y"],
+            ),
+            (r"unset -nocomplain y; reads; puts $y", &["y"]),
+            (r"unset -nocomplain y; own; puts $y", &["y"]),
+            (r"set y 1; namespace eval :: {unset y}; puts $y", &["y"]),
+        ],
+    );
+}
+
+/// The words of a test are substituted before its scripts run.
+#[test]
+fn a_test_with_a_bracket_in_a_word_3093() {
+    check(&[
+        right(
+            "package require tcltest\n::tcltest::test t d -body {puts $t} -result [list 1]",
+            &["t"],
+        ),
+        right(
+            "package require tcltest\n::tcltest::test t d -constraints [list] -body {puts $t}",
+            &["t"],
+        ),
+        right(
+            "package require tcltest\n::tcltest::test t d -body {puts $t} -result [set t 1]",
+            &[],
+        ),
+        right(
+            "package require tcltest\n::tcltest::test t d -setup {unset t} -body {puts $t} -result [set t 1]",
+            &["t"],
+        ),
+        right(
+            "package require tcltest\nset t 1\n::tcltest::test t d -body {puts $t} -result [unset t; list 1]",
+            &["t"],
+        ),
+        right(
+            "package require tcltest\n::tcltest::test t d -setup {set t 1} -body {puts $t} -result [list 1]",
+            &[],
+        ),
+    ]);
+}
+
+/// Tcl's own test files import tcltest only when it isn't there yet. A `test`
+/// that runs is the imported one, so the import's condition changes nothing.
+#[test]
+fn the_import_can_be_conditional_3093() {
+    check(&[
+        right(
+            r#"if {[lsearch [namespace children] ::tcltest] == -1} {
+    package require tcltest
+    namespace import -force ::tcltest::*
+}
+test a {append command} {
+    set x abcd
+    append x
+} abcd
+test b d {
+    proc foo {} {
+        set y ""
+        list [append y first] $y
+    }
+    foo
+} {first first}"#,
+            &[],
+        ),
+        right(
+            r"if {[lsearch [namespace children] ::tcltest] == -1} {
+    package require tcltest
+    namespace import -force ::tcltest::*
+}
+test a d {
+    set x 1
+    list $x $y
+} {}",
+            &["y"],
+        ),
+        right(
+            r"if {[lsearch [namespace children] ::tcltest] == -1} {
+    package require tcltest
+    namespace import -force ::tcltest::*
+}
+testConstraint known [info exists x]
+test a d known {list $x} {}",
+            &[],
+        ),
+    ]);
+}
+
+/// The event loop sets what a callback of the test writes.
+#[test]
+fn the_event_loop_sets_a_variable_of_a_test_3093() {
+    check_bodies(
+        "8.4",
+        &[
+            (
+                r"unset -nocomplain y; after 0 {set y 1}; vwait y; puts $y",
+                &[],
+            ),
+            (
+                r"unset -nocomplain y; after 0 {set y 1}; update; puts $y",
+                &[],
+            ),
+            (
+                r"unset -nocomplain y; after 0 [list set y 1]; update; puts $y",
+                &[],
+            ),
+            (r"unset -nocomplain y; after 0 linked; update; puts $y", &[]),
+            (
+                r"unset -nocomplain y; after 0 {set z 1}; update; puts $y",
+                &["y"],
+            ),
+            (r"unset -nocomplain y; after 0 {}; update; puts $y", &["y"]),
+            (
+                r"unset -nocomplain y; puts $y; after 0 {set y 1}; vwait y",
+                &["y"],
+            ),
+        ],
+    );
+}
+
+/// A command the document doesn't define is taken to succeed, so that the
+/// cleanup reads what the scripts before it set.
+#[test]
+fn a_cleanup_after_an_unknown_command_3093() {
+    const OPEN: &str = "package require tcltest\neval {proc open_it n {return $n}}\n";
+    let cases: Vec<Case> = [
+        ("-setup {set f [open_it x]} -cleanup {puts $f}", &[][..]),
+        ("-body {open_it x; set f 1} -cleanup {puts $f}", &[]),
+        ("-body {open_it x} -cleanup {puts $f}", &["f"]),
+        (
+            "-body {open_it x; set f 1; unset f} -cleanup {puts $f}",
+            &["f"],
+        ),
+    ]
+    .into_iter()
+    .map(|(scripts, unset)| {
+        let script = format!("{OPEN}::tcltest::test t d {scripts}");
+        right(script.leak(), unset)
+    })
+    .collect();
+    check(&cases);
+}
+
+/// A command the document doesn't define may set the variables it is told of.
+#[test]
+fn an_unknown_command_is_given_a_name_in_a_test_3093() {
+    const FILL: &str = "package require tcltest
+eval {proc fill {n args} {upvar 1 $n v; set v 1}}
+proc plain {n} {return $n}";
+    let cases: Vec<Case> = [
+        ("fill y; puts $y", &[][..]),
+        ("unset -nocomplain y; set r [fill y 5]; puts $y", &[]),
+        ("set c fill; $c y; puts $y", &[]),
+        ("fill x; puts $y", &["y"]),
+        ("puts $y; fill y", &["y"]),
+        ("plain y; puts $y", &["y"]),
+    ]
+    .into_iter()
+    .map(|(body, unset)| {
+        let script = format!("{FILL}\n::tcltest::test t d -body {{{body}}}");
+        right(script.leak(), unset)
+    })
+    .collect();
+    check(&cases);
 }
