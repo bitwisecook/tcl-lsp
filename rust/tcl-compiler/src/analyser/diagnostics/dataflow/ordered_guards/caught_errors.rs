@@ -239,7 +239,7 @@ impl Guards<'_> {
     }
 
     /// Whether an error may end `script`, which is at `at`.
-    fn may_fail(&self, script: &str, at: u32, depth: u32) -> bool {
+    pub(super) fn may_fail(&self, script: &str, at: u32, depth: u32) -> bool {
         if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
             return true;
         }

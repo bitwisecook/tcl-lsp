@@ -365,3 +365,104 @@ fn a_body_that_always_runs_sets_its_variables() {
         ),
     ]);
 }
+
+/// An error in a caught script of the global frame leaves the writes after it
+/// undone, and what handles the error decides what a later read sees (#3673).
+#[test]
+fn a_caught_script_of_the_global_frame_may_stop_before_its_write() {
+    let failing = "uplevel #0 {open /nx; set x 1}";
+    check(&[
+        (&format!("catch {{{failing}}}\nputs $x"), &[(2, 6)]),
+        (
+            "catch {namespace eval :: {open /nx; set x 1}}\nputs $x",
+            &[(2, 6)],
+        ),
+        (
+            "catch {namespace eval q {open /nx; set ::x 1}}\nputs $x",
+            &[(2, 6)],
+        ),
+        (
+            &format!("namespace eval q {{catch {{{failing}}}}}\nputs $x"),
+            &[(2, 6)],
+        ),
+        (
+            &format!("try {{{failing}}} on error {{}} {{}}\nputs $x"),
+            &[(2, 6)],
+        ),
+        (
+            &format!("if {{[catch {{{failing}}}]}} {{catch {{unset x}}}}\nputs $x"),
+            &[(2, 6)],
+        ),
+        ("catch {uplevel #0 {set x 1; open /nx}}\nputs $x", &[]),
+        ("catch {uplevel #0 {set x 1}}\nputs $x", &[]),
+        (
+            "catch {uplevel #0 {foreach x {} {}}}\nuplevel #0 {catch {set x 1; error e}}\nputs $x",
+            &[],
+        ),
+        (&format!("set x 1\ncatch {{{failing}}}\nputs $x"), &[]),
+    ]);
+}
+
+#[test]
+fn a_handler_that_leaves_or_sets_the_variable_silences_the_read() {
+    let failing = "uplevel #0 {open /nx; set x 1}";
+    let caught = format!("[catch {{{failing}}}]");
+    check(&[
+        (&format!("if {{{caught}}} {{exit}}\nputs $x"), &[]),
+        (
+            &format!("if {{{caught}}} {{puts bad; return}}\nputs $x"),
+            &[],
+        ),
+        (&format!("if {{{caught}}} {{set x 2}}\nputs $x"), &[]),
+        (&format!("if {{!{caught}}} {{puts $x}}"), &[]),
+        (&format!("set r {caught}\nif {{$r}} {{exit}}\nputs $x"), &[]),
+        (
+            &format!("try {{{failing}}} on error {{}} {{set x 2}}\nputs $x"),
+            &[],
+        ),
+        (&format!("try {{{failing}}} finally {{}}\nputs $x"), &[]),
+        (
+            "try {uplevel #0 {set y 1; set x 1}} finally {}\nputs $x",
+            &[],
+        ),
+    ]);
+}
+
+/// A `continue` or `break` after the error skips the rest of the loop, not the
+/// read behind it, unless the loop ends only once the script succeeds.
+#[test]
+fn a_handler_in_a_loop_decides_only_what_it_skips() {
+    let caught = "[catch {uplevel #0 {open /nx; set x 1}}]";
+    let late = "[catch {uplevel #0 {if {[incr n] < 3} {error e}; set x 1}}]";
+    let each = |body: &str| format!("foreach i {{1 2}} {{\n{body}\n}}\nputs $x");
+    check(&[
+        (&each(&format!("if {{{caught}}} {{continue}}")), &[(4, 6)]),
+        (&each(&format!("if {{{caught}}} {{break}}")), &[(4, 6)]),
+        (
+            &each(&format!("set r {caught}; if {{$r}} {{puts bad}}")),
+            &[(4, 6)],
+        ),
+        (
+            &format!("foreach i {{1 2}} {{\nif {{{caught}}} {{continue}}\nputs $x\n}}"),
+            &[],
+        ),
+        (
+            &format!("foreach i {{1 2}} {{\nset r {caught}\nif {{$r}} {{break}}\nputs $x\n}}"),
+            &[],
+        ),
+        (
+            &format!("while 1 {{\nif {{{late}}} {{continue}}\nbreak\n}}\nputs $x"),
+            &[],
+        ),
+        (
+            &format!(
+                "set ok 0\nwhile {{!$ok}} {{\nif {{{late}}} {{continue}}\nset ok 1\n}}\nputs $x"
+            ),
+            &[],
+        ),
+        (
+            &format!("while 1 {{\nif {{{caught}}} {{break}}\nputs hi\n}}\nputs $x"),
+            &[(5, 6)],
+        ),
+    ]);
+}
