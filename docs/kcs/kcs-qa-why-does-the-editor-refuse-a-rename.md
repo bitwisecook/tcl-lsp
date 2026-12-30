@@ -25,6 +25,7 @@ line.
 | A procedure uses a variable of its caller by its name. | `proc inc n {upvar 1 $n x; incr x}`, then `inc total` |
 | The program compares the old name with names that it looks up. | `if {[lindex [info level 0] 0] eq "work"}` |
 | A pattern finds only one of the two names. | `info vars ::box::c*` |
+| The name stands for two commands in turn, and one body can call both. | `rename work old`, then a second `proc work`, with `proc main {} {work}` run before and after |
 | The new name already belongs to something else. | a second parameter with that name |
 
 Comments, and text that is only printed or logged, keep the old name and do not stop the
