@@ -302,6 +302,14 @@ pub fn loads_clock_script(command: &str, body: &str) -> bool {
     ) && body.contains("clock.tcl")
 }
 
+/// Whether the procedure `body` is the one that Tcl 8.5's `init.tcl` puts at
+/// `::clock`: it makes an ensemble of procedures that load `clock.tcl`. A
+/// runtime keeps its own `clock` there, as with [`loads_clock_script`].
+#[must_use]
+pub fn makes_clock_loaders(body: &str) -> bool {
+    body.contains("::tcl::clock") && body.contains("clock.tcl")
+}
+
 /// Whether `release` has `command`, where that names a member of a shipped
 /// ensemble or an ensemble inside one; any other command answers true.
 #[must_use]
@@ -419,6 +427,10 @@ mod tests {
         assert!(!loads_clock_script("::tcl::clock::format", "return mine"));
         assert!(!loads_clock_script("::tcl::clock::seconds", stub));
         assert!(!loads_clock_script("::tcl::string::length", stub));
+        assert!(makes_clock_loaders(
+            "foreach cmd {format} {proc ::tcl::clock::$cmd args {source clock.tcl}}"
+        ));
+        assert!(!makes_clock_loaders("return mine"));
     }
 
     #[test]

@@ -22,6 +22,8 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use tcl_dialect::TclVersion;
+
 struct Scratch(PathBuf);
 
 impl Scratch {
@@ -135,4 +137,104 @@ fn a_library_that_fails_is_reported_and_the_script_still_runs() {
         run("9.0", &scratch.0.join("missing"), &script).1,
         String::new()
     );
+}
+
+/// The library of 8.5 has a `clock` that loads `clock.tcl`, which needs parts of
+/// C Tcl (#3738). A script's own `clock` is still one.
+#[test]
+fn the_clock_of_the_library_does_not_replace_ours() {
+    let scratch = Scratch::new("clock");
+    scratch.write(
+        "library/init.tcl",
+        "namespace eval ::tcl::clock [list variable TclLibDir $::tcl_library]\n\
+         proc clock args {\n\
+             namespace eval ::tcl::clock [list namespace ensemble create -command ::clock \\\n\
+                 -subcommands {format scan}]\n\
+             foreach cmd {format scan} {\n\
+                 proc ::tcl::clock::$cmd args {\n\
+                     variable TclLibDir\n\
+                     source [file join $TclLibDir clock.tcl]\n\
+                     return [uplevel 1 [info level 0]]\n\
+                 }\n\
+             }\n\
+             return [uplevel 1 [info level 0]]\n\
+         }\n",
+    );
+    scratch.write(
+        "library/clock.tcl",
+        "proc ::tcl::clock::format args {ParseFormatArgs}\n\
+         proc ::tcl::clock::scan args {getenv}\n",
+    );
+    let script = scratch.write(
+        "script.tcl",
+        "puts [clock format 0 -gmt 1]\n\
+         puts [clock scan {1 Jan 2000} -gmt 1]\n\
+         interp create k\n\
+         puts [k eval {clock format 0 -gmt 1}]\n\
+         proc clock args {return mine}\n\
+         puts [clock format 0]\n",
+    );
+    for release in ["8.5", "8.6", "9.0", "9.1"] {
+        assert_eq!(
+            run(release, &scratch.0.join("library"), &script),
+            (
+                "Thu Jan 01 00:00:00 GMT 1970\n946684800\nThu Jan 01 00:00:00 GMT 1970\nmine\n"
+                    .to_owned(),
+                String::new(),
+                0
+            ),
+            "{release}"
+        );
+    }
+}
+
+/// `clock` with the library of each release that is fetched into `tmp/`, and
+/// without one. A `tclsh` built there has to
+/// give the same answers.
+#[test]
+fn clock_answers_the_same_with_and_without_the_library() {
+    let scratch = Scratch::new("clock-libraries");
+    let script = scratch.write(
+        "script.tcl",
+        "puts [clock format 1000000000 -format {%Y-%m-%d %H:%M:%S} -gmt 1]\n\
+         puts [clock scan {2001-09-09 01:46:40} -gmt 1]\n\
+         puts [catch {clock add 0 1 day -gmt 1} m]:$m\n",
+    );
+    let trees = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tmp");
+    for release in [
+        TclVersion::V8_4,
+        TclVersion::V8_5,
+        TclVersion::V8_6,
+        TclVersion::V9_0,
+        TclVersion::V9_1,
+    ] {
+        let add = if release == TclVersion::V8_4 {
+            "1:bad option \"add\": must be clicks, format, scan, or seconds"
+        } else {
+            "0:86400"
+        };
+        let answers = format!("2001-09-09 01:46:40\n1000000000\n{add}\n");
+        let expected = (answers.clone(), String::new(), 0);
+        let name = release.version_string();
+        assert_eq!(run(name, Path::new(""), &script), expected, "{name}");
+        let tree = trees.join(format!("tcl{}", release.patchlevel()));
+        let library = tree.join("library");
+        if !library.join("init.tcl").is_file() {
+            continue;
+        }
+        assert_eq!(run(name, &library, &script), expected, "{name}: library");
+        let tclsh = tree.join("unix/tclsh");
+        if tclsh.is_file() {
+            let output = Command::new(tclsh)
+                .env("TCL_LIBRARY", &library)
+                .arg(&script)
+                .output()
+                .expect("run tclsh");
+            assert_eq!(
+                String::from_utf8_lossy(&output.stdout),
+                answers,
+                "{name}: tclsh"
+            );
+        }
+    }
 }
