@@ -147,6 +147,7 @@ use tcl_lexer::{
     var_ref_extent,
 };
 use tcl_registry::frame_effect::{FrameArgLayout, FrameEffectSpec, FrameLevel};
+use tcl_registry::hooks::AnalyserHookId;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 use tcl_syntax::naming::split_written_element_ref;
 
@@ -1029,6 +1030,45 @@ pub(crate) fn invocation_barrier(
         scan_command(&command.text, &words, commands, &mut barrier, (0, config));
         barrier.writes |= binds_a_computed_name(&command.text, &words, commands.registry);
     }
+    barrier
+}
+
+/// The computed-name facts one command as written raises itself, without the
+/// commands nested in it: for a consumer that works on the source text and has
+/// no function unit. The keys of a dictionary that a command turns into
+/// variables (`dict with d {}`) are such names too. `global_frame` says whether
+/// the command runs in the global frame.
+#[must_use]
+pub fn written_command_barrier(
+    command: &crate::segmenter::SegmentedCommand,
+    registry: &CommandRegistry,
+    config: LexerConfig,
+    global_frame: bool,
+) -> DynamicNameBarrier {
+    let mut barrier = DynamicNameBarrier::default();
+    let braced: Vec<bool> = command
+        .arg_tokens()
+        .iter()
+        .zip(command.arg_single_token())
+        .map(|(token, single)| token.kind == tcl_lexer::TokenType::Str && *single)
+        .collect();
+    let words = CommandWords {
+        args: command.args(),
+        braced: Some(&braced),
+    };
+    let declared = DeclaredFrameEffects::default();
+    let commands = Commands {
+        registry,
+        declared: &declared,
+        global_frame,
+        links: None,
+    };
+    scan_command(command.name(), &words, commands, &mut barrier, (0, config));
+    barrier.writes |= binds_a_computed_name(command.name(), &words, registry)
+        || registry
+            .get(command.name())
+            .and_then(|spec| spec.resolve_subcommand(command.args().first()?))
+            .is_some_and(|sub| sub.analyser_hook == Some(AnalyserHookId::DictWith));
     barrier
 }
 

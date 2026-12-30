@@ -32,7 +32,7 @@ use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 use tcl_syntax::word_rules::WordValueRules;
 
-use super::super::frame_use::{base_name, is_plain_word};
+use super::super::frame_use::{base_name, is_plain_word, words_of};
 use super::super::{FrameWalk, command_span_offsets, frame_traits, variable_reference_spans};
 
 /// One use of a variable, and where it happens.
@@ -63,6 +63,8 @@ pub(super) struct SelectionUse {
     pub(super) written: BTreeSet<String>,
     /// Plain words given to commands that may take them as variable names.
     pub(super) handed_over: BTreeSet<String>,
+    /// The words of braced arguments of such commands, which may be scripts.
+    pub(super) script_words: BTreeSet<String>,
     /// Whether the selection calls a command the registry doesn't know, which
     /// can change a global variable.
     pub(super) calls_unknown: bool,
@@ -444,6 +446,10 @@ impl SelectionWalk<'_> {
                                     || proc_def.caller_frame_params.contains(&param.name)
                             })
                 });
+            // A script may run in this frame: `do {set t 2}`.
+            if command.arg_tokens()[index].kind == TokenType::Str {
+                self.uses.script_words.extend(words_of(word));
+            }
             let name = base_name(word).0;
             // A qualified name resolves without the frame.
             if taken && is_plain_word(name) && !name.contains("::") {
