@@ -171,7 +171,12 @@ fn switch_list_form(
     let list_str = obj_bytes(list_obj);
     let elems = match scan_elements(&list_str) {
         Ok(e) => e,
-        Err(e) => return interp.set_error(e),
+        Err(message) => {
+            return match crate::parse::split_list(&list_str) {
+                Err(e) => interp.report_list_error(&list_str, e),
+                Ok(_) => interp.set_error(message),
+            };
+        }
     };
     if elems.is_empty() {
         return interp.wrong_args(USAGE_LIST);

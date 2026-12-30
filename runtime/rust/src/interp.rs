@@ -1219,6 +1219,8 @@ pub struct InterpState {
     /// a loop that owns a new frame otherwise compiles, and one that shares
     /// its caller's (a command substitution) takes the caller's.
     next_evaluation: Cell<Option<CommandEvaluation>>,
+    /// Values the running commands stored and their write traces replaced.
+    replaced_values: RefCell<Vec<obj::Owned>>,
     /// `(argv, index)` of each literal word of every compiled command
     /// dispatching whose command word is literal, the words the release's
     /// compiler sees as it compiles the command (`compiled_words`).
@@ -1568,6 +1570,7 @@ impl Interp {
             arg_locs: RefCell::new(Vec::new()),
             evaluation: Cell::new(CommandEvaluation::Direct),
             next_evaluation: Cell::new(None),
+            replaced_values: RefCell::default(),
             compiled_literals: RefCell::new(Vec::new()),
             traced_argv: Cell::new(None),
             source_argv: Cell::new(None),
@@ -4642,7 +4645,7 @@ impl Interp {
         )?;
         if self.traces_may_observe(name) {
             let (base, elem) = crate::frame::split_array_ref(name);
-            if self.fire_var_trace(&base, elem.as_deref(), b"write") {
+            if self.fire_store_trace(&base, elem.as_deref(), obj) {
                 // A write trace errored: the value is set, but the command
                 // fails (C's TclObjCallVarTraces). `var_error` wraps the
                 // message from `pending_err` as `can't set "name": <msg>`.
@@ -4650,6 +4653,18 @@ impl Interp {
             }
         }
         Ok(())
+    }
+
+    /// Fire a store's write traces. The command that stored `obj` may still use
+    /// it, so if they leave it without an owner, it lives until that command
+    /// ends.
+    fn fire_store_trace(&mut self, base: &[u8], elem: Option<&[u8]>, obj: *mut TclObj) -> bool {
+        let held = obj::Owned::share(obj);
+        let errored = self.fire_var_trace(base, elem, b"write");
+        if held.is_sole() {
+            self.replaced_values.borrow_mut().push(held);
+        }
+        errored
     }
 
     /// Store into the variable a command's argument names, an element where
@@ -4679,7 +4694,7 @@ impl Interp {
             key,
             obj,
         )?;
-        if self.traces_may_observe(name) && self.fire_var_trace(name, Some(key), b"write") {
+        if self.traces_may_observe(name) && self.fire_store_trace(name, Some(key), obj) {
             return Err(VarError::TraceError);
         }
         Ok(())
@@ -9694,6 +9709,7 @@ impl Interp {
         if pushed > 0 {
             self.push_arg_locations(&argv, &arg_lines, file.as_ref(), located);
         }
+        let replaced = self.replaced_values.borrow().len();
         self.source_argv.set(Some(argv.as_ptr() as usize));
         let code = if literals.is_empty() {
             self.dispatch(&argv)
@@ -9701,6 +9717,7 @@ impl Interp {
             self.dispatch_with_literals(&argv, literals.into_iter().chain(elements))
         };
         self.source_argv.set(None);
+        self.release_replaced_values(replaced);
         if pushed > 0 {
             let mut locs = self.arg_locs.borrow_mut();
             let keep = locs.len() - pushed;
@@ -9710,6 +9727,17 @@ impl Interp {
         // result did so via set_obj_result, which holds an independent +1.
         release_all(&argv);
         code
+    }
+
+    /// Release what the write traces of a finished command replaced, down to
+    /// the `keep` values of the commands around it.
+    fn release_replaced_values(&self, keep: usize) {
+        let mut values = self.replaced_values.borrow_mut();
+        if values.len() > keep {
+            let released = values.split_off(keep);
+            drop(values);
+            drop(released);
+        }
     }
 
     /// Finish building location entries before dispatch can recurse.

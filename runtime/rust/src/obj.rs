@@ -841,6 +841,12 @@ impl Owned {
         self.0
     }
 
+    /// Whether nothing else holds the object.
+    pub(crate) fn is_sole(&self) -> bool {
+        // SAFETY: this wrapper's reference keeps the object live.
+        unsafe { self.0.as_ref() }.is_some_and(|obj| obj.ref_count == 1)
+    }
+
     /// Hand the reference to the caller without releasing it.
     pub fn into_raw(self) -> *mut TclObj {
         let obj = self.0;

@@ -279,7 +279,7 @@ fn lassign(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < least {
         return interp.wrong_args(b"lassign list ?varName ...?");
     }
-    let elems = match list::list_elements(argv[1]) {
+    let elems = match list::held_elements(argv[1]) {
         Ok(e) => e,
         Err(e) => return bad_list(interp, e),
     };
@@ -291,26 +291,21 @@ fn lassign(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         // `var_set_elem` routing `set`/`lset` already use, so this doesn't
         // hand-roll a second name parser.
         let (base, elem) = crate::frame::split_array_ref(&name);
-        let val = if i < elems.len() {
-            elems[i]
-        } else {
-            obj::new_string_bytes(b"")
-        };
-        let fresh = i >= elems.len();
+        let val = elems
+            .get(i)
+            .cloned()
+            .unwrap_or_else(|| obj::Owned::fresh(obj::new_string_bytes(b"")));
         let r = match &elem {
-            Some(k) => interp.var_set_elem(&base, k, val),
-            None => interp.var_set(&base, val),
+            Some(k) => interp.var_set_elem(&base, k, val.as_ptr()),
+            None => interp.var_set(&base, val.as_ptr()),
         };
-        if fresh {
-            // `set` retained `val`; release our construction ref to the empty obj
-            drop_fresh(val);
-        }
         if let Err(e) = r {
             return crate::builtins::var_error(interp, &name, e);
         }
     }
     if vars.len() < elems.len() {
-        set_list(interp, &elems[vars.len()..]);
+        let rest: Vec<_> = elems[vars.len()..].iter().map(obj::Owned::as_ptr).collect();
+        set_list(interp, &rest);
     } else {
         interp.set_result_bytes(b"");
     }
@@ -401,20 +396,10 @@ fn lset(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(l) => l,
         Err(e) => return interp.report_cmd_error(e),
     };
-    let stored = match &elem {
-        Some(k) => interp.var_set_elem(&base, k, newlist),
-        None => interp.var_set(&base, newlist),
-    };
-    if let Err(e) = stored {
-        // `newlist` is fresh (rc 0) unless the path was empty (then it is the
-        // borrowed `value`); only the fresh one needs releasing.
-        if newlist != value {
-            drop_fresh(newlist);
-        }
-        return crate::builtins::var_error(interp, &name, e);
+    match interp.store_var_result(&base, elem.as_deref(), newlist) {
+        Ok(()) => Code::Ok,
+        Err(e) => crate::builtins::var_error(interp, &name, e),
     }
-    interp.set_result(newlist);
-    Code::Ok
 }
 
 /// `ledit listVar first last ?element ...?` — the in-place `lreplace` on a list
@@ -441,19 +426,10 @@ fn ledit(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(l) => l,
         Err(e) => return interp.report_cmd_error(e),
     };
-    let stored = match &elem {
-        Some(k) => interp.var_set_elem(&base, k, newlist),
-        None => interp.var_set(&base, newlist),
-    };
-    if stored.is_err() {
-        drop_fresh(newlist);
-        let mut m = b"can't set \"".to_vec();
-        m.extend_from_slice(&name);
-        m.extend_from_slice(b"\": variable is array");
-        return interp.set_error(&m);
+    match interp.store_var_result(&base, elem.as_deref(), newlist) {
+        Ok(()) => Code::Ok,
+        Err(e) => crate::builtins::var_error(interp, &name, e),
     }
-    interp.set_result(newlist);
-    Code::Ok
 }
 
 /// `lpop varName ?index ...?` — remove and return the element at the index
@@ -481,12 +457,9 @@ fn lpop(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Some(k) => interp.var_set_elem(&base, k, newlist),
         None => interp.var_set(&base, newlist),
     };
-    if stored.is_err() {
+    if let Err(e) = stored {
         drop_fresh(newlist);
-        let mut m = b"can't set \"".to_vec();
-        m.extend_from_slice(&name);
-        m.extend_from_slice(b"\": variable is array");
-        return interp.set_error(&m);
+        return crate::builtins::var_error(interp, &name, e);
     }
     Code::Ok
 }
@@ -560,6 +533,14 @@ fn lsort(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(v) => v.iter().map(|&w| obj_bytes(w)).collect::<Vec<_>>(),
         Err(e) => return bad_list(interp, e),
     };
+    // The comparator may free the list's elements, or those the keys came from.
+    let keys = job.items.iter().map(|&(_, key)| key);
+    let _held: Vec<_> = argv[argv.len() - 1..]
+        .iter()
+        .flat_map(|&list| list::list_elements(list).unwrap_or_default())
+        .chain(keys)
+        .map(obj::Owned::share)
+        .collect();
     let mut job = job;
     if let Err(c) = sort_command(&mut job, |a, b| lsort_cmd_compare(interp, &words, *a, *b)) {
         return c;
