@@ -1022,7 +1022,7 @@ fn set_by_dictionary(
         .var_symbol(name)
         .and_then(|symbol| {
             let version = version_before(fu, block, index, symbol)?;
-            Some(fu.ssa.binding_version(symbol, version))
+            Some(frame.supp.made_here(&fu.ssa, name, version))
         })
         .is_some_and(|version| frame.supp.killed.contains(&(name.to_owned(), version)));
     !unset
