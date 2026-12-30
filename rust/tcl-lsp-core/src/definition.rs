@@ -2667,17 +2667,31 @@ pub(crate) fn byte_offset_at(
 /// dropped — the body's own locals resolve, but a name it does not declare
 /// abstains rather than mis-attributing to the enclosing proc *or* the global
 /// frame (the level word, recorded as the uplevel scope's name, distinguishes
-/// the two).
+/// the two). A script that a procedure runs in its own frame hides everything
+/// outside it in the same way.
 fn uplevel_hides_scope(chain: &[&tcl_compiler::analyser::Scope], i: usize) -> bool {
     use tcl_compiler::analyser::ScopeKind;
-    let Some(up) = chain.iter().rposition(|sc| sc.kind == ScopeKind::Uplevel) else {
+    let Some(up) = chain
+        .iter()
+        .rposition(|sc| matches!(sc.kind, ScopeKind::Uplevel | ScopeKind::ProcScript))
+    else {
         return false;
     };
-    if chain[up].name == "#0" {
+    if chain[up].kind == ScopeKind::Uplevel && chain[up].name == "#0" {
         chain[i].kind == ScopeKind::Proc
     } else {
         i < up
     }
+}
+
+/// Whether the frame at `byte_offset` is that of a procedure which runs the
+/// script written there.
+pub(crate) fn in_proc_script(root: &tcl_compiler::analyser::Scope, byte_offset: u32) -> bool {
+    use tcl_compiler::analyser::ScopeKind;
+    scope_chain_at(root, byte_offset)
+        .iter()
+        .rfind(|scope| scope.kind != ScopeKind::Namespace)
+        .is_some_and(|scope| scope.kind == ScopeKind::ProcScript)
 }
 
 /// Walk the scope tree to find the variable definition that

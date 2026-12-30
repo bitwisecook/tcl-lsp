@@ -1435,6 +1435,10 @@ fn rename_var(
     var_name: &str,
     config: tcl_lexer::LexerConfig,
 ) -> Vec<TextEdit> {
+    // The procedure that runs the script may use the same variable by name.
+    if crate::definition::in_proc_script(&analysis.global_scope, byte_offset) {
+        return Vec::new();
+    }
     // The ordinary scope-chain lookup resolves a `$ref` cursor (and a
     // definition-site cursor that happens to sit inside its own scope's
     // body span); a proc/method parameter's own declaring token sits
