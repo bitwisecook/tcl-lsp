@@ -1397,7 +1397,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-30T19:42Z, 121 open, 27 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-30T19:43Z, 121 open, 27 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1413,7 +1413,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 10 | — | #3259 #3260 |
 | 11 | — | #3008 #3519 #3267 #3530 #3573 #3634 #3635 #3659 #3685 #3719 #3730 |
 | 12 | #3645 #3647 #3650 #3653 | #2998 #3000 #3701 |
-| 13 | #3684 #3702 #3703 #3704 #3705 #3706 #3707 #3708 #3709 #3710 #3711 #3712 #3713 | #3014 #3639 #3714 #3715 |
+| 13 | #3684 #3702 #3703 #3704 #3705 #3706 #3707 #3708 #3709 #3710 #3711 #3712 #3713 | #3014 #3639 #3714 #3715 #3735 |
 | 14 | #3683 | #2551 #3010 #3681 #3692 |
 | 15 | — | #3628 |
 | 16 | #3664 #3665 | #2978 #3620 #3621 #3622 #3625 #3641 #3640 #3694 #3728 |
@@ -1464,7 +1464,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-30T19:42Z on `rust` `f3239f129f`. The titles with "(2.2.8)" decide what blocks 2.2.8: 32 of 141 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693) were merged at 11:36Z, 6 (#3727) at 17:36Z.** 7 to 10 are not open yet.
+Checked 2026-12-30T19:43Z on `rust` `f3239f129f`. The titles with "(2.2.8)" decide what blocks 2.2.8: 32 of 141 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693) were merged at 11:36Z, 6 (#3727) at 17:36Z.** 7 to 10 are not open yet.
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
