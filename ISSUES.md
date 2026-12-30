@@ -15,11 +15,11 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 | C | 0 | 0 | 1 | 0 | 21 | 22 |
 | D | 0 | 0 | 3 | 0 | 135 | 138 |
 | E | 10 | 3 | 7 | 6 | 74 | 100 |
-| F | 8 | 3 | 14 | 9 | 162 | 196 |
+| F | 1 | 3 | 14 | 0 | 178 | 196 |
 | G | 0 | 0 | 18 | 1 | 0 | 19 |
 | H | 1 | 1 | 12 | 3 | 0 | 17 |
 | J | 1 | 0 | 0 | 1 | 1 | 3 |
-| all | 22 | 9 | 55 | 154 | 565 | 805 |
+| all | 15 | 9 | 55 | 145 | 581 | 805 |
 
 ## Lane A
 
@@ -620,21 +620,21 @@ One row per issue that is open, or was closed after `work` and `rust` split. Gen
 
 | Issue | On GitHub | `work` | Evidence |
 | --- | --- | --- | --- |
-| [#3594](https://github.com/bitwisecook/tcl-lsp/issues/3594) `tcl format` and `tcl minify` drop the quotation marks of a quoted word after `{*}` (2.2.8) | open | fails | fixed in PR 3676, waiting for the merge |
-| [#3595](https://github.com/bitwisecook/tcl-lsp/issues/3595) `tcl format` changes strings and commands inside a long condition when it wraps it (2.2.8) | open | passes | test in PR 3676, waiting for the merge |
-| [#3596](https://github.com/bitwisecook/tcl-lsp/issues/3596) `tcl format` changes values: a trimmed blank after a backslash, a line split inside a string (2.2.8) | open | fails | fixed in PR 3676, waiting for the merge |
-| [#3597](https://github.com/bitwisecook/tcl-lsp/issues/3597) `tcl minify` turns the rest of an expression into a comment (Tcl 9.0) (2.2.8) | open | passes | test in PR 3676, waiting for the merge |
-| [#3602](https://github.com/bitwisecook/tcl-lsp/issues/3602) False E003 when a command name is deleted, used again and deleted again (2.2.8) | open | passes | test in PR 3676, waiting for the merge |
-| [#3603](https://github.com/bitwisecook/tcl-lsp/issues/3603) `tcl format` options: `enforceBracedVariables` and `enforceBracedExpr` change what some words mean | open | fails | `expr "$a + 1"` was still braced into a string with `enforceBracedExpr`; fixed in PR 3676, waiting for the merge |
-| [#3607](https://github.com/bitwisecook/tcl-lsp/issues/3607) False W140: a loop creates the child interpreter again before the next pass evaluates in it | open | passes | test in PR 3676, waiting for the merge |
-| [#3608](https://github.com/bitwisecook/tcl-lsp/issues/3608) W140 is missing for an eval of a deleted child in `switch`, `finally` or a substituted `catch` | open | fails | fixed in PR 3676, waiting for the merge |
-| [#3609](https://github.com/bitwisecook/tcl-lsp/issues/3609) False E003: `package vsatisfies` with several requirements is valid from Tcl 8.5 | open | passes | test in PR 3676, waiting for the merge |
-| [#3610](https://github.com/bitwisecook/tcl-lsp/issues/3610) False E002: a last operand spelled like an option (`namespace which -command`, `string equal -nocase $x`) | open | passes | test in PR 3676, waiting for the merge |
-| [#3611](https://github.com/bitwisecook/tcl-lsp/issues/3611) False E004: `if` with `{*}` counts the expanded list as one word | open | passes | test in PR 3676, waiting for the merge |
-| [#3612](https://github.com/bitwisecook/tcl-lsp/issues/3612) False W127: unique prefixes that Tcl accepts (`fileevent $f r`, `chan event`, `try`, `zlib`) | open | fails | fixed in PR 3676, waiting for the merge |
-| [#3613](https://github.com/bitwisecook/tcl-lsp/issues/3613) False W127: Tk option values that Tk accepts as a prefix (`-anchor c`, `-relief sun`) | open | fails | fixed in PR 3676, waiting for the merge |
-| [#3614](https://github.com/bitwisecook/tcl-lsp/issues/3614) False W100, W123, W125, W126 and W127: argument checks read a `{*}` word as one word | open | passes | test in PR 3676, waiting for the merge |
-| [#3623](https://github.com/bitwisecook/tcl-lsp/issues/3623) False E002, E004 and E005: `{*}` in a script built with `[list …]` counts as one word | open | passes | test in PR 3676, waiting for the merge. The missing argument count for scripts built with `[list …]` is fixed there too |
+| [#3594](https://github.com/bitwisecook/tcl-lsp/issues/3594) `tcl format` and `tcl minify` drop the quotation marks of a quoted word after `{*}` (2.2.8) | open | covered | PR 3676 |
+| [#3595](https://github.com/bitwisecook/tcl-lsp/issues/3595) `tcl format` changes strings and commands inside a long condition when it wraps it (2.2.8) | open | covered | test in PR 3676 |
+| [#3596](https://github.com/bitwisecook/tcl-lsp/issues/3596) `tcl format` changes values: a trimmed blank after a backslash, a line split inside a string (2.2.8) | open | covered | PR 3676 |
+| [#3597](https://github.com/bitwisecook/tcl-lsp/issues/3597) `tcl minify` turns the rest of an expression into a comment (Tcl 9.0) (2.2.8) | open | covered | test in PR 3676 |
+| [#3602](https://github.com/bitwisecook/tcl-lsp/issues/3602) False E003 when a command name is deleted, used again and deleted again (2.2.8) | open | covered | test in PR 3676 |
+| [#3603](https://github.com/bitwisecook/tcl-lsp/issues/3603) `tcl format` options: `enforceBracedVariables` and `enforceBracedExpr` change what some words mean | open | covered | `expr "$a + 1"` was still braced into a string with `enforceBracedExpr`; PR 3676 |
+| [#3607](https://github.com/bitwisecook/tcl-lsp/issues/3607) False W140: a loop creates the child interpreter again before the next pass evaluates in it | open | covered | test in PR 3676 |
+| [#3608](https://github.com/bitwisecook/tcl-lsp/issues/3608) W140 is missing for an eval of a deleted child in `switch`, `finally` or a substituted `catch` | open | covered | PR 3676 |
+| [#3609](https://github.com/bitwisecook/tcl-lsp/issues/3609) False E003: `package vsatisfies` with several requirements is valid from Tcl 8.5 | open | covered | test in PR 3676 |
+| [#3610](https://github.com/bitwisecook/tcl-lsp/issues/3610) False E002: a last operand spelled like an option (`namespace which -command`, `string equal -nocase $x`) | open | covered | test in PR 3676 |
+| [#3611](https://github.com/bitwisecook/tcl-lsp/issues/3611) False E004: `if` with `{*}` counts the expanded list as one word | open | covered | test in PR 3676 |
+| [#3612](https://github.com/bitwisecook/tcl-lsp/issues/3612) False W127: unique prefixes that Tcl accepts (`fileevent $f r`, `chan event`, `try`, `zlib`) | open | covered | PR 3676 |
+| [#3613](https://github.com/bitwisecook/tcl-lsp/issues/3613) False W127: Tk option values that Tk accepts as a prefix (`-anchor c`, `-relief sun`) | open | covered | PR 3676 |
+| [#3614](https://github.com/bitwisecook/tcl-lsp/issues/3614) False W100, W123, W125, W126 and W127: argument checks read a `{*}` word as one word | open | covered | test in PR 3676 |
+| [#3623](https://github.com/bitwisecook/tcl-lsp/issues/3623) False E002, E004 and E005: `{*}` in a script built with `[list …]` counts as one word | open | covered | test in PR 3676. The missing argument count for scripts built with `[list …]` is fixed there too |
 | [#3557](https://github.com/bitwisecook/tcl-lsp/issues/3557) False E002 when a procedure is renamed and then wrapped: the renamed one is checked against the new definition's arguments | open | covered | [PR 3583](https://github.com/bitwisecook/tcl-lsp/pull/3583): named test, four forms |
 | [#3548](https://github.com/bitwisecook/tcl-lsp/issues/3548) Optimise and taint-check scripts inside tcltest tests | open | fails | a feature for after 2.2.8. `tcl opt` leaves the `expr` in the test body, and `tcl diag` gives T100 only in the procedure |
 | [#3551](https://github.com/bitwisecook/tcl-lsp/issues/3551) W140 is missing for an eval inside `if`, a loop or `catch` after a called procedure deletes the child | open | covered | [PR 3583](https://github.com/bitwisecook/tcl-lsp/pull/3583): decided from what surely ran before the call. No false warning in 291 programs checked against Tcl 8.6 (139 before), 33 failures not reported (16 before) |
