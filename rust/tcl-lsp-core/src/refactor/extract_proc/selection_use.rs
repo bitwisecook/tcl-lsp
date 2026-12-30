@@ -26,6 +26,7 @@ use std::collections::BTreeSet;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::segmenter::SegmentedCommand;
+use tcl_compiler::signature_scan::arity::is_variadic_formal_name;
 use tcl_lexer::TokenType;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
@@ -439,7 +440,7 @@ impl SelectionWalk<'_> {
                             .get(index)
                             .or_else(|| proc_def.params.last())
                             .is_some_and(|param| {
-                                param.name == "args"
+                                is_variadic_formal_name(&param.name)
                                     || proc_def.caller_frame_params.contains(&param.name)
                             })
                 });

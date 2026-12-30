@@ -20,7 +20,7 @@
 
 use tcl_compiler::segmenter::SegmentedCommand;
 use tcl_lexer::{LexerConfig, LineIndex, TokenType};
-use tcl_registry::{ArgRole, CommandRegistry};
+use tcl_registry::{ArgRole, CaseListSpec, CommandRegistry};
 use tcl_syntax::list::list_element;
 
 use super::{RefactorEdit, Refactoring, find_command_at, reindent_body};
@@ -226,8 +226,10 @@ pub fn if_to_switch(
 
     let target_var = target_var?;
     // A last pattern `default` matches every value.
-    let ends_in_default =
-        else_body.is_none() && branches.last().is_some_and(|(value, _)| value == "default");
+    let ends_in_default = else_body.is_none()
+        && branches.last().is_some_and(|(value, _)| {
+            CaseListSpec::SWITCH.is_keyword_pattern(value, branches.len() - 1, branches.len())
+        });
     if branches.len() < 2 || ends_in_default {
         return None;
     }
