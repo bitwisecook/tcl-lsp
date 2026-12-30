@@ -1299,6 +1299,13 @@ fn index_phis(
     }
 }
 
+fn destroys_variable(commands: &tcl_registry::CommandRegistry, name: &str) -> bool {
+    commands.get(name).is_some_and(|spec| {
+        spec.traits
+            .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
+    })
+}
+
 /// Build the `(name, version) → Phi` index, the `(name, version) → block`
 /// index, and the set of `unset`-killed versions for [`phi_can_undef`],
 /// restricted to `considered` (executable) blocks.
@@ -1370,12 +1377,7 @@ pub(super) fn build_phi_undef_index(
             };
             // A killing call is one the registry declares
             // `DESTROYS_VARIABLE`, under its canonical or its source spelling.
-            let destroys = |name: &str| {
-                commands.get(name).is_some_and(|spec| {
-                    spec.traits
-                        .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
-                })
-            };
+            let destroys = |name: &str| destroys_variable(commands, name);
             if !(canonical_command.as_deref().is_some_and(destroys) || destroys(command)) {
                 continue;
             }
