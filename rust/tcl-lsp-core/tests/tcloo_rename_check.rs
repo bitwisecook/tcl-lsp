@@ -713,3 +713,31 @@ fn a_class_variable_of_the_same_name_in_two_classes() {
                    [A new] set\n[B new] set\n";
     changes(program, "count", "total");
 }
+
+#[test]
+fn a_class_variable_beside_a_global_one_of_its_name() {
+    // `V` is the variable of the class.
+    let class = "oo::class create C {\n variable V\n constructor {} {set V 1}\n \
+                 method go {} {incr V; return $V}\n}\n";
+    for outside in [
+        "set n G\nputs [[C new] go]\n",
+        "for {set n 0} {$n < 2} {incr n} {puts [[C new] go]}\n",
+        "foreach n {1 2} {puts [[C new] go]}\n",
+        "proc p {} {global n; puts $n}\nset n 1\np\nputs [[C new] go]\n",
+        "set n G\n",
+        "set wait G\nputs [[C new] go]\n",
+    ] {
+        let program = format!("{class}{outside}");
+        let expected = program.replace('V', "wait");
+        for start in ["variable V", "set V", "incr V", "$V"] {
+            let marked = start.replace('V', "|n");
+            let source = program.replacen(start, &marked, 1).replace('V', "n");
+            assert_eq!(renamed(&source, "wait").as_deref(), Ok(expected.as_str()));
+        }
+    }
+    let taken = class.replacen("variable V", "variable |n", 1);
+    let taken = taken
+        .replace("incr V;", "set wait 2; incr V;")
+        .replace('V', "n");
+    refused(&format!("{taken}puts [[C new] go]\n"), "wait", "line 4");
+}
