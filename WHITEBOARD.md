@@ -4037,7 +4037,7 @@ STOPPED 2026-12-24T10:26Z: all work pushed
 ### 14 Parser consumers and small diagnostics
 - Owner: Claude Code (cloud) / Claude Opus / session_017u5g3Grz5XWbewNiYYUDm8 (takes over from session_017u5g3HJF7a7bKRA1kFQWj9, stopped 2026-12-24T10:34Z)
 - State: active (resumed by the maintainer 2026-12-24T10:51Z). Local work and `-wip` branches only until #3402 is in `rust`
-- Last check-in: 2026-12-30T03:12Z
+- Last check-in: 2026-12-30T06:11Z
 - Synced to rust at: `08636d0f1` (#3432 on its `-wip` branch), `b1337f041` (#3445), `87e5bca46` (#3442)
 - Claimed: **(2.2.8): #3324 (first), then #3325 with #3164 and #3326; #3351 and #3352; #3327 last.** Done earlier: #940 C247 (2.2.8), #3060 C249 (2.2.8), #3059 C248 (2.2.8), then #2996 (C23 C135 C136; C176 last), #3010 (C141 C149 C179), #2954 (C154 C155), C2, C140/C180
 - Branches & PRs:
@@ -4186,6 +4186,7 @@ STOPPED 2026-12-24T10:34Z: all work pushed
   - 2026-12-30T01:24Z #3631 is complete: 9b2e6bfa68 for PR 3 (chunk 02). #3171: e53d3eb0db on `claude/2.2.8-14-3171-wip` for PR 6 (chunk 05), all checks passed. The rest of #2551 (`eval`, `catch`, `uplevel #0` scripts) for PR 7 is on `claude/2.2.8-14-2551b-wip` soon, last gates running.
   - 2026-12-30T02:22Z The rest of #2551 is 2b1a70fa3f, joined with chunk 03's ff6484f2b4 as 4b6c9d03a8 on `claude/2.2.8-14-2551b-wip`, sent to @16 for PR 7. No open 2.2.8 work left in this chunk.
   - 2026-12-30T03:12Z Two wrong rewrites in `tcl opt`, both also in v2.2.7: #3670 (a trace's literal `apply` lambda writes in the firing frame) and #3672 (a trace callback writes a variable named by a word that `trace` appends). Repairs: a66b6f1556, fb99b39842, e9cd855814, 941e87afdd on `claude/2.2.8-14-trace-lambda-wip`, base 454826a301. Chunk 13 carries them on top of its commit for PR 5 (agreed with chunk 03). Next: my 2,800 route programs on chunk 13's head.
+  - 2026-12-30T06:11Z 72a71bd98b (`claude/2.2.8-14-taint-wip`) to chunk 04 for PR 6: `env`/`argv` in procedures, computed keys, `scan %x`; Tcllib 11 of 175 new lines false. eea8da450a (`claude/2.2.8-14-token-end-b-wip`, on bc187ea4c6) to chunk 16 for PR 7: #3681, #3683.
 <!-- end 14: add lines above this marker -->
 
 ### 15 Test infrastructure and tooling
