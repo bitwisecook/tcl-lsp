@@ -2077,7 +2077,11 @@ fn slot_retirement_at(analysis: &AnalysisResult, candidate: &str, call_off: u32)
 /// Whether `written`'s command slot holds a `rename` / `interp alias`
 /// binding in effect at `cursor_off`, so the name exists there whether or not
 /// [`command_indirection`] can follow it.
-fn rebinding_in_effect_at(analysis: &AnalysisResult, written: &str, cursor_off: u32) -> bool {
+pub(crate) fn rebinding_in_effect_at(
+    analysis: &AnalysisResult,
+    written: &str,
+    cursor_off: u32,
+) -> bool {
     let key = tcl_syntax::naming::normalise_qualified_name(written);
     analysis
         .rename_offsets

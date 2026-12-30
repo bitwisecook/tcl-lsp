@@ -245,3 +245,21 @@ fn a_call_in_a_method_of_one_object() {
         "oo::class create C {method |a {} {return a}}\nset all [list 1 [C new]]\nset o [lindex $all end]\noo::objdefine $o {method f {} {return [my a]}}\nputs [$o f]\n",
     );
 }
+
+/// `[K new] m` where something else than `K` answers `new`.
+#[test]
+fn a_constructor_that_makes_another_object() {
+    let alias = |actual: &str, kid: &str| {
+        format!(
+            "oo::class create Actual {{\n    method {actual} {{}} {{return a}}\n    self method make args {{return [Actual new]}}\n}}\noo::class create Kid {{method {kid} {{}} {{return k}}}}\ninterp alias {{}} Kid {{}} Actual make\nputs [[Kid new] greet]\n"
+        )
+    };
+    changes(&alias("greet", "#greet#"));
+    refused(&alias("|greet", "greet"));
+    refused(
+        "oo::class create Actual {method |greet {} {return a}}\nproc Kid args {return [lindex [list [Actual new]] 0]}\nputs [[Kid new] greet]\n",
+    );
+    changes(
+        "oo::class create Kid {method #greet# {} {return k}}\nputs [catch {[Kid make] greet}][[Kid new] #greet#]\n",
+    );
+}

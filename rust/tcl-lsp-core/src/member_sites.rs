@@ -721,7 +721,7 @@ fn unproven_call(
         return;
     }
     let unproven = match head.kind {
-        TokenType::Cmd => true,
+        TokenType::Cmd => !is_another_construction(document, member, word, offset),
         // The command name was given to an object by a call this analysis does
         // not follow (`oo::copy $o NAME`).
         TokenType::Esc => {
@@ -738,6 +738,63 @@ fn unproven_call(
             format!("nothing proves which class `{word}` has, so this call may run the method.")
         });
     }
+}
+
+/// Whether `[K new]` at `offset`, which does not make an object of the
+/// member's class here, can be left alone: `K` is that class, and something
+/// else answers `new`, or `K` is another class and answers by itself.
+/// What other files define as `K` is for the search over the program.
+fn is_another_construction(
+    document: Document<'_>,
+    member: Member<'_>,
+    receiver: &str,
+    offset: u32,
+) -> bool {
+    let analysis = document.analysis;
+    let config = LexerConfig::for_profile(Some(document.dialect));
+    let Some((command, words)) =
+        tcl_compiler::value_shapes::parse_command_substitution_with_config(receiver, config)
+    else {
+        return false;
+    };
+    let Some(called) = words.first() else {
+        return false;
+    };
+    let makes = document.registry.is_manufacturer_method(called);
+    if command.contains(['$', '[']) {
+        return false;
+    }
+    let namespace = def::namespace_context_at(
+        &analysis.global_scope,
+        offset,
+        &analysis.namespace_overrides,
+    );
+    let path = analysis
+        .namespace_paths
+        .get(&namespace)
+        .map_or(&[][..], Vec::as_slice);
+    let candidates = tcl_syntax::naming::command_resolution_candidates(&namespace, path, &command);
+    let class = candidates
+        .iter()
+        .find_map(|name| analysis.all_classes.get(name));
+    if makes
+        && class.is_some_and(|class| {
+            let made = (class.qualified_name.clone(), MethodBucket::Instance);
+            document.provider(&made, member.name) == Some(member.class_q)
+        })
+    {
+        return true;
+    }
+    let is_rebound = candidates.iter().any(|name| {
+        analysis.all_procs.contains_key(name) || def::rebinding_in_effect_at(analysis, name, offset)
+    });
+    if is_rebound {
+        return false;
+    }
+    // A class without a method of that name makes no object at all.
+    class.map_or(makes, |class| {
+        !class.is_computed() && !analysis.class_object_may_answer(class, called)
+    })
 }
 
 /// Whether something other than a class of the document gives the object the

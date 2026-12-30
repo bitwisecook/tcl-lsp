@@ -205,9 +205,9 @@ impl Statement {
 pub(crate) fn definition_word_hover(at: DefinitionPosition<'_>, word: &str) -> Option<String> {
     let statement = at.statement().filter(|found| found.words.is_empty())?;
     let member = at.member(&statement, word)?;
-    let Some(help) = at.help(&statement, member) else {
-        return Some(format!("**`{}`** in a definition", member.keyword));
-    };
+    // The word of another definer, a pack's or snit's, is a command of the
+    // registry with a text of its own.
+    let help = at.help(&statement, member)?;
     let definer = statement.side.namespace().trim_start_matches("::");
     let keyword = member.keyword;
     Some(format!(
