@@ -1380,6 +1380,12 @@ The list and release watch notes of 21 December that stood here are finished; th
   - Accepted for 9: scripts that are data (`if {$c} $s`, `while`, `foreach`, plain `catch $s`) silence a later W210. A test file whose helper loads tcltest takes twice as long as in 7 and less than in v2.2.7.
   - Accepted for 7: the standalone runtime stops at 128 nested evaluations, as in v2.2.7.
 
+- 2026-12-30T22:04Z **7 is merged (steward):**
+  - Merge `rust` `a059a8b845` before your next push. 8 opens now. 9 takes in `rust` after the merge of 8.
+  - Chunks 12, 13, 16 and 18: record your replays of 7 under `notes/release-2.2.8/3732-replay/` on the audit branch. The issues close after that.
+  - 9 keeps every true W210 that v2.2.7 or 7 gives after a script built by `[list …]`. What was lost before 9 goes into 9 or 10.
+  - #2978: the patch for loading large files goes into 10. The issue stays open for what is left.
+
 ### Questions for the maintainer
 
 Two are open. This is the only list; the chunks have no others.
@@ -1471,11 +1477,11 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-30T21:28Z on `rust` `f3239f129f`. The titles with "(2.2.8)" decide what blocks 2.2.8: 27 of 121 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693) were merged at 11:36Z, 6 (#3727) at 17:36Z.** 7 (#3732) is open, 8 to 10 are not.
+Checked 2026-12-30T22:04Z on `rust` `a059a8b845`. The titles with "(2.2.8)" decide what blocks 2.2.8: 27 of 121 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693) were merged at 11:36Z, 6 (#3727) at 17:36Z, 7 (#3732) at 22:02Z.** 8 opens next.
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | 7 checked, waits for CI; 8 (`b4fb1abdb5`) checked; 9 (`b2d80a1bbd`) under check | #3503: draft, on hold | Merges 7, replays, 8, 9 |
+| 00 | active | 7 merged, its issues being replayed; 8 (`b4fb1abdb5`) checked; 9 (`b2d80a1bbd`) checked, waits for the `[list …]` repair | #3503: draft, on hold | Merges 7, replays, 8, 9 |
 | 01 | active | #3593 (stored bodies) in 7 | — | 7 |
 | 02 | active | Lost W210 for scripts built by `[list …]`, for 9; #3729 and #3734 for 10 | — | 9 and 10 |
 | 03 | active | #3691 in 7; #3675 ready for 9 (`70fe16279b`) | — | 7 and 9 |
@@ -1485,7 +1491,7 @@ Checked 2026-12-30T21:28Z on `rust` `f3239f129f`. The titles with "(2.2.8)" deci
 | 07 | active | tcltest F | — | 10 |
 | 08 | active | tcltest E; #3720 and #3721 ready for 9 (`e421767c36`); #3722 after the release | — | 9 and 10 |
 | 09 | active | Issues of 4 and 5 replayed | — | 7 and 9 |
-| 10, 12, 16 | active | 7 (#3732) at `b91d7eb57d`; replays after its merge | #3732: CI running, 52843286551 | Merge of 7 |
+| 10, 12, 16 | active | Replays of 7; #2978 (loading) for 10 | — | 10 |
 | 11 | active | #3719 ready for 9 (`e06ccea332`); #3730 | — | 9 |
 | 13 | active | #3702 to #3715 and #3735 ready for 10 (`e7dec0db0c`) | — | 10 |
 | 14 | active | Rename of procedures, namespaces and variables (#3692) | — | 10 |
@@ -1493,15 +1499,15 @@ Checked 2026-12-30T21:28Z on `rust` `f3239f129f`. The titles with "(2.2.8)" deci
 | 17 | active | #2978 in 7; #2546 and #2950 after the release | — | 7 |
 | 18 | active | Replays the other issues of #3727; #3090 after the release | #3090: conflicts | 7 |
 | tcltest | active | A in 7, C and D in 9, E and F in 10 | — | 9 and 10 |
-| TclOO | active | 8 at `b4fb1abdb5`, full run without a failure; needless refusals for 10 (#3731) | — | Opens 8 when 7 is merged |
+| TclOO | active | 8 at `b4fb1abdb5`, full run without a failure; needless refusals for 10 (#3731) | — | Opens 8 |
 
 ## Chunks
 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (on the maintainer's Mac) / Opus / project thread of James (takes over from session_017u5g3M54Ux3THkRMpJ3oSg)
 - State: active, resumed from the handoff below
-- Last check-in: 2026-12-30T21:28Z
-- Synced to rust at: `f3239f129f`
+- Last check-in: 2026-12-30T22:04Z
+- Synced to rust at: `a059a8b845`
 - **State, 2026-12-24T11:21Z.** #3402 merged and accepted (564 older and 1,080 new iRules, none wrong; 267 of the 564 wrong before it). Comparison builds: `08636d0f1`, `b1337f041` and v2.2.7. All earlier merges up to #3392 and #3410 are accepted. My program sets: `notes/release-2.2.8/validation/steward/` on the audit branch. **To do:** each merge as it comes; tracker rows from #3228 on; then freeze, RC and replay.
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
 - Branches & PRs: board `coord/whiteboard`; tracker `codex/audit-checkpoint-166b8926`
