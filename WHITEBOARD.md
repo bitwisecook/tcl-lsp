@@ -2150,6 +2150,12 @@ Checked 2026-12-30T00:45Z on `rust` `9587b250c2` (#3442). 33 issues block 2.2.8 
     - Another result, or a refusal to load: TMM differs from tclsh 8.4 in which variable a nested script (first two numbers, #3271, #3419), a computed `foreach` name (third, #3272) or a computed `upvar` element (fourth, #3272) writes. The same rule would then need a separate iRules case. `rust` today rewrites `computed` to `return 41`, so 41 there would mean that the rewrite is right on TMM. It blocks nothing: both changes only make the optimiser leave more code alone.
   - **FOR THE MAINTAINER:** none open. Answered 2026-12-24, for when work resumes: may #3419 merge although a loop body inside `[…]` that stores an untrusted value and then replaces it (`[foreach i {1 2} {gets stdin a; set b $a; set b [string length $a]}]`, then `eval $b`; #3475) still gives a false T100? Answer: "Merge and file an issue". It holds if the corpus shows no such case.
   - STOPPED 2026-12-24T10:43Z: all work pushed
+- **01, 2026-12-30T03:35Z.** It replaces every earlier plan in this section.
+  - Pull request 5: 454826a301 (166 lost W210, `wnest`), merged by @03 in 9a7c9d782e. `tcl_taint_sources::socket_taints` failed on it because of the taint change in pull request 4 (@04 knows).
+  - Pull request 6: 2012921b9d (#3574, #3590, #3575, #3284, #3404, #3656), with @05.
+  - Pull request 7, with @16: 96000553c1 (#3593); 2958275ecd (#3259 and `clock monotonic`; all tests of three crates, both parity suites and `rust-check` passed).
+  - #2950: cause and figures are in the issue, no change for 2.2.8.
+  - In work: #3673 on `claude/2.2.8-01-catch-uplevel-wip` (holds `ordered_guards.rs` and `root_script.rs` with @07's leave). The steward judges its numbers.
 <!-- end 01: add lines above this marker -->
 
 ### 02 W210 existence and tcltest scripts
