@@ -151,6 +151,60 @@ impl Analyser {
         });
     }
 
+    /// Record `element` of the array `base` when that is the array the test
+    /// package keeps its constraints in. `at` is the word with the variable.
+    pub(super) fn record_constraint_element(
+        &mut self,
+        base: &str,
+        element: &str,
+        at: Span,
+        scope_path: &[usize],
+        defines: bool,
+    ) {
+        if !base.contains("::") {
+            return;
+        }
+        let array = crate::naming::qualify(&self.command_resolution_namespace(scope_path), base);
+        let known = self
+            .registry
+            .as_deref()
+            .is_some_and(|registry| registry.is_constraint_array(&array));
+        if !known || !tcl_registry::test_call::is_constraint_name(element) {
+            return;
+        }
+        let from = at.start() as usize;
+        let written = format!("{base}({element})");
+        let Some(offset) = self.source.get(from..).and_then(|rest| {
+            // Only the sigil and the braces of the word stand before it.
+            rest.find(&written).filter(|&offset| offset <= 2)
+        }) else {
+            return;
+        };
+        let start = from + offset + base.len() + 1;
+        let (Ok(from), Ok(to)) = (u32::try_from(start), u32::try_from(start + element.len()))
+        else {
+            return;
+        };
+        let span = Span::new(from, to);
+        if let Some(known) = self
+            .result
+            .test_names
+            .iter_mut()
+            .rev()
+            .find(|n| n.span == span)
+        {
+            known.defines |= defines;
+            return;
+        }
+        self.result.test_names.push(TestNameUse {
+            kind: DefinedSymbolKind::Constraint,
+            name: element.to_owned(),
+            spelled: true,
+            span,
+            defines,
+        });
+    }
+
     /// Where `range` of a word's value is written: that part of the word, or
     /// the whole word when the value is not written there letter by letter.
     fn part_of_word(&self, token: Token, value: &str, range: std::ops::Range<usize>) -> Span {

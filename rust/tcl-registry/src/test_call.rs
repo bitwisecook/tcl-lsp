@@ -270,6 +270,15 @@ pub enum ConstraintForm {
     Computed,
 }
 
+/// Whether `text` can name a constraint in every form of a constraints value.
+#[must_use]
+pub fn is_constraint_name(text: &str) -> bool {
+    !text.is_empty()
+        && text
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.'))
+}
+
 /// The form of a constraints value, and where in it each name stands.
 #[must_use]
 pub fn constraint_names(value: &str) -> (ConstraintForm, Vec<std::ops::Range<usize>>) {

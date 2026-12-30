@@ -17489,6 +17489,16 @@ impl Backend {
                     .map_err(|refusal| rename_refusal_error(&refusal)),
             );
         }
+        let registry = self.registry_for_dialect(&doc.dialect).await;
+        if let Some(refusal) = tcl_lsp_core::test_symbol::constraint_array_refusal(
+            &doc.text,
+            analysis,
+            &registry,
+            pos.line,
+            pos.character,
+        ) {
+            return Some(Err(rename_refusal_error(&refusal)));
+        }
         // Safety gate: when the cursor names a `TclOO` member whose dispatch
         // this rename cannot account for anywhere in the workspace, refuse
         // with a precise reason instead of emitting a partial edit set that

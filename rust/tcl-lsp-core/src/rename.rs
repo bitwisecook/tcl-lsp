@@ -534,6 +534,11 @@ fn program_edits(
     {
         return rename_test_name(source, analysis, resolution.registry, name, new_name);
     }
+    if let Some(refusal) = resolution.registry.and_then(|registry| {
+        crate::test_symbol::constraint_array_refusal(source, analysis, registry, line, character)
+    }) {
+        return Err(refusal);
+    }
     // Shape gate first — applies to every other rename target.
     if !is_safe_symbol_name(new_name) {
         return Ok(Vec::new());

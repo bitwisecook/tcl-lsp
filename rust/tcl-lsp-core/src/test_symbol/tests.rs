@@ -150,8 +150,7 @@ fn a_rename_that_would_change_the_suite_is_refused() {
 #[test]
 fn a_rename_that_would_leave_a_place_behind_is_refused() {
     for place in [
-        "set ::tcltest::testConstraints(net) 1",
-        "if {$::tcltest::testConstraints(net)} {}",
+        "variable testConstraints; set testConstraints(net) 1",
         "array set ::tcltest::testConstraints {net 1 web 0}",
         "tcltest::configure -verbose p -constraints {web net}",
         "exec tclsh all.tcl -constraints net",
@@ -172,6 +171,42 @@ fn a_rename_that_would_leave_a_place_behind_is_refused() {
         let refused = rename(&source, "io-1.1", 0, "io-2.1").unwrap_err();
         assert!(refused.contains("line 11 may name"), "{place}: {refused}");
     }
+    let held = format!("{SUITE}set no io-1.1\nconfigure -skip $no\n");
+    let refused = rename(&held, "io-1.1", 0, "io-2.1").unwrap_err();
+    assert!(refused.contains("line 11 may name"), "{refused}");
+    let other = format!("{SUITE}set no io-3*\nconfigure -skip $no\n");
+    assert!(rename(&other, "io-1.1", 0, "io-2.1").is_ok());
+    let wrapped = format!("{SUITE}proc t {{n m}} {{test $n d -match $m -body {{}}}}\nt a near\n");
+    let refused = rename(&wrapped, "near", 0, "close").unwrap_err();
+    assert!(refused.contains("line 12 may name"), "{refused}");
+}
+
+#[test]
+fn an_element_of_the_constraint_array_is_the_constraint() {
+    let source = "package require tcltest
+namespace import ::tcltest::*
+set ::tcltest::testConstraints(net) 1
+if {[info exists ::tcltest::testConstraints(net)]} {puts $::tcltest::testConstraints(net)}
+test a d -constraints net -body {set tcltest::testConstraints(net)}
+namespace eval tcltest {puts net}
+";
+    let expected = source
+        .replace("(net)", "(lan)")
+        .replace("constraints net", "constraints lan");
+    for nth in 0..5 {
+        assert_eq!(rename(source, "net", nth, "lan").as_deref(), Ok(&*expected));
+    }
+    let analysis = analyse(source);
+    let defined: Vec<bool> = analysis.test_names.iter().map(|n| n.defines).collect();
+    assert_eq!(defined, [true, false, false, true, false, false]);
+    // The array itself has to keep its name, and another one is no such array.
+    let refused = rename(source, "testConstraints", 0, "mine").unwrap_err();
+    assert!(
+        refused.contains("reads the constraints from it"),
+        "{refused}"
+    );
+    let other = "set ::mine::testConstraints(net) 1";
+    assert!(analyse(other).test_names.is_empty());
 }
 
 #[test]

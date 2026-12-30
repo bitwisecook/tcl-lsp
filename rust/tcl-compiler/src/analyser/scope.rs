@@ -1849,6 +1849,9 @@ impl Analyser {
             .1
             .filter(|e| !e.is_empty())
             .map(ToString::to_string);
+        if let Some(element) = &element {
+            self.record_constraint_element(base_name, element, read_span, scope_path, false);
+        }
 
         // Local scope first.
         let path = scope_path.to_vec();
@@ -2036,6 +2039,9 @@ impl Analyser {
             .1
             .filter(|e| !e.is_empty())
             .map(ToString::to_string);
+        if let Some(element) = element.as_deref().filter(|_| !self.structural_rebind) {
+            self.record_constraint_element(base_name, element, span, scope_path, true);
+        }
 
         let path = scope_path.to_vec();
         // First definition of this variable → the W215 reachability check

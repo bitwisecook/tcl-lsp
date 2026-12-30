@@ -3097,6 +3097,23 @@ impl CommandRegistry {
         self.by_name.keys().copied()
     }
 
+    /// Whether the variable `cell`, a qualified name, is the array a test
+    /// package keeps its constraints in.
+    #[must_use]
+    pub fn is_constraint_array(&self, cell: &str) -> bool {
+        let Some((namespace, array)) = cell.trim_start_matches("::").rsplit_once("::") else {
+            return false;
+        };
+        self.by_name
+            .keys()
+            .filter(|name| {
+                name.rsplit_once("::")
+                    .is_some_and(|(package, _)| package == namespace)
+            })
+            .filter_map(|name| self.get(name)?.test_call)
+            .any(|call| call.constraint_array == array)
+    }
+
     /// The one-pass semantic projection of this exact registry generation.
     ///
     /// Repeated calls return the same `Arc`. Any later authored insertion or

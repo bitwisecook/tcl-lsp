@@ -84,13 +84,13 @@ impl Search<'_> {
         let old = self.target.name.as_str();
         match self.target.kind {
             DefinedSymbolKind::Test => self.name_filter(new_name),
-            DefinedSymbolKind::Matcher if self.file.linked => {
-                self.option_value(TestPart::Match, old)
-            }
+            DefinedSymbolKind::Matcher if self.file.linked => self
+                .option_value(TestPart::Match, old)
+                .or_else(|| self.beside_a_computed_name(TestPart::Match, old)),
             DefinedSymbolKind::Constraint if self.file.linked => self
                 .array_element(old)
                 .or_else(|| self.option_value(TestPart::Constraints, old))
-                .or_else(|| self.beside_a_computed_name(old)),
+                .or_else(|| self.beside_a_computed_name(TestPart::Constraints, old)),
             // Another program's constraint of the same name is its own. One that
             // has none may still run the tests of this one with it.
             DefinedSymbolKind::Constraint if !self.defines_it() => {
@@ -114,7 +114,8 @@ impl Search<'_> {
             let rest = &self.file.text[at + array.len()..];
             if let Some(index) = rest.strip_prefix('(') {
                 let index = &index[..index.find(')')?];
-                return (index == old).then_some((at, array.len() + index.len() + 2));
+                return (index == old && !self.is_recorded(at + array.len() + 1, index.len()))
+                    .then_some((at, array.len() + index.len() + 2));
             }
             let value = value_after(self.file.text, at + array.len())?;
             has_word(value.1, old).then_some((at, array.len()))
@@ -135,37 +136,63 @@ impl Search<'_> {
     }
 
     /// `configure -skip {io-*}` where it takes the test under one of the names
-    /// only.
+    /// only. For `configure -skip $names`, any word of the file can be such a
+    /// pattern.
     fn name_filter(&self, new_name: &str) -> Option<(usize, usize)> {
+        let old = self.target.name.as_str();
+        let tells_apart = |pattern: &str| {
+            let takes = |name| tcl_syntax::glob::string_match(pattern, name);
+            takes(old) != takes(new_name)
+        };
         self.call.name_filters.iter().find_map(|filter| {
             self.words(filter).find_map(|at| {
                 let (start, value) = value_after(self.file.text, at + filter.len())?;
-                let takes = |name: &str| {
-                    value
-                        .split_whitespace()
-                        .any(|pattern| tcl_syntax::glob::string_match(pattern, name))
-                };
-                (!self.is_recorded(start, value.len())
-                    && takes(&self.target.name) != takes(new_name))
-                .then_some((at, filter.len()))
+                if self.is_recorded(start, value.len()) {
+                    return None;
+                }
+                if value.contains(['$', '[']) {
+                    return self.pattern_elsewhere(tells_apart);
+                }
+                (value.split_whitespace().any(tells_apart)).then_some((at, filter.len()))
             })
+        })
+    }
+
+    /// A word that `is_pattern` accepts and that no edit changes.
+    fn pattern_elsewhere(&self, is_pattern: impl Fn(&str) -> bool) -> Option<(usize, usize)> {
+        let text = self.file.text;
+        let ends = |c: char| c.is_whitespace() || "\"{}[];".contains(c);
+        let mut from = 0;
+        text.split(ends).find_map(|word| {
+            let at = from;
+            // Every character that ends a word is one byte long, or white space.
+            from += word.len()
+                + text[at + word.len()..]
+                    .chars()
+                    .next()
+                    .map_or(0, char::len_utf8);
+            let line = text[..at].rfind('\n').map_or(0, |newline| newline + 1);
+            (!word.is_empty()
+                && is_pattern(word)
+                && !self.is_recorded(at, word.len())
+                && !text[line..].trim_start().starts_with('#'))
+            .then_some((at, word.len()))
         })
     }
 
     /// In a file that computes a name (`testConstraint $c 1`), a word that is
     /// the old name and that no edit changes, as in `foreach c {net web}`.
-    fn beside_a_computed_name(&self, old: &str) -> Option<(usize, usize)> {
+    fn beside_a_computed_name(&self, part: TestPart, old: &str) -> Option<(usize, usize)> {
         let options = self.call.options.iter();
         let option = options
-            .filter(|(_, part)| *part == TestPart::Constraints)
+            .filter(|(_, of)| *of == part)
             .map(|&(option, _)| option);
-        let array = self.call.constraint_array;
+        let array = (part == TestPart::Constraints).then_some(self.call.constraint_array);
         let commands = self.registry.command_names().filter_map(|name| {
             let symbol = self.registry.get(name)?.defines_symbol?;
-            (symbol.kind == DefinedSymbolKind::Constraint)
-                .then(|| name.rsplit("::").next().unwrap_or(name))
+            (symbol.kind == self.target.kind).then(|| name.rsplit("::").next().unwrap_or(name))
         });
-        let computed = option.chain([array]).chain(commands).any(|word| {
+        let computed = option.chain(array).chain(commands).any(|word| {
             self.words(word)
                 .any(|at| self.takes_computed(at + word.len()))
         });

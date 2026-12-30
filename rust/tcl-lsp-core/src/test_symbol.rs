@@ -69,6 +69,39 @@ pub fn test_name_at_position<'a>(
     )
 }
 
+/// Why the variable at a line and a UTF-16 column can't be renamed: it is the
+/// array the test package reads the constraints from.
+#[must_use]
+pub fn constraint_array_refusal(
+    source: &str,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    line: u32,
+    character: u32,
+) -> Option<RenameRefusal> {
+    if analysis.qualified_var_refs.is_empty() {
+        return None;
+    }
+    let line_index = LineIndex::new(source);
+    let offset = crate::definition::byte_offset_at(&line_index, source, line, character);
+    let array = analysis.qualified_var_refs.iter().find(|variable| {
+        let span = variable.span;
+        span.start() <= offset
+            && offset <= span.end()
+            && registry.is_constraint_array(&variable.qualified_name)
+    })?;
+    let reason = format!(
+        "cannot rename `{}`: the test package reads the constraints from it.",
+        array.qualified_name
+    );
+    Some(RenameRefusal::at(
+        reason,
+        source,
+        &line_index,
+        Some(array.span),
+    ))
+}
+
 /// Whether other files can use or define the name.
 #[must_use]
 pub fn is_shared(kind: DefinedSymbolKind) -> bool {
@@ -280,8 +313,7 @@ fn unusable(kind: DefinedSymbolKind, name: &str) -> Option<&'static str> {
     }
     if kind == DefinedSymbolKind::Constraint {
         // What a constraint may have in `-constraints {a || !b}` too.
-        let plain = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '.');
-        return (!name.chars().all(plain))
+        return (!tcl_registry::test_call::is_constraint_name(name))
             .then_some("a constraint can only have letters, digits, `_` and `.`");
     }
     name.contains(|c: char| c.is_whitespace() || "$[]{}\"\\;".contains(c))
