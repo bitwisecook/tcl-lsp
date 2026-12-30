@@ -1727,10 +1727,15 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
             {
                 return var_taint(defined_name, uses, taints, ssa);
             }
-            let stored = *shared.stored.get_or_insert_with(|| {
-                call_own_taint((command, args, &arg_refs), uses, taints, ctx)
-                    .unwrap_or_else(|| value_words_taint((command, args), uses, taints, ctx))
-            });
+            let stored =
+                *shared.stored.get_or_insert_with(|| {
+                    call_own_taint((command, args, &arg_refs), uses, taints, ctx).unwrap_or_else(
+                        || {
+                            value_words_taint((command, args), uses, taints, ctx)
+                                .join(named_reads_taint((command, &arg_refs), uses, taints, ctx))
+                        },
+                    )
+                });
             if adds_to(ctx, command, &arg_refs, defined_name) {
                 stored.join(var_taint(defined_name, uses, taints, ssa))
             } else {
