@@ -1,0 +1,12 @@
+$ (cd run/wparen; python3 p.py 8.6 p4n p3)
+8.6 1500 programs, tclsh errors 657
+p4n opt changed 1288 wrong 6 ['00104', '00286', '00384', '00674', '00835', '01161']
+p4n opt --profile full changed 1288 wrong 6 ['00104', '00286', '00384', '00674', '00835', '01161']
+p4n minify changed 1500 wrong 0 []
+p3 opt changed 1307 wrong 39 ['00095', '00102', '00104', '00124', '00130', '00246', '00286', '00310', '00384', '00419']
+p3 opt --profile full changed 1307 wrong 39 ['00095', '00102', '00104', '00124', '00130', '00246', '00286', '00310', '00384', '00419']
+p3 minify changed 1500 wrong 0 []
+vs p3 opt WORSE 0 [] better 33
+vs p3 opt --profile full WORSE 0 [] better 33
+vs p3 minify WORSE 0 [] better 0
+[exit 0, 207 s]

@@ -1,3 +1,16 @@
 $ (cd run/wparen; python3 p.py 8.4 p4m p3)
 PANIC p4m opt ['00984']  thread '<unnamed>' (16793) panicked at rust/tcl-lexer/src/source_map.rs:197:22: end byte index 207 is out of bounds for string of length 201 note: run with `RUST_BACKTRACE=1` environment variable to 
 PANIC p4m opt --profile full ['00984']  thread '<unnamed>' (21946) panicked at rust/tcl-lexer/src/source_map.rs:197:22: end byte index 207 is out of bounds for string of length 201 note: run with `RUST_BACKTRACE=1` environment variable to 
+PANIC p3 opt ['00984']  thread '<unnamed>' (14759) panicked at rust/tcl-lexer/src/source_map.rs:197:22: end byte index 207 is out of bounds for string of length 201 note: run with `RUST_BACKTRACE=1` environment variable to 
+PANIC p3 opt --profile full ['00984']  thread '<unnamed>' (16220) panicked at rust/tcl-lexer/src/source_map.rs:197:22: end byte index 207 is out of bounds for string of length 201 note: run with `RUST_BACKTRACE=1` environment variable to 
+8.4 1500 programs, tclsh errors 679
+p4m opt changed 1280 wrong 1 ['01362']
+p4m opt --profile full changed 1280 wrong 1 ['01362']
+p4m minify changed 1500 wrong 0 []
+p3 opt changed 1284 wrong 1 ['01362']
+p3 opt --profile full changed 1284 wrong 1 ['01362']
+p3 minify changed 1500 wrong 0 []
+vs p3 opt WORSE 0 [] better 0
+vs p3 opt --profile full WORSE 0 [] better 0
+vs p3 minify WORSE 0 [] better 0
+[exit 0, 575 s]

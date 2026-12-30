@@ -1,0 +1,8 @@
+$ (cd run/wrt; python3 p.py 6/24 vm-p7c vm-p7b rs-p7c rs-p7b)
+9.0 7585 316 skip 1
+  vm-p7c wrong 22 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('U.try', 2), ('C.format %d', 1), ('C.format %c', 1), ('C.format %ld', 1), ('C.format %b', 1), ('C.format %o', 1), ('C.format %#x', 1), ('C.switch a', 1), ('C.apply', 1), ('C.::tcl::mathop::+', 1), ('C.::tcl::mathop::+ 1', 1), ('C.tailcall', 1), ('U.ap', 1)]
+  vm-p7b wrong 22 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('U.try', 2), ('C.format %d', 1), ('C.format %c', 1), ('C.format %ld', 1), ('C.format %b', 1), ('C.format %o', 1), ('C.format %#x', 1), ('C.switch a', 1), ('C.apply', 1), ('C.::tcl::mathop::+', 1), ('C.::tcl::mathop::+ 1', 1), ('C.tailcall', 1), ('U.ap', 1)]
+  rs-p7c wrong 21 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('U.try', 2), ('C.format %d', 1), ('C.format %c', 1), ('C.format %ld', 1), ('C.format %b', 1), ('C.format %o', 1), ('C.format %#x', 1), ('C.switch a', 1), ('C.apply', 1), ('C.tailcall', 1), ('F.acos', 1), ('F.fmod', 1)]
+  rs-p7b wrong 21 [('C.format %5.2f', 2), ('C.format %05d', 2), ('C.format %i', 2), ('C.format %s%s', 2), ('U.try', 2), ('C.format %d', 1), ('C.format %c', 1), ('C.format %ld', 1), ('C.format %b', 1), ('C.format %o', 1), ('C.format %#x', 1), ('C.switch a', 1), ('C.apply', 1), ('C.tailcall', 1), ('F.acos', 1), ('F.fmod', 1)]
+  worse than rs-p7b 3 ['C.193.24', 'C.194.18', 'U.ap.ret']
+[exit 0, 49 s]

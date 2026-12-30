@@ -1,0 +1,36 @@
+p3 vs b3442 REMOVED examples/csv/csv2html.tcl 22 W210 Variable 'opt' is read before it is set
+p3 vs b3442 REMOVED examples/csv/csv2html.tcl 22 W210 Variable 'val' is read before it is set
+p3 vs b3442 REMOVED examples/csv/csvdiff.tcl 25 W210 Variable 'opt' is read before it is set
+p3 vs b3442 REMOVED examples/csv/csvdiff.tcl 25 W210 Variable 'val' is read before it is set
+p3 vs b3442 REMOVED examples/csv/csvsort.tcl 24 W210 Variable 'opt' is read before it is set; did you mean 'out'?
+p3 vs b3442 REMOVED examples/csv/csvsort.tcl 24 W210 Variable 'val' is read before it is set
+p3 vs b3442 REMOVED examples/csv/csvuniq.tcl 20 W210 Variable 'opt' is read before it is set; did you mean 'out'?
+p3 vs b3442 REMOVED examples/csv/csvuniq.tcl 20 W210 Variable 'val' is read before it is set
+p3 vs b3442 ADDED modules/fumagic/fumagic.testsupport.tcl 81 S100 variable 'filedata' has dict intrep but 'foreach' expects list (argument 1)
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 135 W123 Unknown command 'google-com.crt'. The call widens the variables held at it, in a procedure's own frame its loc
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 137 W123 Unknown command 'pkitest.crt'. The call widens the variables held at it, in a procedure's own frame its locals
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 141 W123 Unknown command 'pkitest-ca2.crt'. The call widens the variables held at it, in a procedure's own frame its lo
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 143 W123 Unknown command 'pkitest.crt'. The call widens the variables held at it, in a procedure's own frame its locals
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 145 W123 Unknown command 'CA.crt'. The call widens the variables held at it, in a procedure's own frame its locals; a `
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 149 W123 Unknown command 'google-com.crt'. The call widens the variables held at it, in a procedure's own frame its loc
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 150 W123 Unknown command 'google-com.crt'. The call widens the variables held at it, in a procedure's own frame its loc
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 151 W123 Unknown command 'pkitest-ca.crt'. The call widens the variables held at it, in a procedure's own frame its loc
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 152 W123 Unknown command 'pkitest-ca2.crt'. The call widens the variables held at it, in a procedure's own frame its lo
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 155 W123 Unknown command 'google-com.crt'. The call widens the variables held at it, in a procedure's own frame its loc
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 157 W123 Unknown command 'pkitest.crt'. The call widens the variables held at it, in a procedure's own frame its locals
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 161 W123 Unknown command 'google-com.crt'. The call widens the variables held at it, in a procedure's own frame its loc
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 163 W123 Unknown command 'dell.crt'. The call widens the variables held at it, in a procedure's own frame its locals; a
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 167 W123 Unknown command 'google-com.crt'. The call widens the variables held at it, in a procedure's own frame its loc
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 168 W123 Unknown command 'pkitest.crt'. The call widens the variables held at it, in a procedure's own frame its locals
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 172 W123 Unknown command 'pkitest.crt'. The call widens the variables held at it, in a procedure's own frame its locals
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 176 W123 Unknown command 'pkitest-ca2.crt'. The call widens the variables held at it, in a procedure's own frame its lo
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 179 W123 Unknown command 'pkitest.crt'. The call widens the variables held at it, in a procedure's own frame its locals
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 183 W123 Unknown command 'google-com.crt'. The call widens the variables held at it, in a procedure's own frame its loc
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 184 W123 Unknown command 'pkitest.crt'. The call widens the variables held at it, in a procedure's own frame its locals
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 188 W123 Unknown command 'pkitest-ca2.crt'. The call widens the variables held at it, in a procedure's own frame its lo
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 192 W123 Unknown command 'pkitest-ca2.crt'. The call widens the variables held at it, in a procedure's own frame its lo
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 196 W123 Unknown command 'pkitest-ca2.crt'. The call widens the variables held at it, in a procedure's own frame its lo
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 203 W123 Unknown command 'pkitest.crt'. The call widens the variables held at it, in a procedure's own frame its locals
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 210 W123 Unknown command 'pkitest-ca2.crt'. The call widens the variables held at it, in a procedure's own frame its lo
+p3 vs b3442 REMOVED modules/pki/pki.test.tcl 214 W123 Unknown command 'pkitest.crt'. The call widens the variables held at it, in a procedure's own frame its locals
+== p3 against b3442 {('REMOVED', 'W210'): 8, ('ADDED', 'S100'): 1, ('REMOVED', 'W123'): 26} totals 31819 31852 780 files

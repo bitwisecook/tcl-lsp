@@ -1,0 +1,9 @@
+$ (cd run/wfold; python3 p.py 8.6 p5o p3)
+8.6 900 programs, tclsh errors 287
+p5o opt changed 541 wrong 0 []
+p5o opt --profile full changed 541 wrong 0 []
+p3 opt changed 544 wrong 2 ['00012', '00379']
+p3 opt --profile full changed 544 wrong 2 ['00012', '00379']
+vs p3 opt WORSE 0 [] better 2
+vs p3 opt --profile full WORSE 0 [] better 2
+[exit 0, 20 s]
