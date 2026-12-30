@@ -553,20 +553,6 @@ impl SourceCommandBindings {
             access.source == *source && access.original_spelling == original_spelling
         }) {
             access.owner.join(owner);
-            let aligned = access
-                .variable_context
-                .activation_alignment(context)
-                .map(|alignment| {
-                    (
-                        Arc::new(context.relocated(&alignment)),
-                        alignment.place(selected_place),
-                    )
-                });
-            let (context, selected_place) = aligned
-                .as_ref()
-                .map_or((context, selected_place), |(context, place)| {
-                    (context, place)
-                });
             if access.retain_selected_place(context, selected_place) {
                 access.context_alternatives.push(Arc::clone(context));
             }
@@ -574,7 +560,7 @@ impl SourceCommandBindings {
                 access.object_instance = None;
             }
             if access.variable_context != *context {
-                Arc::make_mut(&mut access.variable_context).join(context);
+                Arc::make_mut(&mut access.variable_context).join_same_command(context);
                 access.context_fingerprint = LazyContextFingerprint::default();
             }
         } else {
