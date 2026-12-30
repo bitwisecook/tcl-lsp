@@ -133,6 +133,9 @@ pub fn stored_text(
             } else {
                 let replacement = args.get(pattern + 2).map_or("", |word| literal(word));
                 let all = options.contains(&"-all") && !options.contains(&"-command");
+                // `-line` and `-linestop` keep a dot from matching a newline.
+                let stops = options.iter().any(|option| option.starts_with("-line"));
+                let all = all && !(stops && text.starts_with('.'));
                 vec![if all {
                     kept(text, replacement)
                 } else {
@@ -158,38 +161,68 @@ fn literal(word: &str) -> &str {
         .unwrap_or(word)
 }
 
+/// Whether the call returns what it converts (`scan $text %x`), and each
+/// conversion gives a number.
+pub(super) fn converts_to_numbers(
+    registry: &CommandRegistry,
+    command: &str,
+    args: &[&str],
+) -> bool {
+    let role = |role| registry.arg_indices_for_role(command, args, role);
+    let [format] = role(ArgRole::ScanFormat)[..] else {
+        return false;
+    };
+    registry
+        .resolve_call(command, args, None)
+        .is_some_and(|call| call.sub.is_none())
+        && role(ArgRole::VarWrite).is_empty()
+        && args.get(format).is_some_and(|text| {
+            conversions(text).is_some_and(|all| {
+                all.iter()
+                    .all(|&(_, characters)| characters == Characters::Numeric)
+            })
+        })
+}
+
 /// What the conversion of the `scan` format that stores in target `at` lets
 /// through.
 fn conversion(format: &str, at: usize) -> Characters {
+    let found = conversions(format).and_then(|all| {
+        let mut all = all.into_iter();
+        all.find(|&(target, _)| target == at)
+    });
+    found.map_or(Characters::Any, |(_, characters)| characters)
+}
+
+/// The target of each conversion of a `scan` format and what it lets through;
+/// `None` where the format is not all known.
+fn conversions(format: &str) -> Option<Vec<(usize, Characters)>> {
     let format: Vec<char> = literal(format).chars().collect();
-    let (mut i, mut next) = (0, 0);
+    let mut all = Vec::new();
+    let mut i = 0;
     while i < format.len() {
         if matches!(format[i], '$' | '[') {
-            return Characters::Any;
+            return None;
         }
         i += 1;
         if format[i - 1] != '%' {
             continue;
         }
-        let Ok(conversion) = tcl_syntax::scan::parse_conversion(&format, &mut i) else {
-            return Characters::Any;
-        };
+        let conversion = tcl_syntax::scan::parse_conversion(&format, &mut i).ok()?;
         if conversion.verb == '%' || conversion.suppress {
             continue;
         }
-        let target = conversion.xpg_index.map_or(next, |index| {
+        let target = conversion.xpg_index.map_or(all.len(), |index| {
             usize::try_from(index).unwrap_or(0).saturating_sub(1)
         });
-        next += 1;
-        if target == at {
-            return match (conversion.verb, conversion.charset) {
-                (_, Some(set)) => Characters::admitted(|c| set.matches(c)),
-                ('s', _) => Characters::Any,
-                _ => Characters::Numeric,
-            };
-        }
+        let characters = match (conversion.verb, conversion.charset) {
+            (_, Some(set)) => Characters::admitted(|c| set.matches(c)),
+            ('s', _) => Characters::Any,
+            _ => Characters::Numeric,
+        };
+        all.push((target, characters));
     }
-    Characters::Any
+    Some(all)
 }
 
 /// What the field of the `binary scan` format that stores in target `at` lets
@@ -222,7 +255,7 @@ fn kept(pattern: &str, replacement: &str) -> Characters {
         .chars()
         .collect();
     match chars[..] {
-        ['\\', 'D'] => Characters::Numeric,
+        ['.'] | ['\\', 'D'] => Characters::Numeric,
         ['\\', 'W'] => Characters::Word,
         ['[', '^', ..] => {
             let mut at = 2;
@@ -365,6 +398,8 @@ mod tests {
             ("regsub x {$a} {} b", vec![1, 2]),
             ("regsub -all {[0-9]} {$a} {} b", vec![2, 3]),
             (r"regsub -all {[^0-9]} {$a} {$c} b", vec![2, 3]),
+            ("regsub -all -line . {$a} { } b", vec![3, 4]),
+            ("regsub -all . {$a} & b", vec![2, 3]),
             ("scan {$a} %s b", vec![0]),
             ("scan {$a} {%d %s} c b", vec![0]),
             (r"scan {$a} {%[^\n]} b", vec![0]),
@@ -386,6 +421,7 @@ mod tests {
             "regexp -indices .* {$a} b",
             "regsub -all {[^0-9]} {$a} {} b",
             r"regsub -all {\D+} {$a} {} b",
+            "regsub -all . {$a} { } b",
             "scan {$a} %d b",
             "scan {$a} {%s %x} c b",
             "scan {$a} {%2$d %1$s} c b",

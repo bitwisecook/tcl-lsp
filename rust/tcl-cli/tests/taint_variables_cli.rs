@@ -591,3 +591,84 @@ fn the_name_of_a_peer_is_input() {
         );
     }
 }
+
+/// What the interpreter stores in a global comes with the link to it.
+#[test]
+fn a_procedure_that_links_the_environment_reads_input() {
+    let program = |body: &str| format!("proc p {{}} {{\n{body}\n eval $x\n}}\np\n");
+    for body in [
+        " global env; set x $env(A)",
+        " global env; if {[info exists env(A)]} {set x $env(A)}",
+        " global env; array set u [split $env(A) :]; set x $u(b)",
+        " global env; regexp {b(.*)} $env(A) all x",
+        " set x $::env(A)",
+        " upvar #0 env e; set x $e(A)",
+        " global argv; set x [lindex $argv 0]",
+        " global argv; other; set x $argv",
+        " upvar #0 argv x",
+    ] {
+        check_line(&program(body), "3");
+    }
+    for body in [
+        " global env; set env(A) list; set x $env(A)",
+        " set env(A) list; set x $env(A)",
+        " global tcl_version; set x $tcl_version",
+    ] {
+        check(&program(body), &[]);
+    }
+    let own = "namespace eval n {\n variable env; set env(A) list\n proc p {} {variable env; eval $env(A)}\n}\nn::p\n";
+    check(own, &[]);
+}
+
+/// A procedure reads no more of a shared array than the elements it names.
+#[test]
+fn a_shared_element_with_a_computed_key_is_judged_by_its_ends() {
+    let program = |stored: &str, read: &str| {
+        format!(
+            "proc fill t {{\n variable data; set data({stored}) [gets stdin]\n}}\n\
+             proc p t {{\n variable data; {read}\n}}\nfill 1\np 1\n"
+        )
+    };
+    for (stored, read) in [
+        ("$t,buffer", "eval $data($t,command)"),
+        ("buffer,$t", "eval $data(command,$t)"),
+        ("buffer", "eval $data($t,command)"),
+        ("$t,buffer", "eval $data(command)"),
+    ] {
+        check(&program(stored, read), &[]);
+    }
+    for (stored, read) in [
+        ("$t,buffer", "eval $data($t,buffer)"),
+        ("$t,buffer", "eval $data($t)"),
+        (
+            "$t,buffer",
+            "eval $data($t,command)\n eval $data($t,buffer)",
+        ),
+        ("buffer", "eval $data(${t}er)"),
+        ("$t", "eval $data($t,command)"),
+        ("$t,buffer", "eval [array get data]"),
+        // Named in another way too, the array may be read whole.
+        ("$t,buffer", "upvar 0 data d; eval $data($t,command)"),
+    ] {
+        let source = program(stored, read);
+        assert!(!t100(&source, "tcl8.6").is_empty(), "{source}");
+    }
+}
+
+/// `scan` without variables returns what it converts.
+#[test]
+fn a_scan_that_converts_to_numbers_is_clean() {
+    let program = |format: &str| format!("set x [scan [gets stdin] {format}]\neval $x\n");
+    for format in ["%x", "{%d %x}", "{%2d:%2d}", "%f", "%*s%d"] {
+        check(&program(format), &[]);
+    }
+    for format in ["%s", "{%d %s}", "{%[a-z ]}", "$format"] {
+        check_line(&program(format), "2");
+    }
+}
+
+#[test]
+fn a_text_that_is_replaced_whole_is_clean() {
+    check("regsub -all . $argv0 { } blank\neval $blank\n", &[]);
+    check_line("regsub -all b $argv0 { } blank\neval $blank\n", "2");
+}

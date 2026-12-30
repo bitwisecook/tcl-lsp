@@ -540,7 +540,9 @@ pub fn is_sanitiser(registry: &CommandRegistry, command: &str, args: &[&str]) ->
     let Some(spec) = registry.get(command) else {
         return false;
     };
-    if reads_socket_option(spec, args, "-sockname") {
+    if reads_socket_option(spec, args, "-sockname")
+        || stored_text::converts_to_numbers(registry, command, args)
+    {
         return true;
     }
     match spec.return_type_for_call(args) {

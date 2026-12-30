@@ -43,6 +43,33 @@ struct Place {
     element: Option<String>,
 }
 
+/// How the key of an element starts and ends, as far as it is spelled out.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct KeyShape {
+    start: String,
+    end: String,
+}
+
+impl KeyShape {
+    fn of(key: &str) -> Self {
+        let start = key.split(['$', '[', '\\']).next().unwrap_or_default();
+        Self {
+            start: start.to_owned(),
+            end: key_end(key).to_owned(),
+        }
+    }
+
+    /// Whether keys of both shapes may be equal.
+    fn meets(&self, other: &Self) -> bool {
+        let starts = self.start.starts_with(&other.start) || other.start.starts_with(&self.start);
+        starts && (self.end.ends_with(&other.end) || other.end.ends_with(&self.end))
+    }
+
+    fn holds(&self, key: &str) -> bool {
+        key.starts_with(&self.start) && key.ends_with(&self.end)
+    }
+}
+
 /// The frame whose variables a function's plain names are.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Frame {
@@ -66,19 +93,21 @@ pub(crate) struct SharedNames {
     arrays: FxHashSet<Symbol>,
     /// The definitions of an array that only show a write to one element.
     echoes: FxHashSet<(Symbol, Version)>,
-    /// How the key starts where a definition is of an element not known: a
-    /// write to `state(message,$id)` leaves `state(tls)` as it was.
-    prefixes: FxHashMap<(Symbol, Version), String>,
+    /// The key where a definition is of an element not known: a write to
+    /// `state(message,$id)` leaves `state(tls)` as it was.
+    shapes: FxHashMap<(Symbol, Version), KeyShape>,
+    /// The elements the function names of an array that it names in no other
+    /// way: `data($id,done)` never reads what `data($id,buffer)` holds.
+    named: FxHashMap<Symbol, Vec<KeyShape>>,
 }
 
 impl SharedNames {
     /// `None` where the function names no shared variable.
     pub(crate) fn of(
-        cfg: &CfgFunction,
-        ssa: &SsaFunction,
-        sccp: &SccpResult,
+        (cfg, ssa, sccp): (&CfgFunction, &SsaFunction, &SccpResult),
         registry: &CommandRegistry,
         frame: Frame,
+        source: &str,
     ) -> Option<Self> {
         let places: FxHashMap<Symbol, Vec<Place>> = ssa
             .var_names()
@@ -148,11 +177,11 @@ impl SharedNames {
             })
             .collect();
         let statements = ssa.blocks.values().flat_map(|block| &block.statements);
-        let prefixes = statements
+        let shapes = statements
             .flat_map(|stmt| {
                 shared_defs(stmt).into_iter().filter_map(|def| {
-                    let prefix = key_prefix(&stmt.statement, ssa.var_name(def.0), registry)?;
-                    Some((def, prefix))
+                    let name = written_element(&stmt.statement, ssa.var_name(def.0), registry)?;
+                    Some((def, KeyShape::of(key_of(name)?)))
                 })
             })
             .collect();
@@ -160,6 +189,12 @@ impl SharedNames {
         let arrays = arrays
             .filter(|&var| is_array(ssa.var_name(var), ssa))
             .collect();
+        let text = text_without_links(cfg, ssa, source);
+        let named = places.keys().filter_map(|&var| {
+            let shapes = named_elements(&text, ssa.var_name(var))?;
+            Some((var, shapes))
+        });
+        let named = named.collect();
         let (inferred, left) = left.into_iter().partition(|def| inferred.contains(def));
         Some(Self {
             places,
@@ -168,7 +203,8 @@ impl SharedNames {
             inferred,
             arrays,
             echoes,
-            prefixes,
+            shapes,
+            named,
         })
     }
 
@@ -185,9 +221,9 @@ pub(crate) struct SharedStores(HashMap<String, Stored>);
 
 #[derive(Default)]
 struct Stored {
-    /// Of the elements with a computed key, by how that starts; under `None` of
-    /// the variable itself.
-    whole: BTreeMap<Option<String>, TaintLattice>,
+    /// Of the elements with a computed key, by its shape; under `None` of the
+    /// variable itself.
+    whole: BTreeMap<Option<KeyShape>, TaintLattice>,
     elements: HashMap<String, TaintLattice>,
 }
 
@@ -212,7 +248,7 @@ impl SharedStores {
             };
             for place in &names.places[&key.0] {
                 if inferred {
-                    let known = self.of(place);
+                    let known = self.of(place, None);
                     let shown = known.join(*taint).with(TaintColour::NOT_MISREAD);
                     if known.is_tainted() && shown == known.with(TaintColour::NOT_MISREAD) {
                         continue;
@@ -222,8 +258,8 @@ impl SharedStores {
                 let slot = if let Some(element) = &place.element {
                     stored.elements.entry(element.clone()).or_default()
                 } else {
-                    let prefix = names.prefixes.get(key).cloned();
-                    stored.whole.entry(prefix).or_default()
+                    let shape = names.shapes.get(key).cloned();
+                    stored.whole.entry(shape).or_default()
                 };
                 let joined = slot.join(*taint);
                 if joined != *slot {
@@ -235,26 +271,31 @@ impl SharedStores {
         changed
     }
 
-    fn of(&self, place: &Place) -> TaintLattice {
+    /// What `place` holds; of an array only the elements of the shapes `named`.
+    fn of(&self, place: &Place, named: Option<&[KeyShape]>) -> TaintLattice {
         let Some(stored) = self.0.get(&place.variable) else {
             return TaintLattice::clean();
+        };
+        let is_named = |matches: &dyn Fn(&KeyShape) -> bool| {
+            named.is_none_or(|shapes| shapes.iter().any(matches))
         };
         let mut taints: Vec<TaintLattice> = if let Some(element) = &place.element {
             stored.elements.get(element).copied().into_iter().collect()
         } else {
-            let some = stored.elements.values();
-            some.map(|taint| taint.with(TaintColour::NOT_MISREAD))
+            let some = stored.elements.iter();
+            some.filter(|(key, _)| is_named(&|shape| shape.holds(key)))
+                .map(|(_, taint)| taint.with(TaintColour::NOT_MISREAD))
                 .collect()
         };
         let is_known = place.element.is_none() && stored.elements.is_empty();
-        let is_read = |prefix: &Option<String>| {
-            let prefix = prefix.as_deref().unwrap_or_default();
-            let element = place.element.as_deref();
-            element.is_none_or(|element| element.starts_with(prefix))
+        let is_read = |written: &Option<KeyShape>| match (written, &place.element) {
+            (None, _) => true,
+            (Some(written), Some(element)) => written.holds(element),
+            (Some(written), None) => is_named(&|shape| shape.meets(written)),
         };
-        let whole = stored.whole.iter().filter(|(prefix, _)| is_read(prefix));
-        taints.extend(whole.map(|(prefix, taint)| {
-            if is_known && prefix.is_none() {
+        let whole = stored.whole.iter().filter(|(shape, _)| is_read(shape));
+        taints.extend(whole.map(|(shape, taint)| {
+            if is_known && shape.is_none() {
                 *taint
             } else {
                 taint.with(TaintColour::NOT_MISREAD)
@@ -282,8 +323,9 @@ impl SharedTaints<'_> {
             return TaintLattice::clean();
         }
         let places = self.names.places.get(&var).into_iter().flatten();
+        let named = self.names.named.get(&var).map(Vec::as_slice);
         places.fold(TaintLattice::clean(), |taint, place| {
-            taint.join(self.stores.of(place))
+            taint.join(self.stores.of(place, named))
         })
     }
 
@@ -523,12 +565,65 @@ fn hold(
     }
 }
 
-/// The text that starts the key of the one element of `array` that `stmt`
-/// writes, where the rest is computed.
-fn key_prefix(stmt: &Statement, array: &str, registry: &CommandRegistry) -> Option<String> {
-    let name = written_element(stmt, array, registry)?;
-    let known = key_of(name)?.split(['$', '[', '\\', ')']).next()?;
-    Some(known.to_owned())
+/// The source text the function's statements stand in, bar those that only
+/// link a name.
+fn text_without_links(cfg: &CfgFunction, ssa: &SsaFunction, source: &str) -> String {
+    let mut from = usize::MAX;
+    let mut to = 0;
+    let mut links = Vec::new();
+    for (&id, block) in &cfg.blocks {
+        let statements = block.statements.iter().map(Statement::span);
+        let end = block.terminator.as_ref().and_then(Terminator::span);
+        for span in statements.chain(end) {
+            from = from.min(span.start() as usize);
+            to = to.max(span.end() as usize);
+        }
+        let here = ssa.frame_links.iter().filter(|link| link.at.0 == id);
+        links.extend(here.filter(|link| !link.writes_value).filter_map(|link| {
+            let span = block.statements.get(link.at.1)?.span();
+            Some(span.start() as usize..span.end() as usize)
+        }));
+    }
+    links.sort_unstable_by_key(|link| link.start);
+    let mut text = String::new();
+    for link in links {
+        if link.start >= from {
+            text.push_str(source.get(from..link.start).unwrap_or_default());
+            text.push('\n');
+            from = link.end;
+        }
+    }
+    text.push_str(source.get(from..to).unwrap_or_default());
+    text
+}
+
+/// The shapes of the keys that `text` names elements of `array` with, or
+/// `None` where it also names the array itself.
+fn named_elements(text: &str, array: &str) -> Option<Vec<KeyShape>> {
+    if array.contains('(') {
+        return None;
+    }
+    let is_part = |c: char| c.is_alphanumeric() || c == '_';
+    let mut shapes = Vec::new();
+    for (at, _) in text.match_indices(array) {
+        let rest = &text[at + array.len()..];
+        if text[..at].ends_with(is_part) || rest.starts_with(is_part) {
+            continue;
+        }
+        let key = rest.strip_prefix('(')?;
+        let mut depth = 0_u32;
+        let end = key.find(|c: char| {
+            match c {
+                '(' => depth += 1,
+                ')' if depth == 0 => return true,
+                ')' => depth -= 1,
+                _ => {}
+            }
+            false
+        })?;
+        shapes.push(KeyShape::of(&key[..end]));
+    }
+    (!shapes.is_empty()).then_some(shapes)
 }
 
 /// The key in the name of an element.
