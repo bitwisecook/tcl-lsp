@@ -2493,7 +2493,7 @@ impl VarReadSite {
 /// **reads** — the `m` of `info exists m` / `array get m` / `[set m]`, and
 /// the literal `$n` of `[set {$n}]`.
 ///
-/// Registry-driven via [`crate::var_refs::variable_name_role_words`], so no
+/// Registry-driven via [`crate::var_refs::variable_or_array_name_role_words`], so no
 /// command is named here: any spec declaring an [`ArgRole::VarRead`] position
 /// contributes its use sites to `VarDef::references`, which is what
 /// Find References / document-highlight / the minifier's rename pass consume.
@@ -2511,7 +2511,7 @@ fn collect_name_role_reads(
         spec.traits
             .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
     });
-    let words = crate::var_refs::variable_name_role_words(cmd, registry).into_iter();
+    let words = crate::var_refs::variable_or_array_name_role_words(cmd, registry).into_iter();
     out.extend(
         words
             .filter(|word| destroys || word.role == tcl_registry::ArgRole::VarRead)

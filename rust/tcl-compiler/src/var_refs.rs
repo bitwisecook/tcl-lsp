@@ -96,6 +96,27 @@ pub fn variable_name_role_words(
     cmd: &SegmentedCommand,
     registry: &CommandRegistry,
 ) -> Vec<NameRoleWord> {
+    role_words(cmd, registry, crate::naming::is_dynamic_word)
+}
+
+/// [`variable_name_role_words`] with the words whose array is written and only
+/// the element computed: `info exists a($k)`.
+#[must_use]
+pub fn variable_or_array_name_role_words(
+    cmd: &SegmentedCommand,
+    registry: &CommandRegistry,
+) -> Vec<NameRoleWord> {
+    role_words(cmd, registry, |word| {
+        let array = word.split_once('(').filter(|_| word.ends_with(')'));
+        crate::naming::is_dynamic_word(array.map_or(word, |(array, _)| array))
+    })
+}
+
+fn role_words(
+    cmd: &SegmentedCommand,
+    registry: &CommandRegistry,
+    is_computed: impl Fn(&str) -> bool,
+) -> Vec<NameRoleWord> {
     if cmd.texts.is_empty() {
         return Vec::new();
     }
@@ -113,7 +134,7 @@ pub fn variable_name_role_words(
             };
             let braced_literal =
                 tok.kind == TokenType::Str && cmd.single_token_word.get(word) == Some(&true);
-            if !braced_literal && crate::naming::is_dynamic_word(text) {
+            if !braced_literal && is_computed(text) {
                 continue;
             }
             if crate::naming::normalise_var_name_braced(text, braced_literal).is_empty() {
