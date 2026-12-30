@@ -521,9 +521,9 @@ issue	github_state	state_reason	labels	audit_status
 2995	closed	completed		verified complete
 2996	closed	completed		verified complete
 2997	closed	completed		verified complete
-2998	open			investigating
+2998	closed	completed		verified complete
 2999	closed	completed		verified complete
-3000	open			investigating
+3000	closed	completed		verified complete
 3001	closed	completed		verified complete
 3002	closed	completed		verified complete
 3003	closed	completed		verified complete
@@ -574,7 +574,7 @@ issue	github_state	state_reason	labels	audit_status
 3103	closed	completed	bug,compiler	verified complete
 3104	closed	completed	bug,compiler	verified complete
 3105	closed	completed	bug,compiler	verified complete
-3106	open		bug,compiler	reproduced
+3106	closed	completed	bug,compiler	verified complete
 3108	closed	completed		verified complete
 3109	closed	completed	bug,compiler	verified complete
 3110	closed	completed	bug,compiler	verified complete
@@ -600,11 +600,11 @@ issue	github_state	state_reason	labels	audit_status
 3140	closed	completed		verified complete
 3137	closed	completed		verified complete
 3142	closed	completed		verified complete
-3143	open			reproduced
+3143	closed	completed		verified complete
 3144	closed	completed		verified complete
 3145	closed	completed		verified complete
 3146	closed	completed		verified complete
-3147	open			reproduced
+3147	closed	completed		verified complete
 3148	closed	completed		verified complete
 3152	closed	completed		verified complete
 3153	closed	completed		verified complete
@@ -675,15 +675,15 @@ issue	github_state	state_reason	labels	audit_status
 3256	closed	completed		verified complete
 3257	closed	completed	bug	verified complete
 3258	closed	completed		verified complete
-3259	open			reported
-3260	open			reported
+3259	closed	completed		verified complete
+3260	closed	completed		verified complete
 3261	closed	completed		verified complete
 3262	closed	completed		verified complete
 3263	closed	completed		verified complete
 3264	closed	completed		verified complete
 3265	closed	completed	bug,compiler,tcltest	verified complete
 3266	closed	completed	bug,compiler,tcltest	verified complete
-3267	open			reported
+3267	closed	completed		verified complete
 3268	closed	completed		verified complete
 3270	closed	completed	bug,compiler	verified complete
 3271	closed	completed		verified complete
@@ -890,14 +890,14 @@ issue	github_state	state_reason	labels	audit_status
 3516	closed	completed		verified complete
 3517	closed	completed		verified complete
 3518	closed	completed		verified complete
-3519	open			reported
+3519	closed	completed		verified complete
 3520	closed	completed		verified complete
 3521	closed	completed		verified complete
 3523	closed	completed		verified complete
 3524	closed	completed		verified complete
 3528	closed	completed		verified complete
 3529	closed	completed		verified complete
-3530	open			reported
+3530	closed	completed		verified complete
 3531	closed	completed		verified complete
 3532	closed	completed	bug	verified complete
 3533	closed	completed		verified complete
@@ -930,7 +930,7 @@ issue	github_state	state_reason	labels	audit_status
 3569	closed	completed		verified complete
 3570	closed	completed		verified complete
 3571	closed	completed		verified complete
-3573	open			reported
+3573	closed	completed		verified complete
 3574	open			reported
 3575	closed	completed		verified complete
 3582	closed	completed		verified complete
@@ -938,7 +938,7 @@ issue	github_state	state_reason	labels	audit_status
 3590	closed	completed		verified complete
 3591	closed	completed	bug,f5-query,bigip	verified complete
 3592	open			reported
-3593	open			reported
+3593	closed	completed		verified complete
 3594	closed	completed	bug	verified complete
 3595	closed	completed	bug	verified complete
 3596	closed	completed	bug	verified complete
@@ -960,70 +960,70 @@ issue	github_state	state_reason	labels	audit_status
 3612	closed	completed	bug	verified complete
 3613	closed	completed	bug	verified complete
 3614	closed	completed	bug	verified complete
-3615	open			reported
-3616	open			reported
+3615	closed	completed		verified complete
+3616	closed	completed		verified complete
 3617	open			reported
 3618	open			reported
 3619	open			reported
-3620	open		bug	reported
-3621	open		bug	reported
-3622	open		bug	reported
+3620	closed	completed	bug	verified complete
+3621	closed	completed	bug	verified complete
+3622	closed	completed	bug	verified complete
 3623	closed	completed	bug	verified complete
 3625	open			reported
 3626	closed	completed		verified complete
-3628	open		bug,lsp,cli	reported
+3628	closed	completed	bug,lsp,cli	verified complete
 3629	closed	completed		verified complete
 3630	closed	completed		verified complete
 3631	closed	completed		verified complete
-3634	open			reported
-3635	open			reported
+3634	closed	completed		verified complete
+3635	closed	completed		verified complete
 3636	closed	completed		verified complete
 3637	closed	completed		verified complete
 3638	closed	completed		verified complete
-3639	open			reported
-3640	open		runtime,tclvm	reported
-3641	open		runtime,tclvm	reported
+3639	closed	completed		verified complete
+3640	closed	completed	runtime,tclvm	verified complete
+3641	closed	completed	runtime,tclvm	verified complete
 3642	closed	completed		verified complete
 3644	closed	completed		verified complete
-3645	open			reported
-3647	open			reported
+3645	closed	completed		verified complete
+3647	closed	completed		verified complete
 3649	closed	completed		verified complete
 3650	open			reported
-3651	open			reported
-3653	open			reported
+3651	closed	completed		verified complete
+3653	closed	completed		verified complete
 3654	closed	completed		verified complete
 3655	closed	completed		verified complete
 3656	closed	completed		verified complete
-3657	open			reported
+3657	closed	completed		verified complete
 3659	open			reported
 3660	closed	completed		verified complete
 3662	closed	completed		verified complete
-3663	open			reported
-3664	open			reported
-3665	open			reported
+3663	closed	completed		verified complete
+3664	closed	completed		verified complete
+3665	closed	completed		verified complete
 3666	closed	completed		verified complete
 3667	closed	completed	bug	verified complete
 3668	closed	completed	bug	verified complete
 3669	open			reported
 3670	closed	completed	bug	verified complete
-3671	open			reported
+3671	closed	completed		verified complete
 3672	closed	completed	bug	verified complete
 3673	open			reported
 3675	open			reported
 3677	open			reported
 3678	closed	completed		verified complete
 3680	closed	duplicate	bug	closed as duplicate
-3681	open		bug	reported
+3681	closed	completed	bug	verified complete
 3682	closed	completed		verified complete
-3683	open			reported
-3684	open		bug	reported
-3685	open			reported
+3683	closed	completed		verified complete
+3684	closed	completed	bug	verified complete
+3685	closed	completed		verified complete
 3686	closed	completed	bug	verified complete
 3688	open			reported
 3689	open			reported
-3691	open			reported
+3691	closed	completed		verified complete
 3692	open			reported
-3694	open			reported
+3694	closed	completed		verified complete
 3699	closed	completed		verified complete
 3701	open			reported
 3702	open		bug	reported
@@ -1052,3 +1052,7 @@ issue	github_state	state_reason	labels	audit_status
 3729	open		bug	reported
 3730	open			reported
 3731	open			reported
+3734	open		bug	reported
+3735	open			reported
+3736	open			reported
+3738	open			reported
