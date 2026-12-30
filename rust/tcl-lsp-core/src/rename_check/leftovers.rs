@@ -197,7 +197,16 @@ impl<'p> Scan<'p, '_> {
         })
     }
 
-    fn verdict(&self, place: &Place<'_>) -> Verdict {
+    pub(super) fn verdict(&self, place: &Place<'_>) -> Verdict {
+        let verdict = self.verdict_here(place);
+        match verdict {
+            Verdict::Used(_) => verdict,
+            _ => self.passed_verdict(place).unwrap_or(verdict),
+        }
+    }
+
+    /// The verdict on a place, by the statement that has it as a word.
+    pub(super) fn verdict_here(&self, place: &Place<'_>) -> Verdict {
         match &self.program.target.kind {
             Kind::Class(class) => self.class_verdict(class, place),
             Kind::Procedure(command) => self.procedure_verdict(command, place),
@@ -353,6 +362,9 @@ impl<'p> Scan<'p, '_> {
         if self.is_shown(place) || self.is_ensemble_word(place) {
             return Verdict::Harmless;
         }
+        if self.runs_in_a_child(place.statement, place.index) {
+            return Verdict::Used(RUN);
+        }
         let Some(spec) = self.file.document.registry.get(command.name()) else {
             return Verdict::Text;
         };
@@ -491,6 +503,10 @@ impl<'p> Scan<'p, '_> {
                 || is_object_word(statement.command.argv[0].kind)
                 || self.receiver(statement).is_some());
         object_runs_it
+            || self.runs_in_a_child(statement, index)
+            || self
+                .joined_script(statement)
+                .is_some_and(|first| index >= first)
             || index > 0
                 && (traits.is_some_and(|traits| traits.intersects(runs_all))
                     || self.has_role(statement, index, &CODE)
@@ -539,6 +555,16 @@ impl<'p> Scan<'p, '_> {
     /// The words of `statement` whose computed value is a name of the renamed
     /// kind, or code.
     pub(super) fn computed_uses(&self, statement: &Statement) -> Vec<usize> {
+        let mut uses = self.computed_uses_here(statement);
+        if let Some(call) = self.passed_call(statement) {
+            let of_the_call = self.computed_uses_here(&call.statement).into_iter();
+            let own = of_the_call.filter_map(|index| index.checked_sub(call.before));
+            uses.extend(own.map(|index| index + call.from));
+        }
+        uses
+    }
+
+    fn computed_uses_here(&self, statement: &Statement) -> Vec<usize> {
         let command = &statement.command;
         let words = command.argv.len();
         let expanded = |index: usize| {

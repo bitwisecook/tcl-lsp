@@ -19,8 +19,8 @@
 //! Variables: names that are taken, and places that keep the old name.
 
 use super::{
-    Cell, FRAME, PASSED, VARIABLE_ROLES, cell_of, find_in_scopes, holder, level, overlap, scope_at,
-    traits_of,
+    Cell, FRAME, PASSED, VARIABLE_ROLES, cell_of, find_in_scopes, holder, level, local_body,
+    overlap, scope_at, traits_of,
 };
 use crate::definition::namespace_context_at;
 use crate::member_sites::contains;
@@ -106,7 +106,7 @@ impl Scan<'_, '_> {
         if path.contains("::") {
             return self.qualified_verdict(cell, place, path);
         }
-        if self.links_the_cell(cell, place) {
+        if self.links_the_cell(cell, place) || self.links_an_unknown_cell(cell, place) {
             return Verdict::Used(VARIABLE);
         }
         if self.file.document.source[place.span.end() as usize..].starts_with("::")
@@ -117,13 +117,23 @@ impl Scan<'_, '_> {
         {
             return Verdict::Harmless;
         }
+        if self.names_the_parameter(cell, place.statement, place.index) && place.whole {
+            return Verdict::Used(VARIABLE);
+        }
         let traits = traits_of(self.file, place.statement);
         if traits.contains(Traits::ALIASES_CALLER_FRAME) {
             return self.upvar_verdict(cell, place);
         }
         match self.frame(cell, offset) {
             Frame::Same => {}
-            Frame::Other => return Verdict::Harmless,
+            Frame::Other if matches!(cell, Cell::Shared(_)) => {
+                return if self.is_a_text_for_elsewhere(place) {
+                    Verdict::Text
+                } else {
+                    Verdict::Harmless
+                };
+            }
+            Frame::Other => return self.verdict_on_a_parameter(cell, place),
             Frame::Unknown => return Verdict::Used(FRAME),
         }
         if place.index == 0 {
@@ -219,6 +229,16 @@ impl Scan<'_, '_> {
         .is_some()
     }
 
+    /// Whether the place names a variable of a computed namespace in a link.
+    fn links_an_unknown_cell(&self, cell: &Cell, place: &Place<'_>) -> bool {
+        matches!(cell, Cell::Shared(_))
+            && self.has_role(place.statement, place.index, &[ArgRole::VarCell])
+            && (1..place.index).any(|index| {
+                self.has_role(place.statement, index, &[ArgRole::NamespaceName])
+                    && is_dynamic_word(Self::word(place.statement, index))
+            })
+    }
+
     /// Whether the word is the variable's name, with or without an index.
     fn is_name_word(&self, place: &Place<'_>) -> bool {
         let word = Self::word(place.statement, place.index);
@@ -242,7 +262,10 @@ impl Scan<'_, '_> {
             return Verdict::Harmless;
         }
         let here = self.namespace_at(place.span.start());
-        if qualify(&here, path) != *cell && qualify("::", path) != *cell {
+        if qualify(&here, path) != *cell
+            && qualify("::", path) != *cell
+            && !self.finds_elsewhere(place.span.start(), path)
+        {
             return Verdict::Harmless;
         }
         let is_reference = self.is_variable_reference(place)
@@ -295,12 +318,11 @@ impl Scan<'_, '_> {
     }
 
     fn procedure_around(&self, offset: u32) -> Option<String> {
-        let procedures = &self.file.document.analysis.all_procs;
-        procedures
-            .iter()
-            .filter(|(_, procedure)| contains(procedure.body_span, offset))
-            .min_by_key(|(_, procedure)| procedure.body_span.end() - procedure.body_span.start())
-            .map(|(name, _)| name.clone())
+        self.file
+            .procedures()
+            .filter(|procedure| contains(procedure.body_span, offset))
+            .min_by_key(|procedure| procedure.body_span.end() - procedure.body_span.start())
+            .map(|procedure| procedure.qualified_name.clone())
     }
 
     /// Whether the code that sees the variable calls the procedure `name`.
@@ -329,6 +351,14 @@ impl Scan<'_, '_> {
         let own: Option<&VarDef> = scope.variables.get(&self.program.target.name);
         let same = match cell {
             Cell::Local { uri, body } => self.file.uri == uri && scope.body_span == Some(*body),
+            Cell::Shared(_)
+                if self.is_in_an_unknown_namespace(offset)
+                    && (local_body(scope).is_none_or(|body| {
+                        self.enters_a_namespace_after(body.start(), offset)
+                    }) || own.is_some_and(|own| own.link_target.is_some())) =>
+            {
+                return Frame::Unknown;
+            }
             Cell::Shared(cell) => {
                 let namespace = match (scope.kind, scope.body_span) {
                     (ScopeKind::Global | ScopeKind::Uplevel, _) => Some("::".to_owned()),
@@ -373,17 +403,11 @@ impl Scan<'_, '_> {
     fn reaches_its_caller(&self, procedure: &str, cell: &Cell) -> bool {
         let sees_globals = matches!(cell, Cell::Shared(cell) if holder(cell) == "::");
         self.program.files.iter().any(|file| {
-            let Some(body) = file
-                .document
-                .analysis
-                .all_procs
-                .get(procedure)
-                .map(|procedure| procedure.body_span)
-            else {
-                return false;
-            };
+            let definitions = file.document.analysis.proc_declarations(procedure);
+            let bodies: Vec<Span> = definitions.map(|procedure| procedure.body_span).collect();
+            let is_inside = |offset| bodies.iter().any(|body| contains(*body, offset));
             file.statements.iter().any(|statement| {
-                contains(body, statement.command.span.start())
+                is_inside(statement.command.span.start())
                     && traits_of(file, statement).intersects(
                         Traits::ALIASES_CALLER_FRAME | Traits::EVALUATES_IN_SHIFTED_FRAME,
                     )
@@ -429,12 +453,13 @@ impl Scan<'_, '_> {
             .filter(|index| {
                 let qualified = Self::word(statement, *index).contains("::");
                 let links = shifts && *index > usize::from(level(statement).is_some());
-                (sees_it || qualified && matches!(cell, Cell::Shared(_)))
-                    && (is_name(index)
-                        && (links
-                            || introspects && *index > 1
-                            || self.can_have_role(statement, *index, &VARIABLE_ROLES))
-                        || self.has_role(statement, *index, &[ArgRole::Expr]))
+                self.names_the_parameter(cell, statement, *index)
+                    || (sees_it || qualified && matches!(cell, Cell::Shared(_)))
+                        && (is_name(index)
+                            && (links
+                                || introspects && *index > 1
+                                || self.can_have_role(statement, *index, &VARIABLE_ROLES))
+                            || self.has_role(statement, *index, &[ArgRole::Expr]))
             });
         // A script can also run later, in the global frame.
         let runs = runs
@@ -446,15 +471,17 @@ impl Scan<'_, '_> {
 
 /// An edited place whose frame is only known at run time.
 pub(in crate::rename_check) fn edits_in_an_unknown_frame(program: &Program<'_>) -> Option<Finding> {
-    let Kind::Cell(_) = program.target.kind else {
+    let Kind::Cell(cell) = &program.target.kind else {
         return None;
     };
     in_files(program, |file| {
         let scan = Scan { program, file };
-        file.edits
-            .iter()
-            .copied()
-            .find(|edit| scan.in_unknown_frame(edit.start()))
+        file.edits.iter().copied().find(|edit| {
+            scan.in_unknown_frame(edit.start())
+                || matches!(cell, Cell::Shared(_))
+                    && !file.document.source[..edit.start() as usize].ends_with("::")
+                    && scan.frame(cell, edit.start()) == Frame::Unknown
+        })
     })
     .map(|(file, span)| Finding {
         file,

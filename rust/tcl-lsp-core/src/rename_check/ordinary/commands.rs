@@ -22,16 +22,22 @@
 use super::{ENSEMBLE, holder, traits_of};
 use crate::definition::enclosing_class_at;
 use crate::member_sites::contains;
+use crate::rename_check::Finding;
 use crate::rename_check::leftovers::{NAMES, Place, RUN, Scan, Verdict, is_object_word};
 use crate::rename_check::new_name::{Taken, in_files};
-use crate::rename_check::program::{Program, Statement};
+use crate::rename_check::program::{Kind, Program, Statement};
 use tcl_compiler::analyser::program_objects::is_in_this_document;
 use tcl_compiler::naming::is_dynamic_word;
+use tcl_lexer::Span;
 use tcl_registry::definer::MemberEffect;
 use tcl_registry::{ArgRole, Traits};
 use tcl_syntax::naming::{key_tail, qualify};
 
 const EXPECTED: &str = "the program compares the error message or the result with this text";
+
+const ANOTHER: &str = "another command with this name is defined here";
+
+const OTHER_COMMAND: &str = "this call finds another command with the same name";
 
 const USAGE: &str = "wrong # args: should be ";
 
@@ -43,18 +49,7 @@ pub(in crate::rename_check) fn command_in_the_way(
     new_name: &str,
 ) -> Option<Taken> {
     let renamed = format!("{}{new_name}", command.strip_suffix(key_tail(command))?);
-    let exists = |name: &str| {
-        program.files.iter().any(|file| {
-            let analysis = file.document.analysis;
-            analysis.all_procs.contains_key(name)
-                || analysis.renamed_commands.contains_key(name)
-                || analysis.command_aliases.contains_key(name)
-                || analysis
-                    .all_classes
-                    .get(name)
-                    .is_some_and(|class| is_in_this_document(class.name_span))
-        })
-    };
+    let exists = |name: &str| defines(program, name);
     let imported: Vec<String> = importing_namespaces(program, command)
         .into_iter()
         .map(|namespace| qualify(&namespace, new_name))
@@ -65,14 +60,9 @@ pub(in crate::rename_check) fn command_in_the_way(
     let is_ours = |name: &str| name == renamed || imported.iter().any(|known| known == name);
     let known = |name: &str| is_ours(name) || exists(name);
     in_files(program, |file| {
-        let is_part = |c: char| c.is_alphanumeric() || matches!(c, '_' | ':');
         let source = file.document.source;
         let edited = file.edits.iter().copied().find(|edit| {
-            let start = source[..edit.start() as usize]
-                .trim_end_matches(is_part)
-                .len();
-            let word = &source[start..edit.end() as usize];
-            word.strip_suffix(key_tail(command)).is_some_and(|path| {
+            path_before(source, *edit, command).is_some_and(|path| {
                 file.command_named(&format!("{path}{new_name}"), edit.start(), known)
                     .is_some_and(|found| !is_ours(&found))
             })
@@ -92,6 +82,86 @@ pub(in crate::rename_check) fn command_in_the_way(
         })
     })
     .map(|(file, span)| (file, Some(span), "a command that is called here".to_owned()))
+}
+
+/// Whether the program has a command `name` that isn't the language's.
+fn defines(program: &Program<'_>, name: &str) -> bool {
+    program.files.iter().any(|file| {
+        let analysis = file.document.analysis;
+        let class = analysis.all_classes.get(name);
+        analysis.all_procs.contains_key(name)
+            || analysis.renamed_commands.contains_key(name)
+            || analysis.command_aliases.contains_key(name)
+            || class.is_some_and(|class| is_in_this_document(class.name_span))
+    })
+}
+
+/// The namespace in front of an edited name of `command`: `a::` of `a::name`.
+fn path_before<'a>(source: &'a str, edit: Span, command: &str) -> Option<&'a str> {
+    let is_part = |c: char| c.is_alphanumeric() || matches!(c, '_' | ':');
+    let before = source[..edit.start() as usize].trim_end_matches(is_part);
+    source[before.len()..edit.end() as usize].strip_suffix(key_tail(command))
+}
+
+/// An edited call that finds another command first, as with the `namespace
+/// path` of another file.
+pub(in crate::rename_check) fn edits_a_call_of_another(program: &Program<'_>) -> Option<Finding> {
+    let Kind::Procedure(command) = &program.target.kind else {
+        return None;
+    };
+    in_files(program, |file| {
+        let scan = Scan { program, file };
+        file.edits.iter().copied().find(|edit| {
+            let is_defined = file.procedures().any(|known| known.name_span == *edit);
+            let Some(path) = path_before(file.document.source, *edit, command) else {
+                return false;
+            };
+            let word = format!("{path}{}", key_tail(command));
+            let is_call = file.statement_at(edit.start()).is_some_and(|found| {
+                let (statement, index) = found;
+                statement.command.texts.get(index) == Some(&word)
+            });
+            if is_defined || !is_call {
+                return false;
+            }
+            let exists = |name: &str| name == command || defines(program, name);
+            let found = file.command_named(&word, edit.start(), exists);
+            found.is_some_and(|found| defines(program, &found) && found != *command)
+                && !scan.names_command(command, &word, edit.start())
+        })
+    })
+    .map(|(file, span)| Finding {
+        file,
+        span: Some(span),
+        reason: OTHER_COMMAND.to_owned(),
+    })
+}
+
+/// An edited definition of another procedure with the same last word, as
+/// `proc a::name` is for `name`, or an ensemble that has the procedure's name.
+pub(in crate::rename_check) fn edits_another_definition(program: &Program<'_>) -> Option<Finding> {
+    let Kind::Procedure(command) = &program.target.kind else {
+        return None;
+    };
+    in_files(program, |file| {
+        let analysis = file.document.analysis;
+        let another = analysis
+            .all_procs
+            .iter()
+            .find(|(name, procedure)| *name != command && file.is_edited(procedure.name_span))
+            .map(|(_, procedure)| procedure.name_span);
+        another.or_else(|| {
+            let mut ensembles = analysis.ensembles.iter();
+            ensembles
+                .find(|record| record.ensemble == *command)
+                .map(|record| Span::new(record.at, record.at + 1))
+        })
+    })
+    .map(|(file, span)| Finding {
+        file,
+        span: Some(span),
+        reason: ANOTHER.to_owned(),
+    })
 }
 
 /// Whether `path` is the command's name in a namespace that imports it.
@@ -153,11 +223,25 @@ impl Scan<'_, '_> {
         let head = self.ensemble_before(command, place);
         let ensemble = head.is_some();
         let start = head.unwrap_or(start);
-        let names = ensemble || self.names_command(command, path, place.span.start());
-        if !names || Self::is_definition_word(place) {
+        let elsewhere = !ensemble && self.finds_elsewhere(place.span.start(), path);
+        let names = ensemble || elsewhere || self.names_command(command, path, place.span.start());
+        if Self::is_definition_word(place) {
             return Verdict::Harmless;
         }
-        if !ensemble && self.is_another_command(command, place, path) {
+        if !names {
+            return if self.is_a_text_for_elsewhere(place) {
+                Verdict::Text
+            } else {
+                Verdict::Harmless
+            };
+        }
+        if elsewhere
+            && self.has_role(place.statement, place.index, &[ArgRole::Name])
+            && !self.is_in_a_child(place.span.start())
+        {
+            return Verdict::Used(NAMES);
+        }
+        if !ensemble && !elsewhere && self.is_another_command(command, place, path) {
             return Verdict::Harmless;
         }
         if self.is_parameter_name(place) || self.is_a_map_key(place) {
@@ -245,7 +329,7 @@ impl Scan<'_, '_> {
 
     /// Whether `path` at `offset` finds the renamed command, by its own name
     /// or by an import.
-    fn names_command(&self, command: &str, path: &str, offset: u32) -> bool {
+    pub(super) fn names_command(&self, command: &str, path: &str, offset: u32) -> bool {
         if !path.contains("::")
             && let Some(owner) = self.class_of_the_procedure()
             && enclosing_class_at(self.file.document.analysis, offset) != Some(owner)
@@ -324,13 +408,18 @@ impl Scan<'_, '_> {
             return Verdict::Used(NAMES);
         }
         let here = self.namespace_at(place.span.start());
-        if qualify(&here, path) != namespace && qualify("::", path) != namespace {
+        if qualify(&here, path) != namespace
+            && qualify("::", path) != namespace
+            && !self.finds_elsewhere(place.span.start(), path)
+        {
             return Verdict::Harmless;
         }
         if source[place.span.end() as usize..].starts_with("::") {
             let before = &source[..start as usize];
             let is_reference = before.ends_with('$') || before.ends_with("${");
-            return if is_reference || !matches!(self.text_verdict(place), Verdict::Harmless) {
+            let defines = self.has_role(place.statement, place.index, &[ArgRole::Name]);
+            let is_text = || !matches!(self.text_verdict(place), Verdict::Harmless);
+            return if is_reference || defines || is_text() {
                 Verdict::Used(NAMES)
             } else {
                 self.names_variable(place)

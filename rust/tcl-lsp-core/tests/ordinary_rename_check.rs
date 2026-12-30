@@ -29,15 +29,19 @@ use tcl_registry::CommandRegistry;
 
 /// The program with its symbol at `|` renamed to `new_name`, or why not.
 fn renamed(program: &str, new_name: &str) -> Result<String, String> {
+    renamed_in("tcl9.0", program, new_name)
+}
+
+fn renamed_in(release: &str, program: &str, new_name: &str) -> Result<String, String> {
     let offset = program.find('|').expect("a cursor");
     let source = program.replacen('|', "", 1);
     let before = &source[..offset];
     let line = u32::try_from(before.matches('\n').count()).unwrap();
     let character = u32::try_from(before.len() - before.rfind('\n').map_or(0, |i| i + 1)).unwrap();
     let mut analyser = Analyser::new();
-    let analysis = analyser.analyse(&source, "tcl9.0").clone();
+    let analysis = analyser.analyse(&source, release).clone();
     let registry = CommandRegistry::build_default();
-    let dialect = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
+    let dialect = tcl_registry::model::ingress::resolve_environment(release).analyser_profile();
     let mut edits = rename_with_diagnosis(
         &source,
         dialect,
@@ -603,4 +607,125 @@ fn a_second_name_for_a_variable_of_the_same_frame() {
             "line 2",
         ),
     ]);
+}
+
+const APP: &str = "namespace eval app {proc |work a {return $a}; variable cnt 5}\nproc p a {}\n";
+
+#[test]
+fn a_call_in_a_namespace_that_is_only_known_at_run_time_refuses() {
+    for call in [
+        "if 1 {set n app; namespace eval $n {work 1}}",
+        "namespace inscope app {work} 3",
+        "namespace inscope app work 3",
+    ] {
+        refused(&format!("{APP}{call}\n"), "x", "line 3");
+    }
+    // The global command, while the script finds the one of the namespace.
+    let program = APP.replace('|', "").replace("proc p", "proc |work");
+    let call = "if 1 {set n app; namespace eval $n {work 1}}";
+    refused(&format!("{program}{call}\n"), "x", "line 3");
+}
+
+#[test]
+fn a_global_name_where_the_namespace_has_its_own_refuses() {
+    let app = APP.replace('|', "");
+    for script in ["set cnt", "list $cnt", "namespace which -variable cnt"] {
+        let program = format!("{app}set |cnt 1\nnamespace eval app {{{script}}}\n");
+        let reason = renamed_in("tcl8.6", &program, "x").expect_err(&program);
+        assert!(reason.contains("line 4"), "{program}\n{reason}");
+        // Tcl 9 doesn't look for a global variable there.
+        let expected = program.replace("|cnt", "x");
+        assert_eq!(renamed(&program, "x"), Ok(expected));
+    }
+    becomes(
+        "set |cnt 1\nnamespace eval none {}\nset ::cnt\n",
+        "x",
+        "set x 1\nnamespace eval none {}\nset ::x\n",
+    );
+}
+
+#[test]
+fn a_call_behind_the_words_of_another_command_refuses() {
+    let work = "proc |work a {return $a}\n";
+    for call in [
+        "coroutine co eval {yield; work 1}",
+        "coroutine co if 1 {work 1}",
+        "proc t {} {tailcall eval {work 1}}",
+        "interp alias {} z {} eval {work 1}",
+        "coroutine co eval {work 1}",
+        "after 0 eval {{work 1}}",
+    ] {
+        refused(&format!("{work}{call}\n"), "x", "line 2");
+    }
+    for call in [
+        "coroutine co set cnt",
+        "proc t {} {tailcall incr cnt}",
+        "interp alias {} z {} set cnt",
+    ] {
+        refused(&format!("set |cnt 1\n{call}\n"), "x", "line 2");
+    }
+    becomes(
+        "proc |work a {return $a}\ncoroutine co work 1\n",
+        "x",
+        "proc x a {return $a}\ncoroutine co x 1\n",
+    );
+}
+
+#[test]
+fn a_name_that_a_child_interpreter_uses_refuses() {
+    let work = "proc |work a {return $a}\ninterp create i\n";
+    for call in [
+        "i alias go work",
+        "i alias go eval {work 1}",
+        "i alias work work; i eval {work 1}",
+        "interp eval i {proc work a {}; work 1}",
+    ] {
+        refused(&format!("{work}{call}\n"), "x", "line 3");
+    }
+    refused(
+        "set c [interp create]\nproc |work a {}\n$c alias go work\n",
+        "x",
+        "line 3",
+    );
+    becomes(
+        "proc |work a {return $a}\ninterp create i\ni alias go other\nwork 1\n",
+        "x",
+        "proc x a {return $a}\ninterp create i\ni alias go other\nx 1\n",
+    );
+}
+
+#[test]
+fn a_parameter_that_the_program_asks_for_refuses() {
+    let calc = "proc calc {n {|cnt 2}} {expr {$n+$cnt}}\n";
+    for call in [
+        "info default calc cnt v",
+        "set x cnt; info default calc $x v",
+        "if {\"cnt\" in [info args calc]} {puts yes}",
+        "lsearch [info args calc] cnt",
+    ] {
+        refused(&format!("{calc}{call}\n"), "w", "line 2");
+    }
+    becomes(
+        &format!("{calc}info default calc n v\nputs cnt\n"),
+        "w",
+        "proc calc {n {w 2}} {expr {$n+$w}}\ninfo default calc n v\nputs cnt\n",
+    );
+}
+
+#[test]
+fn a_pattern_that_is_compared_with_listed_names_refuses() {
+    let work = "proc |work a {return $a}\n";
+    for call in [
+        "foreach p [info procs] {if {[string match w* $p]} {$p 1}}",
+        "foreach p [info procs] {if {[regexp {^w} $p]} {$p 1}}",
+        "foreach p [info procs] {switch -glob $p {w* {$p 1}}}",
+        "lsearch -glob [info procs] w*",
+    ] {
+        refused(&format!("{work}{call}\n"), "x", "line 2");
+    }
+    becomes(
+        &format!("{work}foreach p [info procs] {{puts $p}}\nputs [string match w* $argv0]\n"),
+        "x",
+        "proc x a {return $a}\nforeach p [info procs] {puts $p}\nputs [string match w* $argv0]\n",
+    );
 }
