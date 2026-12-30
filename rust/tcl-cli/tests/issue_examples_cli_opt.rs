@@ -634,6 +634,32 @@ proc k {} {set l 1; while {$l < 9} {run; incr l}}
     );
 }
 
+/// The text that an applied lambda evaluates reads the frame that applies it.
+#[test]
+fn text_an_applied_lambda_evaluates_reads_the_frame_3684() {
+    let programs: Vec<String> = [
+        "expr $c",
+        "if $c {}",
+        "while $c break",
+        "subst $c",
+        "set q [expr $c]",
+        "set d $c; expr $d",
+        "catch {expr $c}",
+        "q $c",
+    ]
+    .iter()
+    .map(|body| {
+        format!(
+            "proc q {{c}} {{uplevel 1 [list expr $c]}}\nproc p {{}} {{\nset c 1\nset x 5\n\
+             apply {{{{c}} {{{body}}}}} {{[uplevel 1 {{set ::seen $x}}]}}\nset x 6\n\
+             puts $x$::seen\n}}\np\n"
+        )
+    })
+    .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike_from("8.5", &programs);
+}
+
 /// A call of a procedure that evaluates its argument changes no report on what
 /// follows it.
 #[test]

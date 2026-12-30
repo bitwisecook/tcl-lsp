@@ -255,6 +255,30 @@ impl CfgBuilder<'_> {
         found
     }
 
+    /// Whether the command `words`, in a frame whose variables nothing is known
+    /// of, evaluates an expression or a template that a value gives.
+    pub(super) fn evaluates_text_in_another_frame(&self, words: &[CommandWord]) -> bool {
+        let template = || {
+            let (head, args) = words.split_first()?;
+            let spellings: Vec<&str> = args
+                .iter()
+                .map(|word| word.literal().unwrap_or_default())
+                .collect();
+            args.get(template_running_commands(
+                self.registry,
+                head.literal()?,
+                &spellings,
+            )?)
+            .cloned()
+        };
+        self.expression_words(words)
+            .into_iter()
+            .chain(template())
+            .any(|word| {
+                word.expanded || word.substituted && !self.word_is_inert(&word.text, &|_| false)
+            })
+    }
+
     fn expression_words_of(&self, head: &str, args: &[CommandWord]) -> Vec<CommandWord> {
         if self.concatenates_an_expression(head) {
             return args.to_vec();
