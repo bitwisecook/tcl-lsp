@@ -365,3 +365,215 @@ fn a_body_that_always_runs_sets_its_variables() {
         ),
     ]);
 }
+
+/// An error in a caught script of the global frame leaves the writes after it
+/// undone, and what handles the error decides what a later read sees (#3673).
+#[test]
+fn a_caught_script_of_the_global_frame_may_stop_before_its_write() {
+    let failing = "uplevel #0 {open /nx; set x 1}";
+    check(&[
+        (&format!("catch {{{failing}}}\nputs $x"), &[(2, 6)]),
+        (
+            "catch {namespace eval :: {open /nx; set x 1}}\nputs $x",
+            &[(2, 6)],
+        ),
+        (
+            "catch {namespace eval q {open /nx; set ::x 1}}\nputs $x",
+            &[(2, 6)],
+        ),
+        (
+            &format!("namespace eval q {{catch {{{failing}}}}}\nputs $x"),
+            &[(2, 6)],
+        ),
+        (
+            &format!("try {{{failing}}} on error {{}} {{}}\nputs $x"),
+            &[(2, 6)],
+        ),
+        (
+            &format!("if {{[catch {{{failing}}}]}} {{catch {{unset x}}}}\nputs $x"),
+            &[(2, 6)],
+        ),
+        ("catch {uplevel #0 {set x 1; open /nx}}\nputs $x", &[]),
+        ("catch {uplevel #0 {set x 1}}\nputs $x", &[]),
+        (
+            "catch {uplevel #0 {foreach x {} {}}}\nuplevel #0 {catch {set x 1; error e}}\nputs $x",
+            &[],
+        ),
+        (&format!("set x 1\ncatch {{{failing}}}\nputs $x"), &[]),
+    ]);
+}
+
+#[test]
+fn a_handler_that_leaves_or_sets_the_variable_silences_the_read() {
+    let failing = "uplevel #0 {open /nx; set x 1}";
+    let caught = format!("[catch {{{failing}}}]");
+    check(&[
+        (&format!("if {{{caught}}} {{exit}}\nputs $x"), &[]),
+        (
+            &format!("if {{{caught}}} {{puts bad; return}}\nputs $x"),
+            &[],
+        ),
+        (&format!("if {{{caught}}} {{set x 2}}\nputs $x"), &[]),
+        (&format!("if {{!{caught}}} {{puts $x}}"), &[]),
+        (&format!("set r {caught}\nif {{$r}} {{exit}}\nputs $x"), &[]),
+        (
+            &format!("try {{{failing}}} on error {{}} {{set x 2}}\nputs $x"),
+            &[],
+        ),
+        (&format!("try {{{failing}}} finally {{}}\nputs $x"), &[]),
+        (
+            "try {uplevel #0 {set y 1; set x 1}} finally {}\nputs $x",
+            &[],
+        ),
+    ]);
+}
+
+/// A `continue` or `break` after the error skips the rest of the loop, not the
+/// read behind it, unless the loop ends only once the script succeeds.
+#[test]
+fn a_handler_in_a_loop_decides_only_what_it_skips() {
+    let caught = "[catch {uplevel #0 {open /nx; set x 1}}]";
+    let late = "[catch {uplevel #0 {if {[incr n] < 3} {error e}; set x 1}}]";
+    let each = |body: &str| format!("foreach i {{1 2}} {{\n{body}\n}}\nputs $x");
+    check(&[
+        (&each(&format!("if {{{caught}}} {{continue}}")), &[(4, 6)]),
+        (&each(&format!("if {{{caught}}} {{break}}")), &[(4, 6)]),
+        (
+            &each(&format!("set r {caught}; if {{$r}} {{puts bad}}")),
+            &[(4, 6)],
+        ),
+        (
+            &format!("foreach i {{1 2}} {{\nif {{{caught}}} {{continue}}\nputs $x\n}}"),
+            &[],
+        ),
+        (
+            &format!("foreach i {{1 2}} {{\nset r {caught}\nif {{$r}} {{break}}\nputs $x\n}}"),
+            &[],
+        ),
+        (
+            &format!("while 1 {{\nif {{{late}}} {{continue}}\nbreak\n}}\nputs $x"),
+            &[],
+        ),
+        (
+            &format!(
+                "set ok 0\nwhile {{!$ok}} {{\nif {{{late}}} {{continue}}\nset ok 1\n}}\nputs $x"
+            ),
+            &[],
+        ),
+        (
+            &format!("while 1 {{\nif {{{caught}}} {{break}}\nputs hi\n}}\nputs $x"),
+            &[(5, 6)],
+        ),
+    ]);
+}
+
+/// Without an error the handler never runs, so what the script itself may
+/// leave unset stays unset.
+#[test]
+fn a_caught_script_may_succeed_without_its_write() {
+    let caught = "[catch {uplevel #0 {if {[file exists /nx]} {set x 1}}}]";
+    let sure = "[catch {uplevel #0 {if {[file exists /nx]} {set x 1} else {set x 2}}}]";
+    check(&[
+        (&format!("if {{{caught}}} {{exit}}\nputs $x"), &[(2, 6)]),
+        (&format!("if {{!{caught}}} {{\nputs $x}}"), &[(2, 6)]),
+        (
+            &format!("set r {caught}\nif {{$r}} {{exit}}\nputs $x"),
+            &[(3, 6)],
+        ),
+        (
+            &format!("foreach i {{1 2}} {{\nif {{{caught}}} {{continue}}\nputs $x\n}}"),
+            &[(3, 6)],
+        ),
+        (
+            &format!("if {{[info exists z] && {caught}}} {{exit}}\nputs $x"),
+            &[(2, 6)],
+        ),
+        (
+            &format!("if {{($argc == 0) && {caught}}} {{exit}}\nputs $x"),
+            &[(2, 6)],
+        ),
+        (
+            &format!("if {{$argc == 0 && !{caught}}} {{puts ok}}\nputs $x"),
+            &[(2, 6)],
+        ),
+        (
+            &format!("if {{$argc == 0 && !{caught}}} {{\nputs $x}}"),
+            &[(2, 6)],
+        ),
+        (
+            &format!("if {{$argc == 0 && !{caught}}} {{puts $x}}"),
+            &[(1, 83)],
+        ),
+        (
+            &format!("if {{$argc == 0 && !{sure}}} {{}} else {{exit}}\nputs $x"),
+            &[],
+        ),
+        (
+            "if {[catch {uplevel #0 {regexp {a(b)} [pid] -> x}}]} {exit}\nputs $x",
+            &[(2, 6)],
+        ),
+        (&format!("if {{{sure}}} {{exit}}\nputs $x"), &[]),
+        (
+            &format!("if {{![info exists z] || {sure}}} {{exit}}\nputs $x"),
+            &[],
+        ),
+    ]);
+}
+
+/// A constant condition leaves one path, so a link made in its branch is known
+/// after it (#3677).
+#[test]
+fn a_link_in_a_constant_branch_shares_the_variable() {
+    check(&[
+        ("proc p {} {if 1 {upvar 0 v w}\nset w 1\nlist $v}\np", &[]),
+        ("proc p {} {if 1 {upvar 0 v w; set w 1}\nlist $v}\np", &[]),
+        (
+            "proc p {} {if 1 {upvar 0 v w}\nset w 1\nunset w\nlist $v}\np",
+            &[(4, 6)],
+        ),
+        (
+            "proc p {} {if 0 {upvar 0 v w}\nset w 1\nlist $v}\np",
+            &[(3, 6)],
+        ),
+        (
+            "proc p {} {if {[pid] < 0} {upvar 0 v w}\nset w 1\nlist $v}\np",
+            &[(3, 6)],
+        ),
+    ]);
+}
+
+/// A script that names its frame in the body of a test may stop at a failing
+/// command, or unset what it sets, as it may outside one.
+#[test]
+fn a_script_of_the_global_frame_in_a_test_body_may_leave_a_name_unset() {
+    let in_test = |body: &str| {
+        format!("package require tcltest\n::tcltest::test t d -body {{\n{body}\n}} -result {{}}")
+    };
+    let unset = [
+        "catch {uplevel #0 {set a [open /no/such]}}\nputs $a",
+        "catch {uplevel #0 {if 1 {open /no/such; set a 1}}}\nputs $a",
+        "uplevel #0 {catch {if 1 {set a [open /no/such]}}}\nputs $a",
+        "catch {uplevel #0 {source /no/such; set a 1}}\nputs $a",
+        "namespace eval q {set ::a 1; unset ::a}\nputs $a",
+        "catch {namespace eval q {if {[pid] < 0} {set ::a 1}}}\nputs $a",
+    ];
+    let set = [
+        "catch {uplevel #0 {set b 1; set a 1}}\nputs $a",
+        "catch {uplevel #0 {if 1 {set a 1}}}\nputs $a",
+        "catch {uplevel #0 {foreach a {1 2} {}}}\nputs $a",
+        "catch {uplevel #0 {lappend a 1}}\nputs $a",
+        "uplevel #0 {open /no/such; set a 1}\nputs $a",
+        "if {[catch {uplevel #0 {open /no/such; set a 1}}]} {return}\nputs $a",
+        "if {[catch {uplevel #0 {open /no/such; set a 1}}]} {set a 2}\nputs $a",
+        "namespace eval q {set ::a 1}\nputs $a",
+        "namespace eval q {foreach i {1 2} {set ::a 1}}\nputs $a",
+        "set a 1\nnamespace eval q {set b 1; unset b}\nputs $a",
+    ];
+    let unset = unset.map(in_test);
+    let set = set.map(in_test);
+    let cases: Vec<(&str, &[(u64, u64)])> = (unset.iter())
+        .map(|source| (source.as_str(), &[(4, 6)][..]))
+        .chain(set.iter().map(|source| (source.as_str(), &[][..])))
+        .collect();
+    check(&cases);
+}

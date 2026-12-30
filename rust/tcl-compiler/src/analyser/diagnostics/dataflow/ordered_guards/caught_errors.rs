@@ -29,6 +29,7 @@ use super::{
 };
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::tcl_expr_eval::{Env, FoldPolicy, evaluate_expr_with_constants};
+use std::ops::ControlFlow;
 use tcl_registry::spec::CommandSpec;
 use tcl_registry::value_transfer::{Budget, CompletionOutcome, EvalAnswer, LiteralInputs};
 use tcl_registry::{InterpreterScope, ScriptTiming};
@@ -239,7 +240,7 @@ impl Guards<'_> {
     }
 
     /// Whether an error may end `script`, which is at `at`.
-    fn may_fail(&self, script: &str, at: u32, depth: u32) -> bool {
+    pub(super) fn may_fail(&self, script: &str, at: u32, depth: u32) -> bool {
         if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
             return true;
         }
@@ -247,28 +248,43 @@ impl Guards<'_> {
             if self.words_may_fail(&command, at, depth) {
                 return true;
             }
-            match self.exact_completion(&command) {
-                Some(ExactInvocationCompletion::Tcl(CompletionCode::Error)) => return true,
-                Some(ExactInvocationCompletion::Tcl(CompletionCode::Ok)) | None => {}
-                Some(_) => return false,
-            }
-            let Some(spec) = command
-                .texts
-                .first()
-                .and_then(|head| self.builtin(head, at))
-            else {
-                return true;
-            };
-            match spec.lowering_hook {
-                Some(LoweringHookId::Catch) => {}
-                Some(LoweringHookId::Set) if command.texts.len() == 3 => {}
-                Some(LoweringHookId::Return) => return false,
-                Some(LoweringHookId::Expr) if self.is_constant(&command) => {}
-                _ if self.evaluates_normally(&command) => {}
-                _ => return true,
+            if let ControlFlow::Break(fails) = self.command_may_fail(&command, at) {
+                return fails;
             }
         }
         false
+    }
+
+    /// Whether an error may end the command at `command` once its words are read.
+    pub(in super::super) fn may_fail_itself(&self, command: Span) -> bool {
+        let commands = self.commands(self.slice(command), 0);
+        commands.first().is_some_and(|found| {
+            self.command_may_fail(found, command.start()).break_value() == Some(true)
+        })
+    }
+
+    /// Breaks where the script may end at `command`, with whether an error may
+    /// end it.
+    fn command_may_fail(&self, command: &SegmentedCommand, at: u32) -> ControlFlow<bool> {
+        match self.exact_completion(command) {
+            Some(ExactInvocationCompletion::Tcl(CompletionCode::Error)) => {
+                return ControlFlow::Break(true);
+            }
+            Some(ExactInvocationCompletion::Tcl(CompletionCode::Ok)) | None => {}
+            Some(_) => return ControlFlow::Break(false),
+        }
+        let head = command.texts.first();
+        let Some(spec) = head.and_then(|head| self.builtin(head, at)) else {
+            return ControlFlow::Break(true);
+        };
+        match spec.lowering_hook {
+            Some(LoweringHookId::Catch) => ControlFlow::Continue(()),
+            Some(LoweringHookId::Set) if command.texts.len() == 3 => ControlFlow::Continue(()),
+            Some(LoweringHookId::Return) => ControlFlow::Break(false),
+            Some(LoweringHookId::Expr) if self.is_constant(command) => ControlFlow::Continue(()),
+            _ if self.evaluates_normally(command) => ControlFlow::Continue(()),
+            _ => ControlFlow::Break(true),
+        }
     }
 
     /// Whether a substitution in the words of `command` may fail.
