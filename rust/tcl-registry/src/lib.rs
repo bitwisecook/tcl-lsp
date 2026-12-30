@@ -116,6 +116,7 @@ pub mod runtime_backing;
 pub mod scoped;
 pub mod security_floor;
 pub mod semantic_operation;
+pub mod shipped_ensembles;
 pub mod side_effects;
 pub mod snapshot;
 pub mod spec;
@@ -130,6 +131,7 @@ pub mod test_shell;
 pub mod tk_geometry;
 pub mod traits;
 pub mod types;
+pub mod usage;
 pub mod value_transfer;
 pub mod version;
 pub mod version_range;
@@ -271,8 +273,9 @@ pub use bigip::{BigipObjectSpec, BigipPropertySpec, BigipRegistry, ValueKind};
 pub use body_kind::{BodyInterpreter, BodyKind};
 pub use byte_array_effect::ByteArrayEffect;
 pub use cache::{
-    core_surface_generation, default_registry, overlay_epoch, register_core_surface_specs,
-    register_overlay_builder, registry_for_profile_with_overlay, safe_interp_hidden_commands,
+    core_surface_generation, default_registry, overlay_epoch, overlay_with_imports,
+    register_core_surface_specs, register_overlay_builder, registry_for_profile_with_overlay,
+    safe_interp_hidden_commands,
 };
 pub use clause_grammar::{
     ClauseAbstention, ClauseGrammarSpec, ClauseKeyword, ClausePlan, ClauseRow, ClauseRowId,

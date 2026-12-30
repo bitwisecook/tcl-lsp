@@ -1254,7 +1254,8 @@ impl Analyser {
             .registry
             .as_deref()
             .and_then(tcl_registry::CommandRegistry::profile);
-        let mut inputs = LiteralInputs::new(canonical, None, &words, profile);
+        let mut inputs = LiteralInputs::new(canonical, None, &words, profile)
+            .with_source_encoding(self.source_encoding);
         for &(index, role) in roles {
             inputs = inputs.with_role(OperandId(index), role);
         }
@@ -1339,6 +1340,7 @@ impl Analyser {
             trusts: &trusts,
             lookup_var: &lookup,
             availability: None,
+            source_encoding: self.source_encoding,
         }
         .fold_cmd_subst(inner)
     }
@@ -1658,7 +1660,7 @@ impl Analyser {
         // Resolve the name through constant propagation; skip a dynamic name.
         let Some(name) = self.resolve_const_word(name_text, name_tok, name_single, scope_path)
         else {
-            self.result.computed_definitions.push(sym.kind);
+            self.result.unlisted_definitions.push(sym.kind);
             return;
         };
         if name.is_empty() {

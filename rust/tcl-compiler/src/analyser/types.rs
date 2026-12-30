@@ -642,6 +642,22 @@ pub struct TestWord {
     pub value: Option<String>,
 }
 
+/// A constraint or a comparison that a test names and its file does not
+/// define.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UndefinedTestName {
+    /// [`tcl_registry::DefinedSymbolKind::Constraint`] or `Matcher`.
+    pub kind: tcl_registry::DefinedSymbolKind,
+    /// The name.
+    pub name: String,
+    /// The word to report.
+    pub span: Span,
+    /// Where the name is written letter by letter.
+    pub written: Option<Span>,
+    /// The names of that kind that the package and the file define.
+    pub known: Vec<String>,
+}
+
 impl TestCase {
     /// The word that gives `part`.
     #[must_use]
@@ -2512,9 +2528,14 @@ pub struct AnalysisResult {
     pub all_defined_symbols: Vec<DefinedSymbol>,
     /// Every call of a test-definition command, in source order.
     pub test_cases: Vec<TestCase>,
-    /// The kind of each definition whose name is computed, so that
-    /// [`Self::all_defined_symbols`] is not all there is of that kind.
-    pub computed_definitions: Vec<tcl_registry::DefinedSymbolKind>,
+    /// The kinds of which [`Self::all_defined_symbols`] may not be all that
+    /// this file defines: a name is computed, or a definition is written in a
+    /// way that is not read. What the files it loads define is not counted.
+    pub unlisted_definitions: Vec<tcl_registry::DefinedSymbolKind>,
+    /// The names in [`Self::test_cases`] that nothing here defines. They are
+    /// in [`Self::diagnostics`] too, unless this file loads others: only the
+    /// workspace can say whether one of those defines them.
+    pub undefined_test_names: Vec<UndefinedTestName>,
     /// Diagnostics emitted during analysis, in source order.
     pub diagnostics: Vec<Diagnostic>,
     /// Command invocations (lightweight `name + span` records,

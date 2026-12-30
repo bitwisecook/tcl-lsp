@@ -33,16 +33,15 @@
 //! target). Also: the `u` unsigned scan modifier, and `binary encode`/`decode`
 //! (`hex`/`base64`/`uuencode`). Verified against tclsh 9.0.
 
+use tcl_cmd_core::binary::FormatArg;
+use tcl_dialect::TclVersion;
+
 use crate::interp::{obj_bytes, Code, Interp};
 use crate::obj::{self, TclObj};
 
 /// Register `binary`.
 pub fn install(interp: &mut Interp) {
     interp.register_builtin(b"binary", binary_cmd);
-}
-
-fn err(interp: &mut Interp, msg: &[u8]) -> Code {
-    interp.set_error(msg)
 }
 
 /// `binary`'s subcommand set, alphabetical as `TclMakeEnsemble` sorts it.
@@ -55,9 +54,9 @@ const BINARY_SUBS: &[&[u8]] = &[b"decode", b"encode", b"format", b"scan"];
 /// **`-prefixes` off**, so nothing abbreviates and the miss is worded
 /// `unknown subcommand`, never `unknown or ambiguous` (tclsh: `binary encode
 /// h a` → `unknown subcommand "h": must be base64, hex, or uuencode`).
-const BINARY_FORMATS: &[&[u8]] = &[b"base64", b"hex", b"uuencode"];
+const BINARY_FORMATS: &[&str] = &["base64", "hex", "uuencode"];
 
-fn binary_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn binary_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
         return interp.wrong_args(b"binary subcommand ?arg ...?");
     }
@@ -69,172 +68,64 @@ fn binary_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         BINARY_SUBS,
     );
     let Some(index) = tcl_cmd_core::ensemble::resolve_subcommand(subs, &word, true) else {
-        return interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-            subs,
-            &word,
-            true,
-            b"::tcl::binary",
-        ));
+        return {
+            let release = interp.runtime_version();
+            interp.report_cmd_error(tcl_cmd_core::ensemble::shipped_subcommand_error(
+                "binary", subs, &word, release,
+            ))
+        };
     };
     match subs[index] {
         b"format" => binary_format(interp, argv),
         b"scan" => binary_scan(interp, argv),
-        b"encode" => binary_encode(interp, argv),
-        // Unreachable: `BINARY_SUBS` has exactly the four arms here.
-        _ => binary_decode(interp, argv),
+        b"encode" => binary_codec(interp, "encode", argv),
+        // `BINARY_SUBS` has the four arms here.
+        _ => binary_codec(interp, "decode", argv),
     }
 }
 
-/// `binary encode hex|base64|uuencode ?options? data` (`BinaryEncodeHex`/
-/// `BinaryEncode64`/`BinaryEncodeUu`). The byte codecs are shared with the VM in
-/// `tcl_cmd_core::binary`; this adapter handles option parsing + result/error.
-fn binary_encode(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+/// `binary encode hex|base64|uuencode ?options? data` and `binary decode`, both
+/// in the shared `tcl_cmd_core::binary`.
+fn binary_codec(interp: &mut Interp, op: &str, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 3 {
-        return interp.wrong_args(b"binary encode format ?options? data");
+        return interp.wrong_args(format!("binary {op} subcommand ?arg ...?").as_bytes());
     }
-    let fmt = obj_bytes(argv[2]);
-    match fmt.as_slice() {
-        b"hex" => {
-            if argv.len() != 4 {
-                return interp.wrong_args(b"binary encode hex data");
-            }
-            let data = match interp.binary_bytes(argv[3]) {
-                Ok(data) => data,
-                Err(code) => return code,
-            };
-            let out = tcl_cmd_core::binary::hex_encode(&data);
-            interp.set_result_bytes(&out);
-            Code::Ok
-        }
-        b"base64" => binary_encode_wrapped(interp, argv, false),
-        b"uuencode" => binary_encode_wrapped(interp, argv, true),
-        _ => binary_encode_bad(interp, &fmt),
-    }
-}
-
-fn binary_encode_bad(interp: &mut Interp, fmt: &[u8]) -> Code {
-    interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-        BINARY_FORMATS,
-        fmt,
-        false,
-        b"::tcl::binary::encode",
-    ))
-}
-
-/// `binary encode base64|uuencode ?-maxlen n? ?-wrapchar c? data`.
-fn binary_encode_wrapped(interp: &mut Interp, argv: &[*mut TclObj], uu: bool) -> Code {
-    let mut maxlen: usize = if uu { 61 } else { 0 };
-    let mut wrapchar: Vec<u8> = b"\n".to_vec();
-    let mut i = 3;
-    while i < argv.len() - 1 {
-        match obj_bytes(argv[i]).as_slice() {
-            b"-maxlen" if i + 1 < argv.len() - 1 => {
-                match crate::cmd_list::index_spec(&obj_bytes(argv[i + 1]), 0) {
-                    Some(n) if n >= 0 => maxlen = n as usize,
-                    _ => return interp.set_error(b"line length out of range"),
-                }
-                i += 2;
-            }
-            b"-wrapchar" if i + 1 < argv.len() - 1 => {
-                wrapchar = obj_bytes(argv[i + 1]);
-                i += 2;
-            }
-            _ => return interp.wrong_args(b"binary encode format ?options? data"),
-        }
-    }
-    if argv.len() - i != 1 {
-        return interp.wrong_args(b"binary encode format ?options? data");
-    }
-    let data = match interp.binary_bytes(argv[i]) {
-        Ok(data) => data,
-        Err(code) => return code,
+    let word = obj_bytes(argv[2]);
+    let Some(format) = BINARY_FORMATS
+        .iter()
+        .find(|format| format.as_bytes() == word)
+    else {
+        return interp.report_cmd_error(tcl_cmd_core::ensemble::subcommand_error(
+            BINARY_FORMATS,
+            &word,
+            false,
+            format!("::tcl::binary::{op}").as_bytes(),
+        ));
     };
-    let out = if uu {
-        tcl_cmd_core::binary::uu_encode(&data, maxlen, &wrapchar)
+    let release = interp.runtime_version();
+    let any = |obj: &*mut TclObj| crate::bytearray::bytes_or_text(*obj).ok();
+    let pure = |obj: &*mut TclObj| crate::bytearray::pure_bytes(*obj);
+    if op == "encode" {
+        match tcl_cmd_core::binary::encode(interp, format, &argv[3..], any, release) {
+            Ok(text) => {
+                interp.set_result_bytes(text.as_bytes());
+                return Code::Ok;
+            }
+            Err(error) => return interp.report_cmd_error(error),
+        }
+    }
+    let decoded = if release >= TclVersion::V9_0 {
+        tcl_cmd_core::binary::decode(interp, format, &argv[3..], any, release)
     } else {
-        tcl_cmd_core::binary::base64_encode(&data, maxlen, &wrapchar)
+        tcl_cmd_core::binary::decode(interp, format, &argv[3..], pure, release)
     };
-    interp.set_result_bytes(&out);
-    Code::Ok
-}
-
-/// `binary decode hex|base64|uuencode ?options? string`. The byte codecs are
-/// shared in `tcl_cmd_core::binary`; this adapter handles options + errors.
-fn binary_decode(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    if argv.len() < 3 {
-        return interp.wrong_args(b"binary decode format ?options? data");
-    }
-    let fmt = obj_bytes(argv[2]);
-    match fmt.as_slice() {
-        b"hex" => {
-            if argv.len() != 4 {
-                return interp.wrong_args(b"binary decode hex data");
-            }
-            match tcl_cmd_core::binary::hex_decode(&obj_bytes(argv[3])) {
-                Ok(out) => {
-                    interp.set_result_byte_array(&out);
-                    Code::Ok
-                }
-                Err(e) => decode_invalid(interp, b"hexadecimal digit", e),
-            }
-        }
-        b"base64" => binary_decode_b64(interp, argv),
-        b"uuencode" => binary_decode_uu(interp, argv),
-        _ => binary_encode_bad(interp, &fmt),
-    }
-}
-
-/// `invalid <what> "<byte>" (U+XXXXXX) at position N`, code `TCL BINARY DECODE
-/// INVALID` — the decode-failure message shared by `hex` and `base64`.
-fn decode_invalid(interp: &mut Interp, what: &[u8], e: tcl_cmd_core::binary::DecodeError) -> Code {
-    let mut m = b"invalid ".to_vec();
-    m.extend_from_slice(what);
-    m.extend_from_slice(b" \"");
-    m.push(e.byte);
-    m.extend_from_slice(
-        format!("\" (U+{:06X}) at position {}", u32::from(e.byte), e.pos).as_bytes(),
-    );
-    interp.error_with_code(&m, b"TCL BINARY DECODE INVALID")
-}
-
-fn binary_decode_b64(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    let mut strict = false;
-    let mut i = 3;
-    while i < argv.len() - 1 {
-        match obj_bytes(argv[i]).as_slice() {
-            b"-strict" => {
-                strict = true;
-                i += 1;
-            }
-            _ => return interp.wrong_args(b"binary decode format ?options? data"),
-        }
-    }
-    if argv.len() - i != 1 {
-        return interp.wrong_args(b"binary decode format ?options? data");
-    }
-    match tcl_cmd_core::binary::base64_decode(&obj_bytes(argv[i]), strict) {
-        Ok(out) => {
-            interp.set_result_byte_array(&out);
+    match decoded {
+        Ok(bytes) => {
+            interp.set_result_byte_array(&bytes);
             Code::Ok
         }
-        Err(e) => decode_invalid(interp, b"base64 character", e),
+        Err(error) => interp.report_cmd_error(error),
     }
-}
-
-fn binary_decode_uu(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    let mut i = 3;
-    while i < argv.len() - 1 {
-        match obj_bytes(argv[i]).as_slice() {
-            b"-strict" => i += 1,
-            _ => return interp.wrong_args(b"binary decode format ?options? data"),
-        }
-    }
-    if argv.len() - i != 1 {
-        return interp.wrong_args(b"binary decode format ?options? data");
-    }
-    let out = tcl_cmd_core::binary::uu_decode(&obj_bytes(argv[i]));
-    interp.set_result_byte_array(&out);
-    Code::Ok
 }
 
 fn binary_format(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
@@ -242,15 +133,17 @@ fn binary_format(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"binary format formatString ?arg ...?");
     }
     let fmt = obj_bytes(argv[2]);
-    let mut args = Vec::with_capacity(argv.len().saturating_sub(3));
-    for &arg in &argv[3..] {
-        let bytes = match interp.binary_bytes(arg) {
-            Ok(bytes) => bytes,
-            Err(code) => return code,
-        };
-        args.push(bytes);
-    }
-    let refs: Vec<&[u8]> = args.iter().map(Vec::as_slice).collect();
+    let args: Vec<_> = argv[3..]
+        .iter()
+        .map(|&arg| crate::bytearray::bytes_or_text(arg))
+        .collect();
+    let refs: Vec<_> = args
+        .iter()
+        .map(|arg| match arg {
+            Ok(bytes) => FormatArg::Bytes(bytes),
+            Err(text) => FormatArg::Text(text),
+        })
+        .collect();
     let mut held = |arg: usize, element: Option<usize>| {
         let obj = argv[3 + arg];
         let obj = match element {
@@ -279,7 +172,7 @@ fn binary_format(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 fn binary_scan(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 4 {
-        return interp.wrong_args(b"binary scan string formatString ?varName ...?");
+        return interp.wrong_args(b"binary scan value formatString ?varName ...?");
     }
     let data = match interp.binary_bytes(argv[2]) {
         Ok(data) => data,
@@ -288,14 +181,8 @@ fn binary_scan(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let fmt = obj_bytes(argv[3]);
     let vars = &argv[4..];
     // The unpack grammar is shared; the variable assignment (Family-B) stays here.
-    let values = match tcl_cmd_core::binary::scan(&data, &fmt) {
-        Ok(v) => v,
-        Err(e) => return interp.report_cmd_error(e),
-    };
-    for (k, val) in values.iter().enumerate() {
-        let Some(&var) = vars.get(k) else {
-            return err(interp, b"not enough arguments for all format specifiers");
-        };
+    let scanned = tcl_cmd_core::binary::scan(&data, &fmt, vars.len());
+    for (val, &var) in scanned.values.iter().zip(vars) {
         let name = obj_bytes(var);
         // `arr(a)` writes the array *element*, not a literal scalar named
         // `arr(a)` — the same `split_array_ref` +
@@ -312,8 +199,11 @@ fn binary_scan(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             return crate::builtins::var_error(interp, &name, e);
         }
     }
+    if let Some(e) = scanned.error {
+        return interp.report_cmd_error(e);
+    }
     interp.set_result(obj::new_wide_int_obj(
-        i64::try_from(values.len()).unwrap_or(i64::MAX),
+        i64::try_from(scanned.values.len()).unwrap_or(i64::MAX),
     ));
     Code::Ok
 }

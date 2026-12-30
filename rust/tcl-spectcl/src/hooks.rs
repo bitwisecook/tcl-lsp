@@ -40,9 +40,9 @@
 //!   or installing them into a second dialect profile, reuses the same slots
 //!   rather than burning a fresh one out of the 64 a family has.
 //! - **The host is per thread.** A [`HookHost`](tcl_spec_hooks::HookHost) owns
-//!   VM instances, which are not `Send`, so [`ensure_thread_host`] builds one
-//!   per thread on first use and binds it to the slots the plan already
-//!   assigned ([`HookProgram::with_slot`]). A thread that never calls it keeps
+//!   VM instances, which are not `Send`, so [`ensure_thread_host`] gives
+//!   each thread its own, built when the thread first calls a hook and bound
+//!   to the slots the plan already assigned ([`HookProgram::with_slot`]). A thread that never calls it keeps
 //!   abstaining, which is exactly a build with no packs loaded.
 //!
 //! ## What crosses
@@ -70,7 +70,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 
 use tcl_dialect::model::Provenance;
 use tcl_registry::hover::{OptionArity, OptionSpec, OptionValue};
-use tcl_registry::pack_hooks::{self, HookFamily, HookSlot};
+use tcl_registry::pack_hooks::{self, HookAnswer, HookCall, HookFamily, HookSlot, PackHookHost};
 use tcl_registry::spec::{CommandSpec, SubCommand};
 use tcl_registry::value_transfer::{DeclaredSemantics, SemanticsDeclaration};
 use tcl_spec_hooks::{HookOwner, HookProgram, PackPrograms, tclvm_host};
@@ -611,13 +611,49 @@ pub fn publish_with_executable_sources(
     pack_hooks::set_installer(ensure_thread_host);
 }
 
+/// One thread's host for a published plan, built when a hook is first asked
+/// for. A server has many worker threads and few of them ever run a hook, so
+/// building on install would cost each of them a VM per pack at every publish.
+struct PlanHost {
+    plan: Arc<PublishedPlan>,
+    built: std::cell::OnceCell<Box<dyn PackHookHost>>,
+}
+
+impl PlanHost {
+    fn host(&self) -> &dyn PackHookHost {
+        let built = self.built.get_or_init(|| {
+            let host = tclvm_host();
+            for programs in self.plan.plan.packs() {
+                // Crash containment is the host's default: budgets on,
+                // quarantine on first crash, abstention on anything unexpected.
+                let _installed = host.install_pack_hooks_cached(
+                    programs.clone(),
+                    self.plan.executable.get(&programs.pack).cloned(),
+                );
+            }
+            Box::new(host)
+        });
+        built.as_ref()
+    }
+}
+
+impl PackHookHost for PlanHost {
+    fn invoke(&self, slot: HookSlot, call: &HookCall<'_>) -> HookAnswer {
+        self.host().invoke(slot, call)
+    }
+
+    fn is_available(&self, slot: HookSlot) -> bool {
+        self.host().is_available(slot)
+    }
+}
+
 /// Give this thread a hook host for the published plan, if it does not have
 /// one already.
 ///
 /// Cheap enough for the top of a worker closure: one relaxed atomic load in a
 /// process with no pack hooks, one thread-local read once it has them. The
-/// build itself — one sandboxed VM per pack — happens on a thread's first call
-/// after a publish, and again after a pack edit changes the plan.
+/// build itself, one sandboxed VM per pack, happens when a hook is first
+/// called on the thread after a publish ([`PlanHost`]).
 pub fn ensure_thread_host() {
     let generation = GENERATION.load(Ordering::Acquire);
     if generation == 0 || INSTALLED.with(std::cell::Cell::get) == generation {
@@ -636,17 +672,12 @@ pub fn ensure_thread_host() {
     if plan.plan.is_empty() {
         pack_hooks::clear_host();
     } else {
-        let host = Rc::new(tclvm_host());
-        for programs in plan.plan.packs() {
-            // Crash containment is the host's default: budgets on, quarantine
-            // on first crash, abstention on anything unexpected.
-            let _installed = host.install_pack_hooks_cached(
-                programs.clone(),
-                plan.executable.get(&programs.pack).cloned(),
-            );
-        }
         // Every worker serving this plan shares one evaluator generation,
         // so their memoised answers are shared too.
+        let host = Rc::new(PlanHost {
+            plan,
+            built: std::cell::OnceCell::new(),
+        });
         pack_hooks::install_plan_host(host, generation);
     }
     INSTALLED.with(|installed| installed.set(generation));
@@ -703,6 +734,44 @@ speclib hooked 1 {
         let (x, y) = (plan_for(&a), plan_for(&b));
         assert_eq!(x.packs()[0].programs[0].slot, y.packs()[0].programs[0].slot);
         assert!(x.packs()[0].programs[0].slot.is_some());
+    }
+
+    /// A worker that never runs a hook must not pay for a VM per pack at every
+    /// publish, and one that does must get its answer.
+    #[test]
+    fn a_plan_host_is_built_by_its_first_call() {
+        use tcl_registry::invocation_words::InvocationWordKind;
+        use tcl_registry::pack_hooks::HookWord;
+
+        let _cache = cache_guard();
+        let plan = plan_for(&pack_set("lazy", SOURCE));
+        let slot = plan.packs()[0].programs[0].slot.expect("a slot");
+        let host = PlanHost {
+            plan: Arc::new(PublishedPlan {
+                plan,
+                executable: std::collections::BTreeMap::new(),
+            }),
+            built: std::cell::OnceCell::new(),
+        };
+        assert!(host.built.get().is_none());
+        assert!(host.is_available(slot));
+        assert!(host.built.get().is_some());
+        let words = [HookWord {
+            value: "abcd",
+            kind: InvocationWordKind::Literal,
+        }];
+        let call = HookCall {
+            words: &words,
+            version: None,
+            in_event_body: false,
+            option: None,
+            constraints: None,
+            dialect: None,
+            targets: &[],
+            budget: tcl_registry::value_transfer::ImplementationBudget::default(),
+            depends: &[],
+        };
+        assert_eq!(host.invoke(slot, &call), HookAnswer::Fold("4".to_owned()));
     }
 
     #[test]

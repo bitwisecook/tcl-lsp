@@ -294,7 +294,7 @@ pub fn describe_analysis_divergence(
     vec_field!(parts, got, want, class_body_spans);
     map_field!(parts, got, want, all_variables);
     vec_field!(parts, got, want, all_defined_symbols);
-    vec_field!(parts, got, want, computed_definitions);
+    vec_field!(parts, got, want, unlisted_definitions);
     vec_field!(parts, got, want, diagnostics);
     vec_field!(parts, got, want, command_invocations);
     vec_field!(parts, got, want, package_requires);

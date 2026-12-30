@@ -220,6 +220,7 @@ fn value_can_move(
         trusts: &|_| true,
         lookup_var: &|_| None,
         availability: None,
+        source_encoding: config.source.declared(),
     }
     .fold_cmd_subst(interior)
     .is_some()

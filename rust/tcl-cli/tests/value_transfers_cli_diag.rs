@@ -4230,3 +4230,48 @@ fn w211_a_read_that_does_not_name_the_variable_uses_the_store_3397() {
     let source = program("set v a1", "log local0. a");
     assert!(unused(&source), "{source}");
 }
+
+/// A procedure whose name is computed is reported on as one with a name of its
+/// own: what the file's other procedures are told stays the same (#3568). `r`
+/// has the misspelling of Tcllib's `pki.tcl`.
+#[test]
+fn a_computed_definition_leaves_the_other_reports_alone_3568() {
+    let others = "proc p {} {\n    set prefix 1\n    puts x\n}\n\
+                  proc q {} {\n    set y 1\n    puts x\n    set y 2\n    puts $y\n}\n\
+                  proc r {l} {\n    set qualifers [list]\n    if {$l ne {}} {lappend qualifiers $l}\n    \
+                  puts x\n    return [list policy $qualifiers]\n}\n\
+                  proc s {} {\n    set a abc\n    puts x\n    incr a\n    return $a\n}\n";
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        for (computed, literal) in [
+            (
+                "foreach n {a b} {proc $n {} {return 1}}",
+                "foreach n {a b} {proc a {} {return 1}}",
+            ),
+            (
+                "proc def {n b} {uplevel 1 [list proc $n {} $b]}",
+                "proc def {n b} {uplevel 1 [list proc a {} $b]}",
+            ),
+            (
+                "proc def {n b} {proc $n {} $b}",
+                "proc def {n b} {proc a {} $b}",
+            ),
+        ] {
+            let reports = |definer: &str| {
+                let found = diagnostics_at(&format!("{definer}\n{others}"), &dialect, &[]);
+                found
+                    .into_iter()
+                    .filter(|(line, _, _)| *line > 1)
+                    .collect::<Vec<_>>()
+            };
+            let found = reports(computed);
+            for code in ["S100", "W210", "W211", "W220"] {
+                assert!(
+                    found.iter().any(|(_, _, reported)| reported == code),
+                    "{dialect}: {code}: {computed}: {found:?}"
+                );
+            }
+            assert_eq!(found, reports(literal), "{dialect}: {computed}");
+        }
+    }
+}

@@ -611,10 +611,12 @@ pub fn minify_tcl_aggressive_with(
     };
     let optimisations = tcl_compiler::optimiser::manager::optimise_declaring(
         source,
-        &[],
+        tcl_compiler::optimiser::DocumentFacts {
+            other_irules: Some(&beside),
+            ..Default::default()
+        },
         registry,
         Some(profile),
-        &beside,
     );
     let opt_count = optimisations.iter().filter(|o| !o.hint_only).count();
     let opt_edits: Vec<Edit> = optimisations
@@ -1582,7 +1584,7 @@ fn compact_names(
         identities: &identities,
     };
     let mut barriers = find_rename_barriers(source, &analysis, env, isolated);
-    barriers.all_variable_scopes |= unseen_code_may_run(&cu);
+    barriers.all_variable_scopes |= unseen_code_may_run(&cu, registry);
 
     let scope_ctx = ScopeCtx {
         source,
@@ -1991,7 +1993,8 @@ fn compacted_variable_name_offset(source: &str, span: Span, name: &str) -> Optio
 /// every rewrite reads it ([`Policy::Sound`]): such code may run `upvar` or
 /// `uplevel` itself, or install a trace that does, and reach a frame chosen at
 /// runtime, as a caller-frame command does, so no variable is renamed.
-fn unseen_code_may_run(cu: &CompilationUnit) -> bool {
+fn unseen_code_may_run(cu: &CompilationUnit, registry: &CommandRegistry) -> bool {
+    let cu = cu.for_rewrites(registry);
     std::iter::once(&cu.top_level)
         .chain(cu.procedures.values())
         .chain(cu.methods.values())

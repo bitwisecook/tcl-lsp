@@ -77,8 +77,9 @@ variable's value, such as W210, do not look into it.
 | [W157](codes/kcs-diagnostic-w157-undefined-test-constraint.md) | A constraint that nothing defines | Skips the test in every run |
 | [E208](codes/kcs-diagnostic-e208-invalid-regular-expression.md) | An expected value that is no regular expression, with `-match regexp` | Fails the test |
 
-For match modes and constraints the file has to show every definition: one that
-sources a helper file gets no W155 or W157.
+For match modes and constraints, tcl-lsp also reads the helper files that the
+test file sources, and the files that source the test file. If one of them
+can't be found, or defines a name that is computed, there is no W155 or W157.
 
 ### A test that expects an error
 

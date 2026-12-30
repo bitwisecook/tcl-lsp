@@ -1184,22 +1184,22 @@ Commands and subcommands that declare no semantics, write no variable, and decla
 |---|---|
 | bpf | 2616 |
 | cadence-eda-tcl | 1125 |
-| expect | 2435 |
+| expect | 2437 |
 | f5-iapps | 951 |
 | f5-irules | 1047 |
 | f5-tmsh | 932 |
 | intel-quartus-eda-tcl | 2482 |
-| mentor-eda-tcl | 2732 |
+| mentor-eda-tcl | 2734 |
 | microchip-libero-eda-tcl | 2663 |
 | spectcl | 2709 |
 | sslictcl | 2654 |
-| synopsys-eda-tcl | 2637 |
+| synopsys-eda-tcl | 2639 |
 | tcl8.4 | 902 |
 | tcl8.5 | 2257 |
-| tcl8.6 | 2421 |
+| tcl8.6 | 2423 |
 | tcl9.0 | 2592 |
-| tcl9.1 | 2606 |
-| tk | 2636 |
+| tcl9.1 | 2607 |
+| tk | 2639 |
 | xilinx-eda-tcl | 3195 |
 
 ## Hand-written command knowledge outside the registry
@@ -1218,9 +1218,9 @@ Every reviewed site the source lint found, with the waiver that names the axis i
 | dataflow | `rust/tcl-compiler/src/uri_split.rs:1720` | site | locate the extracted URI operand through the resolved evaluation route. |
 | dataflow | `rust/tcl-compiler/src/uri_split.rs:1726` | site | read the pattern and subject roles of the resolved regex route. |
 | definition_body | `rust/tcl-compiler/src/specialise_factories.rs:244` | site | the factory's one statement is a |
-| irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1307` | site | the host's reading of a |
-| irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1312` | site | the host's anchored |
-| irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1317` | site | the host's reading of a |
+| irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1305` | site | the host's reading of a |
+| irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1326` | site | the host's reading of a |
+| irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1331` | site | the host's anchored |
 | irreducible | `rust/tcl-compiler/src/codegen/emitter/try_blocks.rs:155` | site | the defs-only marker `lower_catch` builds on a catch end block, not a Tcl invocation |
 | irreducible | `rust/tcl-compiler/src/codegen/emitter/try_blocks.rs:173` | site | the defs-only marker `lower_catch` builds on a catch end block, not a Tcl invocation |
 | irreducible | `rust/tcl-compiler/src/uri_split.rs:879` | site | choose the message for the URI extractor and getter already resolved by the analysis. |

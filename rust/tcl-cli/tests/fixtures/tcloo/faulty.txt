@@ -1,0 +1,327 @@
+#### unknown_method_public
+oo::class create C {method a {} {}}
+set o [C new]
+$o bogus
+#### unknown_method_named
+oo::class create C {method a {} {}}
+C create obj
+obj bogus
+#### unknown_method_my
+oo::class create C {method a {} {my bogus}}
+[C new] a
+#### unknown_method_self
+oo::class create C {method a {} {[self] bogus}}
+[C new] a
+#### unknown_method_inline
+oo::class create C {method a {} {}}
+[C new] bogus
+#### unexported_call
+oo::class create C {method Hid {} {}}
+set o [C new]
+$o Hid
+#### class_unknown_sub
+oo::class create C {}
+C bogus
+#### class_unknown_sub2
+oo::class create C {self method mk {} {}}
+C mkk
+#### method_few_args
+oo::class create C {method a {x y} {}}
+set o [C new]
+$o a 1
+#### method_many_args
+oo::class create C {method a {x} {}}
+set o [C new]
+$o a 1 2
+#### my_wrong_args
+oo::class create C {method a {x} {}; method b {} {my a}}
+[C new] b
+#### ctor_wrong_args
+oo::class create C {constructor {a b} {puts hi}}
+C new 1
+#### ctor_wrong_args_create
+oo::class create C {constructor {a b} {puts hi}}
+C create foo 1
+#### ctor_none_args_inherit
+oo::class create A {constructor {a} {puts hi}}
+oo::class create B {superclass A}
+B new
+#### create_no_name
+oo::class create C {}
+C create
+#### next_wrong_args
+oo::class create A {method m {x} {}}
+oo::class create B {superclass A; method m {x} {next}}
+[B new] m 1
+#### next_ctor_wrong_args
+oo::class create A {constructor {x} {}}
+oo::class create B {superclass A; constructor {} {next}}
+B new
+#### next_none
+oo::class create A {method m {} {next}}
+[A new] m
+#### next_none_ctor
+oo::class create A {constructor {} {next}}
+A new
+#### nextto_not_super
+oo::class create Z {method m {} {}}
+oo::class create A {method m {} {nextto Z}}
+[A new] m
+#### nextto_unknown
+oo::class create A {method m {} {nextto Zed}}
+[A new] m
+#### next_outside
+proc p {} {next}
+p
+#### self_outside
+proc p {} {self}
+p
+#### my_outside
+proc p {} {my foo}
+p
+#### self_bad_sub
+oo::class create A {method m {} {self called}}
+[A new] m
+#### superclass_unknown
+oo::class create B {superclass Nope}
+#### superclass_noclass
+oo::object create obj
+oo::class create B {superclass obj}
+#### superclass_cycle
+oo::class create A
+oo::class create B {superclass A}
+oo::define A superclass B
+#### superclass_self
+oo::class create A
+oo::define A superclass A
+#### mixin_unknown
+oo::class create B {mixin Nope}
+#### mixin_self
+oo::class create B
+oo::define B mixin B
+#### superclass_dup
+oo::class create A
+oo::class create B {superclass A A}
+#### define_unknown_cmd
+oo::class create B {metod a {} {}}
+#### define_unknown_class
+oo::define NoSuchClass method a {} {}
+#### define_on_object
+oo::object create obj
+oo::define obj method a {} {}
+#### define_arity
+oo::class create B {method a {}}
+#### define_ctor_arity
+oo::class create B {constructor {}}
+#### define_dtor_arity
+oo::class create B {destructor {} {}}
+#### method_bad_params
+oo::class create B {method a {{x 1 2}} {}}
+#### deletemethod_unknown
+oo::class create B {method a {} {}}
+oo::define B deletemethod nope
+#### renamemethod_unknown
+oo::class create B {method a {} {}}
+oo::define B renamemethod nope c
+#### renamemethod_exists
+oo::class create B {method a {} {}; method c {} {}}
+oo::define B renamemethod a c
+#### variable_qualified
+oo::class create B {variable a::b}
+#### variable_array
+oo::class create B {variable a(b)}
+#### slot_badop
+oo::class create B {variable -frob a}
+#### class_exists
+oo::class create B
+oo::class create B
+#### obj_exists
+oo::class create B
+B create x
+B create x
+#### use_after_destroy
+oo::class create B {method m {} {}}
+set o [B new]
+$o destroy
+$o m
+#### use_after_destroy_named
+oo::class create B {method m {} {}}
+B create k
+k destroy
+k m
+#### class_destroy_new
+oo::class create B {}
+B destroy
+B new
+#### forward_noargs
+oo::class create B {forward f}
+#### forward_target_missing
+oo::class create B {forward f nosuchcmd}
+[B new] f
+#### forward_arity
+proc two {a b} {}
+oo::class create B {forward f two 1}
+[B new] f 2 3
+#### undeclared_ivar
+oo::class create B {constructor {} {my variable n; set n 1}; method g {} {return $n}}
+[B new] g
+#### ivar_never_set
+oo::class create NeverSet {variable n; method g {} {return $n}}
+[NeverSet new] g
+#### method_local_unset
+oo::class create B {method g {} {return $zz}}
+[B new] g
+#### param_shadow_ivar
+oo::class create B {variable n; constructor {n} {set n $n}; method g {} {return $n}}
+[B new 3] g
+#### info_bad_sub
+oo::class create B
+info class methds B
+#### info_not_class
+oo::object create o
+info class methods o
+#### info_arity
+oo::class create B
+info class methods
+#### info_bad_opt
+oo::class create B
+info class methods B -al
+info class methods B -bogus
+#### objdefine_unknown
+oo::objdefine nosuch method a {} {}
+#### objdefine_badword
+oo::object create o
+oo::objdefine o constructor {} {}
+#### objdefine_del_method
+oo::object create o
+oo::objdefine o {method a {} {}}
+oo::objdefine o deletemethod b
+#### class_copy_arity
+oo::copy
+#### copy_nonobj
+proc q {} {}
+oo::copy q
+#### method_call_noarg
+oo::class create B
+set o [B new]
+$o
+#### objdefine_unknown_method
+oo::class create B {method m {} {}}
+set o [B new]
+oo::objdefine $o method e {} {}
+$o e
+$o bogus
+#### dtor_error
+oo::class create B {destructor {error $nope}}
+[B new] destroy
+#### return_in_body
+oo::class create B {method m {} {break}}
+[B new] m
+#### objtype_flow_param
+oo::class create B {method m {} {}}
+proc f {} {return [B new]}
+set o [f]
+$o bogus
+#### objtype_field
+oo::class create P {method m {} {}}
+oo::class create B {variable p; constructor {} {set p [P new]}; method go {} {$p bogus}}
+[B new] go
+#### dup_method_ok_shadow
+oo::class create B {method m {} {return 1}; method m {x} {return $x}}
+[B new] m
+#### my_method_typo_ns
+namespace eval q {oo::class create B {method m {} {my n}}}
+[q::B new] m
+#### unreach_after_return
+oo::class create B {method m {} {return 1; puts dead}}
+[B new] m; error x
+#### varname_arity
+oo::class create B {method m {} {my varname}}
+[B new] m
+#### class_method_via_instance
+oo::class create B {self method mk {} {}}
+[B new] mk
+#### instance_method_on_class
+oo::class create B {method m {} {}}
+B m
+#### abstract_new
+oo::abstract create Sh {method d {} {}}
+Sh new
+#### singleton_create
+oo::singleton create S {}
+S create foo
+#### singleton_destroy
+oo::singleton create S {}
+[S new] destroy
+#### private_call
+oo::class create C {private method p {} {}}
+[C new] p
+#### private_sub
+oo::class create A {private method p {} {}}
+oo::class create B {superclass A; method m {} {my p}}
+[B new] m
+#### private_var_sub
+oo::class create A {private variable v; constructor {} {set v 1}}
+oo::class create B {superclass A; variable v; method m {} {return $v}}
+[B new] m
+#### prop_unknown
+oo::configurable create P {property alpha}
+[P new] configure -beta 1
+#### prop_readonly_write
+oo::configurable create P {property alpha -kind readable}
+[P new] configure -alpha 1
+#### prop_badkind
+oo::configurable create P {property alpha -kind readonly}
+#### prop_badopt
+oo::configurable create P {property alpha -gett {}}
+#### prop_plain_class
+oo::class create P {property alpha}
+#### prop_name_dash
+oo::configurable create P {property -alpha}
+#### prop_unset_read
+oo::configurable create P {property alpha}
+puts [[P new] configure -alpha]
+#### prop_odd
+oo::configurable create P {property alpha beta}
+[P new] configure -alpha 1 -beta
+#### classvariable_arity
+oo::class create C {method m {} {classvariable}}
+[C new] m
+#### classvariable_undefined
+oo::class create C {method m {} {classvariable nope; return $nope}}
+[C new] m
+#### classmethod_unknown
+oo::class create C {classmethod f {} {}}
+C g
+#### classmethod_args
+oo::class create C {classmethod f {x} {}}
+C f
+#### link_unknown
+oo::class create C {constructor {} {link {a nope}}; method m {} {a}}
+[C new] m
+#### callback_unknown
+oo::class create C {method m {} {{*}[callback nope]}}
+[C new] m
+#### myclass_unknown
+oo::class create C {method m {} {myclass nope}}
+[C new] m
+#### method_bad_flag
+oo::class create C {method m -hidden {} {}}
+#### defns_badkind
+oo::class create M {superclass oo::class; definitionnamespace -foo ::x}
+#### defns_missing
+oo::class create M {superclass oo::class; definitionnamespace ::nonesuch}
+#### method_86_flag
+oo::class create C {method m -private {} {return 1}}
+[C new] m
+#### tailcall_next
+oo::class create A {method m {x} {return $x}}
+oo::class create B {superclass A; method m {x} {tailcall next $x}}
+puts [[B new] m 1]
+#### next_varargs_ctor
+oo::class create A {constructor {x y} {}}
+oo::class create B {superclass A; constructor {args} {next {*}$args 2}}
+B new 1; puts ok
+#### method_default_expr
+oo::class create C {method "odd name" {} {return on}; method + {a} {return $a}; method get-x {} {return gx}}
+set c [C new]; puts [$c "odd name"][$c + 1][$c get-x]

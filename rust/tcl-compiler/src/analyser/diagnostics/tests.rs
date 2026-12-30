@@ -8069,6 +8069,28 @@ fn snit_method_implicits_and_declared_vars_do_not_false_positive_w210() {
     );
 }
 
+/// `type` after `namespace import ::snit::*` defines as `snit::type` does.
+#[test]
+fn an_imported_snit_type_reads_its_members_3628() {
+    let src = "package require snit\n\
+               namespace import ::snit::*\n\
+               type dog {\n\
+                   option -color red\n\
+                   method wag {how} { return \"wags $how\" }\n\
+                   typemethod t {a} { return $a }\n\
+               }\n";
+    let result = crate::analyser::Analyser::new()
+        .analyse(src, "tcl8.6")
+        .clone();
+    let mut found = result.diagnostics.iter().map(|d| d.code.as_str());
+    assert!(
+        found.all(|code| !["E002", "W001", "W120"].contains(&code)),
+        "{:?}",
+        result.diagnostics
+    );
+    assert!(result.all_classes["::dog"].methods.contains_key("wag"));
+}
+
 #[test]
 fn snit_widget_win_and_hull_do_not_false_positive_w210() {
     // FP guard — the widget definers additionally inject `win` / `hull`
@@ -17675,7 +17697,7 @@ fn tcltest_sevs(body: &str, code: &str) -> Vec<String> {
 #[test]
 fn an_error_a_test_expects_is_a_hint() {
     // tclsh 8.4-9.1 pass these tests: the arity error *is* the result.
-    for codes in ["error", "1", "{ok error}", "{return 1}"] {
+    for codes in ["error", "ERROR", "1", "{ok error}", "{return 1}"] {
         assert_eq!(
             tcltest_sevs(
                 &format!("test t-1 {{}} -body {{set}} -returnCodes {codes} -result x"),

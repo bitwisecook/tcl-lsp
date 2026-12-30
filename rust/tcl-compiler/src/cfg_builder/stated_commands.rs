@@ -26,7 +26,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use tcl_registry::CommandRegistry;
 
-use super::called_bodies::{scalar_read, with_called_bodies};
+use super::called_bodies::{LoweredScripts, scalar_read, with_called_bodies};
 use super::global_write_info::own_frame_global_writes;
 use super::upvar_info::{collect_upvar_targets_with_registry, lower_frame_body};
 use crate::command_binding::ModuleCommandBindings;
@@ -82,7 +82,13 @@ fn stays_in_its_frame(
     aliases: &ModuleCommandBindings,
     namespace: &str,
 ) -> bool {
-    let body = with_called_bodies(script, registry, aliases, namespace);
+    let body = with_called_bodies(
+        script,
+        registry,
+        aliases,
+        namespace,
+        &LoweredScripts::default(),
+    );
     collect_upvar_targets_with_registry(&body, params, registry).is_empty()
         && own_frame_global_writes(&body, registry, None, aliases, namespace, &HashMap::new())
             .is_empty()

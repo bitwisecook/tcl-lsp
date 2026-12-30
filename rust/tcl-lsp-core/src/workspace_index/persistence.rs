@@ -696,7 +696,7 @@ mod tests {
             package require -exact test 9.0\nsource -encoding utf-8 other.tcl\n\
             namespace eval ::tool {namespace export g*; namespace ensemble create}\n\
             namespace ensemble create -command ::mapped -map {hi ::scope::greet}\n\
-            elsewhere go\nstruct::graph links\n";
+            elsewhere go\nstruct::graph links\ntcltest::testConstraint $name 1\n";
         let seed = DiskIndexSeed::from_analysis(
             uri,
             Analyser::new().analyse_for_workspace_index(text, "tcl9.0"),
@@ -725,6 +725,10 @@ mod tests {
         let restored = db
             .restore(uri, uri, text, content, 0, &NativeStore)
             .unwrap();
+        assert_eq!(
+            restored.records.unlisted_definitions,
+            [tcl_registry::DefinedSymbolKind::Constraint]
+        );
         assert!(same_facts(&seed, &restored));
         assert!(matches!(
             db.restore(uri, uri, text, content, 1, &NativeStore),

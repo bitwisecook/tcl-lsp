@@ -539,6 +539,8 @@ pub struct CommandRegistry {
     effective_semantics: OnceLock<Arc<EffectiveRegistrySemantics>>,
     /// Last-registered specs that can classify constructor invocations.
     construction_specs: OnceLock<Vec<&'static CommandSpec>>,
+    /// The specs behind [`Self::object_command_method`].
+    object_surface_specs: OnceLock<Vec<&'static CommandSpec>>,
     /// See [`Self::rebinding_commands`].
     rebinding_commands: OnceLock<Vec<(&'static str, &'static CommandSpec)>>,
     availability_windows: tcl_dialect::model::AvailabilityWindows,
@@ -1670,6 +1672,7 @@ impl CommandRegistry {
             document_grammar: None,
             effective_semantics: OnceLock::new(),
             construction_specs: OnceLock::new(),
+            object_surface_specs: OnceLock::new(),
             rebinding_commands: OnceLock::new(),
             availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: None,
@@ -2013,6 +2016,7 @@ impl CommandRegistry {
             document_grammar: overlaid.document_grammar,
             effective_semantics: OnceLock::new(),
             construction_specs: OnceLock::new(),
+            object_surface_specs: OnceLock::new(),
             rebinding_commands: OnceLock::new(),
             availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: overlaid.overlay,
@@ -2149,6 +2153,15 @@ impl CommandRegistry {
                 .profile
                 .and_then(tcl_dialect::DialectProfile::runtime_version)
                 .is_some_and(|version| version.interpreter_provides_package(package))
+    }
+
+    /// Whether `package` is known to define no constraint and no comparison
+    /// for tests, except through a definer that is described here.
+    #[must_use]
+    pub fn defines_no_test_names(&self, package: &str) -> bool {
+        self.provides_package(package)
+            || self.interpreter_provides_package(package)
+            || (self.test_calls()).any(|spec| spec.unrelated_packages.contains(&package))
     }
 
     /// The version floor a pack declared for `package` as ambient, if any.
@@ -2483,7 +2496,9 @@ impl CommandRegistry {
     ) -> bool {
         let (visible, declared) = self.lookup_for_surface(name, dialect);
         if declared || visible.is_some() {
-            return visible.is_some();
+            // A command the library loads on first use is not built in.
+            return visible
+                .is_some_and(|spec| !spec.traits.contains(Traits::AUTOLOADED_LIBRARY_PROC));
         }
         let Some((ensemble, member, member_surface)) =
             crate::commands::tcl::release_gated_runtime_member(name)
@@ -2742,13 +2757,16 @@ impl CommandRegistry {
     /// accidental duplicate is treated conservatively as no unique answer.
     #[must_use]
     pub fn object_command_method(&self, word: &str) -> Option<&SubCommand> {
-        let mut matches = self.by_name.values().filter_map(|specs| {
-            let spec = specs.last()?;
-            spec.traits
-                .contains(Traits::OBJECT_COMMAND_SURFACE)
-                .then_some(spec)?
-                .resolve_subcommand(word)
+        let specs = self.object_surface_specs.get_or_init(|| {
+            self.by_name
+                .values()
+                .filter_map(|specs| specs.last().copied())
+                .filter(|spec| spec.traits.contains(Traits::OBJECT_COMMAND_SURFACE))
+                .collect()
         });
+        let mut matches = specs
+            .iter()
+            .filter_map(|spec| spec.resolve_subcommand(word));
         let method = matches.next()?;
         matches.next().is_none().then_some(method)
     }
@@ -3097,6 +3115,24 @@ impl CommandRegistry {
         self.by_name.keys().copied()
     }
 
+    /// The commands that `namespace import SOURCE::PATTERN` gives a bare name
+    /// that has no command yet, as `(bare name, command)`. `source` may have a
+    /// leading `::`.
+    pub fn importable_commands<'a>(
+        &'a self,
+        source: &'a str,
+        pattern: &'a str,
+    ) -> impl Iterator<Item = (&'a str, &'a str)> {
+        let source = source.trim_start_matches("::");
+        self.command_names().filter_map(move |command| {
+            let (namespace, name) = command.rsplit_once("::")?;
+            (namespace.trim_start_matches("::") == source
+                && tcl_syntax::glob::string_match(pattern, name)
+                && self.specs(name).is_empty())
+            .then_some((name, command))
+        })
+    }
+
     /// The one-pass semantic projection of this exact registry generation.
     ///
     /// Repeated calls return the same `Arc`. Any later authored insertion or
@@ -3225,6 +3261,7 @@ impl CommandRegistry {
     fn invalidate_effective_semantics(&mut self) {
         self.effective_semantics = OnceLock::new();
         self.construction_specs = OnceLock::new();
+        self.object_surface_specs = OnceLock::new();
         self.rebinding_commands = OnceLock::new();
         self.generation = next_registry_generation();
     }
@@ -3918,6 +3955,11 @@ impl CommandRegistry {
                 specs.last().filter(|s| s.traits.contains(t)).map(|_| *name)
             })
             .collect()
+    }
+
+    /// Every test-definition command.
+    pub fn test_calls(&self) -> impl Iterator<Item = crate::test_call::TestCallSpec> + '_ {
+        (self.by_name.values()).filter_map(|specs| specs.last().and_then(|spec| spec.test_call))
     }
 
     /// Every command with a subcommand whose traits include `t`.
@@ -7309,6 +7351,10 @@ impl std::fmt::Debug for CommandRegistry {
             .field(
                 "construction_specs_cached",
                 &self.construction_specs.get().is_some(),
+            )
+            .field(
+                "object_surface_specs_cached",
+                &self.object_surface_specs.get().is_some(),
             )
             .field(
                 "rebinding_commands_cached",
@@ -11466,6 +11512,29 @@ mod tests {
         for cmd in ["set", "unset", "puts", "nosuchcmd"] {
             assert!(!reg.rmw_first_arg_variable(cmd), "{cmd} must not match");
         }
+    }
+
+    /// The memo behind `object_command_method` must not outlive the command
+    /// table it was read from.
+    #[test]
+    fn object_command_methods_follow_an_inserted_surface() {
+        let mut registry = CommandRegistry::build_default();
+        assert!(registry.is_destructive_object_method("destroy"));
+        let surface = registry
+            .by_name
+            .values()
+            .filter_map(|specs| specs.last())
+            .find(|spec| spec.traits.contains(Traits::OBJECT_COMMAND_SURFACE))
+            .copied()
+            .expect("an object-command surface");
+        registry.insert(CommandSpec {
+            name: "::another::surface",
+            ..surface.clone()
+        });
+        assert!(
+            registry.object_command_method("destroy").is_none(),
+            "two surfaces declare it, so the word names neither"
+        );
     }
 
     #[test]

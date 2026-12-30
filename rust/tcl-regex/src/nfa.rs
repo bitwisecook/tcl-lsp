@@ -25,6 +25,8 @@
 //! simulation from every earlier start, which is cubic on `(a+)+b` over a run
 //! of `a`s with no `b`.
 
+use std::collections::HashMap;
+
 use crate::ast::{Anchor, CharSet, Node};
 use crate::defs::DUPINF;
 
@@ -34,9 +36,9 @@ const MAX_PROGRAM: usize = 20_000;
 
 /// One instruction.
 #[derive(Clone, Copy)]
-pub(crate) enum Inst<'n> {
-    /// Consume one character in the set.
-    Set(&'n CharSet),
+pub(crate) enum Inst {
+    /// Consume one character in the set at this index of [`Program::sets`].
+    Set(usize),
     /// Continue only where the zero-width assertion holds.
     Assert(Anchor),
     /// Continue at both targets.
@@ -47,34 +49,66 @@ pub(crate) enum Inst<'n> {
     Match,
 }
 
-/// A compiled program; execution starts at instruction 0.
-pub(crate) struct Program<'n> {
-    pub(crate) insts: Vec<Inst<'n>>,
+/// A compiled program; execution starts at instruction 0. It owns its sets,
+/// so a [`crate::Regex`] can keep it beside the tree it was compiled from.
+pub(crate) struct Program {
+    pub(crate) insts: Vec<Inst>,
+    pub(crate) sets: Vec<CharSet>,
 }
 
-impl<'n> Program<'n> {
+/// A [`Program`] being emitted, with the index each tree set already has: an
+/// unrolled repeat emits the same set many times.
+struct Emitter {
+    program: Program,
+    set_index: HashMap<*const CharSet, usize>,
+}
+
+impl Program {
     /// The program for `root`, or `None` for a pattern the scan cannot run:
     /// one with a backreference or a lookahead, or too large once unrolled.
-    pub(crate) fn compile(root: &'n Node) -> Option<Self> {
-        let mut program = Self { insts: Vec::new() };
-        program.emit(root)?;
-        program.push(Inst::Match)?;
-        Some(program)
+    pub(crate) fn compile(root: &Node) -> Option<Self> {
+        let mut emitter = Emitter {
+            program: Self {
+                insts: Vec::new(),
+                sets: Vec::new(),
+            },
+            set_index: HashMap::new(),
+        };
+        emitter.emit(root)?;
+        emitter.push(Inst::Match)?;
+        Some(emitter.program)
     }
 
-    fn push(&mut self, inst: Inst<'n>) -> Option<usize> {
-        if self.insts.len() >= MAX_PROGRAM {
+    /// The heap bytes the program holds.
+    pub(crate) fn retained_bytes(&self) -> usize {
+        self.insts.capacity() * std::mem::size_of::<Inst>()
+            + self.sets.capacity() * std::mem::size_of::<CharSet>()
+            + self.sets.iter().map(CharSet::heap_bytes).sum::<usize>()
+    }
+}
+
+impl Emitter {
+    fn push(&mut self, inst: Inst) -> Option<usize> {
+        if self.program.insts.len() >= MAX_PROGRAM {
             return None;
         }
-        self.insts.push(inst);
-        Some(self.insts.len() - 1)
+        self.program.insts.push(inst);
+        Some(self.program.insts.len() - 1)
     }
 
-    fn emit(&mut self, node: &'n Node) -> Option<()> {
+    fn emit(&mut self, node: &Node) -> Option<()> {
         match node {
             Node::Empty => {}
             Node::Set(set) => {
-                self.push(Inst::Set(set))?;
+                let sets = &mut self.program.sets;
+                let index = *self
+                    .set_index
+                    .entry(std::ptr::from_ref(set))
+                    .or_insert_with(|| {
+                        sets.push(set.clone());
+                        sets.len() - 1
+                    });
+                self.push(Inst::Set(index))?;
             }
             Node::Anchor(anchor, _) => {
                 self.push(Inst::Assert(*anchor))?;
@@ -95,13 +129,13 @@ impl<'n> Program<'n> {
                         let split = self.push(Inst::Split(0, 0))?;
                         self.emit(branch)?;
                         exits.push(self.push(Inst::Jump(0))?);
-                        let next = self.insts.len();
-                        self.insts[split] = Inst::Split(split + 1, next);
+                        let next = self.program.insts.len();
+                        self.program.insts[split] = Inst::Split(split + 1, next);
                     }
                 }
-                let end = self.insts.len();
+                let end = self.program.insts.len();
                 for exit in exits {
-                    self.insts[exit] = Inst::Jump(end);
+                    self.program.insts[exit] = Inst::Jump(end);
                 }
             }
             Node::Repeat { sub, min, max, .. } => {
@@ -112,17 +146,17 @@ impl<'n> Program<'n> {
                     let split = self.push(Inst::Split(0, 0))?;
                     self.emit(sub)?;
                     self.push(Inst::Jump(split))?;
-                    let end = self.insts.len();
-                    self.insts[split] = Inst::Split(split + 1, end);
+                    let end = self.program.insts.len();
+                    self.program.insts[split] = Inst::Split(split + 1, end);
                 } else {
                     let mut splits = Vec::new();
                     for _ in (*min).max(0)..*max {
                         splits.push(self.push(Inst::Split(0, 0))?);
                         self.emit(sub)?;
                     }
-                    let end = self.insts.len();
+                    let end = self.program.insts.len();
                     for split in splits {
-                        self.insts[split] = Inst::Split(split + 1, end);
+                        self.program.insts[split] = Inst::Split(split + 1, end);
                     }
                 }
             }

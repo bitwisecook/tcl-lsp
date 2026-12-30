@@ -1,0 +1,2777 @@
+==== 8.4 file ====
+==== 8.4 stdin ====
+--- stderr
+bad option "decode": must be format or scan
+==== 8.5 file ====
+==== 8.5 stdin ====
+--- stderr
+bad option "decode": must be format or scan
+==== 8.6 file ====
+==== 8.6 stdin ====
+strict from shiftjis 41: wrong # args: should be "encoding convertfrom ?encoding? data" (TCL WRONGARGS)
+--- stderr
+wrong # args: should be "encoding convertfrom ?encoding? data"
+==== 9.0 file ====
+strict from shiftjis 41: 41.
+strict from shiftjis 8140: 3000.
+strict from shiftjis 818041: f7.41.
+strict from shiftjis b0: ff70.
+strict from shiftjis 1b24423021: 1b.24.42.30.21.
+strict from shiftjis 1b2458: 1b.24.58.
+strict from shiftjis 1b2442ffff: unexpected byte sequence starting at index 3: '\xFF' (TCL ENCODING ILLEGALSEQUENCE 3)
+strict from shiftjis 1b2442ffff: up to 3
+strict from shiftjis 0041: 0.41.
+strict from shiftjis d83dde00: ff98.3d.ff9e.0.
+strict from shiftjis d83d0041: ff98.3d.0.41.
+strict from shiftjis de00: ff9e.0.
+strict from shiftjis 0001f600: unexpected byte sequence starting at index 2: '\xF6' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from shiftjis 0001f600: up to 2
+strict from shiftjis 00110000: 0.11.0.0.
+strict from shiftjis 41000000d8: 41.0.0.0.ff98.
+strict from shiftjis eda0bdedb880: unexpected byte sequence starting at index 0: '\xED' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from shiftjis eda0bdedb880: up to 0
+strict from shiftjis c080: unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from shiftjis c080: up to 1
+strict to shiftjis 41.3042.4e9c.: 4182a0889f
+strict to shiftjis ac00.5a.: unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to shiftjis ac00.5a.: up to 0
+strict to shiftjis 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to shiftjis 61.d800.62.: up to 1
+strict to shiftjis 61.1f600.62.: unexpected character at index 1: 'U+01F600' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to shiftjis 61.1f600.62.: up to 1
+strict to shiftjis 0.: 00
+strict to shiftjis fffd.: unexpected character at index 0: 'U+00FFFD' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to shiftjis fffd.: up to 0
+strict from jis0208 41: unexpected byte sequence starting at index 0: '\x41' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from jis0208 41: up to 0
+strict from jis0208 8140: unexpected byte sequence starting at index 1: '\x40' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 8140: up to 1
+strict from jis0208 818041: unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 818041: up to 1
+strict from jis0208 b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from jis0208 b0: up to 0
+strict from jis0208 1b24423021: unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 1b24423021: up to 1
+strict from jis0208 1b2458: unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 1b2458: up to 1
+strict from jis0208 1b2442ffff: unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 1b2442ffff: up to 1
+strict from jis0208 0041: 0.
+strict from jis0208 d83dde00: unexpected byte sequence starting at index 1: '\x3D' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 d83dde00: up to 1
+strict from jis0208 d83d0041: unexpected byte sequence starting at index 1: '\x3D' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 d83d0041: up to 1
+strict from jis0208 de00: unexpected byte sequence starting at index 1: '\x00' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 de00: up to 1
+strict from jis0208 0001f600: unexpected byte sequence starting at index 3: '\x00' (TCL ENCODING ILLEGALSEQUENCE 3)
+strict from jis0208 0001f600: up to 3
+strict from jis0208 00110000: 0.0.
+strict from jis0208 41000000d8: unexpected byte sequence starting at index 1: '\x00' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 41000000d8: up to 1
+strict from jis0208 eda0bdedb880: unexpected byte sequence starting at index 1: '\xA0' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 eda0bdedb880: up to 1
+strict from jis0208 c080: unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 c080: up to 1
+strict to jis0208 41.3042.4e9c.: unexpected character at index 0: 'U+000041' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to jis0208 41.3042.4e9c.: up to 0
+strict to jis0208 ac00.5a.: unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to jis0208 ac00.5a.: up to 0
+strict to jis0208 61.d800.62.: unexpected character at index 0: 'U+000061' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to jis0208 61.d800.62.: up to 0
+strict to jis0208 61.1f600.62.: unexpected character at index 0: 'U+000061' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to jis0208 61.1f600.62.: up to 0
+strict to jis0208 0.: 0000
+strict to jis0208 fffd.: unexpected character at index 0: 'U+00FFFD' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to jis0208 fffd.: up to 0
+strict from euc-jp 41: 41.
+strict from euc-jp 8140: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from euc-jp 8140: up to 0
+strict from euc-jp 818041: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from euc-jp 818041: up to 0
+strict from euc-jp b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from euc-jp b0: up to 0
+strict from euc-jp 1b24423021: 1b.24.42.30.21.
+strict from euc-jp 1b2458: 1b.24.58.
+strict from euc-jp 1b2442ffff: unexpected byte sequence starting at index 3: '\xFF' (TCL ENCODING ILLEGALSEQUENCE 3)
+strict from euc-jp 1b2442ffff: up to 3
+strict from euc-jp 0041: 0.41.
+strict from euc-jp d83dde00: unexpected byte sequence starting at index 1: '\x3D' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from euc-jp d83dde00: up to 1
+strict from euc-jp d83d0041: unexpected byte sequence starting at index 1: '\x3D' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from euc-jp d83d0041: up to 1
+strict from euc-jp de00: unexpected byte sequence starting at index 1: '\x00' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from euc-jp de00: up to 1
+strict from euc-jp 0001f600: unexpected byte sequence starting at index 2: '\xF6' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from euc-jp 0001f600: up to 2
+strict from euc-jp 00110000: 0.11.0.0.
+strict from euc-jp 41000000d8: unexpected byte sequence starting at index 4: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from euc-jp 41000000d8: up to 4
+strict from euc-jp eda0bdedb880: unexpected byte sequence starting at index 1: '\xA0' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from euc-jp eda0bdedb880: up to 1
+strict from euc-jp c080: unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from euc-jp c080: up to 1
+strict to euc-jp 41.3042.4e9c.: 41a4a2b0a1
+strict to euc-jp ac00.5a.: unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to euc-jp ac00.5a.: up to 0
+strict to euc-jp 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to euc-jp 61.d800.62.: up to 1
+strict to euc-jp 61.1f600.62.: unexpected character at index 1: 'U+01F600' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to euc-jp 61.1f600.62.: up to 1
+strict to euc-jp 0.: 00
+strict to euc-jp fffd.: unexpected character at index 0: 'U+00FFFD' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to euc-jp fffd.: up to 0
+strict from iso2022-jp 41: 41.
+strict from iso2022-jp 8140: 0.40.
+strict from iso2022-jp 818041: 0.0.41.
+strict from iso2022-jp b0: 0.
+strict from iso2022-jp 1b24423021: 4e9c.
+strict from iso2022-jp 1b2458: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from iso2022-jp 1b2458: up to 0
+strict from iso2022-jp 1b2442ffff: 0.
+strict from iso2022-jp 0041: 0.41.
+strict from iso2022-jp d83dde00: 0.3d.0.0.
+strict from iso2022-jp d83d0041: 0.3d.0.41.
+strict from iso2022-jp de00: 0.0.
+strict from iso2022-jp 0001f600: 0.1.0.0.
+strict from iso2022-jp 00110000: 0.11.0.0.
+strict from iso2022-jp 41000000d8: 41.0.0.0.0.
+strict from iso2022-jp eda0bdedb880: 0.0.0.0.0.0.
+strict from iso2022-jp c080: 0.0.
+strict to iso2022-jp 41.3042.4e9c.: 411b2442242230211b2842
+strict to iso2022-jp ac00.5a.: 1b24284330211b28425a
+strict to iso2022-jp 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to iso2022-jp 61.d800.62.: up to 1
+strict to iso2022-jp 61.1f600.62.: unexpected character at index 1: 'U+01F600' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to iso2022-jp 61.1f600.62.: up to 1
+strict to iso2022-jp 0.: 00
+strict to iso2022-jp fffd.: unexpected character at index 0: 'U+00FFFD' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to iso2022-jp fffd.: up to 0
+strict from iso2022-kr 41: 41.
+strict from iso2022-kr 8140: 81.40.
+strict from iso2022-kr 818041: 81.80.41.
+strict from iso2022-kr b0: b0.
+strict from iso2022-kr 1b24423021: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from iso2022-kr 1b24423021: up to 0
+strict from iso2022-kr 1b2458: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from iso2022-kr 1b2458: up to 0
+strict from iso2022-kr 1b2442ffff: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from iso2022-kr 1b2442ffff: up to 0
+strict from iso2022-kr 0041: 0.41.
+strict from iso2022-kr d83dde00: d8.3d.de.0.
+strict from iso2022-kr d83d0041: d8.3d.0.41.
+strict from iso2022-kr de00: de.0.
+strict from iso2022-kr 0001f600: 0.1.f6.0.
+strict from iso2022-kr 00110000: 0.11.0.0.
+strict from iso2022-kr 41000000d8: 41.0.0.0.d8.
+strict from iso2022-kr eda0bdedb880: ed.a0.bd.ed.b8.80.
+strict from iso2022-kr c080: c0.80.
+strict to iso2022-kr 41.3042.4e9c.: unexpected character at index 2: 'U+004E9C' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict to iso2022-kr 41.3042.4e9c.: up to 4
+strict to iso2022-kr ac00.5a.: 1b2429430e30210f5a
+strict to iso2022-kr 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to iso2022-kr 61.d800.62.: up to 1
+strict to iso2022-kr 61.1f600.62.: unexpected character at index 1: 'U+01F600' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to iso2022-kr 61.1f600.62.: up to 1
+strict to iso2022-kr 0.: 1b24294300
+strict to iso2022-kr fffd.: unexpected character at index 0: 'U+00FFFD' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to iso2022-kr fffd.: up to 0
+strict from utf-16 41: unexpected byte sequence starting at index 0: '\x41' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-16 41: up to 0
+strict from utf-16 8140: 4081.
+strict from utf-16 818041: unexpected byte sequence starting at index 2: '\x41' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from utf-16 818041: up to 2
+strict from utf-16 b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-16 b0: up to 0
+strict from utf-16 1b24423021: unexpected byte sequence starting at index 4: '\x21' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from utf-16 1b24423021: up to 4
+strict from utf-16 1b2458: unexpected byte sequence starting at index 2: '\x58' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from utf-16 1b2458: up to 2
+strict from utf-16 1b2442ffff: unexpected byte sequence starting at index 4: '\xFF' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from utf-16 1b2442ffff: up to 4
+strict from utf-16 0041: 4100.
+strict from utf-16 d83dde00: 3dd8.de.
+strict from utf-16 d83d0041: 3dd8.4100.
+strict from utf-16 de00: de.
+strict from utf-16 0001f600: 100.f6.
+strict from utf-16 00110000: 1100.0.
+strict from utf-16 41000000d8: unexpected byte sequence starting at index 4: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from utf-16 41000000d8: up to 4
+strict from utf-16 eda0bdedb880: a0ed.edbd.80b8.
+strict from utf-16 c080: 80c0.
+strict to utf-16 41.3042.4e9c.: 410042309c4e
+strict to utf-16 ac00.5a.: 00ac5a00
+strict to utf-16 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to utf-16 61.d800.62.: up to 1
+strict to utf-16 61.1f600.62.: 61003dd800de6200
+strict to utf-16 0.: 0000
+strict to utf-16 fffd.: fdff
+strict from ucs-2 41: unexpected byte sequence starting at index 0: '\x41' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from ucs-2 41: up to 0
+strict from ucs-2 8140: 4081.
+strict from ucs-2 818041: unexpected byte sequence starting at index 2: '\x41' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from ucs-2 818041: up to 2
+strict from ucs-2 b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from ucs-2 b0: up to 0
+strict from ucs-2 1b24423021: unexpected byte sequence starting at index 4: '\x21' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from ucs-2 1b24423021: up to 4
+strict from ucs-2 1b2458: unexpected byte sequence starting at index 2: '\x58' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from ucs-2 1b2458: up to 2
+strict from ucs-2 1b2442ffff: unexpected byte sequence starting at index 4: '\xFF' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from ucs-2 1b2442ffff: up to 4
+strict from ucs-2 0041: 4100.
+strict from ucs-2 d83dde00: 3dd8.de.
+strict from ucs-2 d83d0041: 3dd8.4100.
+strict from ucs-2 de00: de.
+strict from ucs-2 0001f600: 100.f6.
+strict from ucs-2 00110000: 1100.0.
+strict from ucs-2 41000000d8: unexpected byte sequence starting at index 4: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from ucs-2 41000000d8: up to 4
+strict from ucs-2 eda0bdedb880: a0ed.edbd.80b8.
+strict from ucs-2 c080: 80c0.
+strict to ucs-2 41.3042.4e9c.: 410042309c4e
+strict to ucs-2 ac00.5a.: 00ac5a00
+strict to ucs-2 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to ucs-2 61.d800.62.: up to 1
+strict to ucs-2 61.1f600.62.: unexpected character at index 1: 'U+01F600' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to ucs-2 61.1f600.62.: up to 1
+strict to ucs-2 0.: 0000
+strict to ucs-2 fffd.: fdff
+strict from utf-32le 41: unexpected byte sequence starting at index 0: '\x41' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 41: up to 0
+strict from utf-32le 8140: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 8140: up to 0
+strict from utf-32le 818041: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 818041: up to 0
+strict from utf-32le b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le b0: up to 0
+strict from utf-32le 1b24423021: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 1b24423021: up to 0
+strict from utf-32le 1b2458: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 1b2458: up to 0
+strict from utf-32le 1b2442ffff: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 1b2442ffff: up to 0
+strict from utf-32le 0041: unexpected byte sequence starting at index 0: '\x00' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 0041: up to 0
+strict from utf-32le d83dde00: unexpected byte sequence starting at index 0: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le d83dde00: up to 0
+strict from utf-32le d83d0041: unexpected byte sequence starting at index 0: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le d83d0041: up to 0
+strict from utf-32le de00: unexpected byte sequence starting at index 0: '\xDE' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le de00: up to 0
+strict from utf-32le 0001f600: unexpected byte sequence starting at index 0: '\x00' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 0001f600: up to 0
+strict from utf-32le 00110000: 1100.
+strict from utf-32le 41000000d8: unexpected byte sequence starting at index 4: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from utf-32le 41000000d8: up to 4
+strict from utf-32le eda0bdedb880: unexpected byte sequence starting at index 0: '\xED' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le eda0bdedb880: up to 0
+strict from utf-32le c080: unexpected byte sequence starting at index 0: '\xC0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le c080: up to 0
+strict to utf-32le 41.3042.4e9c.: 41000000423000009c4e0000
+strict to utf-32le ac00.5a.: 00ac00005a000000
+strict to utf-32le 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to utf-32le 61.d800.62.: up to 1
+strict to utf-32le 61.1f600.62.: 6100000000f6010062000000
+strict to utf-32le 0.: 00000000
+strict to utf-32le fffd.: fdff0000
+strict from cesu-8 41: 41.
+strict from cesu-8 8140: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 8140: up to 0
+strict from cesu-8 818041: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 818041: up to 0
+strict from cesu-8 b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 b0: up to 0
+strict from cesu-8 1b24423021: 1b.24.42.30.21.
+strict from cesu-8 1b2458: 1b.24.58.
+strict from cesu-8 1b2442ffff: unexpected byte sequence starting at index 3: '\xFF' (TCL ENCODING ILLEGALSEQUENCE 3)
+strict from cesu-8 1b2442ffff: up to 3
+strict from cesu-8 0041: 0.41.
+strict from cesu-8 d83dde00: unexpected byte sequence starting at index 0: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 d83dde00: up to 0
+strict from cesu-8 d83d0041: unexpected byte sequence starting at index 0: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 d83d0041: up to 0
+strict from cesu-8 de00: unexpected byte sequence starting at index 0: '\xDE' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 de00: up to 0
+strict from cesu-8 0001f600: unexpected byte sequence starting at index 2: '\xF6' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from cesu-8 0001f600: up to 2
+strict from cesu-8 00110000: 0.11.0.0.
+strict from cesu-8 41000000d8: unexpected byte sequence starting at index 4: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from cesu-8 41000000d8: up to 4
+strict from cesu-8 eda0bdedb880: 1f600.
+strict from cesu-8 c080: unexpected byte sequence starting at index 0: '\xC0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 c080: up to 0
+strict to cesu-8 41.3042.4e9c.: 41e38182e4ba9c
+strict to cesu-8 ac00.5a.: eab0805a
+strict to cesu-8 61.d800.62.: 61eda08062
+strict to cesu-8 61.1f600.62.: 61eda0bdedb88062
+strict to cesu-8 0.: 00
+strict to cesu-8 fffd.: efbfbd
+tcl8 from shiftjis 41: 41.
+tcl8 from shiftjis 8140: 3000.
+tcl8 from shiftjis 818041: f7.41.
+tcl8 from shiftjis b0: ff70.
+tcl8 from shiftjis 1b24423021: 1b.24.42.30.21.
+tcl8 from shiftjis 1b2458: 1b.24.58.
+tcl8 from shiftjis 1b2442ffff: 1b.24.42.ff.ff.
+tcl8 from shiftjis 0041: 0.41.
+tcl8 from shiftjis d83dde00: ff98.3d.ff9e.0.
+tcl8 from shiftjis d83d0041: ff98.3d.0.41.
+tcl8 from shiftjis de00: ff9e.0.
+tcl8 from shiftjis 0001f600: 0.1.f6.0.
+tcl8 from shiftjis 00110000: 0.11.0.0.
+tcl8 from shiftjis 41000000d8: 41.0.0.0.ff98.
+tcl8 from shiftjis eda0bdedb880: ed.a0.ff7d.ed.ff78.20ac.
+tcl8 from shiftjis c080: ff80.20ac.
+tcl8 to shiftjis 41.3042.4e9c.: 4182a0889f
+tcl8 to shiftjis ac00.5a.: 3f5a
+tcl8 to shiftjis 61.d800.62.: 613f62
+tcl8 to shiftjis 61.1f600.62.: 613f62
+tcl8 to shiftjis 0.: 00
+tcl8 to shiftjis fffd.: 3f
+tcl8 from jis0208 41: 41.
+tcl8 from jis0208 8140: 81.40.
+tcl8 from jis0208 818041: 81.20ac.41.
+tcl8 from jis0208 b0: b0.
+tcl8 from jis0208 1b24423021: 1b.3062.4e9c.
+tcl8 from jis0208 1b2458: 1b.3078.
+tcl8 from jis0208 1b2442ffff: 1b.3062.ff.ff.
+tcl8 from jis0208 0041: 0.
+tcl8 from jis0208 d83dde00: d8.3d.de.0.
+tcl8 from jis0208 d83d0041: d8.3d.0.
+tcl8 from jis0208 de00: de.0.
+tcl8 from jis0208 0001f600: 0.f6.0.
+tcl8 from jis0208 00110000: 0.0.
+tcl8 from jis0208 41000000d8: 41.0.0.
+tcl8 from jis0208 eda0bdedb880: ed.a0.bd.ed.b8.80.
+tcl8 from jis0208 c080: c0.80.
+tcl8 to jis0208 41.3042.4e9c.: 212924223021
+tcl8 to jis0208 ac00.5a.: 21292129
+tcl8 to jis0208 61.d800.62.: 212921292129
+tcl8 to jis0208 61.1f600.62.: 212921292129
+tcl8 to jis0208 0.: 0000
+tcl8 to jis0208 fffd.: 2129
+tcl8 from euc-jp 41: 41.
+tcl8 from euc-jp 8140: 81.40.
+tcl8 from euc-jp 818041: 81.20ac.41.
+tcl8 from euc-jp b0: b0.
+tcl8 from euc-jp 1b24423021: 1b.24.42.30.21.
+tcl8 from euc-jp 1b2458: 1b.24.58.
+tcl8 from euc-jp 1b2442ffff: 1b.24.42.ff.ff.
+tcl8 from euc-jp 0041: 0.41.
+tcl8 from euc-jp d83dde00: d8.3d.de.0.
+tcl8 from euc-jp d83d0041: d8.3d.0.41.
+tcl8 from euc-jp de00: de.0.
+tcl8 from euc-jp 0001f600: 0.1.f6.0.
+tcl8 from euc-jp 00110000: 0.11.0.0.
+tcl8 from euc-jp 41000000d8: 41.0.0.0.d8.
+tcl8 from euc-jp eda0bdedb880: ed.a0.6e1a.b8.20ac.
+tcl8 from euc-jp c080: c0.20ac.
+tcl8 to euc-jp 41.3042.4e9c.: 41a4a2b0a1
+tcl8 to euc-jp ac00.5a.: 3f5a
+tcl8 to euc-jp 61.d800.62.: 613f62
+tcl8 to euc-jp 61.1f600.62.: 613f62
+tcl8 to euc-jp 0.: 00
+tcl8 to euc-jp fffd.: 3f
+tcl8 from iso2022-jp 41: 41.
+tcl8 from iso2022-jp 8140: 0.40.
+tcl8 from iso2022-jp 818041: 0.0.41.
+tcl8 from iso2022-jp b0: 0.
+tcl8 from iso2022-jp 1b24423021: 4e9c.
+tcl8 from iso2022-jp 1b2458: fffd.
+tcl8 from iso2022-jp 1b2442ffff: 0.
+tcl8 from iso2022-jp 0041: 0.41.
+tcl8 from iso2022-jp d83dde00: 0.3d.0.0.
+tcl8 from iso2022-jp d83d0041: 0.3d.0.41.
+tcl8 from iso2022-jp de00: 0.0.
+tcl8 from iso2022-jp 0001f600: 0.1.0.0.
+tcl8 from iso2022-jp 00110000: 0.11.0.0.
+tcl8 from iso2022-jp 41000000d8: 41.0.0.0.0.
+tcl8 from iso2022-jp eda0bdedb880: 0.0.0.0.0.0.
+tcl8 from iso2022-jp c080: 0.0.
+tcl8 to iso2022-jp 41.3042.4e9c.: 411b2442242230211b2842
+tcl8 to iso2022-jp ac00.5a.: 1b24284330211b28425a
+tcl8 to iso2022-jp 61.d800.62.: 613f62
+tcl8 to iso2022-jp 61.1f600.62.: 613f62
+tcl8 to iso2022-jp 0.: 00
+tcl8 to iso2022-jp fffd.: 3f
+tcl8 from iso2022-kr 41: 41.
+tcl8 from iso2022-kr 8140: 81.40.
+tcl8 from iso2022-kr 818041: 81.80.41.
+tcl8 from iso2022-kr b0: b0.
+tcl8 from iso2022-kr 1b24423021: fffd.21.
+tcl8 from iso2022-kr 1b2458: fffd.
+tcl8 from iso2022-kr 1b2442ffff: fffd.ff.
+tcl8 from iso2022-kr 0041: 0.41.
+tcl8 from iso2022-kr d83dde00: d8.3d.de.0.
+tcl8 from iso2022-kr d83d0041: d8.3d.0.41.
+tcl8 from iso2022-kr de00: de.0.
+tcl8 from iso2022-kr 0001f600: 0.1.f6.0.
+tcl8 from iso2022-kr 00110000: 0.11.0.0.
+tcl8 from iso2022-kr 41000000d8: 41.0.0.0.d8.
+tcl8 from iso2022-kr eda0bdedb880: ed.a0.bd.ed.b8.80.
+tcl8 from iso2022-kr c080: c0.80.
+tcl8 to iso2022-kr 41.3042.4e9c.: 1b242943410e2a22233f0f
+tcl8 to iso2022-kr ac00.5a.: 1b2429430e30210f5a
+tcl8 to iso2022-kr 61.d800.62.: 1b242943613f62
+tcl8 to iso2022-kr 61.1f600.62.: 1b242943613f62
+tcl8 to iso2022-kr 0.: 1b24294300
+tcl8 to iso2022-kr fffd.: 1b2429433f
+tcl8 from utf-16 41: fffd.
+tcl8 from utf-16 8140: 4081.
+tcl8 from utf-16 818041: 8081.fffd.
+tcl8 from utf-16 b0: fffd.
+tcl8 from utf-16 1b24423021: 241b.3042.fffd.
+tcl8 from utf-16 1b2458: 241b.fffd.
+tcl8 from utf-16 1b2442ffff: 241b.ff42.fffd.
+tcl8 from utf-16 0041: 4100.
+tcl8 from utf-16 d83dde00: 3dd8.de.
+tcl8 from utf-16 d83d0041: 3dd8.4100.
+tcl8 from utf-16 de00: de.
+tcl8 from utf-16 0001f600: 100.f6.
+tcl8 from utf-16 00110000: 1100.0.
+tcl8 from utf-16 41000000d8: 41.0.fffd.
+tcl8 from utf-16 eda0bdedb880: a0ed.edbd.80b8.
+tcl8 from utf-16 c080: 80c0.
+tcl8 to utf-16 41.3042.4e9c.: 410042309c4e
+tcl8 to utf-16 ac00.5a.: 00ac5a00
+tcl8 to utf-16 61.d800.62.: 610000d86200
+tcl8 to utf-16 61.1f600.62.: 61003dd800de6200
+tcl8 to utf-16 0.: 0000
+tcl8 to utf-16 fffd.: fdff
+tcl8 from ucs-2 41: fffd.
+tcl8 from ucs-2 8140: 4081.
+tcl8 from ucs-2 818041: 8081.fffd.
+tcl8 from ucs-2 b0: fffd.
+tcl8 from ucs-2 1b24423021: 241b.3042.fffd.
+tcl8 from ucs-2 1b2458: 241b.fffd.
+tcl8 from ucs-2 1b2442ffff: 241b.ff42.fffd.
+tcl8 from ucs-2 0041: 4100.
+tcl8 from ucs-2 d83dde00: 3dd8.de.
+tcl8 from ucs-2 d83d0041: 3dd8.4100.
+tcl8 from ucs-2 de00: de.
+tcl8 from ucs-2 0001f600: 100.f6.
+tcl8 from ucs-2 00110000: 1100.0.
+tcl8 from ucs-2 41000000d8: 41.0.fffd.
+tcl8 from ucs-2 eda0bdedb880: a0ed.edbd.80b8.
+tcl8 from ucs-2 c080: 80c0.
+tcl8 to ucs-2 41.3042.4e9c.: 410042309c4e
+tcl8 to ucs-2 ac00.5a.: 00ac5a00
+tcl8 to ucs-2 61.d800.62.: 610000d86200
+tcl8 to ucs-2 61.1f600.62.: 6100fdff6200
+tcl8 to ucs-2 0.: 0000
+tcl8 to ucs-2 fffd.: fdff
+tcl8 from utf-32le 41: fffd.
+tcl8 from utf-32le 8140: fffd.
+tcl8 from utf-32le 818041: fffd.
+tcl8 from utf-32le b0: fffd.
+tcl8 from utf-32le 1b24423021: fffd.fffd.
+tcl8 from utf-32le 1b2458: fffd.
+tcl8 from utf-32le 1b2442ffff: fffd.fffd.
+tcl8 from utf-32le 0041: fffd.
+tcl8 from utf-32le d83dde00: fffd.
+tcl8 from utf-32le d83d0041: fffd.
+tcl8 from utf-32le de00: fffd.
+tcl8 from utf-32le 0001f600: fffd.
+tcl8 from utf-32le 00110000: 1100.
+tcl8 from utf-32le 41000000d8: 41.fffd.
+tcl8 from utf-32le eda0bdedb880: fffd.fffd.
+tcl8 from utf-32le c080: fffd.
+tcl8 to utf-32le 41.3042.4e9c.: 41000000423000009c4e0000
+tcl8 to utf-32le ac00.5a.: 00ac00005a000000
+tcl8 to utf-32le 61.d800.62.: 6100000000d8000062000000
+tcl8 to utf-32le 61.1f600.62.: 6100000000f6010062000000
+tcl8 to utf-32le 0.: 00000000
+tcl8 to utf-32le fffd.: fdff0000
+tcl8 from cesu-8 41: 41.
+tcl8 from cesu-8 8140: 81.40.
+tcl8 from cesu-8 818041: 81.20ac.41.
+tcl8 from cesu-8 b0: b0.
+tcl8 from cesu-8 1b24423021: 1b.24.42.30.21.
+tcl8 from cesu-8 1b2458: 1b.24.58.
+tcl8 from cesu-8 1b2442ffff: 1b.24.42.ff.ff.
+tcl8 from cesu-8 0041: 0.41.
+tcl8 from cesu-8 d83dde00: d8.3d.de.0.
+tcl8 from cesu-8 d83d0041: d8.3d.0.41.
+tcl8 from cesu-8 de00: de.0.
+tcl8 from cesu-8 0001f600: 0.1.f6.0.
+tcl8 from cesu-8 00110000: 0.11.0.0.
+tcl8 from cesu-8 41000000d8: 41.0.0.0.d8.
+tcl8 from cesu-8 eda0bdedb880: 1f600.
+tcl8 from cesu-8 c080: 0.
+tcl8 to cesu-8 41.3042.4e9c.: 41e38182e4ba9c
+tcl8 to cesu-8 ac00.5a.: eab0805a
+tcl8 to cesu-8 61.d800.62.: 61eda08062
+tcl8 to cesu-8 61.1f600.62.: 61eda0bdedb88062
+tcl8 to cesu-8 0.: 00
+tcl8 to cesu-8 fffd.: efbfbd
+replace from shiftjis 41: 41.
+replace from shiftjis 8140: 3000.
+replace from shiftjis 818041: f7.41.
+replace from shiftjis b0: ff70.
+replace from shiftjis 1b24423021: 1b.24.42.30.21.
+replace from shiftjis 1b2458: 1b.24.58.
+replace from shiftjis 1b2442ffff: 1b.24.42.fffd.fffd.
+replace from shiftjis 0041: 0.41.
+replace from shiftjis d83dde00: ff98.3d.ff9e.0.
+replace from shiftjis d83d0041: ff98.3d.0.41.
+replace from shiftjis de00: ff9e.0.
+replace from shiftjis 0001f600: 0.1.fffd.0.
+replace from shiftjis 00110000: 0.11.0.0.
+replace from shiftjis 41000000d8: 41.0.0.0.ff98.
+replace from shiftjis eda0bdedb880: fffd.fffd.ff7d.fffd.ff78.fffd.
+replace from shiftjis c080: ff80.fffd.
+replace to shiftjis 41.3042.4e9c.: 4182a0889f
+replace to shiftjis ac00.5a.: 3f5a
+replace to shiftjis 61.d800.62.: 613f62
+replace to shiftjis 61.1f600.62.: 613f62
+replace to shiftjis 0.: 00
+replace to shiftjis fffd.: 3f
+replace from jis0208 41: fffd.
+replace from jis0208 8140: fffd.fffd.
+replace from jis0208 818041: fffd.fffd.fffd.
+replace from jis0208 b0: fffd.
+replace from jis0208 1b24423021: fffd.3062.4e9c.
+replace from jis0208 1b2458: fffd.3078.
+replace from jis0208 1b2442ffff: fffd.3062.fffd.fffd.
+replace from jis0208 0041: 0.
+replace from jis0208 d83dde00: fffd.fffd.fffd.fffd.
+replace from jis0208 d83d0041: fffd.fffd.0.
+replace from jis0208 de00: fffd.fffd.
+replace from jis0208 0001f600: 0.fffd.fffd.
+replace from jis0208 00110000: 0.0.
+replace from jis0208 41000000d8: fffd.0.0.
+replace from jis0208 eda0bdedb880: fffd.fffd.fffd.fffd.fffd.fffd.
+replace from jis0208 c080: fffd.fffd.
+replace to jis0208 41.3042.4e9c.: 212924223021
+replace to jis0208 ac00.5a.: 21292129
+replace to jis0208 61.d800.62.: 212921292129
+replace to jis0208 61.1f600.62.: 212921292129
+replace to jis0208 0.: 0000
+replace to jis0208 fffd.: 2129
+replace from euc-jp 41: 41.
+replace from euc-jp 8140: fffd.40.
+replace from euc-jp 818041: fffd.fffd.41.
+replace from euc-jp b0: fffd.
+replace from euc-jp 1b24423021: 1b.24.42.30.21.
+replace from euc-jp 1b2458: 1b.24.58.
+replace from euc-jp 1b2442ffff: 1b.24.42.fffd.fffd.
+replace from euc-jp 0041: 0.41.
+replace from euc-jp d83dde00: fffd.3d.fffd.0.
+replace from euc-jp d83d0041: fffd.3d.0.41.
+replace from euc-jp de00: fffd.0.
+replace from euc-jp 0001f600: 0.1.fffd.0.
+replace from euc-jp 00110000: 0.11.0.0.
+replace from euc-jp 41000000d8: 41.0.0.0.fffd.
+replace from euc-jp eda0bdedb880: fffd.fffd.6e1a.fffd.fffd.
+replace from euc-jp c080: fffd.fffd.
+replace to euc-jp 41.3042.4e9c.: 41a4a2b0a1
+replace to euc-jp ac00.5a.: 3f5a
+replace to euc-jp 61.d800.62.: 613f62
+replace to euc-jp 61.1f600.62.: 613f62
+replace to euc-jp 0.: 00
+replace to euc-jp fffd.: 3f
+replace from iso2022-jp 41: 41.
+replace from iso2022-jp 8140: 0.40.
+replace from iso2022-jp 818041: 0.0.41.
+replace from iso2022-jp b0: 0.
+replace from iso2022-jp 1b24423021: 4e9c.
+replace from iso2022-jp 1b2458: fffd.
+replace from iso2022-jp 1b2442ffff: 0.
+replace from iso2022-jp 0041: 0.41.
+replace from iso2022-jp d83dde00: 0.3d.0.0.
+replace from iso2022-jp d83d0041: 0.3d.0.41.
+replace from iso2022-jp de00: 0.0.
+replace from iso2022-jp 0001f600: 0.1.0.0.
+replace from iso2022-jp 00110000: 0.11.0.0.
+replace from iso2022-jp 41000000d8: 41.0.0.0.0.
+replace from iso2022-jp eda0bdedb880: 0.0.0.0.0.0.
+replace from iso2022-jp c080: 0.0.
+replace to iso2022-jp 41.3042.4e9c.: 411b2442242230211b2842
+replace to iso2022-jp ac00.5a.: 1b24284330211b28425a
+replace to iso2022-jp 61.d800.62.: 613f62
+replace to iso2022-jp 61.1f600.62.: 613f62
+replace to iso2022-jp 0.: 00
+replace to iso2022-jp fffd.: 3f
+replace from iso2022-kr 41: 41.
+replace from iso2022-kr 8140: 81.40.
+replace from iso2022-kr 818041: 81.80.41.
+replace from iso2022-kr b0: b0.
+replace from iso2022-kr 1b24423021: fffd.21.
+replace from iso2022-kr 1b2458: fffd.
+replace from iso2022-kr 1b2442ffff: fffd.ff.
+replace from iso2022-kr 0041: 0.41.
+replace from iso2022-kr d83dde00: d8.3d.de.0.
+replace from iso2022-kr d83d0041: d8.3d.0.41.
+replace from iso2022-kr de00: de.0.
+replace from iso2022-kr 0001f600: 0.1.f6.0.
+replace from iso2022-kr 00110000: 0.11.0.0.
+replace from iso2022-kr 41000000d8: 41.0.0.0.d8.
+replace from iso2022-kr eda0bdedb880: ed.a0.bd.ed.b8.80.
+replace from iso2022-kr c080: c0.80.
+replace to iso2022-kr 41.3042.4e9c.: 1b242943410e2a22233f0f
+replace to iso2022-kr ac00.5a.: 1b2429430e30210f5a
+replace to iso2022-kr 61.d800.62.: 1b242943613f62
+replace to iso2022-kr 61.1f600.62.: 1b242943613f62
+replace to iso2022-kr 0.: 1b24294300
+replace to iso2022-kr fffd.: 1b2429433f
+replace from utf-16 41: fffd.
+replace from utf-16 8140: 4081.
+replace from utf-16 818041: 8081.fffd.
+replace from utf-16 b0: fffd.
+replace from utf-16 1b24423021: 241b.3042.fffd.
+replace from utf-16 1b2458: 241b.fffd.
+replace from utf-16 1b2442ffff: 241b.ff42.fffd.
+replace from utf-16 0041: 4100.
+replace from utf-16 d83dde00: 3dd8.de.
+replace from utf-16 d83d0041: 3dd8.4100.
+replace from utf-16 de00: de.
+replace from utf-16 0001f600: 100.f6.
+replace from utf-16 00110000: 1100.0.
+replace from utf-16 41000000d8: 41.0.fffd.
+replace from utf-16 eda0bdedb880: a0ed.edbd.80b8.
+replace from utf-16 c080: 80c0.
+replace to utf-16 41.3042.4e9c.: 410042309c4e
+replace to utf-16 ac00.5a.: 00ac5a00
+replace to utf-16 61.d800.62.: 6100fdff6200
+replace to utf-16 61.1f600.62.: 61003dd800de6200
+replace to utf-16 0.: 0000
+replace to utf-16 fffd.: fdff
+replace from ucs-2 41: fffd.
+replace from ucs-2 8140: 4081.
+replace from ucs-2 818041: 8081.fffd.
+replace from ucs-2 b0: fffd.
+replace from ucs-2 1b24423021: 241b.3042.fffd.
+replace from ucs-2 1b2458: 241b.fffd.
+replace from ucs-2 1b2442ffff: 241b.ff42.fffd.
+replace from ucs-2 0041: 4100.
+replace from ucs-2 d83dde00: 3dd8.de.
+replace from ucs-2 d83d0041: 3dd8.4100.
+replace from ucs-2 de00: de.
+replace from ucs-2 0001f600: 100.f6.
+replace from ucs-2 00110000: 1100.0.
+replace from ucs-2 41000000d8: 41.0.fffd.
+replace from ucs-2 eda0bdedb880: a0ed.edbd.80b8.
+replace from ucs-2 c080: 80c0.
+replace to ucs-2 41.3042.4e9c.: 410042309c4e
+replace to ucs-2 ac00.5a.: 00ac5a00
+replace to ucs-2 61.d800.62.: 610000d86200
+replace to ucs-2 61.1f600.62.: 6100fdff6200
+replace to ucs-2 0.: 0000
+replace to ucs-2 fffd.: fdff
+replace from utf-32le 41: fffd.
+replace from utf-32le 8140: fffd.
+replace from utf-32le 818041: fffd.
+replace from utf-32le b0: fffd.
+replace from utf-32le 1b24423021: fffd.fffd.
+replace from utf-32le 1b2458: fffd.
+replace from utf-32le 1b2442ffff: fffd.fffd.
+replace from utf-32le 0041: fffd.
+replace from utf-32le d83dde00: fffd.
+replace from utf-32le d83d0041: fffd.
+replace from utf-32le de00: fffd.
+replace from utf-32le 0001f600: fffd.
+replace from utf-32le 00110000: 1100.
+replace from utf-32le 41000000d8: 41.fffd.
+replace from utf-32le eda0bdedb880: fffd.fffd.
+replace from utf-32le c080: fffd.
+replace to utf-32le 41.3042.4e9c.: 41000000423000009c4e0000
+replace to utf-32le ac00.5a.: 00ac00005a000000
+replace to utf-32le 61.d800.62.: 61000000fdff000062000000
+replace to utf-32le 61.1f600.62.: 6100000000f6010062000000
+replace to utf-32le 0.: 00000000
+replace to utf-32le fffd.: fdff0000
+replace from cesu-8 41: 41.
+replace from cesu-8 8140: fffd.40.
+replace from cesu-8 818041: fffd.fffd.41.
+replace from cesu-8 b0: fffd.
+replace from cesu-8 1b24423021: 1b.24.42.30.21.
+replace from cesu-8 1b2458: 1b.24.58.
+replace from cesu-8 1b2442ffff: 1b.24.42.fffd.fffd.
+replace from cesu-8 0041: 0.41.
+replace from cesu-8 d83dde00: fffd.3d.fffd.0.
+replace from cesu-8 d83d0041: fffd.3d.0.41.
+replace from cesu-8 de00: fffd.0.
+replace from cesu-8 0001f600: 0.1.fffd.0.
+replace from cesu-8 00110000: 0.11.0.0.
+replace from cesu-8 41000000d8: 41.0.0.0.fffd.
+replace from cesu-8 eda0bdedb880: 1f600.
+replace from cesu-8 c080: fffd.
+replace to cesu-8 41.3042.4e9c.: 41e38182e4ba9c
+replace to cesu-8 ac00.5a.: eab0805a
+replace to cesu-8 61.d800.62.: 61eda08062
+replace to cesu-8 61.1f600.62.: 61eda0bdedb88062
+replace to cesu-8 0.: 00
+replace to cesu-8 fffd.: efbfbd
+==== 9.0 stdin ====
+strict from shiftjis 41: 41.
+strict from shiftjis 8140: 3000.
+strict from shiftjis 818041: f7.41.
+strict from shiftjis b0: ff70.
+strict from shiftjis 1b24423021: 1b.24.42.30.21.
+strict from shiftjis 1b2458: 1b.24.58.
+strict from shiftjis 1b2442ffff: unexpected byte sequence starting at index 3: '\xFF' (TCL ENCODING ILLEGALSEQUENCE 3)
+strict from shiftjis 1b2442ffff: up to 3
+strict from shiftjis 0041: 0.41.
+strict from shiftjis d83dde00: ff98.3d.ff9e.0.
+strict from shiftjis d83d0041: ff98.3d.0.41.
+strict from shiftjis de00: ff9e.0.
+strict from shiftjis 0001f600: unexpected byte sequence starting at index 2: '\xF6' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from shiftjis 0001f600: up to 2
+strict from shiftjis 00110000: 0.11.0.0.
+strict from shiftjis 41000000d8: 41.0.0.0.ff98.
+strict from shiftjis eda0bdedb880: unexpected byte sequence starting at index 0: '\xED' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from shiftjis eda0bdedb880: up to 0
+strict from shiftjis c080: unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from shiftjis c080: up to 1
+strict to shiftjis 41.3042.4e9c.: 4182a0889f
+strict to shiftjis ac00.5a.: unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to shiftjis ac00.5a.: up to 0
+strict to shiftjis 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to shiftjis 61.d800.62.: up to 1
+strict to shiftjis 61.1f600.62.: unexpected character at index 1: 'U+01F600' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to shiftjis 61.1f600.62.: up to 1
+strict to shiftjis 0.: 00
+strict to shiftjis fffd.: unexpected character at index 0: 'U+00FFFD' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to shiftjis fffd.: up to 0
+strict from jis0208 41: unexpected byte sequence starting at index 0: '\x41' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from jis0208 41: up to 0
+strict from jis0208 8140: unexpected byte sequence starting at index 1: '\x40' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 8140: up to 1
+strict from jis0208 818041: unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 818041: up to 1
+strict from jis0208 b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from jis0208 b0: up to 0
+strict from jis0208 1b24423021: unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 1b24423021: up to 1
+strict from jis0208 1b2458: unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 1b2458: up to 1
+strict from jis0208 1b2442ffff: unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 1b2442ffff: up to 1
+strict from jis0208 0041: 0.
+strict from jis0208 d83dde00: unexpected byte sequence starting at index 1: '\x3D' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 d83dde00: up to 1
+strict from jis0208 d83d0041: unexpected byte sequence starting at index 1: '\x3D' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 d83d0041: up to 1
+strict from jis0208 de00: unexpected byte sequence starting at index 1: '\x00' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 de00: up to 1
+strict from jis0208 0001f600: unexpected byte sequence starting at index 3: '\x00' (TCL ENCODING ILLEGALSEQUENCE 3)
+strict from jis0208 0001f600: up to 3
+strict from jis0208 00110000: 0.0.
+strict from jis0208 41000000d8: unexpected byte sequence starting at index 1: '\x00' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 41000000d8: up to 1
+strict from jis0208 eda0bdedb880: unexpected byte sequence starting at index 1: '\xA0' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 eda0bdedb880: up to 1
+strict from jis0208 c080: unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 c080: up to 1
+strict to jis0208 41.3042.4e9c.: unexpected character at index 0: 'U+000041' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to jis0208 41.3042.4e9c.: up to 0
+strict to jis0208 ac00.5a.: unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to jis0208 ac00.5a.: up to 0
+strict to jis0208 61.d800.62.: unexpected character at index 0: 'U+000061' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to jis0208 61.d800.62.: up to 0
+strict to jis0208 61.1f600.62.: unexpected character at index 0: 'U+000061' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to jis0208 61.1f600.62.: up to 0
+strict to jis0208 0.: 0000
+strict to jis0208 fffd.: unexpected character at index 0: 'U+00FFFD' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to jis0208 fffd.: up to 0
+strict from euc-jp 41: 41.
+strict from euc-jp 8140: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from euc-jp 8140: up to 0
+strict from euc-jp 818041: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from euc-jp 818041: up to 0
+strict from euc-jp b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from euc-jp b0: up to 0
+strict from euc-jp 1b24423021: 1b.24.42.30.21.
+strict from euc-jp 1b2458: 1b.24.58.
+strict from euc-jp 1b2442ffff: unexpected byte sequence starting at index 3: '\xFF' (TCL ENCODING ILLEGALSEQUENCE 3)
+strict from euc-jp 1b2442ffff: up to 3
+strict from euc-jp 0041: 0.41.
+strict from euc-jp d83dde00: unexpected byte sequence starting at index 1: '\x3D' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from euc-jp d83dde00: up to 1
+strict from euc-jp d83d0041: unexpected byte sequence starting at index 1: '\x3D' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from euc-jp d83d0041: up to 1
+strict from euc-jp de00: unexpected byte sequence starting at index 1: '\x00' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from euc-jp de00: up to 1
+strict from euc-jp 0001f600: unexpected byte sequence starting at index 2: '\xF6' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from euc-jp 0001f600: up to 2
+strict from euc-jp 00110000: 0.11.0.0.
+strict from euc-jp 41000000d8: unexpected byte sequence starting at index 4: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from euc-jp 41000000d8: up to 4
+strict from euc-jp eda0bdedb880: unexpected byte sequence starting at index 1: '\xA0' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from euc-jp eda0bdedb880: up to 1
+strict from euc-jp c080: unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from euc-jp c080: up to 1
+strict to euc-jp 41.3042.4e9c.: 41a4a2b0a1
+strict to euc-jp ac00.5a.: unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to euc-jp ac00.5a.: up to 0
+strict to euc-jp 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to euc-jp 61.d800.62.: up to 1
+strict to euc-jp 61.1f600.62.: unexpected character at index 1: 'U+01F600' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to euc-jp 61.1f600.62.: up to 1
+strict to euc-jp 0.: 00
+strict to euc-jp fffd.: unexpected character at index 0: 'U+00FFFD' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to euc-jp fffd.: up to 0
+strict from iso2022-jp 41: 41.
+strict from iso2022-jp 8140: 0.40.
+strict from iso2022-jp 818041: 0.0.41.
+strict from iso2022-jp b0: 0.
+strict from iso2022-jp 1b24423021: 4e9c.
+strict from iso2022-jp 1b2458: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from iso2022-jp 1b2458: up to 0
+strict from iso2022-jp 1b2442ffff: 0.
+strict from iso2022-jp 0041: 0.41.
+strict from iso2022-jp d83dde00: 0.3d.0.0.
+strict from iso2022-jp d83d0041: 0.3d.0.41.
+strict from iso2022-jp de00: 0.0.
+strict from iso2022-jp 0001f600: 0.1.0.0.
+strict from iso2022-jp 00110000: 0.11.0.0.
+strict from iso2022-jp 41000000d8: 41.0.0.0.0.
+strict from iso2022-jp eda0bdedb880: 0.0.0.0.0.0.
+strict from iso2022-jp c080: 0.0.
+strict to iso2022-jp 41.3042.4e9c.: 411b2442242230211b2842
+strict to iso2022-jp ac00.5a.: 1b24284330211b28425a
+strict to iso2022-jp 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to iso2022-jp 61.d800.62.: up to 1
+strict to iso2022-jp 61.1f600.62.: unexpected character at index 1: 'U+01F600' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to iso2022-jp 61.1f600.62.: up to 1
+strict to iso2022-jp 0.: 00
+strict to iso2022-jp fffd.: unexpected character at index 0: 'U+00FFFD' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to iso2022-jp fffd.: up to 0
+strict from iso2022-kr 41: 41.
+strict from iso2022-kr 8140: 81.40.
+strict from iso2022-kr 818041: 81.80.41.
+strict from iso2022-kr b0: b0.
+strict from iso2022-kr 1b24423021: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from iso2022-kr 1b24423021: up to 0
+strict from iso2022-kr 1b2458: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from iso2022-kr 1b2458: up to 0
+strict from iso2022-kr 1b2442ffff: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from iso2022-kr 1b2442ffff: up to 0
+strict from iso2022-kr 0041: 0.41.
+strict from iso2022-kr d83dde00: d8.3d.de.0.
+strict from iso2022-kr d83d0041: d8.3d.0.41.
+strict from iso2022-kr de00: de.0.
+strict from iso2022-kr 0001f600: 0.1.f6.0.
+strict from iso2022-kr 00110000: 0.11.0.0.
+strict from iso2022-kr 41000000d8: 41.0.0.0.d8.
+strict from iso2022-kr eda0bdedb880: ed.a0.bd.ed.b8.80.
+strict from iso2022-kr c080: c0.80.
+strict to iso2022-kr 41.3042.4e9c.: unexpected character at index 2: 'U+004E9C' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict to iso2022-kr 41.3042.4e9c.: up to 4
+strict to iso2022-kr ac00.5a.: 1b2429430e30210f5a
+strict to iso2022-kr 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to iso2022-kr 61.d800.62.: up to 1
+strict to iso2022-kr 61.1f600.62.: unexpected character at index 1: 'U+01F600' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to iso2022-kr 61.1f600.62.: up to 1
+strict to iso2022-kr 0.: 1b24294300
+strict to iso2022-kr fffd.: unexpected character at index 0: 'U+00FFFD' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to iso2022-kr fffd.: up to 0
+strict from utf-16 41: unexpected byte sequence starting at index 0: '\x41' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-16 41: up to 0
+strict from utf-16 8140: 4081.
+strict from utf-16 818041: unexpected byte sequence starting at index 2: '\x41' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from utf-16 818041: up to 2
+strict from utf-16 b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-16 b0: up to 0
+strict from utf-16 1b24423021: unexpected byte sequence starting at index 4: '\x21' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from utf-16 1b24423021: up to 4
+strict from utf-16 1b2458: unexpected byte sequence starting at index 2: '\x58' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from utf-16 1b2458: up to 2
+strict from utf-16 1b2442ffff: unexpected byte sequence starting at index 4: '\xFF' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from utf-16 1b2442ffff: up to 4
+strict from utf-16 0041: 4100.
+strict from utf-16 d83dde00: 3dd8.de.
+strict from utf-16 d83d0041: 3dd8.4100.
+strict from utf-16 de00: de.
+strict from utf-16 0001f600: 100.f6.
+strict from utf-16 00110000: 1100.0.
+strict from utf-16 41000000d8: unexpected byte sequence starting at index 4: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from utf-16 41000000d8: up to 4
+strict from utf-16 eda0bdedb880: a0ed.edbd.80b8.
+strict from utf-16 c080: 80c0.
+strict to utf-16 41.3042.4e9c.: 410042309c4e
+strict to utf-16 ac00.5a.: 00ac5a00
+strict to utf-16 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to utf-16 61.d800.62.: up to 1
+strict to utf-16 61.1f600.62.: 61003dd800de6200
+strict to utf-16 0.: 0000
+strict to utf-16 fffd.: fdff
+strict from ucs-2 41: unexpected byte sequence starting at index 0: '\x41' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from ucs-2 41: up to 0
+strict from ucs-2 8140: 4081.
+strict from ucs-2 818041: unexpected byte sequence starting at index 2: '\x41' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from ucs-2 818041: up to 2
+strict from ucs-2 b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from ucs-2 b0: up to 0
+strict from ucs-2 1b24423021: unexpected byte sequence starting at index 4: '\x21' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from ucs-2 1b24423021: up to 4
+strict from ucs-2 1b2458: unexpected byte sequence starting at index 2: '\x58' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from ucs-2 1b2458: up to 2
+strict from ucs-2 1b2442ffff: unexpected byte sequence starting at index 4: '\xFF' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from ucs-2 1b2442ffff: up to 4
+strict from ucs-2 0041: 4100.
+strict from ucs-2 d83dde00: 3dd8.de.
+strict from ucs-2 d83d0041: 3dd8.4100.
+strict from ucs-2 de00: de.
+strict from ucs-2 0001f600: 100.f6.
+strict from ucs-2 00110000: 1100.0.
+strict from ucs-2 41000000d8: unexpected byte sequence starting at index 4: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from ucs-2 41000000d8: up to 4
+strict from ucs-2 eda0bdedb880: a0ed.edbd.80b8.
+strict from ucs-2 c080: 80c0.
+strict to ucs-2 41.3042.4e9c.: 410042309c4e
+strict to ucs-2 ac00.5a.: 00ac5a00
+strict to ucs-2 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to ucs-2 61.d800.62.: up to 1
+strict to ucs-2 61.1f600.62.: unexpected character at index 1: 'U+01F600' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to ucs-2 61.1f600.62.: up to 1
+strict to ucs-2 0.: 0000
+strict to ucs-2 fffd.: fdff
+strict from utf-32le 41: unexpected byte sequence starting at index 0: '\x41' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 41: up to 0
+strict from utf-32le 8140: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 8140: up to 0
+strict from utf-32le 818041: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 818041: up to 0
+strict from utf-32le b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le b0: up to 0
+strict from utf-32le 1b24423021: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 1b24423021: up to 0
+strict from utf-32le 1b2458: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 1b2458: up to 0
+strict from utf-32le 1b2442ffff: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 1b2442ffff: up to 0
+strict from utf-32le 0041: unexpected byte sequence starting at index 0: '\x00' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 0041: up to 0
+strict from utf-32le d83dde00: unexpected byte sequence starting at index 0: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le d83dde00: up to 0
+strict from utf-32le d83d0041: unexpected byte sequence starting at index 0: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le d83d0041: up to 0
+strict from utf-32le de00: unexpected byte sequence starting at index 0: '\xDE' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le de00: up to 0
+strict from utf-32le 0001f600: unexpected byte sequence starting at index 0: '\x00' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 0001f600: up to 0
+strict from utf-32le 00110000: 1100.
+strict from utf-32le 41000000d8: unexpected byte sequence starting at index 4: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from utf-32le 41000000d8: up to 4
+strict from utf-32le eda0bdedb880: unexpected byte sequence starting at index 0: '\xED' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le eda0bdedb880: up to 0
+strict from utf-32le c080: unexpected byte sequence starting at index 0: '\xC0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le c080: up to 0
+strict to utf-32le 41.3042.4e9c.: 41000000423000009c4e0000
+strict to utf-32le ac00.5a.: 00ac00005a000000
+strict to utf-32le 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to utf-32le 61.d800.62.: up to 1
+strict to utf-32le 61.1f600.62.: 6100000000f6010062000000
+strict to utf-32le 0.: 00000000
+strict to utf-32le fffd.: fdff0000
+strict from cesu-8 41: 41.
+strict from cesu-8 8140: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 8140: up to 0
+strict from cesu-8 818041: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 818041: up to 0
+strict from cesu-8 b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 b0: up to 0
+strict from cesu-8 1b24423021: 1b.24.42.30.21.
+strict from cesu-8 1b2458: 1b.24.58.
+strict from cesu-8 1b2442ffff: unexpected byte sequence starting at index 3: '\xFF' (TCL ENCODING ILLEGALSEQUENCE 3)
+strict from cesu-8 1b2442ffff: up to 3
+strict from cesu-8 0041: 0.41.
+strict from cesu-8 d83dde00: unexpected byte sequence starting at index 0: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 d83dde00: up to 0
+strict from cesu-8 d83d0041: unexpected byte sequence starting at index 0: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 d83d0041: up to 0
+strict from cesu-8 de00: unexpected byte sequence starting at index 0: '\xDE' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 de00: up to 0
+strict from cesu-8 0001f600: unexpected byte sequence starting at index 2: '\xF6' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from cesu-8 0001f600: up to 2
+strict from cesu-8 00110000: 0.11.0.0.
+strict from cesu-8 41000000d8: unexpected byte sequence starting at index 4: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from cesu-8 41000000d8: up to 4
+strict from cesu-8 eda0bdedb880: 1f600.
+strict from cesu-8 c080: unexpected byte sequence starting at index 0: '\xC0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 c080: up to 0
+strict to cesu-8 41.3042.4e9c.: 41e38182e4ba9c
+strict to cesu-8 ac00.5a.: eab0805a
+strict to cesu-8 61.d800.62.: 61eda08062
+strict to cesu-8 61.1f600.62.: 61eda0bdedb88062
+strict to cesu-8 0.: 00
+strict to cesu-8 fffd.: efbfbd
+tcl8 from shiftjis 41: 41.
+tcl8 from shiftjis 8140: 3000.
+tcl8 from shiftjis 818041: f7.41.
+tcl8 from shiftjis b0: ff70.
+tcl8 from shiftjis 1b24423021: 1b.24.42.30.21.
+tcl8 from shiftjis 1b2458: 1b.24.58.
+tcl8 from shiftjis 1b2442ffff: 1b.24.42.ff.ff.
+tcl8 from shiftjis 0041: 0.41.
+tcl8 from shiftjis d83dde00: ff98.3d.ff9e.0.
+tcl8 from shiftjis d83d0041: ff98.3d.0.41.
+tcl8 from shiftjis de00: ff9e.0.
+tcl8 from shiftjis 0001f600: 0.1.f6.0.
+tcl8 from shiftjis 00110000: 0.11.0.0.
+tcl8 from shiftjis 41000000d8: 41.0.0.0.ff98.
+tcl8 from shiftjis eda0bdedb880: ed.a0.ff7d.ed.ff78.20ac.
+tcl8 from shiftjis c080: ff80.20ac.
+tcl8 to shiftjis 41.3042.4e9c.: 4182a0889f
+tcl8 to shiftjis ac00.5a.: 3f5a
+tcl8 to shiftjis 61.d800.62.: 613f62
+tcl8 to shiftjis 61.1f600.62.: 613f62
+tcl8 to shiftjis 0.: 00
+tcl8 to shiftjis fffd.: 3f
+tcl8 from jis0208 41: 41.
+tcl8 from jis0208 8140: 81.40.
+tcl8 from jis0208 818041: 81.20ac.41.
+tcl8 from jis0208 b0: b0.
+tcl8 from jis0208 1b24423021: 1b.3062.4e9c.
+tcl8 from jis0208 1b2458: 1b.3078.
+tcl8 from jis0208 1b2442ffff: 1b.3062.ff.ff.
+tcl8 from jis0208 0041: 0.
+tcl8 from jis0208 d83dde00: d8.3d.de.0.
+tcl8 from jis0208 d83d0041: d8.3d.0.
+tcl8 from jis0208 de00: de.0.
+tcl8 from jis0208 0001f600: 0.f6.0.
+tcl8 from jis0208 00110000: 0.0.
+tcl8 from jis0208 41000000d8: 41.0.0.
+tcl8 from jis0208 eda0bdedb880: ed.a0.bd.ed.b8.80.
+tcl8 from jis0208 c080: c0.80.
+tcl8 to jis0208 41.3042.4e9c.: 212924223021
+tcl8 to jis0208 ac00.5a.: 21292129
+tcl8 to jis0208 61.d800.62.: 212921292129
+tcl8 to jis0208 61.1f600.62.: 212921292129
+tcl8 to jis0208 0.: 0000
+tcl8 to jis0208 fffd.: 2129
+tcl8 from euc-jp 41: 41.
+tcl8 from euc-jp 8140: 81.40.
+tcl8 from euc-jp 818041: 81.20ac.41.
+tcl8 from euc-jp b0: b0.
+tcl8 from euc-jp 1b24423021: 1b.24.42.30.21.
+tcl8 from euc-jp 1b2458: 1b.24.58.
+tcl8 from euc-jp 1b2442ffff: 1b.24.42.ff.ff.
+tcl8 from euc-jp 0041: 0.41.
+tcl8 from euc-jp d83dde00: d8.3d.de.0.
+tcl8 from euc-jp d83d0041: d8.3d.0.41.
+tcl8 from euc-jp de00: de.0.
+tcl8 from euc-jp 0001f600: 0.1.f6.0.
+tcl8 from euc-jp 00110000: 0.11.0.0.
+tcl8 from euc-jp 41000000d8: 41.0.0.0.d8.
+tcl8 from euc-jp eda0bdedb880: ed.a0.6e1a.b8.20ac.
+tcl8 from euc-jp c080: c0.20ac.
+tcl8 to euc-jp 41.3042.4e9c.: 41a4a2b0a1
+tcl8 to euc-jp ac00.5a.: 3f5a
+tcl8 to euc-jp 61.d800.62.: 613f62
+tcl8 to euc-jp 61.1f600.62.: 613f62
+tcl8 to euc-jp 0.: 00
+tcl8 to euc-jp fffd.: 3f
+tcl8 from iso2022-jp 41: 41.
+tcl8 from iso2022-jp 8140: 0.40.
+tcl8 from iso2022-jp 818041: 0.0.41.
+tcl8 from iso2022-jp b0: 0.
+tcl8 from iso2022-jp 1b24423021: 4e9c.
+tcl8 from iso2022-jp 1b2458: fffd.
+tcl8 from iso2022-jp 1b2442ffff: 0.
+tcl8 from iso2022-jp 0041: 0.41.
+tcl8 from iso2022-jp d83dde00: 0.3d.0.0.
+tcl8 from iso2022-jp d83d0041: 0.3d.0.41.
+tcl8 from iso2022-jp de00: 0.0.
+tcl8 from iso2022-jp 0001f600: 0.1.0.0.
+tcl8 from iso2022-jp 00110000: 0.11.0.0.
+tcl8 from iso2022-jp 41000000d8: 41.0.0.0.0.
+tcl8 from iso2022-jp eda0bdedb880: 0.0.0.0.0.0.
+tcl8 from iso2022-jp c080: 0.0.
+tcl8 to iso2022-jp 41.3042.4e9c.: 411b2442242230211b2842
+tcl8 to iso2022-jp ac00.5a.: 1b24284330211b28425a
+tcl8 to iso2022-jp 61.d800.62.: 613f62
+tcl8 to iso2022-jp 61.1f600.62.: 613f62
+tcl8 to iso2022-jp 0.: 00
+tcl8 to iso2022-jp fffd.: 3f
+tcl8 from iso2022-kr 41: 41.
+tcl8 from iso2022-kr 8140: 81.40.
+tcl8 from iso2022-kr 818041: 81.80.41.
+tcl8 from iso2022-kr b0: b0.
+tcl8 from iso2022-kr 1b24423021: fffd.21.
+tcl8 from iso2022-kr 1b2458: fffd.
+tcl8 from iso2022-kr 1b2442ffff: fffd.ff.
+tcl8 from iso2022-kr 0041: 0.41.
+tcl8 from iso2022-kr d83dde00: d8.3d.de.0.
+tcl8 from iso2022-kr d83d0041: d8.3d.0.41.
+tcl8 from iso2022-kr de00: de.0.
+tcl8 from iso2022-kr 0001f600: 0.1.f6.0.
+tcl8 from iso2022-kr 00110000: 0.11.0.0.
+tcl8 from iso2022-kr 41000000d8: 41.0.0.0.d8.
+tcl8 from iso2022-kr eda0bdedb880: ed.a0.bd.ed.b8.80.
+tcl8 from iso2022-kr c080: c0.80.
+tcl8 to iso2022-kr 41.3042.4e9c.: 1b242943410e2a22233f0f
+tcl8 to iso2022-kr ac00.5a.: 1b2429430e30210f5a
+tcl8 to iso2022-kr 61.d800.62.: 1b242943613f62
+tcl8 to iso2022-kr 61.1f600.62.: 1b242943613f62
+tcl8 to iso2022-kr 0.: 1b24294300
+tcl8 to iso2022-kr fffd.: 1b2429433f
+tcl8 from utf-16 41: fffd.
+tcl8 from utf-16 8140: 4081.
+tcl8 from utf-16 818041: 8081.fffd.
+tcl8 from utf-16 b0: fffd.
+tcl8 from utf-16 1b24423021: 241b.3042.fffd.
+tcl8 from utf-16 1b2458: 241b.fffd.
+tcl8 from utf-16 1b2442ffff: 241b.ff42.fffd.
+tcl8 from utf-16 0041: 4100.
+tcl8 from utf-16 d83dde00: 3dd8.de.
+tcl8 from utf-16 d83d0041: 3dd8.4100.
+tcl8 from utf-16 de00: de.
+tcl8 from utf-16 0001f600: 100.f6.
+tcl8 from utf-16 00110000: 1100.0.
+tcl8 from utf-16 41000000d8: 41.0.fffd.
+tcl8 from utf-16 eda0bdedb880: a0ed.edbd.80b8.
+tcl8 from utf-16 c080: 80c0.
+tcl8 to utf-16 41.3042.4e9c.: 410042309c4e
+tcl8 to utf-16 ac00.5a.: 00ac5a00
+tcl8 to utf-16 61.d800.62.: 610000d86200
+tcl8 to utf-16 61.1f600.62.: 61003dd800de6200
+tcl8 to utf-16 0.: 0000
+tcl8 to utf-16 fffd.: fdff
+tcl8 from ucs-2 41: fffd.
+tcl8 from ucs-2 8140: 4081.
+tcl8 from ucs-2 818041: 8081.fffd.
+tcl8 from ucs-2 b0: fffd.
+tcl8 from ucs-2 1b24423021: 241b.3042.fffd.
+tcl8 from ucs-2 1b2458: 241b.fffd.
+tcl8 from ucs-2 1b2442ffff: 241b.ff42.fffd.
+tcl8 from ucs-2 0041: 4100.
+tcl8 from ucs-2 d83dde00: 3dd8.de.
+tcl8 from ucs-2 d83d0041: 3dd8.4100.
+tcl8 from ucs-2 de00: de.
+tcl8 from ucs-2 0001f600: 100.f6.
+tcl8 from ucs-2 00110000: 1100.0.
+tcl8 from ucs-2 41000000d8: 41.0.fffd.
+tcl8 from ucs-2 eda0bdedb880: a0ed.edbd.80b8.
+tcl8 from ucs-2 c080: 80c0.
+tcl8 to ucs-2 41.3042.4e9c.: 410042309c4e
+tcl8 to ucs-2 ac00.5a.: 00ac5a00
+tcl8 to ucs-2 61.d800.62.: 610000d86200
+tcl8 to ucs-2 61.1f600.62.: 6100fdff6200
+tcl8 to ucs-2 0.: 0000
+tcl8 to ucs-2 fffd.: fdff
+tcl8 from utf-32le 41: fffd.
+tcl8 from utf-32le 8140: fffd.
+tcl8 from utf-32le 818041: fffd.
+tcl8 from utf-32le b0: fffd.
+tcl8 from utf-32le 1b24423021: fffd.fffd.
+tcl8 from utf-32le 1b2458: fffd.
+tcl8 from utf-32le 1b2442ffff: fffd.fffd.
+tcl8 from utf-32le 0041: fffd.
+tcl8 from utf-32le d83dde00: fffd.
+tcl8 from utf-32le d83d0041: fffd.
+tcl8 from utf-32le de00: fffd.
+tcl8 from utf-32le 0001f600: fffd.
+tcl8 from utf-32le 00110000: 1100.
+tcl8 from utf-32le 41000000d8: 41.fffd.
+tcl8 from utf-32le eda0bdedb880: fffd.fffd.
+tcl8 from utf-32le c080: fffd.
+tcl8 to utf-32le 41.3042.4e9c.: 41000000423000009c4e0000
+tcl8 to utf-32le ac00.5a.: 00ac00005a000000
+tcl8 to utf-32le 61.d800.62.: 6100000000d8000062000000
+tcl8 to utf-32le 61.1f600.62.: 6100000000f6010062000000
+tcl8 to utf-32le 0.: 00000000
+tcl8 to utf-32le fffd.: fdff0000
+tcl8 from cesu-8 41: 41.
+tcl8 from cesu-8 8140: 81.40.
+tcl8 from cesu-8 818041: 81.20ac.41.
+tcl8 from cesu-8 b0: b0.
+tcl8 from cesu-8 1b24423021: 1b.24.42.30.21.
+tcl8 from cesu-8 1b2458: 1b.24.58.
+tcl8 from cesu-8 1b2442ffff: 1b.24.42.ff.ff.
+tcl8 from cesu-8 0041: 0.41.
+tcl8 from cesu-8 d83dde00: d8.3d.de.0.
+tcl8 from cesu-8 d83d0041: d8.3d.0.41.
+tcl8 from cesu-8 de00: de.0.
+tcl8 from cesu-8 0001f600: 0.1.f6.0.
+tcl8 from cesu-8 00110000: 0.11.0.0.
+tcl8 from cesu-8 41000000d8: 41.0.0.0.d8.
+tcl8 from cesu-8 eda0bdedb880: 1f600.
+tcl8 from cesu-8 c080: 0.
+tcl8 to cesu-8 41.3042.4e9c.: 41e38182e4ba9c
+tcl8 to cesu-8 ac00.5a.: eab0805a
+tcl8 to cesu-8 61.d800.62.: 61eda08062
+tcl8 to cesu-8 61.1f600.62.: 61eda0bdedb88062
+tcl8 to cesu-8 0.: 00
+tcl8 to cesu-8 fffd.: efbfbd
+replace from shiftjis 41: 41.
+replace from shiftjis 8140: 3000.
+replace from shiftjis 818041: f7.41.
+replace from shiftjis b0: ff70.
+replace from shiftjis 1b24423021: 1b.24.42.30.21.
+replace from shiftjis 1b2458: 1b.24.58.
+replace from shiftjis 1b2442ffff: 1b.24.42.fffd.fffd.
+replace from shiftjis 0041: 0.41.
+replace from shiftjis d83dde00: ff98.3d.ff9e.0.
+replace from shiftjis d83d0041: ff98.3d.0.41.
+replace from shiftjis de00: ff9e.0.
+replace from shiftjis 0001f600: 0.1.fffd.0.
+replace from shiftjis 00110000: 0.11.0.0.
+replace from shiftjis 41000000d8: 41.0.0.0.ff98.
+replace from shiftjis eda0bdedb880: fffd.fffd.ff7d.fffd.ff78.fffd.
+replace from shiftjis c080: ff80.fffd.
+replace to shiftjis 41.3042.4e9c.: 4182a0889f
+replace to shiftjis ac00.5a.: 3f5a
+replace to shiftjis 61.d800.62.: 613f62
+replace to shiftjis 61.1f600.62.: 613f62
+replace to shiftjis 0.: 00
+replace to shiftjis fffd.: 3f
+replace from jis0208 41: fffd.
+replace from jis0208 8140: fffd.fffd.
+replace from jis0208 818041: fffd.fffd.fffd.
+replace from jis0208 b0: fffd.
+replace from jis0208 1b24423021: fffd.3062.4e9c.
+replace from jis0208 1b2458: fffd.3078.
+replace from jis0208 1b2442ffff: fffd.3062.fffd.fffd.
+replace from jis0208 0041: 0.
+replace from jis0208 d83dde00: fffd.fffd.fffd.fffd.
+replace from jis0208 d83d0041: fffd.fffd.0.
+replace from jis0208 de00: fffd.fffd.
+replace from jis0208 0001f600: 0.fffd.fffd.
+replace from jis0208 00110000: 0.0.
+replace from jis0208 41000000d8: fffd.0.0.
+replace from jis0208 eda0bdedb880: fffd.fffd.fffd.fffd.fffd.fffd.
+replace from jis0208 c080: fffd.fffd.
+replace to jis0208 41.3042.4e9c.: 212924223021
+replace to jis0208 ac00.5a.: 21292129
+replace to jis0208 61.d800.62.: 212921292129
+replace to jis0208 61.1f600.62.: 212921292129
+replace to jis0208 0.: 0000
+replace to jis0208 fffd.: 2129
+replace from euc-jp 41: 41.
+replace from euc-jp 8140: fffd.40.
+replace from euc-jp 818041: fffd.fffd.41.
+replace from euc-jp b0: fffd.
+replace from euc-jp 1b24423021: 1b.24.42.30.21.
+replace from euc-jp 1b2458: 1b.24.58.
+replace from euc-jp 1b2442ffff: 1b.24.42.fffd.fffd.
+replace from euc-jp 0041: 0.41.
+replace from euc-jp d83dde00: fffd.3d.fffd.0.
+replace from euc-jp d83d0041: fffd.3d.0.41.
+replace from euc-jp de00: fffd.0.
+replace from euc-jp 0001f600: 0.1.fffd.0.
+replace from euc-jp 00110000: 0.11.0.0.
+replace from euc-jp 41000000d8: 41.0.0.0.fffd.
+replace from euc-jp eda0bdedb880: fffd.fffd.6e1a.fffd.fffd.
+replace from euc-jp c080: fffd.fffd.
+replace to euc-jp 41.3042.4e9c.: 41a4a2b0a1
+replace to euc-jp ac00.5a.: 3f5a
+replace to euc-jp 61.d800.62.: 613f62
+replace to euc-jp 61.1f600.62.: 613f62
+replace to euc-jp 0.: 00
+replace to euc-jp fffd.: 3f
+replace from iso2022-jp 41: 41.
+replace from iso2022-jp 8140: 0.40.
+replace from iso2022-jp 818041: 0.0.41.
+replace from iso2022-jp b0: 0.
+replace from iso2022-jp 1b24423021: 4e9c.
+replace from iso2022-jp 1b2458: fffd.
+replace from iso2022-jp 1b2442ffff: 0.
+replace from iso2022-jp 0041: 0.41.
+replace from iso2022-jp d83dde00: 0.3d.0.0.
+replace from iso2022-jp d83d0041: 0.3d.0.41.
+replace from iso2022-jp de00: 0.0.
+replace from iso2022-jp 0001f600: 0.1.0.0.
+replace from iso2022-jp 00110000: 0.11.0.0.
+replace from iso2022-jp 41000000d8: 41.0.0.0.0.
+replace from iso2022-jp eda0bdedb880: 0.0.0.0.0.0.
+replace from iso2022-jp c080: 0.0.
+replace to iso2022-jp 41.3042.4e9c.: 411b2442242230211b2842
+replace to iso2022-jp ac00.5a.: 1b24284330211b28425a
+replace to iso2022-jp 61.d800.62.: 613f62
+replace to iso2022-jp 61.1f600.62.: 613f62
+replace to iso2022-jp 0.: 00
+replace to iso2022-jp fffd.: 3f
+replace from iso2022-kr 41: 41.
+replace from iso2022-kr 8140: 81.40.
+replace from iso2022-kr 818041: 81.80.41.
+replace from iso2022-kr b0: b0.
+replace from iso2022-kr 1b24423021: fffd.21.
+replace from iso2022-kr 1b2458: fffd.
+replace from iso2022-kr 1b2442ffff: fffd.ff.
+replace from iso2022-kr 0041: 0.41.
+replace from iso2022-kr d83dde00: d8.3d.de.0.
+replace from iso2022-kr d83d0041: d8.3d.0.41.
+replace from iso2022-kr de00: de.0.
+replace from iso2022-kr 0001f600: 0.1.f6.0.
+replace from iso2022-kr 00110000: 0.11.0.0.
+replace from iso2022-kr 41000000d8: 41.0.0.0.d8.
+replace from iso2022-kr eda0bdedb880: ed.a0.bd.ed.b8.80.
+replace from iso2022-kr c080: c0.80.
+replace to iso2022-kr 41.3042.4e9c.: 1b242943410e2a22233f0f
+replace to iso2022-kr ac00.5a.: 1b2429430e30210f5a
+replace to iso2022-kr 61.d800.62.: 1b242943613f62
+replace to iso2022-kr 61.1f600.62.: 1b242943613f62
+replace to iso2022-kr 0.: 1b24294300
+replace to iso2022-kr fffd.: 1b2429433f
+replace from utf-16 41: fffd.
+replace from utf-16 8140: 4081.
+replace from utf-16 818041: 8081.fffd.
+replace from utf-16 b0: fffd.
+replace from utf-16 1b24423021: 241b.3042.fffd.
+replace from utf-16 1b2458: 241b.fffd.
+replace from utf-16 1b2442ffff: 241b.ff42.fffd.
+replace from utf-16 0041: 4100.
+replace from utf-16 d83dde00: 3dd8.de.
+replace from utf-16 d83d0041: 3dd8.4100.
+replace from utf-16 de00: de.
+replace from utf-16 0001f600: 100.f6.
+replace from utf-16 00110000: 1100.0.
+replace from utf-16 41000000d8: 41.0.fffd.
+replace from utf-16 eda0bdedb880: a0ed.edbd.80b8.
+replace from utf-16 c080: 80c0.
+replace to utf-16 41.3042.4e9c.: 410042309c4e
+replace to utf-16 ac00.5a.: 00ac5a00
+replace to utf-16 61.d800.62.: 6100fdff6200
+replace to utf-16 61.1f600.62.: 61003dd800de6200
+replace to utf-16 0.: 0000
+replace to utf-16 fffd.: fdff
+replace from ucs-2 41: fffd.
+replace from ucs-2 8140: 4081.
+replace from ucs-2 818041: 8081.fffd.
+replace from ucs-2 b0: fffd.
+replace from ucs-2 1b24423021: 241b.3042.fffd.
+replace from ucs-2 1b2458: 241b.fffd.
+replace from ucs-2 1b2442ffff: 241b.ff42.fffd.
+replace from ucs-2 0041: 4100.
+replace from ucs-2 d83dde00: 3dd8.de.
+replace from ucs-2 d83d0041: 3dd8.4100.
+replace from ucs-2 de00: de.
+replace from ucs-2 0001f600: 100.f6.
+replace from ucs-2 00110000: 1100.0.
+replace from ucs-2 41000000d8: 41.0.fffd.
+replace from ucs-2 eda0bdedb880: a0ed.edbd.80b8.
+replace from ucs-2 c080: 80c0.
+replace to ucs-2 41.3042.4e9c.: 410042309c4e
+replace to ucs-2 ac00.5a.: 00ac5a00
+replace to ucs-2 61.d800.62.: 610000d86200
+replace to ucs-2 61.1f600.62.: 6100fdff6200
+replace to ucs-2 0.: 0000
+replace to ucs-2 fffd.: fdff
+replace from utf-32le 41: fffd.
+replace from utf-32le 8140: fffd.
+replace from utf-32le 818041: fffd.
+replace from utf-32le b0: fffd.
+replace from utf-32le 1b24423021: fffd.fffd.
+replace from utf-32le 1b2458: fffd.
+replace from utf-32le 1b2442ffff: fffd.fffd.
+replace from utf-32le 0041: fffd.
+replace from utf-32le d83dde00: fffd.
+replace from utf-32le d83d0041: fffd.
+replace from utf-32le de00: fffd.
+replace from utf-32le 0001f600: fffd.
+replace from utf-32le 00110000: 1100.
+replace from utf-32le 41000000d8: 41.fffd.
+replace from utf-32le eda0bdedb880: fffd.fffd.
+replace from utf-32le c080: fffd.
+replace to utf-32le 41.3042.4e9c.: 41000000423000009c4e0000
+replace to utf-32le ac00.5a.: 00ac00005a000000
+replace to utf-32le 61.d800.62.: 61000000fdff000062000000
+replace to utf-32le 61.1f600.62.: 6100000000f6010062000000
+replace to utf-32le 0.: 00000000
+replace to utf-32le fffd.: fdff0000
+replace from cesu-8 41: 41.
+replace from cesu-8 8140: fffd.40.
+replace from cesu-8 818041: fffd.fffd.41.
+replace from cesu-8 b0: fffd.
+replace from cesu-8 1b24423021: 1b.24.42.30.21.
+replace from cesu-8 1b2458: 1b.24.58.
+replace from cesu-8 1b2442ffff: 1b.24.42.fffd.fffd.
+replace from cesu-8 0041: 0.41.
+replace from cesu-8 d83dde00: fffd.3d.fffd.0.
+replace from cesu-8 d83d0041: fffd.3d.0.41.
+replace from cesu-8 de00: fffd.0.
+replace from cesu-8 0001f600: 0.1.fffd.0.
+replace from cesu-8 00110000: 0.11.0.0.
+replace from cesu-8 41000000d8: 41.0.0.0.fffd.
+replace from cesu-8 eda0bdedb880: 1f600.
+replace from cesu-8 c080: fffd.
+replace to cesu-8 41.3042.4e9c.: 41e38182e4ba9c
+replace to cesu-8 ac00.5a.: eab0805a
+replace to cesu-8 61.d800.62.: 61eda08062
+replace to cesu-8 61.1f600.62.: 61eda0bdedb88062
+replace to cesu-8 0.: 00
+replace to cesu-8 fffd.: efbfbd
+==== 9.1 file ====
+strict from shiftjis 41: 41.
+strict from shiftjis 8140: 3000.
+strict from shiftjis 818041: f7.41.
+strict from shiftjis b0: ff70.
+strict from shiftjis 1b24423021: 1b.24.42.30.21.
+strict from shiftjis 1b2458: 1b.24.58.
+strict from shiftjis 1b2442ffff: unexpected byte sequence starting at index 3: '\xFF' (TCL ENCODING ILLEGALSEQUENCE 3)
+strict from shiftjis 1b2442ffff: up to 3
+strict from shiftjis 0041: 0.41.
+strict from shiftjis d83dde00: ff98.3d.ff9e.0.
+strict from shiftjis d83d0041: ff98.3d.0.41.
+strict from shiftjis de00: ff9e.0.
+strict from shiftjis 0001f600: unexpected byte sequence starting at index 2: '\xF6' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from shiftjis 0001f600: up to 2
+strict from shiftjis 00110000: 0.11.0.0.
+strict from shiftjis 41000000d8: 41.0.0.0.ff98.
+strict from shiftjis eda0bdedb880: unexpected byte sequence starting at index 0: '\xED' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from shiftjis eda0bdedb880: up to 0
+strict from shiftjis c080: unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from shiftjis c080: up to 1
+strict to shiftjis 41.3042.4e9c.: 4182a0889f
+strict to shiftjis ac00.5a.: unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to shiftjis ac00.5a.: up to 0
+strict to shiftjis 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to shiftjis 61.d800.62.: up to 1
+strict to shiftjis 61.1f600.62.: unexpected character at index 1: 'U+01F600' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to shiftjis 61.1f600.62.: up to 1
+strict to shiftjis 0.: 00
+strict to shiftjis fffd.: unexpected character at index 0: 'U+00FFFD' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to shiftjis fffd.: up to 0
+strict from jis0208 41: unexpected byte sequence starting at index 0: '\x41' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from jis0208 41: up to 0
+strict from jis0208 8140: unexpected byte sequence starting at index 1: '\x40' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 8140: up to 1
+strict from jis0208 818041: unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 818041: up to 1
+strict from jis0208 b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from jis0208 b0: up to 0
+strict from jis0208 1b24423021: unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 1b24423021: up to 1
+strict from jis0208 1b2458: unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 1b2458: up to 1
+strict from jis0208 1b2442ffff: unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 1b2442ffff: up to 1
+strict from jis0208 0041: 0.
+strict from jis0208 d83dde00: unexpected byte sequence starting at index 1: '\x3D' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 d83dde00: up to 1
+strict from jis0208 d83d0041: unexpected byte sequence starting at index 1: '\x3D' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 d83d0041: up to 1
+strict from jis0208 de00: unexpected byte sequence starting at index 1: '\x00' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 de00: up to 1
+strict from jis0208 0001f600: unexpected byte sequence starting at index 3: '\x00' (TCL ENCODING ILLEGALSEQUENCE 3)
+strict from jis0208 0001f600: up to 3
+strict from jis0208 00110000: 0.0.
+strict from jis0208 41000000d8: unexpected byte sequence starting at index 1: '\x00' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 41000000d8: up to 1
+strict from jis0208 eda0bdedb880: unexpected byte sequence starting at index 1: '\xA0' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 eda0bdedb880: up to 1
+strict from jis0208 c080: unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 c080: up to 1
+strict to jis0208 41.3042.4e9c.: unexpected character at index 0: 'U+000041' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to jis0208 41.3042.4e9c.: up to 0
+strict to jis0208 ac00.5a.: unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to jis0208 ac00.5a.: up to 0
+strict to jis0208 61.d800.62.: unexpected character at index 0: 'U+000061' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to jis0208 61.d800.62.: up to 0
+strict to jis0208 61.1f600.62.: unexpected character at index 0: 'U+000061' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to jis0208 61.1f600.62.: up to 0
+strict to jis0208 0.: 0000
+strict to jis0208 fffd.: unexpected character at index 0: 'U+00FFFD' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to jis0208 fffd.: up to 0
+strict from euc-jp 41: 41.
+strict from euc-jp 8140: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from euc-jp 8140: up to 0
+strict from euc-jp 818041: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from euc-jp 818041: up to 0
+strict from euc-jp b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from euc-jp b0: up to 0
+strict from euc-jp 1b24423021: 1b.24.42.30.21.
+strict from euc-jp 1b2458: 1b.24.58.
+strict from euc-jp 1b2442ffff: unexpected byte sequence starting at index 3: '\xFF' (TCL ENCODING ILLEGALSEQUENCE 3)
+strict from euc-jp 1b2442ffff: up to 3
+strict from euc-jp 0041: 0.41.
+strict from euc-jp d83dde00: unexpected byte sequence starting at index 1: '\x3D' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from euc-jp d83dde00: up to 1
+strict from euc-jp d83d0041: unexpected byte sequence starting at index 1: '\x3D' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from euc-jp d83d0041: up to 1
+strict from euc-jp de00: unexpected byte sequence starting at index 1: '\x00' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from euc-jp de00: up to 1
+strict from euc-jp 0001f600: unexpected byte sequence starting at index 2: '\xF6' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from euc-jp 0001f600: up to 2
+strict from euc-jp 00110000: 0.11.0.0.
+strict from euc-jp 41000000d8: unexpected byte sequence starting at index 4: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from euc-jp 41000000d8: up to 4
+strict from euc-jp eda0bdedb880: unexpected byte sequence starting at index 1: '\xA0' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from euc-jp eda0bdedb880: up to 1
+strict from euc-jp c080: unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from euc-jp c080: up to 1
+strict to euc-jp 41.3042.4e9c.: 41a4a2b0a1
+strict to euc-jp ac00.5a.: unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to euc-jp ac00.5a.: up to 0
+strict to euc-jp 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to euc-jp 61.d800.62.: up to 1
+strict to euc-jp 61.1f600.62.: unexpected character at index 1: 'U+01F600' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to euc-jp 61.1f600.62.: up to 1
+strict to euc-jp 0.: 00
+strict to euc-jp fffd.: unexpected character at index 0: 'U+00FFFD' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to euc-jp fffd.: up to 0
+strict from iso2022-jp 41: 41.
+strict from iso2022-jp 8140: 0.40.
+strict from iso2022-jp 818041: 0.0.41.
+strict from iso2022-jp b0: 0.
+strict from iso2022-jp 1b24423021: 4e9c.
+strict from iso2022-jp 1b2458: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from iso2022-jp 1b2458: up to 0
+strict from iso2022-jp 1b2442ffff: 0.
+strict from iso2022-jp 0041: 0.41.
+strict from iso2022-jp d83dde00: 0.3d.0.0.
+strict from iso2022-jp d83d0041: 0.3d.0.41.
+strict from iso2022-jp de00: 0.0.
+strict from iso2022-jp 0001f600: 0.1.0.0.
+strict from iso2022-jp 00110000: 0.11.0.0.
+strict from iso2022-jp 41000000d8: 41.0.0.0.0.
+strict from iso2022-jp eda0bdedb880: 0.0.0.0.0.0.
+strict from iso2022-jp c080: 0.0.
+strict to iso2022-jp 41.3042.4e9c.: 411b2442242230211b2842
+strict to iso2022-jp ac00.5a.: 1b24284330211b28425a
+strict to iso2022-jp 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to iso2022-jp 61.d800.62.: up to 1
+strict to iso2022-jp 61.1f600.62.: unexpected character at index 1: 'U+01F600' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to iso2022-jp 61.1f600.62.: up to 1
+strict to iso2022-jp 0.: 00
+strict to iso2022-jp fffd.: unexpected character at index 0: 'U+00FFFD' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to iso2022-jp fffd.: up to 0
+strict from iso2022-kr 41: 41.
+strict from iso2022-kr 8140: 81.40.
+strict from iso2022-kr 818041: 81.80.41.
+strict from iso2022-kr b0: b0.
+strict from iso2022-kr 1b24423021: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from iso2022-kr 1b24423021: up to 0
+strict from iso2022-kr 1b2458: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from iso2022-kr 1b2458: up to 0
+strict from iso2022-kr 1b2442ffff: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from iso2022-kr 1b2442ffff: up to 0
+strict from iso2022-kr 0041: 0.41.
+strict from iso2022-kr d83dde00: d8.3d.de.0.
+strict from iso2022-kr d83d0041: d8.3d.0.41.
+strict from iso2022-kr de00: de.0.
+strict from iso2022-kr 0001f600: 0.1.f6.0.
+strict from iso2022-kr 00110000: 0.11.0.0.
+strict from iso2022-kr 41000000d8: 41.0.0.0.d8.
+strict from iso2022-kr eda0bdedb880: ed.a0.bd.ed.b8.80.
+strict from iso2022-kr c080: c0.80.
+strict to iso2022-kr 41.3042.4e9c.: unexpected character at index 2: 'U+004E9C' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict to iso2022-kr 41.3042.4e9c.: up to 4
+strict to iso2022-kr ac00.5a.: 1b2429430e30210f5a
+strict to iso2022-kr 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to iso2022-kr 61.d800.62.: up to 1
+strict to iso2022-kr 61.1f600.62.: unexpected character at index 1: 'U+01F600' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to iso2022-kr 61.1f600.62.: up to 1
+strict to iso2022-kr 0.: 1b24294300
+strict to iso2022-kr fffd.: unexpected character at index 0: 'U+00FFFD' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to iso2022-kr fffd.: up to 0
+strict from utf-16 41: unexpected byte sequence starting at index 0: '\x41' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-16 41: up to 0
+strict from utf-16 8140: 4081.
+strict from utf-16 818041: unexpected byte sequence starting at index 2: '\x41' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from utf-16 818041: up to 2
+strict from utf-16 b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-16 b0: up to 0
+strict from utf-16 1b24423021: unexpected byte sequence starting at index 4: '\x21' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from utf-16 1b24423021: up to 4
+strict from utf-16 1b2458: unexpected byte sequence starting at index 2: '\x58' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from utf-16 1b2458: up to 2
+strict from utf-16 1b2442ffff: unexpected byte sequence starting at index 4: '\xFF' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from utf-16 1b2442ffff: up to 4
+strict from utf-16 0041: 4100.
+strict from utf-16 d83dde00: 3dd8.de.
+strict from utf-16 d83d0041: 3dd8.4100.
+strict from utf-16 de00: de.
+strict from utf-16 0001f600: 100.f6.
+strict from utf-16 00110000: 1100.0.
+strict from utf-16 41000000d8: unexpected byte sequence starting at index 4: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from utf-16 41000000d8: up to 4
+strict from utf-16 eda0bdedb880: a0ed.edbd.80b8.
+strict from utf-16 c080: 80c0.
+strict to utf-16 41.3042.4e9c.: 410042309c4e
+strict to utf-16 ac00.5a.: 00ac5a00
+strict to utf-16 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to utf-16 61.d800.62.: up to 1
+strict to utf-16 61.1f600.62.: 61003dd800de6200
+strict to utf-16 0.: 0000
+strict to utf-16 fffd.: fdff
+strict from ucs-2 41: unexpected byte sequence starting at index 0: '\x41' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from ucs-2 41: up to 0
+strict from ucs-2 8140: 4081.
+strict from ucs-2 818041: unexpected byte sequence starting at index 2: '\x41' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from ucs-2 818041: up to 2
+strict from ucs-2 b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from ucs-2 b0: up to 0
+strict from ucs-2 1b24423021: unexpected byte sequence starting at index 4: '\x21' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from ucs-2 1b24423021: up to 4
+strict from ucs-2 1b2458: unexpected byte sequence starting at index 2: '\x58' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from ucs-2 1b2458: up to 2
+strict from ucs-2 1b2442ffff: unexpected byte sequence starting at index 4: '\xFF' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from ucs-2 1b2442ffff: up to 4
+strict from ucs-2 0041: 4100.
+strict from ucs-2 d83dde00: 3dd8.de.
+strict from ucs-2 d83d0041: 3dd8.4100.
+strict from ucs-2 de00: de.
+strict from ucs-2 0001f600: 100.f6.
+strict from ucs-2 00110000: 1100.0.
+strict from ucs-2 41000000d8: unexpected byte sequence starting at index 4: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from ucs-2 41000000d8: up to 4
+strict from ucs-2 eda0bdedb880: a0ed.edbd.80b8.
+strict from ucs-2 c080: 80c0.
+strict to ucs-2 41.3042.4e9c.: 410042309c4e
+strict to ucs-2 ac00.5a.: 00ac5a00
+strict to ucs-2 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to ucs-2 61.d800.62.: up to 1
+strict to ucs-2 61.1f600.62.: unexpected character at index 1: 'U+01F600' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to ucs-2 61.1f600.62.: up to 1
+strict to ucs-2 0.: 0000
+strict to ucs-2 fffd.: fdff
+strict from utf-32le 41: unexpected byte sequence starting at index 0: '\x41' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 41: up to 0
+strict from utf-32le 8140: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 8140: up to 0
+strict from utf-32le 818041: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 818041: up to 0
+strict from utf-32le b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le b0: up to 0
+strict from utf-32le 1b24423021: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 1b24423021: up to 0
+strict from utf-32le 1b2458: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 1b2458: up to 0
+strict from utf-32le 1b2442ffff: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 1b2442ffff: up to 0
+strict from utf-32le 0041: unexpected byte sequence starting at index 0: '\x00' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 0041: up to 0
+strict from utf-32le d83dde00: unexpected byte sequence starting at index 0: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le d83dde00: up to 0
+strict from utf-32le d83d0041: unexpected byte sequence starting at index 0: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le d83d0041: up to 0
+strict from utf-32le de00: unexpected byte sequence starting at index 0: '\xDE' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le de00: up to 0
+strict from utf-32le 0001f600: unexpected byte sequence starting at index 0: '\x00' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 0001f600: up to 0
+strict from utf-32le 00110000: 1100.
+strict from utf-32le 41000000d8: unexpected byte sequence starting at index 4: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from utf-32le 41000000d8: up to 4
+strict from utf-32le eda0bdedb880: unexpected byte sequence starting at index 0: '\xED' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le eda0bdedb880: up to 0
+strict from utf-32le c080: unexpected byte sequence starting at index 0: '\xC0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le c080: up to 0
+strict to utf-32le 41.3042.4e9c.: 41000000423000009c4e0000
+strict to utf-32le ac00.5a.: 00ac00005a000000
+strict to utf-32le 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to utf-32le 61.d800.62.: up to 1
+strict to utf-32le 61.1f600.62.: 6100000000f6010062000000
+strict to utf-32le 0.: 00000000
+strict to utf-32le fffd.: fdff0000
+strict from cesu-8 41: 41.
+strict from cesu-8 8140: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 8140: up to 0
+strict from cesu-8 818041: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 818041: up to 0
+strict from cesu-8 b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 b0: up to 0
+strict from cesu-8 1b24423021: 1b.24.42.30.21.
+strict from cesu-8 1b2458: 1b.24.58.
+strict from cesu-8 1b2442ffff: unexpected byte sequence starting at index 3: '\xFF' (TCL ENCODING ILLEGALSEQUENCE 3)
+strict from cesu-8 1b2442ffff: up to 3
+strict from cesu-8 0041: 0.41.
+strict from cesu-8 d83dde00: unexpected byte sequence starting at index 0: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 d83dde00: up to 0
+strict from cesu-8 d83d0041: unexpected byte sequence starting at index 0: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 d83d0041: up to 0
+strict from cesu-8 de00: unexpected byte sequence starting at index 0: '\xDE' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 de00: up to 0
+strict from cesu-8 0001f600: unexpected byte sequence starting at index 2: '\xF6' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from cesu-8 0001f600: up to 2
+strict from cesu-8 00110000: 0.11.0.0.
+strict from cesu-8 41000000d8: unexpected byte sequence starting at index 4: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from cesu-8 41000000d8: up to 4
+strict from cesu-8 eda0bdedb880: 1f600.
+strict from cesu-8 c080: unexpected byte sequence starting at index 0: '\xC0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 c080: up to 0
+strict to cesu-8 41.3042.4e9c.: 41e38182e4ba9c
+strict to cesu-8 ac00.5a.: eab0805a
+strict to cesu-8 61.d800.62.: 61eda08062
+strict to cesu-8 61.1f600.62.: 61eda0bdedb88062
+strict to cesu-8 0.: 00
+strict to cesu-8 fffd.: efbfbd
+tcl8 from shiftjis 41: 41.
+tcl8 from shiftjis 8140: 3000.
+tcl8 from shiftjis 818041: f7.41.
+tcl8 from shiftjis b0: ff70.
+tcl8 from shiftjis 1b24423021: 1b.24.42.30.21.
+tcl8 from shiftjis 1b2458: 1b.24.58.
+tcl8 from shiftjis 1b2442ffff: 1b.24.42.ff.ff.
+tcl8 from shiftjis 0041: 0.41.
+tcl8 from shiftjis d83dde00: ff98.3d.ff9e.0.
+tcl8 from shiftjis d83d0041: ff98.3d.0.41.
+tcl8 from shiftjis de00: ff9e.0.
+tcl8 from shiftjis 0001f600: 0.1.f6.0.
+tcl8 from shiftjis 00110000: 0.11.0.0.
+tcl8 from shiftjis 41000000d8: 41.0.0.0.ff98.
+tcl8 from shiftjis eda0bdedb880: ed.a0.ff7d.ed.ff78.20ac.
+tcl8 from shiftjis c080: ff80.20ac.
+tcl8 to shiftjis 41.3042.4e9c.: 4182a0889f
+tcl8 to shiftjis ac00.5a.: 3f5a
+tcl8 to shiftjis 61.d800.62.: 613f62
+tcl8 to shiftjis 61.1f600.62.: 613f62
+tcl8 to shiftjis 0.: 00
+tcl8 to shiftjis fffd.: 3f
+tcl8 from jis0208 41: 41.
+tcl8 from jis0208 8140: 81.40.
+tcl8 from jis0208 818041: 81.20ac.41.
+tcl8 from jis0208 b0: b0.
+tcl8 from jis0208 1b24423021: 1b.3062.4e9c.
+tcl8 from jis0208 1b2458: 1b.3078.
+tcl8 from jis0208 1b2442ffff: 1b.3062.ff.ff.
+tcl8 from jis0208 0041: 0.
+tcl8 from jis0208 d83dde00: d8.3d.de.0.
+tcl8 from jis0208 d83d0041: d8.3d.0.
+tcl8 from jis0208 de00: de.0.
+tcl8 from jis0208 0001f600: 0.f6.0.
+tcl8 from jis0208 00110000: 0.0.
+tcl8 from jis0208 41000000d8: 41.0.0.
+tcl8 from jis0208 eda0bdedb880: ed.a0.bd.ed.b8.80.
+tcl8 from jis0208 c080: c0.80.
+tcl8 to jis0208 41.3042.4e9c.: 212924223021
+tcl8 to jis0208 ac00.5a.: 21292129
+tcl8 to jis0208 61.d800.62.: 212921292129
+tcl8 to jis0208 61.1f600.62.: 212921292129
+tcl8 to jis0208 0.: 0000
+tcl8 to jis0208 fffd.: 2129
+tcl8 from euc-jp 41: 41.
+tcl8 from euc-jp 8140: 81.40.
+tcl8 from euc-jp 818041: 81.20ac.41.
+tcl8 from euc-jp b0: b0.
+tcl8 from euc-jp 1b24423021: 1b.24.42.30.21.
+tcl8 from euc-jp 1b2458: 1b.24.58.
+tcl8 from euc-jp 1b2442ffff: 1b.24.42.ff.ff.
+tcl8 from euc-jp 0041: 0.41.
+tcl8 from euc-jp d83dde00: d8.3d.de.0.
+tcl8 from euc-jp d83d0041: d8.3d.0.41.
+tcl8 from euc-jp de00: de.0.
+tcl8 from euc-jp 0001f600: 0.1.f6.0.
+tcl8 from euc-jp 00110000: 0.11.0.0.
+tcl8 from euc-jp 41000000d8: 41.0.0.0.d8.
+tcl8 from euc-jp eda0bdedb880: ed.a0.6e1a.b8.20ac.
+tcl8 from euc-jp c080: c0.20ac.
+tcl8 to euc-jp 41.3042.4e9c.: 41a4a2b0a1
+tcl8 to euc-jp ac00.5a.: 3f5a
+tcl8 to euc-jp 61.d800.62.: 613f62
+tcl8 to euc-jp 61.1f600.62.: 613f62
+tcl8 to euc-jp 0.: 00
+tcl8 to euc-jp fffd.: 3f
+tcl8 from iso2022-jp 41: 41.
+tcl8 from iso2022-jp 8140: 0.40.
+tcl8 from iso2022-jp 818041: 0.0.41.
+tcl8 from iso2022-jp b0: 0.
+tcl8 from iso2022-jp 1b24423021: 4e9c.
+tcl8 from iso2022-jp 1b2458: fffd.
+tcl8 from iso2022-jp 1b2442ffff: 0.
+tcl8 from iso2022-jp 0041: 0.41.
+tcl8 from iso2022-jp d83dde00: 0.3d.0.0.
+tcl8 from iso2022-jp d83d0041: 0.3d.0.41.
+tcl8 from iso2022-jp de00: 0.0.
+tcl8 from iso2022-jp 0001f600: 0.1.0.0.
+tcl8 from iso2022-jp 00110000: 0.11.0.0.
+tcl8 from iso2022-jp 41000000d8: 41.0.0.0.0.
+tcl8 from iso2022-jp eda0bdedb880: 0.0.0.0.0.0.
+tcl8 from iso2022-jp c080: 0.0.
+tcl8 to iso2022-jp 41.3042.4e9c.: 411b2442242230211b2842
+tcl8 to iso2022-jp ac00.5a.: 1b24284330211b28425a
+tcl8 to iso2022-jp 61.d800.62.: 613f62
+tcl8 to iso2022-jp 61.1f600.62.: 613f62
+tcl8 to iso2022-jp 0.: 00
+tcl8 to iso2022-jp fffd.: 3f
+tcl8 from iso2022-kr 41: 41.
+tcl8 from iso2022-kr 8140: 81.40.
+tcl8 from iso2022-kr 818041: 81.80.41.
+tcl8 from iso2022-kr b0: b0.
+tcl8 from iso2022-kr 1b24423021: fffd.21.
+tcl8 from iso2022-kr 1b2458: fffd.
+tcl8 from iso2022-kr 1b2442ffff: fffd.ff.
+tcl8 from iso2022-kr 0041: 0.41.
+tcl8 from iso2022-kr d83dde00: d8.3d.de.0.
+tcl8 from iso2022-kr d83d0041: d8.3d.0.41.
+tcl8 from iso2022-kr de00: de.0.
+tcl8 from iso2022-kr 0001f600: 0.1.f6.0.
+tcl8 from iso2022-kr 00110000: 0.11.0.0.
+tcl8 from iso2022-kr 41000000d8: 41.0.0.0.d8.
+tcl8 from iso2022-kr eda0bdedb880: ed.a0.bd.ed.b8.80.
+tcl8 from iso2022-kr c080: c0.80.
+tcl8 to iso2022-kr 41.3042.4e9c.: 1b242943410e2a22233f0f
+tcl8 to iso2022-kr ac00.5a.: 1b2429430e30210f5a
+tcl8 to iso2022-kr 61.d800.62.: 1b242943613f62
+tcl8 to iso2022-kr 61.1f600.62.: 1b242943613f62
+tcl8 to iso2022-kr 0.: 1b24294300
+tcl8 to iso2022-kr fffd.: 1b2429433f
+tcl8 from utf-16 41: fffd.
+tcl8 from utf-16 8140: 4081.
+tcl8 from utf-16 818041: 8081.fffd.
+tcl8 from utf-16 b0: fffd.
+tcl8 from utf-16 1b24423021: 241b.3042.fffd.
+tcl8 from utf-16 1b2458: 241b.fffd.
+tcl8 from utf-16 1b2442ffff: 241b.ff42.fffd.
+tcl8 from utf-16 0041: 4100.
+tcl8 from utf-16 d83dde00: 3dd8.de.
+tcl8 from utf-16 d83d0041: 3dd8.4100.
+tcl8 from utf-16 de00: de.
+tcl8 from utf-16 0001f600: 100.f6.
+tcl8 from utf-16 00110000: 1100.0.
+tcl8 from utf-16 41000000d8: 41.0.fffd.
+tcl8 from utf-16 eda0bdedb880: a0ed.edbd.80b8.
+tcl8 from utf-16 c080: 80c0.
+tcl8 to utf-16 41.3042.4e9c.: 410042309c4e
+tcl8 to utf-16 ac00.5a.: 00ac5a00
+tcl8 to utf-16 61.d800.62.: 610000d86200
+tcl8 to utf-16 61.1f600.62.: 61003dd800de6200
+tcl8 to utf-16 0.: 0000
+tcl8 to utf-16 fffd.: fdff
+tcl8 from ucs-2 41: fffd.
+tcl8 from ucs-2 8140: 4081.
+tcl8 from ucs-2 818041: 8081.fffd.
+tcl8 from ucs-2 b0: fffd.
+tcl8 from ucs-2 1b24423021: 241b.3042.fffd.
+tcl8 from ucs-2 1b2458: 241b.fffd.
+tcl8 from ucs-2 1b2442ffff: 241b.ff42.fffd.
+tcl8 from ucs-2 0041: 4100.
+tcl8 from ucs-2 d83dde00: 3dd8.de.
+tcl8 from ucs-2 d83d0041: 3dd8.4100.
+tcl8 from ucs-2 de00: de.
+tcl8 from ucs-2 0001f600: 100.f6.
+tcl8 from ucs-2 00110000: 1100.0.
+tcl8 from ucs-2 41000000d8: 41.0.fffd.
+tcl8 from ucs-2 eda0bdedb880: a0ed.edbd.80b8.
+tcl8 from ucs-2 c080: 80c0.
+tcl8 to ucs-2 41.3042.4e9c.: 410042309c4e
+tcl8 to ucs-2 ac00.5a.: 00ac5a00
+tcl8 to ucs-2 61.d800.62.: 610000d86200
+tcl8 to ucs-2 61.1f600.62.: 6100fdff6200
+tcl8 to ucs-2 0.: 0000
+tcl8 to ucs-2 fffd.: fdff
+tcl8 from utf-32le 41: fffd.
+tcl8 from utf-32le 8140: fffd.
+tcl8 from utf-32le 818041: fffd.
+tcl8 from utf-32le b0: fffd.
+tcl8 from utf-32le 1b24423021: fffd.fffd.
+tcl8 from utf-32le 1b2458: fffd.
+tcl8 from utf-32le 1b2442ffff: fffd.fffd.
+tcl8 from utf-32le 0041: fffd.
+tcl8 from utf-32le d83dde00: fffd.
+tcl8 from utf-32le d83d0041: fffd.
+tcl8 from utf-32le de00: fffd.
+tcl8 from utf-32le 0001f600: fffd.
+tcl8 from utf-32le 00110000: 1100.
+tcl8 from utf-32le 41000000d8: 41.fffd.
+tcl8 from utf-32le eda0bdedb880: fffd.fffd.
+tcl8 from utf-32le c080: fffd.
+tcl8 to utf-32le 41.3042.4e9c.: 41000000423000009c4e0000
+tcl8 to utf-32le ac00.5a.: 00ac00005a000000
+tcl8 to utf-32le 61.d800.62.: 6100000000d8000062000000
+tcl8 to utf-32le 61.1f600.62.: 6100000000f6010062000000
+tcl8 to utf-32le 0.: 00000000
+tcl8 to utf-32le fffd.: fdff0000
+tcl8 from cesu-8 41: 41.
+tcl8 from cesu-8 8140: 81.40.
+tcl8 from cesu-8 818041: 81.20ac.41.
+tcl8 from cesu-8 b0: b0.
+tcl8 from cesu-8 1b24423021: 1b.24.42.30.21.
+tcl8 from cesu-8 1b2458: 1b.24.58.
+tcl8 from cesu-8 1b2442ffff: 1b.24.42.ff.ff.
+tcl8 from cesu-8 0041: 0.41.
+tcl8 from cesu-8 d83dde00: d8.3d.de.0.
+tcl8 from cesu-8 d83d0041: d8.3d.0.41.
+tcl8 from cesu-8 de00: de.0.
+tcl8 from cesu-8 0001f600: 0.1.f6.0.
+tcl8 from cesu-8 00110000: 0.11.0.0.
+tcl8 from cesu-8 41000000d8: 41.0.0.0.d8.
+tcl8 from cesu-8 eda0bdedb880: 1f600.
+tcl8 from cesu-8 c080: 0.
+tcl8 to cesu-8 41.3042.4e9c.: 41e38182e4ba9c
+tcl8 to cesu-8 ac00.5a.: eab0805a
+tcl8 to cesu-8 61.d800.62.: 61eda08062
+tcl8 to cesu-8 61.1f600.62.: 61eda0bdedb88062
+tcl8 to cesu-8 0.: 00
+tcl8 to cesu-8 fffd.: efbfbd
+replace from shiftjis 41: 41.
+replace from shiftjis 8140: 3000.
+replace from shiftjis 818041: f7.41.
+replace from shiftjis b0: ff70.
+replace from shiftjis 1b24423021: 1b.24.42.30.21.
+replace from shiftjis 1b2458: 1b.24.58.
+replace from shiftjis 1b2442ffff: 1b.24.42.fffd.fffd.
+replace from shiftjis 0041: 0.41.
+replace from shiftjis d83dde00: ff98.3d.ff9e.0.
+replace from shiftjis d83d0041: ff98.3d.0.41.
+replace from shiftjis de00: ff9e.0.
+replace from shiftjis 0001f600: 0.1.fffd.0.
+replace from shiftjis 00110000: 0.11.0.0.
+replace from shiftjis 41000000d8: 41.0.0.0.ff98.
+replace from shiftjis eda0bdedb880: fffd.fffd.ff7d.fffd.ff78.fffd.
+replace from shiftjis c080: ff80.fffd.
+replace to shiftjis 41.3042.4e9c.: 4182a0889f
+replace to shiftjis ac00.5a.: 3f5a
+replace to shiftjis 61.d800.62.: 613f62
+replace to shiftjis 61.1f600.62.: 613f62
+replace to shiftjis 0.: 00
+replace to shiftjis fffd.: 3f
+replace from jis0208 41: fffd.
+replace from jis0208 8140: fffd.fffd.
+replace from jis0208 818041: fffd.fffd.fffd.
+replace from jis0208 b0: fffd.
+replace from jis0208 1b24423021: fffd.3062.4e9c.
+replace from jis0208 1b2458: fffd.3078.
+replace from jis0208 1b2442ffff: fffd.3062.fffd.fffd.
+replace from jis0208 0041: 0.
+replace from jis0208 d83dde00: fffd.fffd.fffd.fffd.
+replace from jis0208 d83d0041: fffd.fffd.0.
+replace from jis0208 de00: fffd.fffd.
+replace from jis0208 0001f600: 0.fffd.fffd.
+replace from jis0208 00110000: 0.0.
+replace from jis0208 41000000d8: fffd.0.0.
+replace from jis0208 eda0bdedb880: fffd.fffd.fffd.fffd.fffd.fffd.
+replace from jis0208 c080: fffd.fffd.
+replace to jis0208 41.3042.4e9c.: 212924223021
+replace to jis0208 ac00.5a.: 21292129
+replace to jis0208 61.d800.62.: 212921292129
+replace to jis0208 61.1f600.62.: 212921292129
+replace to jis0208 0.: 0000
+replace to jis0208 fffd.: 2129
+replace from euc-jp 41: 41.
+replace from euc-jp 8140: fffd.40.
+replace from euc-jp 818041: fffd.fffd.41.
+replace from euc-jp b0: fffd.
+replace from euc-jp 1b24423021: 1b.24.42.30.21.
+replace from euc-jp 1b2458: 1b.24.58.
+replace from euc-jp 1b2442ffff: 1b.24.42.fffd.fffd.
+replace from euc-jp 0041: 0.41.
+replace from euc-jp d83dde00: fffd.3d.fffd.0.
+replace from euc-jp d83d0041: fffd.3d.0.41.
+replace from euc-jp de00: fffd.0.
+replace from euc-jp 0001f600: 0.1.fffd.0.
+replace from euc-jp 00110000: 0.11.0.0.
+replace from euc-jp 41000000d8: 41.0.0.0.fffd.
+replace from euc-jp eda0bdedb880: fffd.fffd.6e1a.fffd.fffd.
+replace from euc-jp c080: fffd.fffd.
+replace to euc-jp 41.3042.4e9c.: 41a4a2b0a1
+replace to euc-jp ac00.5a.: 3f5a
+replace to euc-jp 61.d800.62.: 613f62
+replace to euc-jp 61.1f600.62.: 613f62
+replace to euc-jp 0.: 00
+replace to euc-jp fffd.: 3f
+replace from iso2022-jp 41: 41.
+replace from iso2022-jp 8140: 0.40.
+replace from iso2022-jp 818041: 0.0.41.
+replace from iso2022-jp b0: 0.
+replace from iso2022-jp 1b24423021: 4e9c.
+replace from iso2022-jp 1b2458: fffd.
+replace from iso2022-jp 1b2442ffff: 0.
+replace from iso2022-jp 0041: 0.41.
+replace from iso2022-jp d83dde00: 0.3d.0.0.
+replace from iso2022-jp d83d0041: 0.3d.0.41.
+replace from iso2022-jp de00: 0.0.
+replace from iso2022-jp 0001f600: 0.1.0.0.
+replace from iso2022-jp 00110000: 0.11.0.0.
+replace from iso2022-jp 41000000d8: 41.0.0.0.0.
+replace from iso2022-jp eda0bdedb880: 0.0.0.0.0.0.
+replace from iso2022-jp c080: 0.0.
+replace to iso2022-jp 41.3042.4e9c.: 411b2442242230211b2842
+replace to iso2022-jp ac00.5a.: 1b24284330211b28425a
+replace to iso2022-jp 61.d800.62.: 613f62
+replace to iso2022-jp 61.1f600.62.: 613f62
+replace to iso2022-jp 0.: 00
+replace to iso2022-jp fffd.: 3f
+replace from iso2022-kr 41: 41.
+replace from iso2022-kr 8140: 81.40.
+replace from iso2022-kr 818041: 81.80.41.
+replace from iso2022-kr b0: b0.
+replace from iso2022-kr 1b24423021: fffd.21.
+replace from iso2022-kr 1b2458: fffd.
+replace from iso2022-kr 1b2442ffff: fffd.ff.
+replace from iso2022-kr 0041: 0.41.
+replace from iso2022-kr d83dde00: d8.3d.de.0.
+replace from iso2022-kr d83d0041: d8.3d.0.41.
+replace from iso2022-kr de00: de.0.
+replace from iso2022-kr 0001f600: 0.1.f6.0.
+replace from iso2022-kr 00110000: 0.11.0.0.
+replace from iso2022-kr 41000000d8: 41.0.0.0.d8.
+replace from iso2022-kr eda0bdedb880: ed.a0.bd.ed.b8.80.
+replace from iso2022-kr c080: c0.80.
+replace to iso2022-kr 41.3042.4e9c.: 1b242943410e2a22233f0f
+replace to iso2022-kr ac00.5a.: 1b2429430e30210f5a
+replace to iso2022-kr 61.d800.62.: 1b242943613f62
+replace to iso2022-kr 61.1f600.62.: 1b242943613f62
+replace to iso2022-kr 0.: 1b24294300
+replace to iso2022-kr fffd.: 1b2429433f
+replace from utf-16 41: fffd.
+replace from utf-16 8140: 4081.
+replace from utf-16 818041: 8081.fffd.
+replace from utf-16 b0: fffd.
+replace from utf-16 1b24423021: 241b.3042.fffd.
+replace from utf-16 1b2458: 241b.fffd.
+replace from utf-16 1b2442ffff: 241b.ff42.fffd.
+replace from utf-16 0041: 4100.
+replace from utf-16 d83dde00: 3dd8.de.
+replace from utf-16 d83d0041: 3dd8.4100.
+replace from utf-16 de00: de.
+replace from utf-16 0001f600: 100.f6.
+replace from utf-16 00110000: 1100.0.
+replace from utf-16 41000000d8: 41.0.fffd.
+replace from utf-16 eda0bdedb880: a0ed.edbd.80b8.
+replace from utf-16 c080: 80c0.
+replace to utf-16 41.3042.4e9c.: 410042309c4e
+replace to utf-16 ac00.5a.: 00ac5a00
+replace to utf-16 61.d800.62.: 6100fdff6200
+replace to utf-16 61.1f600.62.: 61003dd800de6200
+replace to utf-16 0.: 0000
+replace to utf-16 fffd.: fdff
+replace from ucs-2 41: fffd.
+replace from ucs-2 8140: 4081.
+replace from ucs-2 818041: 8081.fffd.
+replace from ucs-2 b0: fffd.
+replace from ucs-2 1b24423021: 241b.3042.fffd.
+replace from ucs-2 1b2458: 241b.fffd.
+replace from ucs-2 1b2442ffff: 241b.ff42.fffd.
+replace from ucs-2 0041: 4100.
+replace from ucs-2 d83dde00: 3dd8.de.
+replace from ucs-2 d83d0041: 3dd8.4100.
+replace from ucs-2 de00: de.
+replace from ucs-2 0001f600: 100.f6.
+replace from ucs-2 00110000: 1100.0.
+replace from ucs-2 41000000d8: 41.0.fffd.
+replace from ucs-2 eda0bdedb880: a0ed.edbd.80b8.
+replace from ucs-2 c080: 80c0.
+replace to ucs-2 41.3042.4e9c.: 410042309c4e
+replace to ucs-2 ac00.5a.: 00ac5a00
+replace to ucs-2 61.d800.62.: 610000d86200
+replace to ucs-2 61.1f600.62.: 6100fdff6200
+replace to ucs-2 0.: 0000
+replace to ucs-2 fffd.: fdff
+replace from utf-32le 41: fffd.
+replace from utf-32le 8140: fffd.
+replace from utf-32le 818041: fffd.
+replace from utf-32le b0: fffd.
+replace from utf-32le 1b24423021: fffd.fffd.
+replace from utf-32le 1b2458: fffd.
+replace from utf-32le 1b2442ffff: fffd.fffd.
+replace from utf-32le 0041: fffd.
+replace from utf-32le d83dde00: fffd.
+replace from utf-32le d83d0041: fffd.
+replace from utf-32le de00: fffd.
+replace from utf-32le 0001f600: fffd.
+replace from utf-32le 00110000: 1100.
+replace from utf-32le 41000000d8: 41.fffd.
+replace from utf-32le eda0bdedb880: fffd.fffd.
+replace from utf-32le c080: fffd.
+replace to utf-32le 41.3042.4e9c.: 41000000423000009c4e0000
+replace to utf-32le ac00.5a.: 00ac00005a000000
+replace to utf-32le 61.d800.62.: 61000000fdff000062000000
+replace to utf-32le 61.1f600.62.: 6100000000f6010062000000
+replace to utf-32le 0.: 00000000
+replace to utf-32le fffd.: fdff0000
+replace from cesu-8 41: 41.
+replace from cesu-8 8140: fffd.40.
+replace from cesu-8 818041: fffd.fffd.41.
+replace from cesu-8 b0: fffd.
+replace from cesu-8 1b24423021: 1b.24.42.30.21.
+replace from cesu-8 1b2458: 1b.24.58.
+replace from cesu-8 1b2442ffff: 1b.24.42.fffd.fffd.
+replace from cesu-8 0041: 0.41.
+replace from cesu-8 d83dde00: fffd.3d.fffd.0.
+replace from cesu-8 d83d0041: fffd.3d.0.41.
+replace from cesu-8 de00: fffd.0.
+replace from cesu-8 0001f600: 0.1.fffd.0.
+replace from cesu-8 00110000: 0.11.0.0.
+replace from cesu-8 41000000d8: 41.0.0.0.fffd.
+replace from cesu-8 eda0bdedb880: 1f600.
+replace from cesu-8 c080: fffd.
+replace to cesu-8 41.3042.4e9c.: 41e38182e4ba9c
+replace to cesu-8 ac00.5a.: eab0805a
+replace to cesu-8 61.d800.62.: 61eda08062
+replace to cesu-8 61.1f600.62.: 61eda0bdedb88062
+replace to cesu-8 0.: 00
+replace to cesu-8 fffd.: efbfbd
+==== 9.1 stdin ====
+strict from shiftjis 41: 41.
+strict from shiftjis 8140: 3000.
+strict from shiftjis 818041: f7.41.
+strict from shiftjis b0: ff70.
+strict from shiftjis 1b24423021: 1b.24.42.30.21.
+strict from shiftjis 1b2458: 1b.24.58.
+strict from shiftjis 1b2442ffff: unexpected byte sequence starting at index 3: '\xFF' (TCL ENCODING ILLEGALSEQUENCE 3)
+strict from shiftjis 1b2442ffff: up to 3
+strict from shiftjis 0041: 0.41.
+strict from shiftjis d83dde00: ff98.3d.ff9e.0.
+strict from shiftjis d83d0041: ff98.3d.0.41.
+strict from shiftjis de00: ff9e.0.
+strict from shiftjis 0001f600: unexpected byte sequence starting at index 2: '\xF6' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from shiftjis 0001f600: up to 2
+strict from shiftjis 00110000: 0.11.0.0.
+strict from shiftjis 41000000d8: 41.0.0.0.ff98.
+strict from shiftjis eda0bdedb880: unexpected byte sequence starting at index 0: '\xED' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from shiftjis eda0bdedb880: up to 0
+strict from shiftjis c080: unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from shiftjis c080: up to 1
+strict to shiftjis 41.3042.4e9c.: 4182a0889f
+strict to shiftjis ac00.5a.: unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to shiftjis ac00.5a.: up to 0
+strict to shiftjis 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to shiftjis 61.d800.62.: up to 1
+strict to shiftjis 61.1f600.62.: unexpected character at index 1: 'U+01F600' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to shiftjis 61.1f600.62.: up to 1
+strict to shiftjis 0.: 00
+strict to shiftjis fffd.: unexpected character at index 0: 'U+00FFFD' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to shiftjis fffd.: up to 0
+strict from jis0208 41: unexpected byte sequence starting at index 0: '\x41' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from jis0208 41: up to 0
+strict from jis0208 8140: unexpected byte sequence starting at index 1: '\x40' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 8140: up to 1
+strict from jis0208 818041: unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 818041: up to 1
+strict from jis0208 b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from jis0208 b0: up to 0
+strict from jis0208 1b24423021: unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 1b24423021: up to 1
+strict from jis0208 1b2458: unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 1b2458: up to 1
+strict from jis0208 1b2442ffff: unexpected byte sequence starting at index 1: '\x24' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 1b2442ffff: up to 1
+strict from jis0208 0041: 0.
+strict from jis0208 d83dde00: unexpected byte sequence starting at index 1: '\x3D' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 d83dde00: up to 1
+strict from jis0208 d83d0041: unexpected byte sequence starting at index 1: '\x3D' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 d83d0041: up to 1
+strict from jis0208 de00: unexpected byte sequence starting at index 1: '\x00' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 de00: up to 1
+strict from jis0208 0001f600: unexpected byte sequence starting at index 3: '\x00' (TCL ENCODING ILLEGALSEQUENCE 3)
+strict from jis0208 0001f600: up to 3
+strict from jis0208 00110000: 0.0.
+strict from jis0208 41000000d8: unexpected byte sequence starting at index 1: '\x00' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 41000000d8: up to 1
+strict from jis0208 eda0bdedb880: unexpected byte sequence starting at index 1: '\xA0' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 eda0bdedb880: up to 1
+strict from jis0208 c080: unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from jis0208 c080: up to 1
+strict to jis0208 41.3042.4e9c.: unexpected character at index 0: 'U+000041' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to jis0208 41.3042.4e9c.: up to 0
+strict to jis0208 ac00.5a.: unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to jis0208 ac00.5a.: up to 0
+strict to jis0208 61.d800.62.: unexpected character at index 0: 'U+000061' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to jis0208 61.d800.62.: up to 0
+strict to jis0208 61.1f600.62.: unexpected character at index 0: 'U+000061' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to jis0208 61.1f600.62.: up to 0
+strict to jis0208 0.: 0000
+strict to jis0208 fffd.: unexpected character at index 0: 'U+00FFFD' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to jis0208 fffd.: up to 0
+strict from euc-jp 41: 41.
+strict from euc-jp 8140: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from euc-jp 8140: up to 0
+strict from euc-jp 818041: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from euc-jp 818041: up to 0
+strict from euc-jp b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from euc-jp b0: up to 0
+strict from euc-jp 1b24423021: 1b.24.42.30.21.
+strict from euc-jp 1b2458: 1b.24.58.
+strict from euc-jp 1b2442ffff: unexpected byte sequence starting at index 3: '\xFF' (TCL ENCODING ILLEGALSEQUENCE 3)
+strict from euc-jp 1b2442ffff: up to 3
+strict from euc-jp 0041: 0.41.
+strict from euc-jp d83dde00: unexpected byte sequence starting at index 1: '\x3D' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from euc-jp d83dde00: up to 1
+strict from euc-jp d83d0041: unexpected byte sequence starting at index 1: '\x3D' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from euc-jp d83d0041: up to 1
+strict from euc-jp de00: unexpected byte sequence starting at index 1: '\x00' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from euc-jp de00: up to 1
+strict from euc-jp 0001f600: unexpected byte sequence starting at index 2: '\xF6' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from euc-jp 0001f600: up to 2
+strict from euc-jp 00110000: 0.11.0.0.
+strict from euc-jp 41000000d8: unexpected byte sequence starting at index 4: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from euc-jp 41000000d8: up to 4
+strict from euc-jp eda0bdedb880: unexpected byte sequence starting at index 1: '\xA0' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from euc-jp eda0bdedb880: up to 1
+strict from euc-jp c080: unexpected byte sequence starting at index 1: '\x80' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict from euc-jp c080: up to 1
+strict to euc-jp 41.3042.4e9c.: 41a4a2b0a1
+strict to euc-jp ac00.5a.: unexpected character at index 0: 'U+00AC00' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to euc-jp ac00.5a.: up to 0
+strict to euc-jp 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to euc-jp 61.d800.62.: up to 1
+strict to euc-jp 61.1f600.62.: unexpected character at index 1: 'U+01F600' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to euc-jp 61.1f600.62.: up to 1
+strict to euc-jp 0.: 00
+strict to euc-jp fffd.: unexpected character at index 0: 'U+00FFFD' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to euc-jp fffd.: up to 0
+strict from iso2022-jp 41: 41.
+strict from iso2022-jp 8140: 0.40.
+strict from iso2022-jp 818041: 0.0.41.
+strict from iso2022-jp b0: 0.
+strict from iso2022-jp 1b24423021: 4e9c.
+strict from iso2022-jp 1b2458: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from iso2022-jp 1b2458: up to 0
+strict from iso2022-jp 1b2442ffff: 0.
+strict from iso2022-jp 0041: 0.41.
+strict from iso2022-jp d83dde00: 0.3d.0.0.
+strict from iso2022-jp d83d0041: 0.3d.0.41.
+strict from iso2022-jp de00: 0.0.
+strict from iso2022-jp 0001f600: 0.1.0.0.
+strict from iso2022-jp 00110000: 0.11.0.0.
+strict from iso2022-jp 41000000d8: 41.0.0.0.0.
+strict from iso2022-jp eda0bdedb880: 0.0.0.0.0.0.
+strict from iso2022-jp c080: 0.0.
+strict to iso2022-jp 41.3042.4e9c.: 411b2442242230211b2842
+strict to iso2022-jp ac00.5a.: 1b24284330211b28425a
+strict to iso2022-jp 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to iso2022-jp 61.d800.62.: up to 1
+strict to iso2022-jp 61.1f600.62.: unexpected character at index 1: 'U+01F600' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to iso2022-jp 61.1f600.62.: up to 1
+strict to iso2022-jp 0.: 00
+strict to iso2022-jp fffd.: unexpected character at index 0: 'U+00FFFD' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to iso2022-jp fffd.: up to 0
+strict from iso2022-kr 41: 41.
+strict from iso2022-kr 8140: 81.40.
+strict from iso2022-kr 818041: 81.80.41.
+strict from iso2022-kr b0: b0.
+strict from iso2022-kr 1b24423021: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from iso2022-kr 1b24423021: up to 0
+strict from iso2022-kr 1b2458: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from iso2022-kr 1b2458: up to 0
+strict from iso2022-kr 1b2442ffff: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from iso2022-kr 1b2442ffff: up to 0
+strict from iso2022-kr 0041: 0.41.
+strict from iso2022-kr d83dde00: d8.3d.de.0.
+strict from iso2022-kr d83d0041: d8.3d.0.41.
+strict from iso2022-kr de00: de.0.
+strict from iso2022-kr 0001f600: 0.1.f6.0.
+strict from iso2022-kr 00110000: 0.11.0.0.
+strict from iso2022-kr 41000000d8: 41.0.0.0.d8.
+strict from iso2022-kr eda0bdedb880: ed.a0.bd.ed.b8.80.
+strict from iso2022-kr c080: c0.80.
+strict to iso2022-kr 41.3042.4e9c.: unexpected character at index 2: 'U+004E9C' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict to iso2022-kr 41.3042.4e9c.: up to 4
+strict to iso2022-kr ac00.5a.: 1b2429430e30210f5a
+strict to iso2022-kr 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to iso2022-kr 61.d800.62.: up to 1
+strict to iso2022-kr 61.1f600.62.: unexpected character at index 1: 'U+01F600' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to iso2022-kr 61.1f600.62.: up to 1
+strict to iso2022-kr 0.: 1b24294300
+strict to iso2022-kr fffd.: unexpected character at index 0: 'U+00FFFD' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict to iso2022-kr fffd.: up to 0
+strict from utf-16 41: unexpected byte sequence starting at index 0: '\x41' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-16 41: up to 0
+strict from utf-16 8140: 4081.
+strict from utf-16 818041: unexpected byte sequence starting at index 2: '\x41' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from utf-16 818041: up to 2
+strict from utf-16 b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-16 b0: up to 0
+strict from utf-16 1b24423021: unexpected byte sequence starting at index 4: '\x21' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from utf-16 1b24423021: up to 4
+strict from utf-16 1b2458: unexpected byte sequence starting at index 2: '\x58' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from utf-16 1b2458: up to 2
+strict from utf-16 1b2442ffff: unexpected byte sequence starting at index 4: '\xFF' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from utf-16 1b2442ffff: up to 4
+strict from utf-16 0041: 4100.
+strict from utf-16 d83dde00: 3dd8.de.
+strict from utf-16 d83d0041: 3dd8.4100.
+strict from utf-16 de00: de.
+strict from utf-16 0001f600: 100.f6.
+strict from utf-16 00110000: 1100.0.
+strict from utf-16 41000000d8: unexpected byte sequence starting at index 4: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from utf-16 41000000d8: up to 4
+strict from utf-16 eda0bdedb880: a0ed.edbd.80b8.
+strict from utf-16 c080: 80c0.
+strict to utf-16 41.3042.4e9c.: 410042309c4e
+strict to utf-16 ac00.5a.: 00ac5a00
+strict to utf-16 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to utf-16 61.d800.62.: up to 1
+strict to utf-16 61.1f600.62.: 61003dd800de6200
+strict to utf-16 0.: 0000
+strict to utf-16 fffd.: fdff
+strict from ucs-2 41: unexpected byte sequence starting at index 0: '\x41' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from ucs-2 41: up to 0
+strict from ucs-2 8140: 4081.
+strict from ucs-2 818041: unexpected byte sequence starting at index 2: '\x41' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from ucs-2 818041: up to 2
+strict from ucs-2 b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from ucs-2 b0: up to 0
+strict from ucs-2 1b24423021: unexpected byte sequence starting at index 4: '\x21' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from ucs-2 1b24423021: up to 4
+strict from ucs-2 1b2458: unexpected byte sequence starting at index 2: '\x58' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from ucs-2 1b2458: up to 2
+strict from ucs-2 1b2442ffff: unexpected byte sequence starting at index 4: '\xFF' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from ucs-2 1b2442ffff: up to 4
+strict from ucs-2 0041: 4100.
+strict from ucs-2 d83dde00: 3dd8.de.
+strict from ucs-2 d83d0041: 3dd8.4100.
+strict from ucs-2 de00: de.
+strict from ucs-2 0001f600: 100.f6.
+strict from ucs-2 00110000: 1100.0.
+strict from ucs-2 41000000d8: unexpected byte sequence starting at index 4: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from ucs-2 41000000d8: up to 4
+strict from ucs-2 eda0bdedb880: a0ed.edbd.80b8.
+strict from ucs-2 c080: 80c0.
+strict to ucs-2 41.3042.4e9c.: 410042309c4e
+strict to ucs-2 ac00.5a.: 00ac5a00
+strict to ucs-2 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to ucs-2 61.d800.62.: up to 1
+strict to ucs-2 61.1f600.62.: unexpected character at index 1: 'U+01F600' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to ucs-2 61.1f600.62.: up to 1
+strict to ucs-2 0.: 0000
+strict to ucs-2 fffd.: fdff
+strict from utf-32le 41: unexpected byte sequence starting at index 0: '\x41' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 41: up to 0
+strict from utf-32le 8140: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 8140: up to 0
+strict from utf-32le 818041: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 818041: up to 0
+strict from utf-32le b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le b0: up to 0
+strict from utf-32le 1b24423021: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 1b24423021: up to 0
+strict from utf-32le 1b2458: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 1b2458: up to 0
+strict from utf-32le 1b2442ffff: unexpected byte sequence starting at index 0: '\x1B' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 1b2442ffff: up to 0
+strict from utf-32le 0041: unexpected byte sequence starting at index 0: '\x00' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 0041: up to 0
+strict from utf-32le d83dde00: unexpected byte sequence starting at index 0: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le d83dde00: up to 0
+strict from utf-32le d83d0041: unexpected byte sequence starting at index 0: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le d83d0041: up to 0
+strict from utf-32le de00: unexpected byte sequence starting at index 0: '\xDE' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le de00: up to 0
+strict from utf-32le 0001f600: unexpected byte sequence starting at index 0: '\x00' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le 0001f600: up to 0
+strict from utf-32le 00110000: 1100.
+strict from utf-32le 41000000d8: unexpected byte sequence starting at index 4: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from utf-32le 41000000d8: up to 4
+strict from utf-32le eda0bdedb880: unexpected byte sequence starting at index 0: '\xED' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le eda0bdedb880: up to 0
+strict from utf-32le c080: unexpected byte sequence starting at index 0: '\xC0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from utf-32le c080: up to 0
+strict to utf-32le 41.3042.4e9c.: 41000000423000009c4e0000
+strict to utf-32le ac00.5a.: 00ac00005a000000
+strict to utf-32le 61.d800.62.: unexpected character at index 1: 'U+00D800' (TCL ENCODING ILLEGALSEQUENCE 1)
+strict to utf-32le 61.d800.62.: up to 1
+strict to utf-32le 61.1f600.62.: 6100000000f6010062000000
+strict to utf-32le 0.: 00000000
+strict to utf-32le fffd.: fdff0000
+strict from cesu-8 41: 41.
+strict from cesu-8 8140: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 8140: up to 0
+strict from cesu-8 818041: unexpected byte sequence starting at index 0: '\x81' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 818041: up to 0
+strict from cesu-8 b0: unexpected byte sequence starting at index 0: '\xB0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 b0: up to 0
+strict from cesu-8 1b24423021: 1b.24.42.30.21.
+strict from cesu-8 1b2458: 1b.24.58.
+strict from cesu-8 1b2442ffff: unexpected byte sequence starting at index 3: '\xFF' (TCL ENCODING ILLEGALSEQUENCE 3)
+strict from cesu-8 1b2442ffff: up to 3
+strict from cesu-8 0041: 0.41.
+strict from cesu-8 d83dde00: unexpected byte sequence starting at index 0: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 d83dde00: up to 0
+strict from cesu-8 d83d0041: unexpected byte sequence starting at index 0: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 d83d0041: up to 0
+strict from cesu-8 de00: unexpected byte sequence starting at index 0: '\xDE' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 de00: up to 0
+strict from cesu-8 0001f600: unexpected byte sequence starting at index 2: '\xF6' (TCL ENCODING ILLEGALSEQUENCE 2)
+strict from cesu-8 0001f600: up to 2
+strict from cesu-8 00110000: 0.11.0.0.
+strict from cesu-8 41000000d8: unexpected byte sequence starting at index 4: '\xD8' (TCL ENCODING ILLEGALSEQUENCE 4)
+strict from cesu-8 41000000d8: up to 4
+strict from cesu-8 eda0bdedb880: 1f600.
+strict from cesu-8 c080: unexpected byte sequence starting at index 0: '\xC0' (TCL ENCODING ILLEGALSEQUENCE 0)
+strict from cesu-8 c080: up to 0
+strict to cesu-8 41.3042.4e9c.: 41e38182e4ba9c
+strict to cesu-8 ac00.5a.: eab0805a
+strict to cesu-8 61.d800.62.: 61eda08062
+strict to cesu-8 61.1f600.62.: 61eda0bdedb88062
+strict to cesu-8 0.: 00
+strict to cesu-8 fffd.: efbfbd
+tcl8 from shiftjis 41: 41.
+tcl8 from shiftjis 8140: 3000.
+tcl8 from shiftjis 818041: f7.41.
+tcl8 from shiftjis b0: ff70.
+tcl8 from shiftjis 1b24423021: 1b.24.42.30.21.
+tcl8 from shiftjis 1b2458: 1b.24.58.
+tcl8 from shiftjis 1b2442ffff: 1b.24.42.ff.ff.
+tcl8 from shiftjis 0041: 0.41.
+tcl8 from shiftjis d83dde00: ff98.3d.ff9e.0.
+tcl8 from shiftjis d83d0041: ff98.3d.0.41.
+tcl8 from shiftjis de00: ff9e.0.
+tcl8 from shiftjis 0001f600: 0.1.f6.0.
+tcl8 from shiftjis 00110000: 0.11.0.0.
+tcl8 from shiftjis 41000000d8: 41.0.0.0.ff98.
+tcl8 from shiftjis eda0bdedb880: ed.a0.ff7d.ed.ff78.20ac.
+tcl8 from shiftjis c080: ff80.20ac.
+tcl8 to shiftjis 41.3042.4e9c.: 4182a0889f
+tcl8 to shiftjis ac00.5a.: 3f5a
+tcl8 to shiftjis 61.d800.62.: 613f62
+tcl8 to shiftjis 61.1f600.62.: 613f62
+tcl8 to shiftjis 0.: 00
+tcl8 to shiftjis fffd.: 3f
+tcl8 from jis0208 41: 41.
+tcl8 from jis0208 8140: 81.40.
+tcl8 from jis0208 818041: 81.20ac.41.
+tcl8 from jis0208 b0: b0.
+tcl8 from jis0208 1b24423021: 1b.3062.4e9c.
+tcl8 from jis0208 1b2458: 1b.3078.
+tcl8 from jis0208 1b2442ffff: 1b.3062.ff.ff.
+tcl8 from jis0208 0041: 0.
+tcl8 from jis0208 d83dde00: d8.3d.de.0.
+tcl8 from jis0208 d83d0041: d8.3d.0.
+tcl8 from jis0208 de00: de.0.
+tcl8 from jis0208 0001f600: 0.f6.0.
+tcl8 from jis0208 00110000: 0.0.
+tcl8 from jis0208 41000000d8: 41.0.0.
+tcl8 from jis0208 eda0bdedb880: ed.a0.bd.ed.b8.80.
+tcl8 from jis0208 c080: c0.80.
+tcl8 to jis0208 41.3042.4e9c.: 212924223021
+tcl8 to jis0208 ac00.5a.: 21292129
+tcl8 to jis0208 61.d800.62.: 212921292129
+tcl8 to jis0208 61.1f600.62.: 212921292129
+tcl8 to jis0208 0.: 0000
+tcl8 to jis0208 fffd.: 2129
+tcl8 from euc-jp 41: 41.
+tcl8 from euc-jp 8140: 81.40.
+tcl8 from euc-jp 818041: 81.20ac.41.
+tcl8 from euc-jp b0: b0.
+tcl8 from euc-jp 1b24423021: 1b.24.42.30.21.
+tcl8 from euc-jp 1b2458: 1b.24.58.
+tcl8 from euc-jp 1b2442ffff: 1b.24.42.ff.ff.
+tcl8 from euc-jp 0041: 0.41.
+tcl8 from euc-jp d83dde00: d8.3d.de.0.
+tcl8 from euc-jp d83d0041: d8.3d.0.41.
+tcl8 from euc-jp de00: de.0.
+tcl8 from euc-jp 0001f600: 0.1.f6.0.
+tcl8 from euc-jp 00110000: 0.11.0.0.
+tcl8 from euc-jp 41000000d8: 41.0.0.0.d8.
+tcl8 from euc-jp eda0bdedb880: ed.a0.6e1a.b8.20ac.
+tcl8 from euc-jp c080: c0.20ac.
+tcl8 to euc-jp 41.3042.4e9c.: 41a4a2b0a1
+tcl8 to euc-jp ac00.5a.: 3f5a
+tcl8 to euc-jp 61.d800.62.: 613f62
+tcl8 to euc-jp 61.1f600.62.: 613f62
+tcl8 to euc-jp 0.: 00
+tcl8 to euc-jp fffd.: 3f
+tcl8 from iso2022-jp 41: 41.
+tcl8 from iso2022-jp 8140: 0.40.
+tcl8 from iso2022-jp 818041: 0.0.41.
+tcl8 from iso2022-jp b0: 0.
+tcl8 from iso2022-jp 1b24423021: 4e9c.
+tcl8 from iso2022-jp 1b2458: fffd.
+tcl8 from iso2022-jp 1b2442ffff: 0.
+tcl8 from iso2022-jp 0041: 0.41.
+tcl8 from iso2022-jp d83dde00: 0.3d.0.0.
+tcl8 from iso2022-jp d83d0041: 0.3d.0.41.
+tcl8 from iso2022-jp de00: 0.0.
+tcl8 from iso2022-jp 0001f600: 0.1.0.0.
+tcl8 from iso2022-jp 00110000: 0.11.0.0.
+tcl8 from iso2022-jp 41000000d8: 41.0.0.0.0.
+tcl8 from iso2022-jp eda0bdedb880: 0.0.0.0.0.0.
+tcl8 from iso2022-jp c080: 0.0.
+tcl8 to iso2022-jp 41.3042.4e9c.: 411b2442242230211b2842
+tcl8 to iso2022-jp ac00.5a.: 1b24284330211b28425a
+tcl8 to iso2022-jp 61.d800.62.: 613f62
+tcl8 to iso2022-jp 61.1f600.62.: 613f62
+tcl8 to iso2022-jp 0.: 00
+tcl8 to iso2022-jp fffd.: 3f
+tcl8 from iso2022-kr 41: 41.
+tcl8 from iso2022-kr 8140: 81.40.
+tcl8 from iso2022-kr 818041: 81.80.41.
+tcl8 from iso2022-kr b0: b0.
+tcl8 from iso2022-kr 1b24423021: fffd.21.
+tcl8 from iso2022-kr 1b2458: fffd.
+tcl8 from iso2022-kr 1b2442ffff: fffd.ff.
+tcl8 from iso2022-kr 0041: 0.41.
+tcl8 from iso2022-kr d83dde00: d8.3d.de.0.
+tcl8 from iso2022-kr d83d0041: d8.3d.0.41.
+tcl8 from iso2022-kr de00: de.0.
+tcl8 from iso2022-kr 0001f600: 0.1.f6.0.
+tcl8 from iso2022-kr 00110000: 0.11.0.0.
+tcl8 from iso2022-kr 41000000d8: 41.0.0.0.d8.
+tcl8 from iso2022-kr eda0bdedb880: ed.a0.bd.ed.b8.80.
+tcl8 from iso2022-kr c080: c0.80.
+tcl8 to iso2022-kr 41.3042.4e9c.: 1b242943410e2a22233f0f
+tcl8 to iso2022-kr ac00.5a.: 1b2429430e30210f5a
+tcl8 to iso2022-kr 61.d800.62.: 1b242943613f62
+tcl8 to iso2022-kr 61.1f600.62.: 1b242943613f62
+tcl8 to iso2022-kr 0.: 1b24294300
+tcl8 to iso2022-kr fffd.: 1b2429433f
+tcl8 from utf-16 41: fffd.
+tcl8 from utf-16 8140: 4081.
+tcl8 from utf-16 818041: 8081.fffd.
+tcl8 from utf-16 b0: fffd.
+tcl8 from utf-16 1b24423021: 241b.3042.fffd.
+tcl8 from utf-16 1b2458: 241b.fffd.
+tcl8 from utf-16 1b2442ffff: 241b.ff42.fffd.
+tcl8 from utf-16 0041: 4100.
+tcl8 from utf-16 d83dde00: 3dd8.de.
+tcl8 from utf-16 d83d0041: 3dd8.4100.
+tcl8 from utf-16 de00: de.
+tcl8 from utf-16 0001f600: 100.f6.
+tcl8 from utf-16 00110000: 1100.0.
+tcl8 from utf-16 41000000d8: 41.0.fffd.
+tcl8 from utf-16 eda0bdedb880: a0ed.edbd.80b8.
+tcl8 from utf-16 c080: 80c0.
+tcl8 to utf-16 41.3042.4e9c.: 410042309c4e
+tcl8 to utf-16 ac00.5a.: 00ac5a00
+tcl8 to utf-16 61.d800.62.: 610000d86200
+tcl8 to utf-16 61.1f600.62.: 61003dd800de6200
+tcl8 to utf-16 0.: 0000
+tcl8 to utf-16 fffd.: fdff
+tcl8 from ucs-2 41: fffd.
+tcl8 from ucs-2 8140: 4081.
+tcl8 from ucs-2 818041: 8081.fffd.
+tcl8 from ucs-2 b0: fffd.
+tcl8 from ucs-2 1b24423021: 241b.3042.fffd.
+tcl8 from ucs-2 1b2458: 241b.fffd.
+tcl8 from ucs-2 1b2442ffff: 241b.ff42.fffd.
+tcl8 from ucs-2 0041: 4100.
+tcl8 from ucs-2 d83dde00: 3dd8.de.
+tcl8 from ucs-2 d83d0041: 3dd8.4100.
+tcl8 from ucs-2 de00: de.
+tcl8 from ucs-2 0001f600: 100.f6.
+tcl8 from ucs-2 00110000: 1100.0.
+tcl8 from ucs-2 41000000d8: 41.0.fffd.
+tcl8 from ucs-2 eda0bdedb880: a0ed.edbd.80b8.
+tcl8 from ucs-2 c080: 80c0.
+tcl8 to ucs-2 41.3042.4e9c.: 410042309c4e
+tcl8 to ucs-2 ac00.5a.: 00ac5a00
+tcl8 to ucs-2 61.d800.62.: 610000d86200
+tcl8 to ucs-2 61.1f600.62.: 6100fdff6200
+tcl8 to ucs-2 0.: 0000
+tcl8 to ucs-2 fffd.: fdff
+tcl8 from utf-32le 41: fffd.
+tcl8 from utf-32le 8140: fffd.
+tcl8 from utf-32le 818041: fffd.
+tcl8 from utf-32le b0: fffd.
+tcl8 from utf-32le 1b24423021: fffd.fffd.
+tcl8 from utf-32le 1b2458: fffd.
+tcl8 from utf-32le 1b2442ffff: fffd.fffd.
+tcl8 from utf-32le 0041: fffd.
+tcl8 from utf-32le d83dde00: fffd.
+tcl8 from utf-32le d83d0041: fffd.
+tcl8 from utf-32le de00: fffd.
+tcl8 from utf-32le 0001f600: fffd.
+tcl8 from utf-32le 00110000: 1100.
+tcl8 from utf-32le 41000000d8: 41.fffd.
+tcl8 from utf-32le eda0bdedb880: fffd.fffd.
+tcl8 from utf-32le c080: fffd.
+tcl8 to utf-32le 41.3042.4e9c.: 41000000423000009c4e0000
+tcl8 to utf-32le ac00.5a.: 00ac00005a000000
+tcl8 to utf-32le 61.d800.62.: 6100000000d8000062000000
+tcl8 to utf-32le 61.1f600.62.: 6100000000f6010062000000
+tcl8 to utf-32le 0.: 00000000
+tcl8 to utf-32le fffd.: fdff0000
+tcl8 from cesu-8 41: 41.
+tcl8 from cesu-8 8140: 81.40.
+tcl8 from cesu-8 818041: 81.20ac.41.
+tcl8 from cesu-8 b0: b0.
+tcl8 from cesu-8 1b24423021: 1b.24.42.30.21.
+tcl8 from cesu-8 1b2458: 1b.24.58.
+tcl8 from cesu-8 1b2442ffff: 1b.24.42.ff.ff.
+tcl8 from cesu-8 0041: 0.41.
+tcl8 from cesu-8 d83dde00: d8.3d.de.0.
+tcl8 from cesu-8 d83d0041: d8.3d.0.41.
+tcl8 from cesu-8 de00: de.0.
+tcl8 from cesu-8 0001f600: 0.1.f6.0.
+tcl8 from cesu-8 00110000: 0.11.0.0.
+tcl8 from cesu-8 41000000d8: 41.0.0.0.d8.
+tcl8 from cesu-8 eda0bdedb880: 1f600.
+tcl8 from cesu-8 c080: 0.
+tcl8 to cesu-8 41.3042.4e9c.: 41e38182e4ba9c
+tcl8 to cesu-8 ac00.5a.: eab0805a
+tcl8 to cesu-8 61.d800.62.: 61eda08062
+tcl8 to cesu-8 61.1f600.62.: 61eda0bdedb88062
+tcl8 to cesu-8 0.: 00
+tcl8 to cesu-8 fffd.: efbfbd
+replace from shiftjis 41: 41.
+replace from shiftjis 8140: 3000.
+replace from shiftjis 818041: f7.41.
+replace from shiftjis b0: ff70.
+replace from shiftjis 1b24423021: 1b.24.42.30.21.
+replace from shiftjis 1b2458: 1b.24.58.
+replace from shiftjis 1b2442ffff: 1b.24.42.fffd.fffd.
+replace from shiftjis 0041: 0.41.
+replace from shiftjis d83dde00: ff98.3d.ff9e.0.
+replace from shiftjis d83d0041: ff98.3d.0.41.
+replace from shiftjis de00: ff9e.0.
+replace from shiftjis 0001f600: 0.1.fffd.0.
+replace from shiftjis 00110000: 0.11.0.0.
+replace from shiftjis 41000000d8: 41.0.0.0.ff98.
+replace from shiftjis eda0bdedb880: fffd.fffd.ff7d.fffd.ff78.fffd.
+replace from shiftjis c080: ff80.fffd.
+replace to shiftjis 41.3042.4e9c.: 4182a0889f
+replace to shiftjis ac00.5a.: 3f5a
+replace to shiftjis 61.d800.62.: 613f62
+replace to shiftjis 61.1f600.62.: 613f62
+replace to shiftjis 0.: 00
+replace to shiftjis fffd.: 3f
+replace from jis0208 41: fffd.
+replace from jis0208 8140: fffd.fffd.
+replace from jis0208 818041: fffd.fffd.fffd.
+replace from jis0208 b0: fffd.
+replace from jis0208 1b24423021: fffd.3062.4e9c.
+replace from jis0208 1b2458: fffd.3078.
+replace from jis0208 1b2442ffff: fffd.3062.fffd.fffd.
+replace from jis0208 0041: 0.
+replace from jis0208 d83dde00: fffd.fffd.fffd.fffd.
+replace from jis0208 d83d0041: fffd.fffd.0.
+replace from jis0208 de00: fffd.fffd.
+replace from jis0208 0001f600: 0.fffd.fffd.
+replace from jis0208 00110000: 0.0.
+replace from jis0208 41000000d8: fffd.0.0.
+replace from jis0208 eda0bdedb880: fffd.fffd.fffd.fffd.fffd.fffd.
+replace from jis0208 c080: fffd.fffd.
+replace to jis0208 41.3042.4e9c.: 212924223021
+replace to jis0208 ac00.5a.: 21292129
+replace to jis0208 61.d800.62.: 212921292129
+replace to jis0208 61.1f600.62.: 212921292129
+replace to jis0208 0.: 0000
+replace to jis0208 fffd.: 2129
+replace from euc-jp 41: 41.
+replace from euc-jp 8140: fffd.40.
+replace from euc-jp 818041: fffd.fffd.41.
+replace from euc-jp b0: fffd.
+replace from euc-jp 1b24423021: 1b.24.42.30.21.
+replace from euc-jp 1b2458: 1b.24.58.
+replace from euc-jp 1b2442ffff: 1b.24.42.fffd.fffd.
+replace from euc-jp 0041: 0.41.
+replace from euc-jp d83dde00: fffd.3d.fffd.0.
+replace from euc-jp d83d0041: fffd.3d.0.41.
+replace from euc-jp de00: fffd.0.
+replace from euc-jp 0001f600: 0.1.fffd.0.
+replace from euc-jp 00110000: 0.11.0.0.
+replace from euc-jp 41000000d8: 41.0.0.0.fffd.
+replace from euc-jp eda0bdedb880: fffd.fffd.6e1a.fffd.fffd.
+replace from euc-jp c080: fffd.fffd.
+replace to euc-jp 41.3042.4e9c.: 41a4a2b0a1
+replace to euc-jp ac00.5a.: 3f5a
+replace to euc-jp 61.d800.62.: 613f62
+replace to euc-jp 61.1f600.62.: 613f62
+replace to euc-jp 0.: 00
+replace to euc-jp fffd.: 3f
+replace from iso2022-jp 41: 41.
+replace from iso2022-jp 8140: 0.40.
+replace from iso2022-jp 818041: 0.0.41.
+replace from iso2022-jp b0: 0.
+replace from iso2022-jp 1b24423021: 4e9c.
+replace from iso2022-jp 1b2458: fffd.
+replace from iso2022-jp 1b2442ffff: 0.
+replace from iso2022-jp 0041: 0.41.
+replace from iso2022-jp d83dde00: 0.3d.0.0.
+replace from iso2022-jp d83d0041: 0.3d.0.41.
+replace from iso2022-jp de00: 0.0.
+replace from iso2022-jp 0001f600: 0.1.0.0.
+replace from iso2022-jp 00110000: 0.11.0.0.
+replace from iso2022-jp 41000000d8: 41.0.0.0.0.
+replace from iso2022-jp eda0bdedb880: 0.0.0.0.0.0.
+replace from iso2022-jp c080: 0.0.
+replace to iso2022-jp 41.3042.4e9c.: 411b2442242230211b2842
+replace to iso2022-jp ac00.5a.: 1b24284330211b28425a
+replace to iso2022-jp 61.d800.62.: 613f62
+replace to iso2022-jp 61.1f600.62.: 613f62
+replace to iso2022-jp 0.: 00
+replace to iso2022-jp fffd.: 3f
+replace from iso2022-kr 41: 41.
+replace from iso2022-kr 8140: 81.40.
+replace from iso2022-kr 818041: 81.80.41.
+replace from iso2022-kr b0: b0.
+replace from iso2022-kr 1b24423021: fffd.21.
+replace from iso2022-kr 1b2458: fffd.
+replace from iso2022-kr 1b2442ffff: fffd.ff.
+replace from iso2022-kr 0041: 0.41.
+replace from iso2022-kr d83dde00: d8.3d.de.0.
+replace from iso2022-kr d83d0041: d8.3d.0.41.
+replace from iso2022-kr de00: de.0.
+replace from iso2022-kr 0001f600: 0.1.f6.0.
+replace from iso2022-kr 00110000: 0.11.0.0.
+replace from iso2022-kr 41000000d8: 41.0.0.0.d8.
+replace from iso2022-kr eda0bdedb880: ed.a0.bd.ed.b8.80.
+replace from iso2022-kr c080: c0.80.
+replace to iso2022-kr 41.3042.4e9c.: 1b242943410e2a22233f0f
+replace to iso2022-kr ac00.5a.: 1b2429430e30210f5a
+replace to iso2022-kr 61.d800.62.: 1b242943613f62
+replace to iso2022-kr 61.1f600.62.: 1b242943613f62
+replace to iso2022-kr 0.: 1b24294300
+replace to iso2022-kr fffd.: 1b2429433f
+replace from utf-16 41: fffd.
+replace from utf-16 8140: 4081.
+replace from utf-16 818041: 8081.fffd.
+replace from utf-16 b0: fffd.
+replace from utf-16 1b24423021: 241b.3042.fffd.
+replace from utf-16 1b2458: 241b.fffd.
+replace from utf-16 1b2442ffff: 241b.ff42.fffd.
+replace from utf-16 0041: 4100.
+replace from utf-16 d83dde00: 3dd8.de.
+replace from utf-16 d83d0041: 3dd8.4100.
+replace from utf-16 de00: de.
+replace from utf-16 0001f600: 100.f6.
+replace from utf-16 00110000: 1100.0.
+replace from utf-16 41000000d8: 41.0.fffd.
+replace from utf-16 eda0bdedb880: a0ed.edbd.80b8.
+replace from utf-16 c080: 80c0.
+replace to utf-16 41.3042.4e9c.: 410042309c4e
+replace to utf-16 ac00.5a.: 00ac5a00
+replace to utf-16 61.d800.62.: 6100fdff6200
+replace to utf-16 61.1f600.62.: 61003dd800de6200
+replace to utf-16 0.: 0000
+replace to utf-16 fffd.: fdff
+replace from ucs-2 41: fffd.
+replace from ucs-2 8140: 4081.
+replace from ucs-2 818041: 8081.fffd.
+replace from ucs-2 b0: fffd.
+replace from ucs-2 1b24423021: 241b.3042.fffd.
+replace from ucs-2 1b2458: 241b.fffd.
+replace from ucs-2 1b2442ffff: 241b.ff42.fffd.
+replace from ucs-2 0041: 4100.
+replace from ucs-2 d83dde00: 3dd8.de.
+replace from ucs-2 d83d0041: 3dd8.4100.
+replace from ucs-2 de00: de.
+replace from ucs-2 0001f600: 100.f6.
+replace from ucs-2 00110000: 1100.0.
+replace from ucs-2 41000000d8: 41.0.fffd.
+replace from ucs-2 eda0bdedb880: a0ed.edbd.80b8.
+replace from ucs-2 c080: 80c0.
+replace to ucs-2 41.3042.4e9c.: 410042309c4e
+replace to ucs-2 ac00.5a.: 00ac5a00
+replace to ucs-2 61.d800.62.: 610000d86200
+replace to ucs-2 61.1f600.62.: 6100fdff6200
+replace to ucs-2 0.: 0000
+replace to ucs-2 fffd.: fdff
+replace from utf-32le 41: fffd.
+replace from utf-32le 8140: fffd.
+replace from utf-32le 818041: fffd.
+replace from utf-32le b0: fffd.
+replace from utf-32le 1b24423021: fffd.fffd.
+replace from utf-32le 1b2458: fffd.
+replace from utf-32le 1b2442ffff: fffd.fffd.
+replace from utf-32le 0041: fffd.
+replace from utf-32le d83dde00: fffd.
+replace from utf-32le d83d0041: fffd.
+replace from utf-32le de00: fffd.
+replace from utf-32le 0001f600: fffd.
+replace from utf-32le 00110000: 1100.
+replace from utf-32le 41000000d8: 41.fffd.
+replace from utf-32le eda0bdedb880: fffd.fffd.
+replace from utf-32le c080: fffd.
+replace to utf-32le 41.3042.4e9c.: 41000000423000009c4e0000
+replace to utf-32le ac00.5a.: 00ac00005a000000
+replace to utf-32le 61.d800.62.: 61000000fdff000062000000
+replace to utf-32le 61.1f600.62.: 6100000000f6010062000000
+replace to utf-32le 0.: 00000000
+replace to utf-32le fffd.: fdff0000
+replace from cesu-8 41: 41.
+replace from cesu-8 8140: fffd.40.
+replace from cesu-8 818041: fffd.fffd.41.
+replace from cesu-8 b0: fffd.
+replace from cesu-8 1b24423021: 1b.24.42.30.21.
+replace from cesu-8 1b2458: 1b.24.58.
+replace from cesu-8 1b2442ffff: 1b.24.42.fffd.fffd.
+replace from cesu-8 0041: 0.41.
+replace from cesu-8 d83dde00: fffd.3d.fffd.0.
+replace from cesu-8 d83d0041: fffd.3d.0.41.
+replace from cesu-8 de00: fffd.0.
+replace from cesu-8 0001f600: 0.1.fffd.0.
+replace from cesu-8 00110000: 0.11.0.0.
+replace from cesu-8 41000000d8: 41.0.0.0.fffd.
+replace from cesu-8 eda0bdedb880: 1f600.
+replace from cesu-8 c080: fffd.
+replace to cesu-8 41.3042.4e9c.: 41e38182e4ba9c
+replace to cesu-8 ac00.5a.: eab0805a
+replace to cesu-8 61.d800.62.: 61eda08062
+replace to cesu-8 61.1f600.62.: 61eda0bdedb88062
+replace to cesu-8 0.: 00
+replace to cesu-8 fffd.: efbfbd

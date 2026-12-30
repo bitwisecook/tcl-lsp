@@ -1714,6 +1714,7 @@ impl<'a> Guards<'a> {
             trusts: &|name| self.builtin(name, definer.start()).is_some(),
             lookup_var: &|_| None,
             availability: None,
+            source_encoding: self.analyser.source_encoding,
         }
         .fold_cmd_subst(script)
     }

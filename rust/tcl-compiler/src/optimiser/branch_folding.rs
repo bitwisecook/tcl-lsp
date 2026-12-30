@@ -543,12 +543,14 @@ mod tests {
     fn compilation_unit(source: &str, fu: FunctionUnit) -> CompilationUnit {
         CompilationUnit {
             source: source.into(),
+            source_encoding: None,
             ir_module: crate::ir::Module {
                 top_level_kind: crate::ir::TopLevelKind::Script,
                 source: String::new(),
                 top_level_namespace: "::".to_owned(),
                 dialect: None,
                 plain_command_dispatch: false,
+                computed_definitions: crate::ir::ComputedDefinitions::default(),
                 top_level_evaluation: crate::ir::CommandEvaluation::Compiled,
                 top_level: crate::ir::Script::new(),
                 procedures: HashMap::new(),
@@ -588,6 +590,7 @@ mod tests {
             declared_commands: tcl_registry::model::DeclaredSurface::new(),
             transfers: crate::interprocedural::TransferSummaries::default(),
             other_irules: crate::other_irules::OtherIrules::default(),
+            rewrite_unit: None,
         }
     }
 

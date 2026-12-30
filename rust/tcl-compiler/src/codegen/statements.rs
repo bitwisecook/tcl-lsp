@@ -1305,7 +1305,11 @@ impl CodegenCtx<'_> {
         let invoke = self.emit_comment(op, vec![Operand::Imm(arg_count)], cmd);
         if release_compiled.is_some()
             && let Some(site) = tokens
-                .and_then(|words| words.words().get(args.len()))
+                .and_then(|tokens| {
+                    tokens
+                        .words()
+                        .get(1 + self.release_script_index(cmd, &words))
+                })
                 .and_then(WordExpr::source_span)
         {
             self.instructions[invoke].nested_script_line = self.source_line(site);

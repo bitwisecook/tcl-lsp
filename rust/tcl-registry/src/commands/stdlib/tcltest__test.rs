@@ -95,6 +95,11 @@ const TEST_CALL: TestCallSpec = TestCallSpec {
     regexp_mode: "regexp",
     code_names: &["ok", "normal", "error", "return", "break", "continue"],
     state: &["testConstraints", "CustomMatch"],
+    definers: &[
+        ("tcltest::testConstraint", DefinedSymbolKind::Constraint),
+        ("tcltest::customMatch", DefinedSymbolKind::Matcher),
+    ],
+    unrelated_packages: &["Thread", "dde", "registry"],
     loaders: &["tcltest::loadTestedCommands"],
 };
 
