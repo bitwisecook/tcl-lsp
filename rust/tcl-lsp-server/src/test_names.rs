@@ -169,6 +169,29 @@ impl Backend {
         }
     }
 
+    /// A refusal that names the line of `span` in `file`, which is `doc` at
+    /// `uri` or a file linked to it.
+    async fn refusal_in(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+        reason: String,
+        file: &str,
+        span: Span,
+    ) -> RenameRefusal {
+        let other = match file.parse::<Uri>() {
+            Ok(file) if file != *uri => self.read_document(&file).await,
+            _ => Some(doc.clone()),
+        };
+        let Some(other) = other else {
+            return RenameRefusal {
+                reason,
+                range: None,
+            };
+        };
+        RenameRefusal::at(reason, &other.text, &other.line_index, Some(span)).placed_in(file)
+    }
+
     /// Rename `target` in its own file and, for a constraint or a match mode,
     /// in the files linked to it, or say why not.
     pub(super) async fn rename_test_name(
@@ -194,13 +217,14 @@ impl Backend {
             program.extend(index.linked_test_names(uri.as_str()));
         }
         let targets =
-            test_symbol::rename_targets(analysis, Some(&registry), target, new_name, &program)
-                .map_err(|(reason, about)| match about {
-                    Some((file, _)) if file != uri.as_str() => {
-                        refusal(format!("{reason} See {file}."))
-                    }
-                    _ => refusal(reason),
-                })?;
+            test_symbol::rename_targets(analysis, Some(&registry), target, new_name, &program);
+        let targets = match targets {
+            Ok(targets) => targets,
+            Err((reason, None)) => return Err(refusal(reason)),
+            Err((reason, Some((file, name)))) => {
+                return Err(self.refusal_in(uri, doc, reason, file, name.span).await);
+            }
+        };
         self.nothing_left_behind(uri, doc, &registry, target, new_name, (analysis, index))
             .await?;
         let mut spans: HashMap<&str, Vec<Span>> = HashMap::new();

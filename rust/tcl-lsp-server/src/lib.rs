@@ -18006,7 +18006,7 @@ impl Backend {
                             change_annotations: None,
                         })
                     })
-                    .map_err(|refusal| rename_refusal_error(&refusal)),
+                    .map_err(|refusal| rename_refusal_error(refusal, uri)),
             );
         }
         let registry = self.registry_for_dialect(&doc.dialect).await;
@@ -18017,7 +18017,7 @@ impl Backend {
             pos.line,
             pos.character,
         ) {
-            return Some(Err(rename_refusal_error(&refusal)));
+            return Some(Err(rename_refusal_error(refusal, uri)));
         }
         // Safety gate: when the cursor names a `TclOO` member whose dispatch
         // this rename cannot account for anywhere in the workspace, refuse
