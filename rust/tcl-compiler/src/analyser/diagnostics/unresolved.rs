@@ -96,6 +96,9 @@ impl CommandExistenceOracle {
 /// suggestions.
 struct KnownNameTiers {
     registry_names: HashSet<String>,
+    /// The commands of a class definition (`method`, `superclass`), from the
+    /// definers among [`Self::registry_names`].
+    definition_commands: HashSet<&'static str>,
     /// Per-tail proc definitions (qualified name, establishing offset) —
     /// a tail may match several qualified names (same simple name in
     /// different namespaces), each with its own deletion history, so
@@ -913,6 +916,7 @@ impl Analyser {
             .collect();
 
         KnownNameTiers {
+            definition_commands: registry.definition_commands(|name| registry_names.contains(name)),
             registry_names,
             proc_defs_by_tail,
             class_defs_by_tail,
@@ -1182,8 +1186,7 @@ impl Analyser {
                     call_off,
                 )
                 .then(|| {
-                    known.registry_names.contains("oo::define")
-                        && tcl_registry::definer::TCLOO_GRAMMAR.is_member(name)
+                    known.definition_commands.contains(name)
                         || self
                             .live_user_definition_knowledge(known, name, call_off, None)
                             .is_some()

@@ -2875,7 +2875,9 @@ fn cmd_global(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         // C links under the *tail* and reports the tail: `global ::x::a(b)`
         // says `bad variable name "a(b)"`. Verified on 8.6.16 and 9.0.4.
         let tail = name_tail(&nm);
-        if looks_like_element(tail) {
+        // 8.4 makes a variable whose whole name is `a(b)`, which no element
+        // access reaches.
+        if looks_like_element(tail) && vm.runtime_version() >= TclVersion::V8_5 {
             return bad_link_name(tail);
         }
         if let Err(error) = vm.add_link(tail, 0, &nm) {
