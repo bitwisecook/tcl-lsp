@@ -369,6 +369,12 @@ impl Scan<'_, '_> {
         })
     }
 
+    /// Whether the statement can make the variable from a key of a dictionary.
+    pub(in crate::rename_check) fn can_fill_the_cell(&self, statement: &Statement) -> bool {
+        let offset = statement.command.span.start();
+        matches!(&self.program.target.kind, Kind::Cell(cell) if self.frame(cell, offset) != Frame::Other)
+    }
+
     /// The words of `statement` whose computed value names a variable of a
     /// frame that has the renamed one, and those of `runs` that run in one.
     pub(in crate::rename_check) fn cell_uses(
@@ -404,7 +410,7 @@ impl Scan<'_, '_> {
                     && (is_name(index)
                         && (links
                             || introspects && *index > 1
-                            || self.has_role(statement, *index, &VARIABLE_ROLES))
+                            || self.can_have_role(statement, *index, &VARIABLE_ROLES))
                         || self.has_role(statement, *index, &[ArgRole::Expr]))
             });
         // A script can also run later, in the global frame.

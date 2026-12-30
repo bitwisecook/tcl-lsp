@@ -56,6 +56,14 @@ pub(super) const COMPUTED: &str = "the old name stands in a text, and the progra
 
 const LISTED: &str = "the program compares this text with names that it looks up";
 
+/// The roles of words that hold code.
+pub(super) const CODE: [ArgRole; 4] = [
+    ArgRole::Body,
+    ArgRole::OpaqueScript,
+    ArgRole::LambdaLiteral,
+    ArgRole::CommandPrefix,
+];
+
 /// The first place that forbids the rename.
 pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
     let mut flow = None;
@@ -172,7 +180,7 @@ impl<'p> Scan<'p, '_> {
         );
         let is_array = matches!(self.program.target.kind, Kind::Cell(_) | Kind::Variable(_));
         let ends =
-            |c: char| c.is_whitespace() || "\"{}[]);\\".contains(c) || (qualified && c == ':');
+            |c: char| c.is_whitespace() || "\"{}[]);,|\\".contains(c) || (qualified && c == ':');
         // `$name+1` is a use, whatever follows.
         if self.before(place).ends_with('$') {
             return true;
@@ -232,6 +240,23 @@ impl<'p> Scan<'p, '_> {
                 .arg_indices_for_role(statement.command.name(), &args, *role)
                 .contains(&argument)
         })
+    }
+
+    /// The same, also for a list whose elements can have one of the roles:
+    /// `rename {*}$names`.
+    pub(super) fn can_have_role(
+        &self,
+        statement: &Statement,
+        index: usize,
+        roles: &[ArgRole],
+    ) -> bool {
+        let (registry, head) = (self.file.document.registry, statement.command.name());
+        let flags = statement.command.expand_word.as_ref();
+        self.has_role(statement, index, roles)
+            || flags.is_some_and(|flags| flags.get(index) == Some(&true))
+                && roles
+                    .iter()
+                    .any(|role| registry.may_have_arg_role(head, *role))
     }
 
     /// What a text that is no name of its own does, by the command that gets
@@ -381,16 +406,38 @@ impl<'p> Scan<'p, '_> {
         object_runs_it
             || index > 0
                 && (traits.is_some_and(|traits| traits.intersects(runs_all))
-                    || self.has_role(
-                        statement,
-                        index,
-                        &[
-                            ArgRole::Body,
-                            ArgRole::OpaqueScript,
-                            ArgRole::LambdaLiteral,
-                            ArgRole::CommandPrefix,
-                        ],
-                    ))
+                    || self.has_role(statement, index, &CODE)
+                    || self.gives_a_code_option(statement, index))
+    }
+
+    /// Whether the word is code behind options that a list gives, or such a
+    /// list: `test a-1 text {*}$options -body $script`.
+    fn gives_a_code_option(&self, statement: &Statement, index: usize) -> bool {
+        let Some(flags) = &statement.command.expand_word else {
+            return false;
+        };
+        let Some(spec) = self
+            .file
+            .document
+            .registry
+            .get(statement.command.name())
+            .filter(|_| flags.iter().take(index + 1).any(|flag| *flag))
+        else {
+            return false;
+        };
+        if self.can_have_role(statement, index, &CODE) {
+            return true;
+        }
+        let sub = spec.resolve_subcommand(Self::word(statement, 1));
+        let mut options = spec
+            .options
+            .iter()
+            .chain(sub.map_or(&[][..], |sub| sub.options))
+            .filter(|option| {
+                let roles = [option.value_role(), option.value_also_role()];
+                roles.into_iter().flatten().any(|role| CODE.contains(&role))
+            });
+        index > 0 && options.any(|option| option.name == Self::word(statement, index - 1))
     }
 
     fn sources_a_file(&self, statement: &Statement) -> bool {

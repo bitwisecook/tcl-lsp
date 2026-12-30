@@ -36,7 +36,7 @@ use tcl_registry::value_transfer::completion::ReturnDecoding;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
 use super::leftovers::{Scan, is_object_word};
-use super::program::{Program, Statement};
+use super::program::{Kind, Program, Statement};
 use crate::member_sites::contains;
 
 /// A procedure or method: its file, and where its body starts.
@@ -240,6 +240,8 @@ pub(super) struct Flow<'p, 'a> {
     used: HashSet<Node>,
     /// The nodes that a listed name can reach.
     listed: HashSet<Node>,
+    /// The nodes whose value can be compared with a listed name.
+    compared: HashSet<Node>,
     /// Whether some word is used as a name or run at all.
     uses: bool,
 }
@@ -259,6 +261,7 @@ impl<'p, 'a> Flow<'p, 'a> {
             edges: HashMap::new(),
             used: HashSet::new(),
             listed: HashSet::new(),
+            compared: HashSet::new(),
             uses: false,
         };
         for file in 0..program.files.len() {
@@ -473,16 +476,20 @@ impl<'p, 'a> Flow<'p, 'a> {
             || self.used.contains(&Node::Word(file, index, word))
     }
 
-    /// Whether the statement at `offset` compares its words with the names that
-    /// a command gives.
+    /// Whether the program compares the word at `offset` with the names that a
+    /// command gives.
     pub(super) fn is_compared_with_names(&self, file: usize, offset: u32) -> bool {
         let known = self.program.files[file]
             .statement_at(offset)
-            .and_then(|(statement, _)| {
+            .and_then(|(statement, word)| {
                 let mut all = self.program.files[file].statements.iter();
-                all.position(|known| std::ptr::eq(known, statement))
+                let index = all.position(|known| std::ptr::eq(known, statement))?;
+                Some((index, word))
             });
-        known.is_some_and(|index| self.listed.contains(&Node::Compared(file, index)))
+        known.is_some_and(|(index, word)| {
+            self.listed.contains(&Node::Compared(file, index))
+                || self.compared.contains(&Node::Word(file, index, word))
+        })
     }
 
     fn find_uses(&mut self) {
@@ -494,8 +501,14 @@ impl<'p, 'a> Flow<'p, 'a> {
                 forwards.entry(from).or_default().push(to);
             }
         }
-        self.used = reached(&backwards, &Node::Used);
-        self.listed = reached(&forwards, &Node::Listed);
+        self.used = reached(&backwards, &[&Node::Used]);
+        let listed = reached(&forwards, &[&Node::Listed]);
+        let comparisons: Vec<&Node> = listed
+            .iter()
+            .filter(|node| matches!(node, Node::Compared(..)))
+            .collect();
+        self.compared = reached(&backwards, &comparisons);
+        self.listed = listed;
     }
 
     /// Whether no code of the program says what the command does.
@@ -709,6 +722,15 @@ impl<'p, 'a> Flow<'p, 'a> {
         let registry = scan.file.document.registry;
         let scope = self.scope_at(file, command.span.start());
         let has = |word: usize, roles: &[ArgRole]| scan.has_role(statement, word, roles);
+        let args: Vec<&str> = command.texts.iter().skip(1).map(String::as_str).collect();
+        // `on error {message options}` of a `try`.
+        let bound: Vec<usize> = registry
+            .clause_plan(command.name(), &args)
+            .iter()
+            .flat_map(|plan| &plan.clauses)
+            .flat_map(|clause| clause.operands(ArgRole::LoopVarList))
+            .map(|argument| argument + 1)
+            .collect();
         let mut written = Vec::new();
         let aliases =
             super::ordinary::traits_of(scan.file, statement).contains(Traits::ALIASES_CALLER_FRAME);
@@ -719,7 +741,7 @@ impl<'p, 'a> Flow<'p, 'a> {
             _ => Reach::Of(scope),
         };
         for (word, text) in command.texts.iter().enumerate().skip(1) {
-            if !has(word, &WRITTEN) {
+            if !has(word, &WRITTEN) && !bound.contains(&word) {
                 continue;
             }
             let names = array_name(text);
@@ -740,6 +762,10 @@ impl<'p, 'a> Flow<'p, 'a> {
         if makes_variables {
             let site = Node::Written(file, index);
             for name in written.clone() {
+                if scan.can_fill_the_cell(statement) {
+                    self.uses = true;
+                    self.add(name.clone(), Node::Used);
+                }
                 self.add_site(site.clone(), name, "$", reach());
             }
             written.push(site);
@@ -772,6 +798,13 @@ impl<'p, 'a> Flow<'p, 'a> {
             // The body of a `catch` gives its variable a value, a loop's doesn't.
             if !traits.contains(Traits::HAS_LOOP_BODY) {
                 self.add_all(&results[..count], &written);
+                // The message of `catch {name 1 2} message` can hold the name.
+                let mut edits = scan.file.edits.iter();
+                if matches!(self.program.target.kind, Kind::Procedure(_))
+                    && edits.any(|edit| contains(command.span, edit.start()))
+                {
+                    self.add_all(&[Node::Listed], &written);
+                }
             }
             self.add_all(&results[..count], std::slice::from_ref(result));
         }
@@ -811,7 +844,14 @@ impl<'p, 'a> Flow<'p, 'a> {
                 self.add(Node::Listed, result.clone());
             }
         }
-        if !holds_a_name || runs_a_body {
+        // A test compares what its body gives with the result that it expects.
+        let compares_its_body = registry
+            .get(command.name())
+            .is_some_and(|spec| spec.expected_completion.is_some());
+        if compares_its_body {
+            self.add(Node::Body(file, index), Node::Compared(file, index));
+        }
+        if !holds_a_name || runs_a_body || compares_its_body {
             for word in 1..command.argv.len() {
                 self.add(Node::Word(file, index, word), Node::Compared(file, index));
             }
@@ -898,10 +938,10 @@ impl<'p, 'a> Flow<'p, 'a> {
     }
 }
 
-/// `start`, and all nodes behind it.
-fn reached(edges: &HashMap<&Node, Vec<&Node>>, start: &Node) -> HashSet<Node> {
-    let mut seen = HashSet::from([start.clone()]);
-    let mut open = vec![start];
+/// The nodes of `start`, and all nodes behind them.
+fn reached(edges: &HashMap<&Node, Vec<&Node>>, start: &[&Node]) -> HashSet<Node> {
+    let mut seen: HashSet<Node> = start.iter().copied().cloned().collect();
+    let mut open = start.to_vec();
     while let Some(node) = open.pop() {
         for next in edges.get(node).into_iter().flatten() {
             if !seen.contains(*next) {

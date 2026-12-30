@@ -180,9 +180,13 @@ fn cell_target(files: &[File<'_>]) -> Option<Target> {
         // A variable that `dict with` makes at a word that is not its name.
         .or_else(|| {
             among(&|file, scope, variable, edit| {
-                covers(edit, variable.definition_span)
-                    .then(|| local(file, scope))
-                    .flatten()
+                if !covers(edit, variable.definition_span) {
+                    None
+                } else if local_body(scope).is_some() {
+                    local(file, scope)
+                } else {
+                    Some(Cell::Shared(cell_of(file, scope, &variable.name)))
+                }
             })
         })
 }

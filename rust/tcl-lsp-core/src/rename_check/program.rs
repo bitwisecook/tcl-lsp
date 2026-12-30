@@ -26,12 +26,14 @@ use tcl_compiler::analyser::{ClassDef, MethodDef};
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_compiler::segmenter::SegmentedCommand;
 use tcl_lexer::{LineIndex, Span, TokenType};
+use tcl_registry::CommandRegistry;
 use tcl_registry::definer::{
     DefinitionBodyGrammar, MemberEffect, MemberKind, MemberReceiver, MemberSpec,
     TclOoDefinitionSide,
 };
 
 use super::RenamedDocument;
+use super::leftovers::CODE;
 use super::ordinary::Cell;
 use crate::definition::{MethodBucket, byte_offset_at};
 use crate::instance_variables::Holder;
@@ -63,9 +65,7 @@ fn name_imported_commands(files: &mut [File<'_>]) {
         .flat_map(|file| file.document.analysis.all_procs.keys())
         .map(|name| tcl_syntax::naming::key_tail(name).to_owned())
         .collect();
-    if imports.is_empty() {
-        return;
-    }
+    let mut packages: HashMap<String, Option<String>> = HashMap::new();
     for file in files {
         let File {
             document,
@@ -98,11 +98,32 @@ fn name_imported_commands(files: &mut [File<'_>]) {
                 })
                 .map(|name| name.trim_start_matches("::").to_owned())
                 .find(|name| registry.get(name).is_some());
+            // The file that loads this one can hold the import.
+            let known = known.or_else(|| {
+                let of_package = packages
+                    .entry(head.to_owned())
+                    .or_insert_with(|| code_command_of_a_package(registry, head));
+                of_package.clone()
+            });
             if let Some(name) = known {
                 command.texts[0] = name;
             }
         }
     }
+}
+
+/// The command of a package that an unknown `name` can be, if it takes code:
+/// `tcltest::test` for `test`.
+fn code_command_of_a_package(registry: &CommandRegistry, name: &str) -> Option<String> {
+    registry
+        .command_names()
+        .filter(|known| known.contains("::") && tcl_syntax::naming::key_tail(known) == name)
+        .filter(|known| {
+            let mut roles = CODE.iter();
+            roles.any(|role| registry.may_have_arg_role(known, *role))
+        })
+        .min()
+        .map(str::to_owned)
 }
 
 /// A command, or one statement of a class or object definition.

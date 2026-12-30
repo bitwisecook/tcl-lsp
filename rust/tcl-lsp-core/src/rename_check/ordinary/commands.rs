@@ -31,6 +31,10 @@ use tcl_registry::definer::MemberEffect;
 use tcl_registry::{ArgRole, Traits};
 use tcl_syntax::naming::{key_tail, qualify};
 
+const EXPECTED: &str = "the program compares the error message or the result with this text";
+
+const USAGE: &str = "wrong # args: should be ";
+
 /// A command that a call finds instead of the renamed procedure, or a call that
 /// finds the renamed procedure instead of its own command.
 pub(in crate::rename_check) fn command_in_the_way(
@@ -175,17 +179,61 @@ impl Scan<'_, '_> {
         }
         let is_default = self.has_role(place.statement, place.index, &[ArgRole::ParamList]);
         if !is_word && !is_default && !self.can_start_a_command(start) {
-            let runs = self.runs(place.statement, place.index);
-            return if runs && !self.is_shown_by_the_text(start) {
-                Verdict::Used(RUN)
-            } else {
+            return if self.is_expected(place) {
+                Verdict::Used(EXPECTED)
+            } else if !self.runs(place.statement, place.index) {
+                self.list_verdict(place)
+            } else if self.is_shown_by_the_text(start) {
                 self.case_verdict(place)
+            } else {
+                Verdict::Used(RUN)
             };
         }
         if is_word && self.looks_up_commands(place) {
             return Verdict::Used(NAMES);
         }
+        if self.is_expected(place) {
+            return Verdict::Used(EXPECTED);
+        }
         self.text_that_runs(place, start)
+    }
+
+    /// The verdict on a name behind the first word of a text: `{other name}`
+    /// can be a list of names.
+    fn list_verdict(&self, place: &Place<'_>) -> Verdict {
+        match self.text_verdict(place) {
+            Verdict::Text => Verdict::Text,
+            _ => self.case_verdict(place),
+        }
+    }
+
+    /// Whether the place stands in a text that the program compares with an
+    /// error message or a result of the renamed procedure.
+    fn is_expected(&self, place: &Place<'_>) -> bool {
+        let statement = place.statement;
+        let shown = || matches!(self.text_verdict(place), Verdict::Harmless);
+        // The usage message that Tcl makes from the name of a procedure.
+        let is_usage = self.file.document.source[..self.path_of(place).0 as usize]
+            .strip_suffix('"')
+            .is_some_and(|before| before.trim_end_matches('\\').ends_with(USAGE));
+        if is_usage {
+            return !shown();
+        }
+        let spec = self.file.document.registry.get(statement.command.name());
+        let Some(expected) = spec.and_then(|spec| spec.expected_completion.as_ref()) else {
+            return false;
+        };
+        let calls_it = || {
+            let span = statement.command.span;
+            let mut edits = self.file.edits.iter();
+            edits.any(|edit| contains(span, edit.start()))
+        };
+        let texts = &statement.command.texts;
+        // The first two words are the test's name and its description.
+        place.index > 2
+            && !self.runs(statement, place.index)
+            && !shown()
+            && (calls_it() || texts.iter().any(|word| word == expected.codes_option))
     }
 
     /// Whether `path` at `offset` finds the renamed command, by its own name
@@ -332,7 +380,7 @@ impl Scan<'_, '_> {
         if is_word && place.index > 0 {
             return self.text_verdict(place);
         }
-        self.case_verdict(place)
+        self.list_verdict(place)
     }
 
     /// Whether the place is a name in a parameter list, and not a default
@@ -388,9 +436,11 @@ impl Scan<'_, '_> {
         let calls =
             is_object_word(statement.command.argv[0].kind) && self.receiver(statement).is_none();
         let roles = [ArgRole::CommandName, ArgRole::CommandNameProbe];
+        // `rename $name other`
+        let reflects = traits_of(self.file, statement).contains(Traits::REFLECTS_COMMAND_NAMES);
         let names = (1..statement.command.argv.len())
             .filter(computed)
-            .filter(|index| self.has_role(statement, *index, &roles));
+            .filter(|index| reflects || self.can_have_role(statement, *index, &roles));
         calls.then_some(0).into_iter().chain(names).collect()
     }
 
