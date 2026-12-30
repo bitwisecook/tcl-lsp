@@ -246,7 +246,7 @@ pub(super) struct Flow<'p, 'a> {
     /// The words that can be a command that something runs later, or that gets
     /// another name.
     pub(super) words: HashSet<&'p str>,
-    variables: HashSet<Node>,
+    pub(super) variables: HashSet<Node>,
     edges: HashMap<Node, Vec<Node>>,
     /// The procedures and methods that a later definition replaces.
     pub(super) replaced: HashSet<Scope>,

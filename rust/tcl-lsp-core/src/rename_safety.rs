@@ -650,21 +650,16 @@ fn tail_of(qualified: &str) -> &str {
     .unwrap_or(qualified)
 }
 
-/// A dispatch site this rename can neither rewrite nor rule out.
-///
-/// * **untracked receiver, literal member word** — `$v METHOD`, where `v`
-///   has no class binding at all (`$args X` / `$other X`).  The
-///   receiver may be an instance of the renamed class; nothing in the
-///   source says it isn't.
-/// * **computed member word on a receiver of this family** — `$v $m` /
-///   `[$v [pick]]`, where `v` *is* bound to a family class.  The member the
-///   site names is run-time data.
-/// * **computed member word on `my`** — the same, through the registry's own
-///   self-dispatch keyword, inside a family class's own bodies.
+/// A dispatch site this rename can neither rewrite nor rule out: `$v METHOD`,
+/// where `v` has no class binding at all (`$args X` / `$other X`). The receiver
+/// may be an instance of the renamed class; nothing in the source says it
+/// isn't.
 ///
 /// A receiver bound to some *other* class is not a hazard: its dispatch
 /// provably reaches that class's table, not this one, so the ordinary
-/// reference scan's decision to skip it is sound.
+/// reference scan's decision to skip it is sound. A **computed** member word
+/// (`$v $m`, `my $m`) is judged by [`crate::rename_check`], which knows whether
+/// the old name can get there.
 fn dispatch_hazard(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
@@ -672,95 +667,44 @@ fn dispatch_hazard(
     target: MethodRenameTarget<'_>,
     line_index: &LineIndex,
 ) -> Option<RenameRefusal> {
-    let hierarchy = analysis.class_hierarchy();
-    let family: FxHashSet<&str> = target.family.iter().map(String::as_str).collect();
-    let in_family = |class: &str| -> bool {
-        family.contains(class)
-            || hierarchy
-                .method_target(class, target.method)
-                .is_some_and(|owner| family.contains(owner))
-    };
-
-    let mut hazard: Option<(Span, &'static str)> = None;
-    let mut visit = |cmd: &SegmentedCommand| {
+    // An instance receiver never reaches a `classmethod`.
+    if target.is_classmethod {
+        return None;
+    }
+    let mut hazard: Option<Span> = None;
+    walk_document(source, dialect, analysis, &mut |cmd: &SegmentedCommand| {
         if hazard.is_some() {
             return;
         }
         let (Some(head), Some(member)) = (cmd.argv.first(), cmd.argv.get(1)) else {
             return;
         };
-        let Some(head_text) = slice(source, head.span) else {
+        if head.kind != TokenType::Var || slice(source, member.span) != Some(target.method) {
+            return;
+        }
+        let Some(receiver) = slice(source, head.span).and_then(strip_var_decoration) else {
             return;
         };
-        let computed_member = matches!(member.kind, TokenType::Var | TokenType::Cmd);
-        if head.kind == TokenType::Var {
-            let Some(receiver) = strip_var_decoration(head_text) else {
-                return;
-            };
-            // The receiver's class binding: the analyser's `instance_classes`
-            // walk first, then the object-type lattice's scope-keyed map — a
-            // **singleton** there is the same sound fact the reference scan
-            // rewrites through, so a site the scan covers is
-            // no hazard and a site provably of a *different* class is not
-            // either.  A multi-class or absent lattice binding stays the
-            // untracked-receiver refusal: widening an abstention into "not
-            // family" would silence the gate that keeps this rename honest.
-            let bound_class = analysis.instance_classes.get(receiver).or_else(|| {
-                crate::definition::lattice_singleton_class(analysis, receiver, head.span.start())
-            });
-            match bound_class {
-                // Receiver bound to a class: only a computed member word is
-                // a hazard, and only when that class's dispatch really can
-                // reach the member being renamed.
-                Some(class) => {
-                    // An instance receiver never reaches a `classmethod` —
-                    // TclOO puts a classmethod on the class object's own
-                    // class, which no instance's MRO walks — so a computed
-                    // member name here cannot be the one being renamed.
-                    if !target.is_classmethod && computed_member && in_family(class) {
-                        hazard = Some((member.span, "computed-member"));
-                    }
-                }
-                // Receiver of unknown class: a literal word naming the
-                // renamed member is the idx-79 shape.
-                None => {
-                    if !target.is_classmethod
-                        && !computed_member
-                        && slice(source, member.span) == Some(target.method)
-                    {
-                        hazard = Some((member.span, "untracked-receiver"));
-                    }
-                }
-            }
+        // The receiver's class binding: the analyser's `instance_classes`
+        // walk first, then the object-type lattice's scope-keyed map — a
+        // **singleton** there is the same sound fact the reference scan
+        // rewrites through. A multi-class or absent lattice binding stays a
+        // refusal.
+        let is_bound = analysis.instance_classes.contains_key(receiver)
+            || crate::definition::lattice_singleton_class(analysis, receiver, head.span.start())
+                .is_some();
+        if !is_bound {
+            hazard = Some(member.span);
         }
-    };
-
-    walk_document(source, dialect, analysis, &mut visit);
-    if hazard.is_none() {
-        walk_self_dispatch(source, dialect, analysis, target, &mut |span| {
-            hazard = Some((span, "computed-member"));
-        });
-    }
-
-    let (span, kind) = hazard?;
-    let written = slice(source, span).unwrap_or("");
-    let reason = if kind == "untracked-receiver" {
-        format!(
-            "cannot rename `{method}`: `{site}` is dispatched here on a receiver whose \
-             class is not tracked, so the rename can neither prove this call reaches \
-             `{method}` nor prove it does not. Rewriting only the declaration would \
-             leave this call naming a member that no longer exists.",
-            method = target.method,
-            site = written,
-        )
-    } else {
-        format!(
-            "cannot rename `{method}`: a member name computed at run time is dispatched \
-             here on a receiver of this class, so no edit can keep this call consistent \
-             with the renamed declaration.",
-            method = target.method,
-        )
-    };
+    });
+    let span = hazard?;
+    let reason = format!(
+        "cannot rename `{method}`: `{method}` is dispatched here on a receiver whose \
+         class is not tracked, so the rename can neither prove this call reaches \
+         `{method}` nor prove it does not. Rewriting only the declaration would \
+         leave this call naming a member that no longer exists.",
+        method = target.method,
+    );
     Some(RenameRefusal::new(reason, source, line_index, Some(span)))
 }
 
@@ -793,50 +737,6 @@ pub(crate) fn walk_document(
         {
             walk_body(&document, m.body_span, visit);
         }
-    }
-}
-
-/// `my $computed` inside a family class's own member bodies — the
-/// self-dispatch counterpart of the `$obj $computed` hazard, recognised
-/// through the registry's own dispatch-keyword table rather than a literal
-/// `my` comparison.
-fn walk_self_dispatch(
-    source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
-    analysis: &AnalysisResult,
-    target: MethodRenameTarget<'_>,
-    hit: &mut impl FnMut(Span),
-) {
-    let document = DispatchScan::new(source, dialect);
-    let mut found: Option<Span> = None;
-    for class_q in target.family {
-        let Some(class_def) = analysis.all_classes.get(class_q) else {
-            continue;
-        };
-        for body in collect_member_bodies_scoped(class_def, target.is_classmethod) {
-            walk_body(&document, body, &mut |cmd: &SegmentedCommand| {
-                if found.is_some() {
-                    return;
-                }
-                let (Some(head), Some(member)) = (cmd.argv.first(), cmd.argv.get(1)) else {
-                    return;
-                };
-                if !matches!(member.kind, TokenType::Var | TokenType::Cmd) {
-                    return;
-                }
-                let Some(head_text) = slice(source, head.span) else {
-                    return;
-                };
-                if crate::definition::method_dispatch_keyword_in(dialect, head_text)
-                    == Some(tcl_registry::registry::MethodDispatchKind::SelfDispatch)
-                {
-                    found = Some(member.span);
-                }
-            });
-        }
-    }
-    if let Some(span) = found {
-        hit(span);
     }
 }
 
@@ -1316,41 +1216,6 @@ mod tests {
                    set c [Cat new]\n\
                    puts [$c speak]\n";
         assert_eq!(hazard(src, &["::Dog"], "speak", false), None);
-    }
-
-    /// FP guard: a member name computed at run time, dispatched on a receiver
-    /// of this very class.  No edit can keep `$v $m` consistent with a
-    /// renamed declaration, and nothing proves `$m` is not the renamed
-    /// member.
-    #[test]
-    fn fp_refuses_a_computed_member_name_on_a_tracked_receiver() {
-        let src = "oo::class create Dog {\n\
-                   \x20   method speak {} { return woof }\n\
-                   }\n\
-                   set v [Dog new]\n\
-                   set m speak\n\
-                   puts [$v $m]\n";
-        let reason = hazard(src, &["::Dog"], "speak", false)
-            .expect("a computed member name on an instance of the class must refuse");
-        assert!(
-            reason.contains("computed at run time"),
-            "refusal must name the computed dispatch: {reason}"
-        );
-    }
-
-    /// FP guard: the same, through the registry's own self-dispatch keyword
-    /// inside the class's own bodies (`my $m`) — recognised via
-    /// [`crate::definition::method_dispatch_keyword_in`], never a literal
-    /// `== "my"`.
-    #[test]
-    fn fp_refuses_a_computed_member_name_dispatched_through_my() {
-        let src = "oo::class create Dog {\n\
-                   \x20   method speak {} { return woof }\n\
-                   \x20   method run {m} { my $m }\n\
-                   }\n";
-        let reason = hazard(src, &["::Dog"], "speak", false)
-            .expect("a `my $m` dispatch inside the class must refuse");
-        assert!(reason.contains("computed at run time"), "{reason}");
     }
 
     /// FN guard: a plain `my speak` is exactly what the reference scan finds

@@ -734,3 +734,40 @@ fn a_class_variable_of_the_same_name_in_two_classes() {
                    [A new] set\n[B new] set\n";
     changes(program, "count", "total");
 }
+
+#[test]
+fn a_computed_method_that_the_old_name_cannot_reach() {
+    let class = "oo::class create C {\n method |work {} {puts w}\n method go {} {puts g}\n\
+                 method run m {my $m}\n}\nset o [C new]\n$o work\n";
+    changes(&format!("{class}$o run go\n"), "work", "wait");
+    changes(
+        &format!("{class}foreach m {{go}} {{$o $m}}\n"),
+        "work",
+        "wait",
+    );
+    refused(&format!("{class}$o run work\n"), "wait", "line 8");
+    refused(&format!("{class}set m work\n$o $m\n"), "wait", "line 8");
+}
+
+#[test]
+fn a_computed_method_from_outside_the_program() {
+    let class = "oo::class create C {\n method |work {} {puts w}\n method run m {my $m}\n}\n\
+                 set o [C new]\n$o work\n";
+    refused(&format!("{class}$o [gets stdin]\n"), "wait", "line 7");
+    refused(&format!("{class}gets stdin m\n$o $m\n"), "wait", "line 8");
+    refused(
+        &format!("{class}$o run [lindex $argv 0]\n"),
+        "wait",
+        "line 3",
+    );
+    refused(
+        &format!("{class}$o $::tcl_platform(platform)\n"),
+        "wait",
+        "line 7",
+    );
+    changes(
+        &format!("{class}puts [gets stdin]\nputs $argv\n"),
+        "work",
+        "wait",
+    );
+}
