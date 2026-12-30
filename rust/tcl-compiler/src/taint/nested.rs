@@ -674,7 +674,7 @@ impl NestedScripts {
 
     fn from_statement(stmt: &Statement, registry: &CommandRegistry) -> Option<Words> {
         let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
-        if !embedded.writes_in_body(registry) {
+        if !embedded.needs_solving(registry) {
             return None;
         }
         let (own, own_replaces) = own_writes(stmt, registry);
@@ -869,6 +869,14 @@ fn own_writes(stmt: &Statement, registry: &CommandRegistry) -> (BTreeSet<String>
     }
     let refs: Vec<&str> = args.iter().map(String::as_str).collect();
     let positions = |role| registry.arg_indices_for_role(command, &refs, role);
+    if super::is_of_a_package(registry, command) {
+        let written = positions(ArgRole::VarWrite);
+        let leaves =
+            |&index: &usize| super::leaves_old_value(registry, (command, &refs), index, true);
+        let replaces = !written.iter().any(leaves);
+        let names = written.iter().filter_map(|&index| args.get(index).cloned());
+        return (names.collect(), replaces);
+    }
     let mut own: BTreeSet<String> = positions(ArgRole::VarWrite)
         .into_iter()
         .filter_map(|index| args.get(index).cloned())

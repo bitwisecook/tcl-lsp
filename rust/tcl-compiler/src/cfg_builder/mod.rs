@@ -3391,7 +3391,7 @@ impl<'a> CfgBuilder<'a> {
             let effects = self.upvar_effects_from_commands(embedded.all_commands());
             !effects.reached_defs.is_empty()
         };
-        if embedded.writes_in_body(self.registry) || reaches_a_writer() {
+        if embedded.needs_solving(self.registry) || reaches_a_writer() {
             self.script_words.insert(span, words(self.registry));
         }
     }

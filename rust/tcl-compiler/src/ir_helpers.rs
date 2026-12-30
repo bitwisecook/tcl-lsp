@@ -1858,6 +1858,26 @@ impl EvaluatedCommandSubstitutions {
             .is_empty()
     }
 
+    /// Whether the taint that these commands leave takes solving them as
+    /// scripts of their own. A package's command may leave a variable the value
+    /// it held, which the names it writes do not tell.
+    pub(crate) fn needs_solving(&self, registry: &CommandRegistry) -> bool {
+        let of_a_package = |words: &&Vec<CommandWord>| {
+            words.first().is_some_and(|head| {
+                registry
+                    .get(&head.text)
+                    .is_some_and(|spec| spec.tcllib_package.is_some())
+            })
+        };
+        self.writes_in_body(registry)
+            || !variable_write_effects_from_commands(
+                self.all_commands().filter(of_a_package),
+                registry,
+            )
+            .names
+            .is_empty()
+    }
+
     /// [`Self::all_commands`], each flagged when it is reached only through a
     /// brace-quoted word the callee evaluates in this frame (an expression or
     /// a protected script), where an earlier operand or command may stop it.

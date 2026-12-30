@@ -1594,18 +1594,67 @@ fn expr_yields_boolean(expr: &ExprNode) -> bool {
 }
 
 /// Whether the call keeps what the variable `name` held in the value it
-/// stores there (`append`, `lappend`). A subcommand (`dict set`) changes one
-/// part of a value read by its parts, so outside a nested script it counts as
-/// a new value: one tainted key does not taint the others.
+/// stores there (`append`, `lappend`), or may leave it there.
 fn adds_to(ctx: TaintCtx<'_>, command: &str, args: &[&str], name: &str) -> bool {
-    let registry = ctx.registry;
+    ctx.registry
+        .arg_indices_for_role(command, args, ArgRole::VarWrite)
+        .iter()
+        .any(|&index| {
+            args.get(index) == Some(&name)
+                && leaves_old_value(ctx.registry, (command, args), index, ctx.depth > 0)
+        })
+}
+
+/// Whether the variable that the word at `index` names can hold its old value,
+/// or a part of it, after the call.
+///
+/// A subcommand of the language (`dict set`) changes one part of a value read
+/// by its parts, so outside a nested script it counts as a new value: one
+/// tainted key does not taint the others. Of a package's command the registry
+/// says which variables it writes and not what with, so the old value is gone
+/// only where the command always writes the variable and never reads it.
+fn leaves_old_value(
+    registry: &CommandRegistry,
+    (command, args): (&str, &[&str]),
+    index: usize,
+    is_nested: bool,
+) -> bool {
+    let traits = registry.call_traits(command, args);
+    let reads = traits.contains(Traits::READS_BEFORE_WRITE);
+    if !is_of_a_package(registry, command) {
+        return reads && (index == 0 || is_nested);
+    }
+    reads
+        || !traits.contains(Traits::UNCONDITIONAL_VARIABLE_WRITE)
+        || registry
+            .arg_indices_for_role(command, args, ArgRole::VarRead)
+            .contains(&index)
+}
+
+fn is_of_a_package(registry: &CommandRegistry, command: &str) -> bool {
     registry
-        .call_traits(command, args)
-        .contains(Traits::READS_BEFORE_WRITE)
-        && registry
-            .arg_indices_for_role(command, args, ArgRole::VarWrite)
-            .iter()
-            .any(|&index| args.get(index) == Some(&name) && (index == 0 || ctx.depth > 0))
+        .get(command)
+        .is_some_and(|spec| spec.tcllib_package.is_some())
+}
+
+/// The taint of the variables that a package's command reads by name: what it
+/// writes to its other variables can come from there (`cmdline::getopt argv`).
+fn named_reads_taint<S: std::hash::BuildHasher>(
+    (command, args): (&str, &[&str]),
+    uses: &HashMap<Symbol, u32>,
+    taints: &HashMap<ValueKey, TaintLattice, S>,
+    ctx: TaintCtx<'_>,
+) -> TaintLattice {
+    if !is_of_a_package(ctx.registry, command) {
+        return TaintLattice::clean();
+    }
+    ctx.registry
+        .arg_indices_for_role(command, args, ArgRole::VarRead)
+        .iter()
+        .filter_map(|&index| args.get(index))
+        .fold(TaintLattice::clean(), |taint, name| {
+            taint.join(read_taint(name, uses, taints, ctx))
+        })
 }
 
 /// Determine the taint produced by a statement's definition(s).
@@ -1720,9 +1769,11 @@ fn call_result_taint<S: std::hash::BuildHasher>(
     ctx: TaintCtx<'_>,
 ) -> TaintLattice {
     call_own_taint((command, args, arg_refs), uses, taints, ctx).unwrap_or_else(|| {
-        args.iter().fold(TaintLattice::clean(), |t, arg| {
-            t.join(word_taint(arg, uses, taints, ctx))
-        })
+        args.iter()
+            .fold(TaintLattice::clean(), |t, arg| {
+                t.join(word_taint(arg, uses, taints, ctx))
+            })
+            .join(named_reads_taint((command, arg_refs), uses, taints, ctx))
     })
 }
 
