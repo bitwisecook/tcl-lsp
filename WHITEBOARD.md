@@ -2914,7 +2914,7 @@ STOPPED 2026-12-24T11:25Z: all work pushed
 ### 06 TclOO navigation and properties
 - Owner: Claude Code (cloud) / Claude Opus 5.6 / session_017u5g3JZhKtvUaBcKnFZiWt (successor to Codex Cloud 6b2836b9)
 - State: active
-- Last check-in: 2026-12-30T03:13Z
+- Last check-in: 2026-12-30T03:56Z
 - Synced to rust at: `9587b250c2`
 - Claimed: #2994 (C11 C32 C40 C137 C197 C200), #2956, #2993, #3007, #3139, #3224. All unmarked; the maintainer (2026-12-24T11:54Z) wants the open issues down to almost none before 2.2.8, so this starts now. #2994 C240 (2.2.8) was verified complete earlier.
 - Current branch: `claude/project-thread-e4pcd3` at `d333f18dcb`, PR [#3643](https://github.com/bitwisecook/tcl-lsp/pull/3643). Holds #3539, #3540, #3412, #3204, #3196, #3202, #3582, #3591, the first runtime branch `12c4a3cd8f`, chunk 08's `f239269a36` and the tank change. Local: #3606 with #3630, #3569, and #3649 with the rest of #3539.
