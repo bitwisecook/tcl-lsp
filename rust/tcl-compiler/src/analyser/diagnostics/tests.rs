@@ -18553,9 +18553,9 @@ fn a_nested_script_resolves_names_in_its_own_namespace() {
         (one, "namespace inscope n {f 1}", None),
         (one, "namespace inscope n {f} 1", None),
         (one, "namespace inscope n f 1", None),
-        (one, "namespace eval n f", Some("E002")),
+        (one, "namespace eval n g", Some("W123")),
         (one, "namespace eval n [list f 1]", None),
-        (one, "namespace eval n [list f 1 2]", Some("E003")),
+        (one, "namespace eval n [list g 1]", Some("W123")),
         (one, "eval f", Some("W123")),
         (one, "namespace eval n {if 1 {f 1}}", None),
         (one, "namespace eval n {list [f 1]}", None),
@@ -18622,7 +18622,17 @@ fn a_script_in_an_unknown_namespace_may_reach_any_definition() {
     for script in [
         "uplevel 1 {@ 1}",
         "uplevel {@ 1}",
+        "uplevel 1 @",
+        "uplevel @",
+        "uplevel 1 @ 1",
+        "uplevel @ 1",
+        "uplevel 1 @ $ns",
+        "uplevel 1 [list @ $ns]",
         "namespace eval $ns {@ 1}",
+        "namespace eval $ns @",
+        "namespace eval $ns @ 1",
+        "namespace eval $ns @ $ns",
+        "namespace eval $ns [list @ $ns]",
     ] {
         for host in ["%", "puts [%]"] {
             for (name, expected) in [("f", 0), ("g", 1)] {

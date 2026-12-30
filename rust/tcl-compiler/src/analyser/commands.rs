@@ -241,7 +241,9 @@ impl NestedFrame {
             Hook::Uplevel => match words {
                 [_] => NestedFrameKind::Uplevel("1".to_owned()),
                 [level, _] => NestedFrameKind::Uplevel(level.clone()),
-                _ => return None,
+                _ => NestedFrameKind::Uplevel(
+                    uplevel_level(registry, name, &args).map(|(level, _)| level)?,
+                ),
             },
             _ => return None,
         };
@@ -2553,6 +2555,9 @@ impl Analyser {
                 if let Some(enclosing) = enclosing {
                     self.event_control_body = enclosing;
                 }
+                if !handled {
+                    self.open_uplevel_word_frame(cmd_name, args, arg_tokens, scope_path);
+                }
                 handled
             }
             // The handler walks its own body, so it opens the same capture
@@ -3891,6 +3896,33 @@ impl Analyser {
         ))
     }
 
+    /// Mark the command word of an `uplevel` script written as plain words
+    /// (`uplevel 1 work $x`) as running in the caller. The other words keep the
+    /// frame of the call, because their substitutions run there.
+    fn open_uplevel_word_frame(
+        &mut self,
+        cmd_name: &str,
+        args: &[String],
+        arg_tokens: &[Token],
+        scope_path: &[usize],
+    ) {
+        let Some(registry) = self.registry.as_deref() else {
+            return;
+        };
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        let Some((level, first)) = uplevel_level(registry, cmd_name, &words) else {
+            return;
+        };
+        let Some(&token) = arg_tokens.get(first) else {
+            return;
+        };
+        if let Some(span) = script_frame_span(Some(registry), token, words[first]) {
+            let mut scope = super::types::Scope::new(super::types::ScopeKind::Uplevel, level);
+            scope.body_span = Some(span);
+            self.open_child_scope(scope, scope_path);
+        }
+    }
+
     fn shifted_frame_body(
         &self,
         owner: Option<Span>,
@@ -4476,6 +4508,22 @@ impl Analyser {
         None
     }
 
+    /// Record the command that a bare first word of a script runs, where the
+    /// words after it are only known at run time (`eval work $x`).
+    pub(super) fn record_one_word_script(
+        &mut self,
+        text: &str,
+        token: Token,
+        scope_path: &[usize],
+    ) -> bool {
+        let Some(name) = one_word_script(text, token) else {
+            return false;
+        };
+        let resolved = self.resolve_command_qualified_name(name, scope_path);
+        self.push_command_reference(name.to_owned(), token.span, resolved, None);
+        true
+    }
+
     /// Analyse the script a [`tcl_registry::Traits::SCRIPT_CONCATENATES_ARGS`]
     /// command actually evaluates: the `Tcl_ConcatObj` join of every word from
     /// `first` (its first `ArgRole::Body` index) to the end of the call.
@@ -4522,9 +4570,7 @@ impl Analyser {
                 self.analyse_body(&words[0], *first_tok, scope_path);
                 return;
             }
-            if let Some(name) = one_word_script(&words[0], *first_tok) {
-                let resolved = self.resolve_command_qualified_name(name, scope_path);
-                self.push_command_reference(name.to_owned(), first_tok.span, resolved, None);
+            if self.record_one_word_script(&words[0], *first_tok, scope_path) {
                 return;
             }
             // Declining the walk must not lose the *reference* a `$cmd` script
@@ -7786,6 +7832,32 @@ fn one_word_script(text: &str, token: Token) -> Option<&str> {
     .then_some(name)
 }
 
+/// The level word of an `uplevel` call, `1` where it has none, and the index of
+/// the first word of its script.
+fn uplevel_level(registry: &CommandRegistry, name: &str, args: &[&str]) -> Option<(String, usize)> {
+    let first = *registry
+        .arg_indices_for_role(name, args, ArgRole::Body)
+        .first()?;
+    let level = first.checked_sub(1).and_then(|index| args.get(index));
+    Some((level.map_or("1", |level| level).to_owned(), first))
+}
+
+/// The text of the script word `token` that runs in the frame of the script: a
+/// braced or bare word, and only the command word of a `[list …]`, whose other
+/// words are substituted by the caller.
+pub(super) fn script_frame_span(
+    registry: Option<&CommandRegistry>,
+    token: Token,
+    text: &str,
+) -> Option<Span> {
+    if token.kind == TokenType::Str || one_word_script(text, token).is_some() {
+        return Some(token.span);
+    }
+    let built = crate::script_arg::list_quoted_script_command(registry?, token, text)?;
+    let head = *built.argv.first()?;
+    matches!(head.kind, TokenType::Esc | TokenType::Str).then_some(head.span)
+}
+
 /// The scripts among the body arguments of a nested command that hold no
 /// braced text to descend into: one bare word, or a command built with
 /// `list`. With `more`, words that cannot be read follow the script.
@@ -7804,7 +7876,9 @@ fn record_unbraced_script_heads(
         };
         let more = more || appends_list_words(registry, name, args, index);
         let known = |count| (!more).then_some(count);
-        if let Some(frame) = NestedFrame::of(registry, name, seg, token.span, enclosing.as_ref()) {
+        if let Some(span) = script_frame_span(Some(registry), token, text)
+            && let Some(frame) = NestedFrame::of(registry, name, seg, span, enclosing.as_ref())
+        {
             collected.frame = Some(frame);
         }
         if let Some(word) = one_word_script(text, token) {

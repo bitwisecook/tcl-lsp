@@ -3322,7 +3322,7 @@ impl Analyser {
         }
         // The scope's `body_span` is what offset-keyed lookups resolve
         // *against* the namespace frame, so it may only cover text that runs
-        // in that frame.  A literal `{…}` block does.  A `[…]` substitution
+        // in that frame.  A literal script does.  A `[…]` substitution
         // does **not**: Tcl evaluates it in the *calling* frame and hands
         // `namespace eval` the resulting value, so `namespace eval ::
         // [list source [file join $::tk_library $file.tcl]]` (Tk's
@@ -3331,10 +3331,10 @@ impl Analyser {
         // the namespace made the scope-chain lookup stop there and answer
         // nothing for that read.
         let body_tok = arg_tokens.get(2).copied();
-        let body_span = body_tok
-            .filter(|t| t.kind == TokenType::Str)
-            .map(|t| t.span);
         let body_text = args.get(2).cloned();
+        let body_span = body_tok.and_then(|tok| {
+            super::commands::script_frame_span(self.registry.as_deref(), tok, &args[2])
+        });
         // `namespace eval $ns [list namespace unknown $handler]` — the
         // list-wrapped installer idiom `analyse_body`'s literal-`{...}`
         // -only gate below never sees.
@@ -3517,6 +3517,8 @@ impl Analyser {
             // discarding every proc and variable the namespace declares.
             if first_tok.kind == TokenType::Str {
                 self.analyse_body(&words[0], *first_tok, child_path);
+            } else {
+                self.record_one_word_script(&words[0], *first_tok, child_path);
             }
             return;
         };
@@ -4477,14 +4479,15 @@ impl Analyser {
         // can distinguish the `#0` global frame (resolve outward) from a
         // non-`#0` unknown caller frame (abstain outward).
         let mut child = super::types::Scope::new(super::types::ScopeKind::Uplevel, level_word);
-        // Only a literal `{…}` block may claim the token bytes as the
+        // Only a literal script may claim the token bytes as the
         // frame's `body_span` — same rule as `namespace eval` above.  A
         // `[list …]` build substitutes its elements in the *calling*
         // frame before `uplevel` changes frames, so an offset-keyed
         // lookup on (say) `$file` in `uplevel #0 [list source [file join
         // $file]]` must keep resolving lexically to the proc's own
         // parameter, not stop at this frame.
-        child.body_span = (body_tok.kind == TokenType::Str).then_some(body_tok.span);
+        child.body_span =
+            super::commands::script_frame_span(self.registry.as_deref(), body_tok, &body_text);
         let Some(child_path) = self.open_child_scope(child, scope_path) else {
             return false;
         };
