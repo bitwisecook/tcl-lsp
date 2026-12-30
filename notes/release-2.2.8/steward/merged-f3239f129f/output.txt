@@ -1,0 +1,5 @@
+r6 115 cases, wrong 0 issues []
+p5 115 cases, wrong 76 issues [3095, 3171, 3284, 3404, 3473, 3474, 3548, 3551, 3563, 3564, 3574, 3590, 3598, 3599, 3600, 3601, 3602, 3607, 3609, 3610, 3611, 3612, 3613, 3614, 3623, 3629, 3656]
+== r6 27 cases, not ok 1
+   ('3548 opt', 'WRONG', 'package require tcltest\n::tcltest::test t d -body {\n    set x [expr {1 + 2}]\n    return 3\n} -result 3\n::tcltest::cleanupTests\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O100  Fold return of constan')
+R6DONE
