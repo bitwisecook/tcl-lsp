@@ -49,11 +49,11 @@ test third-1 {a third} -match close -body {expr {1 / 3.0}} -result 0.333
 
 ## Where it does not fire
 
-The name can come from somewhere the file does not show. The check says nothing
-when the file:
+tcl-lsp also reads the files that this file sources, the packages it requires,
+and the files that source it. The check says nothing when one of them:
 
-- sources another file, loads a library, or requires a package that tcl-lsp
-  does not know;
+- sources a file that is not found or whose name is computed, loads a library,
+  or requires a package that tcl-lsp cannot find;
 - defines a comparison under a computed name (`customMatch $mode …`);
 - uses tcltest's own variables (`CustomMatch`), or calls `loadTestedCommands`.
 

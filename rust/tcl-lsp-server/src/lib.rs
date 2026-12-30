@@ -98,8 +98,9 @@ use tcl_lsp_core::completion::{
     CompletionKind as CoreCompletionKind,
 };
 use tcl_lsp_core::cross_file_calls::{
-    CrossFileCalls, cross_file_arity_diagnostics, refine_workspace_index_w002,
-    refine_workspace_index_w123, settle_call_against_workspace, settle_cross_file_calls,
+    CrossFileCalls, cross_file_arity_diagnostics, has_cross_file_questions,
+    refine_workspace_index_w002, refine_workspace_index_w123, refine_workspace_test_names,
+    settle_call_against_workspace, settle_cross_file_calls,
 };
 use tcl_lsp_core::declaration as core_declaration;
 use tcl_lsp_core::definition::{self as core_definition, LspRange as CoreLspRange};
@@ -5054,7 +5055,10 @@ async fn refresh_cross_file_evidence(
     // so do the commands a document's loaded files import.
     let importers = sync_loaded_imports(handles).await;
     reindex_unopened_importers(handles, importers.clone()).await;
-    for moved in (sync_workspace_class_defs(handles).await.into_iter()).chain(importers) {
+    for moved in (sync_workspace_class_defs(handles).await.into_iter())
+        .chain(importers)
+        .chain(sync_program_test_names(handles).await)
+    {
         if !views_moved.contains(&moved) {
             views_moved.push(moved);
         }
@@ -5986,29 +5990,12 @@ async fn sync_workspace_class_defs(handles: &EvidenceHandles) -> Vec<Uri> {
 /// [`sync_workspace_class_defs`]. Returns the documents whose commands moved.
 async fn sync_loaded_imports(handles: &EvidenceHandles) -> Vec<Uri> {
     use salsa::Setter as _;
-    let documents: Vec<(Uri, String)> = {
-        let db = handles.db.lock().await;
-        let files = handles.db_files.lock().await;
-        (files.iter())
-            .map(|(uri, file)| (uri.clone(), file.dialect(&*db).clone()))
-            .collect()
-    };
+    let documents = document_registries(handles).await;
     let wanted: HashMap<Uri, Vec<(String, String)>> = {
         let index = handles.workspace_index.read().await;
-        let mut registries: HashMap<String, Option<Arc<CommandRegistry>>> = HashMap::new();
         let mut wanted = HashMap::new();
-        for (uri, dialect) in documents {
-            let registry = registries.entry(dialect).or_insert_with_key(|dialect| {
-                tcl_lsp_core::environment_for_dialect(dialect)
-                    .context_registry(
-                        &tcl_registry::model::KeyedVersions::default(),
-                        handles.pack_key,
-                    )
-                    .ok()
-                    .map(|generation| Arc::clone(generation.commands()))
-            });
-            let Some(registry) = registry else { continue };
-            let imports = index.loaded_imports(uri.as_str(), registry);
+        for (uri, registry) in documents {
+            let imports = index.loaded_imports(uri.as_str(), &registry);
             if !imports.is_empty() {
                 wanted.insert(uri, imports);
             }
@@ -6023,6 +6010,62 @@ async fn sync_loaded_imports(handles: &EvidenceHandles) -> Vec<Uri> {
         if file.loaded_imports(&*db).as_slice() != want {
             file.set_loaded_imports(&mut *db).to(want.to_vec());
             changed.push(uri.clone());
+        }
+    }
+    changed
+}
+
+/// Every document of the database, with the registry of its dialect.
+async fn document_registries(handles: &EvidenceHandles) -> Vec<(Uri, Arc<CommandRegistry>)> {
+    let db = handles.db.lock().await;
+    let files = handles.db_files.lock().await;
+    let mut registries: HashMap<&str, Option<Arc<CommandRegistry>>> = HashMap::new();
+    (files.iter())
+        .filter_map(|(uri, file)| {
+            let registry = registries
+                .entry(file.dialect(&*db).as_str())
+                .or_insert_with_key(|dialect| {
+                    tcl_lsp_core::environment_for_dialect(dialect)
+                        .context_registry(
+                            &tcl_registry::model::KeyedVersions::default(),
+                            handles.pack_key,
+                        )
+                        .ok()
+                        .map(|generation| Arc::clone(generation.commands()))
+                });
+            Some((uri.clone(), Arc::clone(registry.as_ref()?)))
+        })
+        .collect()
+}
+
+/// Note, per open test file, what the files that run with it define for its
+/// tests (`WorkspaceIndex::program_test_names`), and return the files where
+/// that moved: their W155 and W157 are out of date.
+async fn sync_program_test_names(handles: &EvidenceHandles) -> Vec<Uri> {
+    use salsa::Setter as _;
+    let mut documents = document_registries(handles).await;
+    {
+        let open = handles.documents.lock("sync_program_test_names").await;
+        documents.retain(|(uri, _)| open.contains_key(uri));
+    }
+    let wanted: Vec<_> = {
+        let index = handles.workspace_index.read().await;
+        (documents.into_iter())
+            .map(|(uri, registry)| {
+                let names = index.program_test_names(uri.as_str(), &registry);
+                (uri, names)
+            })
+            .collect()
+    };
+    let mut db = handles.db.lock().await;
+    let db_files = handles.db_files.lock().await;
+    let mut changed = Vec::new();
+    for (uri, want) in wanted {
+        if let Some(&file) = db_files.get(&uri)
+            && file.program_test_names(&*db) != &want
+        {
+            file.set_program_test_names(&mut *db).to(want);
+            changed.push(uri);
         }
     }
     changed
@@ -6610,13 +6653,12 @@ async fn run_deep_diagnostics(
     //
     // Demanded only when they can change a verdict: the inheritance when there
     // is a W120 or W123 to refine, the settled calls when the analyser
-    // recorded any unresolved or disabled-command site at all. A document with neither pays
+    // left it a question at all. A document with neither pays
     // nothing.
     let needs_inheritance = analyser_diags
         .iter()
         .any(|d| d.code == DiagCode::W120 || d.code == DiagCode::W123);
-    let needs_settling = !analysis.unresolved_command_sites.is_empty()
-        || !analysis.disabled_command_sites.is_empty();
+    let needs_settling = has_cross_file_questions(&analysis);
     let (inheritance, settled_calls) = if needs_inheritance || needs_settling {
         let index = inputs.workspace_index.read().await;
         (
@@ -7260,6 +7302,10 @@ async fn refine_and_lift_diagnostics(
         &refinement.settled_calls,
         |code| inputs.disabled.iter().any(|c| c == code),
     ));
+    let analyser_diags =
+        refine_workspace_test_names(analyser_diags, &refinement.settled_calls, |code| {
+            inputs.disabled.iter().any(|c| c == code)
+        });
 
     let analysis_lifts = Arc::clone(analysis);
     let lift_text = inputs.text.to_owned();
@@ -23304,14 +23350,12 @@ impl Backend {
         // suppresses the same W123s and raises the same arity errors the push
         // path does. Both surfaces must agree; see
         // `published_analyser_diagnostics`.
-        let settled_calls = if analysis.unresolved_command_sites.is_empty()
-            && analysis.disabled_command_sites.is_empty()
-        {
-            CrossFileCalls::default()
-        } else {
+        let settled_calls = if has_cross_file_questions(analysis) {
             let index = self.workspace_index.read().await;
             let registry = self.registry_for_document(uri, inputs.dialect.name).await;
             settle_cross_file_calls(&index, analysis, &registry, uri.as_str())
+        } else {
+            CrossFileCalls::default()
         };
         let analyser_diags = refine_workspace_w120(
             analyser_diags,
@@ -23356,7 +23400,7 @@ impl Backend {
             &settled_calls,
             |code| inputs.disabled.contains(code),
         ));
-        out
+        refine_workspace_test_names(out, &settled_calls, |code| inputs.disabled.contains(code))
     }
 
     /// The analyser diagnostics this document actually **publishes**: the

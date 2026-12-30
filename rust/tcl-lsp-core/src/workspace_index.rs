@@ -1178,6 +1178,8 @@ struct DocumentRecords {
     command_deletions: Vec<WorkspaceCommandDeletion>,
     command_retirements: Vec<WorkspaceCommandRetirement>,
     defined_symbols: Vec<WorkspaceDefinedSymbol>,
+    /// [`AnalysisResult::unlisted_definitions`].
+    unlisted_definitions: Vec<tcl_registry::DefinedSymbolKind>,
 }
 
 /// Cached source-only execution order for package selection.
@@ -1409,6 +1411,7 @@ impl DocumentRecords {
             command_deletions,
             command_retirements,
             defined_symbols,
+            unlisted_definitions,
         } = self;
         dialect.clear();
         *contributes_auto_path = false;
@@ -1434,6 +1437,7 @@ impl DocumentRecords {
         command_deletions.clear();
         command_retirements.clear();
         defined_symbols.clear();
+        unlisted_definitions.clear();
     }
 
     /// Append this document's [`IndexedWorkspaceSymbol`]s matching
@@ -1610,6 +1614,8 @@ impl DocumentRecords {
                 name_span: sym.name_span,
             });
         }
+        self.unlisted_definitions
+            .extend(&analysis.unlisted_definitions);
         self.index_variables(uri, analysis);
         self.index_namespace_refs(uri, analysis);
         self.index_invocations(uri, analysis);
@@ -3498,6 +3504,7 @@ impl WorkspaceIndex {
             command_deletions,
             command_retirements,
             defined_symbols,
+            unlisted_definitions,
         } = Arc::unwrap_or_clone(seed.records);
         self.document_revisions[slot] = revision;
         current.dialect = dialect;
@@ -3526,6 +3533,7 @@ impl WorkspaceIndex {
         current.command_deletions.extend(command_deletions);
         current.command_retirements.extend(command_retirements);
         current.defined_symbols.extend(defined_symbols);
+        current.unlisted_definitions.extend(unlisted_definitions);
         self.invalidate(true, slot);
     }
 

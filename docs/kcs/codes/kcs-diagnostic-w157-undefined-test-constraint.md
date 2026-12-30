@@ -53,11 +53,11 @@ test git-1 {runs git} -constraints hasGit -body {exec git --version} \
 
 ## Where it does not fire
 
-The name can come from somewhere the file does not show. The check says nothing
-when the file:
+tcl-lsp also reads the files that this file sources, the packages it requires,
+and the files that source it. The check says nothing when one of them:
 
-- sources another file, loads a library, or requires a package that tcl-lsp
-  does not know;
+- sources a file that is not found or whose name is computed, loads a library,
+  or requires a package that tcl-lsp cannot find;
 - defines a constraint under a computed name (`testConstraint $name 1`);
 - uses tcltest's own variables (`testConstraints`), or calls `loadTestedCommands`.
 

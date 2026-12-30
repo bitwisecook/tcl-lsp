@@ -908,6 +908,7 @@ row!(DocumentFacts for DocumentRecords {
     command_deletions: Vec<WorkspaceCommandDeletion>,
     command_retirements: Vec<WorkspaceCommandRetirement>,
     defined_symbols: Vec<WorkspaceDefinedSymbol>,
+    unlisted_definitions: Vec<DefinedSymbolKind>,
 } contributes_auto_path = false,);
 
 pub(super) fn encode_diagnostic_inputs(records: &DocumentRecords) -> Option<Vec<u8>> {
@@ -944,6 +945,17 @@ pub(super) fn encode_diagnostic_inputs(records: &DocumentRecords) -> Option<Vec<
         .map(|row| (&row.qualified_name, row.at))
         .collect::<Vec<_>>();
     retirements.sort_unstable();
+    let mut test_names = (records.defined_symbols.iter())
+        .filter(|symbol| {
+            matches!(
+                symbol.kind,
+                DefinedSymbolKind::Constraint | DefinedSymbolKind::Matcher
+            )
+        })
+        .map(|symbol| (symbol.kind.label(), &symbol.name))
+        .collect::<Vec<_>>();
+    test_names.sort_unstable();
+    test_names.dedup();
     postcard::to_allocvec(&(
         &records.dialect,
         records.contributes_auto_path,
@@ -966,6 +978,8 @@ pub(super) fn encode_diagnostic_inputs(records: &DocumentRecords) -> Option<Vec<
             records.command_deletions.clone().store(),
             retirements,
         ),
+        test_names,
+        records.unlisted_definitions.clone().store(),
     ))
     .ok()
 }
@@ -1012,6 +1026,7 @@ impl SeedFacts {
 #[derive(Serialize, Deserialize)]
 pub struct SeedLayout {
     pub(super) dialect: String,
+    unlisted_definitions: Vec<StoredDefinedSymbolKind>,
     pub(super) chunks: Vec<ChunkLocation>,
     pub(super) placement: Vec<u32>,
 }
@@ -1060,6 +1075,7 @@ macro_rules! fact_tables {
             ) -> Option<(SeedLayout, Vec<ChunkFacts>)> {
                 let len = u32::try_from(source.len()).ok()?;
                 let dialect = self.records.dialect;
+                let unlisted_definitions = self.records.unlisted_definitions;
                 let grammar = tcl_registry::model::ingress::resolve_environment(&dialect).grammar();
                 let mut locations = vec![location(Span::new(0, len))];
                 let tree = commands(source, 0, grammar, 0, &mut locations);
@@ -1087,7 +1103,7 @@ macro_rules! fact_tables {
                 $(for row in self.records.$field { place(Fact::$variant(row))?; })+
                 for row in self.records.classes { place(Fact::Class(Box::new(row)))?; }
                 for row in self.auto_path { place(Fact::AutoPath(row))?; }
-                Some((SeedLayout { dialect, chunks: locations, placement }, chunks))
+                Some((SeedLayout { dialect, unlisted_definitions, chunks: locations, placement }, chunks))
             }
 
             pub(super) fn from_chunks(
@@ -1099,7 +1115,7 @@ macro_rules! fact_tables {
                 }
                 let mut chunks = chunks.into_iter().map(|chunk| chunk.facts.into_iter()).collect::<Vec<_>>();
                 let mut seed = Self {
-                    records: DocumentFacts { dialect: layout.dialect, classes: Vec::new(), $($field: Vec::new(),)+ },
+                    records: DocumentFacts { dialect: layout.dialect, unlisted_definitions: layout.unlisted_definitions, classes: Vec::new(), $($field: Vec::new(),)+ },
                     auto_path: Vec::new(),
                 };
                 for index in layout.placement {

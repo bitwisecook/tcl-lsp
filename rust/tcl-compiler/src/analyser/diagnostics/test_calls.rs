@@ -20,9 +20,12 @@
 //! and **E208** for an expected value that is no regular expression).
 //!
 //! These read [`TestCase`], never the text of the call. A comparison or a
-//! constraint counts as unknown only when this file shows every definition
-//! there can be: one that sources a helper file, defines a name it computes or
-//! runs a script it is given stays unreported.
+//! constraint counts as unknown only when every definition there can be is
+//! known. A file that defines a name it computes or runs a script it is given
+//! gets no report; for one that loads others, the workspace settles
+//! [`AnalysisResult::undefined_test_names`].
+//!
+//! [`AnalysisResult::undefined_test_names`]: crate::analyser::types::AnalysisResult::undefined_test_names
 
 use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
@@ -30,7 +33,9 @@ use tcl_registry::test_call::{ConstraintForm, TestCallDefect, TestCallSpec, Test
 use tcl_registry::{CommandRegistry, DefinedSymbolKind};
 
 use crate::analyser::state::Analyser;
-use crate::analyser::types::{CodeFix, Diagnostic, Severity, TestCase, TestWord};
+use crate::analyser::types::{
+    CodeFix, Diagnostic, Severity, TestCase, TestWord, UndefinedTestName,
+};
 use crate::irules_checks::FixSafety;
 use crate::text::{scaled_max_distance, suggest_similar};
 
@@ -39,6 +44,7 @@ impl Analyser {
     pub(in crate::analyser) fn emit_test_call_diagnostics(&mut self, registry: &CommandRegistry) {
         let mut found = Vec::new();
         let mut patterns = Vec::new();
+        let mut undefined = Vec::new();
         for case in &self.result.test_cases {
             let spec = registry.get(&case.command).and_then(|spec| spec.test_call);
             let (Some(spec), Some(call)) = (spec, case.call) else {
@@ -48,11 +54,16 @@ impl Analyser {
                 found.extend(self.refused_call(case, spec, defect));
                 continue;
             }
-            found.extend(self.unknown_match_mode(case, spec, registry));
+            undefined.extend(self.unknown_match_mode(case, spec));
             found.extend(self.unknown_return_codes(case, spec));
-            found.extend(self.unknown_constraints(case, spec, registry));
+            undefined.extend(self.unknown_constraints(case, spec));
             patterns.extend(self.expected_patterns(case, spec));
         }
+        undefined.retain(|name| !self.result.unlisted_definitions.contains(&name.kind));
+        if !self.loads_other_files(registry) {
+            found.extend(undefined.iter().map(|name| name.report(&[])));
+        }
+        self.result.undefined_test_names = undefined;
         self.result.diagnostics.extend(found);
         for (pattern, span) in patterns {
             self.check_stored_regex(&pattern, span);
@@ -122,30 +133,19 @@ impl Analyser {
         })
     }
 
-    /// **W155.** `-match` with a comparison nothing defines.
-    fn unknown_match_mode(
-        &self,
-        case: &TestCase,
-        spec: TestCallSpec,
-        registry: &CommandRegistry,
-    ) -> Option<Diagnostic> {
+    /// **W155.** `-match` with a comparison this file does not define.
+    fn unknown_match_mode(&self, case: &TestCase, spec: TestCallSpec) -> Option<UndefinedTestName> {
         let word = case.part(TestPart::Match)?;
         let mode = word.value.as_deref()?;
-        let known = self.defined_names(DefinedSymbolKind::Matcher, spec.match_modes);
-        if known.contains(&mode)
-            || self.may_define_unseen(DefinedSymbolKind::Matcher, spec, registry)
-        {
-            return None;
-        }
-        let similar = similar(mode, known.into_iter());
-        let message = format!(
-            "Unknown match mode '{mode}'{}. The test stops with an error and does not run.",
-            hint(similar)
-        );
-        Some(
-            Diagnostic::new(DiagCode::W155, word.span, message, Severity::Warning)
-                .with_fixes(self.replacement(word, mode, similar)),
-        )
+        let kind = DefinedSymbolKind::Matcher;
+        let known = self.defined_names(kind, spec.match_modes);
+        (!known.contains(&mode)).then(|| UndefinedTestName {
+            kind,
+            name: mode.to_owned(),
+            span: word.span,
+            written: self.written_part(word, mode, &(0..mode.len())),
+            known: known.into_iter().map(str::to_owned).collect(),
+        })
     }
 
     /// **W156.** `-returnCodes` with a word that is no completion code.
@@ -176,47 +176,22 @@ impl Analyser {
             .collect()
     }
 
-    /// **W157.** A constraint that nothing defines, in a value that needs all
-    /// of its constraints. Some suites switch a test off this way on purpose
-    /// (`-constraints bug_3057639`), so only a name close to a defined one,
-    /// which looks like a spelling mistake, is more than a hint.
-    fn unknown_constraints(
-        &self,
-        case: &TestCase,
-        spec: TestCallSpec,
-        registry: &CommandRegistry,
-    ) -> Vec<Diagnostic> {
+    /// **W157.** Constraints this file does not define, in a value that needs
+    /// all of them.
+    fn unknown_constraints(&self, case: &TestCase, spec: TestCallSpec) -> Vec<UndefinedTestName> {
         if case.constraint_form != Some(ConstraintForm::All) {
             return Vec::new();
         }
-        let known = self.defined_names(DefinedSymbolKind::Constraint, spec.constraints);
-        let mut unknown = (case.constraints.iter())
+        let kind = DefinedSymbolKind::Constraint;
+        let known = self.defined_names(kind, spec.constraints);
+        (case.constraints.iter())
             .filter(|(name, _)| !known.contains(&name.as_str()))
-            .peekable();
-        if unknown.peek().is_none()
-            || self.may_define_unseen(DefinedSymbolKind::Constraint, spec, registry)
-        {
-            return Vec::new();
-        }
-        unknown
-            .map(|(name, span)| {
-                let similar = similar(name, known.iter().copied());
-                let message = format!(
-                    "Nothing defines the constraint '{name}'{}, so the test is skipped unless \
-                     '-constraints' names it when the tests are run.",
-                    hint(similar)
-                );
-                let severity = if similar.is_some() {
-                    Severity::Warning
-                } else {
-                    Severity::Hint
-                };
-                let fixes = if self.source_at(*span) == Some(name) {
-                    replace(*span, similar)
-                } else {
-                    Vec::new()
-                };
-                Diagnostic::new(DiagCode::W157, *span, message, severity).with_fixes(fixes)
+            .map(|(name, span)| UndefinedTestName {
+                kind,
+                name: name.clone(),
+                span: *span,
+                written: (self.source_at(*span) == Some(name)).then_some(*span),
+                known: known.iter().map(|&name| name.to_owned()).collect(),
             })
             .collect()
     }
@@ -229,28 +204,55 @@ impl Analyser {
         own.iter().copied().chain(here).collect()
     }
 
-    /// Whether a definition of `kind` can exist that this file does not show.
-    fn may_define_unseen(
-        &self,
-        kind: DefinedSymbolKind,
-        spec: TestCallSpec,
-        registry: &CommandRegistry,
-    ) -> bool {
-        let result = &self.result;
-        result.has_dynamic_providers
-            || !result.source_targets.is_empty()
-            || !result.load_targets.is_empty()
-            || result.computed_definitions.contains(&kind)
-            || (result.package_requires.iter()).any(|required| {
-                !registry.provides_package(&required.name)
-                    && !registry.interpreter_provides_package(&required.name)
-            })
-            || spec.state.iter().any(|name| self.source.contains(name))
-            || (result.command_invocations.iter()).any(|call| {
-                let imported = self.imported_registry_command(&call.name, &[]);
-                let name = imported.as_deref().unwrap_or(&call.name);
-                spec.loaders.contains(&name.trim_start_matches(':'))
-            })
+    /// Whether the file loads code of the workspace, or code nobody knows.
+    fn loads_other_files(&self, registry: &CommandRegistry) -> bool {
+        !self.result.source_targets.is_empty()
+            || (self.result.package_requires.iter())
+                .any(|required| !registry.defines_no_test_names(&required.name))
+    }
+
+    /// Note the constraints and comparisons this file may define in a way that
+    /// [`AnalysisResult::all_defined_symbols`] does not show.
+    ///
+    /// [`AnalysisResult::all_defined_symbols`]: crate::analyser::types::AnalysisResult::all_defined_symbols
+    pub(in crate::analyser) fn record_unlisted_test_definitions(&mut self) {
+        let Some(registry) = self.registry.clone() else {
+            return;
+        };
+        let mut unlisted = std::mem::take(&mut self.result.unlisted_definitions);
+        for spec in registry.test_calls() {
+            let runs_unseen_code = self.result.has_dynamic_providers
+                || !self.result.load_targets.is_empty()
+                || spec.state.iter().any(|name| self.source.contains(name))
+                || self.calls_any(spec.loaders);
+            unlisted.extend(
+                (spec.definers.iter())
+                    .filter(|(definer, _)| runs_unseen_code || self.calls_unimported(definer))
+                    .map(|&(_, kind)| kind),
+            );
+        }
+        let mut seen = std::collections::HashSet::new();
+        unlisted.retain(|&kind| seen.insert(kind));
+        unlisted.sort_unstable_by_key(|kind| kind.label());
+        self.result.unlisted_definitions = unlisted;
+    }
+
+    fn calls_any(&self, commands: &[&str]) -> bool {
+        (self.result.command_invocations.iter()).any(|call| {
+            let imported = self.imported_registry_command(&call.name, &[]);
+            let name = imported.as_deref().unwrap_or(&call.name);
+            commands.contains(&name.trim_start_matches(':'))
+        })
+    }
+
+    /// Whether the file calls `command` by its bare name without an import of
+    /// its own, as a helper does whose loader made the import.
+    fn calls_unimported(&self, command: &str) -> bool {
+        let bare = command.rsplit("::").next().unwrap_or(command);
+        let described = (self.registry.as_deref())
+            .is_some_and(|registry| registry.get(bare).is_some())
+            || self.imported_registry_command(bare, &[]).is_some();
+        !described && (self.result.command_invocations.iter()).any(|call| call.name == bare)
     }
 
     fn source_at(&self, span: Span) -> Option<&str> {
@@ -275,6 +277,51 @@ impl Analyser {
     fn replacement(&self, word: &TestWord, value: &str, similar: Option<&str>) -> Vec<CodeFix> {
         self.written_part(word, value, &(0..value.len()))
             .map_or_else(Vec::new, |span| replace(span, similar))
+    }
+}
+
+impl UndefinedTestName {
+    /// The code of [`Self::report`].
+    #[must_use]
+    pub fn code(&self) -> DiagCode {
+        if self.kind == DefinedSymbolKind::Matcher {
+            DiagCode::W155
+        } else {
+            DiagCode::W157
+        }
+    }
+
+    /// The finding, when the files that are loaded define only `loaded`.
+    ///
+    /// A constraint is a warning only when it is close to a defined name,
+    /// which looks like a spelling mistake. Some suites switch a test off with
+    /// a name nothing defines (`-constraints bug_3057639`), so any other one
+    /// is a hint.
+    #[must_use]
+    pub fn report(&self, loaded: &[&str]) -> Diagnostic {
+        let name = &self.name;
+        let known = self.known.iter().map(String::as_str);
+        let similar = similar(name, known.chain(loaded.iter().copied()));
+        let hint = hint(similar);
+        let (severity, message) = if self.kind == DefinedSymbolKind::Matcher {
+            let message = format!(
+                "Unknown match mode '{name}'{hint}. The test stops with an error and does not run."
+            );
+            (Severity::Warning, message)
+        } else {
+            let severity = if similar.is_some() {
+                Severity::Warning
+            } else {
+                Severity::Hint
+            };
+            let message = format!(
+                "Nothing defines the constraint '{name}'{hint}, so the test is skipped unless \
+                 '-constraints' names it when the tests are run."
+            );
+            (severity, message)
+        };
+        let fixes = (self.written).map_or_else(Vec::new, |span| replace(span, similar));
+        Diagnostic::new(self.code(), self.span, message, severity).with_fixes(fixes)
     }
 }
 

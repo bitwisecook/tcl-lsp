@@ -29,8 +29,9 @@ use std::cell::LazyCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_compiler::analyser::{AnalysisResult, Diagnostic};
 use tcl_compiler::compiler_checks::DiagCode;
+use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 
 use crate::workspace_index::Program;
@@ -156,6 +157,71 @@ pub struct CrossFileCalls {
     /// whose call another document's definition answers: the call reaches
     /// that definition, not the builtin the active dialect lacks.
     pub disabled_resolved: HashSet<(u32, u32)>,
+    /// What the workspace says about
+    /// [`AnalysisResult::undefined_test_names`].
+    pub test_names: TestNames,
+}
+
+/// The constraints and comparisons a document's tests name and it does not
+/// define, settled against the files that run with it.
+#[derive(Debug, Default)]
+pub struct TestNames {
+    /// The findings of the analyser that this replaces.
+    replaced: HashSet<(DiagCode, Span)>,
+    /// The names that no file defines.
+    undefined: Vec<Diagnostic>,
+}
+
+/// Whether [`settle_cross_file_calls`] has anything to settle for `analysis`.
+#[must_use]
+pub fn has_cross_file_questions(analysis: &AnalysisResult) -> bool {
+    !analysis.unresolved_command_sites.is_empty()
+        || !analysis.disabled_command_sites.is_empty()
+        || !analysis.undefined_test_names.is_empty()
+}
+
+fn settle_test_names(
+    index: &crate::workspace_index::WorkspaceIndex,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    uri: &str,
+) -> TestNames {
+    let mut out = TestNames::default();
+    if analysis.undefined_test_names.is_empty() || index.program_of(uri).is_none() {
+        return out;
+    }
+    let mut defined = HashMap::new();
+    for name in &analysis.undefined_test_names {
+        out.replaced.insert((name.code(), name.span));
+        let defined = defined.entry(name.kind).or_insert_with(|| {
+            index.program_definitions(uri, name.kind, |package| {
+                registry.defines_no_test_names(package)
+            })
+        });
+        if let Some(defined) = defined
+            && !defined.contains(name.name.as_str())
+        {
+            let defined: Vec<&str> = defined.iter().copied().collect();
+            out.undefined.push(name.report(&defined));
+        }
+    }
+    out
+}
+
+/// `diags` with the W155 and W157 of [`CrossFileCalls::test_names`].
+#[must_use]
+pub fn refine_workspace_test_names(
+    mut diags: Vec<Diagnostic>,
+    settled: &CrossFileCalls,
+    is_disabled: impl Fn(&str) -> bool,
+) -> Vec<Diagnostic> {
+    let names = &settled.test_names;
+    if !names.replaced.is_empty() {
+        diags.retain(|diag| !names.replaced.contains(&(diag.code, diag.span)));
+        let undefined = names.undefined.iter();
+        diags.extend(undefined.filter(|d| !is_disabled(d.code.as_str())).cloned());
+    }
+    diags
 }
 
 /// Settle every unresolved call site in `analysis` against the workspace
@@ -174,14 +240,18 @@ pub struct CrossFileCalls {
 /// abstain together — which is the correct answer, not a missing feature.
 ///
 /// The W002 sites ([`AnalysisResult::disabled_command_sites`]) are settled
-/// the same way into [`CrossFileCalls::disabled_resolved`].
+/// the same way into [`CrossFileCalls::disabled_resolved`], and the names of
+/// [`AnalysisResult::undefined_test_names`] into [`CrossFileCalls::test_names`].
 pub fn settle_cross_file_calls(
     index: &crate::workspace_index::WorkspaceIndex,
     analysis: &AnalysisResult,
     registry: &CommandRegistry,
     uri: &str,
 ) -> CrossFileCalls {
-    let mut out = CrossFileCalls::default();
+    let mut out = CrossFileCalls {
+        test_names: settle_test_names(index, analysis, registry, uri),
+        ..CrossFileCalls::default()
+    };
     if analysis.unresolved_command_sites.is_empty() && analysis.disabled_command_sites.is_empty() {
         return out;
     }
@@ -573,7 +643,8 @@ pub fn refine_workspace_index_w123<S: std::hash::BuildHasher>(
 /// The same three cross-file steps the editor applies, in the same order:
 /// the analyser reads the classes other documents write
 /// ([`Self::class_defs`]), then a W123 whose call the workspace settles is
-/// dropped and a settled proc call is checked against its arity
+/// dropped, a settled proc call is checked against its arity, and a test's
+/// constraints and match modes against what the files running with it define
 /// ([`Self::refine_diagnostics`]).
 #[derive(Debug, Clone, Copy)]
 pub struct WorkspaceView<'a> {
@@ -595,8 +666,9 @@ impl WorkspaceView<'_> {
 
     /// `diags` with every W123 and W002 the workspace settles dropped (the
     /// always-on tiers of [`refine_workspace_index_w123`] and
-    /// [`refine_workspace_index_w002`]) and the cross-file arity
-    /// errors added ([`cross_file_arity_diagnostics`]), as the editor's
+    /// [`refine_workspace_index_w002`]), the cross-file arity
+    /// errors added ([`cross_file_arity_diagnostics`]) and W155 and W157
+    /// settled ([`refine_workspace_test_names`]), as the editor's
     /// publish path applies them.
     #[must_use]
     pub fn refine_diagnostics(
@@ -618,16 +690,16 @@ impl WorkspaceView<'_> {
         out.extend(cross_file_arity_diagnostics(
             analysis,
             &settled,
-            is_disabled,
+            &is_disabled,
         ));
-        out
+        refine_workspace_test_names(out, &settled, is_disabled)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tcl_compiler::analyser::{Diagnostic, DiagnosticSubject, Severity};
+    use tcl_compiler::analyser::{DiagnosticSubject, Severity};
 
     fn analyse(source: &str) -> AnalysisResult {
         tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6")

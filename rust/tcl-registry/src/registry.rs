@@ -2155,6 +2155,15 @@ impl CommandRegistry {
                 .is_some_and(|version| version.interpreter_provides_package(package))
     }
 
+    /// Whether `package` is known to define no constraint and no comparison
+    /// for tests, except through a definer that is described here.
+    #[must_use]
+    pub fn defines_no_test_names(&self, package: &str) -> bool {
+        self.provides_package(package)
+            || self.interpreter_provides_package(package)
+            || (self.test_calls()).any(|spec| spec.unrelated_packages.contains(&package))
+    }
+
     /// The version floor a pack declared for `package` as ambient, if any.
     ///
     /// The **highest** declared version wins when several packs name the same
@@ -3946,6 +3955,11 @@ impl CommandRegistry {
                 specs.last().filter(|s| s.traits.contains(t)).map(|_| *name)
             })
             .collect()
+    }
+
+    /// Every test-definition command.
+    pub fn test_calls(&self) -> impl Iterator<Item = crate::test_call::TestCallSpec> + '_ {
+        (self.by_name.values()).filter_map(|specs| specs.last().and_then(|spec| spec.test_call))
     }
 
     /// Every command with a subcommand whose traits include `t`.

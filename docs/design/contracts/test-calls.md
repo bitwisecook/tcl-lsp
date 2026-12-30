@@ -72,15 +72,25 @@ satisfy: W154 (`TestCall::defect`), W155 (match mode), W156 (return code), W157
 compile. What the package itself knows comes from `TestCallSpec`:
 `match_modes`, `regexp_mode`, `code_names`, `constraints`.
 
-W155 and W157 say that something does not exist, so the file has to show every
-definition there can be. They stay silent when it
+W155 and W157 say that something does not exist, so every definition there can
+be has to be known. The analyser records two facts:
 
-- sources a file, loads a library, or requires a package the registry does not
-  know;
-- defines a name of that kind that is computed
-  (`AnalysisResult::computed_definitions`);
-- mentions one of the package's variables (`TestCallSpec::state`) or calls a
-  command that runs a script from outside (`TestCallSpec::loaders`).
+- `AnalysisResult::undefined_test_names`: the names that a test uses and its
+  own file does not define. The analyser reports them itself only when the file
+  loads no other file.
+- `AnalysisResult::unlisted_definitions`: the kinds of which a file may define
+  more than it shows. It computes a name, loads a library, mentions one of the
+  package's variables (`TestCallSpec::state`), calls a command that runs a
+  script from outside (`TestCallSpec::loaders`), or calls one of
+  `TestCallSpec::definers` by a bare name that it does not import itself.
+
+With a workspace, `settle_cross_file_calls` decides instead, for the command
+line and the editor alike. `WorkspaceIndex::program_definitions` joins the
+definitions of all files that run together with the test file. There is no
+report when one of these files has unlisted definitions of that kind, sources a
+file that is not found, or requires a package that neither the registry nor the
+workspace knows. A procedure that defines a name counts whether or not it is
+called.
 
 W157 is a warning only for a name close to a known one. Tcl's own suites use
 names that nothing defines to switch a test off, so any other name is a hint.

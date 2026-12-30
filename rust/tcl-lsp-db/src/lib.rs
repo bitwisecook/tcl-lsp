@@ -769,6 +769,14 @@ pub struct SourceFile {
     #[default]
     #[returns(ref)]
     pub loaded_imports: Vec<(String, String)>,
+    /// What the files that run with this test file define for its tests, by
+    /// kind; `None` when it is not all known. No query reads it: the server
+    /// compares it to see when W155 and W157 of an open file are out of date.
+    ///
+    /// Set by the server from `WorkspaceIndex::program_test_names`.
+    #[default]
+    #[returns(ref)]
+    pub program_test_names: Vec<(&'static str, Option<Vec<String>>)>,
     /// Monotonic revision of workspace sidecar stubs. The server advances this
     /// input for every `<dialect>.tcl.stubs` create/change/delete, so Salsa
     /// invalidates analyses that read an external declaration bundle.

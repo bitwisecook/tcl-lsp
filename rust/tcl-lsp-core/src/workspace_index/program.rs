@@ -29,10 +29,11 @@
 //! source [file join $dir util.tcl]   ;# never runs with app.tcl
 //! ```
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use tcl_lexer::Span;
+use tcl_registry::DefinedSymbolKind;
 
 use super::{WorkspaceIndex, is_literal_name};
 
@@ -55,6 +56,11 @@ pub(super) struct LoadGraph {
     parents: Vec<Vec<usize>>,
     /// Documents with a load statement that names no indexed file.
     unplaced: HashSet<usize>,
+    /// Documents with a `source` whose file is not known for certain, or a
+    /// `package require` of a computed name.
+    unresolved: HashSet<usize>,
+    /// The packages each document loads that no indexed file provides.
+    unprovided: Vec<Vec<String>>,
 }
 
 impl LoadGraph {
@@ -63,6 +69,8 @@ impl LoadGraph {
             loads: vec![Vec::new(); index.docs.len()],
             parents: vec![Vec::new(); index.docs.len()],
             unplaced: HashSet::new(),
+            unresolved: HashSet::new(),
+            unprovided: vec![Vec::new(); index.docs.len()],
         };
         graph.add_sources(index);
         graph.add_packages(index);
@@ -88,6 +96,9 @@ impl LoadGraph {
                 continue;
             };
             let child = resolved.get(&(source.uri.as_str(), source.range));
+            if !child.is_some_and(|child| index.slots.contains_key(child)) {
+                self.unresolved.insert(parent);
+            }
             let children = match child {
                 Some(child) => index.slots.get(child).copied().into_iter().collect(),
                 None => written_file_name(&source.raw_path)
@@ -127,10 +138,16 @@ impl LoadGraph {
             if require.name == INTERPRETER_PACKAGE {
                 continue;
             }
-            let children = is_literal_name(&require.name)
-                .then(|| providers.get(require.name.as_str()).cloned())
-                .flatten()
-                .unwrap_or_default();
+            let children = if is_literal_name(&require.name) {
+                let providers = providers.get(require.name.as_str()).cloned();
+                if providers.is_none() {
+                    self.unprovided[parent].push(require.name.clone());
+                }
+                providers.unwrap_or_default()
+            } else {
+                self.unresolved.insert(parent);
+                Vec::new()
+            };
             self.add(parent, require.at, require.enclosing_body, children);
         }
     }
@@ -254,6 +271,10 @@ struct Run {
     /// The procedure bodies that are called.
     called: HashSet<(usize, Span)>,
 }
+
+/// The answer of [`WorkspaceIndex::program_test_names`]: the label of a kind,
+/// and its names if all are known.
+pub type ProgramTestNames = Vec<(&'static str, Option<Vec<String>>)>;
 
 /// A `namespace import` into the global namespace.
 struct GlobalImport<'a> {
@@ -438,6 +459,65 @@ impl WorkspaceIndex {
         }
         (imported.into_iter())
             .map(|(name, command)| (name.to_owned(), command.to_owned()))
+            .collect()
+    }
+
+    /// The names of `kind` that the files running with `uri` define, itself
+    /// included, or `None` when there may be more: a file defines one in a
+    /// way that is not read, or loads a file or a package nobody knows.
+    /// `defines_none` says which packages are known to define none.
+    #[must_use]
+    pub fn program_definitions(
+        &self,
+        uri: &str,
+        kind: DefinedSymbolKind,
+        defines_none: impl Fn(&str) -> bool,
+    ) -> Option<BTreeSet<&str>> {
+        let graph = self.load_graph();
+        let program = graph.program_of(*self.slots.get(uri)?);
+        let mut names = BTreeSet::new();
+        for slot in program.members {
+            let doc = &self.docs[slot];
+            if doc.unlisted_definitions.contains(&kind)
+                || graph.unresolved.contains(&slot)
+                || !(graph.unprovided[slot].iter()).all(|name| defines_none(name))
+            {
+                return None;
+            }
+            names.extend(
+                (doc.defined_symbols.iter())
+                    .filter(|symbol| symbol.kind == kind)
+                    .map(|symbol| symbol.name.as_str()),
+            );
+        }
+        Some(names)
+    }
+
+    /// The constraints and comparisons of the program of a test file, by kind
+    /// as in [`Self::program_definitions`]. Empty for a file without tests
+    /// and for one that runs alone.
+    #[must_use]
+    pub fn program_test_names(
+        &self,
+        uri: &str,
+        registry: &tcl_registry::CommandRegistry,
+    ) -> ProgramTestNames {
+        let has_tests = self.slots.get(uri).is_some_and(|&slot| {
+            (self.docs[slot].defined_symbols.iter())
+                .any(|symbol| symbol.kind == DefinedSymbolKind::Test)
+        });
+        if !has_tests || (self.program_of(uri)).is_none_or(|program| program.members.len() == 1) {
+            return Vec::new();
+        }
+        [DefinedSymbolKind::Constraint, DefinedSymbolKind::Matcher]
+            .into_iter()
+            .map(|kind| {
+                let names = self.program_definitions(uri, kind, |package| {
+                    registry.defines_no_test_names(package)
+                });
+                let names = names.map(|names| names.into_iter().map(str::to_owned).collect());
+                (kind.label(), names)
+            })
             .collect()
     }
 

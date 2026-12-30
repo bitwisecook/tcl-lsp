@@ -1660,7 +1660,7 @@ impl Analyser {
         // Resolve the name through constant propagation; skip a dynamic name.
         let Some(name) = self.resolve_const_word(name_text, name_tok, name_single, scope_path)
         else {
-            self.result.computed_definitions.push(sym.kind);
+            self.result.unlisted_definitions.push(sym.kind);
             return;
         };
         if name.is_empty() {

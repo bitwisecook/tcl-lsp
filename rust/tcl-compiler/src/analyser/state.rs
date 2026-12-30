@@ -3879,6 +3879,10 @@ impl Analyser {
             diag.severity = super::types::Severity::Hint;
             diag.message.push_str(reason);
         }
+        self.result.undefined_test_names.retain(|name| {
+            !name.code().predicts_runtime_error()
+                || !(within(expected, name.span) || within(&caught, name.span))
+        });
     }
 
     fn finalise_index_records(&mut self) {
@@ -3892,6 +3896,7 @@ impl Analyser {
         self.retire_destroyed_objects();
         self.nested_namespace_scripts = self.nested_namespace_scripts();
         self.finalise_invocation_resolutions();
+        self.record_unlisted_test_definitions();
         self.publish_open_ensemble_dispatches();
         self.publish_load_level_destructions();
         // Attach every namespace-qualified occurrence to the cell it names,

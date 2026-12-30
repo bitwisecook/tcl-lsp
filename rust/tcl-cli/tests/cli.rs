@@ -1543,6 +1543,54 @@ fn diag_reads_test_bodies_when_a_helper_loads_tcltest() {
     assert_eq!(diag_rows_in(&scratch, &["own.test"]), vec![]);
 }
 
+/// The files that run together say which constraints and match modes exist.
+/// tclsh 8.6.18 and 9.0.5: with the first helper, `local` runs, `absent`
+/// skips and `aprox` stops the file with an error.
+#[test]
+fn diag_reads_test_definitions_of_helper_files() {
+    let tests = "source tools.tcl\n\
+                 test a-1 {} -constraints local -match approx -body {list 1} -result 1\n\
+                 test a-2 {} -constraints absent -body {list 1} -result 1\n\
+                 test a-3 {} -match aprox -body {list 1} -result 1\n";
+    let helper = "package require tcltest\nnamespace import ::tcltest::*\n\
+                  testConstraint local 1\ncustomMatch approx eq\n";
+    let both = vec![row("a.test", "W155", 4, 20), row("a.test", "W157", 3, 26)];
+    for (name, more, expected) in [
+        ("complete", "", both.clone()),
+        ("bundled", "package require Thread\n", both.clone()),
+        ("nested", "source more.tcl\n", vec![both[0].clone()]),
+        (
+            "computed",
+            "testConstraint $env(X) 1\n",
+            vec![both[0].clone()],
+        ),
+        ("lost-file", "source $env(X)\n", vec![]),
+        ("lost-package", "package require nowhere\n", vec![]),
+    ] {
+        let scratch = Scratch::new(&format!("test-definitions-{name}"));
+        scratch.write("tools.tcl", &format!("{helper}{more}"));
+        scratch.write("more.tcl", "tcltest::testConstraint absent 0\n");
+        scratch.write("a.test", tests);
+        assert_eq!(diag_rows_in(&scratch, &["a.test"]), expected, "{name}");
+    }
+    let imports = "package require tcltest\nnamespace import ::tcltest::*\n";
+    let scratch = Scratch::new("test-definitions-none");
+    scratch.write("a.test", &format!("{imports}{tests}"));
+    assert_eq!(diag_rows_in(&scratch, &["a.test"]), vec![]);
+
+    // The file that loads the test file can define names for it too.
+    let child = tests.replace("source tools.tcl\n", imports);
+    scratch.write("child.test", &child);
+    scratch.write("all.tcl", &format!("{helper}source child.test\n"));
+    assert_eq!(
+        diag_rows_in(&scratch, &["child.test", "all.tcl"]),
+        vec![
+            row("child.test", "W155", 5, 20),
+            row("child.test", "W157", 4, 26)
+        ]
+    );
+}
+
 /// A call in a test body counts when a procedure of another file is judged:
 /// `mode` gets 1 and 2, so its condition isn't always true.
 #[test]

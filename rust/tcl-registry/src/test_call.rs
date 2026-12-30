@@ -25,6 +25,7 @@
 
 use crate::InvocationArguments;
 use crate::spec::OrderedCallerScripts;
+use crate::symbol_def::DefinedSymbolKind;
 
 /// A part of a test.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -108,6 +109,11 @@ pub struct TestCallSpec {
     /// The variables that hold the constraints and the comparisons. A file
     /// that uses them itself can define names that no command shows.
     pub state: &'static [&'static str],
+    /// The commands that define a constraint or a comparison.
+    pub definers: &'static [(&'static str, DefinedSymbolKind)],
+    /// Extensions that come with Tcl, have no command specs here, and define
+    /// none of these names.
+    pub unrelated_packages: &'static [&'static str],
     /// The commands that run a script given outside the file, which can
     /// define constraints and comparisons too.
     pub loaders: &'static [&'static str],

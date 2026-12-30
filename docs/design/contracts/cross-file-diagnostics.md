@@ -100,6 +100,12 @@ nothing about defaults or `args`.
 | several procs share the qualified name | union of their envelopes | a count fitting *any* of them is not an error |
 | the proc is in a file that never runs with the caller, whose own program is known | resolved, never arity-checked | the call can't reach it (issue #3628, next section) |
 
+### Constraints and match modes of tests (W155, W157)
+
+`settle_cross_file_calls` also answers which of a file's undefined test names
+the rest of its program defines. See
+[test calls](test-calls.md#checks-on-a-call).
+
 ### Which files are one program
 
 A workspace holds many programs, so a definition elsewhere is evidence for an

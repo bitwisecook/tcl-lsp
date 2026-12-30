@@ -93,6 +93,40 @@ fn an_import_in_a_procedure_counts_when_it_is_called() {
     }
 }
 
+#[test]
+fn a_helper_says_which_constraints_and_match_modes_exist() {
+    let mut lsp = Lsp::tcl();
+    let helper = unique_uri("tcl");
+    let names = "testConstraint local 1\ncustomMatch approx eq\n";
+    lsp.open_ready(&helper, &format!("{HELPER}{names}"));
+    let test = unique_uri("test");
+    let body = format!(
+        "source {}\n\
+         test a-1 {{}} -constraints local -match approx -body {{list 1}} -result 1\n\
+         test a-2 {{}} -constraints locale -match aprox -body {{list 1}} -result 1\n",
+        basename(&helper)
+    );
+    lsp.open_ready(&test, &body);
+    let lines = |diagnostics: &[Value], code: &str| -> Vec<u64> {
+        (diagnostics.iter())
+            .filter(|d| d["code"] == code)
+            .filter_map(|d| d["range"]["start"]["line"].as_u64())
+            .collect()
+    };
+    settled(&lsp, &test, |diagnostics| {
+        lines(diagnostics, "W155") == [2] && lines(diagnostics, "W157") == [2]
+    });
+    let pulled = lsp.pull_diagnostics(&test);
+    assert_eq!(lines(&pulled, "W155"), [2], "{pulled:?}");
+    assert_eq!(lines(&pulled, "W157"), [2], "{pulled:?}");
+
+    // An edit of the helper reaches the test file.
+    lsp.replace_document(&helper, 2, HELPER);
+    settled(&lsp, &test, |diagnostics| {
+        lines(diagnostics, "W155") == [1, 2] && lines(diagnostics, "W157") == [1, 2]
+    });
+}
+
 /// References and Rename reach a call in the test body of a file that isn't
 /// open.
 #[test]
