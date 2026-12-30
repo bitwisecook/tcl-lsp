@@ -72,3 +72,22 @@ fn library_commands_load_on_their_first_call() {
         );
     }
 }
+
+/// `init.tcl` of 8.5 has a `clock` that loads `clock.tcl`, which needs parts of
+/// C Tcl (#3738). A script's own `clock` is still one.
+#[test]
+fn the_clock_of_the_library_does_not_replace_ours() {
+    let mut interp = Interp::new();
+    interp.set_runtime_version(TclVersion::V8_5);
+    let script = "proc clock args {proc ::tcl::clock::format args {source clock.tcl}}\n\
+                  set out [clock format 0 -gmt 1]\n\
+                  namespace eval n {proc clock args {return ::tcl::clock:clock.tcl}}\n\
+                  lappend out [n::clock]\n\
+                  proc clock args {return mine}\n\
+                  lappend out [clock format 0]";
+    assert_eq!(interp.eval_str(script.as_bytes()), Code::Ok);
+    assert_eq!(
+        String::from_utf8_lossy(&interp.result_bytes()),
+        "Thu Jan 01 00:00:00 GMT 1970 ::tcl::clock:clock.tcl mine"
+    );
+}

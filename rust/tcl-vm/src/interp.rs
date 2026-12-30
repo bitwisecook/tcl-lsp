@@ -487,7 +487,7 @@ pub struct Vm {
     /// The argument-count error now unwinding, until a command logs it.
     pub(crate) arity_error: Option<Box<tcl_registry::usage::ArityError>>,
     /// Whether a member command of a shipped ensemble has been replaced,
-    /// removed or added since this VM was made ([`Self::member_is_shipped`]
+    /// removed or added since this VM was made ([`Self::command_is_shipped`]
     /// tells which).
     members_changed: bool,
     /// Whether an embedder's whitelist has narrowed the command table: an
@@ -5677,8 +5677,8 @@ impl Vm {
         }
     }
 
-    /// Whether the member command at `key` is still the one this VM registered.
-    fn member_is_shipped(&self, key: &str) -> bool {
+    /// Whether the command at `key` is still the one this VM registered.
+    pub(crate) fn command_is_shipped(&self, key: &str) -> bool {
         self.builtin_identity_for_key(key)
             .is_some_and(|identity| identity.trim_start_matches("::") == key)
     }
@@ -5709,7 +5709,7 @@ impl Vm {
         }
         let dispatched = !self.ensemble_stands_in(key)
             && (stepping
-                || !self.member_is_shipped(key)
+                || !self.command_is_shipped(key)
                 || self.command_has_execution_trace(&CommandSidecarKey::visible(key)));
         dispatched.then_some(ensemble)
     }
@@ -5730,7 +5730,7 @@ impl Vm {
             .any(|key| {
                 key.starts_with("tcl::")
                     && !self.ensemble_stands_in(key)
-                    && (!self.member_is_shipped(key)
+                    && (!self.command_is_shipped(key)
                         || self.command_has_execution_trace(&CommandSidecarKey::visible(key)))
             })
     }
