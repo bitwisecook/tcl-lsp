@@ -986,15 +986,15 @@ TclOO fine print: keyword words whose value is fixed by the enclosing method fra
 
 ### `expected_completion` — Expected completion
 
-*command only* — Two option names: the one listing the completion codes a script may finish with, then that script option (`-returnCodes -body`). An error-admitting value marks the script's failures as the test's subject.
+*command only* — Option names: the one listing the completion codes a script may finish with, that script option, and optionally the error-code pattern (`-returnCodes -body -errorCode`). An error-admitting value marks the script's failures as the test's subject.
 
-For a test-definition command: the option listing the completion codes a script may finish with, then that script option (`tcltest::test`'s `-returnCodes -body`). When the codes admit an error, the script's own failures are what the test checks, so they are reported as hints.
+For a test-definition command: the option listing the completion codes a script may finish with, then that script option, then optionally the option whose pattern the error code must match (`tcltest::test`'s `-returnCodes -body -errorCode`). When the codes or that pattern admit an error, the script's own failures are what the test checks, so they are reported as hints.
 
-### `ordered_caller_scripts` — Ordered caller scripts
+### `test_call` — Test call
 
-*command only* — Native resolver for the setup, body and cleanup scripts evaluated in the caller's frame.
+*command only* — What the words of a test-definition command mean: its name, its scripts and what it expects.
 
-A native resolver identifies which source arguments a command evaluates as setup, body and cleanup in its caller's frame. For tcltest the option positions may vary and the whole test may be skipped. The caller evaluates ordinary arguments before running the selected scripts. This field is available in a Rust command spec.
+What the words of a test-definition command mean, whichever way the call is written: with options, with all the options in one word, or without option names (`tcltest::test`). It gives the test's name and description, its setup, body and cleanup scripts, which run in that order in the caller's frame, its constraints, which can skip the whole test, and what it expects. This field is available in a Rust command spec.
 
 ### `self_receiver_words` — TclOO self-receiver words
 

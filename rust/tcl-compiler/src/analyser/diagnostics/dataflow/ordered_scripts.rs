@@ -44,9 +44,10 @@ use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::expr_ast::{ExprNode, UnaryOp};
 use crate::ir::{CommandTokens, Statement, WordExpr, WordPart};
 use crate::naming::{bareword_resolution_candidates, is_dynamic_word, qualify};
+use crate::packed_options::unpacked;
 use crate::realm::HeadVerdict;
 use crate::registry_invocation::effective_invocation_word;
-use crate::segmenter::segment_commands_with_offset_and_config;
+use crate::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
 use crate::ssa::Version;
 use crate::tcl_expr_eval::{
     ConditionReading, EdgeFacts, EnvValue, PlaceFact, condition_edge_facts,
@@ -659,6 +660,7 @@ impl Reads<'_> {
         let config = self.analyser.lexer_config();
         let map = map_of(self.map, text, base);
         for seg in segment_commands_with_offset_and_config(text, base, config) {
+            let seg = self.with_unpacked_options(seg);
             let tokens = CommandTokens::from_segmented(&map, config, &seg);
             self.command(
                 &tokens.word_exprs,
@@ -670,6 +672,25 @@ impl Reads<'_> {
                 break;
             }
         }
+    }
+
+    fn with_unpacked_options(&self, command: SegmentedCommand) -> SegmentedCommand {
+        let head = command.argv.first().zip(command.texts.first());
+        head.and_then(|(token, head)| {
+            let name = self
+                .analyser
+                .head_identities
+                .head_words(head, token.span.start())
+                .resolved;
+            let spec = self.registry.get(name)?;
+            unpacked(
+                &self.analyser.source,
+                spec,
+                &command,
+                self.analyser.lexer_config(),
+            )
+        })
+        .unwrap_or(command)
     }
 
     /// The words of the one command in `text`, which run before it does.
@@ -1082,10 +1103,8 @@ impl Reads<'_> {
             }
             return;
         };
-        if let Some(select) =
-            (self.registry.get(&lookup)).and_then(|spec| spec.ordered_caller_scripts)
-        {
-            match select(call.words.arguments()) {
+        if let Some(test) = (self.registry.get(&lookup)).and_then(|spec| spec.test_call) {
+            match test.scripts(call.words.arguments()) {
                 Some(phases) => self.phases(args, base, phases, flow, depth),
                 None => self.unknown_script(flow),
             }
@@ -2523,7 +2542,7 @@ fn projection(
     }
     let spec = registry.get(&lookup)?;
     let eager_scripts = args.iter().any(WordExpr::may_substitute_command);
-    if let Some(select) = spec.ordered_caller_scripts {
+    if let Some(test) = spec.test_call {
         // A selected host may install a trace even when we decline to replay it.
         *host_count += 1;
         // A lexical verdict cannot account for command table effects
@@ -2532,7 +2551,9 @@ fn projection(
             return None;
         }
         let values = arguments(args);
-        return select(InvocationArguments::structured(&values)).map(Projection::Phases);
+        return test
+            .scripts(InvocationArguments::structured(&values))
+            .map(Projection::Phases);
     }
     if matches!(statement, Statement::Barrier { .. })
         && spec.lowering_hook == Some(LoweringHookId::While)
@@ -2642,8 +2663,7 @@ fn runs_ordered_scripts(
                         return false;
                     };
                     resolved_head(analyser, head, 0).is_some_and(|head| {
-                        (registry.get(&head))
-                            .is_some_and(|spec| spec.ordered_caller_scripts.is_some())
+                        (registry.get(&head)).is_some_and(|spec| spec.test_call.is_some())
                             || runs_ordered_scripts(analyser, registry, &head, args, 0, depth + 1)
                     })
                 })
@@ -2681,7 +2701,7 @@ fn hosts_scripts(
     };
     head.and_then(|head| resolved_head(analyser, head, base))
         .and_then(|name| registry.get(&name))
-        .is_none_or(|spec| spec.ordered_caller_scripts.is_some())
+        .is_none_or(|spec| spec.test_call.is_some())
 }
 
 fn eager_entry_index(
@@ -2723,7 +2743,7 @@ struct ProjectionCall<'a> {
     index: i32,
     /// `None` where the projection holds the source itself.
     tokens: Option<&'a CommandTokens>,
-    args: &'a [WordExpr],
+    args: Cow<'a, [WordExpr]>,
     projection: Projection<'a>,
     prelude: std::ops::Range<usize>,
 }
@@ -2826,8 +2846,8 @@ impl ProjectionCall<'_> {
         });
         match self.projection {
             Projection::Phases(phases) => {
-                reads.words(self.args, base, &mut flow, 0);
-                reads.phases(self.args, base, phases, &mut flow, 0);
+                reads.words(&self.args, base, &mut flow, 0);
+                reads.phases(&self.args, base, phases, &mut flow, 0);
             }
             Projection::Invocation | Projection::BodyWrites => {
                 let tokens = self.tokens?;
@@ -2855,6 +2875,35 @@ impl ProjectionCall<'_> {
             && (matches!(self.projection, Projection::Phases(_)) || flow.dispatch_is_certain()))
         .then_some(flow)
     }
+}
+
+/// The arguments of a test-definition command whose options are written in one
+/// word, with each option as a word. The statement keeps the one word, because
+/// the bytecode does.
+fn unpacked_arguments(
+    analyser: &Analyser,
+    registry: &CommandRegistry,
+    span: Span,
+    (head, args): (&WordExpr, &[WordExpr]),
+    base: u32,
+) -> Option<Vec<WordExpr>> {
+    let packed = |name: &str| {
+        let spec = registry.get(name)?;
+        spec.test_call?.packed_at(args.len()).map(|_| spec)
+    };
+    let spec = packed(&resolved_head(analyser, head, base)?)?;
+    let config = analyser.lexer_config();
+    // Positions stay relative to `base`, as those of the statement are.
+    let source = analyser.source.get(base as usize..)?;
+    let text = source.get(span.as_range())?;
+    let command = segment_commands_with_offset_and_config(text, span.start(), config)
+        .into_iter()
+        .next()?;
+    let whole = unpacked(source, spec, &command, config)?;
+    let map = SourceMap::new(text).with_base(span.start(), 0, 0);
+    let mut words = CommandTokens::from_segmented(&map, config, &whole).word_exprs;
+    words.remove(0);
+    Some(words)
 }
 
 fn projection_calls<'a>(
@@ -2900,12 +2949,14 @@ fn projection_calls<'a>(
             let Some((head, args)) = tokens.word_exprs.split_first() else {
                 continue;
             };
+            let args = unpacked_arguments(analyser, registry, statement.span(), (head, args), base)
+                .map_or(Cow::Borrowed(args), Cow::Owned);
             let Some(projection) = projection(
                 analyser,
                 registry,
                 (declared_heads, frame.execution_namespace),
                 statement,
-                (head, args),
+                (head, &args),
                 base,
                 &mut host_count,
             ) else {
@@ -3012,7 +3063,7 @@ fn effects_call(
         block,
         index: i32::try_from(at).unwrap_or(-1),
         tokens: None,
-        args: &[],
+        args: Cow::Borrowed(&[]),
         projection,
         prelude: index - before..index + 1,
     })
@@ -3457,7 +3508,7 @@ impl Hosts<'_> {
             .flat_map(|(_, words)| written_by(words, registry))
             .collect();
         let mut own = FxHashSet::default();
-        for word in call.args {
+        for word in call.args.iter() {
             let word = match word {
                 WordExpr::Expand { word, .. } => word,
                 word => word,

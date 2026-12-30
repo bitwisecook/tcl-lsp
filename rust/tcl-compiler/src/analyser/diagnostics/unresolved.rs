@@ -173,6 +173,41 @@ fn widening_hint(name: &str) -> String {
     )
 }
 
+/// W120 at `inv`, a command of the package `pkg`. A test shell's own commands
+/// come with the shell, so no `package require` is offered for them.
+fn missing_package(
+    inv: &crate::signature_scan::types::SignatureCommandInvocation,
+    pkg: &str,
+    insert_offset: u32,
+) -> super::types::Diagnostic {
+    if let Some(shell) = tcl_registry::test_shell_of_package(pkg) {
+        return super::types::Diagnostic::new(
+            DiagCode::W120,
+            inv.range,
+            format!(
+                "\"{}\" exists only in the {shell} shell that `make {shell}` builds, where the {pkg} package is built in",
+                inv.name
+            ),
+            Severity::Warning,
+        );
+    }
+    let fix = super::types::CodeFix {
+        span: tcl_lexer::Span::new(insert_offset, insert_offset),
+        new_text: format!("package require {pkg}\n"),
+        description: format!("Add 'package require {pkg}'"),
+        // W120: a `package require` loads the package, running its
+        // initialisation code and changing what commands exist.
+        safety: crate::irules_checks::FixSafety::BehaviourHardening,
+    };
+    super::types::Diagnostic::new(
+        DiagCode::W120,
+        inv.range,
+        format!("\"{}\" requires `package require {pkg}`", inv.name),
+        Severity::Warning,
+    )
+    .with_fixes(vec![fix])
+}
+
 impl Analyser {
     /// Retract the `W123` of a call to a proc a factory call creates (#2143):
     /// one the analyser records ([`AnalysisResult::materialised_procs`]) or one
@@ -1770,6 +1805,18 @@ impl Analyser {
         })
     }
 
+    /// The commands this file asks for by name (`info commands NAME`). That
+    /// needs no package, and is how a test file finds out which shell it runs
+    /// in.
+    fn probed_commands(&self) -> FxHashSet<&str> {
+        self.result
+            .command_invocations
+            .iter()
+            .filter(|inv| inv.existence_probe)
+            .map(|inv| inv.name.as_str())
+            .collect()
+    }
+
     /// W120 — command used without a corresponding
     /// `package require`.
     ///
@@ -1850,7 +1897,11 @@ impl Analyser {
         let declared = super::validity::UserResolutionFacts::build(self);
         let mut best: HashMap<&str, &crate::signature_scan::types::SignatureCommandInvocation> =
             HashMap::new();
+        let probed = self.probed_commands();
         for inv in &self.result.command_invocations {
+            if inv.existence_probe {
+                continue;
+            }
             // Dialect-aware, not the bare `registry.get` (which ignores
             // dialect entirely and would pick an arbitrary same-name spec —
             // e.g. `link`'s 8.6-`ooutil`-gated spec even under a 9.0+
@@ -1862,7 +1913,17 @@ impl Analyser {
             let Some(spec) = generation.context().resolve_spec(registry, &inv.name) else {
                 continue;
             };
-            if spec.required_package.is_none() {
+            let Some(package) = spec.required_package else {
+                continue;
+            };
+            // No `package require` brings a test shell's own commands, so a
+            // file that looks for one first has done all it can.
+            if tcl_registry::test_shell_of_package(package).is_some()
+                && probed.contains(inv.name.as_str())
+            {
+                continue;
+            }
+            if self.is_imported_registry_command(&inv.name) {
                 continue;
             }
             // A head resolved by a scoped command environment at its call
@@ -1919,23 +1980,7 @@ impl Analyser {
             if generation.context().ambient_package(pkg) {
                 continue;
             }
-            let fix = super::types::CodeFix {
-                span: tcl_lexer::Span::new(insert_offset, insert_offset),
-                new_text: format!("package require {pkg}\n"),
-                description: format!("Add 'package require {pkg}'"),
-                // W120: a `package require` loads the package, running its
-                // initialisation code and changing what commands exist.
-                safety: crate::irules_checks::FixSafety::BehaviourHardening,
-            };
-            new_diags.push(
-                crate::analyser::types::Diagnostic::new(
-                    DiagCode::W120,
-                    inv.range,
-                    format!("\"{}\" requires `package require {pkg}`", inv.name),
-                    Severity::Warning,
-                )
-                .with_fixes(vec![fix]),
-            );
+            new_diags.push(missing_package(inv, pkg, insert_offset));
         }
         self.result.diagnostics.extend(new_diags);
     }

@@ -288,7 +288,7 @@ pub fn witness_command_spec(spec: &CommandSpec) {
         oo_context_facts: _,
         self_receiver_words: _,
         expected_completion: _,
-        ordered_caller_scripts: _,
+        test_call: _,
     } = spec;
 }
 
@@ -516,10 +516,7 @@ pub const COMMAND_SPEC: &[Field] = &[
     f("oo_context_facts", Surface::Key("oo_context_facts")),
     f("self_receiver_words", Surface::Key("self_receiver_words")),
     f("expected_completion", Surface::Key("expected_completion")),
-    f(
-        "ordered_caller_scripts",
-        Surface::Key("ordered_caller_scripts"),
-    ),
+    f("test_call", Surface::Key("test_call")),
 ];
 
 // SubCommand

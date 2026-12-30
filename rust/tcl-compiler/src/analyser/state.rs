@@ -60,9 +60,26 @@ pub(super) struct PrefixWalkCommands {
     /// each may or may not be bound, so neither it nor a fallback past it
     /// resolves.
     pub(super) maybe: std::collections::HashSet<String>,
+    /// The namespaces a statement the walk has passed created, with their
+    /// ancestors. A deletion makes the whole walk [`Self::opaque`].
+    pub(super) namespaces: std::collections::HashSet<String>,
 }
 
 impl PrefixWalkCommands {
+    /// Record that `namespace`, fully qualified, exists from here on.
+    pub(super) fn create_namespace(&mut self, namespace: &str) {
+        let mut name = namespace;
+        while !name.is_empty() {
+            self.namespaces.insert(name.to_owned());
+            name = name.rsplit_once("::").map_or("", |(parent, _)| parent);
+        }
+    }
+
+    /// Whether `namespace` exists on every path to this point of the walk.
+    pub(super) fn namespace_exists(&self, namespace: &str) -> bool {
+        !self.opaque && self.namespaces.contains(namespace)
+    }
+
     pub(super) fn invalidate(&mut self, name: Option<String>) {
         if let Some(name) = name {
             self.maybe.insert(name);
@@ -886,6 +903,10 @@ pub struct Analyser {
     /// that predict that error inside one are the test's subject, so the
     /// post-pass [`Self::demote_expected_failures`] reports them as hints.
     pub(super) expected_failure_spans: Vec<tcl_lexer::Span>,
+    /// The scripts of test-definition commands.
+    pub(super) test_script_spans: Vec<tcl_lexer::Span>,
+    /// Scripts whose errors a command turns into its result.
+    pub(super) caught_script_spans: Vec<tcl_lexer::Span>,
     /// Bare calls to *ensembles* whose parent arity is versioned — whether a
     /// subcommand is required at all can flip across releases, so the E001
     /// verdict is deferred to [`Self::flush_gated_bare_ensembles`] for the
@@ -989,6 +1010,9 @@ pub struct Analyser {
     /// (reset) at the top of `process_command`, so recursion *below* the
     /// built command — a literal body among its words — behaves normally.
     pub presubstituted_args: bool,
+    /// The heads of the calls walked with the options from their one word as
+    /// words of their own ([`crate::packed_options`]).
+    pub(super) unpacked_heads: std::collections::HashSet<u32>,
     /// Whether **E207** (nesting depth exceeds the analysis limit — see
     /// `commands::MAX_BODY_DEPTH`) has already been emitted for this walk.
     /// The depth cap trips once per nested body past the limit — on
@@ -1199,6 +1223,8 @@ pub struct Analyser {
     /// An `interp hide` of the main interpreter has been walked, so a
     /// command name may no longer be visible there (#3110).
     pub(super) main_interp_hides: bool,
+    /// The commands a `rename` onto a taken name was refused for (#3204).
+    pub(super) refused_renames: std::collections::HashSet<String>,
     /// Creations of each named child in a procedure, method or conditional
     /// script, with their positions in the load-time deletion history.
     pub(super) possible_interp_creates: HashMap<String, Vec<PossibleInterpCreation>>,
@@ -2051,6 +2077,8 @@ impl Analyser {
             pending_option_conflicts: Vec::new(),
             pending_gated_arity: Vec::new(),
             expected_failure_spans: Vec::new(),
+            test_script_spans: Vec::new(),
+            caught_script_spans: Vec::new(),
             pending_gated_bare_ensemble: Vec::new(),
             library_versions: tcl_dialect::LibraryVersionOverrides::default(),
             declared_targets: Vec::new(),
@@ -2067,6 +2095,7 @@ impl Analyser {
             irules_debug_gate_depth: 0,
             body_depth: 0,
             presubstituted_args: false,
+            unpacked_heads: std::collections::HashSet::new(),
             e207_emitted: false,
             body_scope_stack: Vec::new(),
             command_aliases: HashMap::new(),
@@ -2100,6 +2129,7 @@ impl Analyser {
             interpreters: HashMap::new(),
             dynamic_interp_ops: false,
             main_interp_hides: false,
+            refused_renames: std::collections::HashSet::new(),
             possible_interp_creates: HashMap::new(),
             interp_load_deletion_epochs: HashMap::new(),
             created_interp_keys: HashSet::new(),
@@ -3779,6 +3809,7 @@ impl Analyser {
         self.emit_lexer_warning_diagnostics();
         self.emit_w116_w117_stub_shadows();
         self.emit_w153_stubs_outside_block(source);
+        self.emit_test_call_diagnostics(&diag_registry);
         self.flush_widget_dispatch_diagnostics(&diag_registry);
         self.flush_tk_geometry_diagnostics();
         self.flush_version_gate_diagnostics();
@@ -3791,23 +3822,34 @@ impl Analyser {
 
     /// Report each diagnostic that predicts a runtime error inside a script
     /// its test declares will raise as a hint: `test x {} -body {set}
-    /// -returnCodes error` exists to provoke that very arity error.
+    /// -returnCodes error` exists to provoke that very arity error, and so
+    /// does `test x {} -body {catch {set} msg}`.
     fn demote_expected_failures(&mut self) {
-        if self.expected_failure_spans.is_empty() {
+        let within = |spans: &[tcl_lexer::Span], span: tcl_lexer::Span| {
+            spans
+                .iter()
+                .any(|s| s.start() <= span.start() && span.end() <= s.end())
+        };
+        let mut caught = std::mem::take(&mut self.caught_script_spans);
+        caught.retain(|&span| within(&self.test_script_spans, span));
+        if self.expected_failure_spans.is_empty() && caught.is_empty() {
             return;
         }
-        let spans = &self.expected_failure_spans;
+        let expected = &self.expected_failure_spans;
         for diag in &mut self.result.diagnostics {
-            if diag.code.predicts_runtime_error()
-                && diag.severity != super::types::Severity::Hint
-                && spans
-                    .iter()
-                    .any(|s| s.start() <= diag.span.start() && diag.span.end() <= s.end())
+            if !diag.code.predicts_runtime_error() || diag.severity == super::types::Severity::Hint
             {
-                diag.severity = super::types::Severity::Hint;
-                diag.message
-                    .push_str(" (expected: the enclosing test accepts an error from this script)");
+                continue;
             }
+            let reason = if within(expected, diag.span) {
+                " (expected: the enclosing test accepts an error from this script)"
+            } else if within(&caught, diag.span) {
+                " (expected: the enclosing test catches errors from this script)"
+            } else {
+                continue;
+            };
+            diag.severity = super::types::Severity::Hint;
+            diag.message.push_str(reason);
         }
     }
 
@@ -3861,6 +3903,12 @@ impl Analyser {
         self.result
             .package_provides
             .sort_by_key(|r| (r.range.start(), r.range.end()));
+        self.result
+            .test_cases
+            .sort_by_key(|case| (case.span.start(), case.span.end()));
+        self.result
+            .all_defined_symbols
+            .sort_by_key(|symbol| (symbol.name_span.start(), symbol.name_span.end()));
         self.result
             .source_targets
             .sort_by_key(|r| (r.range.start(), r.range.end()));
@@ -4001,6 +4049,8 @@ impl Analyser {
         self.seed_namespace_key = None;
         self.seed_scope_path.clear();
         self.expected_failure_spans.clear();
+        self.test_script_spans.clear();
+        self.caught_script_spans.clear();
         self.recovery_known_commands.clear();
         self.minted_synthetic_names.clear();
         self.pending_instances = None;

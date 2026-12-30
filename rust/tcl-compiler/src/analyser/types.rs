@@ -225,6 +225,9 @@ pub struct EnsembleSubcommandTarget {
     pub target: String,
     /// Which option declared the mapping.
     pub provenance: crate::signature_scan::types::EnsembleSubcommandProvenance,
+    /// The `-map` target has words after the command, which come before those
+    /// of the call.
+    pub baked: bool,
 }
 
 /// One same-file user-call arity candidate, buffered during the command
@@ -607,6 +610,56 @@ pub struct DefinedSymbol {
     /// Short description harvested from the descriptor's detail argument when
     /// it resolves to a constant, else `None`.
     pub detail: Option<String>,
+}
+
+/// One call of a test-definition command (`tcltest::test`), in any of its
+/// forms, as [`tcl_registry::test_call::TestCallSpec`] reads it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TestCase {
+    /// The registry name of the command.
+    pub command: String,
+    /// From the command's name through its last word.
+    pub span: Span,
+    /// The namespace the test's scripts run in.
+    pub namespace: String,
+    /// The arguments. Options written in one word are words of their own here.
+    pub words: Vec<TestWord>,
+    /// What the arguments mean; `None` when that depends on a computed word.
+    pub call: Option<tcl_registry::test_call::TestCall>,
+    /// The names in the constraints, each where it is written; for a value
+    /// that comes from a variable, the word that reads it.
+    pub constraints: Vec<(String, Span)>,
+    /// How the constraints combine; `None` without known constraints.
+    pub constraint_form: Option<tcl_registry::test_call::ConstraintForm>,
+}
+
+/// An argument of a [`TestCase`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TestWord {
+    /// The word as written, with its quoting.
+    pub span: Span,
+    /// The value, when it is constant. Not kept for the scripts.
+    pub value: Option<String>,
+}
+
+impl TestCase {
+    /// The word that gives `part`.
+    #[must_use]
+    pub fn part(&self, part: tcl_registry::test_call::TestPart) -> Option<&TestWord> {
+        self.words.get(self.call?.part(part)?)
+    }
+
+    /// The word that names the test.
+    #[must_use]
+    pub fn name(&self) -> Option<&TestWord> {
+        self.words.get(self.call?.name)
+    }
+
+    /// The word that describes the test.
+    #[must_use]
+    pub fn description(&self) -> Option<&TestWord> {
+        self.words.get(self.call?.description)
+    }
 }
 
 /// Method definition inside a `TclOO` class.
@@ -2457,6 +2510,11 @@ pub struct AnalysisResult {
     /// in source order — the flat companion to the per-scope
     /// [`Scope::defined_symbols`] the workspace-symbol provider walks.
     pub all_defined_symbols: Vec<DefinedSymbol>,
+    /// Every call of a test-definition command, in source order.
+    pub test_cases: Vec<TestCase>,
+    /// The kind of each definition whose name is computed, so that
+    /// [`Self::all_defined_symbols`] is not all there is of that kind.
+    pub computed_definitions: Vec<tcl_registry::DefinedSymbolKind>,
     /// Diagnostics emitted during analysis, in source order.
     pub diagnostics: Vec<Diagnostic>,
     /// Command invocations (lightweight `name + span` records,
@@ -2517,6 +2575,9 @@ pub struct AnalysisResult {
     /// enclosing definition is running) apart from a top-level one
     /// (unconditional).
     pub alias_offsets: HashMap<String, u32>,
+    /// Every `interp alias` that made each name, in source order;
+    /// [`Self::alias_offsets`] has only the last (#3196).
+    pub alias_history: HashMap<String, Vec<u32>>,
     /// Static `rename OLD NEW` records: `new_qname → old_qname`. `NEW`
     /// resolves to whatever `OLD` denoted (unchanged) — see
     /// [`super::state::Analyser::renamed_commands`] for why a dynamic
@@ -2580,6 +2641,9 @@ pub struct AnalysisResult {
     /// [`Self::resolve_ensemble_subcommand`] so navigation does not follow
     /// an abbreviation the ensemble would refuse.
     pub prefixless_ensembles: std::collections::HashSet<String>,
+    /// How many `-parameters` each ensemble this file creates or configures
+    /// takes before its subcommand word. `None` when that cannot be told.
+    pub ensemble_parameters: HashMap<String, Option<u32>>,
     /// Namespace import records.
     pub namespace_imports: Vec<SignatureNamespaceImport>,
     /// Namespace `forget` records — the removal half of the import edge's
@@ -3090,6 +3154,25 @@ impl AnalysisResult {
                 .contains(&format!("::{}", ensemble.trim_start_matches(':')))
     }
 
+    /// The number of words `ensemble` takes before its subcommand, when it is
+    /// known.
+    #[must_use]
+    pub fn parameters_of_ensemble(&self, ensemble: &str) -> Option<u32> {
+        self.ensemble_parameters
+            .get(ensemble)
+            .copied()
+            .unwrap_or(Some(0))
+    }
+
+    /// Record that `ensemble` takes `count` words before its subcommand. Two
+    /// different counts leave it unknown.
+    pub(super) fn record_ensemble_parameters(&mut self, ensemble: String, count: Option<u32>) {
+        self.ensemble_parameters
+            .entry(ensemble)
+            .and_modify(|known| *known = known.filter(|_| *known == count))
+            .or_insert(count);
+    }
+
     /// Resolve `sub` against the subcommands recorded for the ensemble
     /// command `ensemble`, the way the ensemble itself would
     /// (`NsEnsembleImplementationCmd`): an exact name first, then — unless
@@ -3110,6 +3193,9 @@ impl AnalysisResult {
         ensemble: &str,
         sub: &str,
     ) -> Option<&EnsembleSubcommandTarget> {
+        if self.parameters_of_ensemble(ensemble) != Some(0) {
+            return None;
+        }
         let subs = self.ensemble_subcommand_targets.get(ensemble)?;
         if let Some(entry) = subs.get(sub) {
             return Some(entry); // the exact-name probe C does first

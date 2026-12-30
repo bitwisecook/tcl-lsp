@@ -1463,6 +1463,41 @@ fn diag_marks_a_stub_declaration_outside_its_block() {
     );
 }
 
+/// What tcltest says about each call with tclsh 8.6.18 and 9.0.5: `bad option
+/// "-bdy"`, `bad -match value "globb"`, a test that fails because no code is
+/// `eror`, and two that are always skipped. `t-6` is fine.
+#[test]
+fn diag_marks_mistakes_in_test_calls() {
+    let source = "package require tcltest\nnamespace import ::tcltest::*\n\
+                  test t-1 {} -bdy {set x 1} -result 1\n\
+                  test t-2 {} -match globb -body {set x 1} -result 1\n\
+                  test t-3 {} -returnCodes eror -body {error x} -result x\n\
+                  test t-4 {} -constraints unixx -body {set x 1} -result 1\n\
+                  test t-5 {} {-constraints bug_1 -body {set x 1} -result 1}\n\
+                  test t-6 {} -constraints unix -match glob -body {set x 1} -result *\n";
+    let rows = diag_positioned_rows(&run_tcl_allow_failure(&[
+        "diag",
+        "--json",
+        "--dialect",
+        "tcl8.6",
+        "--source",
+        source,
+    ]));
+    let rows: Vec<_> = (rows.iter())
+        .map(|(_, code, line, column)| (code.as_str(), *line, *column))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("W154", 3, 13),
+            ("W155", 4, 20),
+            ("W156", 5, 26),
+            ("W157", 6, 26),
+            ("W157", 7, 27),
+        ]
+    );
+}
+
 /// #2613 (a): a proc another input defines, or a literal `source` target
 /// does, is known, and a call to it is checked against its signature.
 /// tclsh 8.6.18 / 9.0.4: `helper 1 2` fails `wrong # args: should be

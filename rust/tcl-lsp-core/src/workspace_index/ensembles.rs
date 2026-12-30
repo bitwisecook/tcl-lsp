@@ -64,6 +64,8 @@ pub struct WorkspaceEnsemble {
     pub table: EnsembleTable,
     /// Its document sets `-prefixes 0` on it.
     pub prefixless: bool,
+    /// How many words it takes before its subcommand, when that is known.
+    pub parameters: Option<u32>,
 }
 
 /// One object command a document creates, spelled as [`ObjectCommands`] keeps
@@ -90,7 +92,8 @@ pub struct ExportRenameBreak {
 ///
 /// Where no `source` or `package require` orders two documents, the call can
 /// only work once the other document has loaded, so what that document does at
-/// load level counts as done.
+/// load level counts as done. The same goes for a call in a body whose document
+/// is sourced before the statement: the body may run at any time after that.
 struct AtCall<'a> {
     order: &'a RunOrder,
     call: RunPoint<'a>,
@@ -98,14 +101,19 @@ struct AtCall<'a> {
 
 impl<'a> ExportTimeline<RunPoint<'a>> for AtCall<'a> {
     fn has_run(&self, event: RunPoint<'a>, query: RunPoint<'a>) -> Option<bool> {
-        self.order.has_run(event, query)
+        let runs_later = event.uri != query.uri
+            && event.enclosing_body.is_none()
+            && query.enclosing_body.is_some();
+        self.order
+            .has_run(event, query)
+            .filter(|&ran| ran || !runs_later)
     }
 
     fn surely_ran(&self, event: RunPoint<'a>, query: RunPoint<'a>) -> bool {
         self.order.surely_ran(event, query)
             || (query == self.call
                 && event.enclosing_body.is_none()
-                && self.order.has_run(event, query).is_none())
+                && self.has_run(event, query).is_none())
     }
 }
 
@@ -114,7 +122,7 @@ impl<'a> ExportTimeline<RunPoint<'a>> for AtCall<'a> {
 pub(super) struct EnsembleIndex<'a> {
     ensembles: HashMap<&'a str, Vec<&'a WorkspaceEnsemble>>,
     exports: HashMap<&'a str, Vec<&'a WorkspaceNamespaceExport>>,
-    /// `(tail, qualified name)` of each proc, by namespace.
+    /// `(tail, qualified name)` of each proc and ensemble, by namespace.
     procs: HashMap<&'a str, Vec<(&'a str, &'a str)>>,
     order: Arc<RunOrder>,
     named: Arc<HashSet<String>>,
@@ -171,14 +179,15 @@ impl<'a> EnsembleIndex<'a> {
                 rows.push(row);
             }
         }
-        for p in index.live_procs() {
-            let name = key(&p.qualified_name);
+        let commands = index
+            .live_procs()
+            .map(|p| p.qualified_name.as_str())
+            .chain(index.ensembles().map(|row| row.ensemble.as_str()));
+        for qualified in commands {
+            let name = key(qualified);
             let (ns, tail) = name.rsplit_once("::").unwrap_or(("", name));
             if out.exports.contains_key(ns) {
-                out.procs
-                    .entry(ns)
-                    .or_default()
-                    .push((tail, p.qualified_name.as_str()));
+                out.procs.entry(ns).or_default().push((tail, qualified));
             }
         }
         out
@@ -215,6 +224,10 @@ impl<'a> EnsembleIndex<'a> {
                     .or_else(|| self.named.contains(head).then_some(None))
             })
             .flatten()?;
+        // The subcommand is then not the word this call was recorded with.
+        if records.iter().any(|r| r.parameters != Some(0)) {
+            return None;
+        }
         let call = call.point();
         let timeline = AtCall {
             order: &self.order,
@@ -278,6 +291,7 @@ impl DocumentRecords {
                 enclosing_body: analysis.innermost_definition_body_span(record.at),
                 table: record.table.clone(),
                 prefixless: analysis.ensemble_refuses_prefixes(&record.ensemble),
+                parameters: analysis.parameters_of_ensemble(&record.ensemble),
             });
         }
         let mut objects: Vec<&str> = ObjectCommands::of(analysis).iter().collect();
@@ -401,6 +415,44 @@ impl WorkspaceIndex {
                     },
                 )
             })
+    }
+
+    /// A document whose calls reach the command `qualified` through an
+    /// ensemble in a way only the document that creates the ensemble can
+    /// follow: the ensemble takes `-parameters`, or it is itself a subcommand
+    /// of another one.
+    #[must_use]
+    pub fn unfollowed_ensemble_call(&self, qualified: &str) -> Option<&str> {
+        let (ns, _) = holder_and_tail(qualified);
+        let renamed = key(qualified);
+        let mut dispatching = self
+            .ensembles()
+            .filter(|row| match &row.table {
+                EnsembleTable::Exports(from) => key(from) == ns,
+                EnsembleTable::Explicit(entries) => entries.iter().any(|(_, entry)| {
+                    entry.provenance == EnsembleSubcommandProvenance::Subcommands
+                        && key(&entry.target) == renamed
+                }),
+            })
+            .peekable();
+        dispatching.peek()?;
+        let index = EnsembleIndex::build(self);
+        dispatching.find_map(|row| {
+            let name = key(&row.ensemble);
+            self.invocations()
+                .filter(|inv| row.parameters.is_none() || inv.uri != row.uri)
+                .find(|inv| {
+                    if inv.dispatch_heads.is_empty() {
+                        row.parameters != Some(0)
+                            && inv.resolution_candidates.iter().any(|c| key(c) == name)
+                    } else {
+                        index
+                            .settle(inv)
+                            .is_some_and(|entry| key(&entry.target) == name)
+                    }
+                })
+                .map(|inv| inv.uri.as_str())
+        })
     }
 
     /// Whether some ensemble takes its subcommands from what the namespace of

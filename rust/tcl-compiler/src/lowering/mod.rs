@@ -3730,7 +3730,7 @@ impl<'r> Lowerer<'r> {
             && self
                 .registry
                 .get(&target)
-                .is_some_and(|spec| spec.ordered_caller_scripts.is_some())
+                .is_some_and(|spec| spec.test_call.is_some() || !spec.command_prefixes.is_empty())
             && !self
                 .cmd_tokens(seg)
                 .word_exprs

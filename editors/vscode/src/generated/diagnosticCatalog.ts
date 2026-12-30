@@ -387,6 +387,33 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     defaultEnabled: true,
   },
   {
+    code: "W154",
+    section: "warning",
+    description:
+      "A test command refuses the call: an unknown option (`-bdy`), an option without a value, or a wrong number of words. The test stops with an error and does not run.",
+    defaultEnabled: true,
+  },
+  {
+    code: "W155",
+    section: "warning",
+    description:
+      "`-match` names a comparison that neither tcltest nor a `customMatch` defines, so the test stops with an error.",
+    defaultEnabled: true,
+  },
+  {
+    code: "W156",
+    section: "warning",
+    description:
+      "`-returnCodes` holds a word that is no completion code (`eror`), which no script can end with.",
+    defaultEnabled: true,
+  },
+  {
+    code: "W157",
+    section: "warning",
+    description: "A test needs a constraint that nothing defines, so tcltest always skips it.",
+    defaultEnabled: true,
+  },
+  {
     code: "W200",
     section: "warning",
     description:

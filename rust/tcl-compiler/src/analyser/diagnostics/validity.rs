@@ -3406,26 +3406,17 @@ impl Analyser {
         !cand.enforce_order || established_off < cand.call_off
     }
 
-    /// Whether `name`'s most recent recorded deletion supersedes a
-    /// specific fact (a proc definition, a `rename` target, or an
-    /// `interp alias` target) that was itself established at
-    /// `fact_off`.
+    /// Whether a recorded deletion of `name` supersedes a specific fact (a
+    /// proc definition, a `rename` target, or an `interp alias` target) that
+    /// was itself established at `fact_off`.
     ///
-    /// `deleted_commands` holds only the *last* deletion offset seen for
-    /// `name` during the walk (a later `HashMap` insert overwrites an
-    /// earlier one) — but since the walk visits top-level statements in
-    /// source order, "last inserted" and "highest offset" coincide, so
-    /// that single stored offset is always the most recent deletion.
-    /// Comparing it against `fact_off` (not just against the call site,
-    /// as [`Self::fact_in_effect`] alone would) is what makes a
-    /// re-establishment after a deletion resolve correctly: a name
-    /// deleted at offset 7 and then given a fresh `proc`/`rename`/`interp
-    /// alias` at offset 50 is live again for any call after 50, because
-    /// the deletion (7) predates the fact (50) — only a deletion whose
-    /// offset falls *between* the fact and the call still shadows it
-    /// (confirmed against tclsh 9.0.4: `proc p {} {}`, `rename p {}`,
-    /// `proc p {a b} {}`, `p 1 2` succeeds — the second `proc` overrides
-    /// the deletion).
+    /// Every deletion counts, not only the last one: a name can be deleted,
+    /// taken by something else and deleted again (each test of a suite that
+    /// makes and removes its own `foo`). Comparing each against `fact_off`,
+    /// not just against the call site, keeps a re-established name live: a
+    /// name deleted at offset 7 and given a fresh `proc` at offset 50 is live
+    /// for any call after 50 (confirmed against tclsh 9.0.4: `proc p {} {}`,
+    /// `rename p {}`, `proc p {a b} {}`, `p 1 2` succeeds).
     ///
     /// A deletion recorded *inside* a proc/class/method body is itself
     /// conditional — it executes only if and when that body is ever
@@ -3443,11 +3434,16 @@ impl Analyser {
         fact_off: u32,
         cand: &PendingUserCallArity,
     ) -> bool {
-        self.deleted_commands.get(name).is_some_and(|&del_off| {
-            del_off > fact_off
-                && !self.result.offset_is_inside_any_definition_body(del_off)
-                && Self::fact_in_effect(cand, del_off)
-        })
+        let retired = self.result.retired_commands.get(name);
+        self.deleted_commands
+            .get(name)
+            .into_iter()
+            .chain(retired.into_iter().flatten())
+            .any(|&del_off| {
+                del_off > fact_off
+                    && !self.result.offset_is_inside_any_definition_body(del_off)
+                    && Self::fact_in_effect(cand, del_off)
+            })
     }
 
     /// Chase `cand.cmd_name` (as it resolves at `cand.ns`) through

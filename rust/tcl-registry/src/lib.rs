@@ -125,6 +125,8 @@ pub mod state_transition;
 pub mod substitution;
 pub mod symbol_def;
 pub mod taint;
+pub mod test_call;
+pub mod test_shell;
 pub mod tk_geometry;
 pub mod traits;
 pub mod types;
@@ -134,6 +136,7 @@ pub mod version_range;
 pub mod world_effect;
 
 pub use crate::hover::{first_positional_index, leading_option_specs};
+pub use test_shell::test_shell_of_package;
 
 /// Convenience prelude for command spec files.
 ///
@@ -232,7 +235,7 @@ pub mod prelude {
     };
     pub use crate::state_transition::{
         CallerFrameSelection, ChildInterpreterSafety, CommandBindingDefinitionKind,
-        CommandBindingTransition, CommandResolutionImpact, InterpreterTransition,
+        CommandBindingTransition, CommandResolutionImpact, EnsembleCommand, InterpreterTransition,
         NamespaceTransition, NamespaceTransitionTarget, ObjectDispatchKind, ObjectDispatchLayer,
         ObjectDispatchTarget, ObjectDispatchTransition, ObjectPrivateNamespace, StateTransition,
         StateTransitionArgumentShape, StateTransitionCommit, StateTransitionComposition,
@@ -354,14 +357,15 @@ pub use special_vars::{
 pub use state_transition::{
     AbruptTransitionTransfer, AliasWords, CallerFrameSelection, ChildInterpreterSafety,
     CommandBindingDefinitionKind, CommandBindingTransition, CommandResolutionImpact,
-    InterpreterTransition, NamespaceTransition, NamespaceTransitionTarget, ObjectDispatchKind,
-    ObjectDispatchLayer, ObjectDispatchTarget, ObjectDispatchTransition, ObjectPrivateNamespace,
-    ResolvedStateTransitions, StateTransition, StateTransitionArgumentShape, StateTransitionCommit,
-    StateTransitionComposition, StateTransitionDescriptor, StateTransitionDomain,
-    StateTransitionFact, StateTransitionKnowledge, StateTransitionOperandLayout,
-    StateTransitionResolver, StateTransitionWidening, StateTransitionWideningRule,
-    StateTransitions, TraceOperation, TraceOperationSet, TraceTarget, TraceTransition,
-    TransitionSubject, VariableAliasTarget, VariableCellAliasTransition,
+    EnsembleCommand, InterpreterTransition, NamespaceTransition, NamespaceTransitionTarget,
+    ObjectDispatchKind, ObjectDispatchLayer, ObjectDispatchTarget, ObjectDispatchTransition,
+    ObjectPrivateNamespace, ResolvedStateTransitions, StateTransition,
+    StateTransitionArgumentShape, StateTransitionCommit, StateTransitionComposition,
+    StateTransitionDescriptor, StateTransitionDomain, StateTransitionFact,
+    StateTransitionKnowledge, StateTransitionOperandLayout, StateTransitionResolver,
+    StateTransitionWidening, StateTransitionWideningRule, StateTransitions, TraceOperation,
+    TraceOperationSet, TraceTarget, TraceTransition, TransitionSubject, VariableAliasTarget,
+    VariableCellAliasTransition,
 };
 pub use symbol_def::{DefinedSymbolKind, SymbolDef};
 pub use taint::{SetterConstraint, TaintColour, TaintColourAtom};

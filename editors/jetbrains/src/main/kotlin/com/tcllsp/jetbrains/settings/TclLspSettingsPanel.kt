@@ -266,6 +266,10 @@ class TclLspSettingsPanel {
     private val diagW151 = JBCheckBox("W151: Numeral changes meaning or validity across the proje...")
     private val diagW152 = JBCheckBox("W152: A registry-declared option relation is unmet")
     private val diagW153 = JBCheckBox("W153: A # tcl-lsp: stub declaration is written outside a s...")
+    private val diagW154 = JBCheckBox("W154: A test command refuses the call: an unknown option (...")
+    private val diagW155 = JBCheckBox("W155: -match names a comparison that neither tcltest nor a...")
+    private val diagW156 = JBCheckBox("W156: -returnCodes holds a word that is no completion code...")
+    private val diagW157 = JBCheckBox("W157: A test needs a constraint that nothing defines, so t...")
     private val diagW200 = JBCheckBox("W200: Unsigned (u) suffix on a binary format/binary scan f...")
     private val diagW201 = JBCheckBox("W201: Manual path concatenation")
     private val diagW202 = JBCheckBox("W202: binary format/binary scan field letter requires a ne...")
@@ -620,10 +624,11 @@ class TclLspSettingsPanel {
                     diagW126, diagW127, diagW128, diagW129, diagW135, diagW136,
                     diagW137, diagW138, diagW139, diagW140, diagW141, diagW142,
                     diagW143, diagW144, diagW145, diagW146, diagW147, diagW148,
-                    diagW149, diagW150, diagW151, diagW152, diagW153, diagW200,
-                    diagW201, diagW202, diagW230, diagW231, diagW232, diagW233,
-                    diagW240, diagW241, diagW250, diagW308, diagW314, diagW315,
-                    diagW316, diagW317, diagW318, diagW320,
+                    diagW149, diagW150, diagW151, diagW152, diagW153, diagW154,
+                    diagW155, diagW156, diagW157, diagW200, diagW201, diagW202,
+                    diagW230, diagW231, diagW232, diagW233, diagW240, diagW241,
+                    diagW250, diagW308, diagW314, diagW315, diagW316, diagW317,
+                    diagW318, diagW320,
                 ),
             ),
         )
@@ -916,6 +921,10 @@ class TclLspSettingsPanel {
             diagW151.isSelected != s.diagnosticW151 ||
             diagW152.isSelected != s.diagnosticW152 ||
             diagW153.isSelected != s.diagnosticW153 ||
+            diagW154.isSelected != s.diagnosticW154 ||
+            diagW155.isSelected != s.diagnosticW155 ||
+            diagW156.isSelected != s.diagnosticW156 ||
+            diagW157.isSelected != s.diagnosticW157 ||
             diagW200.isSelected != s.diagnosticW200 ||
             diagW201.isSelected != s.diagnosticW201 ||
             diagW202.isSelected != s.diagnosticW202 ||
@@ -1246,6 +1255,10 @@ class TclLspSettingsPanel {
         s.diagnosticW151 = diagW151.isSelected
         s.diagnosticW152 = diagW152.isSelected
         s.diagnosticW153 = diagW153.isSelected
+        s.diagnosticW154 = diagW154.isSelected
+        s.diagnosticW155 = diagW155.isSelected
+        s.diagnosticW156 = diagW156.isSelected
+        s.diagnosticW157 = diagW157.isSelected
         s.diagnosticW200 = diagW200.isSelected
         s.diagnosticW201 = diagW201.isSelected
         s.diagnosticW202 = diagW202.isSelected
@@ -1621,6 +1634,10 @@ class TclLspSettingsPanel {
         diagW151.isSelected = s.diagnosticW151
         diagW152.isSelected = s.diagnosticW152
         diagW153.isSelected = s.diagnosticW153
+        diagW154.isSelected = s.diagnosticW154
+        diagW155.isSelected = s.diagnosticW155
+        diagW156.isSelected = s.diagnosticW156
+        diagW157.isSelected = s.diagnosticW157
         diagW200.isSelected = s.diagnosticW200
         diagW201.isSelected = s.diagnosticW201
         diagW202.isSelected = s.diagnosticW202

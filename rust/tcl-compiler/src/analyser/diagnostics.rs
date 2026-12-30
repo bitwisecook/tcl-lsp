@@ -116,6 +116,7 @@ mod path_normalization;
 mod proven;
 mod regex;
 mod security;
+mod test_calls;
 mod unresolved;
 mod usage;
 mod validity;

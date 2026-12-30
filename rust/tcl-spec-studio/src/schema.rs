@@ -1480,16 +1480,16 @@ pub const COMMAND_FIELDS: &[FieldSchema] = &[
         "Expected completion",
         ADVANCED,
         FieldKind::TextList,
-        "Two option names: the one listing the completion codes a script may finish with, then that script option (`-returnCodes -body`). An error-admitting value marks the script's failures as the test's subject.",
+        "Option names: the one listing the completion codes a script may finish with, that script option, and optionally the error-code pattern (`-returnCodes -body -errorCode`). An error-admitting value marks the script's failures as the test's subject.",
     ),
     f(
-        "ordered_caller_scripts",
-        "Ordered caller scripts",
+        "test_call",
+        "Test call",
         ADVANCED,
         FieldKind::RustExpr {
-            hint: "Some(resolve_caller_scripts)",
+            hint: "Some(TEST_CALL)",
         },
-        "Native resolver for the setup, body and cleanup scripts evaluated in the caller's frame.",
+        "What the words of a test-definition command mean: its name, its scripts and what it expects.",
     ),
     f(
         "self_receiver_words",

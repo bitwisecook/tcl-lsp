@@ -2429,15 +2429,14 @@ fn command_advanced(d: &mut Draft, spec: &CommandSpec, lost: &mut Unrecovered) {
     d.insert(
         "expected_completion".into(),
         spec.expected_completion.map_or(Value::Null, |e| {
-            str_list(&[e.codes_option, e.script_option])
+            let mut options = vec![e.codes_option, e.script_option];
+            options.extend(e.error_code_option);
+            str_list(&options)
         }),
     );
     d.insert(
-        "ordered_caller_scripts".into(),
-        lost.expr(
-            "ordered_caller_scripts",
-            spec.ordered_caller_scripts.is_some(),
-        ),
+        "test_call".into(),
+        lost.expr("test_call", spec.test_call.is_some()),
     );
     command_object_facts(d, spec, lost);
 }

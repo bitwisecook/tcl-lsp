@@ -1300,7 +1300,7 @@ append log $line",
         },
     ),
     (
-        "ordered_caller_scripts",
+        "test_call",
         Example {
             code: "::tcltest::test order {caller frame} -body {list $x} -setup {set x 7} -cleanup {unset x} -result 7",
             focuses: &[

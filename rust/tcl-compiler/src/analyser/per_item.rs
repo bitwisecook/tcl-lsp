@@ -924,6 +924,7 @@ impl Analyser {
             ps.procs = proc_scope.procs;
             ps.classes = proc_scope.classes;
             ps.children = proc_scope.children;
+            ps.defined_symbols = proc_scope.defined_symbols;
         }
         let r = std::mem::take(&mut frag.result);
         self.merge_fragment_result(r, shell_var_keys);
@@ -989,8 +990,12 @@ impl Analyser {
             std::collections::HashMap<String, EnsembleSubcommandTarget>,
         >,
         prefixless: std::collections::HashSet<String>,
+        parameters: std::collections::HashMap<String, Option<u32>>,
     ) {
         result.ensembles.extend(records);
+        for (ensemble, count) in parameters {
+            result.record_ensemble_parameters(ensemble, count);
+        }
         for (ensemble, subs) in targets {
             result
                 .ensemble_subcommand_targets
@@ -999,6 +1004,25 @@ impl Analyser {
                 .extend(subs);
         }
         result.prefixless_ensembles.extend(prefixless);
+    }
+
+    fn merge_binding_history(
+        result: &mut AnalysisResult,
+        aliases: std::collections::HashMap<String, Vec<u32>>,
+        replacements: std::collections::HashMap<String, Vec<u32>>,
+    ) {
+        for (name, offsets) in aliases {
+            let history = result.alias_history.entry(name).or_default();
+            history.extend(offsets);
+            history.sort_unstable();
+        }
+        for (name, offsets) in replacements {
+            result
+                .command_replacements
+                .entry(name)
+                .or_default()
+                .extend(offsets);
+        }
     }
 
     /// The [`Self::graft_proc_body`] half that merges a rebased fragment's
@@ -1029,19 +1053,14 @@ impl Analyser {
         self.result.alias_offsets.extend(r.alias_offsets);
         self.result.renamed_commands.extend(r.renamed_commands);
         self.result.rename_offsets.extend(r.rename_offsets);
-        for (name, offsets) in r.command_replacements {
-            self.result
-                .command_replacements
-                .entry(name)
-                .or_default()
-                .extend(offsets);
-        }
+        Self::merge_binding_history(&mut self.result, r.alias_history, r.command_replacements);
         self.result.object_copies.extend(r.object_copies);
         Self::merge_ensembles(
             &mut self.result,
             r.ensembles,
             r.ensemble_subcommand_targets,
             r.prefixless_ensembles,
+            r.ensemble_parameters,
         );
         Self::merge_per_object_records(&mut self.result, r.object_methods, r.object_member_state);
         self.result.instance_classes.extend(r.instance_classes);
@@ -1077,6 +1096,13 @@ impl Analyser {
             .extend(r.detached_braced_body_candidates);
         self.result.package_requires.extend(r.package_requires);
         self.result.package_provides.extend(r.package_provides);
+        self.result.test_cases.extend(r.test_cases);
+        self.result
+            .computed_definitions
+            .extend(r.computed_definitions);
+        self.result
+            .all_defined_symbols
+            .extend(r.all_defined_symbols);
         self.result.package_ifneededs.extend(r.package_ifneededs);
         self.result
             .package_prefer_latest
@@ -1806,8 +1832,16 @@ fn rebase_scope(s: &mut super::types::Scope, d: u32) {
     for c in s.classes.values_mut() {
         rebase_class(c, d);
     }
+    rebase_defined_symbols(&mut s.defined_symbols, d);
     for ch in &mut s.children {
         rebase_scope(ch, d);
+    }
+}
+
+fn rebase_defined_symbols(symbols: &mut [super::types::DefinedSymbol], d: u32) {
+    for symbol in symbols {
+        symbol.name_span = shift(symbol.name_span, d);
+        symbol.full_span = shift(symbol.full_span, d);
     }
 }
 
@@ -1852,18 +1886,14 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
     for inv in &mut r.command_invocations {
         inv.range = shift(inv.range, d);
         inv.subcommand_word = inv.subcommand_word.map(|word| shift(word, d));
+        inv.command_end = inv.command_end.map(|end| end + d);
     }
     r.detached_braced_body_candidates = std::mem::take(&mut r.detached_braced_body_candidates)
         .into_iter()
         .map(|(head, body)| (shift(head, d), shift(body, d)))
         .collect();
     rebase_load_sites(r, d);
-    for (_, span) in &mut r.proc_declaration_sites {
-        *span = shift(*span, d);
-    }
-    for (_, span) in &mut r.class_body_spans {
-        *span = shift(*span, d);
-    }
+    rebase_definition_sites(r, d);
     let indirection_offsets = r
         .alias_offsets
         .values_mut()
@@ -1878,7 +1908,12 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
         .into_iter()
         .map(|(name, offset)| (name, offset + d))
         .collect();
-    for offset in r.command_replacements.values_mut().flatten() {
+    for offset in r
+        .command_replacements
+        .values_mut()
+        .chain(r.alias_history.values_mut())
+        .flatten()
+    {
         *offset += d;
     }
     for records in r.object_methods.values_mut() {
@@ -1922,6 +1957,17 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
     rebase_fragment_pending(frag, d);
 }
 
+/// Shift the sites of procedures, classes and other named definitions.
+fn rebase_definition_sites(r: &mut AnalysisResult, d: u32) {
+    rebase_defined_symbols(&mut r.all_defined_symbols, d);
+    for (_, span) in &mut r.proc_declaration_sites {
+        *span = shift(*span, d);
+    }
+    for (_, span) in &mut r.class_body_spans {
+        *span = shift(*span, d);
+    }
+}
+
 /// Shift the sites that pull code in: `package`, `source`, `load`, and
 /// `namespace import`/`export`.
 fn rebase_load_sites(r: &mut AnalysisResult, d: u32) {
@@ -1930,6 +1976,15 @@ fn rebase_load_sites(r: &mut AnalysisResult, d: u32) {
     }
     for x in &mut r.package_provides {
         x.range = shift(x.range, d);
+    }
+    for case in &mut r.test_cases {
+        case.span = shift(case.span, d);
+        for word in &mut case.words {
+            word.span = shift(word.span, d);
+        }
+        for (_, span) in &mut case.constraints {
+            *span = shift(*span, d);
+        }
     }
     for x in &mut r.package_ifneededs {
         x.range = shift(x.range, d);
@@ -2077,6 +2132,7 @@ fn rebase_ensemble_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
     fix_string_keys(&mut r.ensemble_subcommand_targets, fix);
     // Same key space as the map's outer keys, so it rebases with it.
     fix_string_set(&mut r.prefixless_ensembles, fix);
+    fix_string_keys(&mut r.ensemble_parameters, fix);
     for subs in r.ensemble_subcommand_targets.values_mut() {
         for entry in subs.values_mut() {
             fix(&mut entry.target);
@@ -2126,6 +2182,9 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
         fix(&mut sym.name);
         fix(&mut sym.qualified_name);
     }
+    for case in &mut r.test_cases {
+        fix(&mut case.namespace);
+    }
     for inv in &mut r.command_invocations {
         if let Some(q) = &mut inv.resolved_qualified_name {
             fix(q);
@@ -2140,6 +2199,7 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
         fix(&mut a.target);
     }
     fix_string_keys(&mut r.alias_offsets, fix);
+    fix_string_keys(&mut r.alias_history, fix);
     fix_string_keys(&mut r.renamed_commands, fix);
     for target in r.renamed_commands.values_mut() {
         fix(target);

@@ -294,6 +294,7 @@ pub fn describe_analysis_divergence(
     vec_field!(parts, got, want, class_body_spans);
     map_field!(parts, got, want, all_variables);
     vec_field!(parts, got, want, all_defined_symbols);
+    vec_field!(parts, got, want, computed_definitions);
     vec_field!(parts, got, want, diagnostics);
     vec_field!(parts, got, want, command_invocations);
     vec_field!(parts, got, want, package_requires);
@@ -303,6 +304,7 @@ pub fn describe_analysis_divergence(
     vec_field!(parts, got, want, source_targets);
     map_field!(parts, got, want, command_aliases);
     map_field!(parts, got, want, alias_offsets);
+    map_field!(parts, got, want, alias_history);
     map_field!(parts, got, want, renamed_commands);
     map_field!(parts, got, want, rename_offsets);
     map_field!(parts, got, want, ensemble_subcommand_targets);
