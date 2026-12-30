@@ -183,7 +183,7 @@ impl Analyser {
                 .with_procedures(&sets)
                 .with_loops_that_run(true)
                 .first_unset(&body, at)
-                .filter(|read| !self.is_reported_unset(*read));
+                .filter(|_| !self.is_reported_unset(&name, method.span));
             if let Some(read) = read {
                 missing.push((name, read, set.clone()));
             }
@@ -191,10 +191,14 @@ impl Analyser {
         missing
     }
 
-    fn is_reported_unset(&self, read: Span) -> bool {
+    /// Whether the dataflow of the body at `span` reported `name` already.
+    fn is_reported_unset(&self, name: &str, span: Span) -> bool {
+        let read = format!("Variable '{name}' ");
         self.result.diagnostics.iter().any(|diagnostic| {
             diagnostic.code == tcl_core_types::DiagCode::W210
-                && diagnostic.span.start() == read.start()
+                && span.start() <= diagnostic.span.start()
+                && diagnostic.span.end() <= span.end()
+                && diagnostic.message.starts_with(&read)
         })
     }
 

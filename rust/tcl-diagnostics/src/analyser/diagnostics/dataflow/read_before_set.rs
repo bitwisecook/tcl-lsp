@@ -144,9 +144,12 @@ impl Analyser {
         let mut w210_min = self.definite_missing_read_spans(fu, ctx, &exists_guards);
         rbs_trace_count("physical_missing", w210_min.len());
         let original_image = tcl_lexer::SourceImage::document(&self.source);
-        let declared_flow = ir_proc.and_then(|procedure| {
-            self.declared_read_flow_for_procedure(fu, procedure, &original_image)
-        });
+        let declared_flow = match ir_proc {
+            Some(procedure) => {
+                self.declared_read_flow_for_procedure(fu, procedure, &original_image)
+            }
+            None => self.declared_read_flow_for_method(fu),
+        };
 
         // Unknown writers retire physical absence proofs. Declaration advice
         // must establish a particular original read; ownership of the whole

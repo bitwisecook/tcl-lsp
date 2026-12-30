@@ -177,3 +177,21 @@ fn a_variable_the_method_links_itself_keeps_the_query_open() {
         assert!(!folds(&method(link)), "`{link}` links `zzz`");
     }
 }
+
+/// tclsh 8.6, 9.0 and 9.1 return `a`. `regexp` counts as setting `f` in a
+/// method as it does in a procedure.
+#[test]
+fn a_match_variable_is_set_inside_a_method() {
+    crate::install_surfaces();
+    let body = "{s} { regexp {(.)} $s -> f; return $f }";
+    for source in [
+        format!("proc p {body}\np abc\n"),
+        format!("oo::class create C {{ method m {body} }}\n[C new] m abc\n"),
+    ] {
+        let codes = codes_for_in(&source, "tcl9.0");
+        assert!(
+            !codes.iter().any(|code| code == "W210"),
+            "{source}: {codes:?}"
+        );
+    }
+}

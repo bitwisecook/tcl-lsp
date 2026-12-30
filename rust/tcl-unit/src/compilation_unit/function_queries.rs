@@ -113,10 +113,18 @@ impl FunctionUnit {
         &'a self,
         module: &'a tcl_binding::command_binding::ir::Module,
     ) -> &'a tcl_binding::command_binding::ir::Module {
+        self.procedure_form().map_or(module, |body| &body.module)
+    }
+
+    /// The procedure that stands for this unit's body, for a method whose heads
+    /// are proved global.
+    #[must_use]
+    pub fn procedure_form(
+        &self,
+    ) -> Option<&tcl_binding::command_binding::ir_facts::GlobalCommandBody> {
         self.method_facts
             .as_deref()
             .and_then(|facts| facts.global_command_body.as_deref())
-            .map_or(module, |body| &body.module)
     }
 
     pub(super) fn with_source_metadata(

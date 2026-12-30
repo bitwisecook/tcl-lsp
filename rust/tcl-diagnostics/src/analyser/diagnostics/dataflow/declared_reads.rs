@@ -90,6 +90,17 @@ impl Analyser {
         })
     }
 
+    /// The declared reads of a method that runs as a procedure, by the source of
+    /// that procedure.
+    pub(super) fn declared_read_flow_for_method(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+    ) -> Option<std::sync::Arc<tcl_binding::command_binding::DeclarationFlowReport>> {
+        let module = &fu.procedure_form()?.module;
+        let image = tcl_lexer::SourceImage::document(module.source.try_text().ok()?);
+        self.declared_read_flow_for_procedure(fu, module.procedures.values().next()?, &image)
+    }
+
     pub(super) fn authored_read_advice_for_procedure(
         &self,
         procedure: &tcl_binding::command_binding::ir::Procedure,
