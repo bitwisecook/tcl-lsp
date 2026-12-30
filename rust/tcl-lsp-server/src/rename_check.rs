@@ -235,7 +235,7 @@ mod tests {
                 "file:///a/shape.tcl",
                 "package provide shape 1\npackage require log",
             ),
-            ("file:///a/beside.tcl", ""),
+            ("file:///a/beside.tcl", "proc beside {} {}"),
             (
                 "file:///b/draw.tcl",
                 "package provide draw 1\npackage require shape",

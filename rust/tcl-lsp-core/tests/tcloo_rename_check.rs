@@ -290,10 +290,10 @@ fn a_class_name_in_a_value() {
     ] {
         refused(&format!("{class}{rest}\n"), "Fresh", "main.tcl, line");
     }
-    refused(
+    changes(
         "namespace eval n {oo::class create |Kid {}; namespace export Kid}\nnamespace import n::Kid\nKid new\n",
+        "Kid",
         "Fresh",
-        "line 1",
     );
 }
 
