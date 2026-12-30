@@ -59,6 +59,11 @@ fn representation_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 .to_str()
                 .unwrap_or("?")
         });
+        let type_name = if crate::list::is_string_typed(value) {
+            Some("string")
+        } else {
+            type_name
+        };
         let internal = if obj.type_ptr.is_null() {
             Internal::None
         } else if core::ptr::eq(obj.type_ptr, &crate::obj::TCL_DOUBLE_TYPE) {
@@ -85,9 +90,10 @@ fn representation_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 
-fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
-        return interp.wrong_args(b"info subcommand ?arg ...?");
+        let error = tcl_cmd_core::info::usage(interp.runtime_version());
+        return interp.report_cmd_error(error);
     }
     // `info` is an ensemble: resolve an exact name, else an unambiguous prefix
     // (so `info command` → `commands`, matching tclsh).
@@ -137,14 +143,20 @@ fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // arms below match on the canonical name, so a word the *pinned release*
     // does not have (`info cmdtype` under 8.6) would otherwise still dispatch.
     let Some(index) = tcl_cmd_core::ensemble::resolve_subcommand(subs, &raw, true) else {
-        return interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-            subs,
-            &raw,
-            true,
-            b"::tcl::info",
-        ));
+        return {
+            let release = interp.runtime_version();
+            interp.report_cmd_error(tcl_cmd_core::ensemble::shipped_subcommand_error(
+                "info", subs, &raw, release,
+            ))
+        };
     };
     let sub: &[u8] = subs[index];
+    if interp.refuses_member("info", sub, &obj_bytes(argv[0])) {
+        return interp.report_cmd_error(tcl_cmd_core::CmdError::unsafe_ensemble_member(
+            "info",
+            &String::from_utf8_lossy(sub),
+        ));
+    }
     match sub {
         b"exists" => info_exists(interp, argv),
         // commands/procs route through the shared namespace-aware core (over the
@@ -187,7 +199,7 @@ fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             if argv.len() != 3 {
                 return interp.wrong_args(b"info complete command");
             }
-            let ok = tcl_cmd_core::info::complete(&obj_bytes(argv[2]));
+            let ok = tcl_lexer::script_is_complete_in(&obj_bytes(argv[2]), &interp.lexer_config());
             interp.set_result_bytes(if ok { b"1" } else { b"0" });
             Code::Ok
         }
@@ -213,17 +225,11 @@ fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             if argv.len() > 4 {
                 return interp.wrong_args(b"info loaded ?interp? ?prefix?");
             }
-            // A named interp must resolve (C's `Tcl_GetChild` in
-            // `TclGetLoadedLibraries`); the empty path is the current interp.
-            // Nothing is ever loaded in this runtime, so the result is always
-            // empty — but an unknown interp is still an error.
-            if let Some(&a) = argv.get(2) {
-                let path = obj_bytes(a);
-                if !path.is_empty() && !interp.child_exists(&path) {
-                    let mut m = b"could not find interpreter \"".to_vec();
-                    m.extend_from_slice(&path);
-                    m.push(b'"');
-                    return interp.set_error(&m);
+            // Nothing is ever loaded in this runtime, but the interpreter a
+            // path names must exist.
+            if let Some(&path) = argv.get(2) {
+                if let Err(code) = crate::cmd_alias::resolve_path(interp, path) {
+                    return code;
                 }
             }
             interp.set_result_bytes(b"");
@@ -271,8 +277,8 @@ fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             if argv.len() != 2 {
                 return interp.wrong_args(b"info hostname");
             }
-            let h = hostname(interp);
-            interp.set_result_bytes(&h);
+            let name = interp.host().env().host_name().unwrap_or_default();
+            interp.set_result_bytes(name.as_bytes());
             Code::Ok
         }
         b"errorstack" => {
@@ -295,27 +301,13 @@ fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Code::Ok
         }
         b"consts" => info_consts(interp, argv),
-        other => interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-            SUBS,
-            other,
-            true,
-            b"::tcl::info",
-        )),
-    }
-}
-
-/// The host name (`info hostname`, `Tcl_GetHostName`) — best-effort from
-/// `/proc/sys/kernel/hostname`, else `/etc/hostname`, else empty. Read through
-/// the host filesystem (empty when the host provides none).
-fn hostname(interp: &Interp) -> Vec<u8> {
-    let host = interp.host();
-    let fs = host.filesystem();
-    for path in ["/proc/sys/kernel/hostname", "/etc/hostname"] {
-        if let Some(bytes) = fs.and_then(|fs| fs.read(path).ok()) {
-            return String::from_utf8_lossy(&bytes).trim().as_bytes().to_vec();
+        other => {
+            let release = interp.runtime_version();
+            interp.report_cmd_error(tcl_cmd_core::ensemble::shipped_subcommand_error(
+                "info", SUBS, other, release,
+            ))
         }
     }
-    Vec::new()
 }
 
 /// `info cmdtype command` — the kind of command (`native`/`proc`/`alias`/…).
@@ -427,7 +419,8 @@ fn info_level(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         3 => Some(&argv[2]),
         _ => return interp.wrong_args(b"info level ?number?"),
     };
-    match tcl_cmd_core::info::level(interp, number) {
+    let release = interp.runtime_version();
+    match tcl_cmd_core::info::level(interp, number, release) {
         Ok(v) => {
             interp.set_result(v);
             Code::Ok
@@ -448,9 +441,10 @@ fn info_frame(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
         3 => {
             let spec = obj_bytes(argv[2]);
-            let n = match crate::typed_value::int(argv[2]) {
+            let release = interp.runtime_version();
+            let n = match tcl_cmd_core::index::read_c_int(interp, &argv[2], release) {
                 Ok(n) => i64::from(n),
-                Err(error) => return interp.report_typed_error(&error),
+                Err(error) => return interp.report_cmd_error(error),
             };
             match interp.cmd_frame_info(n) {
                 Some(pairs) => {
@@ -542,7 +536,7 @@ fn info_default(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(pair) => pair,
         Err(e) => return interp.report_cmd_error(e),
     };
-    if let Err(e) = interp.var_set(&var, val) {
+    if let Err(e) = interp.var_set_named(&var, val) {
         crate::interp::drop_fresh(val);
         return crate::builtins::var_error(interp, &var, e);
     }

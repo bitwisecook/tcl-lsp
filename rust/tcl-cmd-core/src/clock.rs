@@ -89,25 +89,28 @@ where
     // `clock` is an ensemble, so an exact name wins and a unique prefix
     // resolves (`clock se` → `seconds`); the whole miss sentence — including
     // the ensemble's comma before `or` — belongs to `crate::ensemble`.
-    let Some(index) = crate::ensemble::resolve_subcommand(CLOCK_SUBS, word.as_bytes(), true) else {
-        return Err(CmdError::new(
-            String::from_utf8_lossy(&crate::ensemble::unknown_subcommand_message(
-                CLOCK_SUBS,
-                word.as_bytes(),
-                true,
-                b"::tcl::clock",
-            ))
-            .into_owned(),
+    if release == TclVersion::V8_4 {
+        // 8.4's `clock` is one command with an option table.
+        SUBS_8_4.index_of_in(word.as_bytes(), release)?;
+    }
+    let subs = subcommands(release);
+    let Some(index) = crate::ensemble::resolve_subcommand(subs, word.as_bytes(), true) else {
+        return Err(crate::ensemble::shipped_subcommand_error(
+            "clock",
+            subs,
+            word.as_bytes(),
+            release,
         ));
     };
-    match CLOCK_SUBS[index] {
+    match subs[index] {
         "seconds" => nullary(ops, rest, "seconds", now.secs),
         "milliseconds" => nullary(ops, rest, "milliseconds", now.millis),
         "microseconds" => nullary(ops, rest, "microseconds", now.micros),
         "clicks" => clicks(ops, rest, now, release),
         "format" => format(ops, rest, now, clock, release),
         "add" => add(ops, rest, now, clock, release),
-        // Unreachable: `CLOCK_SUBS` has exactly the seven arms here.
+        "monotonic" => nullary(ops, rest, "monotonic", crate::event::monotonic_now()),
+        // `subcommands` names only `scan` beside the arms here.
         _ => scan(ops, rest, now, clock, release),
     }
 }
@@ -115,15 +118,33 @@ where
 /// `clock`'s subcommand set, alphabetical as the ensemble sorts it. C also
 /// carries `configure`, `mktime` and the internal `::tcl::clock` helpers behind
 /// its script implementation; this core names only what it dispatches.
-const CLOCK_SUBS: &[&str] = &[
-    "add",
-    "clicks",
-    "format",
-    "microseconds",
-    "milliseconds",
-    "scan",
-    "seconds",
-];
+fn subcommands(release: TclVersion) -> &'static [&'static str] {
+    if release < TclVersion::V9_1 {
+        &[
+            "add",
+            "clicks",
+            "format",
+            "microseconds",
+            "milliseconds",
+            "scan",
+            "seconds",
+        ]
+    } else {
+        &[
+            "add",
+            "clicks",
+            "format",
+            "microseconds",
+            "milliseconds",
+            "monotonic",
+            "scan",
+            "seconds",
+        ]
+    }
+}
+
+const SUBS_8_4: OptionTable =
+    OptionTable::abbreviating("option", &["clicks", "format", "scan", "seconds"]);
 
 /// A no-argument time readout (`clock seconds`/`milliseconds`/`microseconds`).
 fn nullary<O, V>(ops: &mut O, rest: &[V], name: &str, val: i64) -> Result<V, CmdError>
@@ -180,7 +201,13 @@ where
             0 => now.millis,
             _ => now.micros,
         },
-        _ => return Err(CmdError::wrong_args("clock clicks ?-switch?")),
+        _ => {
+            return Err(CmdError::wrong_args(match release {
+                TclVersion::V8_4 => "clock clicks ?-milliseconds?",
+                TclVersion::V8_5 => "clock clicks ?option?",
+                _ => "clock clicks ?-switch?",
+            }));
+        }
     };
     Ok(ops.new_int(val))
 }
@@ -202,20 +229,41 @@ enum ClockOp {
 
 impl ClockOp {
     /// The usage `Tcl_WrongNumArgs` reports (with `CLOCK wrongNumArgs`).
-    fn usage(self) -> &'static str {
+    fn usage(self, release: TclVersion, bare: bool) -> &'static str {
+        let native = release >= TclVersion::V9_0;
         match self {
-            ClockOp::Format => {
+            ClockOp::Format if native => {
                 "clock format clockval|now ?-format string? ?-gmt boolean? \
                  ?-locale LOCALE? ?-timezone ZONE?"
             }
-            ClockOp::Scan => {
+            ClockOp::Format if release == TclVersion::V8_4 => {
+                "clock format clockval ?-format string? ?-gmt boolean?"
+            }
+            ClockOp::Format => {
+                "clock format clockval ?-format string? ?-gmt boolean? \
+                 ?-locale LOCALE? ?-timezone ZONE?"
+            }
+            ClockOp::Scan if native => {
                 "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? \
                  ?-locale LOCALE? ?-timezone ZONE? ?-validate boolean?"
             }
-            ClockOp::Add => {
+            ClockOp::Scan if release == TclVersion::V8_4 => {
+                "clock scan dateString ?-base clockValue? ?-gmt boolean?"
+            }
+            ClockOp::Scan => {
+                "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? \
+                 ?-locale LOCALE? ?-timezone ZONE?"
+            }
+            ClockOp::Add if native => {
                 "clock add clockval|now ?number units?...?-gmt boolean? \
                  ?-locale LOCALE? ?-timezone ZONE?"
             }
+            ClockOp::Add if !bare => {
+                "clock add clockval ?number units?... ?-gmt boolean? \
+                 ?-locale LOCALE? ?-timezone ZONE?"
+            }
+            ClockOp::Add if release == TclVersion::V8_6 => "clock add clockval ?arg ...?",
+            ClockOp::Add => "clock add clockval ...",
         }
     }
 
@@ -341,11 +389,20 @@ fn parse_args<O, V>(
 where
     O: ValueOps<Value = V>,
 {
-    if rest.len().is_multiple_of(2) {
-        return Err(CmdError::with_error_code(
-            format!("wrong # args: should be \"{}\"", op.usage()),
-            "CLOCK wrongNumArgs",
-        ));
+    let old = release == TclVersion::V8_4;
+    let uneven = rest.len().is_multiple_of(2);
+    let wrong_arguments = || {
+        let usage = op.usage(release, rest.is_empty());
+        let message = format!("wrong # args: should be \"{usage}\"");
+        if old {
+            CmdError::new(message)
+        } else {
+            CmdError::with_error_code(message, "CLOCK wrongNumArgs")
+        }
+    };
+    // 8.4 reads the options that are whole before it counts them.
+    if rest.is_empty() || (uneven && !old) || (old && rest.len() > 5) {
+        return Err(wrong_arguments());
     }
     let mut args = ClockArgs {
         base: now,
@@ -357,7 +414,7 @@ where
     };
     let mut base = (op != ClockOp::Scan).then_some(0);
     let mut saw: u32 = 0;
-    for i in (1..rest.len()).step_by(2) {
+    for i in (1..rest.len() - usize::from(uneven)).step_by(2) {
         if op == ClockOp::Add && ops.as_int(&rest[i]).is_ok() {
             continue;
         }
@@ -366,7 +423,7 @@ where
             Ok(index) if op.allowed(release).contains(&OPTIONS.names()[index]) => index,
             _ => return Err(op.rejection(release, &word)),
         };
-        if saw & (1 << index) != 0 {
+        if saw & (1 << index) != 0 && release >= TclVersion::V9_0 {
             return Err(bad_option(
                 format!("bad option \"{word}\": doubly present"),
                 &word,
@@ -384,25 +441,53 @@ where
         }
         saw |= 1 << index;
     }
-    if saw & (1 << OPT_GMT) != 0 && saw & (1 << OPT_TIMEZONE) != 0 {
+    if uneven {
+        return Err(wrong_arguments());
+    }
+    let unchecked = op == ClockOp::Add && release < TclVersion::V8_6;
+    if saw & (1 << OPT_GMT) != 0 && saw & (1 << OPT_TIMEZONE) != 0 && !unchecked {
         return Err(CmdError::with_error_code(
             "cannot use -gmt and -timezone in same call",
             "CLOCK gmtWithTimezone",
         ));
     }
     if let Some(at) = base {
-        args.base = read_seconds(ops, &rest[at], now)?;
+        args.base = read_seconds(ops, &rest[at], now, op, release)?;
     }
     Ok(args)
 }
 
 /// Read a clock value or `-base` as C does: a wide integer within
-/// `±MAX_SECONDS`, or exactly `now`/`-now`.
-fn read_seconds<O, V>(ops: &mut O, value: &V, now: i64) -> Result<i64, CmdError>
+/// `±MAX_SECONDS`, or exactly `now`/`-now`. The releases before 9.0 have no
+/// `now` and report the integer.
+fn read_seconds<O, V>(
+    ops: &mut O,
+    value: &V,
+    now: i64,
+    op: ClockOp,
+    release: TclVersion,
+) -> Result<i64, CmdError>
 where
     O: ValueOps<Value = V>,
 {
     let word = ops.as_str(value).to_string();
+    if release < TclVersion::V9_0 {
+        return ops.as_int(value).map_err(|error| {
+            if op == ClockOp::Format || matches!(error, ValueError::IntegerOverflow) {
+                return error.into();
+            }
+            match ops.as_double(value) {
+                Ok(_) if release >= TclVersion::V8_6 => CmdError::with_error_code(
+                    format!("expected integer but got \"{word}\""),
+                    "TCL VALUE INTEGER",
+                ),
+                Err(_) if op == ClockOp::Add => {
+                    CmdError::new(format!("expected number but got \"{word}\""))
+                }
+                _ => CmdError::new(format!("expected integer but got \"{word}\"")),
+            }
+        });
+    }
     match ops.as_int(value) {
         Ok(secs) if (-MAX_SECONDS..=MAX_SECONDS).contains(&secs) => Ok(secs),
         Ok(_) | Err(ValueError::IntegerOverflow) => {
@@ -435,21 +520,22 @@ where
         .base
         .checked_add(i64::from(reading.offset))
         .ok_or_else(overflow)?;
-    let civil = Civil::from_secs(local);
-    let hebrew = args.locale.as_deref().is_some_and(|locale| {
-        locale
-            .split('_')
-            .next()
-            .is_some_and(|language| language.eq_ignore_ascii_case("he"))
-    });
+    let locale = Locale::named(args.locale.as_deref());
     // The 9.1.0 catalogue still has unescaped quotes in the era names.
-    if hebrew && release == TclVersion::V9_1 {
+    if locale == Locale::Hebrew && release == TclVersion::V9_1 {
         return Err(CmdError::with_error_code(
             "extra characters after close-quote",
             "NONE",
         ));
     }
-    Ok(ops.new_str(&render(&civil, fmt, &reading, args.base, hebrew)))
+    let instant = Instant::at(local, conversion::changeover(locale, release));
+    let rendering = Rendering {
+        zone: &reading,
+        seconds: args.base,
+        locale,
+        release,
+    };
+    Ok(ops.new_str(&conversion::render(&instant, fmt, &rendering)?))
 }
 
 /// `clock add`'s units, in C's table order (`week` beside `weeks` so `week`
@@ -677,201 +763,56 @@ where
                 "CLOCK flagWithLegacyFormat",
             ));
         }
-        return Ok(ops.new_int(free_scan::scan(&input, &args, &zone, release)?));
+        return match free_scan::scan(&input, &args, &zone, release) {
+            Ok(seconds) => Ok(ops.new_int(seconds)),
+            // 8.4 gives no reason.
+            Err(_) if release == TclVersion::V8_4 => Err(CmdError::new(format!(
+                "unable to convert date-time string \"{input}\""
+            ))),
+            Err(error) => Err(error),
+        };
     };
-    let base = args.base;
-    let base_local = base
-        .checked_add(i64::from(zone.offset_at(base)))
+    let locale = Locale::named(args.locale.as_deref());
+    let scanned = format_scan::scan(&input, &fmt, locale, release)?;
+    let zone = match &scanned.zone {
+        Some(name) => scanned_zone(name, clock, release)?,
+        None => zone,
+    };
+    let base = args
+        .base
+        .checked_add(i64::from(zone.offset_at(args.base)))
         .ok_or_else(overflow)?;
-    let base_civil = Civil::from_secs(base_local);
-    let fields = parse_with_format(&input, &fmt)?;
-    if let Some(epoch) = fields.epoch {
-        return Ok(ops.new_int(epoch));
-    }
-    let year = fields.year.unwrap_or(base_civil.year);
-    let month = fields.month.unwrap_or(base_civil.month);
-    let day = fields.day.unwrap_or(base_civil.day);
-    // C's `ClockValidDate`, on by default: without it an out-of-range month
-    // or day rolls over into the next (`days_from_civil` is linear in both).
-    if args.validate {
-        if !(1..=12).contains(&month) {
-            return Err(invalid_input("month"));
-        }
-        if day == 0 || day > days_in_month(year, month) {
-            return Err(invalid_input("day"));
-        }
-    }
-    let hour = fields.hour.unwrap_or(0);
-    let min = fields.min.unwrap_or(0);
-    let sec = fields.sec.unwrap_or(0);
-    // `year` (hence `days_from_civil`) and the `%H`/`%M`/`%S` fields all come from
-    // the input string, so compose the local epoch in i128 to avoid a wrap at the
-    // wide boundary, then range-check it before mapping it back to UTC.
-    let local_i128 = i128::from(days_from_civil(year, month, day)) * 86_400
-        + i128::from(hour) * 3600
-        + i128::from(min) * 60
-        + i128::from(sec);
-    let local = i64::try_from(local_i128).map_err(|_| overflow())?;
+    let base = Instant::at(base, conversion::changeover(locale, release));
+    let local = match scanned.moment(&base, locale, args.validate, release)? {
+        Moment::Absolute(seconds) => return Ok(ops.new_int(seconds)),
+        Moment::Local(seconds) => seconds,
+    };
     let resolved = zone.to_utc(local)?;
     // Tcl 9's C `clock scan` refuses a validated local time inside a DST gap;
     // 8.5 and 8.6 move it past the gap.
     if resolved.in_gap && args.validate && release >= TclVersion::V9_0 {
-        return Err(CmdError::with_error_code(
-            "unable to convert input string: invalid time (does not exist in this time-zone)",
-            "CLOCK invInpStr out-of-time",
+        return Err(format_scan::invalid(
+            "invalid time (does not exist in this time-zone)",
+            "out-of-time",
         ));
     }
     Ok(ops.new_int(resolved.utc))
 }
 
-/// `unable to convert input string: invalid <field>`, C's `ClockValidDate`
-/// refusal (`CLOCK invInpStr <field>`).
-fn invalid_input(field: &str) -> CmdError {
-    CmdError::with_error_code(
-        format!("unable to convert input string: invalid {field}"),
-        tcl_syntax::list::join_list(["CLOCK", "invInpStr", field]),
-    )
-}
-
-/// The date/time fields a `-format` scan extracted (each `None` if its specifier
-/// was absent). `epoch` (from `%s`) short-circuits everything else.
-#[derive(Default, Debug)]
-struct ScanFields {
-    year: Option<i64>,
-    month: Option<u32>,
-    day: Option<u32>,
-    hour: Option<i64>,
-    min: Option<i64>,
-    sec: Option<i64>,
-    epoch: Option<i64>,
-}
-
-/// `input string does not match supplied format` — the scan mismatch error.
-fn no_match() -> CmdError {
-    CmdError::with_error_code(
-        "input string does not match supplied format",
-        "CLOCK badInputString",
-    )
-}
-
-/// Read up to `max` decimal digits (at least one) from `inb` at `*ip`.
-///
-/// `max` is as large as 19 (the `%s` epoch field), so the accumulator can leave
-/// the wide range on attacker input (e.g. nineteen `9`s); fold the digits with
-/// `checked_*` and surface the clean overflow error tclsh would, never wrapping.
-fn read_uint(inb: &[u8], ip: &mut usize, max: usize) -> Result<i64, CmdError> {
-    let start = *ip;
-    let mut val: i64 = 0;
-    while *ip < inb.len() && *ip - start < max && inb[*ip].is_ascii_digit() {
-        val = val
-            .checked_mul(10)
-            .and_then(|v| v.checked_add(i64::from(inb[*ip] - b'0')))
-            .ok_or_else(|| {
-                CmdError::with_error_code(
-                    "integer value too large to represent",
-                    "CLOCK dateTooLarge",
-                )
-            })?;
-        *ip += 1;
+/// The zone a scanned `%z` or `%Z` names.
+fn scanned_zone(name: &str, clock: &dyn Clock, release: TclVersion) -> Result<Zone, CmdError> {
+    if name.starts_with(['+', '-']) {
+        return Zone::parse(name, clock);
     }
-    if *ip == start {
-        return Err(no_match());
+    let word = name.to_lowercase();
+    match free_scan::offset(&word, release) {
+        Some(seconds) => Zone::scan_offset(seconds),
+        None if release >= TclVersion::V9_0 => Zone::parse(name, clock),
+        None => Err(CmdError::with_error_code(
+            format!("time zone \"{word}\" not found"),
+            tcl_syntax::list::join_list(["CLOCK", "badTZName", &word]),
+        )),
     }
-    Ok(val)
-}
-
-/// Read an alphabetic month name (full or 3-letter abbreviation) → 1-12.
-fn read_month_name(inb: &[u8], ip: &mut usize) -> Result<u32, CmdError> {
-    let start = *ip;
-    while *ip < inb.len() && inb[*ip].is_ascii_alphabetic() {
-        *ip += 1;
-    }
-    let name = core::str::from_utf8(&inb[start..*ip]).map_err(|_| no_match())?;
-    if name.is_empty() {
-        return Err(no_match());
-    }
-    for (idx, m) in MONTHS.iter().enumerate() {
-        if m.eq_ignore_ascii_case(name) || m[..3].eq_ignore_ascii_case(name) {
-            return Ok(idx as u32 + 1);
-        }
-    }
-    Err(no_match())
-}
-
-/// Parse `input` against the strftime-style `fmt`, extracting the date/time
-/// fields. A literal char must match; a numeric specifier reads its digits; an
-/// unrecognised value (e.g. month 13) is `unable to convert input string`.
-fn parse_with_format(input: &str, fmt: &str) -> Result<ScanFields, CmdError> {
-    let inb = input.as_bytes();
-    let mut ip = 0;
-    let mut f = ScanFields::default();
-    let mut chars = fmt.chars();
-    while let Some(fc) = chars.next() {
-        if fc != '%' {
-            // A literal format byte must match the input (a space matches a space).
-            let mut buf = [0u8; 4];
-            for b in fc.encode_utf8(&mut buf).as_bytes() {
-                if inb.get(ip) != Some(b) {
-                    return Err(no_match());
-                }
-                ip += 1;
-            }
-            continue;
-        }
-        let Some(mut spec) = chars.next() else {
-            return Err(no_match());
-        };
-        if matches!(spec, 'E' | 'O') {
-            let Some(modified) = chars.next() else {
-                return Err(no_match());
-            };
-            if !modified.is_ascii() || !is_specifier(modified as u8) {
-                return Err(no_match());
-            }
-            spec = modified;
-        }
-        match spec {
-            'Y' => f.year = Some(read_uint(inb, &mut ip, 4)?),
-            'y' => {
-                let yy = read_uint(inb, &mut ip, 2)?;
-                f.year = Some(if yy < 69 { 2000 + yy } else { 1900 + yy });
-            }
-            'm' => f.month = Some(read_uint(inb, &mut ip, 2)? as u32),
-            'b' | 'B' | 'h' => f.month = Some(read_month_name(inb, &mut ip)?),
-            'd' | 'e' => f.day = Some(read_uint(inb, &mut ip, 2)? as u32),
-            'H' | 'k' | 'I' | 'l' => f.hour = Some(read_uint(inb, &mut ip, 2)?),
-            'M' => f.min = Some(read_uint(inb, &mut ip, 2)?),
-            'S' => f.sec = Some(read_uint(inb, &mut ip, 2)?),
-            's' => {
-                let neg = inb.get(ip) == Some(&b'-');
-                if neg {
-                    ip += 1;
-                }
-                let v = read_uint(inb, &mut ip, 19)?;
-                f.epoch = Some(if neg { -v } else { v });
-            }
-            't' | 'n' => {
-                while inb.get(ip).is_some_and(u8::is_ascii_whitespace) {
-                    ip += 1;
-                }
-            }
-            '%' => {
-                if inb.get(ip) != Some(&b'%') {
-                    return Err(no_match());
-                }
-                ip += 1;
-            }
-            _ => return Err(no_match()),
-        }
-    }
-    // The format must consume the whole input (trailing whitespace excepted).
-    while inb.get(ip).is_some_and(u8::is_ascii_whitespace) {
-        ip += 1;
-    }
-    if ip != inb.len() {
-        return Err(no_match());
-    }
-    Ok(f)
 }
 
 // civil date
@@ -882,15 +823,10 @@ struct Civil {
     year: i64,
     month: u32,
     day: u32,
-    hour: i64,
-    min: i64,
-    sec: i64,
     /// Seconds-of-day (`hour*3600 + min*60 + sec`), kept for re-composition.
     tod: i64,
     /// 0 = Sunday … 6 = Saturday.
     weekday: i64,
-    /// Day of year, 1-366.
-    yearday: i64,
 }
 
 impl Civil {
@@ -900,17 +836,12 @@ impl Civil {
         let (year, month, day) = civil_from_days(days);
         // 1970-01-01 was a Thursday (weekday 4 with Sunday = 0).
         let weekday = (days.rem_euclid(7) + 4).rem_euclid(7);
-        let yearday = days - days_from_civil(year, 1, 1) + 1;
         Self {
             year,
             month,
             day,
-            hour: tod / 3600,
-            min: (tod % 3600) / 60,
-            sec: tod % 60,
             tod,
             weekday,
-            yearday,
         }
     }
 }
@@ -1014,128 +945,13 @@ fn hour12(hour: i64) -> i64 {
     if h == 0 { 12 } else { h }
 }
 
+mod conversion;
+mod format_scan;
 mod free_scan;
 mod zone;
-use zone::{Reading, Zone};
-
-fn calendar_names(
-    c: &Civil,
-    hebrew: bool,
-) -> (&'static str, &'static str, &'static str, &'static str) {
-    let weekday = c.weekday as usize;
-    let month = (c.month - 1) as usize;
-    if hebrew {
-        (
-            HEBREW_WEEKDAYS[weekday],
-            HEBREW_SHORT_WEEKDAYS[weekday],
-            HEBREW_MONTHS[month],
-            HEBREW_SHORT_MONTHS[month],
-        )
-    } else {
-        let wd = WEEKDAYS[weekday];
-        let mon = MONTHS[month];
-        (wd, &wd[..3], mon, &mon[..3])
-    }
-}
-
-/// Render a [`Civil`] through a strftime-style format. Unknown specifiers pass
-/// through verbatim (`%F` → `%F`), matching Tcl's `clock format`.
-fn render(c: &Civil, fmt: &str, zone: &Reading, epoch: i64, hebrew: bool) -> String {
-    let (wd, short_wd, mon, short_mon) = calendar_names(c, hebrew);
-    let mut out = String::with_capacity(fmt.len() + 16);
-    let mut chars = fmt.chars();
-    while let Some(ch) = chars.next() {
-        if ch != '%' {
-            out.push(ch);
-            continue;
-        }
-        let Some(mut spec) = chars.next() else {
-            out.push('%');
-            break;
-        };
-        if matches!(spec, 'E' | 'O') {
-            let modifier = spec;
-            let Some(modified) = chars.next() else {
-                // Tcl treats a dangling locale modifier as an empty
-                // conversion rather than rendering it literally.
-                break;
-            };
-            if modifier == 'E' && modified == 'E' {
-                out.push_str(match (hebrew, c.year > 0) {
-                    (true, true) => "לסה\"נ",
-                    (true, false) => "לפסה\"נ",
-                    (false, true) => "C.E.",
-                    (false, false) => "B.C.E.",
-                });
-                continue;
-            }
-            if !modified.is_ascii() || !is_specifier(modified as u8) {
-                out.push('%');
-                out.push(modifier);
-                out.push(modified);
-                continue;
-            }
-            spec = modified;
-        }
-        match spec {
-            'a' => out.push_str(short_wd),
-            'A' => out.push_str(wd),
-            'b' | 'h' => out.push_str(short_mon),
-            'B' => out.push_str(mon),
-            'C' => out.push_str(&format!("{:02}", c.year / 100)),
-            'd' => out.push_str(&format!("{:02}", c.day)),
-            'e' => out.push_str(&format!("{:2}", c.day)),
-            'H' => out.push_str(&format!("{:02}", c.hour)),
-            'I' => out.push_str(&format!("{:02}", hour12(c.hour))),
-            'j' => out.push_str(&format!("{:03}", c.yearday)),
-            'k' => out.push_str(&format!("{:2}", c.hour)),
-            'l' => out.push_str(&format!("{:2}", hour12(c.hour))),
-            'm' => out.push_str(&format!("{:02}", c.month)),
-            'M' => out.push_str(&format!("{:02}", c.min)),
-            'n' => out.push('\n'),
-            'p' => out.push_str(if c.hour < 12 { "AM" } else { "PM" }),
-            'R' => out.push_str(&format!("{:02}:{:02}", c.hour, c.min)),
-            'r' => out.push_str(&format!(
-                "{:02}:{:02}:{:02} {}",
-                hour12(c.hour),
-                c.min,
-                c.sec,
-                if c.hour < 12 { "AM" } else { "PM" }
-            )),
-            's' => out.push_str(&epoch.to_string()),
-            'S' => out.push_str(&format!("{:02}", c.sec)),
-            't' => out.push('\t'),
-            'T' => out.push_str(&format!("{:02}:{:02}:{:02}", c.hour, c.min, c.sec)),
-            'u' => out.push_str(&(if c.weekday == 0 { 7 } else { c.weekday }).to_string()),
-            'w' => out.push_str(&c.weekday.to_string()),
-            'y' => out.push_str(&format!("{:02}", c.year.rem_euclid(100))),
-            'Y' => out.push_str(&c.year.to_string()),
-            'z' => out.push_str(&zone::format_offset(zone.offset)),
-            'Z' => out.push_str(&zone.abbreviation),
-            // Tcl's `%D`/`%x` use a **4-digit** year (not POSIX's 2-digit).
-            'x' if hebrew => out.push_str(&format!("{:02}/{:02}/{}", c.day, c.month, c.year)),
-            'X' if hebrew => out.push_str(&format!("{:02}:{:02}:{:02}", c.hour, c.min, c.sec)),
-            'c' if hebrew => out.push_str(&format!(
-                "{:02}/{:02}/{} {:02}:{:02}:{:02} {}",
-                c.day,
-                c.month,
-                c.year,
-                c.hour,
-                c.min,
-                c.sec,
-                zone::format_offset(zone.offset)
-            )),
-            'D' | 'x' => out.push_str(&format!("{:02}/{:02}/{}", c.month, c.day, c.year)),
-            '%' => out.push('%'),
-            // Unknown specifier: emit it verbatim (Tcl's behaviour).
-            other => {
-                out.push('%');
-                out.push(other);
-            }
-        }
-    }
-    out
-}
+use conversion::{Instant, Locale, Rendering};
+use format_scan::Moment;
+use zone::Zone;
 
 /// One clock format conversion recognised by the shared renderer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1150,49 +966,8 @@ pub struct Specifier {
     pub letter: u8,
 }
 
-/// Whether `letter` is implemented by the shared clock renderer/parser.
-/// Keeping this list next to `render` prevents editor-only POSIX additions
-/// from being presented as Tcl features.
-#[must_use]
-pub fn is_specifier(letter: u8) -> bool {
-    matches!(
-        letter,
-        b'a' | b'A'
-            | b'b'
-            | b'B'
-            | b'C'
-            | b'd'
-            | b'D'
-            | b'e'
-            | b'H'
-            | b'I'
-            | b'j'
-            | b'k'
-            | b'l'
-            | b'm'
-            | b'M'
-            | b'n'
-            | b'p'
-            | b'R'
-            | b'r'
-            | b's'
-            | b'S'
-            | b't'
-            | b'T'
-            | b'u'
-            | b'w'
-            | b'x'
-            | b'y'
-            | b'Y'
-            | b'z'
-            | b'Z'
-            | b'%'
-    )
-}
-
-/// Scan a clock format using the same supported conversion set as the
-/// runtime. Tcl accepts `E` and `O` as locale modifiers only when a supported
-/// conversion follows them; a dangling modifier is not a conversion.
+/// The conversions of a clock format, those of every release. `E` and `O` are
+/// locale modifiers only when a conversion follows that takes them.
 #[must_use]
 pub fn specifiers(fmt: &str) -> Vec<Specifier> {
     let bytes = fmt.as_bytes();
@@ -1205,17 +980,13 @@ pub fn specifiers(fmt: &str) -> Vec<Specifier> {
         }
         let start = i;
         i += 1;
-        let modifier = if matches!(bytes.get(i), Some(b'E' | b'O'))
-            && bytes.get(i + 1).is_some_and(|letter| is_specifier(*letter))
-        {
-            let modifier = bytes[i];
-            i += 1;
-            Some(modifier)
-        } else {
-            None
-        };
+        let modifier = bytes
+            .get(i)
+            .copied()
+            .filter(|modifier| matches!(modifier, b'E' | b'O'));
+        i += usize::from(modifier.is_some());
         if let Some(&letter) = bytes.get(i)
-            && is_specifier(letter)
+            && conversion::is_known(modifier.map(char::from), char::from(letter))
         {
             i += 1;
             out.push(Specifier {
@@ -1232,10 +1003,6 @@ pub fn specifiers(fmt: &str) -> Vec<Specifier> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn gmt() -> Reading {
-        Zone::gmt().at(0)
-    }
 
     #[test]
     fn tcl_8_4_options_are_c_clocks() {
@@ -1280,9 +1047,8 @@ mod tests {
         // 2023-11-14 22:13:20 UTC (the tclsh reference timestamp).
         let c = Civil::from_secs(1_700_000_000);
         assert_eq!((c.year, c.month, c.day), (2023, 11, 14));
-        assert_eq!((c.hour, c.min, c.sec), (22, 13, 20));
+        assert_eq!(c.tod, 80_000);
         assert_eq!(c.weekday, 2); // Tuesday
-        assert_eq!(c.yearday, 318);
     }
 
     #[test]
@@ -1293,71 +1059,132 @@ mod tests {
         }
     }
 
+    fn rendered(seconds: i64, format: &str, locale: Locale, release: TclVersion) -> String {
+        let zone = Zone::gmt().at(0);
+        let rendering = Rendering {
+            zone: &zone,
+            seconds,
+            locale,
+            release,
+        };
+        let instant = Instant::at(seconds, conversion::changeover(locale, release));
+        conversion::render(&instant, format, &rendering)
+            .unwrap_or_else(|error| error.message().to_owned())
+    }
+
     #[test]
     fn render_hebrew_names_and_quoted_eras() {
-        assert_eq!(
-            render(&Civil::from_secs(0), "%a %A %b %B %EE", &gmt(), 0, true),
-            "ה יום חמישי ינו ינואר לסה\"נ"
-        );
-        assert_eq!(
-            render(&Civil::from_secs(-62_200_000_000), "%EE", &gmt(), 0, true),
-            "לפסה\"נ"
-        );
+        let hebrew = |seconds, format| rendered(seconds, format, Locale::Hebrew, TclVersion::V9_0);
+        assert_eq!(hebrew(0, "%a %A %b %B %EE"), "ה יום חמישי ינו ינואר לסה\"נ");
+        assert_eq!(hebrew(-62_200_000_000, "%EE"), "לפסה\"נ");
     }
 
     #[test]
-    fn render_matches_tclsh_specifiers() {
-        let c = Civil::from_secs(1_700_000_000);
-        assert_eq!(
-            render(&c, "%Y-%m-%d %H:%M:%S", &gmt(), 1_700_000_000, false),
-            "2023-11-14 22:13:20"
-        );
-        assert_eq!(
-            render(&c, "%a %A %b %B %p", &gmt(), 0, false),
-            "Tue Tuesday Nov November PM"
-        );
-        assert_eq!(
-            render(&c, "%j %u %w %e %I %z %%", &gmt(), 0, false),
-            "318 2 2 14 10 +0000 %"
-        );
-        assert_eq!(
-            render(&c, "%T %R %D", &gmt(), 0, false),
-            "22:13:20 22:13 11/14/2023"
-        );
-        assert_eq!(render(&c, "%s", &gmt(), 1_700_000_000, false), "1700000000");
-        assert_eq!(render(&c, "%EY %OS", &gmt(), 0, false), "2023 20");
-        assert_eq!(render(&c, "%E", &gmt(), 0, false), "");
-        // Unknown specifier passes through verbatim (Tcl does not support %F).
-        assert_eq!(render(&c, "%F", &gmt(), 0, false), "%F");
-    }
-
-    #[test]
-    fn scan_with_format_parses_fields() {
-        // Full date+time round-trips `format` (UTC).
-        let f = parse_with_format("2023-11-14 22:13:20", "%Y-%m-%d %H:%M:%S").unwrap();
-        assert_eq!((f.year, f.month, f.day), (Some(2023), Some(11), Some(14)));
-        assert_eq!((f.hour, f.min, f.sec), (Some(22), Some(13), Some(20)));
-        let f = parse_with_format("2023 20", "%EY %OS").unwrap();
-        assert_eq!((f.year, f.sec), (Some(2023), Some(20)));
-        // Month name + the day defaults handled at the `scan` layer.
-        let f = parse_with_format("Nov 14 2023", "%b %d %Y").unwrap();
-        assert_eq!((f.year, f.month, f.day), (Some(2023), Some(11), Some(14)));
-        // %s short-circuits to an absolute epoch.
-        assert_eq!(
-            parse_with_format("1700000000", "%s").unwrap().epoch,
-            Some(1_700_000_000)
-        );
-        // A month past 12 is left for the validation step; a mismatch or an
-        // unknown month name is `CLOCK badInputString`.
-        assert_eq!(
-            parse_with_format("2023-13-01", "%Y-%m-%d").unwrap().month,
-            Some(13)
-        );
-        for (input, fmt) in [("xyz", "%Y"), ("Foo", "%b")] {
-            let err = parse_with_format(input, fmt).unwrap_err();
-            assert_eq!(err.message(), "input string does not match supplied format");
-            assert_eq!(err.error_code(), Some("CLOCK badInputString"));
+    fn conversions_follow_the_release() {
+        use TclVersion::{V8_4, V8_5, V8_6, V9_0};
+        // tclsh<release>: clock format <seconds> -format <format> -gmt 1
+        for (seconds, format, release, expected) in [
+            (1_700_000_000, "%c", V8_4, "Tue Nov 14 22:13:20 2023"),
+            (
+                1_700_000_000,
+                "%D %x %F",
+                V8_4,
+                "11/14/23 11/14/23 2023-11-14",
+            ),
+            (1_700_000_000, "%D %x %F", V8_6, "11/14/2023 11/14/2023 %F"),
+            (1_700_000_000, "%r", V8_4, "10:13:20 PM"),
+            (1_700_000_000, "%r", V8_6, "10:13:20 pm"),
+            (1_700_000_000, "%Ez %ES %Er", V9_0, "%Ez %ES %Er"),
+            (1_700_000_000, "%EE %Ea", V8_4, "%EE %Ea"),
+            (1_700_000_000, "%EY %OS %Ou", V8_6, "2023 20 02"),
+            (1_700_000_000, "%P %N %J", V8_6, "pm 11 2460263"),
+            (1_234_567_890, "%U %V %W %G %g", V8_6, "06 07 06 2009 09"),
+            (1_234_567_890, "%Q", V8_6, "Stardate 63117.9"),
+            (
+                1_234_567_890,
+                "%Ej %EJ",
+                V9_0,
+                "2454876.48020833 2454876.98020833",
+            ),
+            (1_234_567_890, "%Ej %EJ", V8_6, "%Ej %EJ"),
+            (0, "%E", V8_6, ""),
+            (0, "%E", V9_0, "%E"),
+            // The Julian calendar, and years before the common era.
+            (-11_676_182_400, "%Y-%m-%d", V8_6, "1599-12-31"),
+            (-11_676_182_400, "%Y-%m-%d", V9_0, "1599-12-21"),
+            (-20_000_000_000, "%Y-%m-%d", V8_4, "1336-03-23"),
+            (-20_000_000_000, "%Y-%m-%d", V8_5, "1336-03-15"),
+            (-99_999_999_999, "%EE %Y-%m-%d", V9_0, "B.C.E. 1200-02-26"),
+            (-99_999_999_999, "%Y-%m-%d", V8_4, "-1199-02-15"),
+        ] {
+            assert_eq!(
+                rendered(seconds, format, Locale::Root, release),
+                expected,
+                "{format} in {release:?}"
+            );
         }
+    }
+
+    fn scanned(input: &str, format: &str, release: TclVersion) -> Result<i64, CmdError> {
+        let changeover = conversion::changeover(Locale::Root, release);
+        let moment = format_scan::scan(input, format, Locale::Root, release)?.moment(
+            &Instant::at(0, changeover),
+            Locale::Root,
+            true,
+            release,
+        )?;
+        Ok(match moment {
+            Moment::Absolute(seconds) | Moment::Local(seconds) => seconds,
+        })
+    }
+
+    #[test]
+    fn scan_with_format_reads_every_conversion() {
+        use TclVersion::{V8_6, V9_0};
+        // tclsh<release>: clock scan <input> -format <format> -base 0 -gmt 1
+        for (input, format, expected) in [
+            ("2023-11-14 22:13:20", "%Y-%m-%d %H:%M:%S", 1_700_000_000),
+            (
+                "2023-11-14 10:13:20 PM",
+                "%Y-%m-%d %I:%M:%S %p",
+                1_700_000_000,
+            ),
+            ("Tue Nov 14 22:13:20 2023", "%c", 1_700_000_000),
+            ("20231114", "%Y%m%d", 1_699_920_000),
+            ("2023 318", "%Y %j", 1_699_920_000),
+            ("2023-W46-2", "%G-W%V-%u", 1_699_920_000),
+            ("novem 14 23", "%b %d %y", 1_699_920_000),
+            ("1700000000", "%s", 1_700_000_000),
+        ] {
+            for release in [V8_6, V9_0] {
+                assert_eq!(
+                    scanned(input, format, release).unwrap(),
+                    expected,
+                    "{format}"
+                );
+            }
+        }
+        for (input, format) in [("xyz", "%Y"), ("Foo", "%b"), ("Ju", "%b")] {
+            for release in [V8_6, V9_0] {
+                let error = scanned(input, format, release).unwrap_err();
+                assert_eq!(
+                    error.message(),
+                    "input string does not match supplied format"
+                );
+                assert_eq!(error.error_code(), Some("CLOCK badInputString"));
+            }
+        }
+        // 9.x refuses the month that earlier releases carry over.
+        assert_eq!(
+            scanned("2023-13-01", "%Y-%m-%d", V8_6).unwrap(),
+            1_704_067_200
+        );
+        assert_eq!(
+            scanned("2023-13-01", "%Y-%m-%d", V9_0)
+                .unwrap_err()
+                .message(),
+            "unable to convert input string: invalid month"
+        );
     }
 
     #[test]
@@ -1469,15 +1296,9 @@ mod tests {
     }
 
     #[test]
-    fn read_uint_overflow_is_a_clean_error() {
-        // A 19-digit `%s` epoch beyond the wide range must not wrap the i64
-        // accumulator — `read_uint` returns the clean overflow error.
-        let mut ip = 0;
-        let err = read_uint(b"9999999999999999999", &mut ip, 19).unwrap_err();
-        assert_eq!(err.message(), "integer value too large to represent");
-        assert_eq!(err.error_code(), Some("CLOCK dateTooLarge"));
-        // In-range values still parse.
-        let mut ip = 0;
-        assert_eq!(read_uint(b"2023", &mut ip, 4).unwrap(), 2023);
+    fn a_scanned_number_past_the_wide_range_is_a_clean_error() {
+        let error = scanned("9999999999999999999", "%s", TclVersion::V8_6).unwrap_err();
+        assert_eq!(error.message(), "integer value too large to represent");
+        assert_eq!(error.error_code(), Some("CLOCK integervalueTooLarge"));
     }
 }

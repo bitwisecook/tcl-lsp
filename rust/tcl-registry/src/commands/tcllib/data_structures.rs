@@ -476,7 +476,7 @@ const TAR_CMDS: &[Row] = &[
     ),
     (
         "tar::untar",
-        Arity::at_least(2),
+        Arity::at_least(1),
         &["tar::untar tarball args"],
         "Extracts tarball.",
     ),
@@ -488,13 +488,13 @@ const TAR_CMDS: &[Row] = &[
     ),
     (
         "tar::create",
-        Arity::at_least(3),
+        Arity::at_least(2),
         &["tar::create tarball files args"],
         "Creates a new tar file containing the files.",
     ),
     (
         "tar::add",
-        Arity::at_least(3),
+        Arity::at_least(2),
         &["tar::add tarball files args"],
         "Appends files to the end of the existing tarball.",
     ),
@@ -522,14 +522,14 @@ const PKI_CMDS: &[Row] = &[
     ),
     (
         "pki::sign",
-        Arity::at_least(2),
-        &["pki::sign input key"],
+        Arity::new(2, 3),
+        &["pki::sign input keylist ?algo?"],
         "Digitally sign message input using the private key.",
     ),
     (
         "pki::verify",
-        Arity::at_least(3),
-        &["pki::verify signedmessage plaintext key"],
+        Arity::new(3, 4),
+        &["pki::verify signedmessage checkmessage keylist ?algo?"],
         "Verify a digital signature using a public key.",
     ),
     (
@@ -552,8 +552,8 @@ const PKI_CMDS: &[Row] = &[
     ),
     (
         "pki::rsa::generate",
-        Arity::at_least(1),
-        &["pki::rsa::generate bitlength"],
+        Arity::new(1, 2),
+        &["pki::rsa::generate bitlength ?exponent?"],
         "Generate a new RSA key pair, the parts of which can be used as argument for ::pki::encrypt, ::pki::decrypt.",
     ),
     (
@@ -570,8 +570,8 @@ const PKI_CMDS: &[Row] = &[
     ),
     (
         "pki::pkcs::create_csr",
-        Arity::at_least(2),
-        &["pki::pkcs::create_csr keylist namelist"],
+        Arity::new(2, 4),
+        &["pki::pkcs::create_csr keylist namelist ?encodePem? ?algo?"],
         "Generate a certificate signing request from a key pair specified in the keylist argument.",
     ),
     (
@@ -582,9 +582,9 @@ const PKI_CMDS: &[Row] = &[
     ),
     (
         "pki::x509::create_cert",
-        Arity::at_least(7),
+        Arity::new(7, 9),
         &[
-            "pki::x509::create_cert signreqlist cakeylist serial_number notBefore notAfter isCA extensions",
+            "pki::x509::create_cert signreqlist cakeylist serial_number notBefore notAfter isCA extensions ?encodePem? ?algo?",
         ],
         "Sign a signing request (usually from ::pki::pkcs::create_csr or ::pki::pkcs::parse_csr) with a Certificate.",
     ),

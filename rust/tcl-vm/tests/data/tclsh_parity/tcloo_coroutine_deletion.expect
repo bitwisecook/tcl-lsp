@@ -1,0 +1,182 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+0||
+dt
+0||
+0|co|
+back 0  ::oo::Obj12 1 invalid command name "my"
+gone ::co {} delete
+0|fin|
+0||
+0||
+dt
+0||
+gone ::co {} delete
+0||
+0||
+0||
+dt
+0||
+0|co|
+back 0  ::oo::Obj14 1 invalid command name "my"
+gone ::co {} delete
+0|fin|
+gone ::co {} delete co 
+2
+
+gone ::co {} delete co 
+1x
+gone2 ::co {} delete
+z
+==== 8.6 stdin ====
+0||
+dt
+0||
+0|co|
+back 0  ::oo::Obj12 1 invalid command name "my"
+gone ::co {} delete
+0|fin|
+0||
+0||
+dt
+0||
+gone ::co {} delete
+0||
+0||
+0||
+dt
+0||
+0|co|
+back 0  ::oo::Obj14 1 invalid command name "my"
+gone ::co {} delete
+0|fin|
+gone ::co {} delete co 
+2
+
+gone ::co {} delete co 
+1x
+gone2 ::co {} delete
+z
+==== 9.0 file ====
+0||
+dt
+0||
+0|co|
+back 0  ::oo::Obj22 1 invalid command name "my"
+gone ::co {} delete
+0|fin|
+0||
+0||
+dt
+0||
+gone ::co {} delete
+0||
+0||
+0||
+dt
+0||
+0|co|
+back 0  ::oo::Obj24 1 invalid command name "my"
+gone ::co {} delete
+0|fin|
+gone ::co {} delete co 
+2
+
+gone ::co {} delete co 
+1x
+gone2 ::co {} delete
+z
+==== 9.0 stdin ====
+0||
+dt
+0||
+0|co|
+back 0  ::oo::Obj22 1 invalid command name "my"
+gone ::co {} delete
+0|fin|
+0||
+0||
+dt
+0||
+gone ::co {} delete
+0||
+0||
+0||
+dt
+0||
+0|co|
+back 0  ::oo::Obj24 1 invalid command name "my"
+gone ::co {} delete
+0|fin|
+gone ::co {} delete co 
+2
+
+gone ::co {} delete co 
+1x
+gone2 ::co {} delete
+z
+==== 9.1 file ====
+0||
+dt
+0||
+0|co|
+back 0  ::oo::Obj22 1 invalid command name "my"
+gone ::co {} delete
+0|fin|
+0||
+0||
+dt
+0||
+gone ::co {} delete
+0||
+0||
+0||
+dt
+0||
+0|co|
+back 0  ::oo::Obj24 1 invalid command name "my"
+gone ::co {} delete
+0|fin|
+gone ::co {} delete co 
+2
+
+gone ::co {} delete co 
+1x
+gone2 ::co {} delete
+z
+==== 9.1 stdin ====
+0||
+dt
+0||
+0|co|
+back 0  ::oo::Obj22 1 invalid command name "my"
+gone ::co {} delete
+0|fin|
+0||
+0||
+dt
+0||
+gone ::co {} delete
+0||
+0||
+0||
+dt
+0||
+0|co|
+back 0  ::oo::Obj24 1 invalid command name "my"
+gone ::co {} delete
+0|fin|
+gone ::co {} delete co 
+2
+
+gone ::co {} delete co 
+1x
+gone2 ::co {} delete
+z

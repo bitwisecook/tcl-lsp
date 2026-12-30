@@ -522,10 +522,31 @@ pub fn is_sanitiser(registry: &CommandRegistry, command: &str, args: &[&str]) ->
     let Some(spec) = registry.get(command) else {
         return false;
     };
-    matches!(
-        spec.return_type_for_call(args),
-        Some(TclType::Int | TclType::Boolean)
-    )
+    if reads_own_address(spec, args) {
+        return true;
+    }
+    match spec.return_type_for_call(args) {
+        Some(TclType::Int | TclType::Boolean) => true,
+        // `socket` is a source itself.
+        Some(TclType::Channel) => !is_taint_source(registry, command, args, None),
+        _ => false,
+    }
+}
+
+/// Whether the call reads this end's address of a socket, which the peer does
+/// not choose: `fconfigure $s -sockname`. Tcl takes a prefix of the option.
+fn reads_own_address(spec: &crate::CommandSpec, args: &[&str]) -> bool {
+    let sub = args.first().and_then(|word| spec.resolve_subcommand(word));
+    let (options, args) = match sub {
+        Some(sub) => (sub.options, &args[1..]),
+        None => (spec.options, args),
+    };
+    let &[_, option] = args else {
+        return false;
+    };
+    option.len() > 1
+        && "-sockname".starts_with(option)
+        && options.iter().any(|option| option.name == "-translation")
 }
 
 /// Single-pass taint-sink classification for a `(command, subcommand)`

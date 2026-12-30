@@ -42,6 +42,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Map, Value as J};
+use tcl_bigip::parser::helpers::extract_blocks;
 
 use crate::jutil::bstr;
 
@@ -88,66 +89,15 @@ impl Node {
 }
 
 /// Split the config into top-level stanzas, returning `(header words, body)`
-/// for each. Quote-aware brace tracking so a value like
-/// `expression "expr {[mcget {x}] == 1}"` never unbalances the scan.
+/// for each.
 fn top_level_objects(src: &str) -> Vec<(Vec<String>, String)> {
-    let mut out = Vec::new();
-    let mut header = String::new();
-    let mut body = String::new();
-    let mut depth = 0usize;
-    let mut in_quote = false;
-    let mut escaped = false;
-
-    for ch in src.chars() {
-        if depth == 0 {
-            // Accumulating a stanza header up to its opening brace.
-            match ch {
-                '{' => {
-                    depth = 1;
-                    body.clear();
-                }
-                _ => header.push(ch),
-            }
-            continue;
-        }
-
-        // Inside a stanza body: copy verbatim, tracking depth and quotes.
-        if in_quote {
-            body.push(ch);
-            if escaped {
-                escaped = false;
-            } else if ch == '\\' {
-                escaped = true;
-            } else if ch == '"' {
-                in_quote = false;
-            }
-            continue;
-        }
-        match ch {
-            '"' => {
-                in_quote = true;
-                body.push(ch);
-            }
-            '{' => {
-                depth += 1;
-                body.push(ch);
-            }
-            '}' => {
-                depth -= 1;
-                if depth == 0 {
-                    let words: Vec<String> = header.split_whitespace().map(str::to_owned).collect();
-                    if !words.is_empty() {
-                        out.push((words, std::mem::take(&mut body)));
-                    }
-                    header.clear();
-                } else {
-                    body.push(ch);
-                }
-            }
-            _ => body.push(ch),
-        }
-    }
-    out
+    extract_blocks(src)
+        .into_iter()
+        .map(|block| {
+            let words = block.header.split_whitespace().map(str::to_owned);
+            (words.collect(), block.body)
+        })
+        .collect()
 }
 
 /// Tokens of a TMSH body: words, block delimiters, and statement boundaries.
@@ -781,6 +731,13 @@ mod tests {
             objs.iter()
                 .any(|(w, _)| w.join(" ") == "apm resource network-access /Common/mycave_na_res")
         );
+    }
+
+    #[test]
+    fn a_lone_quotation_mark_in_a_rule_hides_no_object() {
+        let rule = "ltm rule /Common/r {\nwhen RULE_INIT {\n    # a \" here\n}\n}\n";
+        let source = format!("{rule}{SCF}");
+        assert_eq!(top_level_objects(&source)[1..], top_level_objects(SCF));
     }
 
     #[test]

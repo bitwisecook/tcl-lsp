@@ -19,7 +19,7 @@
 //! The record of every test a document writes ([`TestCase`]).
 
 use tcl_lexer::{Span, Token, TokenType, word_span_at};
-use tcl_registry::test_call::{TestPart, constraint_names};
+use tcl_registry::test_call::{ConstraintForm, TestPart, constraint_names};
 use tcl_registry::{DefinedSymbolKind, InvocationArguments, InvocationWord};
 
 use super::commands::WordFacts;
@@ -93,6 +93,11 @@ impl Analyser {
         {
             let (form, names) = constraint_names(value);
             case.constraint_form = Some(form);
+            // The command evaluates it with `uplevel #0 expr`. The words of any
+            // other but a braced one are substituted, and recorded, before.
+            if form == ConstraintForm::Computed && token.kind == TokenType::Str {
+                self.record_nested_expression(token, &[]);
+            }
             for name in names.clone() {
                 self.record_test_name(DefinedSymbolKind::Constraint, value, name, token, false);
             }
@@ -254,6 +259,16 @@ mod tests {
 
     fn at(source: &str, span: tcl_lexer::Span) -> &str {
         &source[span.start() as usize..span.end() as usize]
+    }
+
+    #[test]
+    fn a_computed_constraint_calls_and_reads_at_global_level() {
+        let source = "package require tcltest\nset fast 1\nproc mk {} {return 1}\n\
+             namespace eval n {tcltest::test a d -constraints {$fast && [mk]} -body {} }\n";
+        let result = Analyser::new().analyse(source, "tcl9.0").clone();
+        let call = (result.command_invocations.iter()).find(|call| call.name == "mk");
+        assert_eq!(call.expect("the call").resolved_qualified_name, "::mk");
+        assert_eq!(result.global_scope.variables["fast"].references.len(), 1);
     }
 
     #[test]

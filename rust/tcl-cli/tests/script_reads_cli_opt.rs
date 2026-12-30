@@ -483,6 +483,39 @@ fn a_store_through_a_link_a_caught_script_makes_3401() {
     );
 }
 
+/// #3401: so does a link to a global that a top-level script makes, in `catch`
+/// or in `[…]`, however it names the frame.
+#[test]
+fn a_store_through_a_link_to_a_global_a_script_makes_3401() {
+    let mut programs = Vec::new();
+    for link in ["upvar 0 g z", "upvar #0 g z", "upvar 0 ::g z"] {
+        for host in [
+            "catch {LINK}",
+            "puts [catch {LINK}]",
+            "set r [catch {LINK}]",
+            "if {[catch {LINK}]} {exit}",
+            "puts <[LINK]>",
+        ] {
+            let host = host.replace("LINK", link);
+            programs.push(format!("set g 3\n{host}\nset z 5\nputs $g\n"));
+            if link == "upvar 0 g z" {
+                programs.push(format!(
+                    "proc p {{}} {{\nset g 3\n{host}\nset z 5\nputs $g\n}}\np\n"
+                ));
+            }
+        }
+    }
+    behave_alike("8.4", &programs);
+    behave_alike(
+        "8.5",
+        &[
+            "catch {namespace upvar :: g z}",
+            "puts [catch {namespace upvar :: g z}]",
+        ]
+        .map(|host| format!("set g 3\n{host}\nset z 5\nputs $g\n")),
+    );
+}
+
 /// #3400: a name that a word has to quote is one variable in every spelling,
 /// and no rewrite prints it bare.
 #[test]
@@ -560,6 +593,30 @@ fn a_store_in_a_branch_is_read_past_the_merge_3517() {
         })
         .collect();
     behave_alike("8.4", &computed);
+}
+
+/// The same with calls before and after the branches: a later call reads the
+/// stores made since the first one (#2975).
+#[test]
+fn a_store_between_two_calls_is_read_by_the_second() {
+    let programs: Vec<String> = branch_stores("k")
+        .iter()
+        .flat_map(|setup| {
+            [
+                format!("set k 1; my show k; {setup}; my show k"),
+                format!("set k 1; my show k; {setup}; my none; my show k"),
+                format!("{setup}; my show k; {setup}; my show k; my none"),
+            ]
+        })
+        .map(|body| {
+            format!(
+                "oo::class create A {{\n    method show {{v}} {{upvar 1 $v z; puts $z}}\n    \
+                 method none {{}} {{}}\n    method f {{n}} {{{body}; return x}}\n}}\n\
+                 puts [catch {{[A new] f 1}} m]$m\nputs [catch {{[A new] f 0}} m]$m\n"
+            )
+        })
+        .collect();
+    behave_alike("8.6", &programs);
 }
 
 /// #3516: the name an `upvar` helper aliases reaches it through a variable.

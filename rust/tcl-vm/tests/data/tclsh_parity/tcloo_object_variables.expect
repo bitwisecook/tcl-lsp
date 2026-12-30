@@ -1,0 +1,332 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+o varname: 1|wrong # args: should be "o varname varName"|TCL WRONGARGS
+o varname a b: 1|wrong # args: should be "o varname varName"|TCL WRONGARGS
+o varname a: 0|NS::a|
+info exists [o varname a]: 0|0|
+namespace which -variable [o varname a]: 0|NS::a|
+o v a: 0|args|
+o v a(b): 1|can't define "a(b)": name refers to an element in an array|TCL UPVAR LOCAL_ELEMENT
+o v a::b: 1|variable name "a::b" illegal: must not contain namespace separator|TCL UPVAR INVERTED
+o v ::a: 1|variable name "::a" illegal: must not contain namespace separator|TCL UPVAR INVERTED
+o v {a b}: 0|args|
+o v a(: 0|args|
+o varname a(b): 0|NS::a(b)|
+o varname arr(b): 0|NS::arr(b)|
+array exists [info object namespace o]::arr: 0|1|
+info exists [info object namespace o]::arr(b): 0|0|
+array names [info object namespace o]::arr: 0||
+o varname ::N::t: 0|::N::t|
+o varname ::N::arr(e): 0|::N::arr(e)|
+o varname N::arr(e): 1|can't refer to "NS::N::arr(e)": parent namespace doesn't exist|TCL LOOKUP VARIABLE N::arr(e)
+o varname ::nope::x: 1|can't refer to "::nope::x": parent namespace doesn't exist|TCL LOOKUP VARIABLE ::nope::x
+o eval {namespace upvar ::N t lt arr(e) le arr la}: 0||
+o varname lt: 0|::N::t|
+o varname le: 0|NS::le|
+o varname la: 0|::N::arr|
+o varname la(q): 0|::N::arr(q)|
+o varname la(e): 0|::N::arr(e)|
+lsort [info object vars o]: 0|a|
+set [o varname a] 1: 1|can't set "NS::a": variable is array|TCL WRITE VARNAME
+o varname a(b): 0|NS::a(b)|
+set [o varname nn(b)] 1: 0|1|
+lsort [info object vars o]: 0|a|
+o v nn: 0|args|
+o v nn(b): 1|can't define "nn(b)": name refers to an element in an array|TCL UPVAR LOCAL_ELEMENT
+o v: 0|args|
+o variable a b: 0||
+o variable a::c: 1|variable name "a::c" illegal: must not contain namespace separator|TCL UPVAR INVERTED
+o variable a(c): 1|can't define "a(c)": name refers to an element in an array|TCL UPVAR LOCAL_ELEMENT
+o eval {my variable a}: 1|can't upvar from variable to itself|TCL UPVAR SELF
+set a: 1|can't read "a": variable is array|TCL READ VARNAME
+p: 1|can't read "a": variable is array|TCL READ VARNAME
+p2: 1|variable "a" already exists|TCL UPVAR EXISTS
+p3: 1|can't read "a": variable is array|TCL READ VARNAME
+o varname "": 0|NS::|
+o v "": 0|args|
+o v a:b :a a:: 0|args|
+1
+2
+3
+4
+5
+6z6
+7
+8
+==== 8.6 stdin ====
+o varname: 1|wrong # args: should be "o varname varName"|TCL WRONGARGS
+o varname a b: 1|wrong # args: should be "o varname varName"|TCL WRONGARGS
+o varname a: 0|NS::a|
+info exists [o varname a]: 0|0|
+namespace which -variable [o varname a]: 0|NS::a|
+o v a: 0|args|
+o v a(b): 1|can't define "a(b)": name refers to an element in an array|TCL UPVAR LOCAL_ELEMENT
+o v a::b: 1|variable name "a::b" illegal: must not contain namespace separator|TCL UPVAR INVERTED
+o v ::a: 1|variable name "::a" illegal: must not contain namespace separator|TCL UPVAR INVERTED
+o v {a b}: 0|args|
+o v a(: 0|args|
+o varname a(b): 0|NS::a(b)|
+o varname arr(b): 0|NS::arr(b)|
+array exists [info object namespace o]::arr: 0|1|
+info exists [info object namespace o]::arr(b): 0|0|
+array names [info object namespace o]::arr: 0||
+o varname ::N::t: 0|::N::t|
+o varname ::N::arr(e): 0|::N::arr(e)|
+o varname N::arr(e): 1|can't refer to "NS::N::arr(e)": parent namespace doesn't exist|TCL LOOKUP VARIABLE N::arr(e)
+o varname ::nope::x: 1|can't refer to "::nope::x": parent namespace doesn't exist|TCL LOOKUP VARIABLE ::nope::x
+o eval {namespace upvar ::N t lt arr(e) le arr la}: 0||
+o varname lt: 0|::N::t|
+o varname le: 0|NS::le|
+o varname la: 0|::N::arr|
+o varname la(q): 0|::N::arr(q)|
+o varname la(e): 0|::N::arr(e)|
+lsort [info object vars o]: 0|a|
+set [o varname a] 1: 1|can't set "NS::a": variable is array|TCL WRITE VARNAME
+o varname a(b): 0|NS::a(b)|
+set [o varname nn(b)] 1: 0|1|
+lsort [info object vars o]: 0|a|
+o v nn: 0|args|
+o v nn(b): 1|can't define "nn(b)": name refers to an element in an array|TCL UPVAR LOCAL_ELEMENT
+o v: 0|args|
+o variable a b: 0||
+o variable a::c: 1|variable name "a::c" illegal: must not contain namespace separator|TCL UPVAR INVERTED
+o variable a(c): 1|can't define "a(c)": name refers to an element in an array|TCL UPVAR LOCAL_ELEMENT
+o eval {my variable a}: 1|can't upvar from variable to itself|TCL UPVAR SELF
+set a: 1|can't read "a": variable is array|TCL READ VARNAME
+p: 1|can't read "a": variable is array|TCL READ VARNAME
+p2: 1|variable "a" already exists|TCL UPVAR EXISTS
+p3: 1|can't read "a": variable is array|TCL READ VARNAME
+o varname "": 0|NS::|
+o v "": 0|args|
+o v a:b :a a:: 0|args|
+1
+2
+3
+4
+5
+6z6
+7
+8
+==== 9.0 file ====
+o varname: 1|wrong # args: should be "o varname varName"|TCL WRONGARGS
+o varname a b: 1|wrong # args: should be "o varname varName"|TCL WRONGARGS
+o varname a: 0|NS::a|
+info exists [o varname a]: 0|0|
+namespace which -variable [o varname a]: 0|NS::a|
+o v a: 0|args|
+o v a(b): 1|can't define "a(b)": name refers to an element in an array|TCL UPVAR LOCAL_ELEMENT
+o v a::b: 1|variable name "a::b" illegal: must not contain namespace separator|TCL UPVAR INVERTED
+o v ::a: 1|variable name "::a" illegal: must not contain namespace separator|TCL UPVAR INVERTED
+o v {a b}: 0|args|
+o v a(: 0|args|
+o varname a(b): 0|NS::a(b)|
+o varname arr(b): 0|NS::arr(b)|
+array exists [info object namespace o]::arr: 0|1|
+info exists [info object namespace o]::arr(b): 0|0|
+array names [info object namespace o]::arr: 0||
+o varname ::N::t: 0|::N::t|
+o varname ::N::arr(e): 0|::N::arr(e)|
+o varname N::arr(e): 1|can't refer to "NS::N::arr(e)": parent namespace doesn't exist|TCL LOOKUP VARIABLE N::arr(e)
+o varname ::nope::x: 1|can't refer to "::nope::x": parent namespace doesn't exist|TCL LOOKUP VARIABLE ::nope::x
+o eval {namespace upvar ::N t lt arr(e) le arr la}: 0||
+o varname lt: 0|::N::t|
+o varname le: 0|::N::arr(e)|
+o varname la: 0|::N::arr|
+o varname la(q): 0|::N::arr(q)|
+o varname la(e): 0|::N::arr(e)|
+lsort [info object vars o]: 0|a|
+set [o varname a] 1: 1|can't set "NS::a": variable is array|TCL WRITE VARNAME
+o varname a(b): 0|NS::a(b)|
+set [o varname nn(b)] 1: 0|1|
+lsort [info object vars o]: 0|a|
+o v nn: 0|args|
+o v nn(b): 1|can't define "nn(b)": name refers to an element in an array|TCL UPVAR LOCAL_ELEMENT
+o v: 0|args|
+o variable a b: 0||
+o variable a::c: 1|variable name "a::c" illegal: must not contain namespace separator|TCL UPVAR INVERTED
+o variable a(c): 1|can't define "a(c)": name refers to an element in an array|TCL UPVAR LOCAL_ELEMENT
+o eval {my variable a}: 1|can't upvar from variable to itself|TCL UPVAR SELF
+set a: 1|can't read "a": variable is array|TCL READ VARNAME
+p: 1|can't read "a": variable is array|TCL READ VARNAME
+p2: 1|variable "a" already exists|TCL UPVAR EXISTS
+p3: 1|can't read "a": variable is array|TCL READ VARNAME
+o varname "": 0|NS::|
+o v "": 0|args|
+o v a:b :a a:: 0|args|
+1
+2
+3
+4
+5
+6z6
+7z z2 z3 z4 z5 z6
+8z z2 z3 z4 z5 z6 z7
+==== 9.0 stdin ====
+o varname: 1|wrong # args: should be "o varname varName"|TCL WRONGARGS
+o varname a b: 1|wrong # args: should be "o varname varName"|TCL WRONGARGS
+o varname a: 0|NS::a|
+info exists [o varname a]: 0|0|
+namespace which -variable [o varname a]: 0|NS::a|
+o v a: 0|args|
+o v a(b): 1|can't define "a(b)": name refers to an element in an array|TCL UPVAR LOCAL_ELEMENT
+o v a::b: 1|variable name "a::b" illegal: must not contain namespace separator|TCL UPVAR INVERTED
+o v ::a: 1|variable name "::a" illegal: must not contain namespace separator|TCL UPVAR INVERTED
+o v {a b}: 0|args|
+o v a(: 0|args|
+o varname a(b): 0|NS::a(b)|
+o varname arr(b): 0|NS::arr(b)|
+array exists [info object namespace o]::arr: 0|1|
+info exists [info object namespace o]::arr(b): 0|0|
+array names [info object namespace o]::arr: 0||
+o varname ::N::t: 0|::N::t|
+o varname ::N::arr(e): 0|::N::arr(e)|
+o varname N::arr(e): 1|can't refer to "NS::N::arr(e)": parent namespace doesn't exist|TCL LOOKUP VARIABLE N::arr(e)
+o varname ::nope::x: 1|can't refer to "::nope::x": parent namespace doesn't exist|TCL LOOKUP VARIABLE ::nope::x
+o eval {namespace upvar ::N t lt arr(e) le arr la}: 0||
+o varname lt: 0|::N::t|
+o varname le: 0|::N::arr(e)|
+o varname la: 0|::N::arr|
+o varname la(q): 0|::N::arr(q)|
+o varname la(e): 0|::N::arr(e)|
+lsort [info object vars o]: 0|a|
+set [o varname a] 1: 1|can't set "NS::a": variable is array|TCL WRITE VARNAME
+o varname a(b): 0|NS::a(b)|
+set [o varname nn(b)] 1: 0|1|
+lsort [info object vars o]: 0|a|
+o v nn: 0|args|
+o v nn(b): 1|can't define "nn(b)": name refers to an element in an array|TCL UPVAR LOCAL_ELEMENT
+o v: 0|args|
+o variable a b: 0||
+o variable a::c: 1|variable name "a::c" illegal: must not contain namespace separator|TCL UPVAR INVERTED
+o variable a(c): 1|can't define "a(c)": name refers to an element in an array|TCL UPVAR LOCAL_ELEMENT
+o eval {my variable a}: 1|can't upvar from variable to itself|TCL UPVAR SELF
+set a: 1|can't read "a": variable is array|TCL READ VARNAME
+p: 1|can't read "a": variable is array|TCL READ VARNAME
+p2: 1|variable "a" already exists|TCL UPVAR EXISTS
+p3: 1|can't read "a": variable is array|TCL READ VARNAME
+o varname "": 0|NS::|
+o v "": 0|args|
+o v a:b :a a:: 0|args|
+1
+2
+3
+4
+5
+6z6
+7z z2 z3 z4 z5 z6
+8z z2 z3 z4 z5 z6 z7
+==== 9.1 file ====
+o varname: 1|wrong # args: should be "o varname varName"|TCL WRONGARGS
+o varname a b: 1|wrong # args: should be "o varname varName"|TCL WRONGARGS
+o varname a: 0|NS::a|
+info exists [o varname a]: 0|0|
+namespace which -variable [o varname a]: 0|NS::a|
+o v a: 0|args|
+o v a(b): 1|can't define "a(b)": name refers to an element in an array|TCL UPVAR LOCAL_ELEMENT
+o v a::b: 1|variable name "a::b" illegal: must not contain namespace separator|TCL UPVAR INVERTED
+o v ::a: 1|variable name "::a" illegal: must not contain namespace separator|TCL UPVAR INVERTED
+o v {a b}: 0|args|
+o v a(: 0|args|
+o varname a(b): 0|NS::a(b)|
+o varname arr(b): 0|NS::arr(b)|
+array exists [info object namespace o]::arr: 0|1|
+info exists [info object namespace o]::arr(b): 0|0|
+array names [info object namespace o]::arr: 0||
+o varname ::N::t: 0|::N::t|
+o varname ::N::arr(e): 0|::N::arr(e)|
+o varname N::arr(e): 1|can't refer to "NS::N::arr(e)": parent namespace doesn't exist|TCL LOOKUP VARIABLE N::arr(e)
+o varname ::nope::x: 1|can't refer to "::nope::x": parent namespace doesn't exist|TCL LOOKUP VARIABLE ::nope::x
+o eval {namespace upvar ::N t lt arr(e) le arr la}: 0||
+o varname lt: 0|::N::t|
+o varname le: 0|::N::arr(e)|
+o varname la: 0|::N::arr|
+o varname la(q): 0|::N::arr(q)|
+o varname la(e): 0|::N::arr(e)|
+lsort [info object vars o]: 0|a|
+set [o varname a] 1: 1|can't set "NS::a": variable is array|TCL WRITE VARNAME
+o varname a(b): 0|NS::a(b)|
+set [o varname nn(b)] 1: 0|1|
+lsort [info object vars o]: 0|a|
+o v nn: 0|args|
+o v nn(b): 1|can't define "nn(b)": name refers to an element in an array|TCL UPVAR LOCAL_ELEMENT
+o v: 0|args|
+o variable a b: 0||
+o variable a::c: 1|variable name "a::c" illegal: must not contain namespace separator|TCL UPVAR INVERTED
+o variable a(c): 1|can't define "a(c)": name refers to an element in an array|TCL UPVAR LOCAL_ELEMENT
+o eval {my variable a}: 1|can't upvar from variable to itself|TCL UPVAR SELF
+set a: 1|can't read "a": variable is array|TCL READ VARNAME
+p: 1|can't read "a": variable is array|TCL READ VARNAME
+p2: 1|variable "a" already exists|TCL UPVAR EXISTS
+p3: 1|can't read "a": variable is array|TCL READ VARNAME
+o varname "": 0|NS::|
+o v "": 0|args|
+o v a:b :a a:: 0|args|
+1
+2
+3
+4
+5
+6z6
+7z z2 z3 z4 z5 z6
+8z z2 z3 z4 z5 z6 z7
+==== 9.1 stdin ====
+o varname: 1|wrong # args: should be "o varname varName"|TCL WRONGARGS
+o varname a b: 1|wrong # args: should be "o varname varName"|TCL WRONGARGS
+o varname a: 0|NS::a|
+info exists [o varname a]: 0|0|
+namespace which -variable [o varname a]: 0|NS::a|
+o v a: 0|args|
+o v a(b): 1|can't define "a(b)": name refers to an element in an array|TCL UPVAR LOCAL_ELEMENT
+o v a::b: 1|variable name "a::b" illegal: must not contain namespace separator|TCL UPVAR INVERTED
+o v ::a: 1|variable name "::a" illegal: must not contain namespace separator|TCL UPVAR INVERTED
+o v {a b}: 0|args|
+o v a(: 0|args|
+o varname a(b): 0|NS::a(b)|
+o varname arr(b): 0|NS::arr(b)|
+array exists [info object namespace o]::arr: 0|1|
+info exists [info object namespace o]::arr(b): 0|0|
+array names [info object namespace o]::arr: 0||
+o varname ::N::t: 0|::N::t|
+o varname ::N::arr(e): 0|::N::arr(e)|
+o varname N::arr(e): 1|can't refer to "NS::N::arr(e)": parent namespace doesn't exist|TCL LOOKUP VARIABLE N::arr(e)
+o varname ::nope::x: 1|can't refer to "::nope::x": parent namespace doesn't exist|TCL LOOKUP VARIABLE ::nope::x
+o eval {namespace upvar ::N t lt arr(e) le arr la}: 0||
+o varname lt: 0|::N::t|
+o varname le: 0|::N::arr(e)|
+o varname la: 0|::N::arr|
+o varname la(q): 0|::N::arr(q)|
+o varname la(e): 0|::N::arr(e)|
+lsort [info object vars o]: 0|a|
+set [o varname a] 1: 1|can't set "NS::a": variable is array|TCL WRITE VARNAME
+o varname a(b): 0|NS::a(b)|
+set [o varname nn(b)] 1: 0|1|
+lsort [info object vars o]: 0|a|
+o v nn: 0|args|
+o v nn(b): 1|can't define "nn(b)": name refers to an element in an array|TCL UPVAR LOCAL_ELEMENT
+o v: 0|args|
+o variable a b: 0||
+o variable a::c: 1|variable name "a::c" illegal: must not contain namespace separator|TCL UPVAR INVERTED
+o variable a(c): 1|can't define "a(c)": name refers to an element in an array|TCL UPVAR LOCAL_ELEMENT
+o eval {my variable a}: 1|can't upvar from variable to itself|TCL UPVAR SELF
+set a: 1|can't read "a": variable is array|TCL READ VARNAME
+p: 1|can't read "a": variable is array|TCL READ VARNAME
+p2: 1|variable "a" already exists|TCL UPVAR EXISTS
+p3: 1|can't read "a": variable is array|TCL READ VARNAME
+o varname "": 0|NS::|
+o v "": 0|args|
+o v a:b :a a:: 0|args|
+1
+2
+3
+4
+5
+6z6
+7z z2 z3 z4 z5 z6
+8z z2 z3 z4 z5 z6 z7

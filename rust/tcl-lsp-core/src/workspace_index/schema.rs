@@ -714,6 +714,7 @@ row!(StoredProc for WorkspaceProc {
     arity: tcl_registry::Arity,
     name_span: Span,
     nested: bool,
+    redeclared: bool,
 } uri = (),);
 
 row!(StoredClass for WorkspaceClass {

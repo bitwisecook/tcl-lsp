@@ -28,6 +28,9 @@ mod reports;
 #[path = "common/program_four.rs"]
 mod program_four;
 
+#[path = "common/w210_hidden_reads.rs"]
+mod w210_hidden_reads;
+
 use common::{RELEASES, run_tcl, tcl, tclshs_from};
 use program_four::{PROGRAM_FOUR_ARMS, PROGRAM_FOUR_BUILD, scratch_workspace};
 use reports::{diagnostics_at, run_tclsh};
@@ -3811,7 +3814,9 @@ fn w210_a_computed_command_binds_for_code_after_it_3099() {
 fn w210_a_package_command_may_set_the_name_it_is_given_3514() {
     for (body, reported) in [
         ("cmdline::getopt argv {v} o val; puts $o$val", false),
-        ("catch {cmdline::getopt argv {v} o}; puts $o", false),
+        // The call fails for its number of words, and `o` stays unset.
+        ("catch {cmdline::getopt argv {v} o}; puts $o", true),
+        ("catch {htmlparse::parse -incvar o $argv}; puts $o", false),
         ("if {[cmdline::getopt argv {v} o]} {puts $o}", false),
         ("puts $o; cmdline::getopt argv {v} o", true),
         ("cmdline::getopt argv {v} val; puts $o", true),
@@ -4229,4 +4234,186 @@ fn w211_a_read_that_does_not_name_the_variable_uses_the_store_3397() {
     }
     let source = program("set v a1", "log local0. a");
     assert!(unused(&source), "{source}");
+}
+
+/// A procedure whose name is computed is reported on as one with a name of its
+/// own: what the file's other procedures are told stays the same (#3568). `r`
+/// has the misspelling of Tcllib's `pki.tcl`.
+#[test]
+fn a_computed_definition_leaves_the_other_reports_alone_3568() {
+    let others = "proc p {} {\n    set prefix 1\n    puts x\n}\n\
+                  proc q {} {\n    set y 1\n    puts x\n    set y 2\n    puts $y\n}\n\
+                  proc r {l} {\n    set qualifers [list]\n    if {$l ne {}} {lappend qualifiers $l}\n    \
+                  puts x\n    return [list policy $qualifiers]\n}\n\
+                  proc s {} {\n    set a abc\n    puts x\n    incr a\n    return $a\n}\n";
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        for (computed, literal) in [
+            (
+                "foreach n {a b} {proc $n {} {return 1}}",
+                "foreach n {a b} {proc a {} {return 1}}",
+            ),
+            (
+                "proc def {n b} {uplevel 1 [list proc $n {} $b]}",
+                "proc def {n b} {uplevel 1 [list proc a {} $b]}",
+            ),
+            (
+                "proc def {n b} {proc $n {} $b}",
+                "proc def {n b} {proc a {} $b}",
+            ),
+        ] {
+            let reports = |definer: &str| {
+                let found = diagnostics_at(&format!("{definer}\n{others}"), &dialect, &[]);
+                found
+                    .into_iter()
+                    .filter(|(line, _, _)| *line > 1)
+                    .collect::<Vec<_>>()
+            };
+            let found = reports(computed);
+            for code in ["S100", "W210", "W211", "W220"] {
+                assert!(
+                    found.iter().any(|(_, _, reported)| reported == code),
+                    "{dialect}: {code}: {computed}: {found:?}"
+                );
+            }
+            assert_eq!(found, reports(literal), "{dialect}: {computed}");
+        }
+    }
+}
+
+/// A procedure whose name is computed does not cancel an `info exists` guard
+/// (#3644). A computed `rename` or alias, and a procedure named `info`, do.
+#[test]
+fn a_computed_definition_keeps_an_existence_guard_3644() {
+    let readers = |write: &str| {
+        "proc p {b} {\n    if {$b ne {}} {W}\n    if {[info exists m]} {puts $m}\n}\n\
+                   proc q {b} {\n    if {$b ne {}} {W}\n    if {![info exists m]} {return}\n    puts $m\n}\n\
+                   proc r {b} {\n    if {$b ne {}} {W}\n    puts $m\n}\n"
+        .replace('W', write)
+    };
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        for (definer, write, expected) in [
+            ("proc mk {n} {proc $n {} {}}", "set m 1", &[13][..]),
+            (
+                "proc mk {} {proc [namespace current]::g {} {}}",
+                "append m 1",
+                &[13],
+            ),
+            ("proc mk {n} {rename $n old}", "set m 1", &[4, 9, 13]),
+            (
+                "proc mk {n} {interp alias {} $n {} set}",
+                "set m 1",
+                &[4, 9, 13],
+            ),
+            // The call on line 8 runs that procedure, which reads no `m`.
+            ("proc info {args} {return 1}", "set m 1", &[4, 9, 13]),
+        ] {
+            let found = diagnostics_at(
+                &format!("{definer}\n{}", readers(write)),
+                &dialect,
+                &["W210"],
+            );
+            let lines: Vec<_> = found
+                .iter()
+                .filter(|(_, _, code)| code == "W210")
+                .map(|(line, _, _)| *line)
+                .collect();
+            assert_eq!(lines, expected, "{dialect}: {definer}: {found:?}");
+        }
+    }
+}
+
+/// A caught error gives `errorInfo` and `errorCode` a value (#3663). Each
+/// reported read stops with `no such variable` in Tcl 8.5 to 9.1, and none of
+/// the others does. Tcl 8.4 sets both at startup.
+#[test]
+fn a_caught_error_sets_the_error_variables_3663() {
+    let read = "puts $errorInfo";
+    let set = [
+        "catch {error boom} msg; puts $errorCode",
+        "if {[catch {error boom} msg]} {puts $errorInfo}",
+        "set failed [catch {expr {1/0}}]; puts $errorInfo",
+        "catch {catch {error a}}; puts $errorInfo",
+        "catch {catch {error a}; puts $errorInfo}",
+        "eval {catch {error a}}; puts $errorInfo",
+        "namespace eval n {catch {error a}}; puts $errorInfo",
+        "set s {error a}; catch $s; puts $errorInfo",
+        "proc p {} {catch {error a}}; proc q {} {p}; q; puts $errorInfo",
+        "foreach a {1 2} {catch {error a}; puts $errorInfo}",
+        "unset -nocomplain errorInfo; catch {error a}; puts $errorInfo",
+        "catch {string nosuch x}; puts $errorInfo",
+        "package require tcltest\n\
+         tcltest::test t {} {list [catch {expr 2/0}] $errorCode} {}",
+    ];
+    let absent = [
+        "puts $errorInfo; catch {error a}",
+        "catch {set y 1}; puts $errorInfo",
+        "catch {return -code error a}; puts $errorInfo",
+        "catch {string length a}; puts $errorInfo",
+        "catch {expr {1 + 1}}; puts $errorInfo",
+        "catch {error a}; unset errorInfo; puts $errorInfo",
+        "if 0 {catch {error a}}; puts $errorInfo",
+        "set a 0; if {$a} {catch {error a}}; puts $errorInfo",
+        "set a 0; if {$a && [catch {error a}]} {}; puts $errorInfo",
+        "proc p {} {catch {error a}}; puts $errorInfo",
+        "after 1 {catch {error a}}; puts $errorInfo",
+        "package require tcltest\n\
+         tcltest::test t {} -body {catch {set y 1}; puts $errorCode}",
+    ];
+    let count = |source: &str, dialect: &str| {
+        let found = diagnostics_at(source, dialect, &["W210"]);
+        found.iter().filter(|(_, _, code)| code == "W210").count()
+    };
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        for source in set {
+            assert_eq!(count(source, &dialect), 0, "{dialect}: {source}");
+        }
+        for source in absent {
+            let unset = source.contains("unset errorInfo");
+            let expected = usize::from(release != "8.4" || unset);
+            assert_eq!(count(source, &dialect), expected, "{dialect}: {source}");
+        }
+        if release != "8.4" && release != "8.5" {
+            for (script, expected) in [
+                (format!("try {{error a}} on error {{}} {{{read}}}"), 0),
+                (format!("try {{error a}} finally {{{read}}}"), 0),
+                (format!("try {{set y 1}} finally {{{read}}}"), 1),
+            ] {
+                assert_eq!(count(&script, &dialect), expected, "{dialect}: {script}");
+            }
+        }
+    }
+}
+
+/// A command without effects in a bracket of `test` leaves the test's scripts
+/// readable in the order they run (Tk's `winMsgbox.test`).
+#[test]
+fn a_bracket_without_effects_in_a_test_keeps_its_scripts_in_order_3663() {
+    let test = |name: &str, body: &str, result: &str| {
+        format!(
+            "test {name} d -constraints win -setup {{unset -nocomplain info}} \
+             -body {{{body}}} -result {result}\n"
+        )
+    };
+    let count = |tests: &str| {
+        let source = format!(
+            "package require tcltest\nnamespace import ::tcltest::*\nset w [gets stdin]\n{tests}"
+        );
+        let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+        found.iter().filter(|(_, _, code)| code == "W210").count()
+    };
+    let set = "array set info $w; puts $info(k)";
+    for result in [
+        "ok",
+        "[list ok [string repeat a 80]]",
+        "[string repeat a 80]",
+    ] {
+        let both = test("a", set, "x") + &test("b", set, result);
+        assert_eq!(count(&both), 0, "{result}");
+        for absent in ["puts $info(k)", "puts $info(k); array set info $w"] {
+            assert_eq!(count(&test("a", absent, result)), 1, "{result}: {absent}");
+        }
+    }
 }

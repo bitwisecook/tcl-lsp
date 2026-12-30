@@ -39,6 +39,7 @@
 //! `tcl-lsp-server`.
 
 pub mod bounds_checks;
+mod caller_scripts;
 pub mod class_hierarchy;
 /// Object→class binding lattice and dispatch resolver. Experimental: not
 /// wired into shipping diagnostics; measured by the `mro_eval` harness.

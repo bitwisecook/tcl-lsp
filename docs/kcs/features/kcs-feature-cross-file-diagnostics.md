@@ -54,6 +54,12 @@ The sourced file's `package require`s become available **from the `source`
 statement onward**, matching C Tcl, so a Tk command written above the
 `source` line is still reported.
 
+A test file often gets `test` from a helper file that runs `package require
+tcltest` and `namespace import ::tcltest::*`, at its load level or in a
+procedure that the test file calls. The test file is then read as if it had
+made that import itself: a test body is checked as a script, and hover,
+completion, references and rename work in it.
+
 Where a fact cannot be proven the server deliberately stays quiet rather than
 guessing. That happens when a `source` path cannot be resolved to a file in
 the workspace, when the file `load`s an extension or mutates `auto_path`,

@@ -1,0 +1,412 @@
+==== 8.4 file ====
+no info frame
+==== 8.4 stdin ====
+no info frame
+==== 8.5 file ====
+run hold: type proc line 1 proc ::p level 0
+run0 hold: type proc line 1 proc ::p level 0
+runs hold: type proc line 1 proc ::p level 0
+rune hold: type proc line 1 proc ::p level 0
+runif hold: type proc line 1 proc ::p level 0
+runc hold: type proc line 1 proc ::p level 0
+runn hold: type proc line 1 proc ::p level 0
+run: type proc line 1 proc ::p level 0
+run0: type proc line 1 proc ::p level 0
+runs: type proc line 1 proc ::p level 0
+rune: type proc line 1 proc ::p level 0
+runif: type proc line 1 proc ::p level 0
+runc: type proc line 1 proc ::p level 0
+runn: type proc line 1 proc ::p level 0
+erun: type source line 50 proc ::p level 0
+erune: type source line 53 proc ::p level 0
+irun: type proc line 1 proc ::p level 0
+irune: type proc line 1 proc ::p level 0
+irunn: type proc line 1 proc ::p level 0
+nrun: type source line 7 proc ::p level 0
+nrune: type proc line 1 proc ::p level 0
+h1: type proc line 1 proc ::p level 0
+h2: type proc line 1 proc ::p level 0
+h3: type source line 82 proc ::p level 0
+h4: type source line 85 proc ::p level 0
+h5: type source line 88 proc ::p level 0
+t1: type source line 91 proc ::p level 0
+t2: type source line 94 proc ::p level 0
+i1: type source line 97 proc ::p level 0
+i2: type proc line 1 proc ::p level 0
+i3: type proc line 1 proc ::p level 0
+i4: type source line 106 proc ::p level 0
+i5: type source line 109 proc ::p level 0
+e1: type source line 113 proc ::p level 0
+e2: type source line 116 proc ::p level 0
+e3: type source line 119 proc ::p level 0
+e4: type source line 122 proc ::p level 0
+f1: type proc line 1 proc ::p level 0
+f2: type source line 129 proc ::p level 0
+w1: type proc line 1 proc ::p level 0
+w2: type proc line 1 proc ::p level 0
+o1: type proc line 1 proc ::p level 0
+c1: type proc line 1 proc ::p level 0
+s1: type proc line 1 proc ::p level 0
+d1: type proc line 1 proc ::p level 0
+m1: type proc line 1 proc ::p level 0
+sub: type source line 156 proc ::p level 0
+sub2: type source line 159 proc ::p level 0
+cond: type proc line 1 proc ::p level 0
+expr: type proc line 1 proc ::p level 0
+==== 8.5 stdin ====
+run hold: type proc line 1 proc ::p level 0
+run0 hold: type proc line 1 proc ::p level 0
+runs hold: type proc line 1 proc ::p level 0
+rune hold: type proc line 1 proc ::p level 0
+runif hold: type proc line 1 proc ::p level 0
+runc hold: type proc line 1 proc ::p level 0
+runn hold: type proc line 1 proc ::p level 0
+run: type proc line 1 proc ::p level 0
+run0: type proc line 1 proc ::p level 0
+runs: type proc line 1 proc ::p level 0
+rune: type proc line 1 proc ::p level 0
+runif: type proc line 1 proc ::p level 0
+runc: type proc line 1 proc ::p level 0
+runn: type proc line 1 proc ::p level 0
+erun: type proc line 1 proc ::p level 0
+erune: type proc line 1 proc ::p level 0
+irun: type proc line 1 proc ::p level 0
+irune: type proc line 1 proc ::p level 0
+irunn: type proc line 1 proc ::p level 0
+nrun: type proc line 1 proc ::p level 0
+nrune: type proc line 1 proc ::p level 0
+h1: type proc line 1 proc ::p level 0
+h2: type proc line 1 proc ::p level 0
+h3: type proc line 1 proc ::p level 0
+h4: type proc line 1 proc ::p level 0
+h5: type proc line 1 proc ::p level 0
+t1: type proc line 1 proc ::p level 0
+t2: type proc line 1 proc ::p level 0
+i1: type proc line 1 proc ::p level 0
+i2: type proc line 1 proc ::p level 0
+i3: type proc line 1 proc ::p level 0
+i4: type proc line 1 proc ::p level 0
+i5: type proc line 1 proc ::p level 0
+e1: type proc line 1 proc ::p level 0
+e2: type proc line 1 proc ::p level 0
+e3: type proc line 1 proc ::p level 0
+e4: type proc line 1 proc ::p level 0
+f1: type proc line 1 proc ::p level 0
+f2: type proc line 1 proc ::p level 0
+w1: type proc line 1 proc ::p level 0
+w2: type proc line 1 proc ::p level 0
+o1: type proc line 1 proc ::p level 0
+c1: type proc line 1 proc ::p level 0
+s1: type proc line 1 proc ::p level 0
+d1: type proc line 1 proc ::p level 0
+m1: type proc line 1 proc ::p level 0
+sub: type proc line 1 proc ::p level 0
+sub2: type proc line 1 proc ::p level 0
+cond: type proc line 1 proc ::p level 0
+expr: type proc line 1 proc ::p level 0
+==== 8.6 file ====
+run hold: type proc line 1 proc ::p level 0
+run0 hold: type proc line 1 proc ::p level 0
+runs hold: type proc line 1 proc ::p level 0
+rune hold: type proc line 1 proc ::p level 0
+runif hold: type proc line 1 proc ::p level 0
+runc hold: type proc line 1 proc ::p level 0
+runn hold: type proc line 1 proc ::p level 0
+run: type proc line 1 proc ::p level 0
+run0: type proc line 1 proc ::p level 0
+runs: type proc line 1 proc ::p level 0
+rune: type proc line 1 proc ::p level 0
+runif: type proc line 1 proc ::p level 0
+runc: type proc line 1 proc ::p level 0
+runn: type proc line 1 proc ::p level 0
+erun: type proc line 1 proc ::p level 0
+erune: type proc line 1 proc ::p level 0
+irun: type proc line 1 proc ::p level 0
+irune: type proc line 1 proc ::p level 0
+irunn: type proc line 1 proc ::p level 0
+nrun: type source line 7 proc ::p level 0
+nrune: type proc line 1 proc ::p level 0
+h1: type proc line 1 proc ::p level 0
+h2: type proc line 1 proc ::p level 0
+h3: type source line 82 proc ::p level 0
+h4: type source line 85 proc ::p level 0
+h5: type source line 88 proc ::p level 0
+t1: type source line 91 proc ::p level 0
+t2: type source line 94 proc ::p level 0
+i1: type source line 97 proc ::p level 0
+i2: type proc line 1 proc ::p level 0
+i3: type proc line 1 proc ::p level 0
+i4: type source line 106 proc ::p level 0
+i5: type source line 109 proc ::p level 0
+e1: type source line 113 proc ::p level 0
+e2: type proc line 1 proc ::p level 0
+e3: type source line 119 proc ::p level 0
+e4: type proc line 1 proc ::p level 0
+f1: type proc line 1 proc ::p level 0
+f2: type source line 129 proc ::p level 0
+w1: type proc line 1 proc ::p level 0
+w2: type proc line 1 proc ::p level 0
+o1: type proc line 1 proc ::p level 0
+c1: type proc line 1 proc ::p level 0
+s1: type proc line 1 proc ::p level 0
+d1: type proc line 1 proc ::p level 0
+m1: type proc line 1 proc ::p level 0
+sub: type source line 156 proc ::p level 0
+sub2: type source line 159 proc ::p level 0
+cond: type proc line 1 proc ::p level 0
+expr: type proc line 1 proc ::p level 0
+==== 8.6 stdin ====
+run hold: type proc line 1 proc ::p level 0
+run0 hold: type proc line 1 proc ::p level 0
+runs hold: type proc line 1 proc ::p level 0
+rune hold: type proc line 1 proc ::p level 0
+runif hold: type proc line 1 proc ::p level 0
+runc hold: type proc line 1 proc ::p level 0
+runn hold: type proc line 1 proc ::p level 0
+run: type proc line 1 proc ::p level 0
+run0: type proc line 1 proc ::p level 0
+runs: type proc line 1 proc ::p level 0
+rune: type proc line 1 proc ::p level 0
+runif: type proc line 1 proc ::p level 0
+runc: type proc line 1 proc ::p level 0
+runn: type proc line 1 proc ::p level 0
+erun: type proc line 1 proc ::p level 0
+erune: type proc line 1 proc ::p level 0
+irun: type proc line 1 proc ::p level 0
+irune: type proc line 1 proc ::p level 0
+irunn: type proc line 1 proc ::p level 0
+nrun: type proc line 1 proc ::p level 0
+nrune: type proc line 1 proc ::p level 0
+h1: type proc line 1 proc ::p level 0
+h2: type proc line 1 proc ::p level 0
+h3: type proc line 1 proc ::p level 0
+h4: type proc line 1 proc ::p level 0
+h5: type proc line 1 proc ::p level 0
+t1: type proc line 1 proc ::p level 0
+t2: type proc line 1 proc ::p level 0
+i1: type proc line 1 proc ::p level 0
+i2: type proc line 1 proc ::p level 0
+i3: type proc line 1 proc ::p level 0
+i4: type proc line 1 proc ::p level 0
+i5: type proc line 1 proc ::p level 0
+e1: type proc line 1 proc ::p level 0
+e2: type proc line 1 proc ::p level 0
+e3: type proc line 1 proc ::p level 0
+e4: type proc line 1 proc ::p level 0
+f1: type proc line 1 proc ::p level 0
+f2: type proc line 1 proc ::p level 0
+w1: type proc line 1 proc ::p level 0
+w2: type proc line 1 proc ::p level 0
+o1: type proc line 1 proc ::p level 0
+c1: type proc line 1 proc ::p level 0
+s1: type proc line 1 proc ::p level 0
+d1: type proc line 1 proc ::p level 0
+m1: type proc line 1 proc ::p level 0
+sub: type proc line 1 proc ::p level 0
+sub2: type proc line 1 proc ::p level 0
+cond: type proc line 1 proc ::p level 0
+expr: type proc line 1 proc ::p level 0
+==== 9.0 file ====
+run hold: type proc line 1 proc ::p level 0
+run0 hold: type proc line 1 proc ::p level 0
+runs hold: type proc line 1 proc ::p level 0
+rune hold: type proc line 1 proc ::p level 0
+runif hold: type proc line 1 proc ::p level 0
+runc hold: type proc line 1 proc ::p level 0
+runn hold: type proc line 1 proc ::p level 0
+run: type proc line 1 proc ::p level 0
+run0: type proc line 1 proc ::p level 0
+runs: type proc line 1 proc ::p level 0
+rune: type proc line 1 proc ::p level 0
+runif: type proc line 1 proc ::p level 0
+runc: type proc line 1 proc ::p level 0
+runn: type proc line 1 proc ::p level 0
+erun: type proc line 1 proc ::p level 0
+erune: type proc line 1 proc ::p level 0
+irun: type proc line 1 proc ::p level 0
+irune: type proc line 1 proc ::p level 0
+irunn: type proc line 1 proc ::p level 0
+nrun: type source line 7 proc ::p level 0
+nrune: type proc line 1 proc ::p level 0
+h1: type proc line 1 proc ::p level 0
+h2: type proc line 1 proc ::p level 0
+h3: type source line 82 proc ::p level 0
+h4: type source line 85 proc ::p level 0
+h5: type source line 88 proc ::p level 0
+t1: type source line 91 proc ::p level 0
+t2: type source line 94 proc ::p level 0
+i1: type source line 97 proc ::p level 0
+i2: type proc line 1 proc ::p level 0
+i3: type proc line 1 proc ::p level 0
+i4: type source line 106 proc ::p level 0
+i5: type source line 109 proc ::p level 0
+e1: type source line 113 proc ::p level 0
+e2: type proc line 1 proc ::p level 0
+e3: type source line 119 proc ::p level 0
+e4: type proc line 1 proc ::p level 0
+f1: type proc line 1 proc ::p level 0
+f2: type source line 129 proc ::p level 0
+w1: type proc line 1 proc ::p level 0
+w2: type proc line 1 proc ::p level 0
+o1: type proc line 1 proc ::p level 0
+c1: type proc line 1 proc ::p level 0
+s1: type proc line 1 proc ::p level 0
+d1: type proc line 1 proc ::p level 0
+m1: type proc line 1 proc ::p level 0
+sub: type source line 156 proc ::p level 0
+sub2: type source line 159 proc ::p level 0
+cond: type proc line 1 proc ::p level 0
+expr: type proc line 1 proc ::p level 0
+==== 9.0 stdin ====
+run hold: type proc line 1 proc ::p level 0
+run0 hold: type proc line 1 proc ::p level 0
+runs hold: type proc line 1 proc ::p level 0
+rune hold: type proc line 1 proc ::p level 0
+runif hold: type proc line 1 proc ::p level 0
+runc hold: type proc line 1 proc ::p level 0
+runn hold: type proc line 1 proc ::p level 0
+run: type proc line 1 proc ::p level 0
+run0: type proc line 1 proc ::p level 0
+runs: type proc line 1 proc ::p level 0
+rune: type proc line 1 proc ::p level 0
+runif: type proc line 1 proc ::p level 0
+runc: type proc line 1 proc ::p level 0
+runn: type proc line 1 proc ::p level 0
+erun: type proc line 1 proc ::p level 0
+erune: type proc line 1 proc ::p level 0
+irun: type proc line 1 proc ::p level 0
+irune: type proc line 1 proc ::p level 0
+irunn: type proc line 1 proc ::p level 0
+nrun: type proc line 1 proc ::p level 0
+nrune: type proc line 1 proc ::p level 0
+h1: type proc line 1 proc ::p level 0
+h2: type proc line 1 proc ::p level 0
+h3: type proc line 1 proc ::p level 0
+h4: type proc line 1 proc ::p level 0
+h5: type proc line 1 proc ::p level 0
+t1: type proc line 1 proc ::p level 0
+t2: type proc line 1 proc ::p level 0
+i1: type proc line 1 proc ::p level 0
+i2: type proc line 1 proc ::p level 0
+i3: type proc line 1 proc ::p level 0
+i4: type proc line 1 proc ::p level 0
+i5: type proc line 1 proc ::p level 0
+e1: type proc line 1 proc ::p level 0
+e2: type proc line 1 proc ::p level 0
+e3: type proc line 1 proc ::p level 0
+e4: type proc line 1 proc ::p level 0
+f1: type proc line 1 proc ::p level 0
+f2: type proc line 1 proc ::p level 0
+w1: type proc line 1 proc ::p level 0
+w2: type proc line 1 proc ::p level 0
+o1: type proc line 1 proc ::p level 0
+c1: type proc line 1 proc ::p level 0
+s1: type proc line 1 proc ::p level 0
+d1: type proc line 1 proc ::p level 0
+m1: type proc line 1 proc ::p level 0
+sub: type proc line 1 proc ::p level 0
+sub2: type proc line 1 proc ::p level 0
+cond: type proc line 1 proc ::p level 0
+expr: type proc line 1 proc ::p level 0
+==== 9.1 file ====
+run hold: type proc line 1 proc ::p level 0
+run0 hold: type proc line 1 proc ::p level 0
+runs hold: type proc line 1 proc ::p level 0
+rune hold: type proc line 1 proc ::p level 0
+runif hold: type proc line 1 proc ::p level 0
+runc hold: type proc line 1 proc ::p level 0
+runn hold: type proc line 1 proc ::p level 0
+run: type proc line 1 proc ::p level 0
+run0: type proc line 1 proc ::p level 0
+runs: type proc line 1 proc ::p level 0
+rune: type proc line 1 proc ::p level 0
+runif: type proc line 1 proc ::p level 0
+runc: type proc line 1 proc ::p level 0
+runn: type proc line 1 proc ::p level 0
+erun: type proc line 1 proc ::p level 0
+erune: type proc line 1 proc ::p level 0
+irun: type proc line 1 proc ::p level 0
+irune: type proc line 1 proc ::p level 0
+irunn: type proc line 1 proc ::p level 0
+nrun: type source line 7 proc ::p level 0
+nrune: type proc line 1 proc ::p level 0
+h1: type proc line 1 proc ::p level 0
+h2: type proc line 1 proc ::p level 0
+h3: type source line 82 proc ::p level 0
+h4: type source line 85 proc ::p level 0
+h5: type source line 88 proc ::p level 0
+t1: type source line 91 proc ::p level 0
+t2: type source line 94 proc ::p level 0
+i1: type source line 97 proc ::p level 0
+i2: type proc line 1 proc ::p level 0
+i3: type proc line 1 proc ::p level 0
+i4: type source line 106 proc ::p level 0
+i5: type source line 109 proc ::p level 0
+e1: type source line 113 proc ::p level 0
+e2: type proc line 1 proc ::p level 0
+e3: type source line 119 proc ::p level 0
+e4: type proc line 1 proc ::p level 0
+f1: type proc line 1 proc ::p level 0
+f2: type source line 129 proc ::p level 0
+w1: type proc line 1 proc ::p level 0
+w2: type proc line 1 proc ::p level 0
+o1: type proc line 1 proc ::p level 0
+c1: type proc line 1 proc ::p level 0
+s1: type proc line 1 proc ::p level 0
+d1: type proc line 1 proc ::p level 0
+m1: type proc line 1 proc ::p level 0
+sub: type source line 156 proc ::p level 0
+sub2: type source line 159 proc ::p level 0
+cond: type proc line 1 proc ::p level 0
+expr: type proc line 1 proc ::p level 0
+==== 9.1 stdin ====
+run hold: type proc line 1 proc ::p level 0
+run0 hold: type proc line 1 proc ::p level 0
+runs hold: type proc line 1 proc ::p level 0
+rune hold: type proc line 1 proc ::p level 0
+runif hold: type proc line 1 proc ::p level 0
+runc hold: type proc line 1 proc ::p level 0
+runn hold: type proc line 1 proc ::p level 0
+run: type proc line 1 proc ::p level 0
+run0: type proc line 1 proc ::p level 0
+runs: type proc line 1 proc ::p level 0
+rune: type proc line 1 proc ::p level 0
+runif: type proc line 1 proc ::p level 0
+runc: type proc line 1 proc ::p level 0
+runn: type proc line 1 proc ::p level 0
+erun: type proc line 1 proc ::p level 0
+erune: type proc line 1 proc ::p level 0
+irun: type proc line 1 proc ::p level 0
+irune: type proc line 1 proc ::p level 0
+irunn: type proc line 1 proc ::p level 0
+nrun: type proc line 1 proc ::p level 0
+nrune: type proc line 1 proc ::p level 0
+h1: type proc line 1 proc ::p level 0
+h2: type proc line 1 proc ::p level 0
+h3: type proc line 1 proc ::p level 0
+h4: type proc line 1 proc ::p level 0
+h5: type proc line 1 proc ::p level 0
+t1: type proc line 1 proc ::p level 0
+t2: type proc line 1 proc ::p level 0
+i1: type proc line 1 proc ::p level 0
+i2: type proc line 1 proc ::p level 0
+i3: type proc line 1 proc ::p level 0
+i4: type proc line 1 proc ::p level 0
+i5: type proc line 1 proc ::p level 0
+e1: type proc line 1 proc ::p level 0
+e2: type proc line 1 proc ::p level 0
+e3: type proc line 1 proc ::p level 0
+e4: type proc line 1 proc ::p level 0
+f1: type proc line 1 proc ::p level 0
+f2: type proc line 1 proc ::p level 0
+w1: type proc line 1 proc ::p level 0
+w2: type proc line 1 proc ::p level 0
+o1: type proc line 1 proc ::p level 0
+c1: type proc line 1 proc ::p level 0
+s1: type proc line 1 proc ::p level 0
+d1: type proc line 1 proc ::p level 0
+m1: type proc line 1 proc ::p level 0
+sub: type proc line 1 proc ::p level 0
+sub2: type proc line 1 proc ::p level 0
+cond: type proc line 1 proc ::p level 0
+expr: type proc line 1 proc ::p level 0

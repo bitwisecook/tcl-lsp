@@ -1,0 +1,206 @@
+==== 8.4 file ====
+import ::a::x :: 3 ::b
+import ::a::y :: 3 ::b
+
+import ::a::bad :: 1 ::
+1:stop
+stop
+    while executing
+"error stop"
+    (procedure "auto_import" line 1)
+    invoked from within
+"namespace import ::a::bad"
+import ::a::ret :: 1 ::
+1:x
+import  :: 1 ::
+1:empty import pattern
+import a::* :: 1 ::
+0:
+0:
+==== 8.4 stdin ====
+import ::a::x :: 3 ::b
+import ::a::y :: 3 ::b
+
+import ::a::bad :: 1 ::
+1:stop
+stop
+    while executing
+"error stop"
+    (procedure "auto_import" line 1)
+    invoked from within
+"namespace import ::a::bad"
+import ::a::ret :: 1 ::
+1:x
+import  :: 1 ::
+1:empty import pattern
+import a::* :: 1 ::
+0:
+0:
+==== 8.5 file ====
+import ::a::x :: 3 ::b
+import ::a::y :: 3 ::b
+x y
+import ::a::bad :: 1 ::
+1:stop
+stop
+    while executing
+"error stop"
+    (procedure "auto_import" line 1)
+    invoked from within
+"auto_import ::a::bad"
+    invoked from within
+"namespace import ::a::bad"
+import ::a::ret :: 1 ::
+1:x
+import  :: 1 ::
+1:empty import pattern
+import a::* :: 1 ::
+0:
+0:
+==== 8.5 stdin ====
+import ::a::x :: 3 ::b
+import ::a::y :: 3 ::b
+x y
+import ::a::bad :: 1 ::
+1:stop
+stop
+    while executing
+"error stop"
+    (procedure "auto_import" line 1)
+    invoked from within
+"auto_import ::a::bad"
+    invoked from within
+"namespace import ::a::bad"
+import ::a::ret :: 1 ::
+1:x
+import  :: 1 ::
+1:empty import pattern
+import a::* :: 1 ::
+0:
+0:
+==== 8.6 file ====
+import ::a::x :: 3 ::b
+import ::a::y :: 3 ::b
+x y
+import ::a::bad :: 1 ::
+1:stop
+stop
+    while executing
+"error stop"
+    (procedure "auto_import" line 1)
+    invoked from within
+"auto_import ::a::bad"
+    invoked from within
+"namespace import ::a::bad"
+import ::a::ret :: 1 ::
+1:x
+import  :: 1 ::
+1:empty import pattern
+import a::* :: 1 ::
+0:
+0:
+==== 8.6 stdin ====
+import ::a::x :: 3 ::b
+import ::a::y :: 3 ::b
+x y
+import ::a::bad :: 1 ::
+1:stop
+stop
+    while executing
+"error stop"
+    (procedure "auto_import" line 1)
+    invoked from within
+"auto_import ::a::bad"
+    invoked from within
+"namespace import ::a::bad"
+import ::a::ret :: 1 ::
+1:x
+import  :: 1 ::
+1:empty import pattern
+import a::* :: 1 ::
+0:
+0:
+==== 9.0 file ====
+import ::a::x :: 3 ::b
+import ::a::y :: 3 ::b
+x y
+import ::a::bad :: 1 ::
+1:stop
+stop
+    while executing
+"error stop"
+    (procedure "auto_import" line 1)
+    invoked from within
+"auto_import ::a::bad"
+    invoked from within
+"namespace import ::a::bad"
+import ::a::ret :: 1 ::
+1:x
+import  :: 1 ::
+1:empty import pattern
+import a::* :: 1 ::
+0:
+0:
+==== 9.0 stdin ====
+import ::a::x :: 3 ::b
+import ::a::y :: 3 ::b
+x y
+import ::a::bad :: 1 ::
+1:stop
+stop
+    while executing
+"error stop"
+    (procedure "auto_import" line 1)
+    invoked from within
+"auto_import ::a::bad"
+    invoked from within
+"namespace import ::a::bad"
+import ::a::ret :: 1 ::
+1:x
+import  :: 1 ::
+1:empty import pattern
+import a::* :: 1 ::
+0:
+0:
+==== 9.1 file ====
+import ::a::x :: 3 ::b
+import ::a::y :: 3 ::b
+x y
+import ::a::bad :: 1 ::
+1:stop
+stop
+    while executing
+"error stop"
+    (procedure "auto_import" line 1)
+    invoked from within
+"auto_import ::a::bad"
+    invoked from within
+"namespace import ::a::bad"
+import ::a::ret :: 1 ::
+1:x
+import  :: 1 ::
+1:empty import pattern
+import a::* :: 1 ::
+0:
+0:
+==== 9.1 stdin ====
+import ::a::x :: 3 ::b
+import ::a::y :: 3 ::b
+x y
+import ::a::bad :: 1 ::
+1:stop
+stop
+    while executing
+"error stop"
+    (procedure "auto_import" line 1)
+    invoked from within
+"auto_import ::a::bad"
+    invoked from within
+"namespace import ::a::bad"
+import ::a::ret :: 1 ::
+1:x
+import  :: 1 ::
+1:empty import pattern
+import a::* :: 1 ::
+0:
+0:

@@ -1,0 +1,500 @@
+==== 8.4 file ====
+single 0 1
+leadingZeros 0 1
+letter 0 1
+nulB 0 0
+verticalTab 0 1
+bracket 0 1
+wide 0 1
+invalid 1 {couldn't compile regular expression pattern: invalid escape \ sequence}
+limit 0 1
+afterLimit 0 1
+regsub Z-x
+{\u41} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\u0041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\u00411} - - - - - - - - - - - - - - - - - {0 1} - - -
+{\U0041} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\U00000041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\U00000041F} - - - - - - - - - - - - - - - - - - - {0 1} -
+{\U0001F600} - - - - - - - - - - {0 0} - - - - - - - - - -
+{\U00110000} - - - - - - - - - - - - - {0 0} - - - - - - -
+{\U10000} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\x} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\xg} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\x4} - - - - - - - - - - - - {0 0} - - - - - - - -
+{\x41} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\x041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\x1F600} - - - - - - - - - - {0 0} - - - - - - - - - -
+{\777} - - - - - - - {0 0} - - - - - - - - - - - - -
+{\400} - - - - - - - - {0 0} - - - - - - - - - - - -
+{\101} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\0} - - - - - - - - - - - - - {0 0} - - - - - - -
+{\08} - - - - - - - - - - - - - - - - - - - - -
+{(a)\1} - - - {0 1} {0 1} - - - - - - - - - - - - - - - -
+{(a)\12} - - - - - - {0 1} - - - - - - - - - - - - - -
+{(a)\0012} - - - - - - - - - - - - - - - - - - - - -
+{\99} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\9} {ERR:couldn't compile regular expression pattern: invalid backreference number}
+{[\u0041-\u0043]} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{[\x41-\x043]} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{[\x00041]} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\x10FFFFF} - - - - - - - - - - - - - - - - - - - - -
+{a\x000000000062} - - - - - {0 1} - - - - - - - - - - {0 1} - - - -
+{(?x)\x4 1} - - - - - - - - - - - - - - - - - - - - -
+{***=\x41} - - - - - - - - - - - - - - - - - - - - -
+{\x41{2}} - - - - - - - - - - - - - - - - - - {0 1} - -
+0 {REG_UNONPOSIX REG_UUNPORT}
+1
+hit
+1
+1
+==== 8.4 stdin ====
+single 0 1
+leadingZeros 0 1
+letter 0 1
+nulB 0 0
+verticalTab 0 1
+bracket 0 1
+wide 0 1
+invalid 1 {couldn't compile regular expression pattern: invalid escape \ sequence}
+limit 0 1
+afterLimit 0 1
+regsub Z-x
+{\u41} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\u0041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\u00411} - - - - - - - - - - - - - - - - - {0 1} - - -
+{\U0041} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\U00000041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\U00000041F} - - - - - - - - - - - - - - - - - - - {0 1} -
+{\U0001F600} - - - - - - - - - - {0 0} - - - - - - - - - -
+{\U00110000} - - - - - - - - - - - - - {0 0} - - - - - - -
+{\U10000} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\x} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\xg} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\x4} - - - - - - - - - - - - {0 0} - - - - - - - -
+{\x41} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\x041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\x1F600} - - - - - - - - - - {0 0} - - - - - - - - - -
+{\777} - - - - - - - {0 0} - - - - - - - - - - - - -
+{\400} - - - - - - - - {0 0} - - - - - - - - - - - -
+{\101} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\0} - - - - - - - - - - - - - {0 0} - - - - - - -
+{\08} - - - - - - - - - - - - - - - - - - - - -
+{(a)\1} - - - {0 1} {0 1} - - - - - - - - - - - - - - - -
+{(a)\12} - - - - - - {0 1} - - - - - - - - - - - - - -
+{(a)\0012} - - - - - - - - - - - - - - - - - - - - -
+{\99} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\9} {ERR:couldn't compile regular expression pattern: invalid backreference number}
+{[\u0041-\u0043]} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{[\x41-\x043]} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{[\x00041]} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\x10FFFFF} - - - - - - - - - - - - - - - - - - - - -
+{a\x000000000062} - - - - - {0 1} - - - - - - - - - - {0 1} - - - -
+{(?x)\x4 1} - - - - - - - - - - - - - - - - - - - - -
+{***=\x41} - - - - - - - - - - - - - - - - - - - - -
+{\x41{2}} - - - - - - - - - - - - - - - - - - {0 1} - -
+0 {REG_UNONPOSIX REG_UUNPORT}
+1
+hit
+1
+1
+==== 8.5 file ====
+single 0 1
+leadingZeros 0 1
+letter 0 1
+nulB 0 0
+verticalTab 0 1
+bracket 0 1
+wide 0 1
+invalid 1 {couldn't compile regular expression pattern: invalid escape \ sequence}
+limit 0 1
+afterLimit 0 1
+regsub Z-x
+{\u41} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\u0041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\u00411} - - - - - - - - - - - - - - - - - {0 1} - - -
+{\U0041} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\U00000041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\U00000041F} - - - - - - - - - - - - - - - - - - - {0 1} -
+{\U0001F600} - - - - - - - - - - {0 0} - - - - - - - - - -
+{\U00110000} - - - - - - - - - - - - - {0 0} - - - - - - -
+{\U10000} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\x} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\xg} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\x4} - - - - - - - - - - - - {0 0} - - - - - - - -
+{\x41} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\x041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\x1F600} - - - - - - - - - - {0 0} - - - - - - - - - -
+{\777} - - - - - - - {0 0} - - - - - - - - - - - - -
+{\400} - - - - - - - - {0 0} - - - - - - - - - - - -
+{\101} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\0} - - - - - - - - - - - - - {0 0} - - - - - - -
+{\08} - - - - - - - - - - - - - - - - - - - - -
+{(a)\1} - - - {0 1} {0 1} - - - - - - - - - - - - - - - -
+{(a)\12} - - - - - - {0 1} - - - - - - - - - - - - - -
+{(a)\0012} - - - - - - - - - - - - - - - - - - - - -
+{\99} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\9} {ERR:couldn't compile regular expression pattern: invalid backreference number}
+{[\u0041-\u0043]} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{[\x41-\x043]} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{[\x00041]} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\x10FFFFF} - - - - - - - - - - - - - - - - - - - - -
+{a\x000000000062} - - - - - {0 1} - - - - - - - - - - {0 1} - - - -
+{(?x)\x4 1} - - - - - - - - - - - - - - - - - - - - -
+{***=\x41} - - - - - - - - - - - - - - - - - - - - -
+{\x41{2}} - - - - - - - - - - - - - - - - - - {0 1} - -
+0 {REG_UNONPOSIX REG_UUNPORT}
+1
+hit
+1
+1
+==== 8.5 stdin ====
+single 0 1
+leadingZeros 0 1
+letter 0 1
+nulB 0 0
+verticalTab 0 1
+bracket 0 1
+wide 0 1
+invalid 1 {couldn't compile regular expression pattern: invalid escape \ sequence}
+limit 0 1
+afterLimit 0 1
+regsub Z-x
+{\u41} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\u0041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\u00411} - - - - - - - - - - - - - - - - - {0 1} - - -
+{\U0041} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\U00000041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\U00000041F} - - - - - - - - - - - - - - - - - - - {0 1} -
+{\U0001F600} - - - - - - - - - - {0 0} - - - - - - - - - -
+{\U00110000} - - - - - - - - - - - - - {0 0} - - - - - - -
+{\U10000} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\x} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\xg} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\x4} - - - - - - - - - - - - {0 0} - - - - - - - -
+{\x41} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\x041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\x1F600} - - - - - - - - - - {0 0} - - - - - - - - - -
+{\777} - - - - - - - {0 0} - - - - - - - - - - - - -
+{\400} - - - - - - - - {0 0} - - - - - - - - - - - -
+{\101} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\0} - - - - - - - - - - - - - {0 0} - - - - - - -
+{\08} - - - - - - - - - - - - - - - - - - - - -
+{(a)\1} - - - {0 1} {0 1} - - - - - - - - - - - - - - - -
+{(a)\12} - - - - - - {0 1} - - - - - - - - - - - - - -
+{(a)\0012} - - - - - - - - - - - - - - - - - - - - -
+{\99} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\9} {ERR:couldn't compile regular expression pattern: invalid backreference number}
+{[\u0041-\u0043]} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{[\x41-\x043]} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{[\x00041]} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\x10FFFFF} - - - - - - - - - - - - - - - - - - - - -
+{a\x000000000062} - - - - - {0 1} - - - - - - - - - - {0 1} - - - -
+{(?x)\x4 1} - - - - - - - - - - - - - - - - - - - - -
+{***=\x41} - - - - - - - - - - - - - - - - - - - - -
+{\x41{2}} - - - - - - - - - - - - - - - - - - {0 1} - -
+0 {REG_UNONPOSIX REG_UUNPORT}
+1
+hit
+1
+1
+==== 8.6 file ====
+single 0 1
+leadingZeros 0 0
+letter 0 0
+nulB 0 1
+verticalTab 0 0
+bracket 0 0
+wide 0 0
+invalid 1 {couldn't compile regular expression pattern: invalid escape \ sequence}
+limit 0 0
+afterLimit 0 0
+regsub A-x
+{\u41} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\u0041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\u00411} - - - - - - - - - - - - - - - - - {0 1} - - -
+{\U0041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\U00000041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\U00000041F} - - - - - - - - - - - - - - - - - - - {0 1} -
+{\U0001F600} - - - - - - - - - - - {0 0} - - - - - - - - -
+{\U00110000} - - - - - - - - - - - - - - - - - - - - -
+{\U10000} - - - - - - - - - - - {0 0} - - - - - - - - -
+{\x} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\xg} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\x4} - - - - - - - - - - - - {0 0} - - - - - - - -
+{\x41} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\x041} - - - - - - - - - - - - - - - - - - - - -
+{\x1F600} - - - - - - - - - - - - - - - {0 3} - - - - -
+{\777} - - - - - - - - - {0 1} - - - - - - - - - - -
+{\400} - - - - - - - - - - - - - - - - - - - - -
+{\101} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\0} - - - - - - - - - - - - - {0 0} - - - - - - -
+{\08} - - - - - - - - - - - - - - - - - - - - -
+{(a)\1} - - - {0 1} {0 1} - - - - - - - - - - - - - - - -
+{(a)\12} - - - - - - {0 1} - - - - - - - - - - - - - -
+{(a)\0012} - - - - - - - - - - - - - - - - - - - - -
+{\99} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\9} {ERR:couldn't compile regular expression pattern: invalid backreference number}
+{[\u0041-\u0043]} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{[\x41-\x043]} {ERR:couldn't compile regular expression pattern: invalid character range}
+{[\x00041]} - - - - - - - - - - - - - {0 0} - {2 2} - {1 1} - - -
+{\x10FFFFF} - - - - - - - - - - - - - - - - - - - - -
+{a\x000000000062} - - - - - - - - - - - - - - - - - - - - -
+{(?x)\x4 1} - - - - - - - - - - - - - - - - - - - - -
+{***=\x41} - - - - - - - - - - - - - - - - - - - - -
+{\x41{2}} - - - - - - - - - - - - - - - - - - {0 1} - -
+0 {REG_UNONPOSIX REG_UUNPORT}
+-1
+miss
+0
+0
+==== 8.6 stdin ====
+single 0 1
+leadingZeros 0 0
+letter 0 0
+nulB 0 1
+verticalTab 0 0
+bracket 0 0
+wide 0 0
+invalid 1 {couldn't compile regular expression pattern: invalid escape \ sequence}
+limit 0 0
+afterLimit 0 0
+regsub A-x
+{\u41} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\u0041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\u00411} - - - - - - - - - - - - - - - - - {0 1} - - -
+{\U0041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\U00000041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\U00000041F} - - - - - - - - - - - - - - - - - - - {0 1} -
+{\U0001F600} - - - - - - - - - - - {0 0} - - - - - - - - -
+{\U00110000} - - - - - - - - - - - - - - - - - - - - -
+{\U10000} - - - - - - - - - - - {0 0} - - - - - - - - -
+{\x} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\xg} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\x4} - - - - - - - - - - - - {0 0} - - - - - - - -
+{\x41} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\x041} - - - - - - - - - - - - - - - - - - - - -
+{\x1F600} - - - - - - - - - - - - - - - {0 3} - - - - -
+{\777} - - - - - - - - - {0 1} - - - - - - - - - - -
+{\400} - - - - - - - - - - - - - - - - - - - - -
+{\101} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\0} - - - - - - - - - - - - - {0 0} - - - - - - -
+{\08} - - - - - - - - - - - - - - - - - - - - -
+{(a)\1} - - - {0 1} {0 1} - - - - - - - - - - - - - - - -
+{(a)\12} - - - - - - {0 1} - - - - - - - - - - - - - -
+{(a)\0012} - - - - - - - - - - - - - - - - - - - - -
+{\99} {ERR:couldn't compile regular expression pattern: invalid escape \ sequence}
+{\9} {ERR:couldn't compile regular expression pattern: invalid backreference number}
+{[\u0041-\u0043]} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{[\x41-\x043]} {ERR:couldn't compile regular expression pattern: invalid character range}
+{[\x00041]} - - - - - - - - - - - - - {0 0} - {2 2} - {1 1} - - -
+{\x10FFFFF} - - - - - - - - - - - - - - - - - - - - -
+{a\x000000000062} - - - - - - - - - - - - - - - - - - - - -
+{(?x)\x4 1} - - - - - - - - - - - - - - - - - - - - -
+{***=\x41} - - - - - - - - - - - - - - - - - - - - -
+{\x41{2}} - - - - - - - - - - - - - - - - - - {0 1} - -
+0 {REG_UNONPOSIX REG_UUNPORT}
+-1
+miss
+0
+0
+==== 9.0 file ====
+single 0 1
+leadingZeros 0 0
+letter 0 0
+nulB 0 1
+verticalTab 0 0
+bracket 0 0
+wide 0 0
+invalid 1 {cannot compile regular expression pattern: invalid escape \ sequence}
+limit 0 0
+afterLimit 0 0
+regsub A-x
+{\u41} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\u0041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\u00411} - - - - - - - - - - - - - - - - - {0 1} - - -
+{\U0041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\U00000041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\U00000041F} - - - - - - - - - - - - - - - - - - - {0 1} -
+{\U0001F600} - - - - - - - - - - - - - - - - - - - - -
+{\U00110000} - - - - - - - - - - - - - - - - - - - - -
+{\U10000} - - - - - - - - - - - - - - - - - - - - -
+{\x} {ERR:cannot compile regular expression pattern: invalid escape \ sequence}
+{\xg} {ERR:cannot compile regular expression pattern: invalid escape \ sequence}
+{\x4} - - - - - - - - - - - - {0 0} - - - - - - - -
+{\x41} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\x041} - - - - - - - - - - - - - - - - - - - - -
+{\x1F600} - - - - - - - - - - - - - - - {0 3} - - - - -
+{\777} - - - - - - - - - {0 1} - - - - - - - - - - -
+{\400} - - - - - - - - - - - - - - - - - - - - -
+{\101} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\0} - - - - - - - - - - - - - {0 0} - - - - - - -
+{\08} - - - - - - - - - - - - - - - - - - - - -
+{(a)\1} - - - {0 1} {0 1} - - - - - - - - - - - - - - - -
+{(a)\12} - - - - - - {0 1} - - - - - - - - - - - - - -
+{(a)\0012} - - - - - - - - - - - - - - - - - - - - -
+{\99} {ERR:cannot compile regular expression pattern: invalid escape \ sequence}
+{\9} {ERR:cannot compile regular expression pattern: invalid backreference number}
+{[\u0041-\u0043]} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{[\x41-\x043]} {ERR:cannot compile regular expression pattern: invalid character range}
+{[\x00041]} - - - - - - - - - - - - - {0 0} - {2 2} - {1 1} - - -
+{\x10FFFFF} - - - - - - - - - - - - - - - - - - - - -
+{a\x000000000062} - - - - - - - - - - - - - - - - - - - - -
+{(?x)\x4 1} - - - - - - - - - - - - - - - - - - - - -
+{***=\x41} - - - - - - - - - - - - - - - - - - - - -
+{\x41{2}} - - - - - - - - - - - - - - - - - - {0 1} - -
+0 {REG_UNONPOSIX REG_UUNPORT}
+-1
+miss
+0
+0
+==== 9.0 stdin ====
+single 0 1
+leadingZeros 0 0
+letter 0 0
+nulB 0 1
+verticalTab 0 0
+bracket 0 0
+wide 0 0
+invalid 1 {cannot compile regular expression pattern: invalid escape \ sequence}
+limit 0 0
+afterLimit 0 0
+regsub A-x
+{\u41} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\u0041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\u00411} - - - - - - - - - - - - - - - - - {0 1} - - -
+{\U0041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\U00000041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\U00000041F} - - - - - - - - - - - - - - - - - - - {0 1} -
+{\U0001F600} - - - - - - - - - - - - - - - - - - - - -
+{\U00110000} - - - - - - - - - - - - - - - - - - - - -
+{\U10000} - - - - - - - - - - - - - - - - - - - - -
+{\x} {ERR:cannot compile regular expression pattern: invalid escape \ sequence}
+{\xg} {ERR:cannot compile regular expression pattern: invalid escape \ sequence}
+{\x4} - - - - - - - - - - - - {0 0} - - - - - - - -
+{\x41} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\x041} - - - - - - - - - - - - - - - - - - - - -
+{\x1F600} - - - - - - - - - - - - - - - {0 3} - - - - -
+{\777} - - - - - - - - - {0 1} - - - - - - - - - - -
+{\400} - - - - - - - - - - - - - - - - - - - - -
+{\101} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\0} - - - - - - - - - - - - - {0 0} - - - - - - -
+{\08} - - - - - - - - - - - - - - - - - - - - -
+{(a)\1} - - - {0 1} {0 1} - - - - - - - - - - - - - - - -
+{(a)\12} - - - - - - {0 1} - - - - - - - - - - - - - -
+{(a)\0012} - - - - - - - - - - - - - - - - - - - - -
+{\99} {ERR:cannot compile regular expression pattern: invalid escape \ sequence}
+{\9} {ERR:cannot compile regular expression pattern: invalid backreference number}
+{[\u0041-\u0043]} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{[\x41-\x043]} {ERR:cannot compile regular expression pattern: invalid character range}
+{[\x00041]} - - - - - - - - - - - - - {0 0} - {2 2} - {1 1} - - -
+{\x10FFFFF} - - - - - - - - - - - - - - - - - - - - -
+{a\x000000000062} - - - - - - - - - - - - - - - - - - - - -
+{(?x)\x4 1} - - - - - - - - - - - - - - - - - - - - -
+{***=\x41} - - - - - - - - - - - - - - - - - - - - -
+{\x41{2}} - - - - - - - - - - - - - - - - - - {0 1} - -
+0 {REG_UNONPOSIX REG_UUNPORT}
+-1
+miss
+0
+0
+==== 9.1 file ====
+single 0 1
+leadingZeros 0 0
+letter 0 0
+nulB 0 1
+verticalTab 0 0
+bracket 0 0
+wide 0 0
+invalid 1 {cannot compile regular expression pattern: invalid escape \ sequence}
+limit 0 0
+afterLimit 0 0
+regsub A-x
+{\u41} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\u0041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\u00411} - - - - - - - - - - - - - - - - - {0 1} - - -
+{\U0041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\U00000041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\U00000041F} - - - - - - - - - - - - - - - - - - - {0 1} -
+{\U0001F600} - - - - - - - - - - - - - - - - - - - - -
+{\U00110000} - - - - - - - - - - - - - - - - - - - - -
+{\U10000} - - - - - - - - - - - - - - - - - - - - -
+{\x} {ERR:cannot compile regular expression pattern: invalid escape \ sequence}
+{\xg} {ERR:cannot compile regular expression pattern: invalid escape \ sequence}
+{\x4} - - - - - - - - - - - - {0 0} - - - - - - - -
+{\x41} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\x041} - - - - - - - - - - - - - - - - - - - - -
+{\x1F600} - - - - - - - - - - - - - - - {0 3} - - - - -
+{\777} - - - - - - - - - {0 1} - - - - - - - - - - -
+{\400} - - - - - - - - - - - - - - - - - - - - -
+{\101} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\0} - - - - - - - - - - - - - {0 0} - - - - - - -
+{\08} - - - - - - - - - - - - - - - - - - - - -
+{(a)\1} - - - {0 1} {0 1} - - - - - - - - - - - - - - - -
+{(a)\12} - - - - - - {0 1} - - - - - - - - - - - - - -
+{(a)\0012} - - - - - - - - - - - - - - - - - - - - -
+{\99} {ERR:cannot compile regular expression pattern: invalid escape \ sequence}
+{\9} {ERR:cannot compile regular expression pattern: invalid backreference number}
+{[\u0041-\u0043]} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{[\x41-\x043]} {ERR:cannot compile regular expression pattern: invalid character range}
+{[\x00041]} - - - - - - - - - - - - - {0 0} - {2 2} - {1 1} - - -
+{\x10FFFFF} - - - - - - - - - - - - - - - - - - - - -
+{a\x000000000062} - - - - - - - - - - - - - - - - - - - - -
+{(?x)\x4 1} - - - - - - - - - - - - - - - - - - - - -
+{***=\x41} - - - - - - - - - - - - - - - - - - - - -
+{\x41{2}} - - - - - - - - - - - - - - - - - - {0 1} - -
+0 {REG_UNONPOSIX REG_UUNPORT}
+-1
+miss
+0
+0
+==== 9.1 stdin ====
+single 0 1
+leadingZeros 0 0
+letter 0 0
+nulB 0 1
+verticalTab 0 0
+bracket 0 0
+wide 0 0
+invalid 1 {cannot compile regular expression pattern: invalid escape \ sequence}
+limit 0 0
+afterLimit 0 0
+regsub A-x
+{\u41} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\u0041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\u00411} - - - - - - - - - - - - - - - - - {0 1} - - -
+{\U0041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\U00000041} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\U00000041F} - - - - - - - - - - - - - - - - - - - {0 1} -
+{\U0001F600} - - - - - - - - - - - - - - - - - - - - -
+{\U00110000} - - - - - - - - - - - - - - - - - - - - -
+{\U10000} - - - - - - - - - - - - - - - - - - - - -
+{\x} {ERR:cannot compile regular expression pattern: invalid escape \ sequence}
+{\xg} {ERR:cannot compile regular expression pattern: invalid escape \ sequence}
+{\x4} - - - - - - - - - - - - {0 0} - - - - - - - -
+{\x41} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\x041} - - - - - - - - - - - - - - - - - - - - -
+{\x1F600} - - - - - - - - - - - - - - - {0 3} - - - - -
+{\777} - - - - - - - - - {0 1} - - - - - - - - - - -
+{\400} - - - - - - - - - - - - - - - - - - - - -
+{\101} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{\0} - - - - - - - - - - - - - {0 0} - - - - - - -
+{\08} - - - - - - - - - - - - - - - - - - - - -
+{(a)\1} - - - {0 1} {0 1} - - - - - - - - - - - - - - - -
+{(a)\12} - - - - - - {0 1} - - - - - - - - - - - - - -
+{(a)\0012} - - - - - - - - - - - - - - - - - - - - -
+{\99} {ERR:cannot compile regular expression pattern: invalid escape \ sequence}
+{\9} {ERR:cannot compile regular expression pattern: invalid backreference number}
+{[\u0041-\u0043]} {0 0} - - - - - - - - - - - - - - - - {0 0} {0 0} {0 0} -
+{[\x41-\x043]} {ERR:cannot compile regular expression pattern: invalid character range}
+{[\x00041]} - - - - - - - - - - - - - {0 0} - {2 2} - {1 1} - - -
+{\x10FFFFF} - - - - - - - - - - - - - - - - - - - - -
+{a\x000000000062} - - - - - - - - - - - - - - - - - - - - -
+{(?x)\x4 1} - - - - - - - - - - - - - - - - - - - - -
+{***=\x41} - - - - - - - - - - - - - - - - - - - - -
+{\x41{2}} - - - - - - - - - - - - - - - - - - {0 1} - -
+0 {REG_UNONPOSIX REG_UUNPORT}
+-1
+miss
+0
+0

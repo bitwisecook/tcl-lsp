@@ -25,8 +25,11 @@
 //! appending these scripts to it is all they need to see them.
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::rc::Rc;
 
+use tcl_registry::frame_effect::{FrameArgLayout, FrameLevel};
 use tcl_registry::hover::{OptionSpec, ScriptTiming};
 use tcl_registry::{
     ArgRole, CommandRegistry, InvocationArguments, InvocationWord, InvocationWords, ReturnElements,
@@ -35,13 +38,16 @@ use tcl_registry::{
 use tcl_syntax::list::list_element;
 use tcl_syntax::word_rules::WordValueRules;
 
-use super::global_write_info::{BodySubstitutions, statement_command_namespace};
-use super::upvar_info::lower_frame_body;
+use super::global_write_info::{BodySubstitutions, lambda_parameters, statement_command_namespace};
+use super::handed_scripts::{Lambda, ScriptTaker, ScriptTakers};
+use super::upvar_info::{collect_upvar_targets_with_registry, lower_frame_body};
 use crate::command_binding::{ModuleCommandBindings, ResolvedCommandTarget};
 use crate::ir::{Procedure, Script, Statement};
 use crate::ir_helpers::{ExecutionNamespace, nested_execution_bodies};
+use crate::read_scripts::ReadScripts;
 use crate::registry_invocation::{EffectiveInvocationWord, effective_command_arguments};
 use crate::segmenter::segment_commands_local;
+use crate::signature_scan::arity::is_variadic_formal_name;
 
 /// Stands for a script that is computed: a call of a computed command.
 const COMPUTED_SCRIPT: &str = "{*}$_";
@@ -57,6 +63,31 @@ const OTHER_FRAME_BODY: Traits = Traits::DEFINES_PROCEDURE
 /// More distinct scripts than this in one frame count as computed.
 const MAX_CALLED_SCRIPTS: usize = 256;
 
+/// The scripts one compilation has lowered with one registry, by source.
+///
+/// Every function that encloses a body kept whole reads that body, so nested
+/// `namespace eval`s would otherwise lower the inner ones once per level.
+#[derive(Clone, Default)]
+pub(super) struct LoweredScripts(Rc<RefCell<HashMap<String, Rc<Script>>>>);
+
+impl LoweredScripts {
+    pub(super) fn get(&self, source: &str, registry: &CommandRegistry) -> Rc<Script> {
+        if let Some(script) = self.0.borrow().get(source) {
+            return Rc::clone(script);
+        }
+        let script = Rc::new(lower_frame_body(source, registry).top_level);
+        self.0
+            .borrow_mut()
+            .insert(source.to_owned(), Rc::clone(&script));
+        script
+    }
+
+    #[cfg(test)]
+    pub(super) fn len(&self) -> usize {
+        self.0.borrow().len()
+    }
+}
+
 /// A procedure with the body the summaries read.
 pub(super) struct ProcedureBody<'m> {
     pub(super) name: &'m String,
@@ -66,6 +97,20 @@ pub(super) struct ProcedureBody<'m> {
     /// The parameters whose value the procedure runs as a script in its own
     /// frame: `s` in `proc run {s} {eval $s}`.
     pub(super) script_params: BTreeSet<String>,
+    /// The other scripts its commands run ([`FrameScripts`]).
+    pub(super) scripts: FrameScripts,
+}
+
+/// What the commands of one frame run in frames other than it.
+#[derive(Clone, Default)]
+pub(super) struct FrameScripts {
+    /// The lambdas they apply.
+    pub(super) lambdas: BTreeSet<Lambda>,
+    /// Those a script in another frame applies (`uplevel 1 {apply …}`).
+    pub(super) selected_lambdas: BTreeSet<Lambda>,
+    /// Each variable a script run further out is built from, with the frame
+    /// the script runs in: `s` at level 1 in `uplevel 1 $s`.
+    pub(super) outer_variables: BTreeSet<(FrameLevel, String)>,
 }
 
 /// Every procedure of `module` in qualified-name order. A short name two
@@ -75,20 +120,25 @@ pub(super) fn procedure_bodies<'m>(
     module: &'m crate::ir::Module,
     registry: &CommandRegistry,
     aliases: &ModuleCommandBindings,
+    read: &ReadScripts,
 ) -> Vec<ProcedureBody<'m>> {
+    let lowered = LoweredScripts::default();
     let mut entries: Vec<_> = module.procedures.iter().collect();
     entries.sort_by(|a, b| a.0.cmp(b.0));
     entries
         .into_iter()
         .map(|(name, procedure)| {
-            let (called, mut script_params) = Frame::new(registry, aliases, &procedure.body)
-                .called(&ExecutionNamespace::exact(&procedure.execution_namespace));
+            let (called, mut script_params, scripts) =
+                Frame::new(registry, aliases, &lowered, &procedure.body)
+                    .reading(read)
+                    .called(&ExecutionNamespace::exact(&procedure.execution_namespace));
             script_params.retain(|name| procedure.params.contains(name));
             ProcedureBody {
                 name,
                 procedure,
                 body: followed_by(&procedure.body, called),
                 script_params,
+                scripts,
             }
         })
         .collect()
@@ -101,10 +151,27 @@ pub(super) fn with_called_bodies<'a>(
     registry: &CommandRegistry,
     aliases: &ModuleCommandBindings,
     namespace: &str,
+    lowered: &LoweredScripts,
 ) -> Cow<'a, Script> {
-    let (called, _) =
-        Frame::new(registry, aliases, body).called(&ExecutionNamespace::exact(namespace));
+    let (called, ..) =
+        Frame::new(registry, aliases, lowered, body).called(&ExecutionNamespace::exact(namespace));
     followed_by(body, called)
+}
+
+/// [`with_called_bodies`] with the scripts the body hands to `takers` too, the
+/// variables whose value it runs as a script, and its other scripts.
+pub(super) fn with_handed_scripts<'a>(
+    body: &'a Script,
+    registry: &CommandRegistry,
+    aliases: &ModuleCommandBindings,
+    namespace: &str,
+    takers: &ScriptTakers,
+    lowered: &LoweredScripts,
+) -> (Cow<'a, Script>, BTreeSet<String>, FrameScripts) {
+    let mut frame = Frame::new(registry, aliases, lowered, body);
+    frame.takers = Some(takers);
+    let (called, script_variables, scripts) = frame.called(&ExecutionNamespace::exact(namespace));
+    (followed_by(body, called), script_variables, scripts)
 }
 
 fn followed_by(body: &Script, called: Vec<Statement>) -> Cow<'_, Script> {
@@ -120,7 +187,9 @@ fn followed_by(body: &Script, called: Vec<Statement>) -> Cow<'_, Script> {
 struct Frame<'r> {
     registry: &'r CommandRegistry,
     aliases: &'r ModuleCommandBindings,
+    lowered: &'r LoweredScripts,
     substitutions: BodySubstitutions<'r>,
+    read: Option<ReadScripts>,
     /// Scripts still to be lowered.
     pending: Vec<String>,
     /// The same scripts as statements, and what enclosed `uplevel` bodies run
@@ -131,6 +200,28 @@ struct Frame<'r> {
     held: Option<BTreeMap<String, Vec<HeldValue>>>,
     /// The variables whose value the frame runs as a script.
     script_variables: BTreeSet<String>,
+    scripts: FrameScripts,
+    /// The procedures and lambdas that run a script they are handed.
+    takers: Option<&'r ScriptTakers>,
+}
+
+/// A word of a call, as the procedure it calls is handed it.
+struct HandedWord {
+    /// The value, or how the word is spelled where it is computed.
+    text: String,
+    literal: bool,
+    /// It stands for any number of words.
+    expanded: bool,
+}
+
+impl HandedWord {
+    fn literal(value: &str) -> Self {
+        Self {
+            text: value.to_owned(),
+            literal: true,
+            expanded: false,
+        }
+    }
 }
 
 /// A value a `set` gives a variable.
@@ -184,22 +275,36 @@ impl<'r> Frame<'r> {
     fn new(
         registry: &'r CommandRegistry,
         aliases: &'r ModuleCommandBindings,
+        lowered: &'r LoweredScripts,
         body: &'r Script,
     ) -> Self {
         Self {
             registry,
             aliases,
+            lowered,
             substitutions: BodySubstitutions::new(registry),
+            read: None,
             pending: Vec::new(),
             called: Vec::new(),
             body,
             held: None,
             script_variables: BTreeSet::new(),
+            scripts: FrameScripts::default(),
+            takers: None,
         }
     }
 
-    /// The scripts, and the variables that hold one.
-    fn called(mut self, namespace: &ExecutionNamespace) -> (Vec<Statement>, BTreeSet<String>) {
+    fn reading(mut self, read: &ReadScripts) -> Self {
+        self.substitutions = self.substitutions.reading(read);
+        self.read = Some(read.clone());
+        self
+    }
+
+    /// The scripts, the variables that hold one, and what runs elsewhere.
+    fn called(
+        mut self,
+        namespace: &ExecutionNamespace,
+    ) -> (Vec<Statement>, BTreeSet<String>, FrameScripts) {
         self.collect(self.body, namespace);
         let mut seen = BTreeSet::new();
         while let Some(source) = self.pending.pop() {
@@ -217,12 +322,15 @@ impl<'r> Frame<'r> {
             // The cache is keyed by statement address, so it must not outlive
             // the script it describes.
             self.substitutions = BodySubstitutions::new(self.registry);
-            let script = lower_frame_body(&source, self.registry).top_level;
+            if let Some(read) = &self.read {
+                self.substitutions = BodySubstitutions::new(self.registry).reading(read);
+            }
+            let script = self.lowered.get(&source, self.registry);
             self.collect(&script, namespace);
-            self.called.extend(script.statements);
+            self.called.extend(script.statements.iter().cloned());
             seen.insert(source);
         }
-        (self.called, self.script_variables)
+        (self.called, self.script_variables, self.scripts)
     }
 
     fn collect(&mut self, script: &Script, namespace: &ExecutionNamespace) {
@@ -246,7 +354,9 @@ impl<'r> Frame<'r> {
                         .collect();
                     let words = InvocationWords::structured(words.head(), &arguments);
                     self.invocation(target, words, command_namespace);
-                    self.constructed(target, words, &written_texts(stmt), command_namespace);
+                    let texts = written_texts(stmt);
+                    self.constructed(target, words, &texts, command_namespace);
+                    self.handed(target, words, &texts, command_namespace);
                 });
                 let embedded: Vec<_> = self
                     .substitutions
@@ -269,6 +379,7 @@ impl<'r> Frame<'r> {
                         |target, words| {
                             self.invocation(target, words, command_namespace);
                             self.constructed(target, words, &texts, command_namespace);
+                            self.handed(target, words, &texts, command_namespace);
                         },
                     );
                 }
@@ -281,8 +392,13 @@ impl<'r> Frame<'r> {
                     ..
                 } = stmt
                 {
-                    let (called, _) =
-                        Frame::new(self.registry, self.aliases, body).called(&body_namespace);
+                    let mut frame = Frame::new(self.registry, self.aliases, self.lowered, body);
+                    frame.takers = self.takers;
+                    let (called, _, scripts) = frame.called(&body_namespace);
+                    self.scripts.selected_lambdas.extend(scripts.lambdas);
+                    self.scripts
+                        .selected_lambdas
+                        .extend(scripts.selected_lambdas);
                     if !called.is_empty() {
                         self.called.push(Statement::UpFrame {
                             span: *span,
@@ -400,6 +516,256 @@ impl<'r> Frame<'r> {
                 self.constructed_clauses(text, namespace);
             } else {
                 self.constructed_script(text, namespace);
+            }
+        }
+    }
+
+    /// What `target` runs in another frame than this one: a lambda, a script
+    /// it is told to run further out, or one it is handed as a procedure.
+    fn handed(
+        &mut self,
+        target: &ResolvedCommandTarget,
+        values: InvocationWords<'_>,
+        texts: &[&str],
+        namespace: &str,
+    ) {
+        let values = values.arguments();
+        let words: Vec<&str> = target
+            .prepended
+            .iter()
+            .map(String::as_str)
+            .chain(texts.iter().copied())
+            .collect();
+        if !target.registry_backed {
+            self.hand(&target.command, values, &words, namespace);
+            return;
+        }
+        let registry = self.registry;
+        if let Some(effect) = registry
+            .frame_effect(&target.command)
+            .filter(|effect| effect.layout == FrameArgLayout::ScriptInSelectedFrame)
+        {
+            let (level, script) = effect.resolve_in(&words, registry);
+            let start = words.len() - script.len();
+            if (start..words.len()).any(|index| values.literal_at(index).is_none()) {
+                self.run_at(level, &script.join(" "), namespace);
+            }
+            return;
+        }
+        for index in registry.arg_indices_for_role(
+            &target.command,
+            &spellings(values),
+            ArgRole::LambdaLiteral,
+        ) {
+            let held = match (values.literal_at(index), words.get(index)) {
+                (Some(lambda), _) => vec![lambda.to_owned()],
+                (None, Some(word)) => self.held_literals(word),
+                _ => Vec::new(),
+            };
+            for source in held {
+                let Some(lambda) = self.lambda(&source) else {
+                    continue;
+                };
+                let key = lambda.key();
+                self.scripts.lambdas.insert(lambda);
+                let operands: Vec<_> = (index + 1..values.len())
+                    .filter_map(|at| values.get(at))
+                    .collect();
+                self.hand(
+                    &key,
+                    InvocationWords::structured(InvocationWord::Literal(&key), &operands)
+                        .arguments(),
+                    words.get(index + 1..).unwrap_or_default(),
+                    namespace,
+                );
+            }
+        }
+    }
+
+    /// The lambda `source` spells. Any other list raises before a body runs.
+    fn lambda(&self, source: &str) -> Option<Lambda> {
+        let rules = WordValueRules::of_profile(self.registry.profile());
+        let elements = rules.split_list(source).ok()?;
+        (2..=3).contains(&elements.len()).then(|| Lambda {
+            params: lambda_parameters(&elements[0]),
+            body: elements[1].to_string(),
+            namespace: elements.get(2).map_or_else(
+                || "::".to_owned(),
+                |name| tcl_syntax::naming::qualify("::", name),
+            ),
+        })
+    }
+
+    /// The literal values the variable `word` reads is given.
+    fn held_literals(&mut self, word: &str) -> Vec<String> {
+        let Some((name, values)) = scalar_read(word).and_then(|name| self.take_held(name)) else {
+            return Vec::new();
+        };
+        let literals = values
+            .iter()
+            .filter_map(|value| match value {
+                HeldValue::Literal(text) => Some(text.clone()),
+                HeldValue::Built(_) => None,
+            })
+            .collect();
+        self.put_back(name, values);
+        literals
+    }
+
+    /// The scripts among `words` that the procedure or lambda `command` runs.
+    fn hand(
+        &mut self,
+        command: &str,
+        values: InvocationArguments<'_>,
+        words: &[&str],
+        namespace: &str,
+    ) {
+        let Some(taker) = self.takers.and_then(|takers| takers.get(command)) else {
+            return;
+        };
+        let handed = self.handed_words(values, words, namespace);
+        let expanded = handed
+            .iter()
+            .position(|word| word.expanded)
+            .unwrap_or(handed.len());
+        for (level, param) in &taker.scripts {
+            let Some(index) = taker.params.iter().position(|name| name == param) else {
+                continue;
+            };
+            let takes_rest = is_variadic_formal_name(param) && index + 1 == taker.params.len();
+            let given = if expanded <= index {
+                &handed[expanded..]
+            } else if takes_rest {
+                &handed[index..]
+            } else {
+                &handed[index..(index + 1).min(handed.len())]
+            };
+            if let ([word], false) = (given, takes_rest) {
+                self.take_script(taker, *level, &word.text, word.literal, namespace);
+                continue;
+            }
+            let whole: Vec<_> = given
+                .iter()
+                .map(|word| {
+                    if word.literal {
+                        list_element(&word.text)
+                    } else {
+                        word.text.clone()
+                    }
+                })
+                .collect();
+            self.take_script(taker, *level, &whole.join(" "), false, namespace);
+            // `foreach s $args {uplevel 1 $s}` runs each one.
+            for word in given {
+                self.take_script(taker, *level, &word.text, word.literal, namespace);
+            }
+        }
+    }
+
+    /// `words` with the elements of each `{*}[list …]` in its place.
+    fn handed_words(
+        &self,
+        values: InvocationArguments<'_>,
+        words: &[&str],
+        namespace: &str,
+    ) -> Vec<HandedWord> {
+        let config = crate::dynamic_names::lexer_config_for(self.registry);
+        let mut handed = Vec::new();
+        for (at, text) in words.iter().enumerate() {
+            if let Some(value) = values.literal_at(at) {
+                handed.push(HandedWord::literal(value));
+                continue;
+            }
+            let expanded = matches!(values.get(at), Some(InvocationWord::Expanded));
+            let text = text.strip_prefix("{*}").unwrap_or(text);
+            let elements = expanded
+                .then(|| self.listed_command(text, config, namespace))
+                .flatten()
+                .map(|list| segment_commands_local(&list, config));
+            match elements.as_deref() {
+                Some([list]) if !list.texts.iter().any(|word| word.starts_with("{*}")) => {
+                    handed.extend(list.texts.iter().map(|word| HandedWord {
+                        text: word.clone(),
+                        literal: !word.contains(['$', '[', '\\']),
+                        expanded: false,
+                    }));
+                }
+                _ => handed.push(HandedWord {
+                    text: text.to_owned(),
+                    literal: false,
+                    expanded,
+                }),
+            }
+        }
+        handed
+    }
+
+    /// `script`, which `taker` runs at `level`.
+    fn take_script(
+        &mut self,
+        taker: &ScriptTaker,
+        level: FrameLevel,
+        script: &str,
+        literal: bool,
+        namespace: &str,
+    ) {
+        if script.is_empty() {
+            return;
+        }
+        match level {
+            FrameLevel::Relative(0) => {
+                self.scripts.lambdas.insert(Lambda {
+                    params: taker.params.clone(),
+                    body: script.to_owned(),
+                    namespace: taker.namespace.clone(),
+                });
+            }
+            FrameLevel::Relative(1) if !literal && script.contains(['$', '[']) => {
+                self.constructed_script(script, namespace);
+            }
+            FrameLevel::Relative(1) => self.pending.push(script.to_owned()),
+            FrameLevel::Relative(distance) => {
+                self.run_at(FrameLevel::Relative(distance - 1), script, namespace);
+            }
+            level => self.run_at(level, script, namespace),
+        }
+    }
+
+    /// A script run further out, at `level`: the variables it is built from,
+    /// and what it does to the frames beyond that one, as far as it is spelled.
+    fn run_at(&mut self, level: FrameLevel, text: &str, namespace: &str) {
+        let (shift, absolute) = match level {
+            FrameLevel::Relative(0) | FrameLevel::Absolute(0) | FrameLevel::Dynamic => return,
+            FrameLevel::Relative(shift) => (shift, false),
+            FrameLevel::Absolute(shift) => (shift, true),
+        };
+        let config = crate::dynamic_names::lexer_config_for(self.registry);
+        self.scripts.outer_variables.extend(
+            crate::var_refs::vars_in_word(text, self.registry)
+                .into_iter()
+                .map(|name| (level, name)),
+        );
+        let mut sources = self.held_literals(text);
+        sources.push(
+            self.listed_command(text, config, namespace)
+                .unwrap_or_else(|| {
+                    tcl_lexer::backslash_subst_in(text, config.escapes).into_owned()
+                }),
+        );
+        for source in sources {
+            let body = lower_frame_body(&source, self.registry).top_level;
+            let seen = collect_upvar_targets_with_registry(&body, &[], self.registry);
+            let Ok(frame_shift) = i32::try_from(shift) else {
+                continue;
+            };
+            if seen.reaches_caller() {
+                self.called.push(Statement::UpFrame {
+                    span: tcl_lexer::Span::new(0, 0),
+                    frame_shift,
+                    absolute,
+                    body,
+                    tokens: None,
+                });
             }
         }
     }
@@ -568,6 +934,11 @@ impl<'r> Frame<'r> {
         {
             return;
         }
+        // `if {*}[list 1 $c]` places no word, and any of them may be a body.
+        let first = spellings.first().copied().filter(|word| !word.is_empty());
+        if !arguments.has_exact_argv_len() && registry.may_evaluate_in_caller_frame(head, first) {
+            self.pending.push(COMPUTED_SCRIPT.to_owned());
+        }
         let case = registry
             .case_invocation(head, &spellings, surface)
             .and_then(|(spec, invocation)| Some((spec, invocation.clause_list_index?)));
@@ -673,6 +1044,10 @@ pub(crate) struct CalledPrefix {
 }
 
 impl CalledPrefix {
+    pub(super) const fn at_global_frame(&self) -> bool {
+        self.at_global_frame
+    }
+
     pub(crate) fn script(&self) -> String {
         if self.is_name {
             list_element(&self.command) + &self.arguments

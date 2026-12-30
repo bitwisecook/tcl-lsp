@@ -18,6 +18,8 @@
 
 //! `package` — facilities for package loading and version control.
 
+use crate::arity::ArityWindow;
+use crate::lifecycle::Lifecycle;
 use crate::prelude::*;
 use tcl_dialect::model::Family;
 use tcl_dialect::model::SpecSurface;
@@ -111,10 +113,21 @@ const PREFER_VALUES: &[ArgValue] = &[
 ];
 
 /// `package vsatisfies` changed from a two-argument comparison in Tcl 8.4 to
-/// an OR-list of requirements in Tcl 8.5 (TIP 268).  Keep the common
-/// subcommand arity at the legacy exact shape: the generic resolver falls
-/// back to it when no dialect-specific form accepts the call, while Tcl
-/// 8.5+ selects the variadic form for a longer requirement list.
+/// an OR-list of requirements in Tcl 8.5 (TIP 268).
+const VSATISFIES_ARITY_WINDOWS: &[ArityWindow] = &[
+    ArityWindow {
+        lifecycle: Lifecycle::UNSPECIFIED.retired_from("8.5"),
+        arity: Arity::exact(2),
+    },
+    ArityWindow {
+        lifecycle: Lifecycle::introduced_in("8.5"),
+        arity: Arity::at_least(2),
+    },
+];
+
+/// The same split for consumers that resolve a call to one form.  The
+/// subcommand's own arity stays at the 8.4 shape: the resolver falls back to
+/// it when no form of the release accepts the call.
 const VSATISFIES_FORMS: &[SubCommandForm] = &[
     SubCommandForm {
         name: "tcl8.4",
@@ -211,6 +224,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         return_type: Some(TclType::String),
         arg_values: &[(0, PREFER_VALUES)],
         closed_value_args: &[0],
+        arg_values_accept_prefix: true,
         // The setter form writes interpreter-global state that every later
         // `package require` in *any* file reads — which release it selects
         // when the best acceptable version is a prerelease.
@@ -344,12 +358,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
         // literally `package vsatisfies version1 version2`, no `...`. Tcl
         // 8.5+ made it variadic (`version requirement...`, TIP 268) and
         // added the min / min- / min-max requirement grammar.
-        // `at_least(2)` is the tight floor for every version (8.4 never
-        // accepts fewer *or more* than 2 — confirmed empirically on
-        // tclsh 8.6.14 that fewer than 2 is a wrong-#-args error there
-        // too); it just doesn't cap the 8.5+ upper bound, which is
-        // unbounded.
+        // Fewer than 2 is an error in every release (tclsh 8.4-9.1).
         arity: Arity::exact(2),
+        arity_windows: VSATISFIES_ARITY_WINDOWS,
         detail: "Returns 1 if version satisfies at least one of the given requirements, 0 otherwise. From Tcl 8.5 (TIP 268) each requirement may be a bare min (min, or a later release with the same major version), min- (min or later, unbounded), or min-max (min inclusive, max exclusive); before 8.5 vsatisfies took exactly one plain version to compare against, under the same \"later, same major version\" rule.",
         synopsis: "package vsatisfies version requirement ?requirement ...?",
         pure: true,

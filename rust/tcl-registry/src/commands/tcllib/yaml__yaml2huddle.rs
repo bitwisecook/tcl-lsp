@@ -33,7 +33,7 @@ pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "yaml::yaml2huddle",
         surface: None,
-        arity: Arity::new(1, 2),
+        arity: Arity::at_least(1),
         hover: Some(HoverSnippet {
             summary: "Parse a YAML string and return a huddle object.",
             synopsis: &["yaml::yaml2huddle ?-file? yamlText"],

@@ -1,0 +1,640 @@
+==== 8.4 file ====
+close $f read -> 1 wrong # args: should be "close channelId" NONE
+eof $f -> 0 0 
+gets $f -> 0 abc 
+puts $f x -> 0  
+close $f write -> 1 wrong # args: should be "close channelId" NONE
+close $f -> 0  
+close $f -> 1 can not find channel named "FILE" NONE
+chan pending input $f -> 1 invalid command name "chan" NONE
+gets $f -> 0 abc 
+chan pending input $f -> 1 invalid command name "chan" NONE
+read $f 4091 -> 0 4091 
+chan pending input $f -> 1 invalid command name "chan" NONE
+read $f 1 -> 0 
+ 
+chan pending input $f -> 1 invalid command name "chan" NONE
+read $f 1 -> 0 a 
+chan pending input $f -> 1 invalid command name "chan" NONE
+read $f 7900 -> 0 7900 
+chan pending input $f -> 1 invalid command name "chan" NONE
+seek $f 0 -> 0  
+chan pending input $f -> 1 invalid command name "chan" NONE
+chan pending output $f -> 1 invalid command name "chan" NONE
+puts $f abcd -> 0  
+flush $f -> 0  
+chan pending output $f -> 1 invalid command name "chan" NONE
+chan truncate $f 10 -> 1 invalid command name "chan" NONE
+file size $name -> 0 12001 
+chan truncate $f -> 1 invalid command name "chan" NONE
+tell $f -> 0 5 
+file size $name -> 0 12001 
+chan truncate $f 1x -> 1 invalid command name "chan" NONE
+close $f -> 0  
+gets $f -> 0 abcd 
+chan pending input $f -> 1 invalid command name "chan" NONE
+chan pending output $f -> 1 invalid command name "chan" NONE
+chan truncate $f 0 -> 1 invalid command name "chan" NONE
+chan pending i $f -> 1 invalid command name "chan" NONE
+chan pending {} $f -> 1 invalid command name "chan" NONE
+close $f w -> 1 wrong # args: should be "close channelId" NONE
+close $f r -> 1 wrong # args: should be "close channelId" NONE
+close $f -> 0  
+close $f write -> 1 wrong # args: should be "close channelId" NONE
+close $f -> 0  
+read $f x -> 1 bad argument "x": should be "nonewline" NONE
+read $f -1 -> 1 bad argument "-1": should be "nonewline" NONE
+read $f nonewline -> 0  
+read $f nonew -> 1 bad argument "nonew": should be "nonewline" NONE
+read $f 1.5 -> 1 expected integer but got "1.5" NONE
+read $f 5000000000 -> 1 integer value too large to represent as non-long integer NONE
+read $f 0x2 -> 0  
+read $f 99999999999999999999 -> 1 integer value too large to represent ARITH IOVERFLOW {integer value too large to represent}
+fconfigure $f -buffersize x -> 1 expected integer but got "x" NONE
+fconfigure $f -buffersize 5 -> 0  
+fconfigure $f -buffersize -> 0 5 
+fconfigure $f -buffersize 2000000 -> 0  
+fconfigure $f -buffersize -> 0 1048576 
+fconfigure $f -buffersize 100 -> 0  
+fconfigure $f -buffersize -> 0 100 
+fconfigure $f -buffersize -1 -> 0  
+fconfigure $f -buffersize -> 0 1 
+fconfigure $f -buffering x -> 1 bad value for -buffering: must be one of full, line, or none NONE
+fconfigure $f -blocking x -> 1 expected boolean value but got "x" NONE
+close $f x -> 1 wrong # args: should be "close channelId" NONE
+==== 8.4 stdin ====
+close $f read -> 1 wrong # args: should be "close channelId" NONE
+eof $f -> 0 0 
+gets $f -> 0 abc 
+puts $f x -> 0  
+close $f write -> 1 wrong # args: should be "close channelId" NONE
+close $f -> 0  
+close $f -> 1 can not find channel named "FILE" NONE
+chan pending input $f -> 1 invalid command name "chan" NONE
+gets $f -> 0 abc 
+chan pending input $f -> 1 invalid command name "chan" NONE
+read $f 4091 -> 0 4091 
+chan pending input $f -> 1 invalid command name "chan" NONE
+read $f 1 -> 0 
+ 
+chan pending input $f -> 1 invalid command name "chan" NONE
+read $f 1 -> 0 a 
+chan pending input $f -> 1 invalid command name "chan" NONE
+read $f 7900 -> 0 7900 
+chan pending input $f -> 1 invalid command name "chan" NONE
+seek $f 0 -> 0  
+chan pending input $f -> 1 invalid command name "chan" NONE
+chan pending output $f -> 1 invalid command name "chan" NONE
+puts $f abcd -> 0  
+flush $f -> 0  
+chan pending output $f -> 1 invalid command name "chan" NONE
+chan truncate $f 10 -> 1 invalid command name "chan" NONE
+file size $name -> 0 12001 
+chan truncate $f -> 1 invalid command name "chan" NONE
+tell $f -> 0 5 
+file size $name -> 0 12001 
+chan truncate $f 1x -> 1 invalid command name "chan" NONE
+close $f -> 0  
+gets $f -> 0 abcd 
+chan pending input $f -> 1 invalid command name "chan" NONE
+chan pending output $f -> 1 invalid command name "chan" NONE
+chan truncate $f 0 -> 1 invalid command name "chan" NONE
+chan pending i $f -> 1 invalid command name "chan" NONE
+chan pending {} $f -> 1 invalid command name "chan" NONE
+close $f w -> 1 wrong # args: should be "close channelId" NONE
+close $f r -> 1 wrong # args: should be "close channelId" NONE
+close $f -> 0  
+close $f write -> 1 wrong # args: should be "close channelId" NONE
+close $f -> 0  
+read $f x -> 1 bad argument "x": should be "nonewline" NONE
+read $f -1 -> 1 bad argument "-1": should be "nonewline" NONE
+read $f nonewline -> 0  
+read $f nonew -> 1 bad argument "nonew": should be "nonewline" NONE
+read $f 1.5 -> 1 expected integer but got "1.5" NONE
+read $f 5000000000 -> 1 integer value too large to represent as non-long integer NONE
+read $f 0x2 -> 0  
+read $f 99999999999999999999 -> 1 integer value too large to represent ARITH IOVERFLOW {integer value too large to represent}
+fconfigure $f -buffersize x -> 1 expected integer but got "x" NONE
+fconfigure $f -buffersize 5 -> 0  
+fconfigure $f -buffersize -> 0 5 
+fconfigure $f -buffersize 2000000 -> 0  
+fconfigure $f -buffersize -> 0 1048576 
+fconfigure $f -buffersize 100 -> 0  
+fconfigure $f -buffersize -> 0 100 
+fconfigure $f -buffersize -1 -> 0  
+fconfigure $f -buffersize -> 0 1 
+fconfigure $f -buffering x -> 1 bad value for -buffering: must be one of full, line, or none NONE
+fconfigure $f -blocking x -> 1 expected boolean value but got "x" NONE
+close $f x -> 1 wrong # args: should be "close channelId" NONE
+==== 8.5 file ====
+close $f read -> 1 wrong # args: should be "close channelId" NONE
+eof $f -> 0 0 
+gets $f -> 0 abc 
+puts $f x -> 0  
+close $f write -> 1 wrong # args: should be "close channelId" NONE
+close $f -> 0  
+close $f -> 1 can not find channel named "FILE" TCL LOOKUP CHANNEL FILE
+chan pending input $f -> 0 0 
+gets $f -> 0 abc 
+chan pending input $f -> 0 4092 
+read $f 4091 -> 0 4091 
+chan pending input $f -> 0 1 
+read $f 1 -> 0 
+ 
+chan pending input $f -> 0 0 
+read $f 1 -> 0 a 
+chan pending input $f -> 0 4095 
+read $f 7900 -> 0 7900 
+chan pending input $f -> 0 4 
+seek $f 0 -> 0  
+chan pending input $f -> 0 0 
+chan pending output $f -> 0 0 
+puts $f abcd -> 0  
+flush $f -> 0  
+chan pending output $f -> 0 0 
+chan truncate $f 10 -> 0  
+file size $name -> 0 10 
+chan truncate $f -> 0  
+tell $f -> 0 5 
+file size $name -> 0 5 
+chan truncate $f 1x -> 1 expected integer but got "1x" TCL VALUE NUMBER
+close $f -> 0  
+gets $f -> 0 abcd 
+chan pending input $f -> 0 0 
+chan pending output $f -> 0 -1 
+chan truncate $f 0 -> 1 error during truncate on "FILE": invalid argument POSIX EINVAL {invalid argument}
+chan pending i $f -> 0 0 
+chan pending {} $f -> 1 ambiguous mode "": must be input or output TCL LOOKUP INDEX mode {}
+close $f w -> 1 wrong # args: should be "close channelId" NONE
+close $f r -> 1 wrong # args: should be "close channelId" NONE
+close $f -> 0  
+close $f write -> 1 wrong # args: should be "close channelId" NONE
+close $f -> 0  
+read $f x -> 1 expected integer but got "x" TCL VALUE NUMBER
+read $f -1 -> 1 expected non-negative integer but got "-1" TCL VALUE NUMBER
+read $f nonewline -> 0  
+read $f nonew -> 1 expected integer but got "nonew" TCL VALUE NUMBER
+read $f 1.5 -> 1 expected integer but got "1.5" TCL VALUE NUMBER
+read $f 5000000000 -> 1 integer value too large to represent as non-long integer ARITH IOVERFLOW {integer value too large to represent as non-long integer}
+read $f 0x2 -> 0  
+read $f 99999999999999999999 -> 1 integer value too large to represent ARITH IOVERFLOW {integer value too large to represent}
+fconfigure $f -buffersize x -> 1 expected integer but got "x" TCL VALUE NUMBER
+fconfigure $f -buffersize 5 -> 0  
+fconfigure $f -buffersize -> 0 5 
+fconfigure $f -buffersize 2000000 -> 0  
+fconfigure $f -buffersize -> 0 1048576 
+fconfigure $f -buffersize 100 -> 0  
+fconfigure $f -buffersize -> 0 100 
+fconfigure $f -buffersize -1 -> 0  
+fconfigure $f -buffersize -> 0 1 
+fconfigure $f -buffering x -> 1 bad value for -buffering: must be one of full, line, or none NONE
+fconfigure $f -blocking x -> 1 expected boolean value but got "x" NONE
+close $f x -> 1 wrong # args: should be "close channelId" NONE
+==== 8.5 stdin ====
+close $f read -> 1 wrong # args: should be "close channelId" NONE
+eof $f -> 0 0 
+gets $f -> 0 abc 
+puts $f x -> 0  
+close $f write -> 1 wrong # args: should be "close channelId" NONE
+close $f -> 0  
+close $f -> 1 can not find channel named "FILE" TCL LOOKUP CHANNEL FILE
+chan pending input $f -> 0 0 
+gets $f -> 0 abc 
+chan pending input $f -> 0 4092 
+read $f 4091 -> 0 4091 
+chan pending input $f -> 0 1 
+read $f 1 -> 0 
+ 
+chan pending input $f -> 0 0 
+read $f 1 -> 0 a 
+chan pending input $f -> 0 4095 
+read $f 7900 -> 0 7900 
+chan pending input $f -> 0 4 
+seek $f 0 -> 0  
+chan pending input $f -> 0 0 
+chan pending output $f -> 0 0 
+puts $f abcd -> 0  
+flush $f -> 0  
+chan pending output $f -> 0 0 
+chan truncate $f 10 -> 0  
+file size $name -> 0 10 
+chan truncate $f -> 0  
+tell $f -> 0 5 
+file size $name -> 0 5 
+chan truncate $f 1x -> 1 expected integer but got "1x" TCL VALUE NUMBER
+close $f -> 0  
+gets $f -> 0 abcd 
+chan pending input $f -> 0 0 
+chan pending output $f -> 0 -1 
+chan truncate $f 0 -> 1 error during truncate on "FILE": invalid argument POSIX EINVAL {invalid argument}
+chan pending i $f -> 0 0 
+chan pending {} $f -> 1 ambiguous mode "": must be input or output TCL LOOKUP INDEX mode {}
+close $f w -> 1 wrong # args: should be "close channelId" NONE
+close $f r -> 1 wrong # args: should be "close channelId" NONE
+close $f -> 0  
+close $f write -> 1 wrong # args: should be "close channelId" NONE
+close $f -> 0  
+read $f x -> 1 expected integer but got "x" TCL VALUE NUMBER
+read $f -1 -> 1 expected non-negative integer but got "-1" TCL VALUE NUMBER
+read $f nonewline -> 0  
+read $f nonew -> 1 expected integer but got "nonew" TCL VALUE NUMBER
+read $f 1.5 -> 1 expected integer but got "1.5" TCL VALUE NUMBER
+read $f 5000000000 -> 1 integer value too large to represent as non-long integer ARITH IOVERFLOW {integer value too large to represent as non-long integer}
+read $f 0x2 -> 0  
+read $f 99999999999999999999 -> 1 integer value too large to represent ARITH IOVERFLOW {integer value too large to represent}
+fconfigure $f -buffersize x -> 1 expected integer but got "x" TCL VALUE NUMBER
+fconfigure $f -buffersize 5 -> 0  
+fconfigure $f -buffersize -> 0 5 
+fconfigure $f -buffersize 2000000 -> 0  
+fconfigure $f -buffersize -> 0 1048576 
+fconfigure $f -buffersize 100 -> 0  
+fconfigure $f -buffersize -> 0 100 
+fconfigure $f -buffersize -1 -> 0  
+fconfigure $f -buffersize -> 0 1 
+fconfigure $f -buffering x -> 1 bad value for -buffering: must be one of full, line, or none NONE
+fconfigure $f -blocking x -> 1 expected boolean value but got "x" NONE
+close $f x -> 1 wrong # args: should be "close channelId" NONE
+==== 8.6 file ====
+close $f read -> 1  NONE
+eof $f -> 0 0 
+gets $f -> 0 abc 
+puts $f x -> 0  
+close $f write -> 1  NONE
+close $f -> 0  
+close $f -> 1 can not find channel named "FILE" TCL LOOKUP CHANNEL FILE
+chan pending input $f -> 0 0 
+gets $f -> 0 abc 
+chan pending input $f -> 0 4092 
+read $f 4091 -> 0 4091 
+chan pending input $f -> 0 1 
+read $f 1 -> 0 
+ 
+chan pending input $f -> 0 0 
+read $f 1 -> 0 a 
+chan pending input $f -> 0 4095 
+read $f 7900 -> 0 7900 
+chan pending input $f -> 0 4 
+seek $f 0 -> 0  
+chan pending input $f -> 0 0 
+chan pending output $f -> 0 0 
+puts $f abcd -> 0  
+flush $f -> 0  
+chan pending output $f -> 0 0 
+chan truncate $f 10 -> 0  
+file size $name -> 0 10 
+chan truncate $f -> 0  
+tell $f -> 0 5 
+file size $name -> 0 5 
+chan truncate $f 1x -> 1 expected integer but got "1x" TCL VALUE NUMBER
+close $f -> 0  
+gets $f -> 0 abcd 
+chan pending input $f -> 0 0 
+chan pending output $f -> 0 -1 
+chan truncate $f 0 -> 1 error during truncate on "FILE": invalid argument POSIX EINVAL {invalid argument}
+chan pending i $f -> 0 0 
+chan pending {} $f -> 1 ambiguous mode "": must be input or output TCL LOOKUP INDEX mode {}
+close $f w -> 1 Half-close of write-side not possible, side not opened or already closed NONE
+close $f r -> 0  
+close $f -> 1 can not find channel named "FILE" TCL LOOKUP CHANNEL FILE
+close $f write -> 0  
+close $f -> 1 can not find channel named "FILE" TCL LOOKUP CHANNEL FILE
+read $f x -> 1 expected non-negative integer but got "x" TCL VALUE NUMBER
+read $f -1 -> 1 expected non-negative integer but got "-1" TCL VALUE NUMBER
+read $f nonewline -> 0  
+read $f nonew -> 1 expected non-negative integer but got "nonew" TCL VALUE NUMBER
+read $f 1.5 -> 1 expected non-negative integer but got "1.5" TCL VALUE NUMBER
+read $f 5000000000 -> 1 expected non-negative integer but got "5000000000" TCL VALUE NUMBER
+read $f 0x2 -> 0  
+read $f 99999999999999999999 -> 1 expected non-negative integer but got "99999999999999999999" TCL VALUE NUMBER
+fconfigure $f -buffersize x -> 1 expected integer but got "x" TCL VALUE INTEGER
+fconfigure $f -buffersize 5 -> 0  
+fconfigure $f -buffersize -> 0 5 
+fconfigure $f -buffersize 2000000 -> 0  
+fconfigure $f -buffersize -> 0 1048576 
+fconfigure $f -buffersize 100 -> 0  
+fconfigure $f -buffersize -> 0 100 
+fconfigure $f -buffersize -1 -> 0  
+fconfigure $f -buffersize -> 0 1 
+fconfigure $f -buffering x -> 1 bad value for -buffering: must be one of full, line, or none NONE
+fconfigure $f -blocking x -> 1 expected boolean value but got "x" TCL VALUE BOOLEAN
+close $f x -> 1 bad direction "x": must be read or write TCL LOOKUP INDEX direction x
+==== 8.6 stdin ====
+close $f read -> 1  NONE
+eof $f -> 0 0 
+gets $f -> 0 abc 
+puts $f x -> 0  
+close $f write -> 1  NONE
+close $f -> 0  
+close $f -> 1 can not find channel named "FILE" TCL LOOKUP CHANNEL FILE
+chan pending input $f -> 0 0 
+gets $f -> 0 abc 
+chan pending input $f -> 0 4092 
+read $f 4091 -> 0 4091 
+chan pending input $f -> 0 1 
+read $f 1 -> 0 
+ 
+chan pending input $f -> 0 0 
+read $f 1 -> 0 a 
+chan pending input $f -> 0 4095 
+read $f 7900 -> 0 7900 
+chan pending input $f -> 0 4 
+seek $f 0 -> 0  
+chan pending input $f -> 0 0 
+chan pending output $f -> 0 0 
+puts $f abcd -> 0  
+flush $f -> 0  
+chan pending output $f -> 0 0 
+chan truncate $f 10 -> 0  
+file size $name -> 0 10 
+chan truncate $f -> 0  
+tell $f -> 0 5 
+file size $name -> 0 5 
+chan truncate $f 1x -> 1 expected integer but got "1x" TCL VALUE NUMBER
+close $f -> 0  
+gets $f -> 0 abcd 
+chan pending input $f -> 0 0 
+chan pending output $f -> 0 -1 
+chan truncate $f 0 -> 1 error during truncate on "FILE": invalid argument POSIX EINVAL {invalid argument}
+chan pending i $f -> 0 0 
+chan pending {} $f -> 1 ambiguous mode "": must be input or output TCL LOOKUP INDEX mode {}
+close $f w -> 1 Half-close of write-side not possible, side not opened or already closed NONE
+close $f r -> 0  
+close $f -> 1 can not find channel named "FILE" TCL LOOKUP CHANNEL FILE
+close $f write -> 0  
+close $f -> 1 can not find channel named "FILE" TCL LOOKUP CHANNEL FILE
+read $f x -> 1 expected non-negative integer but got "x" TCL VALUE NUMBER
+read $f -1 -> 1 expected non-negative integer but got "-1" TCL VALUE NUMBER
+read $f nonewline -> 0  
+read $f nonew -> 1 expected non-negative integer but got "nonew" TCL VALUE NUMBER
+read $f 1.5 -> 1 expected non-negative integer but got "1.5" TCL VALUE NUMBER
+read $f 5000000000 -> 1 expected non-negative integer but got "5000000000" TCL VALUE NUMBER
+read $f 0x2 -> 0  
+read $f 99999999999999999999 -> 1 expected non-negative integer but got "99999999999999999999" TCL VALUE NUMBER
+fconfigure $f -buffersize x -> 1 expected integer but got "x" TCL VALUE INTEGER
+fconfigure $f -buffersize 5 -> 0  
+fconfigure $f -buffersize -> 0 5 
+fconfigure $f -buffersize 2000000 -> 0  
+fconfigure $f -buffersize -> 0 1048576 
+fconfigure $f -buffersize 100 -> 0  
+fconfigure $f -buffersize -> 0 100 
+fconfigure $f -buffersize -1 -> 0  
+fconfigure $f -buffersize -> 0 1 
+fconfigure $f -buffering x -> 1 bad value for -buffering: must be one of full, line, or none NONE
+fconfigure $f -blocking x -> 1 expected boolean value but got "x" TCL VALUE BOOLEAN
+close $f x -> 1 bad direction "x": must be read or write TCL LOOKUP INDEX direction x
+==== 9.0 file ====
+close $f read -> 1  NONE
+eof $f -> 0 0 
+gets $f -> 0 abc 
+puts $f x -> 0  
+close $f write -> 1  NONE
+close $f -> 0  
+close $f -> 1 can not find channel named "FILE" TCL LOOKUP CHANNEL FILE
+chan pending input $f -> 0 0 
+gets $f -> 0 abc 
+chan pending input $f -> 0 4092 
+read $f 4091 -> 0 4091 
+chan pending input $f -> 0 1 
+read $f 1 -> 0 
+ 
+chan pending input $f -> 0 0 
+read $f 1 -> 0 a 
+chan pending input $f -> 0 4095 
+read $f 7900 -> 0 7900 
+chan pending input $f -> 0 4 
+seek $f 0 -> 0  
+chan pending input $f -> 0 0 
+chan pending output $f -> 0 0 
+puts $f abcd -> 0  
+flush $f -> 0  
+chan pending output $f -> 0 0 
+chan truncate $f 10 -> 0  
+file size $name -> 0 10 
+chan truncate $f -> 0  
+tell $f -> 0 5 
+file size $name -> 0 5 
+chan truncate $f 1x -> 1 expected integer but got "1x" TCL VALUE NUMBER
+close $f -> 0  
+gets $f -> 0 abcd 
+chan pending input $f -> 0 0 
+chan pending output $f -> 0 -1 
+chan truncate $f 0 -> 1 error during truncate on "FILE": invalid argument POSIX EINVAL {invalid argument}
+chan pending i $f -> 0 0 
+chan pending {} $f -> 1 ambiguous mode "": must be input or output TCL LOOKUP INDEX mode {}
+close $f w -> 1 Half-close of write-side not possible, side not opened or already closed NONE
+close $f r -> 0  
+close $f -> 1 can not find channel named "FILE" TCL LOOKUP CHANNEL FILE
+close $f write -> 0  
+close $f -> 1 can not find channel named "FILE" TCL LOOKUP CHANNEL FILE
+read $f x -> 1 expected non-negative integer but got "x" TCL VALUE NUMBER
+read $f -1 -> 1 expected non-negative integer but got "-1" TCL VALUE NUMBER
+read $f nonewline -> 1 expected non-negative integer but got "nonewline" TCL VALUE NUMBER
+read $f nonew -> 1 expected non-negative integer but got "nonew" TCL VALUE NUMBER
+read $f 1.5 -> 1 expected non-negative integer but got "1.5" TCL VALUE NUMBER
+read $f 5000000000 -> 0  
+read $f 0x2 -> 0  
+read $f 99999999999999999999 -> 1 expected non-negative integer but got "99999999999999999999" TCL VALUE NUMBER
+fconfigure $f -buffersize x -> 1 expected integer but got "x" TCL VALUE NUMBER
+fconfigure $f -buffersize 5 -> 0  
+fconfigure $f -buffersize -> 0 5 
+fconfigure $f -buffersize 2000000 -> 0  
+fconfigure $f -buffersize -> 0 1048576 
+fconfigure $f -buffersize 100 -> 0  
+fconfigure $f -buffersize -> 0 100 
+fconfigure $f -buffersize -1 -> 0  
+fconfigure $f -buffersize -> 0 1 
+fconfigure $f -buffering x -> 1 bad value for -buffering: must be one of full, line, or none NONE
+fconfigure $f -blocking x -> 1 expected boolean value but got "x" TCL VALUE BOOLEAN
+close $f x -> 1 bad direction "x": must be read or write TCL LOOKUP INDEX direction x
+==== 9.0 stdin ====
+close $f read -> 1  NONE
+eof $f -> 0 0 
+gets $f -> 0 abc 
+puts $f x -> 0  
+close $f write -> 1  NONE
+close $f -> 0  
+close $f -> 1 can not find channel named "FILE" TCL LOOKUP CHANNEL FILE
+chan pending input $f -> 0 0 
+gets $f -> 0 abc 
+chan pending input $f -> 0 4092 
+read $f 4091 -> 0 4091 
+chan pending input $f -> 0 1 
+read $f 1 -> 0 
+ 
+chan pending input $f -> 0 0 
+read $f 1 -> 0 a 
+chan pending input $f -> 0 4095 
+read $f 7900 -> 0 7900 
+chan pending input $f -> 0 4 
+seek $f 0 -> 0  
+chan pending input $f -> 0 0 
+chan pending output $f -> 0 0 
+puts $f abcd -> 0  
+flush $f -> 0  
+chan pending output $f -> 0 0 
+chan truncate $f 10 -> 0  
+file size $name -> 0 10 
+chan truncate $f -> 0  
+tell $f -> 0 5 
+file size $name -> 0 5 
+chan truncate $f 1x -> 1 expected integer but got "1x" TCL VALUE NUMBER
+close $f -> 0  
+gets $f -> 0 abcd 
+chan pending input $f -> 0 0 
+chan pending output $f -> 0 -1 
+chan truncate $f 0 -> 1 error during truncate on "FILE": invalid argument POSIX EINVAL {invalid argument}
+chan pending i $f -> 0 0 
+chan pending {} $f -> 1 ambiguous mode "": must be input or output TCL LOOKUP INDEX mode {}
+close $f w -> 1 Half-close of write-side not possible, side not opened or already closed NONE
+close $f r -> 0  
+close $f -> 1 can not find channel named "FILE" TCL LOOKUP CHANNEL FILE
+close $f write -> 0  
+close $f -> 1 can not find channel named "FILE" TCL LOOKUP CHANNEL FILE
+read $f x -> 1 expected non-negative integer but got "x" TCL VALUE NUMBER
+read $f -1 -> 1 expected non-negative integer but got "-1" TCL VALUE NUMBER
+read $f nonewline -> 1 expected non-negative integer but got "nonewline" TCL VALUE NUMBER
+read $f nonew -> 1 expected non-negative integer but got "nonew" TCL VALUE NUMBER
+read $f 1.5 -> 1 expected non-negative integer but got "1.5" TCL VALUE NUMBER
+read $f 5000000000 -> 0  
+read $f 0x2 -> 0  
+read $f 99999999999999999999 -> 1 expected non-negative integer but got "99999999999999999999" TCL VALUE NUMBER
+fconfigure $f -buffersize x -> 1 expected integer but got "x" TCL VALUE NUMBER
+fconfigure $f -buffersize 5 -> 0  
+fconfigure $f -buffersize -> 0 5 
+fconfigure $f -buffersize 2000000 -> 0  
+fconfigure $f -buffersize -> 0 1048576 
+fconfigure $f -buffersize 100 -> 0  
+fconfigure $f -buffersize -> 0 100 
+fconfigure $f -buffersize -1 -> 0  
+fconfigure $f -buffersize -> 0 1 
+fconfigure $f -buffering x -> 1 bad value for -buffering: must be one of full, line, or none NONE
+fconfigure $f -blocking x -> 1 expected boolean value but got "x" TCL VALUE BOOLEAN
+close $f x -> 1 bad direction "x": must be read or write TCL LOOKUP INDEX direction x
+==== 9.1 file ====
+close $f read -> 1  NONE
+eof $f -> 0 0 
+gets $f -> 0 abc 
+puts $f x -> 0  
+close $f write -> 1  NONE
+close $f -> 0  
+close $f -> 1 can not find channel named "FILE" TCL LOOKUP CHANNEL FILE
+chan pending input $f -> 0 0 
+gets $f -> 0 abc 
+chan pending input $f -> 0 4092 
+read $f 4091 -> 0 4091 
+chan pending input $f -> 0 1 
+read $f 1 -> 0 
+ 
+chan pending input $f -> 0 0 
+read $f 1 -> 0 a 
+chan pending input $f -> 0 4095 
+read $f 7900 -> 0 7900 
+chan pending input $f -> 0 4 
+seek $f 0 -> 0  
+chan pending input $f -> 0 0 
+chan pending output $f -> 0 0 
+puts $f abcd -> 0  
+flush $f -> 0  
+chan pending output $f -> 0 0 
+chan truncate $f 10 -> 0  
+file size $name -> 0 10 
+chan truncate $f -> 0  
+tell $f -> 0 5 
+file size $name -> 0 5 
+chan truncate $f 1x -> 1 expected integer but got "1x" TCL VALUE NUMBER
+close $f -> 0  
+gets $f -> 0 abcd 
+chan pending input $f -> 0 0 
+chan pending output $f -> 0 -1 
+chan truncate $f 0 -> 1 error during truncate on "FILE": invalid argument POSIX EINVAL {invalid argument}
+chan pending i $f -> 0 0 
+chan pending {} $f -> 1 ambiguous mode "": must be input or output TCL LOOKUP INDEX mode {}
+close $f w -> 1 Half-close of write-side not possible, side not opened or already closed NONE
+close $f r -> 0  
+close $f -> 1 can not find channel named "FILE" TCL LOOKUP CHANNEL FILE
+close $f write -> 0  
+close $f -> 1 can not find channel named "FILE" TCL LOOKUP CHANNEL FILE
+read $f x -> 1 expected non-negative integer but got "x" TCL VALUE NUMBER
+read $f -1 -> 1 expected non-negative integer but got "-1" TCL VALUE NUMBER
+read $f nonewline -> 1 expected non-negative integer but got "nonewline" TCL VALUE NUMBER
+read $f nonew -> 1 expected non-negative integer but got "nonew" TCL VALUE NUMBER
+read $f 1.5 -> 1 expected non-negative integer but got "1.5" TCL VALUE NUMBER
+read $f 5000000000 -> 0  
+read $f 0x2 -> 0  
+read $f 99999999999999999999 -> 1 expected non-negative integer but got "99999999999999999999" TCL VALUE NUMBER
+fconfigure $f -buffersize x -> 1 expected integer but got "x" TCL VALUE NUMBER
+fconfigure $f -buffersize 5 -> 0  
+fconfigure $f -buffersize -> 0 5 
+fconfigure $f -buffersize 2000000 -> 0  
+fconfigure $f -buffersize -> 0 1048576 
+fconfigure $f -buffersize 100 -> 0  
+fconfigure $f -buffersize -> 0 100 
+fconfigure $f -buffersize -1 -> 0  
+fconfigure $f -buffersize -> 0 1 
+fconfigure $f -buffering x -> 1 bad value for -buffering: must be one of full, line, or none NONE
+fconfigure $f -blocking x -> 1 expected boolean value but got "x" TCL VALUE BOOLEAN
+close $f x -> 1 bad direction "x": must be read or write TCL LOOKUP INDEX direction x
+==== 9.1 stdin ====
+close $f read -> 1  NONE
+eof $f -> 0 0 
+gets $f -> 0 abc 
+puts $f x -> 0  
+close $f write -> 1  NONE
+close $f -> 0  
+close $f -> 1 can not find channel named "FILE" TCL LOOKUP CHANNEL FILE
+chan pending input $f -> 0 0 
+gets $f -> 0 abc 
+chan pending input $f -> 0 4092 
+read $f 4091 -> 0 4091 
+chan pending input $f -> 0 1 
+read $f 1 -> 0 
+ 
+chan pending input $f -> 0 0 
+read $f 1 -> 0 a 
+chan pending input $f -> 0 4095 
+read $f 7900 -> 0 7900 
+chan pending input $f -> 0 4 
+seek $f 0 -> 0  
+chan pending input $f -> 0 0 
+chan pending output $f -> 0 0 
+puts $f abcd -> 0  
+flush $f -> 0  
+chan pending output $f -> 0 0 
+chan truncate $f 10 -> 0  
+file size $name -> 0 10 
+chan truncate $f -> 0  
+tell $f -> 0 5 
+file size $name -> 0 5 
+chan truncate $f 1x -> 1 expected integer but got "1x" TCL VALUE NUMBER
+close $f -> 0  
+gets $f -> 0 abcd 
+chan pending input $f -> 0 0 
+chan pending output $f -> 0 -1 
+chan truncate $f 0 -> 1 error during truncate on "FILE": invalid argument POSIX EINVAL {invalid argument}
+chan pending i $f -> 0 0 
+chan pending {} $f -> 1 ambiguous mode "": must be input or output TCL LOOKUP INDEX mode {}
+close $f w -> 1 Half-close of write-side not possible, side not opened or already closed NONE
+close $f r -> 0  
+close $f -> 1 can not find channel named "FILE" TCL LOOKUP CHANNEL FILE
+close $f write -> 0  
+close $f -> 1 can not find channel named "FILE" TCL LOOKUP CHANNEL FILE
+read $f x -> 1 expected non-negative integer but got "x" TCL VALUE NUMBER
+read $f -1 -> 1 expected non-negative integer but got "-1" TCL VALUE NUMBER
+read $f nonewline -> 1 expected non-negative integer but got "nonewline" TCL VALUE NUMBER
+read $f nonew -> 1 expected non-negative integer but got "nonew" TCL VALUE NUMBER
+read $f 1.5 -> 1 expected non-negative integer but got "1.5" TCL VALUE NUMBER
+read $f 5000000000 -> 0  
+read $f 0x2 -> 0  
+read $f 99999999999999999999 -> 1 expected non-negative integer but got "99999999999999999999" TCL VALUE NUMBER
+fconfigure $f -buffersize x -> 1 expected integer but got "x" TCL VALUE NUMBER
+fconfigure $f -buffersize 5 -> 0  
+fconfigure $f -buffersize -> 0 5 
+fconfigure $f -buffersize 2000000 -> 0  
+fconfigure $f -buffersize -> 0 1048576 
+fconfigure $f -buffersize 100 -> 0  
+fconfigure $f -buffersize -> 0 100 
+fconfigure $f -buffersize -1 -> 0  
+fconfigure $f -buffersize -> 0 1 
+fconfigure $f -buffering x -> 1 bad value for -buffering: must be one of full, line, or none NONE
+fconfigure $f -blocking x -> 1 expected boolean value but got "x" TCL VALUE BOOLEAN
+close $f x -> 1 bad direction "x": must be read or write TCL LOOKUP INDEX direction x

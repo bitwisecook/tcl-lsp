@@ -186,6 +186,33 @@ pub fn document_symbols(
     document_symbols_from_analysis(source, &analysis)
 }
 
+/// The test cases of a document, in source order: what an editor's test panel
+/// lists and puts a run button beside.
+///
+/// A test whose name is computed at run time has no entry here. The runner
+/// reports it by name and line when it runs.
+#[must_use]
+pub fn tests_from_analysis(source: &str, analysis: &AnalysisResult) -> Vec<DocumentSymbol> {
+    let line_index = LineIndex::new(source);
+    let mut tests: Vec<_> = analysis
+        .all_defined_symbols
+        .iter()
+        .filter(|symbol| symbol.kind == tcl_registry::DefinedSymbolKind::Test)
+        .collect();
+    tests.sort_by_key(|symbol| symbol.name_span.start());
+    tests
+        .into_iter()
+        .map(|symbol| DocumentSymbol {
+            name: symbol.name.clone(),
+            detail: symbol.detail.clone().filter(|detail| !detail.is_empty()),
+            kind: SymbolKind::Test,
+            range: span_to_range(source, &line_index, symbol.full_span),
+            selection_range: span_to_range(source, &line_index, symbol.name_span),
+            children: Vec::new(),
+        })
+        .collect()
+}
+
 /// Build the outline from an *already-computed* [`AnalysisResult`].
 ///
 /// The server caches a per-document analysis (populated by didOpen /
@@ -1043,6 +1070,37 @@ mod tests {
         let sym = find(&symbols, "my-case-1").expect("test name should be a symbol");
         assert_eq!(sym.kind, SymbolKind::Test);
         assert_eq!(sym.detail.as_deref(), Some("verifies the widget"));
+    }
+
+    #[test]
+    fn the_tests_of_a_document_are_listed_in_order_without_its_other_symbols() {
+        let source = concat!(
+            "package require tcltest\n",
+            "namespace import ::tcltest::*\n",
+            "testConstraint fast 1\n",
+            "namespace eval ns { test b-1 {} {set x 1} 1 }\n",
+            "proc p {} {}\n",
+            "test a-1 {\u{1f600} first} -body { p } -result {}\n",
+            "test a-1 {again} -body { p } -result {}\n",
+            "test $undefined {computed} -body { p }\n",
+        );
+        let mut analyser = Analyser::new();
+        let analysis = analyser.analyse(source, "tcl8.6");
+        let tests = tests_from_analysis(source, &analysis);
+        let listed: Vec<_> = tests
+            .iter()
+            .map(|test| (test.name.as_str(), test.detail.as_deref()))
+            .collect();
+        assert_eq!(
+            listed,
+            [
+                ("b-1", None),
+                ("a-1", Some("\u{1f600} first")),
+                ("a-1", Some("again")),
+            ]
+        );
+        assert_eq!(tests[1].selection_range.start_line, 5);
+        assert_eq!(tests[1].selection_range.start_character, 5);
     }
 
     #[test]

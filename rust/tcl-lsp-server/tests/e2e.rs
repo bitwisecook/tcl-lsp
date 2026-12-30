@@ -51,6 +51,8 @@ mod edit_tracking_stress;
 mod editor_features;
 #[path = "e2e/environment_notice.rs"]
 mod environment_notice;
+#[path = "e2e/helper_imports.rs"]
+mod helper_imports;
 #[path = "e2e/hover.rs"]
 mod hover;
 #[path = "e2e/invariants.rs"]
@@ -134,8 +136,14 @@ mod issue3109_import_lifetime;
 mod issue3110_failed_rename;
 #[path = "e2e/issue3196_import_history.rs"]
 mod issue3196_import_history;
+#[path = "e2e/issue3539_import_renames.rs"]
+mod issue3539_import_renames;
+#[path = "e2e/issue3569_reused_names.rs"]
+mod issue3569_reused_names;
 #[path = "e2e/issue3582_qualified_definition_commands.rs"]
 mod issue3582_qualified_definition_commands;
+#[path = "e2e/issue3606_command_word_variables.rs"]
+mod issue3606_command_word_variables;
 #[path = "e2e/issue923_class_refs.rs"]
 mod issue923_class_refs;
 #[path = "e2e/issue923_crossdoc.rs"]
@@ -194,6 +202,8 @@ mod tcloo_dispatch_references;
 mod tcloo_navigation;
 #[path = "e2e/test_names.rs"]
 mod test_names;
+#[path = "e2e/test_runner.rs"]
+mod test_runner;
 #[path = "e2e/tk_dialect.rs"]
 mod tk_dialect;
 #[path = "e2e/unicode_positions.rs"]

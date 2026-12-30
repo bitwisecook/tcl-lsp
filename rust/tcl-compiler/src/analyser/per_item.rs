@@ -932,6 +932,9 @@ impl Analyser {
             site.rebase(delta, &db.scope_path);
             self.proven_sites.push(site);
         }
+        let reads = std::mem::take(&mut frag.unbound_reads).into_iter();
+        self.early_var_reads
+            .extend(reads.filter_map(|read| read.rebased(&[], (delta, &db.scope_path))));
         self.graft_fragment_pending(db, frag, delta);
     }
 
@@ -1238,6 +1241,7 @@ impl Analyser {
         self.pending_w143.extend(frag.private_ns_calls);
         // A dynamic interp operation anywhere makes existence unknowable.
         self.dynamic_interp_ops |= frag.dynamic_interp_ops;
+        self.unnamed_interp_created |= frag.unnamed_interp_created;
         // Queue captured instance creations (offsets already rebased to
         // absolute) for the global post-graft replay
         // ([`Self::replay_deferred_instances`]), tagged with whether they
@@ -1367,6 +1371,8 @@ pub struct BodyFragment {
     class_sites: Vec<super::state::VarCommandSite>,
     /// Literal checks awaiting the document's proven word values.
     proven_sites: Vec<super::diagnostics::ProvenSite>,
+    /// Reads of a name the body does not bind, from the body's own frame.
+    unbound_reads: Vec<super::scope::EarlyVarRead>,
     /// Why this body has to be walked with its document, if it does.
     fallback: Option<PerItemFallback>,
     /// Qualified (`::`/`static::`) reads that missed the isolated body's empty
@@ -1442,6 +1448,7 @@ pub struct BodyFragment {
     var_literal_checks: Vec<(tcl_core_types::DiagCode, String, Token)>,
     /// The body used a dynamic interp path ([`super::state::Analyser::dynamic_interp_ops`]).
     dynamic_interp_ops: bool,
+    unnamed_interp_created: bool,
     creates_named_interpreter: bool,
     /// Deferred diagnostic sites, body-relative until the graft rebases them.
     deferred_diagnostics: super::state::DeferredDiagnostics,
@@ -1478,6 +1485,14 @@ fn seed_ensemble_facts(a: &mut super::state::Analyser, db: &DeferredBody) {
     a.result
         .prefixless_ensembles
         .extend(db.prefixless_ensembles.iter().cloned());
+}
+
+/// The reads of an isolated body that found no variable, relative to the body.
+fn unbound_body_reads(a: &mut Analyser, proc_path: &[usize]) -> Vec<super::scope::EarlyVarRead> {
+    a.attach_early_var_reads()
+        .into_iter()
+        .filter_map(|read| read.rebased(proc_path, (0, &[])))
+        .collect()
 }
 
 /// Analyse one `proc` **or method** body as an isolated unit at **offset 0** — a
@@ -1590,6 +1605,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
     } else {
         a.analyse_irules_proc_body(&db.body_text, body_tok, &proc_path);
     }
+    let unbound_reads = unbound_body_reads(&mut a, &proc_path);
     let fallback = body_fallback(&mut a, &proc_path);
     let proc_scope = super::scope::scope_at_mut(&mut a.result.global_scope, &proc_path)
         .expect("reconstructed proc scope")
@@ -1607,6 +1623,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         cmd_sites: a.cmd_command_sites,
         class_sites: a.class_command_sites,
         proven_sites: a.proven_sites,
+        unbound_reads,
         fallback,
         global_reads: a.capture_global_reads.unwrap_or_default(),
         global_defs: a.capture_global_defs.unwrap_or_default(),
@@ -1627,6 +1644,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         widget_sites: a.widget_dispatch_sites,
         var_literal_checks: a.pending_var_literal_checks,
         dynamic_interp_ops: a.dynamic_interp_ops,
+        unnamed_interp_created: a.unnamed_interp_created,
         creates_named_interpreter: !a.possible_interp_creates.is_empty(),
         deferred_diagnostics: a.deferred_diagnostics,
         minted_synthetics: a.minted_synthetic_names,
@@ -2564,6 +2582,40 @@ mod tests {
         (a.per_item_fallback, got)
     }
 
+    /// A whole-file fallback reads what the host gave this analyser: the
+    /// pinned BIG-IP release and the file's path.
+    #[test]
+    fn a_fallback_keeps_the_hosts_inputs() {
+        const IMPORT: &str = "proc p {} { namespace import ::a::b }\n";
+        for (head, dialect, release, path) in [
+            (
+                "when RULE_INIT { HTTP::respond 200 content {lab} }\n",
+                "f5-irules",
+                Some("21.1.0.1"),
+                None,
+            ),
+            ("puts $dir\n", "tcl8.6", None, Some("/pkg/pkgIndex.tcl")),
+        ] {
+            let source = format!("{head}{IMPORT}");
+            let analyser = |release: Option<&str>, path: Option<&str>| {
+                Analyser::new()
+                    .with_bigip_version(release.map(str::to_owned))
+                    .with_file_path(path.map(str::to_owned))
+            };
+            let want = analyser(release, path).analyse(&source, dialect);
+            let without = analyser(None, None).analyse(&source, dialect);
+            assert_ne!(want.diagnostics, without.diagnostics, "{source}");
+
+            let mut per_item = analyser(release, path);
+            let got = per_item.analyse_per_item(&source, dialect);
+            assert_eq!(
+                per_item.per_item_fallback,
+                Some(PerItemFallback::EnclosingContext)
+            );
+            assert_eq!(got.diagnostics, want.diagnostics, "{source}");
+        }
+    }
+
     /// Assert that `src` reaches the incremental fast path — i.e. no gate
     /// fired.  Also asserts byte-identity with the whole-file walk, so a
     /// widened gate can never buy speed with a wrong answer.
@@ -2878,6 +2930,18 @@ mod tests {
         // `tcltest::test`, whose scripts share the caller's frame (#2286).
         eq("package require tcltest\nnamespace import ::tcltest::*\n\
             test t-1 {} -setup {set pdata 1} -body {catch {puts [list $pdata]} e; return $e}\n");
+    }
+
+    #[test]
+    fn snit_bodies_and_test_local_procedures_match_3628() {
+        eq("package require tcltest\nnamespace import ::tcltest::*\n\
+            package require snit\nnamespace import ::snit::*\n\
+            proc c {} {}\n\
+            test s-1 {} -body {type dog {\nproc c {x} {return $x}\n\
+            typemethod t {} {c 1; c 1 2}\n}\ndog t}\n\
+            test s-2 {} -body {proc b {} {c 1}\nproc c {a b} {}\nb}\n\
+            proc late {} {snit::macro m {n} {method $n {} {}\nproc c {} {}\nmethod a}}\n\
+            snit::macro k {} {option -a 1\nvariable v 2\ntypemethod b}\n");
     }
 
     #[test]

@@ -702,12 +702,15 @@ fn code_computed_for_another_frame_bars_no_local() {
         "after 0 [list g $item]",
         "fileevent stdin readable [list g $item]",
         "proc $item {} $item",
-        "apply $item 1",
     ] {
         let source = format!("proc p {{}} {{set item 1; {body}}}\n");
         let (minified, _) = minify_tcl_compact(&source, dialect, false, registry);
         assert!(minified.contains("{set a 1;"), "{minified}");
     }
+    // A lambda in a value may name a local of its caller (`upvar 1 item x`).
+    let source = "proc p {} {set item 1; apply $item 1}\n";
+    let (minified, _) = minify_tcl_compact(source, dialect, false, registry);
+    assert!(minified.contains("{set item 1;"), "{minified}");
 }
 
 /// #3351: a backslash-newline separates the words of an expression.
@@ -1058,4 +1061,149 @@ fn the_aliases_of_two_files_do_not_collide() {
             |script: &str| run_script_utf8(&tclsh.path, script.as_bytes()).expect("run program");
         assert_eq!(run(&minified).stdout, run(&original).stdout, "{minified}");
     }
+}
+
+/// Stand-ins for the package procedures of
+/// [`a_name_handed_to_a_package_keeps_its_variable`], with the way each finds
+/// its variables. The programs are minified without them.
+const PACKAGES: &str = r#"
+namespace eval cmdline {
+    proc getopt {argvVar options optVar valVar} {
+        upvar 1 $argvVar argv $optVar option $valVar value
+        if {![llength $argv]} {return 0}
+        set option [lindex $argv 0]; set value [lindex $argv 1]
+        set argv [lrange $argv 2 end]; return 1
+    }
+    proc getoptions {argvVar options} {
+        upvar 1 $argvVar argv
+        set first $argv; set argv {}; return [list first $first]
+    }
+}
+namespace eval asn {
+    proc asnGetInteger {data_var int_var} {
+        upvar 1 $data_var data $int_var int
+        set int [lindex $data 0]; set data [lrange $data 1 end]; return
+    }
+}
+namespace eval html {
+    proc foreach {vars vals body} {
+        set out {}
+        ::foreach v $vals {
+            append out [uplevel 1 "::set $vars [list $v]; subst [list $body]"]
+        }
+        return $out
+    }
+}
+namespace eval htmlparse {
+    proc parse {args} {upvar 1 [lindex $args 1] rest; set rest 7; return}
+}
+"#;
+
+/// A command of a package can use `upvar` on any word it is given.
+#[test]
+fn a_name_handed_to_a_package_keeps_its_variable() {
+    let programs = [
+        "set argv {-v file -w more}\n\
+         while {[cmdline::getopt argv {v.arg w.arg} option value]} {puts $option,$value}\n\
+         puts <$argv>",
+        "set status [catch {cmdline::getopt words {v} option value} message]\nputs $status",
+        "set arguments {-v file}; set options {{v {}}}\n\
+         array set params [::cmdline::getoptions arguments $options]\n\
+         puts $params(first),$arguments",
+        "set payload {5 6}\nasn::asnGetInteger payload number\nputs $number,$payload",
+        // The registry does not describe these words.
+        "set items {a b}\nputs [html::foreach item $items {<$item>}]",
+        "set text {<p}\nhtmlparse::parse -incvar rest $text\nputs $rest",
+    ];
+    // The optimiser does not follow a computed word to the variable it names.
+    let computed = [
+        "set total 4; set which total\nhtmlparse::parse -incvar $which x\nputs $total",
+        "set total 4; set which \"to\\x74al\"\nhtmlparse::parse -incvar $which x\nputs $total",
+    ];
+    for version in [TclVersion::V8_6, TclVersion::V9_0] {
+        let Some(tclsh) = witness_tclsh(version) else {
+            continue;
+        };
+        let name = format!("tcl{}", version.version_string());
+        let dialect = DialectProfile::find(&name).expect("release dialect");
+        let registry = static_context_for(&name).commands();
+        for program in programs.iter().chain(&computed) {
+            for source in [
+                format!("{program}\n"),
+                format!("proc run {{argument}} {{\n{program}\n}}\nrun 1\n"),
+                format!("apply {{{{argument}} {{\n{program}\n}}}} 1\n"),
+            ] {
+                let run = |script: &str| {
+                    let script = format!("{PACKAGES}\n{script}");
+                    run_script_utf8(&tclsh.path, script.as_bytes()).expect("run program")
+                };
+                let original = run(&source);
+                assert_eq!(original.exit_code, Some(0), "{source}");
+                for isolated in [false, true] {
+                    let compact = minify_tcl_compact(&source, dialect, isolated, registry).0;
+                    let mut minified = vec![compact];
+                    if programs.contains(program) {
+                        let aggressive =
+                            minify_tcl_aggressive(&source, dialect, isolated, registry);
+                        minified.push(aggressive.source);
+                    }
+                    for minified in minified {
+                        let rewritten = run(&minified);
+                        assert_eq!(
+                            (rewritten.exit_code, &rewritten.stdout),
+                            (original.exit_code, &original.stdout),
+                            "{name}: {minified}\n{}",
+                            String::from_utf8_lossy(&rewritten.stderr)
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// An alias can hold the name of a variable of its caller.
+#[test]
+fn a_name_held_by_an_alias_keeps_its_variable() {
+    assert_same_behaviour(
+        EVERY,
+        &[
+            (
+                TclVersion::V8_4,
+                "interp alias {} bump {} incr counter\n\
+                 proc p {} {set counter 1; bump; bump 5; return $counter}\nputs [p]\n",
+            ),
+            (
+                TclVersion::V8_4,
+                "proc p {} {interp alias {} keep {} set saved; keep 5; return $saved}\n\
+                 puts [p]\n",
+            ),
+            (
+                TclVersion::V8_4,
+                "set which counter\ninterp alias {} bump {} incr $which\n\
+                 proc p {} {set counter 1; bump; return $counter}\nputs [p]\n",
+            ),
+        ],
+    );
+}
+
+/// Only the variables a package's command can name keep their names.
+#[test]
+fn values_handed_to_a_package_are_still_renamed() {
+    let dialect = DialectProfile::find("tcl9.0").expect("release dialect");
+    let registry = static_context_for("tcl9.0").commands();
+    for body in [
+        "csv::join $record",
+        "base32::encode $record; puts record",
+        "cmdline::getopt argv {v} option value",
+        "htmlparse::parse -incvar rest $record",
+        "puts record",
+    ] {
+        let source = format!("proc p {{}} {{set record 1; {body}}}\n");
+        let (minified, _) = minify_tcl_compact(&source, dialect, false, registry);
+        assert!(!minified.contains("set record"), "{minified}");
+    }
+    let source = "proc p {} {set record 1; htmlparse::parse $record; puts record}\n";
+    let (minified, _) = minify_tcl_compact(source, dialect, false, registry);
+    assert!(minified.contains("{set record 1;"), "{minified}");
 }

@@ -30,7 +30,7 @@
 
 use tcl_dialect::TclVersion;
 use tcl_syntax::text::TclText;
-use tcl_syntax::value::ValueOps;
+use tcl_syntax::value::{ValueError, ValueOps};
 
 use crate::error::CmdError;
 use crate::index::{self, IndexReading};
@@ -176,13 +176,60 @@ pub fn lreverse<O: ValueOps>(ops: &mut O, value: &O::Value) -> Result<O::Value, 
     Ok(ops.new_list(elems))
 }
 
+/// `lremove list ?index ...?`: the list without the elements the indices name.
+/// One outside the list names none.
+///
+/// # Errors
+/// The list-parse error, or the first word that is no index.
+pub fn lremove<O: ValueOps>(
+    ops: &mut O,
+    value: &O::Value,
+    indices: &[O::Value],
+) -> Result<O::Value, CmdError> {
+    let elems = ops.list_elements(value)?;
+    let mut kept = vec![true; elems.len()];
+    for index in indices {
+        let spec = ops.as_str(index);
+        let at = index::resolve_opt(&spec, elems.len()).ok_or_else(|| index::bad_index(&spec))?;
+        if let Some(kept) = usize::try_from(at).ok().and_then(|at| kept.get_mut(at)) {
+            *kept = false;
+        }
+    }
+    if indices.is_empty() {
+        return Ok(value.clone());
+    }
+    let left = elems
+        .into_iter()
+        .zip(kept)
+        .filter_map(|(elem, kept)| kept.then_some(elem))
+        .collect();
+    Ok(ops.new_list(left))
+}
+
+/// The usage text for an `lrepeat` of `args` operands when they are too few.
+#[must_use]
+pub fn lrepeat_usage(args: usize, release: TclVersion) -> Option<&'static str> {
+    if release < TclVersion::V8_6 {
+        return (args < 2).then_some("lrepeat positiveCount value ?value ...?");
+    }
+    (args < 1).then_some("lrepeat count ?value ...?")
+}
+
 /// `lrepeat count ?value ...?` — `count` copies of the value sequence.
 pub fn lrepeat<O: ValueOps>(
     ops: &mut O,
     count: &O::Value,
     values: &[O::Value],
+    release: TclVersion,
 ) -> Result<O::Value, CmdError> {
-    let n = ops.as_int(count)?;
+    let n = if release < TclVersion::V9_0 {
+        i64::from(index::read_c_int(ops, count, release)?)
+    } else {
+        ops.as_int(count).map_err(ValueError::of_int_read)?
+    };
+    if release < TclVersion::V8_6 && n < 1 {
+        return Err(CmdError::new("must have a count of at least 1"));
+    }
     if n < 0 {
         return Err(CmdError::with_error_code(
             format!("bad count \"{n}\": must be integer >= 0"),
@@ -193,17 +240,48 @@ pub fn lrepeat<O: ValueOps>(
     if n == 0 || values.is_empty() {
         return Ok(ops.new_list(Vec::new()));
     }
+    let most = list_length_limit(release);
+    if n > most / values.len() {
+        let message = if release < TclVersion::V9_1 {
+            format!("max length of a Tcl list ({most} elements) exceeded")
+        } else {
+            format!("max length ({most}) of a Tcl list exceeded")
+        };
+        return Err(if release < TclVersion::V8_6 {
+            CmdError::new(message)
+        } else {
+            CmdError::with_error_code(message, "TCL MEMORY")
+        });
+    }
     value_size::charge(ops, |ops, cap| {
         let once = value_size::joined(ops, values, 1, cap);
         (once.saturating_add(1))
             .saturating_mul(n as u64)
             .saturating_sub(1)
     })?;
-    let mut out = Vec::with_capacity(n.saturating_mul(values.len()));
+    // C panics where its allocator refuses the list.
+    let length = n * values.len();
+    let mut out = Vec::new();
+    out.try_reserve_exact(length).map_err(|_| {
+        let bytes = length as u128 * 8 + 40;
+        CmdError::with_error_code(
+            format!("list creation failed: unable to alloc {bytes} bytes"),
+            "TCL MEMORY",
+        )
+    })?;
     for _ in 0..n {
         out.extend(values.iter().cloned());
     }
     Ok(ops.new_list(out))
+}
+
+/// The most elements a list of `release` holds (`LIST_MAX`) on a 64-bit host.
+fn list_length_limit(release: TclVersion) -> usize {
+    if release >= TclVersion::V9_0 {
+        (usize::MAX >> 1) / 8 - 5
+    } else {
+        536_870_909
+    }
 }
 
 /// `linsert list index ?element ...?` — insert `elements` before `index`.
@@ -547,7 +625,7 @@ pub fn join<O: ValueOps>(
         }
         bytes.extend_from_slice(ops.as_text(element).as_bytes());
     }
-    Ok(ops.new_text(TclText::from_bytes(bytes)))
+    Ok(ops.new_characters(TclText::from_bytes(bytes)))
 }
 
 /// The characters `split` splits on by default: space, newline, tab and
@@ -593,15 +671,32 @@ pub fn split_with_model<O: ValueOps>(
                 .collect()
         }
         set => {
+            // The string and the set are both read in the model's characters, so
+            // a wide character of the set splits once for each part of it.
             let set: Vec<u32> = set.map_or_else(
                 || SPLIT_WS.iter().copied().map(u32::from).collect(),
-                |text| text.codepoints().collect(),
+                |text| text.index_units(model),
             );
-            let points: Vec<u32> = string.codepoints().collect();
-            points
-                .split(|c| set.contains(c))
-                .map(|part| TclText::from_codepoints(part.iter().copied()))
-                .collect()
+            let mut pieces = vec![Vec::new()];
+            for point in string.codepoints() {
+                let parts = if point > 0xFFFF {
+                    TclText::from_codepoints([point]).index_units(model)
+                } else {
+                    vec![point]
+                };
+                if !parts.iter().any(|part| set.contains(part)) {
+                    pieces.last_mut().expect("never empty").push(point);
+                    continue;
+                }
+                for part in parts {
+                    if set.contains(&part) {
+                        pieces.push(Vec::new());
+                    } else {
+                        pieces.last_mut().expect("never empty").push(part);
+                    }
+                }
+            }
+            pieces.into_iter().map(TclText::from_codepoints).collect()
         }
     };
     let values = pieces

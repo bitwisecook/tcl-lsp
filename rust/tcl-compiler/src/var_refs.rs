@@ -38,10 +38,9 @@ use tcl_registry::{ArgRole, CommandRegistry};
 use crate::expr_ast::ExprNode;
 use crate::segmenter::SegmentedCommand;
 use crate::tcl_expr_eval::{
-    ConditionReading, ExpressionSuccess, FoldPolicy, changes_no_place, condition_edge_facts,
-    constant_condition, literal_arithmetic_raises, short_circuit_rhs, trusted_existence_query,
+    ConditionReading, ExpressionSuccess, FoldPolicy, PlaceBindings, constant_condition,
+    literal_arithmetic_raises, short_circuit_rhs, trusted_existence_query,
 };
-use tcl_registry::value_transfer::{DomainFact, Existence, FactView};
 
 /// One argument word whose registry role **is** a variable name
 /// ([`ArgRole::names_variable`]) — the cell it denotes, where it is written,
@@ -297,6 +296,25 @@ impl VarReferenceScanner {
         self.scan_cached(source, registry, false)
     }
 
+    /// The variables that the commands in `text` read by name, if something
+    /// runs it: `x` in `set x`. Empty unless the options ask for such reads.
+    pub(crate) fn names_read_if_run(
+        &self,
+        text: &str,
+        registry: &CommandRegistry,
+    ) -> BTreeSet<String> {
+        if !self.options.include_var_read_roles {
+            return BTreeSet::new();
+        }
+        scan_var_read_role_names(
+            text,
+            registry,
+            self.options.include_reads_before_write,
+            self.options.element_qualified,
+            self.config,
+        )
+    }
+
     /// Reads of a parsed expression in Tcl evaluation order.
     pub(crate) fn scan_expression(
         &mut self,
@@ -333,7 +351,7 @@ impl VarReferenceScanner {
     ) -> bool {
         let walk = ExpressionWalk {
             policy: reading.policy,
-            place: Some((name, reading)),
+            place: Some(PlaceBindings::new(name, reading)),
             stop_at_error: false,
         };
         let mut guarded = false;
@@ -652,7 +670,7 @@ fn walk_expression_paths<'a>(
 
 struct ExpressionWalk<'a> {
     policy: FoldPolicy,
-    place: Option<(&'a str, ConditionReading<'a>)>,
+    place: Option<PlaceBindings<'a>>,
     stop_at_error: bool,
 }
 
@@ -853,27 +871,21 @@ impl ExpressionWalk<'_> {
     }
 
     fn bound_after(&self, node: &ExprNode, bound: bool, outcome: Option<bool>) -> bool {
-        let Some((name, reading)) = self.place else {
+        let Some(place) = &self.place else {
             return false;
         };
-        if bound && changes_no_place(node, reading) {
-            return true;
+        if !bound && outcome.is_none() {
+            return false;
         }
-        outcome.is_some_and(|outcome| {
-            let facts = condition_edge_facts(node, reading);
-            let edge = if outcome {
-                facts.on_true
-            } else {
-                facts.on_false
-            };
-            edge.into_iter().any(|fact| {
-                fact.place == name
-                    && matches!(
-                        fact.fact,
-                        FactView::Domain(DomainFact::Existence(Existence::Bound(_)))
-                    )
+        let binding = place.of(node);
+        (bound && binding.stable)
+            || outcome.is_some_and(|outcome| {
+                if outcome {
+                    binding.on_true
+                } else {
+                    binding.on_false
+                }
             })
-        })
     }
 }
 
@@ -927,8 +939,8 @@ enum ScanMode {
 ///   non-substituting argument — tclsh-verified).
 ///
 /// Every `[…]` substitution found, in *either* mode, recurses in command-
-/// words mode. Array indexes themselves are value bodies without command-role
-/// reads at their outer level.
+/// words mode. A value body names no variable at its outer level, even where
+/// it spells a command: `puts "set x"` reads nothing.
 fn scan_tokens(
     source: &str,
     registry: &CommandRegistry,
@@ -1011,7 +1023,7 @@ fn scan_tokens(
         }
     }
 
-    if options.include_var_read_roles && mode != ScanMode::ArrayIndex {
+    if options.include_var_read_roles && mode == ScanMode::Script {
         let role_vars = scan_var_read_role_names(
             source,
             registry,
@@ -1170,7 +1182,9 @@ pub fn vars_in_word(text: &str, registry: &CommandRegistry) -> BTreeSet<String> 
         },
         registry,
     );
-    scanner.scan_word(text, registry)
+    let mut names = scanner.scan_word(text, registry);
+    names.extend(scanner.names_read_if_run(text, registry));
+    names
 }
 
 /// Extract variable names from an expression AST node, reading any `Raw`

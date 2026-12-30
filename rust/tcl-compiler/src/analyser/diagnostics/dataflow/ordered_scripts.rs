@@ -500,7 +500,9 @@ impl Reads<'_> {
             }
             return;
         }
-        if fact == Existence::Unbound || (fact == Existence::MayBound && !shared) {
+        if (fact == Existence::Unbound || (fact == Existence::MayBound && !shared))
+            && !self.guards.error_was_caught(name, span)
+        {
             self.first
                 .entry(name.to_owned())
                 .and_modify(|first| {
@@ -1087,11 +1089,19 @@ impl Reads<'_> {
             .resolve_structured_invocation(invocation_words, self.registry.own_surface_query());
         let Some(call) = resolution.resolved() else {
             self.unknown_command(flow);
-            if self
-                .guards
-                .procedure_reaches_caller(&lookup, head.source().span.start() + base)
-            {
-                self.unknown_script(flow);
+            let at = head.source().span.start() + base;
+            let given: Option<Vec<&str>> = values.iter().map(|word| word.literal()).collect();
+            if !self.guards.procedure_reaches_caller(&lookup, at) {
+                return;
+            }
+            let reached = given.and_then(|given| self.guards.names_reached(&lookup, at, &given));
+            match (reached, flow.normal.as_mut()) {
+                (Some(names), Some(facts)) => {
+                    for name in &names {
+                        facts.write(name, Existence::Pending);
+                    }
+                }
+                _ => self.unknown_script(flow),
             }
             return;
         };
@@ -2153,11 +2163,14 @@ impl Reads<'_> {
                 None => facts.widen_places(),
             }
         }
-        for alias in transitions
-            .variable_aliases()
-            .filter(|alias| !alias.writes_value)
-        {
+        for alias in transitions.variable_aliases() {
             facts.link(alias, self.registry);
+            // `variable x 1` also gives the variable it links a value.
+            if alias.writes_value
+                && let Some(local) = alias.local.literal()
+            {
+                facts.write(local, Existence::Bound(BindingKind::Scalar));
+            }
         }
         let assigned = (call.semantics.value.writes_value_word() && args.len() == 2)
             .then(|| call.words.arguments().literal_at(1))
@@ -2443,13 +2456,26 @@ fn absolute_span(span: Span, base: u32) -> Span {
 fn resolved_head(analyser: &Analyser, word: &WordExpr, base: u32) -> Option<String> {
     let value = effective_invocation_word(word, &analyser.lexer_config(), analyser.word_rules());
     let head = value.as_registry_word().literal()?;
-    let HeadVerdict::Builtin(target) = analyser
-        .head_identities
-        .verdict_at(head, base + word.source().span.start())
-    else {
-        return None;
-    };
-    Some(target)
+    called_command(analyser, head, base + word.source().span.start())
+}
+
+/// The registry command a call of `head` at `at` runs, if it runs one.
+pub(super) fn called_command(analyser: &Analyser, head: &str, at: u32) -> Option<String> {
+    let identities = &analyser.head_identities;
+    if let HeadVerdict::Builtin(target) = identities.verdict_at(head, at)
+        && target != head
+    {
+        return Some(target);
+    }
+    let target = identities.called_command_at(analyser.registry.as_deref()?, head, at)?;
+    // The realm has no fact for a procedure whose name was free.
+    let own = target != head
+        && analyser
+            .result
+            .all_procs
+            .keys()
+            .any(|name| tcl_syntax::naming::key_holder_and_tail(name).1 == head);
+    (!own).then(|| target.to_owned())
 }
 
 fn is_declared_head(declared: &FxHashSet<String>, namespace: &str, name: &str) -> bool {
@@ -2539,7 +2565,7 @@ fn projection(
         *host_count += 1;
         // A lexical verdict cannot account for command table effects
         // during the host's own substitutions.
-        if eager_scripts {
+        if eager_scripts && !substitutes_only_pure(analyser, registry, statement, base) {
             return None;
         }
         let values = arguments(args);
@@ -2620,6 +2646,34 @@ fn projection(
     }
 }
 
+/// Whether each command in the brackets of `statement` is a builtin that has
+/// no effect (`-result [list ok [string repeat a 80]]`).
+fn substitutes_only_pure(
+    analyser: &Analyser,
+    registry: &CommandRegistry,
+    statement: &Statement,
+    base: u32,
+) -> bool {
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(statement, registry);
+    !embedded.opaque
+        && embedded.all_commands().all(|words| {
+            let mut words = words.iter().map(crate::ir_helpers::CommandWord::literal);
+            let Some(Some(head)) = words.next() else {
+                return false;
+            };
+            let verdict = analyser
+                .head_identities
+                .verdict_at(head, statement.span().start() + base);
+            let HeadVerdict::Builtin(target) = verdict else {
+                return false;
+            };
+            let args: Vec<_> = words
+                .map(|word| word.unwrap_or_default().to_owned())
+                .collect();
+            crate::side_effects::classify_side_effects(registry, &target, &args, None, None).pure
+        })
+}
+
 /// Whether a body that `head` runs in this frame (`catch {test …}`) calls a
 /// command with ordered scripts, whose reads only a replay sees.
 fn runs_ordered_scripts(
@@ -2663,15 +2717,11 @@ fn runs_ordered_scripts(
     })
 }
 
-/// The names one command in a body writes whenever it runs. A conditional
-/// writer such as `scan` keeps its own read-before-write rule.
+/// The names one command in a body writes.
 fn written_by(
     words: &Vec<crate::ir_helpers::CommandWord>,
     registry: &CommandRegistry,
 ) -> Vec<String> {
-    if crate::ir_helpers::conditionally_writes(words, registry) {
-        return Vec::new();
-    }
     crate::ir_helpers::variable_write_effects_from_commands([words], registry).names
 }
 
@@ -3129,7 +3179,7 @@ impl Replays {
             })
         });
         let twin = twin(name);
-        if !fu.cfg.root_frame
+        if !fu.cfg.in_root_frame()
             || self.completed.is_empty()
             || written(name, version)
             || written(&twin, version_there(&twin))
@@ -3158,7 +3208,11 @@ impl Replays {
 }
 
 /// The version of `name` that reaches statement `index` of `block`.
-fn version_before(fu: &FunctionUnit, (block, index): (BlockId, i32), name: &str) -> Version {
+pub(super) fn version_before(
+    fu: &FunctionUnit,
+    (block, index): (BlockId, i32),
+    name: &str,
+) -> Version {
     let (Some(symbol), Some(body), Ok(index)) = (
         fu.ssa.var_symbol(name),
         fu.ssa.blocks.get(&block),
@@ -3546,7 +3600,7 @@ impl Hosts<'_> {
         let map = analyser.cached_source_map();
         let guards = Guards::new(analyser, registry, frame);
         let mut projected = Replays {
-            links: Links::new(fu.cfg.root_frame),
+            links: Links::new(fu.cfg.in_root_frame()),
             ..Replays::default()
         };
         let mut previous = None;
@@ -3564,8 +3618,10 @@ impl Hosts<'_> {
                 let fact = call.entry_existence(analyser, fu, frame, registry, name, &replayed);
                 let bound_elsewhere = || {
                     let version = version_before(fu, at, name);
+                    let version = frame.supp.made_here(&fu.ssa, name, version);
                     projected.may_have_bound(fu, registry, &frame.supp.killed, at, (name, version))
                         || (version == 0 && guards.script_elsewhere_may_set(fu, at, name))
+                        || guards.caught_link_may_set(fu, at, name)
                 };
                 if matches!(fact, Existence::Unbound | Existence::MayBound)
                     && (inherited.contains(name)
@@ -3682,7 +3738,7 @@ fn prior_script_writes(
             between.iter().all(|statement| {
                 !statement.defs.keys().any(|&symbol| {
                     let written = fu.ssa.var_name(symbol);
-                    let written = if fu.cfg.root_frame {
+                    let written = if fu.cfg.in_root_frame() {
                         crate::naming::root_variable_spelling(written)
                     } else {
                         written

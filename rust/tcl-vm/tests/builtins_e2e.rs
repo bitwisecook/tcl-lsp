@@ -741,7 +741,7 @@ fn ensemble_subcommand_words_resolve_like_tclsh() {
     const CLOCK_MUST: &str = "must be add, clicks, format, microseconds, milliseconds, \
                               scan, or seconds";
     const FORMATS: &str = "must be base64, hex, or uuencode";
-    const ENC_MUST: &str = "must be convertfrom, convertto, dirs, names, or system";
+    const ENC_MUST: &str = "must be convertfrom, convertto, dirs, names, profiles, system, or user";
     let msg = |src: &str| {
         let (ok, result, _) = run(src);
         assert!(!ok, "expected an error for {src}, got ok");
@@ -767,7 +767,7 @@ fn ensemble_subcommand_words_resolve_like_tclsh() {
         format!("unknown subcommand \"b\": {FORMATS}")
     );
     // `encoding`: this engine advertises only what it implements (9.0 also has
-    // `profiles` and `user`), but the verdicts are tclsh's.
+    // `user`), but the verdicts are tclsh's.
     // The default system encoding is locale-dependent; pin it so the prefix
     // lookup is what is measured.
     assert_eq!(run("encoding system utf-8; encoding s").1, "utf-8");
@@ -893,9 +893,9 @@ fn package_option_words_resolve_like_tcl_get_index_from_obj() {
 fn interp_subcommand_words_resolve_like_tcl_get_index_from_obj() {
     const MUST: &str = "must be alias, aliases, bgerror, cancel, children, create, debug, delete, eval, \
                         exists, expose, hide, hidden, issafe, invokehidden, limit, \
-                        marktrusted, recursionlimit, share, or transfer";
-    const CHILD_MUST: &str = "must be alias, aliases, debug, eval, expose, hide, hidden, issafe, \
-                              invokehidden, limit, marktrusted, or recursionlimit";
+                        marktrusted, recursionlimit, share, target, or transfer";
+    const CHILD_MUST: &str = "must be alias, aliases, bgerror, debug, eval, expose, hide, hidden, \
+                              issafe, invokehidden, limit, marktrusted, or recursionlimit";
     let msg = |src: &str| {
         let (ok, result, _) = run(src);
         assert!(!ok, "expected an error for {src}, got ok");
@@ -2909,4 +2909,29 @@ fn try_handler_receives_error_metadata() {
          puts [$t {error boom} on error {m o} {list [dict exists $o -errorinfo] [dict get $o -errorstack]}]\n",
         "1 {INNER {returnImm boom {}}}\n",
     );
+}
+
+/// `file delete` leaves a directory that holds entries unless `-force` is
+/// given, and refuses an unknown option.
+#[test]
+fn file_delete_keeps_a_directory_that_holds_entries() {
+    let root = std::env::temp_dir().join(format!("tcl-vm-file-delete-{}", std::process::id()));
+    std::fs::create_dir_all(root.join("sub")).expect("create the directories");
+    std::fs::write(root.join("sub/f"), "").expect("create the file");
+    let dir = root.to_string_lossy().into_owned();
+    let not_empty = format!("1 {{error deleting \"{dir}\": directory not empty}}");
+    let delete = |words: &str| run(&format!("list [catch {{file delete {words}}} m] $m")).1;
+
+    assert_eq!(delete(&dir), not_empty);
+    assert!(root.join("sub/f").exists());
+    assert_eq!(
+        delete(&format!("-x {dir}")),
+        "1 {bad option \"-x\": must be -force or --}"
+    );
+    assert!(root.join("sub/f").exists());
+    assert_eq!(delete(&format!("{dir}/none {dir}/sub/f {dir}/sub")), "0 {}");
+    assert!(!root.join("sub").exists());
+    std::fs::create_dir_all(root.join("sub")).expect("create the directory");
+    assert_eq!(delete(&format!("-force -- {dir}")), "0 {}");
+    assert!(!root.exists());
 }

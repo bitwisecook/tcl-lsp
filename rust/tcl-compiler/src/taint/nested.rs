@@ -34,8 +34,8 @@ use tcl_registry::value_transfer::Existence;
 use tcl_registry::{ArgRole, CommandRegistry};
 
 use super::{
-    TaintCtx, TaintIndex, TaintLattice, Traits, call_result_taint, expr_command_taint,
-    expr_yields_boolean, is_sanitiser, join_uses, solve_taints, var_taint,
+    NestedWrites, TaintCtx, TaintIndex, TaintLattice, Traits, call_result_taint,
+    expr_command_taint, expr_yields_boolean, is_sanitiser, join_uses, solve_taints, var_taint,
 };
 use crate::analyses::LatticeValue;
 use crate::cell_reads::CellRead;
@@ -52,12 +52,13 @@ use crate::ssa::{
     word_effects_host,
 };
 
-/// The [`NestedScripts`] of each statement of a function that an analysis has
-/// asked for, kept with the function: they follow from it alone, so a copy
-/// starts empty and equality ignores them.
+/// The [`NestedScripts`] and [`NestedWrites`] of each statement of a function
+/// that an analysis has asked for, kept with the function: they follow from it
+/// alone, so a copy starts empty and equality ignores them.
 #[derive(Default)]
 pub(crate) struct NestedCache {
     scripts: Mutex<KnownScripts>,
+    writes: Mutex<FxHashMap<(BlockId, usize), Arc<NestedWrites>>>,
     /// The names that share a place with another spelling (`upvar 0 a b`).
     shared: OnceLock<FxHashSet<Symbol>>,
     /// Where the definition point of each condition or dispatch is.
@@ -80,6 +81,21 @@ impl NestedCache {
             markers
         });
         markers.get(&span).copied()
+    }
+
+    /// What the commands in the words of the statement `at` write.
+    pub(super) fn writes(
+        &self,
+        at: (BlockId, usize),
+        read: impl FnOnce() -> NestedWrites,
+    ) -> Arc<NestedWrites> {
+        let known = || self.writes.lock().unwrap_or_else(PoisonError::into_inner);
+        let held = known().get(&at).cloned();
+        held.unwrap_or_else(|| {
+            let writes = Arc::new(read());
+            known().insert(at, Arc::clone(&writes));
+            writes
+        })
     }
 
     fn shared_names(&self, ssa: &SsaFunction) -> &FxHashSet<Symbol> {
@@ -167,6 +183,8 @@ struct NestedScript {
     /// The names it writes in a way its own function does not show, as in
     /// `time {set a 1}`, and that a condition takes as written.
     unseen: BTreeSet<String>,
+    /// The loop variables it leaves as they were where a loop runs no step.
+    unbound: BTreeSet<String>,
     solved: Mutex<Option<Solved>>,
 }
 
@@ -459,7 +477,7 @@ impl<'a> Placed<'a> {
             let left: Vec<(String, TaintLattice)> = left
                 .into_iter()
                 .map(|(name, taint)| {
-                    let keeps = script.may_skip || unsure;
+                    let keeps = script.may_skip || unsure || script.unbound.contains(&name);
                     let taint = if keeps {
                         taint.join(held(&name))
                     } else {
@@ -656,7 +674,7 @@ impl NestedScripts {
 
     fn from_statement(stmt: &Statement, registry: &CommandRegistry) -> Option<Words> {
         let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
-        if !embedded.writes_in_body(registry) {
+        if !embedded.needs_solving(registry) {
             return None;
         }
         let (own, own_replaces) = own_writes(stmt, registry);
@@ -851,6 +869,14 @@ fn own_writes(stmt: &Statement, registry: &CommandRegistry) -> (BTreeSet<String>
     }
     let refs: Vec<&str> = args.iter().map(String::as_str).collect();
     let positions = |role| registry.arg_indices_for_role(command, &refs, role);
+    if super::is_of_a_package(registry, command) {
+        let written = positions(ArgRole::VarWrite);
+        let leaves =
+            |&index: &usize| super::leaves_old_value(registry, (command, &refs), index, true);
+        let replaces = !written.iter().any(leaves);
+        let names = written.iter().filter_map(|&index| args.get(index).cloned());
+        return (names.collect(), replaces);
+    }
     let mut own: BTreeSet<String> = positions(ArgRole::VarWrite)
         .into_iter()
         .filter_map(|index| args.get(index).cloned())
@@ -912,8 +938,15 @@ fn destroys(text: &str, name: &str, registry: &CommandRegistry) -> bool {
 
 /// The names the commands of `text` write.
 pub(super) fn written_names(text: &str, registry: &CommandRegistry) -> Vec<String> {
-    let embedded = crate::ir_helpers::text_command_substitutions(&format!("[{text}]"), registry);
+    let embedded = script_commands(text, registry);
     crate::ir_helpers::variable_write_effects_from_commands(embedded.all_commands(), registry).names
+}
+
+fn script_commands(
+    text: &str,
+    registry: &CommandRegistry,
+) -> crate::ir_helpers::EvaluatedCommandSubstitutions {
+    crate::ir_helpers::text_command_substitutions(&format!("[{text}]"), registry)
 }
 
 /// The commands that may be the last to run ahead of the statement `at`. A
@@ -1002,18 +1035,48 @@ fn reports_on_script(registry: &CommandRegistry, command: &str, args: &[&str]) -
 }
 
 /// The names `text` writes, or none where one has a brace or a backslash.
-fn written_with_arrays(text: &str, registry: &CommandRegistry) -> Option<Vec<String>> {
+/// `unbound` are the loop variables it may leave as they were.
+fn written_with_arrays(
+    text: &str,
+    unbound: &BTreeSet<String>,
+    registry: &CommandRegistry,
+) -> Option<Vec<String>> {
     let mut names = written_names(text, registry);
     if names.iter().any(|name| name.contains(['{', '}', '\\'])) {
         return None;
     }
-    // A write of an element is one of its array too.
-    let arrays = names.iter().filter_map(|name| name.split_once('('));
+    // A write of an element is one of its array too, unless it may not happen.
+    let arrays = names.iter().filter(|name| !unbound.contains(*name));
+    let arrays = arrays.filter_map(|name| name.split_once('('));
     let arrays: BTreeSet<String> = arrays.map(|(array, _)| array.to_owned()).collect();
     names.extend(arrays);
     names.sort_unstable();
     names.dedup();
     Some(names)
+}
+
+/// The `names` that `text` writes in a way no statement of `ssa` shows.
+fn unshown_writes(
+    names: &[String],
+    text: &str,
+    ssa: &SsaFunction,
+    registry: &CommandRegistry,
+) -> BTreeSet<String> {
+    let defined: HashSet<Symbol> = ssa
+        .blocks
+        .values()
+        .flat_map(|block| &block.statements)
+        .flat_map(|stmt| stmt.defs.keys().copied())
+        .collect();
+    names
+        .iter()
+        .filter(|name| {
+            ssa.var_symbol(name)
+                .is_none_or(|var| !defined.contains(&var))
+        })
+        .filter(|name| !destroys(text, name, registry))
+        .cloned()
+        .collect()
 }
 
 impl NestedScript {
@@ -1027,7 +1090,9 @@ impl NestedScript {
         let registry = ctx.registry;
         let dialect = registry.profile();
         let config = tcl_lexer::LexerConfig::for_profile(dialect);
-        let names = written_with_arrays(text, registry)?;
+        let embedded = script_commands(text, registry);
+        let unbound = crate::ir_helpers::variables_a_loop_may_leave(&embedded, registry);
+        let names = written_with_arrays(text, &unbound, registry)?;
         // The function has a version for each name some statement of it reads,
         // so the last one reads the names of the scripts inside this one too.
         let mut read: BTreeSet<&str> = names.iter().map(String::as_str).collect();
@@ -1054,8 +1119,16 @@ impl NestedScript {
         }
         let mut ssa = crate::ssa::build_ssa_for_entry(&cfg, registry, config, None);
         let entered = known.on_entry(&ssa);
-        let sccp = solve_constants(&module, (&cfg, &ssa), &entered, registry, config);
-        crate::cell_reads::restrict_to_edges(&cfg, &mut ssa, registry, &sccp.executable_edges);
+        let mutations = crate::command_binding::scan_module_command_mutations(&module, registry);
+        let sccp = solve_constants(
+            (&module, &mutations),
+            (&cfg, &ssa),
+            &entered,
+            registry,
+            config,
+        );
+        let (_, taken) = sccp.taken_edges(cfg.entry);
+        crate::cell_reads::restrict_to_edges(&cfg, &mut ssa, registry, &taken, &mutations);
         let rendered =
             crate::rendered_properties::propagate_rendered_props(&cfg, &ssa, &sccp, registry);
         let end = u32::try_from(text.len() + 2).unwrap_or(u32::MAX);
@@ -1090,23 +1163,13 @@ impl NestedScript {
                 }
             }
         }
-        let defined: HashSet<Symbol> = ssa
-            .blocks
-            .values()
-            .flat_map(|block| &block.statements)
-            .flat_map(|stmt| stmt.defs.keys().copied())
-            .collect();
-        let unseen = names
-            .iter()
-            .filter(|_| tested)
-            .filter(|name| {
-                ssa.var_symbol(name)
-                    .is_none_or(|var| !defined.contains(&var))
-            })
-            .filter(|name| !destroys(text, name, registry))
-            .cloned()
-            .collect();
+        let unseen = if tested {
+            unshown_writes(&names, text, &ssa, registry)
+        } else {
+            BTreeSet::new()
+        };
         let index = TaintIndex::new(&cfg, &ssa);
+        entered.extend(unbound.iter().cloned());
         Some(Self {
             cfg,
             ssa,
@@ -1119,6 +1182,7 @@ impl NestedScript {
             entered,
             may_skip,
             unseen,
+            unbound,
             solved: Mutex::new(None),
         })
     }
@@ -1254,7 +1318,7 @@ impl NestedScript {
 /// Give the script of `cfg` the frame and the namespace of `function`.
 pub(crate) fn run_in_frame_of(cfg: &mut CfgFunction, function: &CfgFunction) {
     cfg.top_level = function.top_level;
-    cfg.root_frame = function.root_frame;
+    cfg.frame = function.frame;
     cfg.variable_namespace
         .clone_from(&function.variable_namespace);
 }
@@ -1268,7 +1332,10 @@ pub(crate) type EntryFacts = (
 /// The constants and reachable code of a nested script, entered with the
 /// `constants` and the set or unset `places` known where it starts.
 pub(crate) fn solve_constants(
-    module: &crate::ir::Module,
+    (module, mutations): (
+        &crate::ir::Module,
+        &crate::command_binding::ModuleCommandMutations,
+    ),
     (cfg, ssa): (&CfgFunction, &SsaFunction),
     (constants, places): &EntryFacts,
     registry: &CommandRegistry,
@@ -1280,7 +1347,6 @@ pub(crate) fn solve_constants(
         registry,
         config,
     );
-    let mutations = crate::command_binding::scan_module_command_mutations(module, registry);
     crate::sccp::sccp_with_builtin_folds(
         cfg,
         ssa,
@@ -1308,7 +1374,7 @@ pub(crate) fn solve_constants(
         },
         Some(crate::sccp::BuiltinFoldInputs {
             registry,
-            mutations: &mutations,
+            mutations,
             dialect: None,
             defining_class: None,
             registry_engine: false,

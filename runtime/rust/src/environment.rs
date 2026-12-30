@@ -46,7 +46,7 @@
 
 use tcl_dialect::model::SurfaceQuery;
 use tcl_dialect::DialectProfile;
-use tcl_registry::CommandRegistry;
+use tcl_registry::{CommandRegistry, CommandSpec};
 
 /// Resolve a dialect **name** to the profile this interpreter pins.
 ///
@@ -70,7 +70,9 @@ pub(crate) fn pin_context(
     tcl_registry::model::pin(context)
 }
 
-pub(crate) use tcl_registry::model::runtime_context::subcommand_gate_profile as gate_profile;
+use tcl_registry::model::runtime_context::{
+    plain_command, subcommand_gate_profile as gate_profile,
+};
 
 /// The command **store** for `profile` — the resolved environment's
 /// registry generation, replacing the retired
@@ -113,6 +115,20 @@ pub(crate) fn known_surface_point_for_dialect(
 ) -> Option<tcl_registry::model::AuthoringScope> {
     tcl_registry::model::resolve_known_environment(name)
         .map(|environment| environment.document_authoring_scope())
+}
+
+/// The spec whose subcommands this interpreter's `command` has, and the point
+/// they are gated at.
+pub(crate) fn gated_command(
+    pinned: &'static DialectProfile,
+    release: tcl_dialect::TclVersion,
+    command: &str,
+) -> Option<(&'static CommandSpec, SurfaceQuery<'static>)> {
+    let profile = gate_profile(pinned, release);
+    plain_command(profile, command).or_else(|| {
+        let spec = store_for_profile(profile).get(command)?;
+        Some((spec, surface_point(profile)))
+    })
 }
 
 pub(crate) fn release_subcommands(

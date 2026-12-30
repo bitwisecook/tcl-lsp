@@ -139,6 +139,9 @@ impl OperandDesc {
     }
 }
 
+/// What `TclCheckBadOctal` adds to an error about such a numeral.
+pub const BAD_OCTAL_NOTE: &str = " (looks like invalid octal number)";
+
 /// C's `TclCheckBadOctal`: whether `value` is a numeral with a leading zero
 /// (after any space and sign, and from 8.5 an `0o` prefix) whose digits run
 /// to its end, the shape a leading-zero octal with an 8 or 9 takes.

@@ -31,6 +31,9 @@
 
 use tcl_cmd_core::index::IndexCompiler;
 use tcl_cmd_core::prefix::Resolution;
+use tcl_cmd_core::string::{
+    fold_prefix_len, runtime_trim_set, simple_lower, simple_title, simple_title_rest, simple_upper,
+};
 use tcl_registry::hooks::InlineCodegenHookId;
 
 use crate::interp::{new_string, obj_bytes, Code, Interp};
@@ -82,10 +85,7 @@ pub(crate) fn append(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 interp.set_result(o);
                 Code::Ok
             }
-            None => {
-                let msg = interp.read_miss_msg(&base, elem.as_deref());
-                interp.set_error(&msg)
-            }
+            None => interp.report_read_miss(&base, elem.as_deref()),
         };
     }
 
@@ -109,7 +109,10 @@ pub(crate) fn append(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // fresh `result` before it becomes the result (a use-after-free).
     match interp.store_var_result(&base, elem.as_deref(), result) {
         Ok(()) => Code::Ok,
-        Err(e) => crate::builtins::var_error(interp, &name, e),
+        Err(e) => {
+            let lookup = interp.variable_lookup(argv, 1, &base);
+            crate::builtins::split_store_error(interp, lookup, &name, &base, elem.as_deref(), e)
+        }
     }
 }
 
@@ -127,7 +130,7 @@ fn string_subcommands() -> &'static [&'static [u8]] {
     &NAMES
 }
 
-fn string_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn string_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let release = interp.runtime_version();
     if argv.len() < 2 {
         return interp.report_cmd_error(tcl_cmd_core::string::usage_error(release));
@@ -284,8 +287,8 @@ fn compiled_string(
                 crate::list::read_as_string(pattern);
                 crate::list::read_as_string(string);
             }
-            let pattern = String::from_utf8_lossy(&obj_bytes(pattern)).into_owned();
-            let string = String::from_utf8_lossy(&obj_bytes(string)).into_owned();
+            let pattern = tcl_syntax::value::ValueOps::as_text(interp, &pattern).to_unicode();
+            let string = tcl_syntax::value::ValueOps::as_text(interp, &string).to_unicode();
             let read = if string_typed {
                 tcl_syntax::glob::string_case_match_in
             } else {
@@ -350,6 +353,12 @@ fn compiled_string_replace(
         Settlement::Unchanged => interp.set_result(argv[2]),
         Settlement::Replacement => interp.set_result(replacement?),
         Settlement::Empty => interp.set_result_bytes(b""),
+        // The parts either side, joined: of a byte array they are byte arrays.
+        Settlement::Ranges
+            if replacement.is_none() && crate::bytearray::pure_bytes(argv[2]).is_some() =>
+        {
+            return compiled_byte_replacement(interp, argv);
+        }
         Settlement::Ranges => return None,
         Settlement::Runtime => {
             return Some(
@@ -362,6 +371,27 @@ fn compiled_string_replace(
                 },
             );
         }
+    }
+    Some(Code::Ok)
+}
+
+/// `string replace` without a new string on a pure byte array, with indices
+/// the release has compiled.
+fn compiled_byte_replacement(interp: &mut Interp, argv: &[*mut TclObj]) -> Option<Code> {
+    let bytes = crate::bytearray::pure_bytes(argv[2])?;
+    let numbers = interp.runtime_version().number_syntax();
+    let index = |word: *mut TclObj| {
+        let word = String::from_utf8(obj_bytes(word)).ok()?;
+        tcl_cmd_core::index::resolve_with(&word, bytes.len(), numbers).ok()
+    };
+    let span =
+        tcl_cmd_core::string::replacement_span(index(argv[3])?, index(argv[4])?, bytes.len());
+    match span {
+        Some(span) => {
+            let kept = [&bytes[..span.start], &bytes[span.end..]].concat();
+            interp.set_result(crate::bytearray::new_byte_array(&kept));
+        }
+        None => interp.set_result(argv[2]),
     }
     Some(Code::Ok)
 }
@@ -509,7 +539,7 @@ fn tcl_prefix(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let canon = match tcl_cmd_core::ensemble::resolve_subcommand(PREFIX_SUBS, &word, true) {
         Some(index) => PREFIX_SUBS[index],
         None => {
-            return interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
+            return interp.report_cmd_error(tcl_cmd_core::ensemble::subcommand_error(
                 PREFIX_SUBS,
                 &word,
                 true,
@@ -561,7 +591,7 @@ fn tcl_prefix_match(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // Some(opts) ⇒ -error given. Options precede the trailing `table string`;
     // `-error`/`-message` need a value that must not intrude into those last two
     // arguments.
-    let mut error_opts: Option<Vec<u8>> = None;
+    let mut error_opts: Option<Vec<Vec<u8>>> = None;
     let opt_end = argv.len() - 2;
     let mut i = 2;
     while i < opt_end {
@@ -590,7 +620,7 @@ fn tcl_prefix_match(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 if elems.len() % 2 != 0 {
                     return interp.set_error(b"error options must have an even number of elements");
                 }
-                error_opts = Some(val);
+                error_opts = Some(elems);
                 i += 2;
             }
             Err(m) => return interp.set_error(&m),
@@ -631,7 +661,27 @@ fn tcl_prefix_match(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         &s,
         matches!(miss, Resolution::Ambiguous),
     );
-    interp.set_error(&m)
+    let Some(opts) = error_opts else {
+        return interp.set_error(&m);
+    };
+    // `Tcl_SetReturnOptions`: the message returned under the caller's options,
+    // whose level is 1 unless they say otherwise.
+    let words: Vec<_> = [b"return".to_vec()]
+        .into_iter()
+        .chain(opts)
+        .chain([b"-code".to_vec(), b"1".to_vec(), m])
+        .map(|word| new_string(&word))
+        .collect();
+    for &word in &words {
+        // SAFETY: a fresh object, released below.
+        unsafe { obj::incr_ref_count(word) };
+    }
+    let code = crate::builtins::ret(interp, &words);
+    for &word in &words {
+        // SAFETY: the reference taken above.
+        unsafe { obj::decr_ref_count(word) };
+    }
+    code
 }
 
 fn tcl_prefix_all(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
@@ -816,7 +866,7 @@ fn str_case(interp: &mut Interp, argv: &[*mut TclObj], mode: CaseMode) -> Code {
             CaseMode::Lower => simple_lower(c),
             // `totitle`: first char of the range title-cased, the rest lowered.
             CaseMode::Title if k == 0 => simple_title(c),
-            CaseMode::Title => simple_lower(c),
+            CaseMode::Title => simple_title_rest(c),
         };
         out.push(cm);
     }
@@ -838,50 +888,12 @@ fn map_case(s: &str, mode: CaseMode) -> String {
                 if i == 0 {
                     simple_title(c)
                 } else {
-                    simple_lower(c)
+                    simple_title_rest(c)
                 }
             })
             .collect(),
     }
 }
-
-/// Simple (1:1) Unicode case mapping helpers, matching `Tcl_UniCharTo*`: when the
-/// full Unicode mapping is not a single code point, the character is unchanged.
-fn simple_upper(c: char) -> char {
-    let mut it = c.to_uppercase();
-    match (it.next(), it.next()) {
-        (Some(u), None) => u,
-        _ => c,
-    }
-}
-fn simple_lower(c: char) -> char {
-    let mut it = c.to_lowercase();
-    match (it.next(), it.next()) {
-        (Some(l), None) => l,
-        _ => c,
-    }
-}
-/// Title-case equals upper-case except for the four Latin digraphs, whose
-/// title form is the mixed-case middle code point (`Tcl_UniCharToTitle`).
-/// (`char::to_titlecase` is still unstable, so these are hard-coded.)
-fn simple_title(c: char) -> char {
-    match c {
-        '\u{01C4}' | '\u{01C5}' | '\u{01C6}' => '\u{01C5}',
-        '\u{01C7}' | '\u{01C8}' | '\u{01C9}' => '\u{01C8}',
-        '\u{01CA}' | '\u{01CB}' | '\u{01CC}' => '\u{01CB}',
-        '\u{01F1}' | '\u{01F2}' | '\u{01F3}' => '\u{01F2}',
-        _ => simple_upper(c),
-    }
-}
-
-/// Tcl's default trim set (`tclDefaultTrimSet`): ASCII whitespace plus the full
-/// Unicode whitespace/zero-width set, including NUL.
-const DEFAULT_TRIM: &[char] = &[
-    '\u{09}', '\u{0A}', '\u{0B}', '\u{0C}', '\u{0D}', ' ', '\u{0000}', '\u{0085}', '\u{00A0}',
-    '\u{1680}', '\u{180E}', '\u{2000}', '\u{2001}', '\u{2002}', '\u{2003}', '\u{2004}', '\u{2005}',
-    '\u{2006}', '\u{2007}', '\u{2008}', '\u{2009}', '\u{200A}', '\u{200B}', '\u{2028}', '\u{2029}',
-    '\u{202F}', '\u{205F}', '\u{2060}', '\u{3000}', '\u{FEFF}',
-];
 
 /// `string trim|trimleft|trimright string ?chars?` — strip leading/trailing
 /// characters that appear in `chars` (Tcl's default whitespace set otherwise).
@@ -902,7 +914,7 @@ fn str_trim(interp: &mut Interp, argv: &[*mut TclObj], left: bool, right: bool) 
             .chars()
             .collect()
     } else {
-        DEFAULT_TRIM.to_vec()
+        runtime_trim_set().chars().collect()
     };
     let mut lo = 0;
     let mut hi = chars.len();
@@ -969,7 +981,10 @@ fn str_map(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let s = obj_bytes(argv[argv.len() - 1]);
     let pairs = match crate::parse::split_list(&mapping) {
         Ok(p) => p,
-        Err(e) => return interp.set_error(e.message()),
+        Err(e) => {
+            let message = crate::parse::list_error_message(&mapping, e);
+            return interp.set_error(&message);
+        }
     };
     if pairs.len() % 2 != 0 {
         return interp.set_error(b"char map list unbalanced");
@@ -981,18 +996,17 @@ fn str_map(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         let mut k = 0;
         while k < pairs.len() {
             let key = &pairs[k];
-            if !key.is_empty() && i + key.len() <= s.len() {
-                let region = &s[i..i + key.len()];
-                let hit = if nocase {
-                    region.eq_ignore_ascii_case(key)
-                } else {
-                    region == key.as_slice()
-                };
-                if hit {
-                    out.extend_from_slice(&pairs[k + 1]);
-                    i += key.len();
-                    continue 'scan;
-                }
+            let hit = if key.is_empty() {
+                None
+            } else if nocase {
+                fold_prefix_len(&s[i..], key)
+            } else {
+                s[i..].starts_with(key).then_some(key.len())
+            };
+            if let Some(len) = hit {
+                out.extend_from_slice(&pairs[k + 1]);
+                i += len;
+                continue 'scan;
             }
             k += 2;
         }
@@ -1068,9 +1082,9 @@ fn str_is(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if !ok {
         if let Some(var) = failvar {
             let o = obj::new_wide_int_obj(fail_index);
-            if interp.var_set(&var, o).is_err() {
+            if let Err(e) = interp.var_set_named(&var, o) {
                 drop_fresh(o);
-                return cant_set(interp, &var);
+                return crate::builtins::var_error(interp, &var, e);
             }
         }
     }
@@ -1141,12 +1155,6 @@ fn bad_nocase_option(interp: &mut Interp, opt: &[u8]) -> Code {
     let mut m = b"bad option \"".to_vec();
     m.extend_from_slice(opt);
     m.extend_from_slice(b"\": must be -nocase");
-    interp.set_error(&m)
-}
-fn cant_set(interp: &mut Interp, name: &[u8]) -> Code {
-    let mut m = b"can't set \"".to_vec();
-    m.extend_from_slice(name);
-    m.extend_from_slice(b"\": variable is array");
     interp.set_error(&m)
 }
 use crate::cmd_list::bad_index;

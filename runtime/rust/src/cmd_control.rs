@@ -29,7 +29,9 @@
 //! Semantics verified against tclsh 9.0.
 
 use crate::interp::{drop_fresh, new_string, obj_bytes, Code, Interp};
-use crate::obj::TclObj;
+use crate::namespace::GLOBAL;
+use crate::obj::{Owned, TclObj};
+use tcl_runtime_api::guard::NamespaceEvent;
 
 /// Register the control-flow commands.
 pub fn install(interp: &mut Interp) {
@@ -42,6 +44,12 @@ pub fn install(interp: &mut Interp) {
     // count parses through the shared radix grammar, not `expr`).
     interp.register_builtin(b"time", time_cmd);
     interp.register_builtin(b"timerate", timerate_cmd);
+    interp.register_builtin(b"::tcl::unsupported::timerate", timerate_cmd);
+    {
+        let mut namespaces = interp.namespaces_mut(NamespaceEvent::ExportsChanged);
+        let unsupported = namespaces.ensure_namespace(GLOBAL, b"::tcl::unsupported");
+        namespaces.export(unsupported, b"*");
+    }
     interp.register_builtin(b"tailcall", tailcall_cmd);
     // `if`/`while`/`for` test Tcl expressions → need the numeric tower.
     #[cfg(have_tommath)]
@@ -70,6 +78,7 @@ fn continue_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"continue");
     }
     interp.set_result_bytes(b"");
+    interp.continue_leaves_script.set(false);
     Code::Continue
 }
 
@@ -86,9 +95,10 @@ fn time_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     // C reads the count as a C `int`, so `4294967295` is -1 iterations.
     let count = if argv.len() == 3 {
-        match crate::typed_value::int(argv[2]) {
+        let release = interp.runtime_version();
+        match tcl_cmd_core::index::read_c_int(interp, &argv[2], release) {
             Ok(n) => i64::from(n),
-            Err(error) => return interp.report_typed_error(&error),
+            Err(error) => return interp.report_cmd_error(error),
         }
     } else {
         1
@@ -97,8 +107,9 @@ fn time_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let start = interp.host().clock().now_micros();
     let mut i = count;
     while i > 0 {
-        let code = interp.eval_body(&script);
+        let code = crate::cmd_coro::without_yield(|| interp.eval_body(&script));
         if code != Code::Ok {
+            interp.clear_error_logged();
             return code;
         }
         i -= 1;
@@ -133,298 +144,72 @@ fn time_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 // timerate
 
-/// `timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??`
-/// (C `Tcl_TimeRateObjCmd`) — repeatedly evaluate `command` for up to `time`
-/// milliseconds (default 1000) or `max-count` iterations, reporting the 8-word
-/// list `<µs/#> µs/# <count> # <rate> #/sec <net-ms> net-ms`.
-///
-/// `-overhead d` subtracts `d` µs/iteration of measurement overhead from the
-/// timing; `-calibrate` instead *measures* that overhead (the result then leads
-/// with `<overhead> µs/#-overhead` and omits net-ms) and stores it as the default
-/// overhead for later plain calls. `-direct` (don't byte-compile) is accepted for
-/// compatibility but is a no-op here — the runtime is a tree-walker. A `break` in
-/// the body forces an immediate stop; `continue` counts as a normal iteration;
-/// error / return propagate. `time` defaults to 1000 ms; `max-count` to
-/// unlimited, and `<= 0` means zero iterations.
+/// `timerate ?options? command ?time ?max-count??`, measured by
+/// [`tcl_cmd_core::timerate`]. The script runs in the current frame; `break`
+/// ends the measurement, and an error or `return` propagates.
 fn timerate_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    // The overhead sentinel: -1 means "use the calibrated default".
-    let mut overhead: f64 = -1.0;
-    let mut calibrate = false;
-    // Option scan: everything up to the last three args (command ?time ?count??).
-    let mut i = 1;
-    while i + 1 < argv.len() {
-        match obj_bytes(argv[i]).as_slice() {
-            b"-direct" => {}
-            b"-calibrate" => calibrate = true,
-            b"-overhead" => {
-                if i + 1 >= argv.len() - 1 {
-                    return timerate_usage(interp);
-                }
-                i += 1;
-                let b = obj_bytes(argv[i]);
-                match core::str::from_utf8(&b)
-                    .ok()
-                    .and_then(|s| s.trim().parse::<f64>().ok())
-                {
-                    Some(v) => overhead = v,
-                    None => {
-                        let mut m = b"expected floating-point number but got \"".to_vec();
-                        m.extend_from_slice(&b);
-                        m.push(b'"');
-                        return interp.set_error(&m);
-                    }
-                }
-            }
-            b"--" => {
-                i += 1;
-                break;
-            }
-            _ => break,
-        }
-        i += 1;
-    }
-    // command ?time ?max-count??: after the options, 1..=3 words remain.
-    if i >= argv.len() || i < argv.len().saturating_sub(3) {
-        return timerate_usage(interp);
-    }
-    let script = obj_bytes(argv[i]);
-    i += 1;
-    // `time` present? (WIDE_MIN sentinel = "not given".)
-    let mut max_ms: i128 = i128::MIN;
-    let mut max_cnt: u128 = u128::MAX;
-    if i < argv.len() {
-        max_ms = match crate::typed_value::wide_int(argv[i]) {
-            Ok(v) => i128::from(v),
-            Err(error) => return interp.report_typed_error(&error),
-        };
-        i += 1;
-        if i < argv.len() {
-            max_cnt = match crate::typed_value::wide_int(argv[i]) {
-                Ok(v) => u128::try_from(v).unwrap_or(0),
-                Err(error) => return interp.report_typed_error(&error),
-            };
-        }
-    }
+    use tcl_cmd_core::timerate::{parse, run, Iteration, ParseError, USAGE};
 
-    if calibrate {
-        // No time given: run the self-refining calibration cycle.
-        if max_ms == i128::MIN {
-            return timerate_calibrate_cycle(interp, &script);
+    let words = &argv[1..];
+    let texts: Vec<Vec<u8>> = words.iter().map(|&word| obj_bytes(word)).collect();
+    let request = match parse(
+        &texts,
+        |index| crate::typed_value::double(words[index]),
+        |index| crate::typed_value::wide_int(words[index]),
+    ) {
+        Ok(request) => request,
+        Err(ParseError::Usage) => {
+            let mut usage = obj_bytes(argv[0]);
+            usage.push(b' ');
+            usage.extend_from_slice(USAGE.as_bytes());
+            return interp.wrong_args(&usage);
         }
-        // Explicit zero time resets the stored overhead.
-        if max_ms == 0 {
-            interp.set_measure_overhead(0.0);
-            interp.set_result_bytes(b"0");
-            return Code::Ok;
-        }
-        // A positive time takes a fresh minimum; a negative time refines the
-        // running one (keeping the current value as the ceiling).
-        if max_ms > 0 {
-            interp.set_measure_overhead(f64::MAX);
-        } else {
-            max_ms = -max_ms;
-        }
-    }
-    if max_ms == i128::MIN {
-        max_ms = 1000;
-    }
-    if overhead < 0.0 {
-        overhead = interp.measure_overhead();
-    }
-    match timerate_measure(interp, &script, max_ms, max_cnt) {
-        Ok((count, usec)) => {
-            let res = timerate_format(interp, usec, count, overhead, calibrate);
-            interp.set_result_bytes(&res);
+        Err(ParseError::Number(error)) => return interp.report_typed_error(&error),
+    };
+    let script = &texts[request.script];
+    let host = interp.host();
+    let measured = run(
+        &request,
+        || host.clock().now_micros(),
+        || match crate::cmd_coro::without_yield(|| interp.eval_body(script)) {
+            Code::Ok | Code::Continue => Ok(Iteration::Done),
+            Code::Break => Ok(Iteration::Break),
+            other => {
+                interp.clear_error_logged();
+                Err(other)
+            }
+        },
+    );
+    match measured {
+        Ok(words) => {
+            interp.set_result_bytes(words.join(" ").as_bytes());
             Code::Ok
         }
         Err(code) => code,
     }
 }
 
-fn timerate_usage(interp: &mut Interp) -> Code {
-    interp.wrong_args(
-        b"timerate ?-direct? ?-calibrate? ?-overhead double? command ?time ?max-count??",
-    )
-}
-
-/// The measurement loop: evaluate `script` until `max_ms` elapses or `max_cnt`
-/// iterations run, returning `(count, elapsed-µs)`. A non-`Ok`/`Continue`/`Break`
-/// completion propagates as `Err(code)`; `Break` stops immediately.
-fn timerate_measure(
-    interp: &mut Interp,
-    script: &[u8],
-    max_ms: i128,
-    max_cnt: u128,
-) -> Result<(u128, u128), Code> {
-    if max_cnt == 0 {
-        return Ok((0, 0));
-    }
-    let start = interp.host().clock().now_micros();
-    let stop = start + max_ms.max(0) * 1000;
-    let mut count: u128 = 0;
-    loop {
-        let code = interp.eval_body(script);
-        count += 1;
-        let forced_stop = match code {
-            Code::Ok | Code::Continue => false,
-            Code::Break => true,
-            other => return Err(other),
-        };
-        let middle = interp.host().clock().now_micros();
-        if forced_stop || middle >= stop || count >= max_cnt {
-            let usec = u128::try_from(middle.saturating_sub(start).max(0)).unwrap_or(0);
-            return Ok((count, usec));
-        }
-    }
-}
-
-/// Format the 8-element result list. In `calibrate` mode the list leads with the
-/// (re-)measured overhead and omits net-ms; otherwise the given `overhead` is
-/// subtracted from the elapsed time first.
-fn timerate_format(
-    interp: &Interp,
-    usec_raw: u128,
-    count: u128,
-    overhead: f64,
-    calibrate: bool,
-) -> Vec<u8> {
-    // Zero iterations: the fixed all-zero shape (avoids divide-by-zero).
-    if count == 0 {
-        return b"0 \xc2\xb5s/# 0 # 0 #/sec 0 net-ms".to_vec();
-    }
-    let mut out: Vec<u8> = Vec::new();
-    let mut usec = usec_raw;
-    if calibrate {
-        // New overhead estimate = min(stored, µs/iter).
-        let cur = usec_raw as f64 / count as f64;
-        let est = interp.measure_overhead().min(cur);
-        interp.set_measure_overhead(est);
-        out.extend_from_slice(format!("{est}").as_bytes());
-        out.extend_from_slice(b" \xc2\xb5s/#-overhead ");
-    } else if overhead > 0.0 {
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-        let cur = (overhead * count as f64) as u128;
-        usec = usec.saturating_sub(cur);
-    }
-    // µs per iteration (objs[0]), digits chosen by magnitude of the integer part.
-    let val = usec / count;
-    if val >= 1_000_000 {
-        out.extend_from_slice(val.to_string().as_bytes());
-    } else {
-        let digits = if val < 10 {
-            6
-        } else if val < 100 {
-            4
-        } else if val < 1000 {
-            3
-        } else if val < 10000 {
-            2
-        } else {
-            1
-        };
-        out.extend_from_slice(format!("{:.*}", digits, usec as f64 / count as f64).as_bytes());
-    }
-    out.extend_from_slice(b" \xc2\xb5s/# ");
-    out.extend_from_slice(count.to_string().as_bytes());
-    out.extend_from_slice(b" # ");
-    // Rate (#/sec), computed from the elapsed time (bumped to >=1 to avoid /0).
-    let rate_usec = usec.max(1);
-    if count < (i64::MAX as u128) / 1_000_000 {
-        let rate = (count * 1_000_000) / rate_usec;
-        if rate < 100_000 {
-            let digits = if rate < 100 {
-                3
-            } else if rate < 1000 {
-                2
-            } else {
-                1
-            };
-            out.extend_from_slice(
-                format!(
-                    "{:.*}",
-                    digits,
-                    (count * 1_000_000) as f64 / rate_usec as f64
-                )
-                .as_bytes(),
-            );
-        } else {
-            out.extend_from_slice(rate.to_string().as_bytes());
-        }
-    } else {
-        out.extend_from_slice(((count / rate_usec) * 1_000_000).to_string().as_bytes());
-    }
-    out.extend_from_slice(b" #/sec");
-    if !calibrate {
-        // Net execution time (ms).
-        out.extend_from_slice(b" ");
-        if rate_usec >= 1 && usec >= 1 {
-            out.extend_from_slice(format!("{:.3}", usec as f64 / 1000.0).as_bytes());
-        } else {
-            out.extend_from_slice(b"0");
-        }
-        out.extend_from_slice(b" net-ms");
-    }
-    out
-}
-
-/// The `-calibrate` cycle with no explicit time (C's self-recursive path): a
-/// warm-up run, then repeated refinement measurements with a growing budget
-/// until the overhead estimate stops improving (or a ~5 s cap is hit). Returns
-/// the last refinement's calibrate-format result.
-fn timerate_calibrate_cycle(interp: &mut Interp, script: &[u8]) -> Code {
-    // Warm-up: a plain 100 ms run (result discarded), overhead reset to zero.
-    interp.set_measure_overhead(0.0);
-    if let Err(code) = timerate_measure(interp, script, 100, u128::MAX) {
-        return code;
-    }
-    // Seed the running minimum high so the first measurement sets it.
-    interp.set_measure_overhead(f64::MAX);
-    let mut max_ms: i128 = 1000;
-    let mut budget: i128 = 5000;
-    let result = loop {
-        let last = interp.measure_overhead();
-        let formatted = match timerate_measure(interp, script, max_ms, u128::MAX) {
-            Ok((count, usec)) => timerate_format(interp, usec, count, 0.0, true),
-            Err(code) => return code,
-        };
-        budget -= max_ms;
-        max_ms += max_ms / 4;
-        let now = interp.measure_overhead();
-        // Keep refining while the estimate is still moving (worse/equal, or a
-        // > 0.05% improvement); stop once it settles into a <= 0.05% improvement
-        // or the ~5 s budget is spent (C's do/while convergence test).
-        let settled = now < last && now / last > 0.9995;
-        if settled || budget <= 0 {
-            break formatted;
-        }
-    };
-    interp.set_result_bytes(&result);
-    Code::Ok
-}
-
 // tailcall
 
 /// `tailcall command ?arg ...?` — arrange for `command args` to run and its
 /// result to become the enclosing proc's result. Must be called from a proc /
-/// lambda / method. This mirrors the bytecode VM's pragmatic form: `command
-/// args` is dispatched now and a `TCL_RETURN` carries its result out of the
-/// proc (rather than being deferred to run in the caller's frame after unwind —
-/// the observable proc result is the same for the common case).
+/// lambda / method, whose caller runs `command args` once it has returned.
 fn tailcall_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if !interp.in_proc() {
         return interp.set_error(b"tailcall can only be called from a proc, lambda or method");
     }
     if argv.len() < 2 {
         // `tailcall` with no command is a plain return of "".
+        interp.schedule_tailcall(&[]);
         interp.set_result_bytes(b"");
+        interp.set_return_state(1, Code::Ok);
         return Code::Return;
     }
-    let code = interp.dispatch(&argv[1..]);
-    if code == Code::Ok {
-        Code::Return
-    } else {
-        code
-    }
+    interp.schedule_tailcall(&argv[1..]);
+    interp.set_result_bytes(b"");
+    // An earlier `return -level` that was caught leaves its state behind.
+    interp.set_return_state(1, Code::Ok);
+    Code::Return
 }
 
 // if
@@ -440,7 +225,9 @@ fn if_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // after the first true one are not evaluated (their side effects are skipped).
     let mut then_body: Option<*mut TclObj> = None;
     // The keyword before the expected expression — for the "no expression" error.
-    let mut clause: &[u8] = b"if";
+    let called = obj_bytes(argv[0]);
+    let mut clause: &[u8] = &called;
+    let compiled = interp.release_compiles_control(argv);
 
     loop {
         if i >= objc {
@@ -451,6 +238,13 @@ fn if_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         }
         let cond_obj = argv[i];
         i += 1;
+        let mut taken = false;
+        if then_body.is_none() {
+            match crate::builtins::eval_bool_expr(interp, cond_obj, compiled) {
+                Ok(holds) => taken = holds,
+                Err(code) => return code,
+            }
+        }
         // Optional `then` keyword.
         if i < objc && obj_bytes(argv[i]).as_slice() == b"then" {
             i += 1;
@@ -458,12 +252,8 @@ fn if_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         if i >= objc {
             return no_script_following(interp, &obj_bytes(argv[i - 1]));
         }
-        if then_body.is_none() {
-            match crate::builtins::eval_bool_expr(interp, cond_obj) {
-                Ok(true) => then_body = Some(argv[i]),
-                Ok(false) => {}
-                Err(code) => return code,
-            }
+        if taken {
+            then_body = Some(argv[i]);
         }
         i += 1; // consume the body
         if i >= objc {
@@ -490,7 +280,6 @@ fn if_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             .set_error(b"wrong # args: extra words after \"else\" clause in \"if\" command");
     }
 
-    let compiled = interp.release_compiles_control(argv);
     let code = match then_body {
         Some(body) => interp.eval_compiled_control_body(body, compiled),
         None if i < objc => interp.eval_compiled_control_body(argv[i], compiled),
@@ -532,12 +321,13 @@ fn while_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         if let Some(code) = interp.limit_check_tick() {
             return code;
         }
-        match crate::builtins::eval_bool_expr(interp, cond) {
+        match crate::builtins::eval_bool_expr(interp, cond, compiled) {
             Ok(true) => {}
             Ok(false) => break,
             Err(code) => return code,
         }
         match interp.eval_compiled_control_body(body, compiled) {
+            Code::Continue if interp.continue_leaves_script.get() => return Code::Continue,
             Code::Ok | Code::Continue => {}
             Code::Break => break,
             Code::Error => {
@@ -591,12 +381,13 @@ fn for_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         if let Some(code) = interp.limit_check_tick() {
             return code;
         }
-        match crate::builtins::eval_bool_expr(interp, cond) {
+        match crate::builtins::eval_bool_expr(interp, cond, compiled) {
             Ok(true) => {}
             Ok(false) => break,
             Err(code) => return code,
         }
         match interp.eval_compiled_control_body(body, compiled) {
+            Code::Continue if interp.continue_leaves_script.get() => return Code::Continue,
             Code::Ok | Code::Continue => {} // `continue` still runs `next`
             Code::Break => break,
             Code::Error => {
@@ -614,6 +405,11 @@ fn for_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             // `Tcl_ForObjCmd`: `case TCL_BREAK: result = TCL_OK`), unlike
             // `continue`/`return`, which propagate.
             Code::Break => break,
+            Code::Continue => {
+                let leaves = compiled && !interp.runtime_version().for_step_continues_outer_loop();
+                interp.continue_leaves_script.set(leaves);
+                return Code::Continue;
+            }
             Code::Error => {
                 // `("for" loop-end command)` (no line) — interpreted `Tcl_ForObjCmd`.
                 if !compiled {
@@ -679,14 +475,15 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
 
     // Parse each group's variable names + values; track the iteration count.
     // A group is `(variable names, values)`.
-    type Group = (Vec<Vec<u8>>, Vec<Vec<u8>>);
+    type Group = (Vec<Vec<u8>>, Vec<Owned>);
     let mut groups: Vec<Group> = Vec::new();
     let mut iterations = 0usize;
     let pairs = &argv[1..argv.len() - 1];
     for pair in pairs.chunks_exact(2) {
-        let vars = match crate::parse::split_list(&obj_bytes(pair[0])) {
+        let names = obj_bytes(pair[0]);
+        let vars = match crate::parse::split_list(&names) {
             Ok(v) => v,
-            Err(e) => return interp.set_error(e.message()),
+            Err(e) => return interp.set_error(&crate::parse::list_error_message(&names, e)),
         };
         if vars.is_empty() {
             let mut m = name.to_vec();
@@ -696,9 +493,13 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
             }
             return interp.set_error(&m);
         }
-        let vals = match crate::parse::split_list(&obj_bytes(pair[1])) {
-            Ok(v) => v,
-            Err(e) => return interp.set_error(e.message()),
+        // The list's own elements, so each keeps the value it holds.
+        let vals = match crate::list::held_elements(pair[1]) {
+            Ok(elements) => elements,
+            Err(e) => {
+                let message = crate::parse::list_error_message(&obj_bytes(pair[1]), e);
+                return interp.set_error(&message);
+            }
         };
         iterations = iterations.max(vals.len().div_ceil(vars.len()));
         groups.push((vars, vals));
@@ -714,13 +515,14 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
     // iteration body is a fresh activation too; `lmap` forwards the final
     // body's options, while `foreach` settles its own empty result/options.
     interp.begin_control_options(policy);
-    let mut collected: Vec<Vec<u8>> = Vec::new();
+    let mut collected: Vec<Owned> = Vec::new();
     for it in 0..iterations {
         interp.begin_control_options(policy);
         for (vars, vals) in &groups {
             for (k, var) in vars.iter().enumerate() {
-                let val = vals.get(it * vars.len() + k).cloned().unwrap_or_default();
-                let o = new_string(&val);
+                let o = vals
+                    .get(it * vars.len() + k)
+                    .map_or_else(|| new_string(b""), Owned::as_ptr);
                 // `arr(a)` writes the array *element*, not a literal scalar
                 // named `arr(a)` — the same `split_array_ref` +
                 // `var_set`/`var_set_elem` routing `set` uses.
@@ -731,19 +533,24 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
                 };
                 if let Err(e) = stored {
                     drop_fresh(o);
-                    return crate::builtins::var_error(interp, var, e);
+                    let command = String::from_utf8_lossy(name);
+                    let store = (command.as_ref(), k, var.as_slice());
+                    return crate::builtins::loop_store_failed(interp, store, e, compiled);
                 }
             }
         }
         match interp.eval_compiled_control_body(body, compiled) {
             Code::Ok => match mode {
                 EachLoopMode::Plain => {}
-                EachLoopMode::Map => collected.push(obj_bytes(interp.get_obj_result())),
+                EachLoopMode::Map => collected.push(Owned::share(interp.get_obj_result())),
                 EachLoopMode::Filter => {
                     match crate::typed_value::boolean(interp.get_obj_result()) {
                         Ok(true) => {
                             let (vars, vals) = &groups[0];
-                            collected.push(vals.get(it * vars.len()).cloned().unwrap_or_default());
+                            collected.push(Owned::share(
+                                vals.get(it * vars.len())
+                                    .map_or_else(|| new_string(b""), Owned::as_ptr),
+                            ));
                         }
                         Ok(false) => {}
                         Err(e) => {
@@ -752,6 +559,7 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
                     }
                 }
             },
+            Code::Continue if interp.continue_leaves_script.get() => return Code::Continue,
             Code::Continue => {} // skip collection, keep looping
             Code::Break => break,
             Code::Error => {
@@ -767,9 +575,7 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
         }
     }
     if collect {
-        // Rematerialise into a list; `new_list_obj` takes a +1 on each fresh
-        // (rc-0) element, so the list owns them — no `drop_fresh` here.
-        let objs: Vec<*mut TclObj> = collected.iter().map(|b| new_string(b)).collect();
+        let objs: Vec<*mut TclObj> = collected.iter().map(Owned::as_ptr).collect();
         interp.set_result(crate::list::new_list_obj(&objs));
     } else {
         interp.set_result_bytes(b"");
@@ -915,6 +721,43 @@ mod tests {
                 b"tailcall can only be called from a proc, lambda or method"
             );
         });
+    }
+
+    /// The command waits for the proc to end, so a `catch` around `tailcall`
+    /// does not stop it (tclsh 8.6 to 9.1, #3322).
+    #[test]
+    fn a_tailcall_runs_once_its_proc_is_done() {
+        for (body, result, y) in [
+            ("catch {tailcall set y 3}; return end", "3", "3"),
+            (
+                "catch {tailcall set y 3}; catch {tailcall set y 4}",
+                "4",
+                "4",
+            ),
+            ("catch {tailcall set y 3}; tailcall", "", "-"),
+            ("catch {catch {tailcall set y 3}; error x}", "3", "3"),
+            (
+                "set r [catch {tailcall set y 3} e]; tailcall set y $r<$e>",
+                "2<>",
+                "2<>",
+            ),
+            (
+                "set ::l [list [catch {tailcall error boom}]]; return 1",
+                "boom",
+                "-",
+            ),
+            ("catch {tailcall set y 3}; error x", "x", "-"),
+            ("tailcall name", "N", "-"),
+        ] {
+            leak_free(|i| {
+                let script = format!(
+                    "set y -; namespace eval N {{proc name {{}} {{return N}}; proc p {{}} {{{body}}}}}\n\
+                     catch {{N::p}} m; list $m $y"
+                );
+                let expected = format!("{} {y}", if result.is_empty() { "{}" } else { result });
+                assert_eq!(run(i, script.as_bytes()), expected.as_bytes(), "{body}");
+            });
+        }
     }
 
     #[cfg(have_tommath)]

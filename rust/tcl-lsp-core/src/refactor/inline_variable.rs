@@ -160,6 +160,12 @@ pub fn inline_variable(
         {
             return None;
         }
+        // The name before it would take the value in (`$a$x` as `$a1`).
+        if ctx.follows_bare_name
+            && inner.starts_with(|ch: char| ch.is_alphanumeric() || matches!(ch, '_' | ':' | '('))
+        {
+            return None;
+        }
         inner.to_owned()
     };
 
@@ -220,6 +226,7 @@ fn value_can_move(
         trusts: &|_| true,
         lookup_var: &|_| None,
         availability: None,
+        source_encoding: config.source.declared(),
     }
     .fold_cmd_subst(interior)
     .is_some()
@@ -230,6 +237,8 @@ fn value_can_move(
 struct RefContext {
     var_tok: Token,
     word_is_single: bool,
+    /// Whether a `$name` written without braces ends where the token starts.
+    follows_bare_name: bool,
 }
 
 /// Resolve `ref_off` through the segmenter
@@ -257,11 +266,16 @@ fn resolve_in_command(
     config: LexerConfig,
     depth: u32,
 ) -> Option<RefContext> {
-    let var_tok = cmd.all_tokens.iter().copied().find(|tok| {
-        tok.kind == TokenType::Var
-            && tok.span.start() <= ref_off
-            && ref_off <= token_end_offset(source, *tok)
-    });
+    // An array index has no token of its own, so `$x` in `$a($x)` finds none.
+    let var_tok = cmd
+        .all_tokens
+        .iter()
+        .copied()
+        .find(|tok| tok.kind == TokenType::Var && tok.span.start() == ref_off);
+    let follows_bare_name = cmd
+        .all_tokens
+        .iter()
+        .any(|tok| tok.kind == TokenType::Var && tok.span.end() == ref_off);
 
     let Some(var_tok) = var_tok else {
         if MAX_COMMAND_SEARCH_DEPTH.exceeded(depth) {
@@ -282,12 +296,14 @@ fn resolve_in_command(
             return Some(RefContext {
                 var_tok,
                 word_is_single: is_single && !var_tok.in_quote,
+                follows_bare_name,
             });
         }
     }
     Some(RefContext {
         var_tok,
         word_is_single: !var_tok.in_quote,
+        follows_bare_name,
     })
 }
 
@@ -446,6 +462,23 @@ mod tests {
     #[test]
     fn no_inline_multiple_uses() {
         assert!(run("set x 42\nputs $x\nputs $x", 0).is_none());
+    }
+
+    /// The command word is a use, and so is an array index (#3606).
+    #[test]
+    fn a_command_word_or_an_array_index_is_a_use() {
+        assert_eq!(run("set c puts\n$c hi", 0).as_deref(), Some("puts hi"));
+        assert!(run("set o [C new]\n$o m\nputs $o", 0).is_none());
+        assert!(run("set i k\nputs $a($i)\nputs $i", 0).is_none());
+        assert!(run("set i k\nputs $a($i)", 0).is_none());
+        assert!(run("set x k\nputs [subst {$x}]", 0).is_none());
+        assert_eq!(run("set y -\nputs $x$y", 0).as_deref(), Some("puts $x-"));
+        // `$x1` reads another variable.
+        assert!(run("set y 1\nputs $x$y", 0).is_none());
+        assert_eq!(
+            run("set y 1\nputs ${x}$y", 0).as_deref(),
+            Some("puts ${x}1")
+        );
     }
 
     #[test]

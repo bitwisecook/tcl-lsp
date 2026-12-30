@@ -5666,6 +5666,9 @@ dependencies = [
 [[package]]
 name = "tcl-dialect"
 version = "0.1.0"
+dependencies = [
+ "tcl-core-types",
+]
 
 [[package]]
 name = "tcl-engine-api"
@@ -5853,6 +5856,8 @@ dependencies = [
  "tcl-lsp-db",
  "tcl-registry",
  "tcl-spectcl",
+ "tcl-test-runner",
+ "tcl-test-support",
  "tcl-version",
  "temp-env",
  "tokio",

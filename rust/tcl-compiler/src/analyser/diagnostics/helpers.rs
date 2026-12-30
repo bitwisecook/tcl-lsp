@@ -271,6 +271,9 @@ pub(super) struct PhiUndefCtx<'a> {
     pub may_defs: &'a MayDefMap,
     pub considered: &'a HashSet<BlockId>,
     pub executable_edges: &'a HashSet<(BlockId, BlockId)>,
+    /// The edges only a loop jump not written as one takes, which reach no
+    /// undef origin ([`crate::cfg::Function::possible_jumps`]).
+    pub possible_jumps: &'a FxHashSet<(BlockId, BlockId)>,
     /// The function's solver result, whose existence guards
     /// ([`crate::sccp::SccpResult::guarded`]) prove a place bound in the
     /// region a guard's edge enters: an incoming whose predecessor, or a
@@ -556,8 +559,9 @@ impl PhiUndefIndex {
                 // This filter is only applied when SCCP edge info is available
                 // (a non-empty set).
                 if let Some(block) = this_block
-                    && !ctx.executable_edges.is_empty()
-                    && !ctx.executable_edges.contains(&(pred, block))
+                    && (ctx.possible_jumps.contains(&(pred, block))
+                        || (!ctx.executable_edges.is_empty()
+                            && !ctx.executable_edges.contains(&(pred, block))))
                 {
                     continue;
                 }
@@ -835,6 +839,7 @@ pub(super) struct UndefIndexMaps {
     pub killed: FxHashSet<(String, crate::ssa::Version)>,
     pub may_defs: MayDefMap,
     pub binding_arms: FxHashSet<(String, crate::ssa::Version)>,
+    pub elsewhere: FxHashMap<(String, crate::ssa::Version), crate::ssa::Version>,
 }
 
 /// Record as may-definitions the versions of the places a statement's nested
@@ -973,6 +978,36 @@ fn add_nested_skipped_writes(
             may_defs
                 .entry((name.to_owned(), version))
                 .or_insert((block, prior));
+        }
+    }
+}
+
+/// Record as may-definitions the places a statement defines only because code
+/// in another frame may touch them. Where that code surely sets one, the
+/// ordered walk of the scripts says so.
+fn add_elsewhere_writes(
+    fu: &crate::compilation_unit::FunctionUnit,
+    block: BlockId,
+    sblock: &crate::ssa::SsaBlock,
+    index: usize,
+    may_defs: &mut MayDefMap,
+    elsewhere: &mut FxHashMap<(String, crate::ssa::Version), crate::ssa::Version>,
+) {
+    let s = &sblock.statements[index];
+    let Some(names) = fu.cfg.elsewhere_writes.get(&s.statement.span()) else {
+        return;
+    };
+    // An assignment's own definition is not its words'.
+    if !matches!(s.statement, crate::ir::Statement::Call { .. }) {
+        return;
+    }
+    for (&symbol, &version) in &s.defs {
+        let name = fu.ssa.var_name(symbol);
+        if names.contains(name) {
+            let prior = crate::sccp::prior_version(sblock, index, symbol);
+            let key = (name.to_owned(), version);
+            elsewhere.insert(key.clone(), prior);
+            may_defs.entry(key).or_insert((block, prior));
         }
     }
 }
@@ -1264,6 +1299,13 @@ fn index_phis(
     }
 }
 
+fn destroys_variable(commands: &tcl_registry::CommandRegistry, name: &str) -> bool {
+    commands.get(name).is_some_and(|spec| {
+        spec.traits
+            .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
+    })
+}
+
 /// Build the `(name, version) → Phi` index, the `(name, version) → block`
 /// index, and the set of `unset`-killed versions for [`phi_can_undef`],
 /// restricted to `considered` (executable) blocks.
@@ -1283,6 +1325,7 @@ pub(super) fn build_phi_undef_index(
     let mut killed: FxHashSet<(String, crate::ssa::Version)> = FxHashSet::default();
     let mut may_defs: MayDefMap = FxHashMap::default();
     let mut binding_arms = FxHashSet::default();
+    let mut elsewhere = FxHashMap::default();
     let commands = registry.unwrap_or_else(|| tcl_registry::default_registry());
     let caught_failures = caught_callee_writes(fu, considered, steps, commands);
     let caught_writes = CaughtWrites {
@@ -1322,6 +1365,7 @@ pub(super) fn build_phi_undef_index(
             // is (#2263).
             add_nested_unbind_may_defs(fu, bn, &sblock.statements, index, registry, &mut may_defs);
             add_nested_skipped_writes(fu, bn, sblock, index, &caught_writes, &mut may_defs);
+            add_elsewhere_writes(fu, bn, sblock, index, &mut may_defs, &mut elsewhere);
             let Statement::Call {
                 command,
                 canonical_command,
@@ -1333,12 +1377,7 @@ pub(super) fn build_phi_undef_index(
             };
             // A killing call is one the registry declares
             // `DESTROYS_VARIABLE`, under its canonical or its source spelling.
-            let destroys = |name: &str| {
-                commands.get(name).is_some_and(|spec| {
-                    spec.traits
-                        .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
-                })
-            };
+            let destroys = |name: &str| destroys_variable(commands, name);
             if !(canonical_command.as_deref().is_some_and(destroys) || destroys(command)) {
                 continue;
             }
@@ -1386,6 +1425,7 @@ pub(super) fn build_phi_undef_index(
         killed,
         may_defs,
         binding_arms,
+        elsewhere,
     }
 }
 
@@ -1400,6 +1440,9 @@ pub(super) struct UndefSuppression {
     dict_with_any_unknown: bool,
     /// Keys provably unpacked by some known-literal dict-with target.
     dict_with_known_keys: FxHashMap<String, Vec<(BlockId, usize)>>,
+    /// Where `dict with` unpacks a dictionary whose keys are not known, and so
+    /// may set any variable.
+    dict_with_unknown_keys: Vec<(BlockId, usize)>,
     /// The dict-with target variable names themselves.
     dict_vars: HashSet<String>,
     /// Names with a concrete (version > 0) statement/phi definition.
@@ -1424,6 +1467,9 @@ pub(super) struct UndefSuppression {
     /// `g` a later `$g` reads, under an SSA name the read does not carry.
     /// Name-level, suppress-only.
     root_frame_peers: HashSet<String>,
+    /// Root-frame names another name is linked to. A write through the link
+    /// binds them, so a read asks whether there may be one.
+    linked_peers: HashSet<String>,
     /// `(name, version)` pairs killed by an `unset` — undef at their reads,
     /// so a direct read of one is read-before-set just like a version-0
     /// origin.
@@ -1437,6 +1483,9 @@ pub(super) struct UndefSuppression {
     /// The may-definitions of an opaque statement whose scripts write the
     /// name and never unset it: bound wherever the version before is.
     pub(super) binding_arms: FxHashSet<(String, crate::ssa::Version)>,
+    /// The versions only code in another frame makes, each with the one
+    /// before it ([`crate::cfg::Function::elsewhere_writes`]).
+    elsewhere: FxHashMap<(String, crate::ssa::Version), crate::ssa::Version>,
     /// Phi versions that can be undefined on some executable path
     /// (a one-branch `set y 1` merge, or a try-handler merge). A statement
     /// read of one is read-before-set; the def-use pass can't express this
@@ -1465,6 +1514,33 @@ pub(super) struct UndefSuppression {
 }
 
 impl UndefSuppression {
+    /// Whether only code in another frame makes `version` of `name`.
+    pub(super) fn is_made_elsewhere(&self, name: &str, version: crate::ssa::Version) -> bool {
+        !self.elsewhere.is_empty() && self.elsewhere.contains_key(&(name.to_owned(), version))
+    }
+
+    /// The last version up to `version` that something in this frame made.
+    pub(super) fn made_here(
+        &self,
+        ssa: &crate::ssa::SsaFunction,
+        name: &str,
+        version: crate::ssa::Version,
+    ) -> crate::ssa::Version {
+        let Some(symbol) = ssa.var_symbol(name) else {
+            return version;
+        };
+        let mut version = ssa.binding_version(symbol, version);
+        if self.elsewhere.is_empty() {
+            return version;
+        }
+        let mut key = (name.to_owned(), version);
+        while let Some(&prior) = self.elsewhere.get(&key) {
+            version = ssa.binding_version(symbol, prior);
+            key.1 = version;
+        }
+        version
+    }
+
     /// True when a read of `name` is suppressed by an alias declaration or a
     /// `dict with` / `dict update` unpack.  Blanket variant: an unknown-shape
     /// dict suppresses every non-concrete name (the conservative
@@ -1474,15 +1550,16 @@ impl UndefSuppression {
         self.suppresses_strict(name) || self.dict_with_blanket(name)
     }
 
-    /// [`Self::suppresses`] for a read of the version `key`. A version in
-    /// [`Self::preserved_undef`] was written by no substitution, so the
-    /// condition-write suppression does not speak for it; every other one
-    /// still does.
+    /// [`Self::suppresses`] for a read of the version `key`, but for a link to
+    /// the name ([`Self::links_to`]).
     pub(super) fn suppresses_read(&self, key: &(String, crate::ssa::Version)) -> bool {
-        if self.preserved_undef.contains(key) {
-            return self.suppresses_unsubstituted(&key.0) || self.dict_with_blanket(&key.0);
-        }
-        self.suppresses(&key.0)
+        self.suppresses_unlinked(&key.0) || self.dict_with_blanket(&key.0)
+    }
+
+    /// Whether another name of the root frame is linked to `name`.
+    pub(super) fn links_to(&self, name: &str) -> bool {
+        self.linked_peers
+            .contains(crate::naming::normalise_var_name(name))
     }
 
     /// The unknown-shape `dict with` blanket of [`Self::suppresses`].
@@ -1536,6 +1613,8 @@ impl UndefSuppression {
         })
     }
 
+    /// Whether a `dict with` or `dict update` that may set `name` runs before
+    /// the read at `index` of `block` on every path.
     pub(super) fn written_by_dictionary_before(
         &self,
         name: &str,
@@ -1543,19 +1622,20 @@ impl UndefSuppression {
         block: BlockId,
         index: i32,
     ) -> bool {
-        self.dict_with_known_keys.get(name).is_some_and(|sites| {
-            sites.iter().any(|&(site, at)| {
-                if site == block {
-                    usize::try_from(index).map_or(true, |index| at < index)
-                } else {
-                    crate::loops::dominates(ssa, site, block)
-                }
-            })
-        })
+        self.dict_with_known_keys
+            .get(name)
+            .into_iter()
+            .flatten()
+            .chain(&self.dict_with_unknown_keys)
+            .any(|&site| crate::unseen_effects::site_precedes(ssa, site, (block, index)))
     }
 
     /// The name-level suppressions, none of them a substitution's write.
     fn suppresses_unsubstituted(&self, name: &str) -> bool {
+        self.links_to(name) || self.suppresses_unlinked(name)
+    }
+
+    fn suppresses_unlinked(&self, name: &str) -> bool {
         if self.alias_tails.contains(name)
             || self.dict_vars.contains(name)
             || self.script_concat_writes.contains(name)
@@ -1864,6 +1944,21 @@ fn harvest_dict_with_suppression(
                 .and_then(|literal| dict_body(registry, command, args, literal))
             else {
                 s.dict_with_any_unknown = true;
+                // `dict update` names the variables it may set.
+                let binders = dict_body(registry, command, args, "").unwrap_or_default();
+                for binder in &binders {
+                    if let DictBinder::Variable { variable, .. } = binder
+                        && let Some(word) = args.get(*variable)
+                    {
+                        s.dict_with_known_keys
+                            .entry(crate::naming::normalise_var_name(word).to_owned())
+                            .or_default()
+                            .push((bn, idx));
+                    }
+                }
+                if binders.is_empty() {
+                    s.dict_with_unknown_keys.push((bn, idx));
+                }
                 continue;
             };
             for binder in binders {
@@ -1917,15 +2012,67 @@ pub(super) struct UndefSuppressionSemantics<'a> {
 fn concretely_defined(
     fu: &crate::compilation_unit::FunctionUnit,
     considered: &HashSet<BlockId>,
+    supp: &UndefSuppression,
 ) -> HashSet<String> {
     let mut names = HashSet::default();
     for block in considered.iter().filter_map(|bn| fu.ssa.blocks.get(bn)) {
         let defs = block.statements.iter().flat_map(|st| &st.defs);
-        for (&name, _) in defs.filter(|(_, version)| **version > 0) {
+        for (&name, &version) in defs.filter(|(_, version)| **version > 0) {
+            if supp.is_made_elsewhere(fu.ssa.var_name(name), version) {
+                continue;
+            }
             names.insert(fu.ssa.var_name(name).to_owned());
         }
         for phi in block.phis.iter().filter(|phi| phi.version > 0) {
             names.insert(fu.ssa.var_name(phi.name).to_owned());
+        }
+    }
+    names
+}
+
+/// The names that only code in another frame spells: every definition of one is
+/// in `elsewhere`, and nothing else spells it.
+fn spelled_only_elsewhere(
+    fu: &crate::compilation_unit::FunctionUnit,
+    elsewhere: &FxHashMap<(String, crate::ssa::Version), crate::ssa::Version>,
+) -> HashSet<String> {
+    use crate::def_use::{DefKind, UseKind};
+    use crate::ssa::UseClass;
+    let mut names: HashSet<String> = elsewhere.keys().map(|(name, _)| name.clone()).collect();
+    if names.is_empty() {
+        return names;
+    }
+    // An `unset a` reads `::a` too, without a word that says so.
+    let spells = |site: &crate::def_use::UseSite, name: &str| {
+        use crate::ir::Statement;
+        let body = fu.cfg.block_id(&site.block);
+        let Some(body) = body.and_then(|id| fu.ssa.blocks.get(&id)) else {
+            return true;
+        };
+        let runs_it = |entry: &crate::ssa::SsaStatement| {
+            let written = fu.cfg.elsewhere_writes.get(&entry.statement.span());
+            written.is_some_and(|names| names.contains(name))
+        };
+        let at = usize::try_from(site.statement_index).ok();
+        let Some(entry) = at.and_then(|at| body.statements.get(at)) else {
+            // A condition runs its code in the statement before it.
+            return match site.kind {
+                UseKind::PhiIncoming => false,
+                _ => site.class != UseClass::Quoted || !body.statements.last().is_some_and(runs_it),
+            };
+        };
+        let words = match &entry.statement {
+            Statement::Call { args, .. } | Statement::Barrier { args, .. } => Some(args),
+            _ => None,
+        };
+        !runs_it(entry) && words.is_none_or(|words| words.iter().any(|word| word.contains(name)))
+    };
+    for (key, chain) in &fu.def_use.chains {
+        let made_elsewhere =
+            key.1 == 0 || chain.definition.kind == DefKind::Phi || elsewhere.contains_key(key);
+        let spelled = chain.uses.iter().any(|site| spells(site, &key.0));
+        if !made_elsewhere || spelled {
+            names.remove(&key.0);
         }
     }
     names
@@ -1952,6 +2099,7 @@ pub(super) fn build_undef_suppression(
         killed,
         may_defs,
         binding_arms,
+        elsewhere,
     } = build_phi_undef_index(fu, considered, registry, &call_steps, module);
     // Phi versions that can reach an undef origin on some executable path —
     // a statement read of one is read-before-set. The per-use existence
@@ -1964,6 +2112,7 @@ pub(super) fn build_undef_suppression(
         may_defs: &may_defs,
         considered,
         executable_edges: &fu.sccp.executable_edges,
+        possible_jumps: &fu.cfg.possible_jumps,
         sccp: &fu.sccp,
         initial_global,
         global_aliases,
@@ -2011,17 +2160,23 @@ pub(super) fn build_undef_suppression(
     }
     let loop_entry_only_undef =
         build_loop_entry_only_undef(fu, &can_undef, &undef_ctx, rules, &mut memo);
+    let (root_frame_peers, linked_peers) = crate::optimiser::store_observers::spelled_frame_peers(
+        &fu.cfg,
+        &fu.ssa,
+        commands,
+        &spelled_only_elsewhere(fu, &elsewhere),
+    );
     let mut s = UndefSuppression {
         cmd_sub_writes: collect_expr_cmd_sub_writes(fu, considered, commands),
         script_concat_writes: collect_script_concat_writes(fu, considered, commands),
-        root_frame_peers: crate::optimiser::store_observers::root_frame_peers(
-            &fu.cfg, &fu.ssa, commands,
-        ),
+        root_frame_peers,
+        linked_peers,
         killed,
         phi_def,
         phi_block,
         may_defs,
         binding_arms,
+        elsewhere,
         can_undef,
         preserved_undef,
         loop_entry_only_undef,
@@ -2032,11 +2187,63 @@ pub(super) fn build_undef_suppression(
     }
 
     if s.has_dict_with {
-        s.explicitly_defined = concretely_defined(fu, considered);
+        s.explicitly_defined = concretely_defined(fu, considered, &s);
     }
 
     s.alias_tails = collect_qualified_variable_alias_tails(fu, considered, commands);
     s
+}
+
+/// Add to `out` each phi that joins such a loop's exit with a
+/// [possible jump](crate::cfg::Function::possible_jumps) out of it: apart from
+/// that jump it holds what the exit does. So does a later phi of one in
+/// `extended`, where the added ones are noted. Whether any was added.
+fn extend_over_possible_jumps(
+    fu: &crate::compilation_unit::FunctionUnit,
+    can_undef: &FxHashSet<(String, crate::ssa::Version)>,
+    ctx: &PhiUndefCtx<'_>,
+    memo: &mut PhiUndefMemo,
+    extended: &mut FxHashSet<(crate::ssa::Symbol, crate::ssa::Version)>,
+    out: &mut FxHashMap<(String, crate::ssa::Version), FxHashSet<String>>,
+) -> bool {
+    if ctx.possible_jumps.is_empty() {
+        return false;
+    }
+    let joins: FxHashSet<BlockId> = ctx.possible_jumps.iter().map(|edge| edge.1).collect();
+    let mut changed = false;
+    for (&join, block) in &fu.ssa.blocks {
+        for phi in &block.phis {
+            let carries = |&version: &crate::ssa::Version| {
+                extended.contains(&(phi.name, fu.ssa.binding_version(phi.name, version)))
+            };
+            if !joins.contains(&join) && !phi.incoming.values().any(carries) {
+                continue;
+            }
+            let name = fu.ssa.var_name(phi.name);
+            let key = (name.to_owned(), phi.version);
+            if out.contains_key(&key) || !can_undef.contains(&key) {
+                continue;
+            }
+            let mut body = FxHashSet::default();
+            let all = phi.incoming.iter().all(|(&pred, &version)| {
+                if !ctx.considered.contains(&pred) || ctx.possible_jumps.contains(&(pred, join)) {
+                    return true;
+                }
+                let binding = fu.ssa.binding_version(phi.name, version);
+                if let Some(blocks) = out.get(&(name.to_owned(), binding)) {
+                    body.extend(blocks.iter().cloned());
+                    return true;
+                }
+                !phi_can_undef(name, version, ctx, memo)
+            });
+            if all && !body.is_empty() && !body.contains(fu.cfg.block_name(join)) {
+                extended.insert((phi.name, phi.version));
+                out.insert(key, body);
+                changed = true;
+            }
+        }
+    }
+    changed
 }
 
 /// Build the [`UndefSuppression::loop_entry_only_undef`] map: loop-header phi
@@ -2068,6 +2275,7 @@ fn build_loop_entry_only_undef(
     // loops run). Innermost loops are marked first; a pass that marks nothing
     // new terminates. Bounded by the forest size (each pass marks ≥1 phi or
     // stops), so at most `loops.len()` passes.
+    let mut extended = FxHashSet::default();
     loop {
         let mut changed = false;
         for natural in &forest.loops {
@@ -2099,7 +2307,9 @@ fn build_loop_entry_only_undef(
                     // Only in-loop (back-edge) predecessors gate the verdict;
                     // the pre-header entry edge carries the zero-trip undef we
                     // assume away. Non-executable predecessors never read.
-                    if !ctx.considered.contains(&pred) {
+                    if !ctx.considered.contains(&pred)
+                        || ctx.possible_jumps.contains(&(pred, header_id))
+                    {
                         return true;
                     }
                     if !body_blocks.contains(fu.cfg.block_name(pred)) {
@@ -2117,6 +2327,7 @@ fn build_loop_entry_only_undef(
                 }
             }
         }
+        changed |= extend_over_possible_jumps(fu, can_undef, ctx, memo, &mut extended, &mut out);
         if !changed {
             break;
         }

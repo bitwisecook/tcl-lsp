@@ -438,6 +438,16 @@ impl EscapeSyntax {
         grammar_of_dialect_name(name).escapes
     }
 
+    /// The grammar of a stock build of `release`.
+    #[must_use]
+    pub const fn of_release(release: crate::TclVersion) -> Self {
+        match release {
+            crate::TclVersion::V8_4 | crate::TclVersion::V8_5 => Self::Tcl84,
+            crate::TclVersion::V8_6 => Self::Tcl86,
+            _ => Self::Tcl90,
+        }
+    }
+
     /// How many hex digits `\x` may consume. [`None`] means unbounded — the
     /// 8.4/8.5 rule, where only the low byte of the accumulated value survives.
     #[must_use]

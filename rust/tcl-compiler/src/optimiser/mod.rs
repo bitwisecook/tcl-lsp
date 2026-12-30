@@ -66,8 +66,8 @@ pub mod unused_procs;
 
 pub use elimination::DeadStore;
 pub use manager::{
-    apply_optimisations, finalise_optimisations, find_dead_stores, is_cut_short, optimise,
-    optimise_by_pass, optimise_raw, optimise_raw_for_profile, optimise_source_multipass,
+    DocumentFacts, apply_optimisations, finalise_optimisations, find_dead_stores, is_cut_short,
+    optimise, optimise_by_pass, optimise_raw, optimise_raw_for_profile, optimise_source_multipass,
     optimise_source_multipass_admitting, optimise_source_multipass_filtered, optimise_unit,
     optimise_unit_raw, optimise_with_dialect,
 };
@@ -235,6 +235,8 @@ pub struct PassContext<'a> {
     /// for `"f5-irules"` without threading it through every
     /// entry point.
     pub dialect: Option<&'static tcl_dialect::DialectProfile>,
+    /// The encoding the user declared for the document.
+    pub source_encoding: Option<tcl_dialect::DeclaredEncoding>,
     /// Accumulator for produced optimisations.
     pub optimisations: Vec<Optimisation>,
     /// Accumulator for the **O109 dead stores** the elimination pass
@@ -536,8 +538,39 @@ pub fn run_passes(ctx: &mut PassContext<'_>, cu: &CompilationUnit, passes: &[Pas
         }
     }
     drop_non_ascii_folds(ctx);
+    drop_shared_script_edits(ctx, &cu.ir_module);
     drop_rewrites_beside_quoted_names(ctx, cu);
     drop_rewrites_outside_the_source(&mut ctx.optimisations, cu.source.len());
+}
+
+/// Drop each rewrite inside a script the inliner copied from a procedure
+/// (`proc w {} {uplevel 1 {puts $n}}`) into one that calls it: the script is
+/// written once and runs for every caller, and what one caller proves of it
+/// need not hold for the next. A group goes as one.
+fn drop_shared_script_edits(ctx: &mut PassContext<'_>, module: &IrModule) {
+    let mut shared: Vec<tcl_lexer::Span> = Vec::new();
+    let bodies = module.procedures.values().map(|procedure| &procedure.body);
+    for body in bodies.chain([&module.top_level]) {
+        crate::ir::for_each_statement(body, &mut |stmt| {
+            if let crate::ir::Statement::Block { span, body, .. } = stmt {
+                shared.extend(
+                    body.statements
+                        .iter()
+                        .map(crate::ir::Statement::span)
+                        .filter(|inner| inner.start() < span.start() || inner.end() > span.end()),
+                );
+            }
+        });
+    }
+    if shared.is_empty() {
+        return;
+    }
+    drop_rewrites(&mut ctx.optimisations, |opt| {
+        !opt.hint_only
+            && shared
+                .iter()
+                .any(|inner| opt.span.start() < inner.end() && inner.start() < opt.span.end())
+    });
 }
 
 /// Drop each rewrite `wrong` picks. A group goes as one.
@@ -619,7 +652,7 @@ fn drop_rewrites_beside_quoted_names(ctx: &mut PassContext<'_>, cu: &Compilation
 /// computed from code points (`format %c 233`) reads back as its UTF-8
 /// bytes, and nothing tells it from text the program spelled (#2248).
 fn drop_non_ascii_folds(ctx: &mut PassContext<'_>) {
-    let source = tcl_registry::value_transfer::TargetSemantics::of(ctx.dialect).source;
+    let source = tcl_dialect::SourceReading::of(ctx.dialect).declaring(ctx.source_encoding);
     drop_rewrites(&mut ctx.optimisations, |opt| {
         opt.code.opt_category() == Some(tcl_core_types::OptCategory::ConstantFolding)
             && !source.round_trips(&opt.replacement)

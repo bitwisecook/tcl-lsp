@@ -43,15 +43,20 @@ use crate::analyser::utils::param_name_spans;
 use crate::compilation_unit::ExistencePoint;
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::expr_ast::ExprNode;
+use crate::realm::HeadVerdict;
 use crate::unseen_effects::Policy;
 
+mod body_writes;
 mod ordered_guards;
 mod ordered_links;
 mod ordered_scripts;
+mod other_frame_scripts;
 mod read_verdict;
-mod same_frame_links;
+pub(super) mod same_frame_links;
 
 pub(super) use ordered_guards::GuardCache;
+pub(crate) use other_frame_scripts::NamespaceVariables;
+pub(super) use other_frame_scripts::namespace_variables;
 use read_verdict::{Read, Verdict};
 pub(super) use read_verdict::{ReadFrame, TraceEvidence};
 
@@ -379,12 +384,12 @@ impl Analyser {
                 if command.is_empty() {
                     continue;
                 }
-                if binding.binding_at(block_id, idx, command).kind != BindingKind::Opaque {
-                    continue;
-                }
                 let qualified = nqn(command);
                 if !rebound.contains(&qualified) {
                     continue; // never bound here → an ordinary external command
+                }
+                if binding.binding_at(block_id, idx, command).kind != BindingKind::Opaque {
+                    continue;
                 }
                 if !self.result.retired_commands.contains_key(&qualified)
                     && self.object_overrides_teardown(&qualified)
@@ -538,7 +543,7 @@ file; this call falls through to the 'unknown' handler."
     /// 3. **Cross-event vars** — for `pkgIndex.tcl` `$dir` and
     ///    iRules `::when::*` cross-event defs/imports, a write
     ///    in one event may be read in another at runtime.
-    /// 4. **Globals (`::`-prefixed)** — externally consumed.
+    /// 4. **Qualified names** — namespace variables, which other bodies read.
     /// 5. **Side-effecting stores** — only `AssignConst`,
     ///    `AssignValue` without `[`, and `AssignExpr` without a
     ///    command call are considered.  `Call.defs`, `Incr`, and
@@ -554,7 +559,6 @@ file; this call falls through to the 'unknown' handler."
     ) {
         use crate::def_use::DefKind;
         use crate::ir::Statement;
-        use crate::ir_helpers::expr_has_command;
         use std::fmt::Write as _;
         // A dynamic read (`[set $name]`, `subst $tmpl`) can observe *any*
         // store, so "this assignment is never read" is unprovable anywhere in
@@ -567,7 +571,9 @@ file; this call falls through to the 'unknown' handler."
         // name-level SSA mis-folds but that a read actually observes.
         let place_suppressed = self.place_suppressed_dead_stores(fu);
         for chain in fu.def_use.chains.values() {
-            if !is_unread(fu, chain) || chain.definition.kind != DefKind::Statement {
+            if !is_unread(fu, chain, self.registry.as_deref())
+                || chain.definition.kind != DefKind::Statement
+            {
                 continue;
             }
             let (var, version) = &chain.key;
@@ -578,8 +584,9 @@ file; this call falls through to the 'unknown' handler."
             if hidden_reads.contains(var) {
                 continue;
             }
-            // Globals (``::``-prefixed) are externally consumed.
-            if var.starts_with("::") {
+            // A qualified name is a namespace variable, which any other body
+            // may read.
+            if crate::naming::normalise_var_name(var).contains("::") {
                 continue;
             }
             // Interpreter-provided special variables (``auto_path``, ``env``,
@@ -660,7 +667,7 @@ file; this call falls through to the 'unknown' handler."
                     }
                 }
                 Statement::AssignExpr { expr, .. } => {
-                    if expr_has_command(expr) {
+                    if crate::ir_helpers::expr_has_command(expr) {
                         continue;
                     }
                 }
@@ -880,7 +887,9 @@ file; this call falls through to the 'unknown' handler."
             std::collections::HashMap::new();
         let observed_by_unseen_calls = names_observed_by_unseen_calls(fu);
         for chain in fu.def_use.chains.values() {
-            if !is_unread(fu, chain) || chain.definition.kind != DefKind::Statement {
+            if !is_unread(fu, chain, self.registry.as_deref())
+                || chain.definition.kind != DefKind::Statement
+            {
                 continue;
             }
             let (var, version) = &chain.key;
@@ -911,11 +920,9 @@ file; this call falls through to the 'unknown' handler."
             }
             // Only emit when no other SSA version of this var is
             // live — the W220 path handles overwritten cases.
-            let any_other_live = fu
-                .def_use
-                .chains
-                .iter()
-                .any(|(k, c)| k.0 == *var && k.1 != *version && !is_unread(fu, c));
+            let any_other_live = fu.def_use.chains.iter().any(|(k, c)| {
+                k.0 == *var && k.1 != *version && !is_unread(fu, c, self.registry.as_deref())
+            });
             if any_other_live {
                 continue;
             }
@@ -1016,7 +1023,9 @@ file; this call falls through to the 'unknown' handler."
         // chain in def_use, bucket by block.
         let mut dead_idx: FxHashMap<&str, FxHashSet<usize>> = FxHashMap::default();
         for chain in fu.def_use.chains.values() {
-            if !is_unread(fu, chain) || chain.definition.kind != DefKind::Statement {
+            if !is_unread(fu, chain, self.registry.as_deref())
+                || chain.definition.kind != DefKind::Statement
+            {
                 continue;
             }
             let Ok(idx) = usize::try_from(chain.definition.statement_index) else {
@@ -1206,7 +1215,7 @@ file; this call falls through to the 'unknown' handler."
                 .def_use
                 .chains
                 .iter()
-                .any(|(k, c)| k.0 == *param && !is_unread(fu, c));
+                .any(|(k, c)| k.0 == *param && !is_unread(fu, c, self.registry.as_deref()));
             if any_live {
                 continue;
             }
@@ -1378,6 +1387,7 @@ file; this call falls through to the 'unknown' handler."
             }
         }
         self.first_return_reads(fu, frame, &mut state, &replays, &mut first);
+        self.first_other_frame_reads(fu, frame, &mut state, &mut first);
 
         let mut entries: Vec<(String, tcl_lexer::Span)> = first.into_iter().collect();
         entries.sort_by_key(|(_, span)| span.start());
@@ -1531,7 +1541,8 @@ file; this call falls through to the 'unknown' handler."
     }
 
     /// An absent-tolerant name argument still counts as a read for liveness.
-    /// Exempt its W210 only if every read of the same name here is tolerant.
+    /// Exempt its W210 only if every read of the same name here is tolerant,
+    /// or a word for a command that the file put in the reader's place (#3651).
     fn tolerates_absent_read(
         &self,
         stmt: Option<&crate::ir::Statement>,
@@ -1551,14 +1562,18 @@ file; this call falls through to the 'unknown' handler."
             .chain(bodies.all_commands())
             .filter_map(|words| {
                 let (command, args) = words.split_first()?;
-                let command = self
-                    .head_identities
-                    .resolve(command.literal()?, span.start());
+                let head = command.literal()?;
+                let command = self.head_identities.resolve(head, span.start());
+                let rebound = matches!(
+                    self.head_identities.verdict_at(head, span.start()),
+                    HeadVerdict::Rebound { .. }
+                );
                 Some((
-                    command.spec_name(),
+                    if rebound { head } else { command.spec_name() },
                     args.iter()
                         .map(crate::ir_helpers::CommandWord::invocation_word)
                         .collect::<Vec<_>>(),
+                    rebound,
                 ))
             });
         let config = self.lexer_config();
@@ -1582,13 +1597,14 @@ file; this call falls through to the 'unknown' handler."
                 args.iter()
                     .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
                     .collect(),
+                false,
             )
         }));
         let mut tolerant = false;
-        for (command, args) in reads {
+        for (command, args, rebound) in reads {
             match absent_read_policy(command, &args, name, registry) {
-                Some(false) => return false,
-                Some(true) => tolerant = true,
+                Some(false) if !rebound => return false,
+                Some(_) => tolerant = true,
                 None => {}
             }
         }
@@ -2019,8 +2035,14 @@ file; this call falls through to the 'unknown' handler."
                 if channel_indices.is_empty() {
                     continue;
                 }
+                // No position is known from a `{*}` word on.
+                let known = tokens
+                    .as_ref()
+                    .and_then(|tokens| tokens.expand_word.as_deref())
+                    .and_then(|marks| marks.iter().skip(1).position(|&expand| expand))
+                    .unwrap_or(args.len());
                 for idx in channel_indices {
-                    if idx >= args.len() {
+                    if idx >= known {
                         continue;
                     }
                     let arg_text = &args[idx];
@@ -2213,6 +2235,9 @@ file; this call falls through to the 'unknown' handler."
             let span = fu.abs_span(f.span);
             if f.code == DiagCode::W230 && self.list_bounds_shadowed(&f.command, span.start(), None)
             {
+                continue;
+            }
+            if self.is_shadowed_at(&f.writers, span.start()) {
                 continue;
             }
             let bound = if f.reason == "negative" {
@@ -2579,15 +2604,76 @@ fn match_ipv6_candidate(bytes: &[u8], start: usize) -> Option<usize> {
 }
 
 /// Whether nothing the source shows reads the definition: it has no use, or
-/// only merges that a call to unseen code needs.
+/// only merges that a call to unseen code needs, and writes that may not
+/// happen, or may run another command than the builtin, and leave a version
+/// nothing reads either.
 fn is_unread(
     fu: &crate::compilation_unit::FunctionUnit,
     chain: &crate::def_use::DefUseChain,
+    registry: Option<&tcl_registry::CommandRegistry>,
 ) -> bool {
-    chain.uses.iter().all(|site| {
-        site.kind == crate::def_use::UseKind::PhiIncoming
-            && fu.ssa.is_call_merge(&site.variable, site.phi_version)
-    })
+    let registry = registry.unwrap_or_else(|| tcl_registry::default_registry());
+    let mut pending = vec![chain];
+    let mut seen = HashSet::new();
+    while let Some(chain) = pending.pop() {
+        if !seen.insert(&chain.key) {
+            continue;
+        }
+        for site in &chain.uses {
+            if site.kind == crate::def_use::UseKind::PhiIncoming {
+                if fu.ssa.is_call_merge(&site.variable, site.phi_version) {
+                    continue;
+                }
+                return false;
+            }
+            if is_overwritten(fu, &chain.key.0, site, registry) {
+                continue;
+            }
+            let Some(left) = version_left_by_kept_read(fu, &chain.key.0, site) else {
+                return false;
+            };
+            pending.extend(fu.def_use.chains.get(&(chain.key.0.clone(), left)));
+        }
+    }
+    true
+}
+
+/// Whether the statement at `site` only writes `name`, by a command that may
+/// be another than the builtin.
+fn is_overwritten(
+    fu: &crate::compilation_unit::FunctionUnit,
+    name: &str,
+    site: &crate::def_use::UseSite,
+    registry: &tcl_registry::CommandRegistry,
+) -> bool {
+    let Ok(index) = usize::try_from(site.statement_index) else {
+        return false;
+    };
+    let block = fu.cfg.block_by_name(&site.block);
+    block
+        .and_then(|block| block.statements.get(index))
+        .filter(|stmt| fu.cfg.rebound_command_bindings.contains(&stmt.span()))
+        .is_some_and(|stmt| crate::ssa::only_assigns(stmt, name, registry))
+}
+
+/// The version of `name` that the statement at `site` leaves, where it reads
+/// the one before only because its write may not happen.
+fn version_left_by_kept_read(
+    fu: &crate::compilation_unit::FunctionUnit,
+    name: &str,
+    site: &crate::def_use::UseSite,
+) -> Option<crate::ssa::Version> {
+    if site.kind != crate::def_use::UseKind::VariableName || fu.cfg.kept_reads.is_empty() {
+        return None;
+    }
+    let index = usize::try_from(site.statement_index).ok()?;
+    let block = fu.ssa.blocks.get(&fu.ssa.block_id(&site.block)?)?;
+    let statement = block.statements.get(index)?;
+    let kept = fu.cfg.kept_reads.get(&statement.statement.span())?;
+    if !kept.contains(name) {
+        return None;
+    }
+    statement.defs.get(&fu.ssa.var_symbol(name)?).copied()
 }
 
 /// The names some version of which a call to a command the module cannot see
@@ -3055,11 +3141,13 @@ fn arrays_with_possible_defaults(
     Some(defaults)
 }
 
-/// A whole-array read fans out to known elements for liveness. An explicit
+/// A whole-array read fans out to known elements for liveness, and so does a
+/// write to some element (`writes_some_element`: `set a($k) 1`). An explicit
 /// element reference in the same statement is still a read of that element.
 fn reads_only_array_base(
     stmt: Option<&crate::ir::Statement>,
     element: &str,
+    writes_some_element: bool,
     registry: Option<&tcl_registry::CommandRegistry>,
     config: tcl_lexer::LexerConfig,
 ) -> bool {
@@ -3076,7 +3164,8 @@ fn reads_only_array_base(
         config,
     );
     let reads = crate::ssa::uses_of_classified(stmt, &mut scanner, registry);
-    reads.iter().any(|(name, _)| name == base) && !reads.iter().any(|(name, _)| name == element)
+    (writes_some_element || reads.iter().any(|(name, _)| name == base))
+        && !reads.iter().any(|(name, _)| name == element)
 }
 
 /// The expression a terminator evaluates, as the `expr` it is.
@@ -3373,31 +3462,41 @@ fn substituted_before_it_is_set(
             ..
         }) => {
             for word in &tokens.word_exprs {
-                let runs_a_command = match word {
-                    WordExpr::CommandSubstitution { .. } | WordExpr::Opaque { .. } => true,
-                    WordExpr::Expand { word, .. } => !matches!(
-                        **word,
-                        WordExpr::Variable { .. }
-                            | WordExpr::Literal { .. }
-                            | WordExpr::BracedLiteral { .. }
-                    ),
-                    WordExpr::Template { parts, .. } => parts.iter().any(|part| {
-                        !matches!(part, WordPart::Text { .. } | WordPart::Variable { .. })
-                    }),
-                    WordExpr::Literal { .. }
-                    | WordExpr::BracedLiteral { .. }
-                    | WordExpr::Variable { .. } => false,
-                };
-                if runs_a_command {
-                    return false;
-                }
                 let (mut found, mut indexed) = (false, false);
-                word.for_each_variable(&mut |spelling| {
+                let mut read = |spelling: &str| {
                     indexed |= crate::word_subst::indexed_operand(spelling).is_some();
                     found |= !indexed && scanner.scan_word(spelling, registry).contains(var);
-                });
+                };
+                let runs_a_command = match word {
+                    WordExpr::CommandSubstitution { .. } | WordExpr::Opaque { .. } => true,
+                    WordExpr::Expand { word, .. }
+                        if !matches!(
+                            **word,
+                            WordExpr::Variable { .. }
+                                | WordExpr::Literal { .. }
+                                | WordExpr::BracedLiteral { .. }
+                        ) =>
+                    {
+                        true
+                    }
+                    WordExpr::Template { parts, .. } => parts.iter().any(|part| match part {
+                        WordPart::Text { .. } => false,
+                        WordPart::Variable { spelling, .. } => {
+                            read(spelling);
+                            false
+                        }
+                        _ => true,
+                    }),
+                    _ => {
+                        word.for_each_variable(&mut read);
+                        false
+                    }
+                };
                 if found || indexed {
                     return found;
+                }
+                if runs_a_command {
+                    return false;
                 }
             }
             false

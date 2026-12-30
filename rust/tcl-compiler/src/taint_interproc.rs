@@ -43,7 +43,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use tcl_lexer::{Lexer, SourceMap, TokenType};
 use tcl_registry::{Arity, CommandRegistry};
 
-use crate::cfg::Terminator;
+use crate::cfg::{BlockId, Terminator};
 use crate::compilation_unit::{CompilationUnit, FunctionUnit, FunctionUnitIdentity};
 use crate::interprocedural::resolve_call_target;
 use crate::naming::normalise_var_name;
@@ -272,12 +272,12 @@ pub fn apply_proc_return_summary(
 
 // Return-taint collection
 
-/// Build a `symbol -> version` use map for `text` from a block's exit
-/// versions, scanning the word for `$var` references. A scanned name not
+/// Build a `symbol -> version` use map for `text`, which the terminator of
+/// `block` reads, scanning the word for `$var` references. A scanned name not
 /// interned in `ssa` is not an SSA variable here, so it is dropped.
-fn word_uses_from_versions(
+fn word_uses_at_exit(
     text: &str,
-    versions: &HashMap<Symbol, u32>,
+    block: BlockId,
     ssa: &SsaFunction,
     config: tcl_lexer::LexerConfig,
 ) -> HashMap<Symbol, u32> {
@@ -297,8 +297,7 @@ fn word_uses_from_versions(
         let Some(sym) = ssa.var_symbol(name) else {
             continue;
         };
-        let ver = versions.get(&sym).copied().unwrap_or(0);
-        uses.insert(sym, ver);
+        uses.insert(sym, ssa.exit_version(block, sym));
     }
     uses
 }
@@ -353,11 +352,7 @@ fn collect_return_taint(
         else {
             continue;
         };
-        let Some(ssa_block) = fu.ssa.blocks.get(bn) else {
-            continue;
-        };
-        let uses =
-            word_uses_from_versions(value, &ssa_block.exit_versions, &fu.ssa, ctx.lexer_config());
+        let uses = word_uses_at_exit(value, *bn, &fu.ssa, ctx.lexer_config());
         ret = ret.join(word_taint(
             value,
             &uses,
@@ -411,7 +406,7 @@ fn return_ctx<'a>(
         registry,
         ssa: &fu.ssa,
         interproc,
-        known_procs: Some(known),
+        known_procs: Some(crate::taint::KnownProcs::Names(known)),
         caller_qname: Some(fu.ssa.name.as_str()),
         dialect,
         taint_summaries: Some(summaries),
@@ -603,7 +598,7 @@ fn resolve_call_flows(
         let stmt_count = block.statements.len().min(ssa_block.statements.len());
         for idx in 0..stmt_count {
             let stmt = &block.statements[idx];
-            let ssa_stmt = &ssa_block.statements[idx];
+            let ssa_stmt = &*fu.ssa.cell_view(*bn, idx, &ssa_block.statements[idx]);
 
             let resolved: Option<(String, Vec<String>)> = match stmt {
                 crate::ir::Statement::Call { command, args, .. } => {
@@ -1074,18 +1069,20 @@ fn solve_interprocedural_taints_with_seed_option(
     // interpreter-global receiver facts in that mode: a top-level `ttk::entry
     // .user` remains the same command inside a later callback procedure
     // without retroactively typing a procedure invoked before construction.
-    let global_instance_classes =
-        crate::interprocedural::global_instance_classes(&cu.ir_module, registry);
-    let fallback_interproc = crate::interprocedural::InterproceduralAnalysis {
-        tainted_global_writes: crate::interprocedural::tainted_global_writes(
-            &cu.ir_module,
-            registry,
-            &global_instance_classes,
-        ),
-        global_instance_classes,
-        ..crate::interprocedural::InterproceduralAnalysis::default()
-    };
-    let interproc = cu.interproc.as_ref().or(Some(&fallback_interproc));
+    let fallback_interproc = cu.interproc.is_none().then(|| {
+        let global_instance_classes =
+            crate::interprocedural::global_instance_classes(&cu.ir_module, registry);
+        crate::interprocedural::InterproceduralAnalysis {
+            tainted_global_writes: crate::interprocedural::tainted_global_writes(
+                &cu.ir_module,
+                registry,
+                &global_instance_classes,
+            ),
+            global_instance_classes,
+            ..crate::interprocedural::InterproceduralAnalysis::default()
+        }
+    });
+    let interproc = cu.interproc.as_ref().or(fallback_interproc.as_ref());
     let mut infer = |qname: &str,
                      params: &[String],
                      fu: &FunctionUnit,

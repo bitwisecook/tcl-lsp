@@ -19,13 +19,13 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | --- | --- | --- |
 | none | absent | 50 |
 | none | unsupported | 5 |
-| shipped-builtin | absent (known gap) | 13 |
-| shipped-builtin | builtin | 308 |
+| shipped-builtin | absent (known gap) | 3 |
+| shipped-builtin | builtin | 319 |
 | shipped-builtin | object | 6 |
 | tcl-body init.tcl | stdlib init.tcl | 7 |
 | tcl-body package.tcl | stdlib package.tcl | 3 |
 | tcl-body parray.tcl | stdlib parray.tcl | 1 |
-| **total** | | 393 |
+| **total** | | 394 |
 
 | command | backing | wasm | vm | note |
 | --- | --- | --- | --- | --- |
@@ -173,11 +173,11 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `bgerror` | none | absent | absent |  |
 | `binary` | shipped-builtin | builtin | builtin |  |
 | `break` | shipped-builtin | builtin | builtin |  |
-| `callback` | shipped-builtin | absent (known gap) | absent | TclOO oo::Helpers::callback (issue #923 idx 51) — builds a command prefix that re-enters a method of the current object; needs a live method frame, no runtime handler (same situation as `link`) |
+| `callback` | shipped-builtin | builtin | builtin |  |
 | `catch` | shipped-builtin | builtin | builtin |  |
 | `cd` | shipped-builtin | builtin | builtin |  |
-| `chan` | shipped-builtin | builtin | absent |  |
-| `classvariable` | shipped-builtin | builtin | absent |  |
+| `chan` | shipped-builtin | builtin | builtin |  |
+| `classvariable` | shipped-builtin | builtin | builtin |  |
 | `clock` | shipped-builtin | builtin | builtin |  |
 | `close` | shipped-builtin | builtin | builtin |  |
 | `concat` | shipped-builtin | builtin | builtin |  |
@@ -228,7 +228,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `ledit` | shipped-builtin | builtin | builtin |  |
 | `lfilter` | shipped-builtin | builtin | builtin |  |
 | `lindex` | shipped-builtin | builtin | builtin |  |
-| `link` | shipped-builtin | absent (known gap) | absent | TclOO oo::Helpers::link (issue #923 idx 113) — installs a per-object-namespace alias to a method via the object's own command table, not a standalone dispatchable command; no runtime handler |
+| `link` | shipped-builtin | builtin | builtin |  |
 | `linsert` | shipped-builtin | builtin | builtin |  |
 | `list` | shipped-builtin | builtin | builtin |  |
 | `llength` | shipped-builtin | builtin | builtin |  |
@@ -236,7 +236,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `load` | none | unsupported | absent | registered as an explicit not-supported stub |
 | `lpop` | shipped-builtin | builtin | builtin |  |
 | `lrange` | shipped-builtin | builtin | builtin |  |
-| `lremove` | shipped-builtin | builtin | absent |  |
+| `lremove` | shipped-builtin | builtin | builtin |  |
 | `lrepeat` | shipped-builtin | builtin | builtin |  |
 | `lreplace` | shipped-builtin | builtin | builtin |  |
 | `lreverse` | shipped-builtin | builtin | builtin |  |
@@ -247,32 +247,32 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `lt` | none | absent | absent |  |
 | `memory` | none | absent | absent |  |
 | `modf` | shipped-builtin | builtin | builtin |  |
-| `my` | shipped-builtin | object | builtin |  |
-| `mymethod` | shipped-builtin | absent (known gap) | absent | TclOO oo::Helpers::mymethod (issue #923 idx 51) — `callback` under its Tcllib-compatibility name; same missing runtime handler |
+| `my` | shipped-builtin | object | object |  |
+| `mymethod` | shipped-builtin | builtin | builtin |  |
 | `namespace` | shipped-builtin | builtin | builtin |  |
 | `ne` | none | absent | absent |  |
 | `next` | shipped-builtin | builtin | builtin |  |
 | `nextto` | shipped-builtin | builtin | builtin |  |
 | `ni` | none | absent | absent |  |
-| `oo::Helpers::callback` | shipped-builtin | absent (known gap) | absent | qualified `::oo::Helpers::*` spelling (issue #1026): runtime/rust registers only the bare, method-context name its dispatch installs, so a direct qualified call is `invalid command name` |
-| `oo::Helpers::classvariable` | shipped-builtin | absent (known gap) | absent | qualified `::oo::Helpers::*` spelling (issue #1026): runtime/rust registers only the bare, method-context name its dispatch installs, so a direct qualified call is `invalid command name` |
-| `oo::Helpers::link` | shipped-builtin | absent (known gap) | absent | qualified `::oo::Helpers::*` spelling (issue #1026): runtime/rust registers only the bare, method-context name its dispatch installs, so a direct qualified call is `invalid command name` |
-| `oo::Helpers::mymethod` | shipped-builtin | absent (known gap) | absent | qualified `::oo::Helpers::*` spelling (issue #1026): runtime/rust registers only the bare, method-context name its dispatch installs, so a direct qualified call is `invalid command name` |
-| `oo::Helpers::next` | shipped-builtin | absent (known gap) | absent | qualified `::oo::Helpers::*` spelling (issue #1026): runtime/rust registers only the bare, method-context name its dispatch installs, so a direct qualified call is `invalid command name` |
-| `oo::Helpers::nextto` | shipped-builtin | absent (known gap) | absent | qualified `::oo::Helpers::*` spelling (issue #1026): runtime/rust registers only the bare, method-context name its dispatch installs, so a direct qualified call is `invalid command name` |
-| `oo::Helpers::self` | shipped-builtin | absent (known gap) | absent | qualified `::oo::Helpers::*` spelling (issue #1026): runtime/rust registers only the bare, method-context name its dispatch installs, so a direct qualified call is `invalid command name` |
-| `oo::abstract` | shipped-builtin | object | absent |  |
+| `oo::Helpers::callback` | shipped-builtin | builtin | builtin |  |
+| `oo::Helpers::classvariable` | shipped-builtin | builtin | builtin |  |
+| `oo::Helpers::link` | shipped-builtin | builtin | builtin |  |
+| `oo::Helpers::mymethod` | shipped-builtin | builtin | builtin |  |
+| `oo::Helpers::next` | shipped-builtin | builtin | builtin |  |
+| `oo::Helpers::nextto` | shipped-builtin | builtin | builtin |  |
+| `oo::Helpers::self` | shipped-builtin | builtin | builtin |  |
+| `oo::abstract` | shipped-builtin | object | object |  |
 | `oo::class` | shipped-builtin | object | object |  |
 | `oo::configurable` | shipped-builtin | object | object |  |
-| `oo::copy` | shipped-builtin | builtin | absent |  |
+| `oo::copy` | shipped-builtin | builtin | builtin |  |
 | `oo::define` | shipped-builtin | builtin | builtin |  |
 | `oo::objdefine` | shipped-builtin | builtin | builtin |  |
 | `oo::object` | shipped-builtin | object | object |  |
-| `oo::singleton` | shipped-builtin | object | absent |  |
+| `oo::singleton` | shipped-builtin | object | object |  |
 | `open` | shipped-builtin | builtin | builtin |  |
 | `package` | shipped-builtin | builtin | builtin |  |
 | `parray` | tcl-body parray.tcl | stdlib parray.tcl | absent |  |
-| `pid` | shipped-builtin | builtin | absent |  |
+| `pid` | shipped-builtin | builtin | builtin |  |
 | `pkg::create` | tcl-body package.tcl | stdlib package.tcl | absent |  |
 | `pkg_mkindex` | none | absent | absent |  |
 | `proc` | shipped-builtin | builtin | builtin |  |
@@ -301,6 +301,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `subst` | shipped-builtin | builtin | builtin |  |
 | `switch` | shipped-builtin | builtin | builtin |  |
 | `tailcall` | shipped-builtin | builtin | builtin |  |
+| `tcl::InitAutoPath` | shipped-builtin | builtin | builtin |  |
 | `tcl::build-info` | shipped-builtin | builtin | builtin |  |
 | `tcl::mathfunc` | none | absent | absent |  |
 | `tcl::mathfunc::abs` | shipped-builtin | builtin | builtin |  |
@@ -402,7 +403,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `throw` | shipped-builtin | builtin | builtin |  |
 | `time` | shipped-builtin | builtin | builtin |  |
 | `timer` | shipped-builtin | builtin | builtin |  |
-| `timerate` | shipped-builtin | builtin | absent |  |
+| `timerate` | shipped-builtin | builtin | builtin |  |
 | `trace` | shipped-builtin | builtin | builtin |  |
 | `try` | shipped-builtin | builtin | builtin |  |
 | `unicode` | shipped-builtin | builtin | builtin |  |

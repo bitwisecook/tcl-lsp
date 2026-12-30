@@ -43,7 +43,10 @@ use tcl_compiler::codegen::codegen_module;
 use tcl_compiler::compile_service::BytecodeCompileService;
 use tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect as lower_to_ir;
 use tcl_dialect::{DialectProfile, TclVersion};
-use tcl_vm::{Code, CompileError, CompileService, ProcedureCompileTarget, ProcedureDispatch, Vm};
+use tcl_vm::{
+    Code, CompileError, CompileService, ProcedureCompileTarget, ProcedureDispatch,
+    ScriptCompileTarget, Vm,
+};
 
 #[derive(Clone, Default)]
 struct Capture(Rc<RefCell<Vec<u8>>>);
@@ -76,6 +79,15 @@ impl CompileService for CountingCompilerSvc {
     ) -> Result<Self::Module, CompileError> {
         self.calls.set(self.calls.get() + 1);
         BytecodeCompileService::for_profile(profile).compile(src)
+    }
+
+    fn compile_script_for_profile(
+        &self,
+        target: ScriptCompileTarget<'_>,
+        profile: &'static DialectProfile,
+    ) -> Result<Self::Module, CompileError> {
+        self.calls.set(self.calls.get() + 1);
+        BytecodeCompileService::for_profile(profile).compile_script_for_profile(target, profile)
     }
 
     fn compile_procedure_for_profile(

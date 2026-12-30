@@ -441,6 +441,10 @@ impl SourceStore for ScanProbes {
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
     }
 
+    fn source_encoding(&self) -> Option<tcl_dialect::DeclaredEncoding> {
+        self.0.source_encoding()
+    }
+
     fn read_dir(&self, path: &Path) -> io::Result<Vec<DirEntry>> {
         self.0.read_dir(path)
     }
@@ -703,7 +707,7 @@ fn view_replay(
     let expected = persistence::digest(text.as_bytes());
     Arc::new(move |_| {
         let bytes = store.read(&path).ok()?;
-        let (raw, _) = tcl_lsp_core::source_decode::decode_source(&bytes);
+        let (raw, _) = store.decode_source(&bytes);
         let text = tcl_lexer::normalise_lone_cr(&raw);
         if persistence::digest(text.as_bytes()) != expected {
             return None;
@@ -734,7 +738,7 @@ impl ViewRefresh {
 
 fn matching_disk_hash(store: &dyn SourceStore, path: &Path, text: &str) -> Option<u128> {
     let bytes = store.read(path).ok()?;
-    let (decoded, _) = tcl_lsp_core::source_decode::decode_source(&bytes);
+    let (decoded, _) = store.decode_source(&bytes);
     (tcl_lexer::normalise_lone_cr(&decoded) == text).then(|| persistence::digest(&bytes))
 }
 
@@ -812,7 +816,7 @@ fn open_library(
             }
             Err(_) => return None,
         };
-        let (raw, _) = tcl_lsp_core::source_decode::decode_source(&bytes);
+        let (raw, _) = store.decode_source(&bytes);
         let text = tcl_lexer::normalise_lone_cr(&raw);
         let dialect = crate::Backend::dialect_for_closed_sync(
             &uri,
@@ -965,7 +969,7 @@ fn scan_libraries(
         let Ok(bytes) = store.read(&path) else {
             continue;
         };
-        let (raw, _) = tcl_lsp_core::source_decode::decode_source(&bytes);
+        let (raw, _) = store.decode_source(&bytes);
         let text = tcl_lexer::normalise_lone_cr(&raw);
         if saved.is_some_and(|saved| *saved.text == *text) {
             let stamp = stamp.filter(|stamp| Some(*stamp) == crate::library_file_stamp(&uri));

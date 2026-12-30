@@ -57,6 +57,11 @@ pub enum ScopeKind {
     /// formal parameters and the class's instance ``variable``s are
     /// pre-bound, and ``$self`` / ``my`` self-dispatch is recognised.
     Method,
+    /// A script passed to a procedure that runs it in its own frame
+    /// (`proc t {s} {eval $s}`).  Named for that procedure: commands resolve
+    /// in the procedure's namespace, and a variable the script does not set
+    /// is one of the procedure's, not one of the enclosing scope.
+    ProcScript,
 }
 
 impl ScopeKind {
@@ -70,6 +75,7 @@ impl ScopeKind {
             Self::Proc => "proc",
             Self::Uplevel => "uplevel",
             Self::Method => "method",
+            Self::ProcScript => "proc-script",
         }
     }
 }
@@ -898,6 +904,9 @@ pub struct ObjectMemberState {
     /// cross-block table is then not order-provable, and the per-object
     /// W315 abstains rather than judge retractions against it.
     pub conditional: bool,
+    /// Whether a block gave the object members this record cannot name: a
+    /// computed name or body, or a mixin.
+    pub members_unread: bool,
 }
 
 /// `TclOO` property definition.
@@ -3358,8 +3367,42 @@ impl AnalysisResult {
         // load installed; failing that, the last declaration from outside.
         declarations()
             .rfind(|def| in_this_body(def) && def.name_span.start() < call_off)
+            .or_else(|| {
+                self.proc_def_for_test(qualified, self.enclosing_test_span(call_off)?)
+                    .filter(|def| !in_this_body(def))
+            })
             .or_else(|| declarations().rfind(|def| !in_this_body(def)))
             .or(Some(winner))
+    }
+
+    /// The test case that contains `off`.
+    #[must_use]
+    pub fn enclosing_test_span(&self, off: u32) -> Option<Span> {
+        self.all_defined_symbols
+            .iter()
+            .filter(|symbol| symbol.kind == tcl_registry::DefinedSymbolKind::Test)
+            .map(|symbol| symbol.full_span)
+            .filter(|span| span.start() <= off && off < span.end())
+            .min_by_key(|span| span.end() - span.start())
+    }
+
+    /// The declaration of `qualified` that a procedure or method body inside
+    /// `test` reaches. A test runs where the file's load reaches it: its own
+    /// declaration comes first, then the last one before it. One made by a
+    /// later test does not exist yet.
+    #[must_use]
+    pub fn proc_def_for_test(&self, qualified: &str, test: Span) -> Option<&ProcDef> {
+        let at = |def: &&ProcDef| def.name_span.start();
+        self.proc_declarations(qualified)
+            .rfind(|def| test.start() <= at(def) && at(def) < test.end())
+            .or_else(|| {
+                self.proc_declarations(qualified)
+                    .rfind(|def| at(def) < test.start())
+            })
+            .or_else(|| {
+                self.proc_declarations(qualified)
+                    .rfind(|def| self.enclosing_test_span(at(def)).is_none())
+            })
     }
 
     /// The factory-made procedure ([`Self::materialised_procs`]) that a call to

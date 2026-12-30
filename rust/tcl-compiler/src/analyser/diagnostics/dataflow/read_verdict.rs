@@ -179,8 +179,8 @@ enum Gate {
 
 /// Registry-owned startup lifecycle facts for one SSA variable version.
 #[derive(Clone, Copy)]
-struct StartupReadFacts {
-    readable: bool,
+pub(super) struct StartupReadFacts {
+    pub(super) readable: bool,
     initially_bound: bool,
     lazy_read: bool,
 }
@@ -241,6 +241,7 @@ impl Analyser {
                     || frame.extra_known_defined.contains(array)
             })
             || frame.supp.suppresses(name)
+            || set_by_dictionary(fu, frame, block, index, name)
             || frame.unseen.ran_before_must(&fu.ssa, block, index)
             || frame.unseen.callee_may_write_before(&fu.ssa, block, index)
         {
@@ -250,6 +251,18 @@ impl Analyser {
             return fact;
         }
         match place_fact_at(fu, block, index, name) {
+            // A `dict with` may have bound it, unless an `unset` came after.
+            FactView::Domain(DomainFact::Existence(Existence::Unbound | Existence::MayBound))
+                if frame
+                    .supp
+                    .written_by_dictionary_before(name, &fu.ssa, block, index)
+                    && !frame.supp.killed.contains(&(
+                        name.to_owned(),
+                        super::ordered_scripts::version_before(fu, (block, index), name),
+                    )) =>
+            {
+                Existence::Pending
+            }
             FactView::Domain(DomainFact::Existence(fact)) => fact,
             FactView::Pending if fu.ssa.var_symbol(name).is_none() => Existence::Unbound,
             _ => Existence::Pending,
@@ -288,12 +301,13 @@ impl Analyser {
             .iter()
             .enumerate()
             .rev()
-            .find_map(|(at, statement)| statement.defs.get(&symbol).map(|version| (at, *version)));
+            .filter_map(|(at, statement)| statement.defs.get(&symbol).map(|version| (at, *version)))
+            .find(|&(_, version)| !frame.supp.is_made_elsewhere(name, version));
         let version = defining
             .map(|(_, version)| version)
             .or_else(|| body.entry_versions.get(&symbol).copied())
             .unwrap_or_default();
-        let binding = fu.ssa.binding_version(symbol, version);
+        let binding = frame.supp.made_here(&fu.ssa, name, version);
         let key = (name.to_owned(), binding);
         let Some(registry) = self.registry.as_deref() else {
             return fact;
@@ -391,7 +405,7 @@ impl Analyser {
         let array = crate::naming::split_element_ref(place).map(|(array, _)| array);
         for at in (0..index).rev() {
             match earlier(at, name) {
-                EarlierScript::Unbinds => return fu.cfg.root_frame,
+                EarlierScript::Unbinds => return fu.cfg.in_root_frame(),
                 EarlierScript::Binds => return false,
                 EarlierScript::Keeps => continue,
                 EarlierScript::NoScript | EarlierScript::Unknown => {}
@@ -444,9 +458,10 @@ impl Analyser {
     /// The W210 read verdict: whether `read` may find its variable absent.
     ///
     /// In order: code that writes a name it computes may define any name
-    /// read after it; the read's version must reach an undef origin, and the name
-    /// must not be bound by its frame ([`Self::read_name_facts`]); the path
-    /// to the read must not write it ([`read_path_writes`]); the
+    /// that no path leaves unset after it; the read's version must reach an
+    /// undef origin, and the name must not be bound by its frame
+    /// ([`Self::read_name_facts`]); the path to the read must not write it
+    /// ([`Self::read_path_writes`]); the
     /// statement must really read it, outside a guard that proves it bound
     /// ([`Self::read_point_tolerates`]); a destroying read is W213's; a
     /// self-initialising one and a startup binding read nothing absent; and
@@ -458,9 +473,15 @@ impl Analyser {
         state: &mut ReadState<'_>,
         read: &Read<'_>,
     ) -> Verdict {
+        let code = crate::unseen_effects::FunctionCode {
+            cfg: &fu.cfg,
+            ssa: &fu.ssa,
+            registry: self.verdict_registry(),
+            executable: frame.considered,
+        };
         if frame
             .unseen
-            .may_write_by_name_before(read.block, read.index)
+            .may_supply_by_name(read.name, (read.block, read.index), &code)
             || read.class == UseClass::Quoted
         {
             return Verdict::Silent;
@@ -495,6 +516,7 @@ impl Analyser {
             && reads_only_array_base(
                 read.statement,
                 read.name,
+                may_define_at(fu, read.block, read.index, read.name),
                 self.registry.as_deref(),
                 self.lexer_config(),
             )
@@ -737,6 +759,7 @@ impl Analyser {
             may_defs: &frame.supp.may_defs,
             considered: frame.considered,
             executable_edges: &fu.sccp.executable_edges,
+            possible_jumps: &fu.cfg.possible_jumps,
             sccp: &fu.sccp,
             initial_global: frame.initial_global,
             global_aliases: frame.global_aliases,
@@ -759,7 +782,7 @@ impl Analyser {
     /// value after `unset`; an eager startup binding (`argv`) does not. Both
     /// apply only to the initial global frame's version zero, a qualified
     /// global, or a registry-declared global alias, never a local shadow.
-    fn startup_read_facts(
+    pub(super) fn startup_read_facts(
         &self,
         frame: &ReadFrame<'_>,
         name: &str,
@@ -836,8 +859,35 @@ impl Analyser {
         (supp.preserved_undef.contains(&key) && !fu.sccp.executable_blocks.contains(&read.block))
             || supp.after_loop_defined(&key, read.block_name)
             || supp.written_by_substitution_before(read.name, &fu.ssa, read.block, read.index)
+            || self.registry.as_deref().is_some_and(|registry| {
+                Guards::new(self, registry, frame).error_was_caught(read.name, read.span)
+            })
             || (facts.kill.is_none()
                 && supp.written_by_dictionary_before(read.name, &fu.ssa, read.block, read.index))
+            || (facts.kill.is_none()
+                && self.registry.as_deref().is_some_and(|registry| {
+                    Guards::new(self, registry, frame).caught_link_may_set(
+                        fu,
+                        (read.block, read.index),
+                        read.name,
+                    )
+                }))
+            || (supp.links_to(read.name)
+                && self.registry.as_deref().is_none_or(|registry| {
+                    Guards::new(self, registry, frame).link_may_set(
+                        fu,
+                        (read.block, read.index),
+                        read.name,
+                    )
+                }))
+            || self.registry.as_deref().is_some_and(|registry| {
+                self.body_sets(
+                    fu,
+                    (read.name, read.version),
+                    (read.block, read.index),
+                    registry,
+                )
+            })
             || (unseen_may_supply_entry(fu, frame, facts, read)
                 && (frame
                     .unseen
@@ -869,23 +919,21 @@ fn unseen_may_supply_entry(
     if facts.kill.is_some() {
         return false;
     }
-    let Some(symbol) = fu.ssa.var_symbol(read.name) else {
-        return false;
-    };
-    let origin = fu.ssa.binding_version(symbol, read.version);
+    let supp = frame.supp;
+    let origin = supp.made_here(&fu.ssa, read.name, read.version);
     if origin == 0 {
         return true;
     }
     let key = (read.name.to_owned(), origin);
-    let Some(phi) = frame.supp.phi_def.get(&key) else {
+    let Some(phi) = supp.phi_def.get(&key) else {
         return false;
     };
     phi.incoming.values().all(|version| {
-        let version = fu.ssa.binding_version(symbol, *version);
+        let version = supp.made_here(&fu.ssa, read.name, *version);
         let incoming = (read.name.to_owned(), version);
-        !frame.supp.killed.contains(&incoming)
-            && !frame.supp.may_defs.contains_key(&incoming)
-            && !frame.supp.phi_def.contains_key(&incoming)
+        !supp.killed.contains(&incoming)
+            && !supp.may_defs.contains_key(&incoming)
+            && !supp.phi_def.contains_key(&incoming)
     })
 }
 
@@ -954,6 +1002,47 @@ fn place_fact_at(fu: &FunctionUnit, block: BlockId, index: i32, name: &str) -> F
     fu.existence(symbol, point)
 }
 
+/// The version of a place before `index` of `block`; a negative index is the
+/// block's terminator.
+fn version_before(
+    fu: &FunctionUnit,
+    block: BlockId,
+    index: i32,
+    symbol: crate::ssa::Symbol,
+) -> Option<Version> {
+    let body = fu.ssa.blocks.get(&block)?;
+    let before = usize::try_from(index).unwrap_or(body.statements.len());
+    let written = body.statements[..before]
+        .iter()
+        .rev()
+        .find_map(|statement| statement.defs.get(&symbol));
+    let version = written.or_else(|| body.entry_versions.get(&symbol));
+    Some(version.copied().unwrap_or_default())
+}
+
+/// Whether a `dict with` ahead of `index` may have set `name`, with no
+/// `unset` of it as the last thing that names it.
+fn set_by_dictionary(
+    fu: &FunctionUnit,
+    frame: &ReadFrame<'_>,
+    block: BlockId,
+    index: i32,
+    name: &str,
+) -> bool {
+    let unset = fu
+        .ssa
+        .var_symbol(name)
+        .and_then(|symbol| {
+            let version = version_before(fu, block, index, symbol)?;
+            Some(fu.ssa.binding_version(symbol, version))
+        })
+        .is_some_and(|version| frame.supp.killed.contains(&(name.to_owned(), version)));
+    !unset
+        && frame
+            .supp
+            .written_by_dictionary_before(name, &fu.ssa, block, index)
+}
+
 /// What the root frame's `::name` says of `name` before `index` of `block`:
 /// `None` when nothing there has written, unset or tested it.
 fn root_twin_existence(
@@ -963,7 +1052,7 @@ fn root_twin_existence(
     index: i32,
     name: &str,
 ) -> Option<Existence> {
-    if !fu.cfg.root_frame {
+    if !fu.cfg.in_root_frame() {
         return None;
     }
     let base = crate::naming::split_element_ref(name).map(|(base, _)| base);
@@ -975,16 +1064,8 @@ fn root_twin_existence(
         let Some(symbol) = fu.ssa.var_symbol(&twin) else {
             continue;
         };
-        let body = fu.ssa.blocks.get(&block)?;
-        let before = usize::try_from(index).unwrap_or(body.statements.len());
-        let version = body.statements[..before]
-            .iter()
-            .rev()
-            .find_map(|statement| statement.defs.get(&symbol))
-            .or_else(|| body.entry_versions.get(&symbol))
-            .copied()
-            .unwrap_or_default();
-        let binding = fu.ssa.binding_version(symbol, version);
+        let version = version_before(fu, block, index, symbol)?;
+        let binding = frame.supp.made_here(&fu.ssa, &twin, version);
         let key = (twin, binding);
         // A merge some path reaches without a write says no more than none.
         let written = binding != 0

@@ -93,12 +93,13 @@ use std::borrow::Cow;
 
 use tcl_dialect::{EscapeSyntax, TclVersion};
 
-use crate::lexer::LexerConfig;
+use crate::lexer::{LexerConfig, is_separator_byte};
+use crate::parse_cut::EXTRA_AFTER_CLOSE_QUOTE;
 use crate::ranges::{
     INVALID_CHARACTER_IN_ARRAY_INDEX, MISSING_CLOSE_BRACE_FOR_VAR, VarRefFault, close_quote_offset,
     command_substitution_end_bytes,
 };
-use crate::substitution::backslash_subst_in;
+use crate::substitution::{backslash_subst_in, decode_escape_bytes};
 
 /// C Tcl's error for a `"`-delimited word that never finds its closing quote
 /// (`Tcl_ParseQuotedString` → `TCL_PARSE_MISSING_QUOTE`, `tclParse.c`).
@@ -208,6 +209,10 @@ pub struct SubstFlags {
     /// `[` in a compiled word is always data (`expr {$ch eq "\["}`), never
     /// a parse error to re-raise.
     pub unclosed_bracket_is_data: bool,
+    /// Whether the text is a runtime's Tcl value, whose escapes may name a
+    /// lone surrogate, rather than source read as Rust text, where that is
+    /// U+FFFD.
+    pub tcl_values: bool,
 }
 
 impl Default for SubstFlags {
@@ -219,6 +224,7 @@ impl Default for SubstFlags {
             backslashes: true,
             bare_var_refs: true,
             unclosed_bracket_is_data: false,
+            tcl_values: false,
         }
     }
 }
@@ -234,6 +240,7 @@ impl SubstFlags {
             backslashes: true,
             bare_var_refs: false,
             unclosed_bracket_is_data: true,
+            tcl_values: false,
         }
     }
 }
@@ -354,6 +361,17 @@ pub fn decompose_spanned(
     decompose_at_depth(src, flags, config, 0)
 }
 
+/// [`decompose_spanned`] with the index of each `$arr(index)` left as one text
+/// run of its source, for a caller that decomposes the index itself.
+#[must_use]
+pub fn decompose_spanned_raw_indices(
+    src: &[u8],
+    flags: SubstFlags,
+    config: LexerConfig,
+) -> Vec<SpannedPart<'_>> {
+    decompose_at_depth(src, flags, config, MAX_INDEX_DEPTH)
+}
+
 /// C's `TCL_TOKEN_SIMPLE_WORD` collapse. A span whose only component is one
 /// *borrowed* text run had nothing to substitute after all — a `$` with no
 /// name behind it, a `[` that the flags left inert — so it goes back as a
@@ -423,6 +441,20 @@ pub fn parse_fault_at(
         Some(b'$') => scan_var_ref_at(src, at, config).err(),
         Some(b'[') => command_subst_close_at(src, at, flags, config).err(),
         _ => None,
+    }
+}
+
+/// The fault of the unterminated expression operand starting at `src[at]`: a
+/// variable, a command substitution, or a quoted or braced word.
+#[must_use]
+pub fn operand_fault_at(src: &[u8], at: usize, config: LexerConfig) -> Option<ParseFault> {
+    let flags = SubstFlags::default();
+    match src.get(at)? {
+        b'"' => error_inside_unterminated(&src[at + 1..], flags, config)
+            .map(|inner| inner.shifted(at + 1))
+            .or(Some(ParseFault::at(MISSING_QUOTE, at))),
+        b'{' => Some(ParseFault::at(MISSING_CLOSE_BRACE, at)),
+        _ => parse_fault_at(src, at, flags, config),
     }
 }
 
@@ -749,14 +781,21 @@ fn error_inside_unterminated(
             b'"' if !in_word => match close_quote_offset_bytes(src, i, config) {
                 Ok(end) => {
                     i = end + 1;
+                    if config.quote_termination.is_strict() && !word_may_end(src, i, config) {
+                        return Some(ParseFault::at(EXTRA_AFTER_CLOSE_QUOTE, i));
+                    }
                     command_position = false;
                     in_word = true;
                 }
                 Err(fault) => return Some(fault),
             },
+            b'{' if !in_word && expands(&src[i..], config) => i += 3,
             b'{' if !in_word => match brace_word_close(src, i) {
                 Some(end) => {
                     i = end + 1;
+                    if !word_may_end(src, i, config) {
+                        return Some(ParseFault::at(EXTRA_AFTER_CLOSE_BRACE, i));
+                    }
                     command_position = false;
                     in_word = true;
                 }
@@ -779,6 +818,23 @@ fn error_inside_unterminated(
         }
     }
     pending
+}
+
+/// Whether a word of a substituted script may end before `at`: a separator, a
+/// command's end or the closing bracket follows it, or the dialect starts a
+/// word there.
+fn word_may_end(src: &[u8], at: usize, config: LexerConfig) -> bool {
+    config.irules_brace_separator
+        || src.get(at).is_none_or(|&byte| match byte {
+            b']' => true,
+            b'\\' => src.get(at + 1) == Some(&b'\n'),
+            _ => is_separator_byte(byte, config.word_separators),
+        })
+}
+
+/// Whether `word` starts with a `{*}` that expands the word after it.
+fn expands(word: &[u8], config: LexerConfig) -> bool {
+    config.expand_syntax && word.starts_with(b"{*}") && !word_may_end(word, 3, config)
 }
 
 /// Whether the `$` at `at` opens a variable reference under `flags`.
@@ -867,7 +923,9 @@ fn flush_text<'s>(
 ) {
     if end > start {
         let run = &src[start..end];
-        let text = if flags.backslashes {
+        let text = if flags.backslashes && flags.tcl_values && run.contains(&b'\\') {
+            Cow::Owned(decode_value_bytes(run, escapes))
+        } else if flags.backslashes {
             decode_bytes_in(run, escapes)
         } else {
             Cow::Borrowed(run)
@@ -896,6 +954,53 @@ fn decode_bytes_in(raw: &[u8], escapes: EscapeSyntax) -> Cow<'_, [u8]> {
     }
 }
 
+/// Decode the escapes of a Tcl value, keeping a surrogate in its three bytes.
+fn decode_value_bytes(raw: &[u8], escapes: EscapeSyntax) -> Vec<u8> {
+    let mut out: Vec<u8> = Vec::with_capacity(raw.len());
+    let mut pos = 0;
+    while let Some(offset) = raw[pos..].iter().position(|&byte| byte == b'\\') {
+        let start = pos + offset;
+        out.extend_from_slice(&raw[pos..start]);
+        let (end, point) = decode_escape_bytes(raw, start, escapes, value_codepoint);
+        push_value_codepoint(&mut out, point);
+        pos = end;
+    }
+    out.extend_from_slice(&raw[pos..]);
+    out
+}
+
+/// The code point `bytes` starts with, a surrogate included, and its width.
+fn value_codepoint(bytes: &[u8]) -> (u32, usize) {
+    let width = match bytes.first() {
+        Some(0xc0..=0xdf) => 2,
+        Some(0xe0..=0xef) => 3,
+        Some(0xf0..=0xf7) => 4,
+        _ => 1,
+    };
+    let Some((&lead, rest)) = bytes.get(..width).and_then(<[u8]>::split_first) else {
+        return (u32::from(char::REPLACEMENT_CHARACTER), 1);
+    };
+    let lead = u32::from(lead) & if width == 1 { 0xff } else { 0x7f >> width };
+    let point = rest
+        .iter()
+        .fold(lead, |point, byte| (point << 6) | u32::from(byte & 0x3f));
+    (point, width)
+}
+
+fn push_value_codepoint(out: &mut Vec<u8>, point: u32) {
+    if (0xd800..=0xdfff).contains(&point) {
+        let [low, mid, ..] = point.to_le_bytes();
+        out.extend([
+            0xed,
+            0x80 | ((mid & 0x0f) << 2) | (low >> 6),
+            0x80 | (low & 0x3f),
+        ]);
+    } else {
+        let ch = char::from_u32(point).unwrap_or(char::REPLACEMENT_CHARACTER);
+        out.extend_from_slice(ch.encode_utf8(&mut [0; 4]).as_bytes());
+    }
+}
+
 #[cfg(test)]
 mod tests {
 
@@ -916,6 +1021,9 @@ mod tests {
         };
         assert_eq!(err(br#"[list "abc"#), Some(MISSING_QUOTE));
         assert_eq!(err(b"[list {abc"), Some(MISSING_CLOSE_BRACE));
+        assert_eq!(err(b"[list {a}{b"), Some(EXTRA_AFTER_CLOSE_BRACE));
+        assert_eq!(err(br#"[list "a"b"#), Some(EXTRA_AFTER_CLOSE_QUOTE));
+        assert_eq!(err(b"[list {*}{a} {b}"), Some(MISSING_CLOSE_BRACKET));
         assert_eq!(err(b"$a([foo)"), Some(MISSING_CLOSE_BRACKET));
         // A bracket whose words all close still reports the missing bracket,
         // and a closed one is no error at all.
@@ -1442,6 +1550,25 @@ mod tests {
             assert_eq!(name(legacy), old, "{source}");
             assert_eq!(name(modern), new, "{source}");
         }
+    }
+
+    #[test]
+    fn raw_indices_keep_the_source_of_each_index() {
+        let config = LexerConfig::default();
+        let parts =
+            decompose_spanned_raw_indices(b"x$a($b([c])\\n)y", SubstFlags::default(), config);
+        assert_eq!(parts.len(), 3);
+        assert_eq!(
+            parts[1],
+            SpannedPart {
+                part: WordPart::Variable(VarRef {
+                    name: b"a",
+                    index: Some(vec![text(b"$b([c])\\n")]),
+                }),
+                start: 1,
+                end: 14,
+            }
+        );
     }
 
     #[test]

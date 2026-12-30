@@ -21,7 +21,10 @@ Calling a command with fewer arguments than it requires will always raise a runt
 
 The check is not limited to builtin commands. It also covers:
 
-- Same-file `proc` calls.
+- Same-file `proc` calls. A call in a test case is checked against the
+  procedures that the same test defines. If it defines none of that name, the
+  call is reported only when no earlier definition accepts it.
+- A Snit type's own `proc`s, called from the type's methods.
 - `interp alias` targets, shifted by any prepended arguments.
 - `rename`d commands, which keep the original's arity — or, if the old name is
   later re-declared as a fresh `proc`, that new declaration's arity.

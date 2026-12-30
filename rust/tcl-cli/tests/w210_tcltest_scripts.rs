@@ -61,6 +61,11 @@ fn names(text: &str, before: &str, after: char) -> Vec<String> {
 }
 
 fn check(cases: &[Case]) {
+    check_from("8.4", cases);
+}
+
+/// [`check`], with Tcl's own verdict from release `first` on.
+fn check_from(first: &str, cases: &[Case]) {
     for release in RELEASES {
         let dialect = format!("tcl{release}");
         let mut args = vec!["diag", "--json", "--fail-on", "none", "--enable", "W210"];
@@ -83,7 +88,7 @@ fn check(cases: &[Case]) {
             assert_eq!(found, case.reported, "{dialect}: {}", case.script);
         }
     }
-    for (series, tclsh) in tclshs_from("8.4") {
+    for (series, tclsh) in tclshs_from(first) {
         for case in cases {
             let run =
                 run_tclsh_file(std::path::Path::new(&tclsh), case.script).expect("run the control");
@@ -255,6 +260,143 @@ catch {set x 1; ::tcltest::test t d -body {puts $x}}",
     ]);
 }
 
+/// A braced word is no script of this frame where the procedure it is given to
+/// makes it the body of another procedure.
+#[test]
+fn a_braced_word_that_becomes_a_procedure_body_3593() {
+    check(&[
+        right(
+            r"proc define {name params body} {proc $name $params $body}
+define show {text} {set line $text; puts $line}
+show 1",
+            &[],
+        ),
+        right(
+            r"proc define {name params body} {
+    if {$name eq {}} return
+    proc ::$name $params ${body}
+}
+define show {text} {puts $text}",
+            &[],
+        ),
+        missed(
+            r"proc define {name params body} {proc $name $params $body; uplevel 1 $body}
+define show {text} {puts $text}",
+            &["text"],
+        ),
+        missed(
+            r"proc define {name params body} {set b $body; uplevel 1 $b}
+define show {text} {puts $text}",
+            &["text"],
+        ),
+        right(
+            r"proc define {name params body} {proc $name $params $body}
+define show $text {puts $text}",
+            &["text"],
+        ),
+    ]);
+}
+
+/// A braced word a procedure only stores is no script of this frame.
+#[test]
+fn a_braced_word_that_is_only_stored_3593() {
+    check(&[
+        right(
+            r"proc pass {n name params body} {
+    global Passes
+    lappend Passes($n) $name $params $body
+}
+proc install n {
+    global Passes
+    foreach {name params body} $Passes($n) {proc $name $params $body}
+}
+global Passes
+pass 1 show {text} {set line $text; puts $line}",
+            &[],
+        ),
+        right(
+            r"proc keep body {variable saved; set saved ${body}}
+keep {puts $x}",
+            &[],
+        ),
+        right(
+            r"proc keep body {set ::saved $body}
+keep {puts $x}",
+            &[],
+        ),
+        right(
+            r"proc keep {n body} {proc $n {} $body; lappend ::bodies $body}
+keep show {puts $x}",
+            &[],
+        ),
+    ]);
+}
+
+/// Code that mentions the variable may evaluate what it holds.
+#[test]
+fn a_stored_word_that_something_may_evaluate_3593() {
+    check(&[
+        right(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+interp eval {} $G",
+            &["x"],
+        ),
+        right(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+namespace eval :: $::G",
+            &["x"],
+        ),
+        right(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+proc f {} {global G; uplevel #0 $G}
+f",
+            &["x"],
+        ),
+        right(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+proc get {} {global G; return $G}
+interp eval {} [get]",
+            &["x"],
+        ),
+        right(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+proc copy {} {global G; set ::H $G}
+copy
+interp eval {} $H",
+            &["x"],
+        ),
+        right(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+if {[interp eval {} $G] eq {}} {}",
+            &["x"],
+        ),
+        right(
+            r"proc keep body {global G H; set G $body; set H $G}
+keep {puts $x}
+interp eval {} $H",
+            &["x"],
+        ),
+        missed(
+            r"proc keep body {global G; set G $body}
+keep {puts $x}
+eval $G",
+            &["x"],
+        ),
+        missed(
+            r"proc keep {name body} {upvar 1 $name v; set v $body}
+keep s {puts $x}
+eval $s",
+            &["x"],
+        ),
+    ]);
+}
+
 const CASES_3250: &[Case] = &[
     right(
         r"package require tcltest
@@ -274,7 +416,7 @@ const CASES_3250: &[Case] = &[
 ::tcltest::test t d -constraints c -body {puts $x}",
         &["x"],
     ),
-    missed(
+    right(
         r"package require tcltest
 ::tcltest::testConstraint c [subst {[return 1][info exists ::x]}]
 ::tcltest::test t d -constraints c -body {puts $x}",
@@ -322,7 +464,7 @@ const CASES_3250: &[Case] = &[
 ::tcltest::test t d -constraints c -body {puts $x}",
         &[],
     ),
-    missed(
+    right(
         r"package require tcltest
 ::tcltest::testConstraint c [catch {expr {1/[info exists ::x]}}]
 ::tcltest::test t d -constraints c -body {puts $x}",
@@ -412,7 +554,7 @@ proc r {} {::tcltest::testConstraint c 1}; r
 ::tcltest::test t d -constraints c -body {puts $x}",
         &["x"],
     ),
-    missed(
+    right(
         r#"package require tcltest
 ::tcltest::testConstraint c [info exists ::x]
 expr "\[::tcltest::testConstraint c \"1\"\]"
@@ -611,6 +753,96 @@ unset -nocomplain zz
             &[],
         ),
     ]);
+}
+
+const CASES_3564: &[Case] = &[
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [subst {1[info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [subst {[info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [subst {0[info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [subst {[return 0][info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [catch {expr {1%[info exists ::x]}}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [catch {expr {1/![info exists ::x]}}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [catch {expr {1+[info exists ::x]}}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {5+[info exists ::x]}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {[info exists ::x]-1}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &["x"],
+    ),
+    right(
+        r"package require tcltest
+::tcltest::testConstraint c [expr {[info exists ::x]*2}]
+::tcltest::test t d -constraints c -body {puts $x}",
+        &[],
+    ),
+    right(
+        r#"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+expr "\[::tcltest::testConstraint c \"0\"\]"
+::tcltest::test t d -constraints c -body {puts $x}"#,
+        &[],
+    ),
+    right(
+        r#"package require tcltest
+::tcltest::testConstraint c 1
+expr "\[::tcltest::testConstraint c \"0\"\]"
+::tcltest::test t d -constraints c -body {puts $x}"#,
+        &[],
+    ),
+    right(
+        r#"package require tcltest
+::tcltest::testConstraint c [info exists ::x]
+expr "0 && \[::tcltest::testConstraint c \"1\"\]"
+::tcltest::test t d -constraints c -body {puts $x}"#,
+        &[],
+    ),
+];
+
+/// A constraint is worked out for either answer to whether the variable is set.
+#[test]
+fn a_constraint_that_holds_either_way_3564() {
+    check(CASES_3564);
 }
 
 const CASES_3253: &[Case] = &[
@@ -961,6 +1193,635 @@ puts $x",
 #[test]
 fn a_script_in_another_frame_sets_only_what_it_names_3538() {
     check(CASES_3538);
+}
+
+const LINKED_CASES: &[Case] = &[
+    right(
+        r"uplevel #0 {upvar 0 b a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 upvar 0 b a
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"namespace eval :: {upvar 0 b a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"namespace eval q {upvar 0 b a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"namespace eval q {}; namespace inscope q {upvar 0 b a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"catch {upvar 0 b a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"catch {uplevel #0 {upvar 0 b a}} m
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"catch {namespace eval q {upvar 0 b a}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a}
+puts $a
+set a 1",
+        &["a"],
+    ),
+    right(
+        r"catch {upvar 0 b a}
+puts $a
+set b 1",
+        &["a"],
+    ),
+    right(
+        r"proc p {} {catch {uplevel #0 {global a; set a 1}}; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"proc p {} {catch {uplevel #0 {variable a 1}}; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"proc p {} {catch {uplevel #0 {upvar 0 b a}}; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"proc p {} {catch {uplevel 1 {global a; set a 1}}; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"proc w {} {global a; set a 1}
+proc p {} {uplevel #0 {global a}; w; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a; set a 1}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a}
+set b 1
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a}
+uplevel #0 {upvar 0 b c}
+set c 1
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a}
+uplevel #0 [list set b 1]
+puts $a",
+        &[],
+    ),
+    right(
+        r"set b 1
+uplevel #0 upvar 0 b a
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc w {} {upvar #0 b x; set x 1}
+uplevel #0 {upvar 0 b a}; w
+puts $a",
+        &[],
+    ),
+    right(
+        r"namespace eval q {upvar 0 ::b a}
+namespace eval q {set a 1}
+puts $b",
+        &[],
+    ),
+    right(
+        r"catch {upvar 0 b a}
+set b 1
+puts $a",
+        &[],
+    ),
+    right(
+        r"catch {upvar 0 b a}
+set a 1
+puts $b",
+        &[],
+    ),
+    right(
+        r"catch {upvar 0 b a}
+foreach i {1 2} {if {$i == 2} {puts $a}; set b 1}",
+        &[],
+    ),
+    right(
+        r"catch {trace add variable a read {set ::a 1 ;#}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc p {} {catch {global a}; puts $a}
+set a 1; p",
+        &[],
+    ),
+    right(
+        r"proc p {} {catch {uplevel 0 {global a}}; puts $a}
+set a 1; p",
+        &[],
+    ),
+    right(
+        r"proc p {} {global a; catch {uplevel #0 {global a; set a 1}}; puts $a}
+p",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+catch {upvar 0 b a}
+set b 1
+::tcltest::test t d -body {puts $a}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+catch {upvar 0 b a}
+::tcltest::test t d -body {puts $a}",
+        &["a"],
+    ),
+];
+
+/// Tcl 8.4 has no `apply`.
+const LAMBDA_CASES: &[Case] = &[
+    right(
+        r"apply {{} {upvar 0 b a}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"apply {{} {upvar #0 b a; set a 1}}
+puts $b",
+        &[],
+    ),
+];
+
+/// A link gives a variable no value. Only a write through it does, and a link a
+/// script makes in another frame is none of the procedure's.
+#[test]
+fn a_link_alone_sets_nothing_3538() {
+    check(LINKED_CASES);
+    check_from("8.5", LAMBDA_CASES);
+}
+
+const PEER_CASES: &[Case] = &[
+    right(
+        r"uplevel #0 {global a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"proc l {} {upvar #0 b a}
+namespace eval q {l}
+puts $b",
+        &["b"],
+    ),
+    right(
+        r"proc l {} {uplevel #0 {upvar 0 b a}}
+namespace eval q {l}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a}
+puts $b",
+        &["b"],
+    ),
+    right(
+        r"upvar 0 b a
+puts $b",
+        &["b"],
+    ),
+    right(
+        r"upvar #0 b a
+puts $b",
+        &["b"],
+    ),
+    right(
+        r"upvar 0 b a
+puts $b
+set a 1",
+        &["b"],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a}
+set a 1
+puts $b",
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+set a 1
+puts $b",
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+proc w {} {global a; set a 2}
+w
+puts $b",
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+gets stdin a
+puts $b",
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+foreach i {1 2} {if {$i==2} {puts $b}; set a 1}",
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+set a(k) 1
+puts $b(k)",
+        &[],
+    ),
+    right(
+        r"upvar 0 b(k) a
+set a 1
+puts $b(k)",
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+set a 1
+unset b
+set a 2
+puts $b",
+        &[],
+    ),
+    right(
+        r#"upvar 0 b a
+eval "set a 1"
+puts $b"#,
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+namespace eval q {set ::a 3}
+puts $b",
+        &[],
+    ),
+    right(
+        r"set n a
+upvar 0 b $n
+set a 1
+puts $b",
+        &[],
+    ),
+    right(
+        r"global b
+proc w n {upvar 1 $n v; set v 1}
+w b
+puts $b",
+        &[],
+    ),
+    right(
+        r"proc l {} {upvar 1 b a; set a 1}
+namespace eval q {l; puts $b}",
+        &[],
+    ),
+    right(
+        r"proc l {n} {upvar #0 $n a; set a 1}
+namespace eval q {l b}
+puts $b",
+        &[],
+    ),
+    right(
+        r"proc l {} {uplevel 1 {upvar #0 b a}}
+namespace eval q {l; set a 1}
+puts $b",
+        &[],
+    ),
+    right(
+        r"proc l {} {uplevel 1 {global b}; m}
+proc m {} {uplevel #0 {set b 1}}
+namespace eval q {l}
+puts $b",
+        &[],
+    ),
+    right(
+        r"proc p {} {catch {uplevel #0 {uplevel #1 {global a; set a 1}}}; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"proc p {} {catch {uplevel 1 {uplevel #0 {global a; set a 1}}}; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"proc p {} {catch {uplevel 0 {uplevel #1 {global a; set a 1}}}; puts $a}
+p",
+        &[],
+    ),
+    right(
+        r"proc p {} {catch {uplevel #1 {global a; set a 1}}; puts $a}
+p",
+        &[],
+    ),
+    missed(
+        r"uplevel #0 {global ::a}
+puts $a",
+        &["a"],
+    ),
+    missed(
+        r"upvar 0 b(k) a
+puts $b(k)",
+        &["b(k)"],
+    ),
+    missed(
+        r"proc l {n} {upvar #0 $n a}
+namespace eval q {l b}
+puts $b",
+        &["b"],
+    ),
+];
+
+#[test]
+fn a_link_leaves_the_name_behind_it_unset_3642() {
+    check(PEER_CASES);
+}
+
+const SKIPPED_CASES: &[Case] = &[
+    right(
+        r"namespace eval q {}; namespace inscope q {set ::a 1}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {if {[llength $argv]} {set ::a 1} else {set a 2}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"namespace eval q {if {[llength $::argv]} {set ::a 1} else {set ::a 2}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {switch [llength $argv] {0 {set b 1} 1 {set a 2}}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 {switch [llength $argv] {0 {set a 1} default {set a 2}}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"namespace eval q {foreach ::a {} {}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 {foreach a {} {}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 {if {[llength $argv]} {set a 1}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 {scan z %d a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"namespace eval :: {foreach a {} {}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"catch {uplevel #0 {foreach a {} {}}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"proc hset {} {set a 1}
+uplevel #0 {hset}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"proc hset {} {set a 1}
+namespace eval q {hset}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"proc hput {n} {upvar 1 $n q; set q 1}
+uplevel #0 {hput x}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"proc hput {n} {upvar 1 $n q; set q 1}
+namespace eval q {hput a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"set x [llength $argv]
+uplevel #0 {if {$x} {set a 1}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"set x 1
+uplevel #0 {if {$x} {set a 1}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"set x 0
+set x 1
+uplevel #0 {if {$x} {set a 1}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {if {[llength $argv]} {set a 1} else {set a 2}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {if {[llength $argv]} {set a 1} else {error x}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {foreach a {1 2} {}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"set l {1 2}
+uplevel #0 {foreach a $l {}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {if {[scan 5 %d a]} {puts x}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {if {1} {variable a 1}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {if {1} {uplevel #0 {set a 1}}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"if {1} {uplevel #0 {set a 1}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {time {set a 1} 2}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {after 0 {set a 1}; vwait a}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 a z; if {0} {set a 1}; set z 1}
+puts $a",
+        &[],
+    ),
+    right(
+        r"namespace eval q {if {1} {set ::a 1}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {set a 1}
+uplevel #0 {unset a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 {set a 1}
+uplevel #0 {if {0} {unset a}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc hput {n} {upvar 1 $n q; set q 1}
+uplevel #0 {hput a}
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc hput {n} {upvar 1 $n q; set q 1}
+set v a
+uplevel #0 {hput $v}
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc hput {n} {upvar 1 $n q; set q 1}
+namespace eval q {hput ::a}
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc hput {n} {upvar 1 $n q; set q 1}
+namespace eval q {uplevel #0 {hput a}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc hput {n} {upvar #0 $n q; set q 1}
+namespace eval q {hput a}
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc hput {n {m a}} {upvar 1 $n q $m r; set q 1; set r 2}
+uplevel #0 {hput x}
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc hput {n} {set n a; upvar 1 $n q; set q 1}
+uplevel #0 {hput x}
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc hput {n} {upvar 1 ${n}a q; set q 1}
+uplevel #0 {hput {}}
+puts $a",
+        &[],
+    ),
+];
+
+const SKIPPED_LAMBDA_CASES: &[Case] = &[
+    right(
+        r"apply {{} {uplevel #0 {foreach a {} {}}}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"apply {{} {set a 1; uplevel #0 {info exists a}}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"apply {{} {uplevel #0 {namespace eval q {set a 1}}}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"apply {{} {uplevel #0 {set a 1}}}
+puts $a",
+        &[],
+    ),
+];
+
+#[test]
+fn a_write_elsewhere_that_may_not_happen_3642() {
+    check(SKIPPED_CASES);
+    check_from("8.5", SKIPPED_LAMBDA_CASES);
 }
 
 const CASES_3265: &[Case] = &[
@@ -1425,6 +2286,123 @@ proc plain {} {return 1}
     ]);
 }
 
+/// A substitution whose script writes the name of a variable here in another
+/// frame may change that variable, but need not create it (#3347).
+const CASES_3347: &[Case] = &[
+    right(
+        r"set r [catch {namespace eval q {set a 1}}]
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"if {[catch {namespace eval q {set a 1}}]} {puts bad}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"puts [namespace eval q {set a 1}]
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"proc h {} {uplevel 1 {set a 1}}
+proc p {} {set r [catch {namespace eval q {set a 1}; namespace eval q {h}}]
+puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"set r [catch {namespace eval :: {set a 1}}]
+puts $a",
+        &[],
+    ),
+    right(
+        r"if {[catch {uplevel #0 {set a 1}}]} {puts bad}
+puts $a",
+        &[],
+    ),
+    right(
+        r"set a 5
+set r [catch {namespace eval q {set a 1}}]
+puts $a",
+        &[],
+    ),
+    right(
+        r"puts [catch {namespace eval q {set a 1}}][set a 2]
+puts $a",
+        &[],
+    ),
+    right(
+        "if {[catch {namespace eval q {error e; set ::a 1}}]} {puts c}\nputs $a",
+        &["a"],
+    ),
+    right(
+        "set r [namespace eval q {if 0 {set ::a 1}}]\nputs $a",
+        &["a"],
+    ),
+    right(
+        "set r [namespace eval q {set ::a 1}]\ncatch {unset a}\nputs $a",
+        &["a"],
+    ),
+    right("set r [namespace eval q {set ::a 1}]\nputs $a", &[]),
+    right(
+        "set r [namespace eval q {if 0 {set ::a 1}}]\nset ::a 2\nputs $a",
+        &[],
+    ),
+];
+
+#[test]
+fn a_name_that_code_in_another_frame_touches_3347() {
+    check(CASES_3347);
+}
+
+/// The scripts of a test get the checks and rewrites of a procedure's body.
+#[test]
+fn a_test_body_is_checked_for_taint_3548() {
+    let script = "package require tcltest
+namespace import ::tcltest::*
+proc p {} {
+    set x [gets stdin]
+    eval $x
+}
+test t d -setup {set x [gets stdin]} -body {
+    eval $x
+} -cleanup {unset x}
+";
+    let args = [
+        "diag",
+        "--json",
+        "--fail-on",
+        "none",
+        "--dialect",
+        "tcl9.0",
+        "--source",
+        script,
+    ];
+    let reports: serde_json::Value = serde_json::from_str(&run_tcl(&args)).expect("diag JSON");
+    let lines: Vec<u64> = reports[0]["diagnostics"]
+        .as_array()
+        .expect("diagnostics")
+        .iter()
+        .filter(|diagnostic| diagnostic["code"] == "T100")
+        .filter_map(|diagnostic| diagnostic["line"].as_u64())
+        .collect();
+    assert_eq!(lines, [5, 8]);
+}
+
+#[test]
+fn a_test_body_is_optimised_3548() {
+    let script = "package require tcltest
+proc p {} {set x [expr {1 + 2}]; return $x}
+::tcltest::test t d -body {
+    set x [expr {1 + 2}]
+    return $x
+} -result 3
+";
+    let text = run_tcl(&["opt", "--dialect", "tcl9.0", "--source", script]);
+    assert_eq!(text.matches("return 3").count(), 2, "{text}");
+}
+
 /// All the options of a test in one word are the options of the test. What such
 /// a test unsets for a later one is not followed.
 #[test]
@@ -1482,6 +2460,52 @@ set c [list unix]
             r"package require tcltest
 set c [list unix]
 ::tcltest::test t d $c {set x 1; puts $x} 1",
+            &[],
+        ),
+    ]);
+}
+
+/// Tcl's own test files import tcltest only when it isn't there yet. A `test`
+/// that runs is the imported one, so the import's condition changes nothing.
+#[test]
+fn the_import_can_be_conditional_3093() {
+    check(&[
+        right(
+            r#"if {[lsearch [namespace children] ::tcltest] == -1} {
+    package require tcltest
+    namespace import -force ::tcltest::*
+}
+test a {append command} {
+    set x abcd
+    append x
+} abcd
+test b d {
+    proc foo {} {
+        set y ""
+        list [append y first] $y
+    }
+    foo
+} {first first}"#,
+            &[],
+        ),
+        right(
+            r"if {[lsearch [namespace children] ::tcltest] == -1} {
+    package require tcltest
+    namespace import -force ::tcltest::*
+}
+test a d {
+    set x 1
+    list $x $y
+} {}",
+            &["y"],
+        ),
+        right(
+            r"if {[lsearch [namespace children] ::tcltest] == -1} {
+    package require tcltest
+    namespace import -force ::tcltest::*
+}
+testConstraint known [info exists x]
+test a d known {list $x} {}",
             &[],
         ),
     ]);

@@ -31,8 +31,8 @@ use crate::codegen::codegen_module;
 use crate::codegen::codegen_module_with_command_mutations;
 use crate::codegen::emitter::codegen_procedure_module_with_command_mutations;
 use crate::lowering::{
-    first_fatal_parse_error_with_config, lower_proc_body_module_for_bytecode,
-    lower_script_module_for_bytecode,
+    first_fatal_parse_error_with_config, lower_proc_body_module_before_callbacks,
+    lower_script_module_before_callbacks,
 };
 use rustc_hash::FxHashMap;
 use std::sync::{Arc, Mutex};
@@ -386,7 +386,7 @@ impl BytecodeCompileService {
         if let Some(message) = first_fatal_parse_error_with_config(target.source, config) {
             return Err(CompileError(message));
         }
-        let ir = lower_script_module_for_bytecode(
+        let ir = lower_script_module_before_callbacks(
             target.source,
             target.namespace,
             registry,
@@ -397,6 +397,7 @@ impl BytecodeCompileService {
         let mut ir = crate::inlining::inline_reference_bodies(ir, registry, config, profile);
         ir.top_level_evaluation = target.evaluation;
         let prepared = prepare_cfg_context_bundle(&ir, registry);
+        ir.deferred_writes = crate::deferred_writes::scan_module(&ir, registry, Some(&prepared));
         let cfg =
             build_cfg_codegen_with_registry_and_context(&ir, false, registry, &prepared, config);
         let command_mutations = crate::command_binding::scan_module_command_mutations_with_bindings(
@@ -423,7 +424,7 @@ impl BytecodeCompileService {
         if let Some(message) = first_fatal_parse_error_with_config(target.source, config) {
             return Err(CompileError(message));
         }
-        let ir = lower_proc_body_module_for_bytecode(
+        let ir = lower_proc_body_module_before_callbacks(
             target.source,
             target.namespace,
             registry,
@@ -431,8 +432,9 @@ impl BytecodeCompileService {
             Some(profile),
             plain_command_dispatch,
         );
-        let ir = crate::inlining::inline_reference_bodies(ir, registry, config, Some(profile));
+        let mut ir = crate::inlining::inline_reference_bodies(ir, registry, config, Some(profile));
         let prepared = prepare_cfg_context_bundle(&ir, registry);
+        ir.deferred_writes = crate::deferred_writes::scan_module(&ir, registry, Some(&prepared));
         let cfg =
             build_cfg_codegen_with_registry_and_context(&ir, false, registry, &prepared, config);
         let command_mutations = crate::command_binding::scan_module_command_mutations_with_bindings(
@@ -975,7 +977,7 @@ mod tests {
             );
 
             for dispatch in [ProcedureDispatch::Optimised, ProcedureDispatch::Plain] {
-                let direct_ir = lower_proc_body_module_for_bytecode(
+                let direct_ir = lower_proc_body_module_before_callbacks(
                     body,
                     "matrix",
                     profile_registry(&service, profile).as_ref(),
@@ -1065,7 +1067,7 @@ mod tests {
         let body = "namespace export exposed\n\
                     proc child {} {return [namespace current]}\n\
                     return [namespace current]";
-        let direct_ir = lower_proc_body_module_for_bytecode(
+        let direct_ir = lower_proc_body_module_before_callbacks(
             body,
             ":",
             registry.as_ref(),
@@ -1519,9 +1521,14 @@ mod tests {
                 .iter()
                 .any(|binding| { binding.name == "catch" && binding.identity == "catch" })
         );
+        // The invoked `catch` has no `startCommand`, but keeps where it ends.
         assert!(procedure.instructions.iter().any(|instruction| {
-            instruction.op == tcl_bytecode::Op::START_CMD
+            instruction.source_command_boundary.is_start()
                 && instruction.source_cmd_text == catch_source
+                && instruction
+                    .command_end
+                    .as_ref()
+                    .is_some_and(|end| procedure.labels.contains_key(end))
         }));
     }
 

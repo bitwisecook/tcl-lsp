@@ -124,7 +124,7 @@ const TAB_STATES: &[ArgValue] = &[
 const TAB_OPTIONS: &[OptionSpec] = &[
     OptionSpec {
         name: "-state",
-        value: OptionValue::enumerated(TAB_STATES, true, "state"),
+        value: OptionValue::keyword(TAB_STATES, "state"),
         detail: "The tab's display and selection state.",
         ..OptionSpec::DEFAULT
     },

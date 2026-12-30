@@ -26,8 +26,8 @@
 //!   toggle.
 //! * `src/formatting/config.rs` — the `Tabs` indent branch of `make_indent`.
 //! * `src/formatting/mod.rs` — `formatting` / `formatting_with` edit
-//!   construction, `range_formatting` (prefix-depth walk, EOF clamp, CRLF
-//!   finalisation, no-op detection), and `brace_delta`.
+//!   construction, `range_formatting` (nesting depth, EOF clamp, CRLF
+//!   finalisation, no-op detection).
 //!
 //! ## Proof discipline
 //!
@@ -59,7 +59,7 @@ fn fmt_with(src: &str, cfg: &FormatterConfig) -> String {
 }
 
 // UTF-8 reconstruction: 2/3/4-byte characters round-trip byte-for-byte,
-// including across a `normalise_backslash_newline` continuation collapse.
+// including across a joined continuation line.
 
 #[test]
 fn fmt_preserves_multibyte_utf8_words() {
@@ -215,7 +215,7 @@ fn fmt_switch_dangling_final_pattern_emitted_alone() {
     );
 }
 
-// Expression wrapping — `find_expr_break_points` + `wrap_braced_expr`: split
+// Expression wrapping — `wrap_braced_expr`: split
 // only top-level `&&`/`||`, never inside `() {} [] ""` or after a `\` escape.
 
 #[test]
@@ -244,7 +244,7 @@ fn fmt_expr_wrap_skips_operators_in_brackets_and_braces() {
 fn fmt_expr_wrap_skips_quoted_operand_in_while() {
     // `$x eq "z"` — the `"z"` toggles quote state; the only break points are
     // the top-level `||`. Drives the `while` (Expr-role arg) path and the
-    // in-quotes skip of `find_expr_break_points`.
+    // in-quotes skip of `wrap_braced_expr`.
     let input = "while {$aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa eq \"z\" || $bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb || $cccccccccccccccccccccccccccccc || $dddddddddddddddddddddddddddddd} {\nbreak\n}\n";
     let expected = "while {\n    $aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa eq \"z\"\n    || $bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n    || $cccccccccccccccccccccccccccccc\n    || $dddddddddddddddddddddddddddddd\n} {\n    break\n}\n";
     assert_eq!(fmt(input), expected);
@@ -253,7 +253,7 @@ fn fmt_expr_wrap_skips_quoted_operand_in_while() {
 #[test]
 fn fmt_short_expr_is_not_wrapped() {
     // The complementary negative: an `&&`/`||` expr that fits stays on one line
-    // (the `find_expr_break_points` non-empty-but-fits path returns early).
+    // (the expression fits, so it is not wrapped).
     assert_eq!(
         fmt("if {$a && $b} {\nputs hi\n}\n"),
         "if {$a && $b} {\n    puts hi\n}\n"
@@ -261,7 +261,7 @@ fn fmt_short_expr_is_not_wrapped() {
 }
 
 // Long-line backslash splitting — `split_long_line` / `greedy_split` /
-// `find_splittable_spaces`: bare-word splitting (safe) and the
+// `separator_spaces`: bare-word splitting (safe) and the
 // commented-out-code split path (`split_commented_code`).
 
 #[test]
@@ -374,6 +374,32 @@ fn fmt_short_catch_body_stays_inline() {
     // tclsh-proof: `catch {set x 1}` and `catch { set x 1 }` both leave x==1;
     //   `catch {set x 1}; puts $x` → `1` and `catch { set x 1 }; puts $x` → `1`.
     assert_eq!(fmt("catch {set x 1}\n"), "catch { set x 1 }\n");
+}
+
+#[test]
+fn fmt_test_scripts_keep_the_lines_they_were_written_on() {
+    let head = "package require tcltest\nnamespace import ::tcltest::*\n";
+    for (written, laid_out) in [
+        (
+            "test a-1 {d} -setup {\n  set x   1\n} -body {\n\t\tincr x\n} -cleanup {unset x} -result 2\n",
+            "test a-1 {d} -setup {\n    set x 1\n} -body {\n    incr x\n} -cleanup { unset x } -result 2\n",
+        ),
+        (
+            "tcltest::test a-1 {d} {\nset x 1 } 1\n",
+            "tcltest::test a-1 {d} {\n    set x 1\n} 1\n",
+        ),
+        ("test a-1 {d} {set x 1} 1\n", "test a-1 {d} { set x 1 } 1\n"),
+        (
+            "test a-1 {d} -setup {\n} -body {\n\n}\n",
+            "test a-1 {d} -setup {} -body {}\n",
+        ),
+        // Only the scripts of a test: another short body still goes inline.
+        ("catch {\n    set x 1\n}\n", "catch { set x 1 }\n"),
+    ] {
+        let formatted = fmt(&format!("{head}{written}"));
+        assert_eq!(formatted, format!("{head}{laid_out}"));
+        assert_eq!(fmt(&formatted), formatted);
+    }
 }
 
 #[test]
@@ -617,7 +643,7 @@ fn fmt_tab_indent_style() {
     );
 }
 
-// mod.rs — `formatting` / `formatting_with` edit construction, `brace_delta`,
+// mod.rs — `formatting` / `formatting_with` edit construction,
 // and `range_formatting`.
 
 #[test]
@@ -656,9 +682,8 @@ fn formatting_with_honours_explicit_config() {
 
 #[test]
 fn range_formatting_inside_proc_picks_up_prefix_brace_depth() {
-    // Range-format only the body line of a proc; the prefix walk must compute
-    // depth 1 (one open `{` above) so the line is indented 4 spaces. Exercises
-    // the `brace_delta` accumulation + slice formatting.
+    // Range-format only the body line of a proc: it is one script deep, so the
+    // line is indented 4 spaces.
     let edits = range_formatting(
         "proc foo {} {\nset x 1\n}\n",
         LspRange {
@@ -758,10 +783,9 @@ fn range_formatting_crlf_finalisation() {
 }
 
 #[test]
-fn range_formatting_brace_delta_ignores_string_braces_in_prefix() {
-    // The prefix line `set s "{"` has an unbalanced `{` *inside a string*;
-    // `brace_delta` must treat it as depth-neutral, so the formatted body line
-    // is at depth 0 (NOT indented). Drives the in-string arm of `brace_delta`.
+fn range_formatting_ignores_string_braces_in_prefix() {
+    // The prefix line `set s "{"` has an unbalanced `{` *inside a string*,
+    // which nests nothing, so the formatted line is at depth 0 (NOT indented).
     let edits = range_formatting(
         "set s \"{ unbalanced\"\nset y 2   \n",
         LspRange {
@@ -893,4 +917,26 @@ fn range_formatting_reports_no_edit_for_an_already_formatted_crlf_slice() {
         reg(),
     );
     assert!(edits.is_empty(), "{edits:?}");
+}
+
+#[test]
+fn a_long_command_breaks_at_its_outermost_separators_3596() {
+    // The places the formatter chose before it read them from the tokens: as
+    // late as fits, outside `[…]` where that is possible.
+    for (line, laid_out) in [
+        (
+            "error \"Config args must be -name val -name val\" \"\" [list S3 usage [lindex $args end] \"Odd number of config args\"]",
+            "error \"Config args must be -name val -name val\" \"\" \\\n    [list S3 usage [lindex $args end] \"Odd number of config args\"]",
+        ),
+        (
+            "set code [string map [list @NAME@ $gname @PACKAGE@ $package @COPYRIGHT@ $copyright @CODE@ $mcode] [Template one]]",
+            "set code \\\n    [string map \\\n    [list @NAME@ $gname @PACKAGE@ $package @COPYRIGHT@ $copyright @CODE@ $mcode] \\\n    [Template one]]",
+        ),
+    ] {
+        let config = FormatterConfig {
+            max_line_length: 90,
+            ..FormatterConfig::default()
+        };
+        assert_eq!(fmt_with(line, &config).trim_end(), laid_out);
+    }
 }

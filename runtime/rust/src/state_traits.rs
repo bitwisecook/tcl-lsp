@@ -35,7 +35,7 @@ use tcl_runtime_api::{
 use crate::frame::Link;
 use crate::interp::{new_string, Interp};
 use crate::list::new_list_obj;
-use crate::obj::{self, TclObj};
+use crate::obj::{self, Owned, TclObj};
 
 /// The Family-B variable store, honouring `FrameId` (the absolute frame level,
 /// `GLOBAL_FRAME` = 0). Like the bytecode VM's impl, a `FrameId` naming the
@@ -208,7 +208,7 @@ impl Introspect for Interp {
 
     fn level_argv(&self, level: usize) -> Option<*mut TclObj> {
         let words = self.level_words(level)?;
-        let objs: Vec<*mut TclObj> = words.iter().map(|w| new_string(w)).collect();
+        let objs: Vec<*mut TclObj> = words.iter().map(Owned::as_ptr).collect();
         Some(new_list_obj(&objs))
     }
 }
@@ -407,7 +407,8 @@ impl Frames for Interp {
             name: target_name.as_bytes().to_vec(),
             elem: None,
         };
-        self.make_upvar(target, local.as_bytes());
+        // The trait has no way to report a refused link.
+        let _ = self.make_upvar(target, local.as_bytes());
     }
 
     fn in_proc(&self) -> bool {
@@ -648,9 +649,11 @@ mod tests {
             assert!(Introspect::level_argv(i, 0).is_none());
             // Push a proc-call frame and record its invoking words.
             i.frames.borrow_mut().push(crate::namespace::GLOBAL);
-            i.frames
-                .borrow_mut()
-                .set_words(vec![b"p".to_vec(), b"x".to_vec()]);
+            i.frames.borrow_mut().set_words(
+                [&b"p"[..], b"x"]
+                    .map(|word| Owned::fresh(new_string(word)))
+                    .into(),
+            );
             assert_eq!(Introspect::level(i), 1);
             // `level_argv` builds a fresh (rc-0) list; the result slot adopts it
             // via `set_result`, so the leak gate stays balanced.

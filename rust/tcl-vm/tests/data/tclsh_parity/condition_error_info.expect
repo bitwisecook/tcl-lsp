@@ -1,0 +1,2754 @@
+==== 8.4 file ====
+== expr $e: divide by zero
+    while executing
+"expr $e"
+    invoked from within
+"catch $s"
+== expr 1/0: divide by zero
+    while executing
+"expr 1/0"
+    invoked from within
+"catch $s"
+== expr {1/0}: divide by zero
+    while executing
+"expr {1/0}"
+    invoked from within
+"catch $s"
+== expr 1 / 0: divide by zero
+    while executing
+"expr 1 / 0"
+    invoked from within
+"catch $s"
+== pe $e: divide by zero
+    while executing
+"expr $e"
+    (procedure "pe" line 1)
+    invoked from within
+"pe $e"
+    invoked from within
+"catch $s"
+== pl: divide by zero
+    while executing
+"expr {1/0}"
+    (procedure "pl" line 1)
+    invoked from within
+"pl"
+    invoked from within
+"catch $s"
+== pi $e: divide by zero
+    while executing
+"if $e {}"
+    (procedure "pi" line 1)
+    invoked from within
+"pi $e"
+    invoked from within
+"catch $s"
+== pj: divide by zero
+    while executing
+"if {1/0} {}"
+    (procedure "pj" line 1)
+    invoked from within
+"pj"
+    invoked from within
+"catch $s"
+== pw $e: divide by zero
+    while executing
+"while $e {break}"
+    (procedure "pw" line 1)
+    invoked from within
+"pw $e"
+    invoked from within
+"catch $s"
+== pc $e: divide by zero
+    while executing
+"if {1/0} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval $c"
+    (procedure "pc" line 1)
+    invoked from within
+"pc $e"
+    invoked from within
+"catch $s"
+== if $e {}: divide by zero
+    while executing
+"if $e {}"
+    invoked from within
+"catch $s"
+== if {1/0} {}: divide by zero
+    while executing
+"if {1/0} {}"
+    invoked from within
+"catch $s"
+== eval {if {1/0} {}}: divide by zero
+    while executing
+"if {1/0} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if {1/0} {}}"
+    invoked from within
+"catch $s"
+== eval {if $e {}}: divide by zero
+    while executing
+"if $e {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if $e {}}"
+    invoked from within
+"catch $s"
+== eval {expr $e}: divide by zero
+    while executing
+"expr $e"
+    ("eval" body line 1)
+    invoked from within
+"eval {expr $e}"
+    invoked from within
+"catch $s"
+== while $e {}: divide by zero
+    while executing
+"while $e {}"
+    invoked from within
+"catch $s"
+== lindex a $e: bad index "1/0": must be integer or end?-integer?
+    while executing
+"lindex a $e"
+    invoked from within
+"catch $s"
+== for {} $e {} {}: divide by zero
+    while executing
+"for {} $e {} {}"
+    invoked from within
+"catch $s"
+== xb 1+: syntax error in expression "1+": premature end of expression
+    while executing
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw 1+: syntax error in expression "1+": premature end of expression
+    while executing
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs 1+: syntax error in expression "1+": premature end of expression
+    while executing
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt 1+: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top 1+: syntax error in expression "1+": premature end of expression
+    while executing
+"if $e {}"
+== xb [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xb" line 1)
+    invoked from within
+"$p $e"
+== xw [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xw" line 1)
+    invoked from within
+"$p $e"
+== xs [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xs" line 1)
+    invoked from within
+"$p $e"
+== xt [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+== xb 1/0: divide by zero
+    while executing
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw 1/0: divide by zero
+    while executing
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs 1/0: divide by zero
+    while executing
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt 1/0: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top 1/0: divide by zero
+    while executing
+"if $e {}"
+== xb a b: syntax error in expression "a b": variable references require preceding $
+    while executing
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw a b: syntax error in expression "a b": variable references require preceding $
+    while executing
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs a b: syntax error in expression "a b": variable references require preceding $
+    while executing
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt a b: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top a b: syntax error in expression "a b": variable references require preceding $
+    while executing
+"if $e {}"
+==== 8.4 stdin ====
+== expr $e: divide by zero
+    while executing
+"expr $e"
+    invoked from within
+"catch $s"
+== expr 1/0: divide by zero
+    while executing
+"expr 1/0"
+    invoked from within
+"catch $s"
+== expr {1/0}: divide by zero
+    while executing
+"expr {1/0}"
+    invoked from within
+"catch $s"
+== expr 1 / 0: divide by zero
+    while executing
+"expr 1 / 0"
+    invoked from within
+"catch $s"
+== pe $e: divide by zero
+    while executing
+"expr $e"
+    (procedure "pe" line 1)
+    invoked from within
+"pe $e"
+    invoked from within
+"catch $s"
+== pl: divide by zero
+    while executing
+"expr {1/0}"
+    (procedure "pl" line 1)
+    invoked from within
+"pl"
+    invoked from within
+"catch $s"
+== pi $e: divide by zero
+    while executing
+"if $e {}"
+    (procedure "pi" line 1)
+    invoked from within
+"pi $e"
+    invoked from within
+"catch $s"
+== pj: divide by zero
+    while executing
+"if {1/0} {}"
+    (procedure "pj" line 1)
+    invoked from within
+"pj"
+    invoked from within
+"catch $s"
+== pw $e: divide by zero
+    while executing
+"while $e {break}"
+    (procedure "pw" line 1)
+    invoked from within
+"pw $e"
+    invoked from within
+"catch $s"
+== pc $e: divide by zero
+    while executing
+"if {1/0} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval $c"
+    (procedure "pc" line 1)
+    invoked from within
+"pc $e"
+    invoked from within
+"catch $s"
+== if $e {}: divide by zero
+    while executing
+"if $e {}"
+    invoked from within
+"catch $s"
+== if {1/0} {}: divide by zero
+    while executing
+"if {1/0} {}"
+    invoked from within
+"catch $s"
+== eval {if {1/0} {}}: divide by zero
+    while executing
+"if {1/0} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if {1/0} {}}"
+    invoked from within
+"catch $s"
+== eval {if $e {}}: divide by zero
+    while executing
+"if $e {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if $e {}}"
+    invoked from within
+"catch $s"
+== eval {expr $e}: divide by zero
+    while executing
+"expr $e"
+    ("eval" body line 1)
+    invoked from within
+"eval {expr $e}"
+    invoked from within
+"catch $s"
+== while $e {}: divide by zero
+    while executing
+"while $e {}"
+    invoked from within
+"catch $s"
+== lindex a $e: bad index "1/0": must be integer or end?-integer?
+    while executing
+"lindex a $e"
+    invoked from within
+"catch $s"
+== for {} $e {} {}: divide by zero
+    while executing
+"for {} $e {} {}"
+    invoked from within
+"catch $s"
+== xb 1+: syntax error in expression "1+": premature end of expression
+    while executing
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw 1+: syntax error in expression "1+": premature end of expression
+    while executing
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs 1+: syntax error in expression "1+": premature end of expression
+    while executing
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt 1+: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top 1+: syntax error in expression "1+": premature end of expression
+    while executing
+"if $e {}"
+== xb [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xb" line 1)
+    invoked from within
+"$p $e"
+== xw [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xw" line 1)
+    invoked from within
+"$p $e"
+== xs [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xs" line 1)
+    invoked from within
+"$p $e"
+== xt [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+== xb 1/0: divide by zero
+    while executing
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw 1/0: divide by zero
+    while executing
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs 1/0: divide by zero
+    while executing
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt 1/0: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top 1/0: divide by zero
+    while executing
+"if $e {}"
+== xb a b: syntax error in expression "a b": variable references require preceding $
+    while executing
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw a b: syntax error in expression "a b": variable references require preceding $
+    while executing
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs a b: syntax error in expression "a b": variable references require preceding $
+    while executing
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt a b: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top a b: syntax error in expression "a b": variable references require preceding $
+    while executing
+"if $e {}"
+==== 8.5 file ====
+== expr $e: divide by zero
+    while executing
+"expr $e"
+    invoked from within
+"catch $s"
+== expr 1/0: divide by zero
+    invoked from within
+"expr 1/0"
+    invoked from within
+"catch $s"
+== expr {1/0}: divide by zero
+    invoked from within
+"expr {1/0}"
+    invoked from within
+"catch $s"
+== expr 1 / 0: divide by zero
+    while executing
+"expr 1 / 0"
+    invoked from within
+"catch $s"
+== pe $e: divide by zero
+    while executing
+"expr $e"
+    (procedure "pe" line 1)
+    invoked from within
+"pe $e"
+    invoked from within
+"catch $s"
+== pl: divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "pl" line 1)
+    invoked from within
+"pl"
+    invoked from within
+"catch $s"
+== pi $e: divide by zero
+    while executing
+"if $e {}"
+    (procedure "pi" line 1)
+    invoked from within
+"pi $e"
+    invoked from within
+"catch $s"
+== pj: divide by zero
+    invoked from within
+"if {1/0} {}"
+    (procedure "pj" line 1)
+    invoked from within
+"pj"
+    invoked from within
+"catch $s"
+== pw $e: divide by zero
+    while executing
+"while $e {break}"
+    (procedure "pw" line 1)
+    invoked from within
+"pw $e"
+    invoked from within
+"catch $s"
+== pc $e: divide by zero
+    while executing
+"if {1/0} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval $c"
+    (procedure "pc" line 1)
+    invoked from within
+"pc $e"
+    invoked from within
+"catch $s"
+== if $e {}: divide by zero
+    while executing
+"if $e {}"
+    invoked from within
+"catch $s"
+== if {1/0} {}: divide by zero
+    invoked from within
+"if {1/0} {}"
+    invoked from within
+"catch $s"
+== eval {if {1/0} {}}: divide by zero
+    while executing
+"if {1/0} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if {1/0} {}}"
+    invoked from within
+"catch $s"
+== eval {if $e {}}: divide by zero
+    while executing
+"if $e {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if $e {}}"
+    invoked from within
+"catch $s"
+== eval {expr $e}: divide by zero
+    while executing
+"expr $e"
+    ("eval" body line 1)
+    invoked from within
+"eval {expr $e}"
+    invoked from within
+"catch $s"
+== while $e {}: divide by zero
+    while executing
+"while $e {}"
+    invoked from within
+"catch $s"
+== lindex a $e: bad index "1/0": must be integer?[+-]integer? or end?[+-]integer?
+    while executing
+"lindex a $e"
+    invoked from within
+"catch $s"
+== for {} $e {} {}: divide by zero
+    while executing
+"for {} $e {} {}"
+    invoked from within
+"catch $s"
+== xb 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt 1+: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if $e {}"
+== xb [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if $e {}"
+== xb 1/0: divide by zero
+    while executing
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw 1/0: divide by zero
+    while executing
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs 1/0: divide by zero
+    while executing
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt 1/0: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top 1/0: divide by zero
+    while executing
+"if $e {}"
+== xb a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt a b: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if $e {}"
+==== 8.5 stdin ====
+== expr $e: divide by zero
+    while executing
+"expr $e"
+    invoked from within
+"catch $s"
+== expr 1/0: divide by zero
+    invoked from within
+"expr 1/0"
+    invoked from within
+"catch $s"
+== expr {1/0}: divide by zero
+    invoked from within
+"expr {1/0}"
+    invoked from within
+"catch $s"
+== expr 1 / 0: divide by zero
+    while executing
+"expr 1 / 0"
+    invoked from within
+"catch $s"
+== pe $e: divide by zero
+    while executing
+"expr $e"
+    (procedure "pe" line 1)
+    invoked from within
+"pe $e"
+    invoked from within
+"catch $s"
+== pl: divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "pl" line 1)
+    invoked from within
+"pl"
+    invoked from within
+"catch $s"
+== pi $e: divide by zero
+    while executing
+"if $e {}"
+    (procedure "pi" line 1)
+    invoked from within
+"pi $e"
+    invoked from within
+"catch $s"
+== pj: divide by zero
+    invoked from within
+"if {1/0} {}"
+    (procedure "pj" line 1)
+    invoked from within
+"pj"
+    invoked from within
+"catch $s"
+== pw $e: divide by zero
+    while executing
+"while $e {break}"
+    (procedure "pw" line 1)
+    invoked from within
+"pw $e"
+    invoked from within
+"catch $s"
+== pc $e: divide by zero
+    while executing
+"if {1/0} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval $c"
+    (procedure "pc" line 1)
+    invoked from within
+"pc $e"
+    invoked from within
+"catch $s"
+== if $e {}: divide by zero
+    while executing
+"if $e {}"
+    invoked from within
+"catch $s"
+== if {1/0} {}: divide by zero
+    invoked from within
+"if {1/0} {}"
+    invoked from within
+"catch $s"
+== eval {if {1/0} {}}: divide by zero
+    while executing
+"if {1/0} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if {1/0} {}}"
+    invoked from within
+"catch $s"
+== eval {if $e {}}: divide by zero
+    while executing
+"if $e {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if $e {}}"
+    invoked from within
+"catch $s"
+== eval {expr $e}: divide by zero
+    while executing
+"expr $e"
+    ("eval" body line 1)
+    invoked from within
+"eval {expr $e}"
+    invoked from within
+"catch $s"
+== while $e {}: divide by zero
+    while executing
+"while $e {}"
+    invoked from within
+"catch $s"
+== lindex a $e: bad index "1/0": must be integer?[+-]integer? or end?[+-]integer?
+    while executing
+"lindex a $e"
+    invoked from within
+"catch $s"
+== for {} $e {} {}: divide by zero
+    while executing
+"for {} $e {} {}"
+    invoked from within
+"catch $s"
+== xb 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt 1+: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if $e {}"
+== xb [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if $e {}"
+== xb 1/0: divide by zero
+    while executing
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw 1/0: divide by zero
+    while executing
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs 1/0: divide by zero
+    while executing
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt 1/0: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top 1/0: divide by zero
+    while executing
+"if $e {}"
+== xb a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt a b: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if $e {}"
+==== 8.6 file ====
+== expr $e: divide by zero
+    while executing
+"expr $e"
+    invoked from within
+"catch $s"
+== expr 1/0: divide by zero
+    invoked from within
+"expr 1/0"
+    invoked from within
+"catch $s"
+== expr {1/0}: divide by zero
+    invoked from within
+"expr {1/0}"
+    invoked from within
+"catch $s"
+== expr 1 / 0: divide by zero
+    while executing
+"expr 1 / 0"
+    invoked from within
+"catch $s"
+== pe $e: divide by zero
+    while executing
+"expr $e"
+    (procedure "pe" line 1)
+    invoked from within
+"pe $e"
+    invoked from within
+"catch $s"
+== pl: divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "pl" line 1)
+    invoked from within
+"pl"
+    invoked from within
+"catch $s"
+== pi $e: divide by zero
+    while executing
+"if $e {}"
+    (procedure "pi" line 1)
+    invoked from within
+"pi $e"
+    invoked from within
+"catch $s"
+== pj: divide by zero
+    invoked from within
+"if {1/0} {}"
+    (procedure "pj" line 1)
+    invoked from within
+"pj"
+    invoked from within
+"catch $s"
+== pw $e: divide by zero
+    while executing
+"while $e {break}"
+    (procedure "pw" line 1)
+    invoked from within
+"pw $e"
+    invoked from within
+"catch $s"
+== pc $e: divide by zero
+    invoked from within
+"if {1/0} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval $c"
+    (procedure "pc" line 1)
+    invoked from within
+"pc $e"
+    invoked from within
+"catch $s"
+== if $e {}: divide by zero
+    while executing
+"if $e {}"
+    invoked from within
+"catch $s"
+== if {1/0} {}: divide by zero
+    invoked from within
+"if {1/0} {}"
+    invoked from within
+"catch $s"
+== eval {if {1/0} {}}: divide by zero
+    invoked from within
+"if {1/0} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if {1/0} {}}"
+    invoked from within
+"catch $s"
+== eval {if $e {}}: divide by zero
+    while executing
+"if $e {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if $e {}}"
+    invoked from within
+"catch $s"
+== eval {expr $e}: divide by zero
+    while executing
+"expr $e"
+    ("eval" body line 1)
+    invoked from within
+"eval {expr $e}"
+    invoked from within
+"catch $s"
+== while $e {}: divide by zero
+    while executing
+"while $e {}"
+    invoked from within
+"catch $s"
+== lindex a $e: bad index "1/0": must be integer?[+-]integer? or end?[+-]integer?
+    while executing
+"lindex a $e"
+    invoked from within
+"catch $s"
+== for {} $e {} {}: divide by zero
+    while executing
+"for {} $e {} {}"
+    invoked from within
+"catch $s"
+== xb 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt 1+: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if $e {}"
+== xb [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if $e {}"
+== xb 1/0: divide by zero
+    while executing
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw 1/0: divide by zero
+    while executing
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs 1/0: divide by zero
+    while executing
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt 1/0: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top 1/0: divide by zero
+    while executing
+"if $e {}"
+== xb a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt a b: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if $e {}"
+==== 8.6 stdin ====
+== expr $e: divide by zero
+    while executing
+"expr $e"
+    invoked from within
+"catch $s"
+== expr 1/0: divide by zero
+    invoked from within
+"expr 1/0"
+    invoked from within
+"catch $s"
+== expr {1/0}: divide by zero
+    invoked from within
+"expr {1/0}"
+    invoked from within
+"catch $s"
+== expr 1 / 0: divide by zero
+    while executing
+"expr 1 / 0"
+    invoked from within
+"catch $s"
+== pe $e: divide by zero
+    while executing
+"expr $e"
+    (procedure "pe" line 1)
+    invoked from within
+"pe $e"
+    invoked from within
+"catch $s"
+== pl: divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "pl" line 1)
+    invoked from within
+"pl"
+    invoked from within
+"catch $s"
+== pi $e: divide by zero
+    while executing
+"if $e {}"
+    (procedure "pi" line 1)
+    invoked from within
+"pi $e"
+    invoked from within
+"catch $s"
+== pj: divide by zero
+    invoked from within
+"if {1/0} {}"
+    (procedure "pj" line 1)
+    invoked from within
+"pj"
+    invoked from within
+"catch $s"
+== pw $e: divide by zero
+    while executing
+"while $e {break}"
+    (procedure "pw" line 1)
+    invoked from within
+"pw $e"
+    invoked from within
+"catch $s"
+== pc $e: divide by zero
+    invoked from within
+"if {1/0} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval $c"
+    (procedure "pc" line 1)
+    invoked from within
+"pc $e"
+    invoked from within
+"catch $s"
+== if $e {}: divide by zero
+    while executing
+"if $e {}"
+    invoked from within
+"catch $s"
+== if {1/0} {}: divide by zero
+    invoked from within
+"if {1/0} {}"
+    invoked from within
+"catch $s"
+== eval {if {1/0} {}}: divide by zero
+    invoked from within
+"if {1/0} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if {1/0} {}}"
+    invoked from within
+"catch $s"
+== eval {if $e {}}: divide by zero
+    while executing
+"if $e {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if $e {}}"
+    invoked from within
+"catch $s"
+== eval {expr $e}: divide by zero
+    while executing
+"expr $e"
+    ("eval" body line 1)
+    invoked from within
+"eval {expr $e}"
+    invoked from within
+"catch $s"
+== while $e {}: divide by zero
+    while executing
+"while $e {}"
+    invoked from within
+"catch $s"
+== lindex a $e: bad index "1/0": must be integer?[+-]integer? or end?[+-]integer?
+    while executing
+"lindex a $e"
+    invoked from within
+"catch $s"
+== for {} $e {} {}: divide by zero
+    while executing
+"for {} $e {} {}"
+    invoked from within
+"catch $s"
+== xb 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt 1+: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if $e {}"
+== xb [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if $e {}"
+== xb 1/0: divide by zero
+    while executing
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw 1/0: divide by zero
+    while executing
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs 1/0: divide by zero
+    while executing
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt 1/0: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top 1/0: divide by zero
+    while executing
+"if $e {}"
+== xb a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt a b: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if $e {}"
+==== 9.0 file ====
+== expr $e: divide by zero
+    while executing
+"expr $e"
+    invoked from within
+"catch $s"
+== expr 1/0: divide by zero
+    invoked from within
+"expr 1/0"
+    invoked from within
+"catch $s"
+== expr {1/0}: divide by zero
+    invoked from within
+"expr {1/0}"
+    invoked from within
+"catch $s"
+== expr 1 / 0: divide by zero
+    while executing
+"expr 1 / 0"
+    invoked from within
+"catch $s"
+== pe $e: divide by zero
+    while executing
+"expr $e"
+    (procedure "pe" line 1)
+    invoked from within
+"pe $e"
+    invoked from within
+"catch $s"
+== pl: divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "pl" line 1)
+    invoked from within
+"pl"
+    invoked from within
+"catch $s"
+== pi $e: divide by zero
+    while executing
+"if $e {}"
+    (procedure "pi" line 1)
+    invoked from within
+"pi $e"
+    invoked from within
+"catch $s"
+== pj: divide by zero
+    invoked from within
+"if {1/0} {}"
+    (procedure "pj" line 1)
+    invoked from within
+"pj"
+    invoked from within
+"catch $s"
+== pw $e: divide by zero
+    while executing
+"while $e {break}"
+    (procedure "pw" line 1)
+    invoked from within
+"pw $e"
+    invoked from within
+"catch $s"
+== pc $e: divide by zero
+    invoked from within
+"if {1/0} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval $c"
+    (procedure "pc" line 1)
+    invoked from within
+"pc $e"
+    invoked from within
+"catch $s"
+== if $e {}: divide by zero
+    while executing
+"if $e {}"
+    invoked from within
+"catch $s"
+== if {1/0} {}: divide by zero
+    invoked from within
+"if {1/0} {}"
+    invoked from within
+"catch $s"
+== eval {if {1/0} {}}: divide by zero
+    invoked from within
+"if {1/0} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if {1/0} {}}"
+    invoked from within
+"catch $s"
+== eval {if $e {}}: divide by zero
+    while executing
+"if $e {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if $e {}}"
+    invoked from within
+"catch $s"
+== eval {expr $e}: divide by zero
+    while executing
+"expr $e"
+    ("eval" body line 1)
+    invoked from within
+"eval {expr $e}"
+    invoked from within
+"catch $s"
+== while $e {}: divide by zero
+    while executing
+"while $e {}"
+    invoked from within
+"catch $s"
+== lindex a $e: bad index "1/0": must be integer?[+-]integer? or end?[+-]integer?
+    while executing
+"lindex a $e"
+    invoked from within
+"catch $s"
+== for {} $e {} {}: divide by zero
+    while executing
+"for {} $e {} {}"
+    invoked from within
+"catch $s"
+== xb 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt 1+: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if $e {}"
+== xb [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if $e {}"
+== xb 1/0: divide by zero
+    while executing
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw 1/0: divide by zero
+    while executing
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs 1/0: divide by zero
+    while executing
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt 1/0: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top 1/0: divide by zero
+    while executing
+"if $e {}"
+== xb a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt a b: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if $e {}"
+==== 9.0 stdin ====
+== expr $e: divide by zero
+    while executing
+"expr $e"
+    invoked from within
+"catch $s"
+== expr 1/0: divide by zero
+    invoked from within
+"expr 1/0"
+    invoked from within
+"catch $s"
+== expr {1/0}: divide by zero
+    invoked from within
+"expr {1/0}"
+    invoked from within
+"catch $s"
+== expr 1 / 0: divide by zero
+    while executing
+"expr 1 / 0"
+    invoked from within
+"catch $s"
+== pe $e: divide by zero
+    while executing
+"expr $e"
+    (procedure "pe" line 1)
+    invoked from within
+"pe $e"
+    invoked from within
+"catch $s"
+== pl: divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "pl" line 1)
+    invoked from within
+"pl"
+    invoked from within
+"catch $s"
+== pi $e: divide by zero
+    while executing
+"if $e {}"
+    (procedure "pi" line 1)
+    invoked from within
+"pi $e"
+    invoked from within
+"catch $s"
+== pj: divide by zero
+    invoked from within
+"if {1/0} {}"
+    (procedure "pj" line 1)
+    invoked from within
+"pj"
+    invoked from within
+"catch $s"
+== pw $e: divide by zero
+    while executing
+"while $e {break}"
+    (procedure "pw" line 1)
+    invoked from within
+"pw $e"
+    invoked from within
+"catch $s"
+== pc $e: divide by zero
+    invoked from within
+"if {1/0} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval $c"
+    (procedure "pc" line 1)
+    invoked from within
+"pc $e"
+    invoked from within
+"catch $s"
+== if $e {}: divide by zero
+    while executing
+"if $e {}"
+    invoked from within
+"catch $s"
+== if {1/0} {}: divide by zero
+    invoked from within
+"if {1/0} {}"
+    invoked from within
+"catch $s"
+== eval {if {1/0} {}}: divide by zero
+    invoked from within
+"if {1/0} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if {1/0} {}}"
+    invoked from within
+"catch $s"
+== eval {if $e {}}: divide by zero
+    while executing
+"if $e {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if $e {}}"
+    invoked from within
+"catch $s"
+== eval {expr $e}: divide by zero
+    while executing
+"expr $e"
+    ("eval" body line 1)
+    invoked from within
+"eval {expr $e}"
+    invoked from within
+"catch $s"
+== while $e {}: divide by zero
+    while executing
+"while $e {}"
+    invoked from within
+"catch $s"
+== lindex a $e: bad index "1/0": must be integer?[+-]integer? or end?[+-]integer?
+    while executing
+"lindex a $e"
+    invoked from within
+"catch $s"
+== for {} $e {} {}: divide by zero
+    while executing
+"for {} $e {} {}"
+    invoked from within
+"catch $s"
+== xb 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt 1+: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if $e {}"
+== xb [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if $e {}"
+== xb 1/0: divide by zero
+    while executing
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw 1/0: divide by zero
+    while executing
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs 1/0: divide by zero
+    while executing
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt 1/0: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top 1/0: divide by zero
+    while executing
+"if $e {}"
+== xb a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt a b: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if $e {}"
+==== 9.1 file ====
+== expr $e: divide by zero
+    while executing
+"expr $e"
+    invoked from within
+"catch $s"
+== expr 1/0: divide by zero
+    invoked from within
+"expr 1/0"
+    invoked from within
+"catch $s"
+== expr {1/0}: divide by zero
+    invoked from within
+"expr {1/0}"
+    invoked from within
+"catch $s"
+== expr 1 / 0: divide by zero
+    while executing
+"expr 1 / 0"
+    invoked from within
+"catch $s"
+== pe $e: divide by zero
+    while executing
+"expr $e"
+    (procedure "pe" line 1)
+    invoked from within
+"pe $e"
+    invoked from within
+"catch $s"
+== pl: divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "pl" line 1)
+    invoked from within
+"pl"
+    invoked from within
+"catch $s"
+== pi $e: divide by zero
+    while executing
+"if $e {}"
+    (procedure "pi" line 1)
+    invoked from within
+"pi $e"
+    invoked from within
+"catch $s"
+== pj: divide by zero
+    invoked from within
+"if {1/0} {}"
+    (procedure "pj" line 1)
+    invoked from within
+"pj"
+    invoked from within
+"catch $s"
+== pw $e: divide by zero
+    while executing
+"while $e {break}"
+    (procedure "pw" line 1)
+    invoked from within
+"pw $e"
+    invoked from within
+"catch $s"
+== pc $e: divide by zero
+    invoked from within
+"if {1/0} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval $c"
+    (procedure "pc" line 1)
+    invoked from within
+"pc $e"
+    invoked from within
+"catch $s"
+== if $e {}: divide by zero
+    while executing
+"if $e {}"
+    invoked from within
+"catch $s"
+== if {1/0} {}: divide by zero
+    invoked from within
+"if {1/0} {}"
+    invoked from within
+"catch $s"
+== eval {if {1/0} {}}: divide by zero
+    invoked from within
+"if {1/0} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if {1/0} {}}"
+    invoked from within
+"catch $s"
+== eval {if $e {}}: divide by zero
+    while executing
+"if $e {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if $e {}}"
+    invoked from within
+"catch $s"
+== eval {expr $e}: divide by zero
+    while executing
+"expr $e"
+    ("eval" body line 1)
+    invoked from within
+"eval {expr $e}"
+    invoked from within
+"catch $s"
+== while $e {}: divide by zero
+    while executing
+"while $e {}"
+    invoked from within
+"catch $s"
+== lindex a $e: bad index "1/0": must be integer?[+-]integer? or end?[+-]integer?
+    while executing
+"lindex a $e"
+    invoked from within
+"catch $s"
+== for {} $e {} {}: divide by zero
+    while executing
+"for {} $e {} {}"
+    invoked from within
+"catch $s"
+== xb 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt 1+: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if $e {}"
+== xb [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if $e {}"
+== xb 1/0: divide by zero
+    while executing
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw 1/0: divide by zero
+    while executing
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs 1/0: divide by zero
+    while executing
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt 1/0: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top 1/0: divide by zero
+    while executing
+"if $e {}"
+== xb a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt a b: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if $e {}"
+==== 9.1 stdin ====
+== expr $e: divide by zero
+    while executing
+"expr $e"
+    invoked from within
+"catch $s"
+== expr 1/0: divide by zero
+    invoked from within
+"expr 1/0"
+    invoked from within
+"catch $s"
+== expr {1/0}: divide by zero
+    invoked from within
+"expr {1/0}"
+    invoked from within
+"catch $s"
+== expr 1 / 0: divide by zero
+    while executing
+"expr 1 / 0"
+    invoked from within
+"catch $s"
+== pe $e: divide by zero
+    while executing
+"expr $e"
+    (procedure "pe" line 1)
+    invoked from within
+"pe $e"
+    invoked from within
+"catch $s"
+== pl: divide by zero
+    invoked from within
+"expr {1/0}"
+    (procedure "pl" line 1)
+    invoked from within
+"pl"
+    invoked from within
+"catch $s"
+== pi $e: divide by zero
+    while executing
+"if $e {}"
+    (procedure "pi" line 1)
+    invoked from within
+"pi $e"
+    invoked from within
+"catch $s"
+== pj: divide by zero
+    invoked from within
+"if {1/0} {}"
+    (procedure "pj" line 1)
+    invoked from within
+"pj"
+    invoked from within
+"catch $s"
+== pw $e: divide by zero
+    while executing
+"while $e {break}"
+    (procedure "pw" line 1)
+    invoked from within
+"pw $e"
+    invoked from within
+"catch $s"
+== pc $e: divide by zero
+    invoked from within
+"if {1/0} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval $c"
+    (procedure "pc" line 1)
+    invoked from within
+"pc $e"
+    invoked from within
+"catch $s"
+== if $e {}: divide by zero
+    while executing
+"if $e {}"
+    invoked from within
+"catch $s"
+== if {1/0} {}: divide by zero
+    invoked from within
+"if {1/0} {}"
+    invoked from within
+"catch $s"
+== eval {if {1/0} {}}: divide by zero
+    invoked from within
+"if {1/0} {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if {1/0} {}}"
+    invoked from within
+"catch $s"
+== eval {if $e {}}: divide by zero
+    while executing
+"if $e {}"
+    ("eval" body line 1)
+    invoked from within
+"eval {if $e {}}"
+    invoked from within
+"catch $s"
+== eval {expr $e}: divide by zero
+    while executing
+"expr $e"
+    ("eval" body line 1)
+    invoked from within
+"eval {expr $e}"
+    invoked from within
+"catch $s"
+== while $e {}: divide by zero
+    while executing
+"while $e {}"
+    invoked from within
+"catch $s"
+== lindex a $e: bad index "1/0": must be integer?[+-]integer? or end?[+-]integer?
+    while executing
+"lindex a $e"
+    invoked from within
+"catch $s"
+== for {} $e {} {}: divide by zero
+    while executing
+"for {} $e {} {}"
+    invoked from within
+"catch $s"
+== xb 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt 1+: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top 1+: missing operand at _@_
+in expression "1+_@_"
+    (parsing expression "1+")
+    invoked from within
+"if $e {}"
+== xb [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top [bad]: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    invoked from within
+"if $e {}"
+== xb 1/0: divide by zero
+    while executing
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw 1/0: divide by zero
+    while executing
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs 1/0: divide by zero
+    while executing
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt 1/0: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top 1/0: divide by zero
+    while executing
+"if $e {}"
+== xb a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if $e {}"
+    (procedure "xb" line 2)
+    invoked from within
+"$p $e"
+== xw a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"while $e {break}"
+    (procedure "xw" line 2)
+    invoked from within
+"$p $e"
+== xs a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if [set e] {}"
+    (procedure "xs" line 2)
+    invoked from within
+"$p $e"
+== xt a b: x
+    while executing
+"error x"
+    (procedure "bad" line 1)
+    invoked from within
+"bad"
+    (procedure "xt" line 2)
+    invoked from within
+"$p $e"
+== top a b: invalid bareword "a"
+in expression "a b";
+should be "$a" or "{a}" or "a(...)" or ...
+    (parsing expression "a b")
+    invoked from within
+"if $e {}"

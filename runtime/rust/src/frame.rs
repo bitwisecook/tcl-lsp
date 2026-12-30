@@ -55,7 +55,7 @@ use tcl_cmd_core::array::search::ArrayState;
 use tcl_runtime_api::{FrameLinkOrigin, VarId};
 
 use crate::namespace::NsId;
-use crate::obj::{self, TclObj};
+use crate::obj::{self, Owned, TclObj};
 
 static NEXT_VAR_ID: AtomicU32 = AtomicU32::new(1);
 
@@ -288,6 +288,8 @@ struct Cell {
     constant: bool,
     /// A trace created an undefined cell without declaring the variable.
     trace_only: bool,
+    /// `variable`, or an object, declared the variable (C's `VAR_NAMESPACE_VAR`).
+    declared: bool,
     /// Why a link occupies this frame cell. `TclOO`'s automatic instance
     /// projections participate in `info consts`; ordinary aliases do not.
     link_origin: FrameLinkOrigin,
@@ -375,6 +377,7 @@ impl VarTable {
             array: None,
             constant: false,
             trace_only: false,
+            declared: false,
             link_origin: FrameLinkOrigin::Ordinary,
             holders: None,
             hold: None,
@@ -450,6 +453,7 @@ impl VarTable {
         }
         cell.hold = None;
         cell.trace_only = false;
+        cell.declared = false;
         cell.array = None;
         cell.var.take()
     }
@@ -500,6 +504,7 @@ impl VarTable {
         } else if !trace_only {
             self.cells[slot].trace_only = false;
         }
+        self.cells[slot].declared |= !trace_only;
     }
 
     pub(crate) fn discard_trace_marker(&mut self, name: &[u8]) {
@@ -973,6 +978,19 @@ impl VarTable {
         }
     }
 
+    /// Drop the link `name`, whose target stays.
+    fn drop_link(&mut self, name: &[u8]) {
+        let Some(&slot) = self.slots.get(name) else {
+            return;
+        };
+        let cell = &mut self.cells[slot];
+        if let Some(Var::Link(_)) = &cell.var {
+            cell.var = None;
+            cell.hold = None;
+            cell.link_origin = FrameLinkOrigin::Ordinary;
+        }
+    }
+
     /// Whether `name` is an array variable here (the `set a` array-vs-scalar
     /// diagnostic; `array exists`).
     pub(crate) fn is_array(&self, name: &[u8]) -> bool {
@@ -983,6 +1001,14 @@ impl VarTable {
     /// terminal check behind `info exists`.
     pub(crate) fn is_set(&self, name: &[u8]) -> bool {
         matches!(self.get(name), Some(Var::Scalar(_) | Var::Array(_)))
+    }
+
+    /// The names of the declared variables with a value.
+    pub(crate) fn declared_names(&self) -> impl Iterator<Item = &[u8]> {
+        self.names().into_iter().filter(|name| {
+            let declared = |slot: &usize| self.cells[*slot].declared;
+            self.is_set(name) && self.slots.get(*name).is_some_and(declared)
+        })
     }
 
     /// Names of all variables in this table, sorted (`info vars`/`locals`/
@@ -1009,12 +1035,36 @@ impl VarTable {
             .collect()
     }
 
-    /// Element names of array `name`, sorted (`array names`); `None` if not an
-    /// array.
-    pub(crate) fn array_names(&self, name: &[u8]) -> Option<Vec<&[u8]>> {
-        match self.get(name) {
-            Some(Var::Array(map)) => Some(map.keys().map(|k| k.as_slice()).collect()),
-            _ => None,
+    /// Element names of array `name` in `array names` order, that of its hash
+    /// table; `None` if not an array.
+    pub(crate) fn array_names(&self, name: &[u8]) -> Option<Vec<Vec<u8>>> {
+        let cell = &self.cells[*self.slots.get(name)?];
+        let Some(Var::Array(values)) = &cell.var else {
+            return None;
+        };
+        Some(cell.array.as_ref().map_or_else(
+            || values.keys().cloned().collect(),
+            |array| {
+                array
+                    .borrow()
+                    .state
+                    .ordered_keys()
+                    .into_iter()
+                    .filter(|key| values.contains_key(*key))
+                    .map(<[u8]>::to_vec)
+                    .collect()
+            },
+        ))
+    }
+
+    /// Note that a read of the element `key` of the array `name` found no
+    /// value.
+    pub(crate) fn look_up_absent_element(&self, name: &[u8], key: &[u8]) {
+        let Some(cell) = self.slots.get(name).map(|slot| &self.cells[*slot]) else {
+            return;
+        };
+        if let (Some(Var::Array(_)), Some(array)) = (&cell.var, &cell.array) {
+            array.borrow_mut().state.look_up_absent(key);
         }
     }
 
@@ -1089,7 +1139,7 @@ struct Frame {
     ns: NsId,
     /// The command words that invoked this frame (`info level N`): the proc name
     /// followed by its arguments. Empty for the global frame.
-    words: Vec<Vec<u8>>,
+    words: Rc<[Owned]>,
     /// Whether this is a *proc* call frame (its own local variables) versus a
     /// *namespace* frame (`namespace eval`/`inscope` — unqualified names resolve
     /// to the namespace, not frame-local). The global frame is non-proc.
@@ -1102,6 +1152,14 @@ struct Frame {
     /// script the release compiles in the frame can reach (C's
     /// `localCachePtr`).
     unit: Option<Rc<crate::compiled_locals::ProcUnit>>,
+    tailcall: Option<TailCall>,
+}
+
+/// A command that replaces the procedure that scheduled it.
+pub(crate) struct TailCall {
+    /// The namespace its name is resolved in.
+    pub(crate) ns: NsId,
+    pub(crate) words: Vec<crate::obj::Owned>,
 }
 
 impl Frame {
@@ -1111,10 +1169,11 @@ impl Frame {
             compiled_slots: Vec::new(),
             level,
             ns,
-            words: Vec::new(),
+            words: Rc::from([]),
             is_proc: false,
             saved_active: 0,
             unit: None,
+            tailcall: None,
         }
     }
 }
@@ -1185,22 +1244,6 @@ impl FrameStack {
         level
     }
 
-    /// Push a proc call frame that shares the *current* level (it still gets its
-    /// own local-variable table). Used for a TclOO method invoked via `next`:
-    /// the whole call chain runs at the level of the original invocation, so
-    /// `info level` / `upvar` / `uplevel` resolve through the chain. Returns the
-    /// (unchanged) level; the new frame becomes active and, being topmost at
-    /// that level, is what unqualified names and `info level` resolve to.
-    pub fn push_same_level(&mut self, ns: NsId) -> usize {
-        let level = self.active_level;
-        let mut f = Frame::new(level, ns);
-        f.is_proc = true;
-        f.saved_active = self.active_level;
-        self.frames.push(f);
-        self.active_level = level;
-        level
-    }
-
     /// Record the procedure body the top frame activates.
     pub(crate) fn set_unit(&mut self, unit: Rc<crate::compiled_locals::ProcUnit>) {
         if let Some(frame) = self.frames.last_mut() {
@@ -1227,6 +1270,18 @@ impl FrameStack {
         level
     }
 
+    /// Schedule `call` in place of the active procedure, or drop what is
+    /// scheduled there.
+    pub(crate) fn set_tailcall(&mut self, call: Option<TailCall>) {
+        let index = self.current_frame_index();
+        self.frames[index].tailcall = call;
+    }
+
+    /// What was scheduled in place of the frame about to be popped.
+    pub(crate) fn take_tailcall(&mut self) -> Option<TailCall> {
+        self.frames.last_mut()?.tailcall.take()
+    }
+
     /// Pop the current (top) frame, releasing its locals (via `VarTable::drop`),
     /// and restore the active level to whatever was in effect when it was pushed
     /// (correct even under an `uplevel` redirection). The global level is never
@@ -1241,9 +1296,14 @@ impl FrameStack {
         None
     }
 
+    /// The frames there are: the index the next one gets.
+    pub(crate) fn depth(&self) -> usize {
+        self.frames.len()
+    }
+
     /// The stack index of the topmost frame with logical `level` (levels are not
     /// stack indices once `uplevel` is in play; the most recent wins).
-    fn index_of_level(&self, level: usize) -> Option<usize> {
+    pub(crate) fn index_of_level(&self, level: usize) -> Option<usize> {
         self.frames.iter().rposition(|f| f.level == level)
     }
 
@@ -1287,7 +1347,7 @@ impl FrameStack {
     }
 
     /// Record the invoking command words on the top frame (`info level N`).
-    pub(crate) fn set_words(&mut self, words: Vec<Vec<u8>>) {
+    pub(crate) fn set_words(&mut self, words: Rc<[Owned]>) {
         if let Some(f) = self.frames.last_mut() {
             f.words = words;
         }
@@ -1295,9 +1355,9 @@ impl FrameStack {
 
     /// The command words that invoked frame `level` (`info level N`); empty if
     /// the level has none (e.g. the global frame).
-    pub(crate) fn words_at(&self, level: usize) -> Option<&[Vec<u8>]> {
+    pub(crate) fn words_at(&self, level: usize) -> Option<&Rc<[Owned]>> {
         let i = self.index_of_level(level)?;
-        Some(self.frames[i].words.as_slice())
+        Some(&self.frames[i].words)
     }
 
     /// The namespace frame `level` runs in (for `uplevel` ns restoration).
@@ -1396,6 +1456,26 @@ impl FrameStack {
                     .collect()
             })
             .unwrap_or_default()
+    }
+
+    /// The procedure body that the frame at `index` activates.
+    pub(crate) fn unit_at(&self, index: usize) -> Option<Rc<crate::compiled_locals::ProcUnit>> {
+        self.frames.get(index)?.unit.clone()
+    }
+
+    /// The names of the automatic `TclOO` instance links of the frame at
+    /// `index`.
+    pub(crate) fn tcloo_instance_names_at(&self, index: usize) -> Vec<Vec<u8>> {
+        let table = self.frames.get(index).map(|frame| &frame.table);
+        let links = table.map_or_else(Vec::new, VarTable::tcloo_instance_links);
+        links.into_iter().map(|(name, _)| name.to_vec()).collect()
+    }
+
+    /// Drop the link `name` of the frame at `index`.
+    pub(crate) fn drop_link_at(&mut self, index: usize, name: &[u8]) {
+        if let Some(frame) = self.frames.get_mut(index) {
+            frame.table.drop_link(name);
+        }
     }
 
     /// Automatic `TclOO` instance links in the active method frame.

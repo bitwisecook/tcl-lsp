@@ -50,11 +50,15 @@ The registry can select an ordered script sequence for a resolved
 invocation. The tcltest spec supplies the setup, body and cleanup positions
 for its positional and option forms. The option form uses the last occurrence
 of each phase. The analyser resolves imported and qualified names through
-the positioned command binding.
+the positioned command binding. An import that may not have been made, as in
+`if {"::tcltest" ni [namespace children]} {…}`, still selects the scripts when
+nothing else in the document binds the name: without it the call fails.
 
 `ordered_scripts` starts from the caller's existence facts at the call site.
 It follows eager words before the scripts, the body after normal setup
-completion, and cleanup from the states that reach it. Each reported read
+completion, and cleanup from the states that reach it. A bracket in those words
+keeps the call from being replayed unless every command in it is a builtin
+without effects (`-result [list ok x]`). Each reported read
 carries its source span. The emitter includes these reads in the same W210
 selection as CFG reads, replacing the collapsed uses at the projected call.
 Eager reads use the caller state before synthetic effects that may change
@@ -85,19 +89,22 @@ only what decides a registered `expr` or `catch` outright: a constant operand
 (`[info exists x] || 1`), a comparison of a 0-or-1 operand with 0 or 1
 (`[info exists x] == 0`), and a caught script that is certain not to complete
 (`[catch {expr {[info exists x] + [error e]}}]`), whose value is discarded.
+An `expr`, a `subst` template or a caught `expr` whose only substitutions are
+that query and constant commands is worked out for both answers
+(`1[info exists x]` always holds, `[catch {expr {1/[info exists x]}}]` only
+where `x` is unset).
 Where it cannot tell which value is in force it stays silent: a
 value only one branch replaces, a write an earlier command in the same `catch`
-or template may prevent, one element of a list or dictionary, a `subst`
-template whose text happens to be true, or a caught expression that only fails
-for some values (`1/[info exists x]`).
+or template may prevent, or one element of a list or dictionary.
 
 A registration replaces the earlier ones where it is certain to be made and
 its name is known: spelled out, held by a variable with that one value, or
 folded from a constant command (`[format c]`). Besides the document's own
 commands, that holds for one a procedure always makes, when a command of the
 document's own calls it without arguments, and for one in a phase of an
-earlier test that has no constraint. One in a quoted script with escapes
-(`expr "\[testConstraint c \"1\"\]"`) replaces nothing. The walk does not look through
+earlier test that has no constraint. One in a quoted script counts too where
+its words read the same without their escapes
+(`expr "\[testConstraint c \"1\"\]"`). The walk does not look through
 command aliases, renames, traces or sourced files. A constraint that holds only where the
 variable is unset, or that says nothing of it, leaves the read alone, as does
 an `||` with such a side or an `unset` of the variable after the
@@ -142,6 +149,37 @@ the names it or a procedure it calls writes. One that sources a file, or writes
 a global by a computed name, may set any. Such a script counts wherever the
 document runs it before the read: as a command, or in a substitution or an `if`
 condition.
+
+A script that only may write the name does not silence the read either, as in
+`uplevel #0 {foreach a {} {}}`, which warns as it does without `uplevel`. The
+solver runs the part of the script that is in the root frame, after the
+constants it reads, with the name unset (`Guards::command_may_leave`). The read
+stays silent where the solver cannot follow a command that names the variable,
+where a loop may write it, and where a bracket does. A procedure the script
+calls counts if it writes the global, not a local of the same name, or if it may
+write its caller's variables. One that reaches those only by names its caller
+gives (`upvar 1 $n q`) counts for these alone.
+
+Two forms stay silent, though Tcl raises. An `unset` in another frame does not
+undo a write before it (`set a 1`, then `uplevel #0 {unset a}`). A `while` whose
+test the solver cannot decide counts as run in such a script
+(`uplevel #0 {while {[llength $argv]} {set a 1}}`), as `for` and `foreach` do
+anywhere.
+
+A link gives no value (`uplevel #0 {upvar 0 b a}`). It answers for `a` only
+where something ahead of the read may write `a`, `b` or another name the
+document's links tie to them (`Guards::sets_through_links`), and so does one in
+the script of an opaque `catch` (`Guards::caught_link_may_set`). In a procedure
+a caught link counts as a possible value, unless its script runs in another
+frame (`catch {uplevel #0 {global a}}`).
+
+The name behind a link of the root frame is judged the same way: after
+`upvar 0 b a`, a read of `b` is silent only where something may write one of the
+two first. A procedure whose scripts only link does not count as one that may
+write its caller's variables. Three forms stay silent, though Tcl raises: a
+link to an array element (`upvar 0 b(k) a`), a link whose target the procedure
+gets as an argument (`upvar #0 $n a`), and a name the body also spells
+absolutely (`global ::a`).
 
 A script that runs before a read, in an earlier test, may have bound the name
 it reads (`Replays::may_have_bound`): where it bound that name, or may write any
@@ -200,12 +238,17 @@ it: `if {$c} {set ::x 1}` leaves `$x` to what `x` itself says.
    fact is `Unbound`; a literal-element read only where the rung holds the
    element `Unbound` and no whole-array or computed write may define it; a
    whole-array read of an element's base is no read of the element.
+   `$m` where only elements of `m` are set fails in Tcl with `variable is
+   array`: the variable exists, so that is no W210 (#3143). `$m` where nothing
+   sets `m` or an element of it does report.
 7. **The statement tolerates absence.** A body-local write in an opaque
    script, a synthesised effect statement, the existence query's own word,
    an absent-tolerant argument (`Traits::TOLERATES_ABSENT_VAR_READ`), an
    `expr` guard, or the region of an `info exists` guard — unless the rung
    holds the place unbound there after the guard's test found it possibly
-   bound, as after an `unset` in the guarded body (#2371, #2827).
+   bound, as after an `unset` in the guarded body (#2371, #2827). A `proc`
+   with a computed name does not cancel the guard, though it may replace
+   `info`; a computed `rename`, delete or alias does (#3644).
 8. **Destroying reads.** A `Traits::DESTROYS_VARIABLE` command is W213's:
    nothing with `-nocomplain`, nothing for an eager startup binding, nothing
    for a lazy one an earlier read in the block materialised.
@@ -235,6 +278,33 @@ straight-line start of a procedure the link facts of `same_frame_links` give
 the state of a linked name before the call. Elsewhere a name an earlier
 statement may have written through a link is `Pending`, and silent.
 
+## Errors a script caught
+
+A command that fails sets `errorInfo` and `errorCode`
+(`SpecialVarSpec::records_errors`), so a read at the top level reports only
+where no caught error is certain to come before it (#3663).
+`Guards::error_was_caught` decides it from the source: the script of a `catch`
+or `try` that may fail has set both for the rest of the script it stands in,
+and beyond that where the command around it always runs that script. A
+procedure that always catches an error counts at its call. An `unset` of the
+variable ends it.
+
+A script cannot fail where it holds only literal `set`s, commands the registry
+evaluates as written, and a `return`, `break` or `continue`. So a read after
+`catch {set y 1}` still reports. What an arm of `if` or `switch` or the body of
+a loop catches is not taken to hold after it, and neither is an error an event
+handler or the auto-loader meets.
+
+## Bodies that always run
+
+The body of `time`, `dict with` or `dict update` runs in the caller's frame
+whenever the command does. `Analyser::body_sets` (`body_writes.rs`) takes a name
+as set after it where the existence solver finds it bound at the body's end
+(#3677). The registry says which bodies those are: script timing
+`SameInvocation`, or a clause that is `Always` run. The command must precede the
+read on every path and come after what last made the variable, and no later body
+of this kind may unset the name.
+
 ## Words a procedure never looks at
 
 A braced word given to a procedure of the module is text until something
@@ -243,6 +313,13 @@ reads that argument, a read inside it does not happen and gives no W210
 (`only_in_unread_arguments`). `args`, `uplevel`, `info level` and any call the
 summary cannot follow count as looking at every argument. So does a call with
 the wrong number of words, which reports although the call fails first.
+
+The same holds for an argument whose every mention in the procedure is the body
+of a definition (`proc $name $params $body`): that body runs later, in a frame
+of its own (#3593). It also holds for an argument that is only stored in a
+variable (`lappend Passes $body`), where no other code of the file that mentions
+the variable may evaluate a script. A definition with stored words is no such
+code. A procedure with a command substitution is not followed.
 
 ## Procedures whose text states a computed command
 

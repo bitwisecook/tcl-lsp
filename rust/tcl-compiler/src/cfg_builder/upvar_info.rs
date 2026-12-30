@@ -252,6 +252,18 @@ pub struct UpvarInfo {
     /// default, or `None` where the parameter list cannot be read. A
     /// parameter with no default has no entry: a call omitting it raises.
     pub param_defaults: BTreeMap<String, Option<String>>,
+    /// The jumps of the loop around a call the call may make (`return -code
+    /// break`).
+    pub loop_jumps: super::jumps::LoopJumps,
+    /// The parameters it runs as a script, whose `return -code break` is the
+    /// call's own completion.
+    pub jump_scripts: super::jumps::ScriptParams,
+    /// The procedures this one leaves for by `tailcall`. Structural
+    /// bookkeeping, as [`Self::plain_calls`] is.
+    pub tail_calls: BTreeSet<String>,
+    /// The jumps it makes further out than its own call (`return -level 2
+    /// -code break`), until they are given to its callers.
+    pub outer_jumps: super::jumps::LoopJumps,
     /// Parameters whose value the proc runs as a script in its own frame
     /// (`proc run {s} {eval $s}`). A script passed for one reaches its caller
     /// one level up, as the body of a lambda applied there does.
@@ -260,11 +272,22 @@ pub struct UpvarInfo {
 
 /// Whether a procedure runs a command whose name is computed
 /// ([`UpvarInfo::computed_command`]).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ComputedCommand {
     /// It runs none.
     #[default]
     None,
+    /// It evaluates an expression whose text only its arguments give (`expr
+    /// $c`), which runs a command where one of them holds more than plain text.
+    InArguments,
+    /// It evaluates an expression whose text nothing shows (`if $c`), which
+    /// may run a command. Only a rewrite counts that: such text holds code in
+    /// few programs.
+    InText,
+    /// Only a script it hands to a procedure that runs it in this one's frame
+    /// is computed (`run $s` with `proc run s {uplevel 1 $s}`). A rewrite
+    /// counts that as [`Self::Runs`].
+    Handed,
     /// It runs one.
     Runs,
 }
@@ -362,7 +385,7 @@ impl UpvarInfo {
     /// Whether it runs a command whose name is computed.
     #[must_use]
     pub fn runs_computed_command(&self) -> bool {
-        self.computed_command == ComputedCommand::Runs
+        self.computed_command != ComputedCommand::None
     }
 
     /// Record that it runs one, where `found`.
@@ -370,6 +393,11 @@ impl UpvarInfo {
         if found {
             self.computed_command = ComputedCommand::Runs;
         }
+    }
+
+    /// Record what a procedure it calls runs.
+    pub(super) fn note_called_command(&mut self, called: ComputedCommand) {
+        self.computed_command = self.computed_command.max(called);
     }
 
     /// True if every bucket is empty — no `upvar` declarations in
@@ -392,7 +420,19 @@ impl UpvarInfo {
             && !self.caller_frame_opaque_writes
             && self.caller_frame_spelled_writes == SpelledCallerWrites::None
             && !self.caller_frame_opaque_reads
+            && !self.loop_jumps.any()
+            && self.jump_scripts.is_empty()
             && !self.runs_computed_command()
+    }
+
+    /// Whether an effect of the body reaches its caller, a computed command
+    /// aside, which may be anything.
+    pub(super) fn reaches_caller(&self) -> bool {
+        let spelled = Self {
+            computed_command: ComputedCommand::None,
+            ..self.clone()
+        };
+        !spelled.is_empty()
     }
 
     /// The caller-frame barrier a call to this proc imposes on the calling
@@ -638,7 +678,7 @@ pub fn reaches_caller_frame(body: &Script, params: &[String]) -> CallerFrameReac
     let computed_command = std::mem::take(&mut info.computed_command);
     if !info.is_empty() || !info.unnameable_local_aliases.is_empty() {
         CallerFrameReach::Reaches
-    } else if computed_command == ComputedCommand::Runs {
+    } else if computed_command != ComputedCommand::None {
         CallerFrameReach::MayReach
     } else {
         CallerFrameReach::None
@@ -1620,7 +1660,10 @@ pub(super) fn lower_frame_body(source: &str, registry: &CommandRegistry) -> crat
         .map_or_else(tcl_lexer::LexerConfig::default, |profile| {
             tcl_lexer::LexerConfig::from_grammar(profile.grammar)
         });
-    crate::lowering::lower_to_ir_with_dialect(source, registry, config, registry.profile())
+    let mut lowerer =
+        crate::lowering::Lowerer::with_config(registry, config).with_dialect(registry.profile());
+    lowerer.lower(source);
+    lowerer.finish_module_before_callbacks(source)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2096,7 +2139,7 @@ fn compose_selected_frame_alias_writes(
         }
 
         let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
-        for words in embedded.commands {
+        for words in embedded.all_commands() {
             let Some(head) = words
                 .first()
                 .and_then(crate::ir_helpers::CommandWord::literal)
@@ -2107,7 +2150,7 @@ fn compose_selected_frame_alias_writes(
             let Some(command_namespace) = execution_namespace.for_head(head) else {
                 continue;
             };
-            for facts in bindings.resolve_command_words(&words, registry, command_namespace) {
+            for facts in bindings.resolve_command_words(words, registry, command_namespace) {
                 compose_selected_alias_facts(&facts, projected_names, any_write, registry, info);
             }
         }
@@ -2550,7 +2593,7 @@ pub(super) fn compose_forwarded(
     if callee.caller_frame_opaque_reads {
         info.caller_frame_opaque_reads = true;
     }
-    info.note_computed_command(callee.runs_computed_command());
+    info.note_called_command(callee.computed_command);
     for name in callee
         .literal_targets
         .values()

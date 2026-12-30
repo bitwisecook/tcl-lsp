@@ -34,12 +34,16 @@ use tcl_runtime_api::{ArtefactIdentityManifest, FatalTail};
 pub(crate) enum CompilerProvenance {
     CurrentService(u64),
     AdmittedForeign(u64),
+    /// Nothing compiled the unit yet: a procedure no call has reached.
+    Deferred(u64),
 }
 
 impl CompilerProvenance {
     pub(crate) fn generation(self) -> u64 {
         match self {
-            Self::CurrentService(generation) | Self::AdmittedForeign(generation) => generation,
+            Self::CurrentService(generation)
+            | Self::AdmittedForeign(generation)
+            | Self::Deferred(generation) => generation,
         }
     }
 
@@ -85,6 +89,7 @@ pub(crate) struct CompiledUnit {
 pub(crate) struct LiteralValues {
     pub(crate) strings: std::cell::RefCell<Vec<Option<crate::value::Value>>>,
     pub(crate) lists: std::cell::RefCell<Vec<Option<crate::value::Value>>>,
+    pub(crate) integers: std::cell::RefCell<Vec<Option<crate::value::Value>>>,
     /// The values a script evaluated directly runs as its words, which a push
     /// of a word with the same text pushes (`Tcl_EvalObjv` over a canonical
     /// list's elements).

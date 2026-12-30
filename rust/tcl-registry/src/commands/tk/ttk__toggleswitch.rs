@@ -132,7 +132,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-size",
-        value: OptionValue::enumerated(SIZE, true, "size"),
+        value: OptionValue::keyword(SIZE, "size"),
         detail: "Visual switch size: 1, 2, or 3.",
         ..OptionSpec::DEFAULT
     },

@@ -1964,11 +1964,11 @@ fn insert_oo_member_overrides(
     // an inner member keyword at arg 0 (`public method …`); it reads as a
     // keyword too, context-sensitively from the grammar.
     if grammar
-        .member(head)
+        .member_named(head, dialect)
         .is_some_and(|m| m.kind == MemberKind::Wrapper)
         && arg_texts
             .first()
-            .is_some_and(|inner| grammar.is_member(inner))
+            .is_some_and(|inner| crate::oo_body::is_member(grammar, inner))
         && let Some(tok) = seg.argv.get(base + 1)
     {
         overrides
@@ -3296,7 +3296,7 @@ fn insert_oo_define_keyword_overrides(
     let Some(first) = seg.texts.get(2) else {
         return;
     };
-    if !grammar.is_member(first) {
+    if !crate::oo_body::is_member(grammar, first) {
         return;
     }
     mark_keyword(2);
@@ -3307,9 +3307,12 @@ fn insert_oo_define_keyword_overrides(
     // `Traits::TCLOO_INTROSPECTION` — so this reads the member's own
     // `MemberKind` from the grammar instead of the spelling.
     if grammar
-        .member(first)
+        .member_named(first, None)
         .is_some_and(|m| m.kind == MemberKind::Wrapper)
-        && seg.texts.get(3).is_some_and(|w| grammar.is_member(w))
+        && seg
+            .texts
+            .get(3)
+            .is_some_and(|w| crate::oo_body::is_member(grammar, w))
     {
         mark_keyword(3);
     }
@@ -10231,9 +10234,9 @@ mod tests {
     }
 
     #[test]
-    fn unsupported_clock_g_specifier_stays_string() {
+    fn unsupported_clock_specifier_stays_string() {
         let ks = kinds(
-            "clock scan $s -format {%g}\n",
+            "clock scan $s -format {%f}\n",
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             &reg(),
         );

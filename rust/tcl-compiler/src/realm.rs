@@ -96,6 +96,7 @@
 //! this module exists to remove.
 
 use std::borrow::Cow;
+use std::rc::Rc;
 
 use crate::alias::{is_current_interpreter, source_binding_context};
 use crate::segmenter::segment_commands_with_offset_and_config;
@@ -643,6 +644,49 @@ impl CommandBindingRealm {
         }
     }
 
+    /// The registry command a call of `head` at `at` runs, if it runs one:
+    /// [`Self::verdict_at`], or the target of an import that may not have been
+    /// made, as in `if {"::tcltest" ni [namespace children]} {…}`, when nothing
+    /// else in the document binds the name. Without the import the call fails,
+    /// so this is for reading what the call does, never for replacing it.
+    #[must_use]
+    pub fn called_command_at<'a>(
+        &'a self,
+        commands: &CommandRegistry,
+        head: &'a str,
+        at: u32,
+    ) -> Option<&'a str> {
+        match self.fact_at(head, at) {
+            Some(FactBinding::Spec(key)) => Some(key.name()),
+            Some(FactBinding::TakenOver | FactBinding::Deleted | FactBinding::Vacated) => None,
+            None if commands.get(head).is_some() => Some(head),
+            Some(FactBinding::Ambiguous) if commands.get(head).is_some() => None,
+            None => self.only_possible_import(head, at).or(Some(head)),
+            Some(FactBinding::Ambiguous) => self.only_possible_import(head, at),
+        }
+    }
+
+    fn only_possible_import(&self, head: &str, at: u32) -> Option<&str> {
+        let facts = self.facts_for_spelling(head)?;
+        let view = self.view(at);
+        let latest = facts
+            .iter()
+            .filter(|fact| {
+                let scope = self.scope_name(fact.scope);
+                view.sees(fact.body, fact.from, fact.seq)
+                    && (scope.is_none() || scope == view.namespace)
+            })
+            .max_by_key(|fact| (fact.body.is_some(), fact.from))?;
+        let mut bindings = facts
+            .iter()
+            .map(|fact| fact.binding)
+            .filter(|binding| !matches!(binding, FactBinding::Ambiguous | FactBinding::Vacated));
+        let Some(first @ FactBinding::Spec(key)) = bindings.next() else {
+            return None;
+        };
+        (latest.conditional && bindings.all(|binding| binding == first)).then(|| key.name())
+    }
+
     /// The realm's [`BindingKnowledge`] for `head` at byte offset `at` —
     /// the document's facts composed over the environment — the one `exists`
     /// answer for head-identity consumers:
@@ -686,7 +730,7 @@ impl CommandBindingRealm {
     /// available — a body the consumer re-lexed out of its own decoded text.
     ///
     /// Every fact the document states for certain about the spelling is
-    /// considered at once.  With none, the
+    /// considered at once, and so is that either of two commands may answer.  With none, the
     /// head keeps its own spelling; with facts that all name the same target,
     /// that target; otherwise [`RealmBinding::Rebound`], because the reader
     /// cannot tell which of two bindings is in force and the written spelling
@@ -696,7 +740,9 @@ impl CommandBindingRealm {
         let Some(facts) = self.facts_for_spelling(head) else {
             return RealmBinding::Command(head);
         };
-        let stated = |fact: &&RealmFact| !fact.conditional && fact.body.is_none();
+        let stated = |fact: &&RealmFact| {
+            fact.body.is_none() && (!fact.conditional || fact.binding == FactBinding::Ambiguous)
+        };
         let Some(first) = facts.iter().find(stated) else {
             return RealmBinding::Command(head);
         };
@@ -1434,8 +1480,8 @@ fn record_alias(
 ///
 /// Only a name that *would otherwise* resolve to a registry command is
 /// recorded — either directly, or through an earlier fact (a `proc origfmt`
-/// after `rename format origfmt` takes the moved built-in's name back).  Every
-/// other `proc` leaves the head an ordinary unknown name, which is already what
+/// after `rename format origfmt` takes the moved built-in's name back, a
+/// `proc test` after `rename test {}` the deleted one).  Every other `proc` leaves the head an ordinary unknown name, which is already what
 /// an absent fact produces.
 fn record_proc(
     map: &mut CommandBindingRealm,
@@ -1449,7 +1495,10 @@ fn record_proc(
         return;
     };
     if !tcl_syntax::naming::is_qualified(name.as_bytes()) {
-        if command_is_available(registry, name) || map.resolves_to_a_command(name, at) {
+        if command_is_available(registry, name)
+            || map.resolves_to_a_command(name, at)
+            || map.fact_at(name, at) == Some(FactBinding::Deleted)
+        {
             map.record(name, FactBinding::TakenOver, at);
             return;
         }
@@ -1491,12 +1540,19 @@ struct ImportScan {
     /// Exported registry commands by canonical source namespace, built on
     /// the first wildcard import and reused by every later one.
     exports: Option<FxHashMap<String, Vec<(String, SpecKey)>>>,
+    /// Canonical namespace command tables known to this scan.
+    namespace_indices: FxHashMap<String, u32>,
+    /// What a statement changes, shared with the paths that branch off.
+    state: Rc<ImportState>,
+}
+
+/// The part of [`ImportScan`] a statement changes.
+#[derive(Clone, Default)]
+struct ImportState {
     /// `(destination, tail)` → `(namespace, tail)` of the command each import
     /// in force runs, the origin evidence `namespace forget`, re-imports and
     /// `namespace delete` need. A rename of that command moves its origin.
     imported: FxHashMap<(String, String), (String, String)>,
-    /// Canonical namespace command tables known to this scan.
-    namespace_indices: FxHashMap<String, u32>,
     /// `(namespace, tail)` of every command the document defines itself.
     defined: FxHashSet<(String, String)>,
     /// The export patterns of each namespace that ran `namespace export`,
@@ -1513,6 +1569,10 @@ enum ImportedCommand {
 }
 
 impl ImportScan {
+    fn state_mut(&mut self) -> &mut ImportState {
+        Rc::make_mut(&mut self.state)
+    }
+
     /// Keep the import bookkeeping in step with a command-table change
     /// written in `namespace`: a definition, alias or rename target occupies
     /// its slot and replaces any import there; a rename source or deletion
@@ -1536,13 +1596,14 @@ impl ImportScan {
                 self.retarget(namespace, from, to);
                 let slot =
                     |name| static_subject(name).and_then(|name| command_slot(namespace, name));
-                let moved_import = slot(from).and_then(|key| self.imported.get(&key).cloned());
+                let moved_import =
+                    slot(from).and_then(|key| self.state.imported.get(&key).cloned());
                 self.vacate(namespace, from);
                 self.occupy(namespace, to);
                 // A renamed import is still an import of its origin.
                 if let (Some(origin), Some(key)) = (moved_import, slot(to)) {
-                    self.defined.remove(&key);
-                    self.imported.insert(key, origin);
+                    self.state_mut().defined.remove(&key);
+                    self.state_mut().imported.insert(key, origin);
                 }
             }
             CommandBindingTransition::Delete { interpreter, name } => {
@@ -1582,8 +1643,8 @@ impl ImportScan {
         let Some(key) = static_subject(name).and_then(|name| command_slot(namespace, name)) else {
             return;
         };
-        self.imported.remove(&key);
-        self.defined.insert(key);
+        self.state_mut().imported.remove(&key);
+        self.state_mut().defined.insert(key);
     }
 
     /// The command at `from` now lives at `to`: imports of it run it there.
@@ -1592,7 +1653,7 @@ impl ImportScan {
         let (Some(from), Some(to)) = (slot(from), slot(to)) else {
             return;
         };
-        for origin in self.imported.values_mut() {
+        for origin in self.state_mut().imported.values_mut() {
             if *origin == from {
                 origin.clone_from(&to);
             }
@@ -1664,6 +1725,7 @@ impl ImportScan {
         let mut found: Vec<(String, String)> = Vec::new();
         loop {
             let next: Vec<(String, String)> = self
+                .state
                 .imported
                 .iter()
                 .filter(|(key, from)| reached.contains(*from) && !reached.contains(*key))
@@ -1696,7 +1758,9 @@ impl ImportScan {
         };
         let gone = self.importers_of(std::iter::once(origin));
         for (into, tail) in gone {
-            self.imported.remove(&(into.clone(), tail.clone()));
+            self.state_mut()
+                .imported
+                .remove(&(into.clone(), tail.clone()));
             map.record_qualified_slot(
                 &self.namespace_indices,
                 &tcl_syntax::naming::qualify(&into, &tail),
@@ -1711,8 +1775,8 @@ impl ImportScan {
         let Some(key) = static_subject(name).and_then(|name| command_slot(namespace, name)) else {
             return;
         };
-        self.imported.remove(&key);
-        self.defined.remove(&key);
+        self.state_mut().imported.remove(&key);
+        self.state_mut().defined.remove(&key);
     }
 
     /// Apply a literal `namespace import ?-force? PATTERN…` into `destination`.
@@ -1747,8 +1811,9 @@ impl ImportScan {
             let candidates = self.importable(registry, &source, tail_pattern);
             let collides = |(tail, command): &(String, ImportedCommand)| {
                 let key = (destination.to_owned(), tail.clone());
-                self.defined.contains(&key)
+                self.state.defined.contains(&key)
                     || self
+                        .state
                         .imported
                         .get(&key)
                         .is_some_and(|origin| origin.0 != source || origin.1 != *tail)
@@ -1784,8 +1849,10 @@ impl ImportScan {
                     map.record(&tail, binding, at);
                 }
                 let slot = (destination.to_owned(), tail.clone());
-                self.defined.remove(&slot);
-                self.imported.insert(slot.clone(), (source.clone(), tail));
+                self.state_mut().defined.remove(&slot);
+                self.state_mut()
+                    .imported
+                    .insert(slot.clone(), (source.clone(), tail));
                 // A forced import replaces the command in place, so the
                 // imports of the command it replaced now run the import.
                 if force {
@@ -1816,6 +1883,7 @@ impl ImportScan {
                 (Some(written), None) => tcl_syntax::glob::string_match(written, tail),
             };
             let forgotten: Vec<(String, String)> = self
+                .state
                 .imported
                 .iter()
                 .filter(|((into, tail), origin)| into == destination && matches(tail, origin))
@@ -1826,7 +1894,7 @@ impl ImportScan {
             // A forgotten global import leaves no command, not the builtin a
             // forced import replaced; a namespace slot falls back to `::`.
             for key in forgotten {
-                self.imported.remove(&key);
+                self.state_mut().imported.remove(&key);
                 map.record_qualified_slot(
                     &self.namespace_indices,
                     &tcl_syntax::naming::qualify(&key.0, &key.1),
@@ -1835,7 +1903,9 @@ impl ImportScan {
                 );
             }
             for (into, tail) in dependents {
-                self.imported.remove(&(into.clone(), tail.clone()));
+                self.state_mut()
+                    .imported
+                    .remove(&(into.clone(), tail.clone()));
                 map.record_qualified_slot(
                     &self.namespace_indices,
                     &tcl_syntax::naming::qualify(&into, &tail),
@@ -1850,6 +1920,7 @@ impl ImportScan {
     fn export(&mut self, namespace: &str, patterns: &[TransitionSubject]) {
         let mut patterns = patterns.iter().map(static_subject).peekable();
         let entry = self
+            .state_mut()
             .export_patterns
             .entry(namespace.to_owned())
             .or_insert_with(|| Some(Vec::new()));
@@ -1885,14 +1956,16 @@ impl ImportScan {
     ) -> Vec<(String, ImportedCommand)> {
         let registry_commands = self.exported(registry, source, tail_pattern);
         let exported = self
+            .state
             .export_patterns
             .get(source)
             .and_then(Option::as_ref)
             .map_or(&[][..], Vec::as_slice);
         let mut candidates: Vec<(String, ImportedCommand)> = self
+            .state
             .defined
             .iter()
-            .chain(self.imported.keys())
+            .chain(self.state.imported.keys())
             .filter(|(namespace, tail)| {
                 namespace == source
                     && tcl_syntax::glob::string_match(tail_pattern, tail)
@@ -1908,7 +1981,7 @@ impl ImportScan {
                 .into_iter()
                 .filter(|(tail, _)| {
                     let slot = (source.to_owned(), tail.clone());
-                    !self.defined.contains(&slot) && !self.imported.contains_key(&slot)
+                    !self.state.defined.contains(&slot) && !self.state.imported.contains_key(&slot)
                 })
                 .map(|(tail, key)| (tail, ImportedCommand::Registry(key))),
         );
@@ -1936,12 +2009,14 @@ impl ImportScan {
             }
         }
         let mut imported: Vec<(String, String)> = self
+            .state
             .imported
             .iter()
             .filter(|((into, _), (from, _))| within(into) || within(from))
             .map(|(key, _)| key.clone())
             .collect();
         let deleted_slots: Vec<(String, String)> = self
+            .state
             .defined
             .iter()
             .filter(|(namespace, _)| within(namespace))
@@ -1953,10 +2028,13 @@ impl ImportScan {
         imported.dedup();
         for (into, tail) in imported {
             gone.insert(tcl_syntax::naming::qualify(&into, &tail));
-            self.imported.remove(&(into, tail));
+            self.state_mut().imported.remove(&(into, tail));
         }
-        self.defined.retain(|(namespace, _)| !within(namespace));
-        self.export_patterns
+        self.state_mut()
+            .defined
+            .retain(|(namespace, _)| !within(namespace));
+        self.state_mut()
+            .export_patterns
             .retain(|namespace, _| !within(namespace));
         let mut gone: Vec<String> = gone.into_iter().collect();
         gone.sort();
@@ -2027,7 +2105,7 @@ fn exported_spec(registry: &CommandRegistry, qualified: &str) -> Option<SpecKey>
 /// The canonical source namespace and tail glob of an import pattern written
 /// in `destination`. A relative qualifier resolves from the destination, as
 /// `Tcl_Import` does; an unqualified pattern names no source.
-fn import_source<'p>(destination: &str, pattern: &'p str) -> Option<(String, &'p str)> {
+pub(crate) fn import_source<'p>(destination: &str, pattern: &'p str) -> Option<(String, &'p str)> {
     use tcl_cmd_core::namespace::{Qualifier, qualifier, tail};
     let (Qualifier::Absolute(prefix) | Qualifier::Relative(prefix)) = qualifier(pattern.as_bytes())
     else {
@@ -2133,6 +2211,35 @@ namespace import tcltest::test\ntest top\n";
         assert_eq!(
             resolved_at(&map, src, "testIterations"),
             RealmBinding::Command("unchanged")
+        );
+    }
+
+    #[test]
+    fn a_conditional_import_is_what_a_call_runs_3093() {
+        let commands = tcl_registry::model::ingress::static_context_for("tcl").commands();
+        let header = "if {$new} {namespace import ::tcltest::*}\n";
+        let called = |src: &str| {
+            let at = u32::try_from(src.rfind("test a").unwrap()).unwrap();
+            let map = map_for(src);
+            assert!(
+                !matches!(map.verdict_at("test", at), HeadVerdict::Builtin(name) if name != "test")
+            );
+            map.called_command_at(commands, "test", at)
+                .map(str::to_owned)
+        };
+        let import = Some("tcltest::test".to_owned());
+        assert_eq!(called(&format!("{header}test a")), import);
+        assert_ne!(
+            called(&format!("{header}namespace forget ::tcltest::test\ntest a")),
+            import
+        );
+        assert_ne!(
+            called(&format!("{header}interp alias {{}} test {{}} mine\ntest a")),
+            import
+        );
+        assert_ne!(
+            called(&format!("namespace eval n {{{header}}}\ntest a")),
+            import
         );
     }
 

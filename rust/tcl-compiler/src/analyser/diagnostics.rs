@@ -87,6 +87,7 @@ pub(super) use super::{class_hierarchy, confusables_table, dispatch, state, type
 
 // Re-export the family helpers exercised by this module's unit tests so the
 // `tests` submodule reaches them through its `use super::*`.
+pub(in crate::analyser) use dataflow::NamespaceVariables;
 #[cfg(test)]
 pub(in crate::analyser::diagnostics) use dataflow::{body_references_param, find_ipv6_candidates};
 #[cfg(test)]
@@ -109,6 +110,7 @@ pub(in crate::analyser) use usage::{BodyPosition, W110Anchor};
 
 mod const_dispatch;
 mod dataflow;
+mod delivered;
 pub(in crate::analyser) mod helpers;
 mod interp_existence;
 mod irules_advisory;
@@ -356,7 +358,7 @@ impl Analyser {
         // per-function lattices were memoised, consume it instead of
         // rebuilding the whole-file unit.  Equal by construction to the
         // freshly-built unit.
-        if let Some(cu) = self.cu_override.take() {
+        if let Some(cu) = self.cu_override.clone() {
             self.emit_cfg_ssa_diagnostics_with_cu(&cu, registry);
             return;
         }
@@ -443,6 +445,8 @@ impl Analyser {
         self.produce_object_handle_facts(cu, registry);
         self.emit_irules_hostname_alias_diagnostics(cu);
         path_normalization::refine(self, cu, registry);
+        self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::of(&cu.ir_module);
+        self.namespace_variables = dataflow::namespace_variables(cu);
     }
 
     /// The **one** producer of
@@ -505,7 +509,6 @@ impl Analyser {
         if !self.deferred_diagnostics.pending_w140.is_empty() && !self.dynamic_interp_ops {
             self.flush_w140_diagnostics(Some((cu, registry)));
         }
-        self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::of(&cu.ir_module);
 
         // **W128.** Flag calls to commands renamed or
         // deleted earlier in the file via the flow-sensitive
@@ -626,6 +629,9 @@ impl Analyser {
             &guards,
         );
         self.emit_channel_diagnostics(&cu.top_level, registry);
+        self.emit_other_frame_reads(cu, registry, &top_level_known_defined, &|command| {
+            unit_commands.resolves(command)
+        });
         for (qname, fu) in &cu.procedures {
             // For ``::when::*`` procs, threaded
             // ``cross_event_defs | cross_event_imports`` from the
@@ -957,6 +963,39 @@ impl Analyser {
         );
     }
 
+    /// The variables of `function_unit` the source reads other than through
+    /// SSA: in its text, in another event, by name.
+    fn textual_references(
+        &self,
+        function_unit: &crate::compilation_unit::FunctionUnit,
+        cross_event_vars: &HashSet<String>,
+    ) -> HashSet<String> {
+        let mut textually_referenced =
+            crate::optimiser::elimination::collect_textual_var_references(
+                &self.source,
+                &function_unit.cfg,
+                function_unit.base_offset,
+                self.grammar().braced_var,
+                self.grammar().var_syntax,
+            );
+        // A var read in another iRule event, or consumed *by name* via a
+        // call-by-name upvar callee, is "used" — suppress
+        // the unused-variable (W211) hint too, not just the dead store
+        // (W220).
+        textually_referenced.extend(cross_event_vars.iter().cloned());
+        // A read-modify-write command's target buried in a substitution
+        // (`lappend r [incr i $j]` reads `i`) keeps a feeding `set i 0` alive —
+        // recover those name-level reads so they suppress the dead-store /
+        // unused-variable hints.
+        if let Some(registry) = self.registry.as_deref() {
+            textually_referenced.extend(crate::optimiser::elimination::collect_rmw_hidden_reads(
+                function_unit,
+                registry,
+            ));
+        }
+        textually_referenced
+    }
+
     /// Per-function diagnostic dispatcher with the full
     /// suppression context.
     ///
@@ -997,29 +1036,16 @@ impl Analyser {
             &function_unit.cfg,
             scan_registry,
         );
-        let mut textually_referenced =
-            crate::optimiser::elimination::collect_textual_var_references(
-                &self.source,
-                &function_unit.cfg,
-                function_unit.base_offset,
-                self.grammar().braced_var,
-                self.grammar().var_syntax,
-            );
-        // A var read in another iRule event, or consumed *by name* via a
-        // call-by-name upvar callee, is "used" — suppress
-        // the unused-variable (W211) hint too, not just the dead store
-        // (W220).
-        textually_referenced.extend(cross_event_vars.iter().cloned());
-        // A read-modify-write command's target buried in a substitution
-        // (`lappend r [incr i $j]` reads `i`) keeps a feeding `set i 0` alive —
-        // recover those name-level reads so they suppress the dead-store /
-        // unused-variable hints.
-        if let Some(registry) = self.registry.as_deref() {
-            textually_referenced.extend(crate::optimiser::elimination::collect_rmw_hidden_reads(
-                function_unit,
-                registry,
-            ));
-        }
+        let params: HashSet<&str> = frame
+            .procedure()
+            .map_or_default(|p| p.params.iter().map(String::as_str).collect());
+        let read_aliases = dataflow::same_frame_links::without_unset_links(
+            observed.scope_aliases(),
+            function_unit,
+            |name| params.contains(name) || extra_known_defined.contains(name),
+            scan_registry,
+        );
+        let textually_referenced = self.textual_references(function_unit, cross_event_vars);
         // Frame identity comes from the caller, which knows which of the
         // compilation unit's body maps it is iterating.  It must not be
         // re-derived by probing those maps for `function_unit.name`: a
@@ -1071,10 +1097,10 @@ impl Analyser {
             },
             global_aliases: &global_aliases,
             defined_vars: &defined,
-            scope_aliases: observed.scope_aliases(),
+            scope_aliases: &read_aliases,
             extra_known_defined,
             guards,
-            params: ir_proc.map_or_default(|p| p.params.iter().map(String::as_str).collect()),
+            params,
             considered: &considered,
             supp: &supp,
             unseen: w210_unseen(function_unit, &considered, initial_global),
@@ -1192,6 +1218,8 @@ impl Analyser {
     }
 }
 
+#[cfg(test)]
+mod interp_existence_reports;
 #[cfg(test)]
 mod oo_definition_arity_tests;
 #[cfg(test)]

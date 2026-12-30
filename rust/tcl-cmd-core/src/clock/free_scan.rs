@@ -16,10 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::{
-    Civil, ClockArgs, Unit, Zone, add_units, days_from_civil, days_in_month, invalid_input,
-    overflow,
-};
+use super::format_scan::invalid_field;
+use super::{Civil, ClockArgs, Unit, Zone, add_units, days_from_civil, days_in_month, overflow};
 use crate::error::CmdError;
 use tcl_dialect::TclVersion;
 
@@ -33,6 +31,8 @@ enum Kind<'a> {
 #[derive(Clone, Copy)]
 struct Token<'a> {
     kind: Kind<'a>,
+    /// Where an error at this token starts.
+    blamed_from: usize,
     start: usize,
     end: usize,
 }
@@ -88,7 +88,10 @@ fn duplicate(input: &str, field: &str) -> CmdError {
     )
 }
 
-fn tokenize(input: &str) -> Result<Vec<Token<'_>>, CmdError> {
+fn tokenize(input: &str, release: TclVersion) -> Result<Vec<Token<'_>>, CmdError> {
+    // Before 9.0 an error's range starts with the blanks before its token.
+    let counts_blanks = release < TclVersion::V9_0;
+    let mut blamed_from = 0;
     let mut tokens = Vec::new();
     let mut at = 0;
     let bytes = input.as_bytes();
@@ -133,9 +136,11 @@ fn tokenize(input: &str) -> Result<Vec<Token<'_>>, CmdError> {
         };
         tokens.push(Token {
             kind,
+            blamed_from: if counts_blanks { blamed_from } else { start },
             start,
             end: at - 1,
         });
+        blamed_from = at;
     }
     Ok(tokens)
 }
@@ -186,9 +191,16 @@ fn relative_unit(word: &str) -> Option<(usize, i128)> {
     })
 }
 
-fn offset(word: &str, release: TclVersion) -> Option<i64> {
-    let half = if release == TclVersion::V9_0 { 30 } else { 0 };
+pub(super) fn offset(word: &str, release: TclVersion) -> Option<i64> {
+    let modern = !matches!(release, TclVersion::V8_4 | TclVersion::V8_5);
+    // 8.6 and 9.1 cut the half hours off in their table.
+    let half = if matches!(release, TclVersion::V8_6 | TclVersion::V9_1) {
+        0
+    } else {
+        30
+    };
     let minutes = match word {
+        "akst" | "akdt" if !modern => return None,
         "gmt" | "ut" | "utc" | "uct" | "wet" => 0,
         "wat" => -60,
         "at" => -120,
@@ -222,15 +234,50 @@ fn offset(word: &str, release: TclVersion) -> Option<i64> {
         "eadt" => 660,
         "nzt" | "nzst" | "idle" => 720,
         "nzdt" => 780,
-        _ => match word.as_bytes() {
-            [letter @ b'a'..=b'i'] => i64::from(letter - b'a' + 1) * 60,
-            [letter @ b'k'..=b'm'] => i64::from(letter - b'a') * 60,
-            [letter @ b'n'..=b'y'] => -i64::from(letter - b'n' + 1) * 60,
-            [b'z'] => 0,
-            _ => return None,
-        },
+        _ => {
+            let east = match word.as_bytes() {
+                [letter @ b'a'..=b'i'] => i64::from(letter - b'a' + 1) * 60,
+                [letter @ b'k'..=b'm'] => i64::from(letter - b'a') * 60,
+                [letter @ b'n'..=b'y'] => -i64::from(letter - b'n' + 1) * 60,
+                [b'z'] => 0,
+                _ => return None,
+            };
+            // 8.4 has the military letters the other way round.
+            if release == TclVersion::V8_4 {
+                -east
+            } else {
+                east
+            }
+        }
     };
     Some(minutes * 60)
+}
+
+/// Whether a zone's name already says summer time, which `dst` cannot repeat.
+fn is_daylight(zone: &str) -> bool {
+    matches!(
+        zone,
+        "bst"
+            | "ndt"
+            | "adt"
+            | "edt"
+            | "cdt"
+            | "mdt"
+            | "pdt"
+            | "ydt"
+            | "akdt"
+            | "hdt"
+            | "cest"
+            | "mest"
+            | "sst"
+            | "fst"
+            | "wadt"
+            | "jdt"
+            | "kdt"
+            | "cadt"
+            | "eadt"
+            | "nzdt"
+    )
 }
 
 impl Fields {
@@ -384,7 +431,7 @@ fn parse_other(
         [P(sign @ (b'+' | b'-')), N(offset), ..] if fields.time.is_some() => {
             let ahead = if *sign == b'-' { -1 } else { 1 };
             if *offset > 9999 {
-                return Err(parse_error(input, token.start, token.end));
+                return Err(parse_error(input, token.blamed_from, token.end));
             }
             let offset = if *offset < 100 {
                 *offset * 100
@@ -399,7 +446,8 @@ fn parse_other(
         {
             let mut value =
                 offset(&word.to_ascii_lowercase().replace('.', ""), release).unwrap_or_default();
-            let dst = matches!(rest, [W(word), ..] if word.eq_ignore_ascii_case("dst"));
+            let dst = !is_daylight(&word.to_ascii_lowercase())
+                && matches!(rest, [W(word), ..] if word.eq_ignore_ascii_case("dst"));
             if dst {
                 value += 3600;
             }
@@ -459,7 +507,7 @@ fn parse_other(
             1
         }
         _ => {
-            return Err(parse_error(input, token.start, token.end));
+            return Err(parse_error(input, token.blamed_from, token.end));
         }
     })
 }
@@ -506,7 +554,7 @@ fn parse_ordinal(
 }
 
 fn parse(input: &str, release: TclVersion) -> Result<Fields, CmdError> {
-    let tokens = tokenize(input)?;
+    let tokens = tokenize(input, release)?;
     let kinds: Vec<_> = tokens.iter().map(|token| token.kind).collect();
     let mut fields = Fields::default();
     let mut at = 0;
@@ -600,7 +648,12 @@ pub(super) fn scan(
         && fields.ordinal_month.is_none()
         && fields.relative == [0; 3]
     {
-        return Ok(args.base);
+        // An empty string is midnight in 8.4, as a date without a time is.
+        return if release == TclVersion::V8_4 {
+            Ok(zone.to_utc(base_local - base_local.rem_euclid(86_400))?.utc)
+        } else {
+            Ok(args.base)
+        };
     }
     let fixed = fields.offset.map(Zone::scan_offset).transpose()?;
     let zone = fixed.as_ref().unwrap_or(zone);
@@ -628,7 +681,7 @@ pub(super) fn scan(
         let current = local_civil(utc, zone)?.weekday;
         if date_supplied {
             if args.validate && target != current {
-                return Err(invalid_input("day of week"));
+                return Err(invalid_field("day of week"));
             }
         } else {
             let weeks = i128::from(ordinal) - i128::from(ordinal > 0);
@@ -638,7 +691,7 @@ pub(super) fn scan(
     }
     utc = relative_add(utc, seconds, Unit::Seconds, zone)?;
     if Civil::from_secs(utc).year.unsigned_abs() > u64::from(i32::MAX.unsigned_abs()) {
-        return Err(invalid_input("year"));
+        return Err(invalid_field("year"));
     }
     Ok(utc)
 }
@@ -652,7 +705,7 @@ fn absolute_local(
     let date_supplied = fields.date.is_some();
     let date = fields.date.unwrap_or_default();
     let mut year = match date.year {
-        Some(year) => i64::from(i32::try_from(year).map_err(|_| invalid_input("year"))?),
+        Some(year) => i64::from(i32::try_from(year).map_err(|_| invalid_field("year"))?),
         None => base.year,
     };
     if date.year.is_some() && year < 100 {
@@ -669,12 +722,12 @@ fn absolute_local(
         .map_or(i64::from(base.day), i64::from);
     let [months, days, _] = fields.relative;
     if args.validate && !(1..=12).contains(&month) {
-        return Err(invalid_input("month"));
+        return Err(invalid_field("month"));
     }
     year += (month - 1).div_euclid(12);
     let month = u32::try_from((month - 1).rem_euclid(12) + 1).map_err(|_| overflow())?;
     if args.validate && !(1..=i64::from(days_in_month(year, month))).contains(&day) {
-        return Err(invalid_input("day"));
+        return Err(invalid_field("day"));
     }
     let tod = match fields.time {
         Some(time) => time.seconds(args.validate, release)?,
@@ -703,8 +756,8 @@ fn relative_add(utc: i64, count: i128, unit: Unit, zone: &Zone) -> Result<i64, C
     if count == 0 {
         return Ok(utc);
     }
-    let count = i64::try_from(count).map_err(|_| invalid_input("year"))?;
-    add_units(utc, count, unit, zone).map_err(|_| invalid_input("year"))
+    let count = i64::try_from(count).map_err(|_| invalid_field("year"))?;
+    add_units(utc, count, unit, zone).map_err(|_| invalid_field("year"))
 }
 
 #[cfg(test)]

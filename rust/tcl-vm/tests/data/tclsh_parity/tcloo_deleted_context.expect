@@ -1,0 +1,260 @@
+==== 8.4 file ====
+none
+==== 8.4 stdin ====
+none
+==== 8.5 file ====
+none
+==== 8.5 stdin ====
+none
+==== 8.6 file ====
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c2: 1 method implementation by "c2" not reachable from here TCL OO CLASS_NOT_REACHABLE
+nextto oo::object: 1 method has no non-filter implementation by "oo::object" TCL OO CLASS_NOT_THERE
+self next: 0 ::c1 m1 TCL OO CLASS_NOT_THERE
+self object: 0  TCL OO CLASS_NOT_THERE
+self class: 0 ::c2 TCL OO CLASS_NOT_THERE
+self call: 0 {{method m1 ::c2 method} {method m1 ::c1 method}} 0 TCL OO CLASS_NOT_THERE
+self namespace: 0 ::oo::Obj13 TCL OO CLASS_NOT_THERE
+my m2: 1 invalid command name "my" TCL LOOKUP COMMAND my
+my foo: 1 invalid command name "my" TCL LOOKUP COMMAND my
+self: 0  TCL LOOKUP COMMAND my
+self method: 0 m1 TCL LOOKUP COMMAND my
+self target: 1 not inside a filtering context TCL OO UNMATCHED_CONTEXT
+nextto c1 a: 1 no next method implementation TCL OO NOTHING_NEXT
+next a: 1 no next method implementation TCL OO NOTHING_NEXT
+0
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 method has no non-filter implementation by "c1" TCL OO CLASS_NOT_THERE
+self next: 0  TCL OO CLASS_NOT_THERE
+my m2: 1 invalid command name "my" TCL LOOKUP COMMAND my
+self: 0  TCL LOOKUP COMMAND my
+0
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 method has no non-filter implementation by "c1" TCL OO CLASS_NOT_THERE
+self next: 0  TCL OO CLASS_NOT_THERE
+self: 0  TCL OO CLASS_NOT_THERE
+0
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 method has no non-filter implementation by "c1" TCL OO CLASS_NOT_THERE
+self next: 0  TCL OO CLASS_NOT_THERE
+self class: 1 method not defined by a class TCL OO UNMATCHED_CONTEXT
+self call: 0 {{method m5 object method}} 0 TCL OO UNMATCHED_CONTEXT
+self: 0  TCL OO UNMATCHED_CONTEXT
+0
+d2 d1 d2 d1 d2 d1 d2 d1
+c2::m1 c2::destructor c2::m1 no-self c1::m1 /c2::m1 /c2::destructor no-self 1 {no next method implementation}
+==== 8.6 stdin ====
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c2: 1 method implementation by "c2" not reachable from here TCL OO CLASS_NOT_REACHABLE
+nextto oo::object: 1 method has no non-filter implementation by "oo::object" TCL OO CLASS_NOT_THERE
+self next: 0 ::c1 m1 TCL OO CLASS_NOT_THERE
+self object: 0  TCL OO CLASS_NOT_THERE
+self class: 0 ::c2 TCL OO CLASS_NOT_THERE
+self call: 0 {{method m1 ::c2 method} {method m1 ::c1 method}} 0 TCL OO CLASS_NOT_THERE
+self namespace: 0 ::oo::Obj13 TCL OO CLASS_NOT_THERE
+my m2: 1 invalid command name "my" TCL LOOKUP COMMAND my
+my foo: 1 invalid command name "my" TCL LOOKUP COMMAND my
+self: 0  TCL LOOKUP COMMAND my
+self method: 0 m1 TCL LOOKUP COMMAND my
+self target: 1 not inside a filtering context TCL OO UNMATCHED_CONTEXT
+nextto c1 a: 1 no next method implementation TCL OO NOTHING_NEXT
+next a: 1 no next method implementation TCL OO NOTHING_NEXT
+0
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 method has no non-filter implementation by "c1" TCL OO CLASS_NOT_THERE
+self next: 0  TCL OO CLASS_NOT_THERE
+my m2: 1 invalid command name "my" TCL LOOKUP COMMAND my
+self: 0  TCL LOOKUP COMMAND my
+0
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 method has no non-filter implementation by "c1" TCL OO CLASS_NOT_THERE
+self next: 0  TCL OO CLASS_NOT_THERE
+self: 0  TCL OO CLASS_NOT_THERE
+0
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 method has no non-filter implementation by "c1" TCL OO CLASS_NOT_THERE
+self next: 0  TCL OO CLASS_NOT_THERE
+self class: 1 method not defined by a class TCL OO UNMATCHED_CONTEXT
+self call: 0 {{method m5 object method}} 0 TCL OO UNMATCHED_CONTEXT
+self: 0  TCL OO UNMATCHED_CONTEXT
+0
+d2 d1 d2 d1 d2 d1 d2 d1
+c2::m1 c2::destructor c2::m1 no-self c1::m1 /c2::m1 /c2::destructor no-self 1 {no next method implementation}
+==== 9.0 file ====
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c2: 1 method implementation by "c2" not reachable from here TCL OO CLASS_NOT_REACHABLE
+nextto oo::object: 1 method has no non-filter implementation by "oo::object" TCL OO CLASS_NOT_THERE
+self next: 0 ::c1 m1 TCL OO CLASS_NOT_THERE
+self object: 0  TCL OO CLASS_NOT_THERE
+self class: 0 ::c2 TCL OO CLASS_NOT_THERE
+self call: 0 {{method m1 ::c2 method} {method m1 ::c1 method}} 0 TCL OO CLASS_NOT_THERE
+self namespace: 0 ::oo::Obj24 TCL OO CLASS_NOT_THERE
+my m2: 1 invalid command name "my" TCL LOOKUP COMMAND my
+my foo: 1 invalid command name "my" TCL LOOKUP COMMAND my
+self: 0  TCL LOOKUP COMMAND my
+self method: 0 m1 TCL LOOKUP COMMAND my
+self target: 1 not inside a filtering context TCL OO UNMATCHED_CONTEXT
+nextto c1 a: 1 no next method implementation TCL OO NOTHING_NEXT
+next a: 1 no next method implementation TCL OO NOTHING_NEXT
+0
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 method has no non-filter implementation by "c1" TCL OO CLASS_NOT_THERE
+self next: 0  TCL OO CLASS_NOT_THERE
+my m2: 1 invalid command name "my" TCL LOOKUP COMMAND my
+self: 0  TCL LOOKUP COMMAND my
+0
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 method has no non-filter implementation by "c1" TCL OO CLASS_NOT_THERE
+self next: 0  TCL OO CLASS_NOT_THERE
+self: 0  TCL OO CLASS_NOT_THERE
+0
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 method has no non-filter implementation by "c1" TCL OO CLASS_NOT_THERE
+self next: 0  TCL OO CLASS_NOT_THERE
+self class: 1 method not defined by a class TCL OO UNMATCHED_CONTEXT
+self call: 0 {{method m5 object method}} 0 TCL OO UNMATCHED_CONTEXT
+self: 0  TCL OO UNMATCHED_CONTEXT
+0
+d2 d1 d2 d1 d2 d1 d2 d1
+c2::m1 c2::destructor c2::m1 no-self c1::m1 /c2::m1 /c2::destructor no-self 1 {no next method implementation}
+==== 9.0 stdin ====
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c2: 1 method implementation by "c2" not reachable from here TCL OO CLASS_NOT_REACHABLE
+nextto oo::object: 1 method has no non-filter implementation by "oo::object" TCL OO CLASS_NOT_THERE
+self next: 0 ::c1 m1 TCL OO CLASS_NOT_THERE
+self object: 0  TCL OO CLASS_NOT_THERE
+self class: 0 ::c2 TCL OO CLASS_NOT_THERE
+self call: 0 {{method m1 ::c2 method} {method m1 ::c1 method}} 0 TCL OO CLASS_NOT_THERE
+self namespace: 0 ::oo::Obj24 TCL OO CLASS_NOT_THERE
+my m2: 1 invalid command name "my" TCL LOOKUP COMMAND my
+my foo: 1 invalid command name "my" TCL LOOKUP COMMAND my
+self: 0  TCL LOOKUP COMMAND my
+self method: 0 m1 TCL LOOKUP COMMAND my
+self target: 1 not inside a filtering context TCL OO UNMATCHED_CONTEXT
+nextto c1 a: 1 no next method implementation TCL OO NOTHING_NEXT
+next a: 1 no next method implementation TCL OO NOTHING_NEXT
+0
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 method has no non-filter implementation by "c1" TCL OO CLASS_NOT_THERE
+self next: 0  TCL OO CLASS_NOT_THERE
+my m2: 1 invalid command name "my" TCL LOOKUP COMMAND my
+self: 0  TCL LOOKUP COMMAND my
+0
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 method has no non-filter implementation by "c1" TCL OO CLASS_NOT_THERE
+self next: 0  TCL OO CLASS_NOT_THERE
+self: 0  TCL OO CLASS_NOT_THERE
+0
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 method has no non-filter implementation by "c1" TCL OO CLASS_NOT_THERE
+self next: 0  TCL OO CLASS_NOT_THERE
+self class: 1 method not defined by a class TCL OO UNMATCHED_CONTEXT
+self call: 0 {{method m5 object method}} 0 TCL OO UNMATCHED_CONTEXT
+self: 0  TCL OO UNMATCHED_CONTEXT
+0
+d2 d1 d2 d1 d2 d1 d2 d1
+c2::m1 c2::destructor c2::m1 no-self c1::m1 /c2::m1 /c2::destructor no-self 1 {no next method implementation}
+==== 9.1 file ====
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c2: 1 method implementation by "c2" not reachable from here TCL OO CLASS_NOT_REACHABLE
+nextto oo::object: 1 method has no non-filter implementation by "oo::object" TCL OO CLASS_NOT_THERE
+self next: 0 ::c1 m1 TCL OO CLASS_NOT_THERE
+self object: 0  TCL OO CLASS_NOT_THERE
+self class: 0 ::c2 TCL OO CLASS_NOT_THERE
+self call: 0 {{method m1 ::c2 method} {method m1 ::c1 method}} 0 TCL OO CLASS_NOT_THERE
+self namespace: 0 ::oo::Obj24 TCL OO CLASS_NOT_THERE
+my m2: 1 invalid command name "my" TCL LOOKUP COMMAND my
+my foo: 1 invalid command name "my" TCL LOOKUP COMMAND my
+self: 0  TCL LOOKUP COMMAND my
+self method: 0 m1 TCL LOOKUP COMMAND my
+self target: 1 not inside a filtering context TCL OO UNMATCHED_CONTEXT
+nextto c1 a: 1 no next method implementation TCL OO NOTHING_NEXT
+next a: 1 no next method implementation TCL OO NOTHING_NEXT
+0
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 method has no non-filter implementation by "c1" TCL OO CLASS_NOT_THERE
+self next: 0  TCL OO CLASS_NOT_THERE
+my m2: 1 invalid command name "my" TCL LOOKUP COMMAND my
+self: 0  TCL LOOKUP COMMAND my
+0
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 method has no non-filter implementation by "c1" TCL OO CLASS_NOT_THERE
+self next: 0  TCL OO CLASS_NOT_THERE
+self: 0  TCL OO CLASS_NOT_THERE
+0
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 method has no non-filter implementation by "c1" TCL OO CLASS_NOT_THERE
+self next: 0  TCL OO CLASS_NOT_THERE
+self class: 1 method not defined by a class TCL OO UNMATCHED_CONTEXT
+self call: 0 {{method m5 object method}} 0 TCL OO UNMATCHED_CONTEXT
+self: 0  TCL OO UNMATCHED_CONTEXT
+0
+d2 d1 d2 d1 d2 d1 d2 d1
+c2::m1 c2::destructor c2::m1 no-self c1::m1 /c2::m1 /c2::destructor no-self 1 {no next method implementation}
+==== 9.1 stdin ====
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c2: 1 method implementation by "c2" not reachable from here TCL OO CLASS_NOT_REACHABLE
+nextto oo::object: 1 method has no non-filter implementation by "oo::object" TCL OO CLASS_NOT_THERE
+self next: 0 ::c1 m1 TCL OO CLASS_NOT_THERE
+self object: 0  TCL OO CLASS_NOT_THERE
+self class: 0 ::c2 TCL OO CLASS_NOT_THERE
+self call: 0 {{method m1 ::c2 method} {method m1 ::c1 method}} 0 TCL OO CLASS_NOT_THERE
+self namespace: 0 ::oo::Obj24 TCL OO CLASS_NOT_THERE
+my m2: 1 invalid command name "my" TCL LOOKUP COMMAND my
+my foo: 1 invalid command name "my" TCL LOOKUP COMMAND my
+self: 0  TCL LOOKUP COMMAND my
+self method: 0 m1 TCL LOOKUP COMMAND my
+self target: 1 not inside a filtering context TCL OO UNMATCHED_CONTEXT
+nextto c1 a: 1 no next method implementation TCL OO NOTHING_NEXT
+next a: 1 no next method implementation TCL OO NOTHING_NEXT
+0
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 method has no non-filter implementation by "c1" TCL OO CLASS_NOT_THERE
+self next: 0  TCL OO CLASS_NOT_THERE
+my m2: 1 invalid command name "my" TCL LOOKUP COMMAND my
+self: 0  TCL LOOKUP COMMAND my
+0
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 method has no non-filter implementation by "c1" TCL OO CLASS_NOT_THERE
+self next: 0  TCL OO CLASS_NOT_THERE
+self: 0  TCL OO CLASS_NOT_THERE
+0
+D:0::c1 <destructor>
+next: 1 no next method implementation TCL OO NOTHING_NEXT
+nextto c1: 1 method has no non-filter implementation by "c1" TCL OO CLASS_NOT_THERE
+self next: 0  TCL OO CLASS_NOT_THERE
+self class: 1 method not defined by a class TCL OO UNMATCHED_CONTEXT
+self call: 0 {{method m5 object method}} 0 TCL OO UNMATCHED_CONTEXT
+self: 0  TCL OO UNMATCHED_CONTEXT
+0
+d2 d1 d2 d1 d2 d1 d2 d1
+c2::m1 c2::destructor c2::m1 no-self c1::m1 /c2::m1 /c2::destructor no-self 1 {no next method implementation}

@@ -28,7 +28,6 @@ use tcl_runtime_api::Completion;
 use tcl_syntax::text::TclText;
 use tcl_syntax::word_rules::WordValueRules;
 
-use crate::command::completion_from_tcl_error;
 use crate::interp::{Vm, err_wrong_args, ok};
 use crate::value::Value;
 
@@ -42,9 +41,12 @@ pub(crate) struct FrameOrigin {
 }
 
 impl FrameOrigin {
-    pub(crate) fn list_body(mut self, text: &str) -> Option<Self> {
-        let first = tcl_syntax::list::find_element(text, 0).ok()??;
-        let body = tcl_syntax::list::find_element(text, first.next).ok()??;
+    /// Where the element `index` of the list `text`, which starts here, does.
+    pub(crate) fn list_element(mut self, text: &str, index: usize) -> Option<Self> {
+        let mut body = tcl_syntax::list::find_element(text, 0).ok()??;
+        for _ in 0..index {
+            body = tcl_syntax::list::find_element(text, body.next).ok()??;
+        }
         if !body.literal {
             return None;
         }
@@ -56,7 +58,7 @@ impl FrameOrigin {
     }
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) enum ScriptFrame {
     #[default]
     Eval,
@@ -72,6 +74,18 @@ pub(crate) enum ScriptFrame {
         first_line: Option<u32>,
         display_file: Option<Rc<[u8]>>,
     },
+    /// A substitution in an expression evaluated apart from its command, with
+    /// its line in the expression.
+    Expression(u32),
+    /// A substitution in an expression evaluated apart from its command, whose
+    /// place it takes.
+    ReplacingExpression,
+}
+
+impl From<Option<FrameOrigin>> for ScriptFrame {
+    fn from(origin: Option<FrameOrigin>) -> Self {
+        origin.map_or(Self::Eval, Self::Source)
+    }
 }
 
 impl ScriptFrame {
@@ -90,6 +104,10 @@ impl ScriptFrame {
         };
         match self {
             Self::Eval => {}
+            Self::ReplacingExpression => context.shared = true,
+            Self::Expression(line) => {
+                context.origin.line_base = line.saturating_sub(1);
+            }
             Self::Source(origin) => context.origin = origin.clone(),
             Self::DirectSource(origin) => {
                 context.origin = origin.clone();
@@ -187,6 +205,10 @@ pub(crate) fn separate_evaluations<'asm>(
     covering
 }
 
+fn is_eval_region(region: &ErrorRegion) -> bool {
+    matches!(&region.frame, ErrorRegionFrame::Body(label) if label == "eval")
+}
+
 /// Inlined literal `eval` may still be a separate evaluation in C Tcl.
 pub(crate) fn inlined_eval_region<'asm>(
     asm: &'asm FunctionAsm,
@@ -196,9 +218,7 @@ pub(crate) fn inlined_eval_region<'asm>(
     asm.error_regions
         .iter()
         .filter(|region| {
-            matches!(&region.frame, ErrorRegionFrame::Body(label) if label == "eval")
-                && region.start <= span.start()
-                && span.end() <= region.end
+            is_eval_region(region) && region.start <= span.start() && span.end() <= region.end
         })
         .max_by_key(|region| region.start)
 }
@@ -282,6 +302,16 @@ fn expanded_words<'src>(
     Some(words)
 }
 
+/// `line`, which the instructions of `asm` count, as a line of its body. A
+/// procedure compiled with its file counts the file's lines.
+pub(crate) fn body_line(asm: &FunctionAsm, line: u32) -> u32 {
+    let line = match asm.body_base_line {
+        0 => line,
+        base => line.saturating_sub(base).saturating_add(1),
+    };
+    line.max(1)
+}
+
 impl CommandFrame {
     pub(crate) fn new(
         asm: Rc<FunctionAsm>,
@@ -354,12 +384,14 @@ impl CommandFrame {
         self.asm.instructions.get(self.pc.get())
     }
 
-    pub(crate) fn in_inlined_eval(&self) -> bool {
+    /// Whether the current command belongs to an inlined body that the release
+    /// compiles apart from the script holding it (`if`, a loop, `eval` unless
+    /// `eval_runs_directly`).
+    pub(crate) fn in_compiled_body(&self, eval_runs_directly: bool) -> bool {
         let in_region = |frame: &Self| {
-            frame
-                .instruction()
-                .and_then(|instruction| inlined_eval_region(&frame.asm, instruction))
-                .is_some()
+            separate_evaluations(&frame.asm, frame.instruction(), false)
+                .iter()
+                .any(|region| !(eval_runs_directly && is_eval_region(region)))
         };
         let shared_caller = |frame: &Self| {
             frame
@@ -368,10 +400,18 @@ impl CommandFrame {
                 .then(|| frame.caller.borrow().upgrade())
                 .flatten()
         };
-        // A substitution can use a separate activation inside an inlined eval.
+        // A substitution can use a separate activation inside an inlined body.
         in_region(self)
             || std::iter::successors(shared_caller(self), |frame| shared_caller(frame))
                 .any(|frame| in_region(&frame))
+    }
+
+    /// The operand line of the instruction being executed
+    /// ([`Instruction::expression_line`]).
+    pub(crate) fn expression_line(&self) -> Option<u32> {
+        self.instruction()
+            .map(|instruction| instruction.expression_line)
+            .filter(|line| *line != 0)
     }
 
     fn position(&self) -> (&str, u32) {
@@ -382,13 +422,32 @@ impl CommandFrame {
     }
 
     fn reported_line(&self, line: u32) -> u32 {
-        let line = if self.asm.body_base_line == 0 {
-            line
-        } else {
-            line.saturating_sub(self.asm.body_base_line)
-                .saturating_add(1)
-        };
-        self.context.origin.line_base.saturating_add(line.max(1))
+        let line = body_line(&self.asm, line);
+        self.context.origin.line_base.saturating_add(line)
+    }
+
+    /// `line`, which the frame's instructions count, as a line of its body.
+    pub(crate) fn body_line(&self, line: u32) -> u32 {
+        body_line(&self.asm, line)
+    }
+
+    /// Whether the release runs the frame's current command as code compiled
+    /// with the script holding it.
+    pub(crate) fn runs_compiled_command(&self) -> bool {
+        self.instruction()
+            .is_some_and(|at| at.evaluation == tcl_runtime_api::CommandEvaluation::Compiled)
+    }
+
+    /// The line of the last of the current command's `argc` words, as
+    /// [`Self::argument_line`] counts, where they all are literal.
+    pub(crate) fn last_literal_line(
+        &self,
+        config: tcl_lexer::LexerConfig,
+        argc: usize,
+    ) -> Option<u32> {
+        (1..argc)
+            .try_fold(0, |_, index| self.literal_word_line(config, index, argc))
+            .map(|line| self.body_line(line))
     }
 
     pub(crate) fn literal_argument_at_index(
@@ -412,6 +471,16 @@ impl CommandFrame {
         self.literal_word_location(config, CommandWord::FromEnd(from_end), Some(value))
     }
 
+    /// Where the current command starts.
+    pub(crate) fn command_origin(&self) -> Option<FrameOrigin> {
+        let file = self.effective_file()?;
+        let (_, line) = self.position();
+        Some(FrameOrigin {
+            line_base: line.saturating_sub(1),
+            file: Some(file),
+        })
+    }
+
     fn literal_word_location(
         &self,
         config: tcl_lexer::LexerConfig,
@@ -419,7 +488,52 @@ impl CommandFrame {
         value: Option<&Value>,
     ) -> Option<FrameOrigin> {
         let file = self.effective_file()?;
-        let (command, line) = self.position();
+        let (_, line) = self.position();
+        let line_offset = self.literal_word_lines(config, position, value)?;
+        Some(FrameOrigin {
+            line_base: line.saturating_add(line_offset).saturating_sub(1),
+            file: Some(file),
+        })
+    }
+
+    /// The line the word at `index` of the `argc` words of the current command
+    /// starts on, as its instructions count lines: the command's own line
+    /// where the word is no literal.
+    pub(crate) fn argument_line(
+        &self,
+        config: tcl_lexer::LexerConfig,
+        index: usize,
+        argc: usize,
+    ) -> u32 {
+        self.literal_word_line(config, index, argc)
+            .unwrap_or_else(|| self.command_line())
+    }
+
+    /// [`Self::argument_line`] for a word that is a literal.
+    pub(crate) fn literal_word_line(
+        &self,
+        config: tcl_lexer::LexerConfig,
+        index: usize,
+        argc: usize,
+    ) -> Option<u32> {
+        let word = CommandWord::Index { index, argc };
+        let lines = self.literal_word_lines(config, word, None)?;
+        Some(self.command_line().saturating_add(lines))
+    }
+
+    fn command_line(&self) -> u32 {
+        self.instruction()
+            .map_or(1, |instruction| instruction.error_info_text().1.max(1))
+    }
+
+    /// The lines of the current command ahead of a literal word of it.
+    fn literal_word_lines(
+        &self,
+        config: tcl_lexer::LexerConfig,
+        position: CommandWord,
+        value: Option<&Value>,
+    ) -> Option<u32> {
+        let (command, _) = self.position();
         let tokens = Lexer::with_config(command, config).tokenise_all().ok()?;
         let grouped = group_commands(&tokens, command, config);
         let [entry] = grouped.as_slice() else {
@@ -468,11 +582,7 @@ impl CommandFrame {
         if value.is_some_and(|value| text.as_ref() != value.to_str().as_ref()) {
             return None;
         }
-        let line_offset = source_map.position_at(*start).line;
-        Some(FrameOrigin {
-            line_base: line.saturating_add(line_offset).saturating_sub(1),
-            file: Some(file),
-        })
+        Some(source_map.position_at(*start).line)
     }
 
     /// The frame's dictionary. `evaluation` selects the command around one of
@@ -527,7 +637,7 @@ impl CommandFrame {
                     Value::string("method"),
                     Value::string(name.as_str()),
                     Value::string(*declaring_key),
-                    Value::string(crate::cmd_oo::live_display_name(vm, *declaring)),
+                    Value::string(crate::cmd_oo::display_oo(vm, *declaring)),
                 ]);
             }
             None => {}
@@ -546,7 +656,7 @@ impl CommandFrame {
     }
 }
 
-pub(crate) fn info_frame(vm: &Vm, args: &[Value]) -> Completion<Value> {
+pub(crate) fn info_frame(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let mut frames = Vec::new();
     let mut current = vm.command_frame.clone();
     let mut replaced = false;
@@ -563,9 +673,10 @@ pub(crate) fn info_frame(vm: &Vm, args: &[Value]) -> Completion<Value> {
     match args {
         [] => ok(Value::int(depth)),
         [number] => {
-            let number_value = match number.as_c_int() {
+            let release = vm.runtime_version();
+            let number_value = match tcl_cmd_core::index::read_c_int(vm, number, release) {
                 Ok(n) => i64::from(n),
-                Err(error) => return completion_from_tcl_error(error),
+                Err(error) => return vm.cmd_error(error),
             };
             let distance = if number_value > 0 {
                 depth - number_value
@@ -583,9 +694,6 @@ pub(crate) fn info_frame(vm: &Vm, args: &[Value]) -> Completion<Value> {
                 |(frame, evaluation)| frame.value(vm, *evaluation),
             ))
         }
-        _ => {
-            let invoked = vm.invoked_name().unwrap_or("info");
-            err_wrong_args(&format!("{invoked} frame ?number?"))
-        }
+        _ => err_wrong_args("info frame ?number?"),
     }
 }

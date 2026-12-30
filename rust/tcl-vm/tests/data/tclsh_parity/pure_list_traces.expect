@@ -1,0 +1,1800 @@
+==== 8.4 file ====
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 p"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 p 1"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("eval" body line 1)
+    invoked from within
+"eval p 1"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: p 1"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+    (procedure "t" line 1)
+    invoked from within
+"t [list p]"
+==== 8.4 stdin ====
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 p"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 p 1"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("eval" body line 1)
+    invoked from within
+"eval p 1"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: p 1"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+    (procedure "t" line 1)
+    invoked from within
+"t [list p]"
+==== 8.5 file ====
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 p"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 p 1"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("eval" body line 1)
+    invoked from within
+"eval p 1"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: p 1"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+    (procedure "t" line 1)
+    invoked from within
+"t [list p]"
+==== 8.5 stdin ====
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 p"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 p 1"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("eval" body line 1)
+    invoked from within
+"eval p 1"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: p 1"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+    (procedure "t" line 1)
+    invoked from within
+"t [list p]"
+==== 8.6 file ====
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 p"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 p 1"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("eval" body line 1)
+    invoked from within
+"eval p 1"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: p 1"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+    (procedure "t" line 1)
+    invoked from within
+"t [list p]"
+==== 8.6 stdin ====
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 p"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 p 1"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("eval" body line 1)
+    invoked from within
+"eval p 1"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: p 1"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+    (procedure "t" line 1)
+    invoked from within
+"t [list p]"
+==== 9.0 file ====
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 p"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 p 1"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("eval" body line 1)
+    invoked from within
+"eval p 1"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: p 1"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+    (procedure "t" line 1)
+    invoked from within
+"t [list p]"
+==== 9.0 stdin ====
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 p"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 p 1"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("eval" body line 1)
+    invoked from within
+"eval p 1"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: p 1"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+    (procedure "t" line 1)
+    invoked from within
+"t [list p]"
+==== 9.1 file ====
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 p"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 p 1"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("eval" body line 1)
+    invoked from within
+"eval p 1"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: p 1"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+    (procedure "t" line 1)
+    invoked from within
+"t [list p]"
+==== 9.1 stdin ====
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    ("eval" body line 1)
+    invoked from within
+"eval $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+invalid command name "nope"
+    while executing
+"nope"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: $s"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 p"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 p 1"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    ("eval" body line 1)
+    invoked from within
+"eval p 1"
+
+wrong # args: should be "p"
+    while executing
+"p 1"
+    (in namespace eval "::" script line 1)
+    invoked from within
+"namespace eval :: p 1"
+
+x
+    while executing
+"error x"
+    (procedure "p" line 1)
+    invoked from within
+"p"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+    (procedure "t" line 1)
+    invoked from within
+"t [list p]"

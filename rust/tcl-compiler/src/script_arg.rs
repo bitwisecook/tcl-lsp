@@ -130,11 +130,11 @@ fn drop_leading_word(seg: &SegmentedCommand) -> Option<SegmentedCommand> {
             .collect(),
         is_partial: seg.is_partial,
         partial_delimiter: seg.partial_delimiter,
-        // `{*}` markers are per-word and the leading word is gone; a list
-        // build never carries one anyway (it would make the word count
-        // unknowable, and `list_quoted_command_segment` requires a literal
-        // head).
-        expand_word: None,
+        expand_word: seg
+            .expand_word
+            .as_ref()
+            .and_then(|marks| marks.get(1..))
+            .map(<[bool]>::to_vec),
         preceding_comment: None,
     })
 }

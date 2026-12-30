@@ -1,0 +1,1014 @@
+==== 8.4 file ====
+read
+0 hi NONE
+0 0 NONE
+0 {} NONE
+0 1 NONE
+0 -1 NONE
+1 {error during seek on "FILE": invalid argument} {POSIX EINVAL {invalid argument}}
+1 {channel "FILE" wasn't opened for writing} NONE
+0 {} NONE
+0 {b
+} NONE
+0 2 NONE
+0 {} NONE
+0 {o
+} NONE
+1 e NONE
+0 {o
+} NONE
+1 {child process exited abnormally} {CHILDSTATUS PID 3}
+0 {o
+} NONE
+1 e {CHILDSTATUS PID 3}
+0 {} NONE
+1 {child killed: kill signal} {CHILDKILLED PID SIGKILL {kill signal}}
+0 a NONE
+0 b NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 ab NONE
+0 cd NONE
+0 ef NONE
+0 1 NONE
+0 {} NONE
+0 1 NONE
+0 full NONE
+0 auto NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -translation auto} NONE
+0 abc NONE
+0 {} NONE
+write
+0 {} NONE
+1 {channel "FILE" wasn't opened for reading} NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -translation lf} NONE
+0 {} NONE
+0 hello NONE
+0 {} NONE
+1 e NONE
+0 hello NONE
+both
+0 {} NONE
+0 {} NONE
+0 one NONE
+0 {} NONE
+0 {} NONE
+0 two NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {{} {}} -translation {auto lf}} NONE
+0 {} NONE
+errors
+open | failed {illegal use of | or |& in command} NONE
+open {|\{} failed {unmatched open brace in list} NONE
+open |nosuch failed {couldn't execute "nosuch": no such file or directory} {POSIX ENOENT {no such file or directory}}
+open {{|echo a > x1}} failed {can't read output from command: standard output was redirected} NONE
+open {{|cat < /dev/null} w} failed {can't write input to command: standard input was redirected} NONE
+open {{|cat < nofile}} failed {couldn't read file "nofile": no such file or directory} {POSIX ENOENT {no such file or directory}}
+open {{|cat |}} failed {illegal use of | or |& in command} NONE
+open {{|echo a} foo} failed {illegal access mode "foo"} NONE
+0 {a &
+} NONE
+0 {} NONE
+open {{| echo a} rb} failed {illegal access mode "rb"} NONE
+1 {can not find channel named "illegal access mode "rb""} NONE
+1 {can not find channel named "illegal access mode "rb""} NONE
+1 {can not find channel named "illegal access mode "rb""} NONE
+0 {a
+} NONE
+0 {} NONE
+1 {error writing "FILE": broken pipe} {POSIX EPIPE {broken pipe}}
+0 {} NONE
+0 1 NONE
+0 {} NONE
+0 a NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 a NONE
+1
+0
+hi
+==== 8.4 stdin ====
+read
+0 hi NONE
+0 0 NONE
+0 {} NONE
+0 1 NONE
+0 -1 NONE
+1 {error during seek on "FILE": invalid argument} {POSIX EINVAL {invalid argument}}
+1 {channel "FILE" wasn't opened for writing} NONE
+0 {} NONE
+0 {b
+} NONE
+0 2 NONE
+0 {} NONE
+0 {o
+} NONE
+1 e NONE
+0 {o
+} NONE
+1 {child process exited abnormally} {CHILDSTATUS PID 3}
+0 {o
+} NONE
+1 e {CHILDSTATUS PID 3}
+0 {} NONE
+1 {child killed: kill signal} {CHILDKILLED PID SIGKILL {kill signal}}
+0 a NONE
+0 b NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 ab NONE
+0 cd NONE
+0 ef NONE
+0 1 NONE
+0 {} NONE
+0 1 NONE
+0 full NONE
+0 auto NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -translation auto} NONE
+0 abc NONE
+0 {} NONE
+write
+0 {} NONE
+1 {channel "FILE" wasn't opened for reading} NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -translation lf} NONE
+0 {} NONE
+0 hello NONE
+0 {} NONE
+1 e NONE
+0 hello NONE
+both
+0 {} NONE
+0 {} NONE
+0 one NONE
+0 {} NONE
+0 {} NONE
+0 two NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {{} {}} -translation {auto lf}} NONE
+0 {} NONE
+errors
+open | failed {illegal use of | or |& in command} NONE
+open {|\{} failed {unmatched open brace in list} NONE
+open |nosuch failed {couldn't execute "nosuch": no such file or directory} {POSIX ENOENT {no such file or directory}}
+open {{|echo a > x1}} failed {can't read output from command: standard output was redirected} NONE
+open {{|cat < /dev/null} w} failed {can't write input to command: standard input was redirected} NONE
+open {{|cat < nofile}} failed {couldn't read file "nofile": no such file or directory} {POSIX ENOENT {no such file or directory}}
+open {{|cat |}} failed {illegal use of | or |& in command} NONE
+open {{|echo a} foo} failed {illegal access mode "foo"} NONE
+0 {a &
+} NONE
+0 {} NONE
+open {{| echo a} rb} failed {illegal access mode "rb"} NONE
+1 {can not find channel named "illegal access mode "rb""} NONE
+1 {can not find channel named "illegal access mode "rb""} NONE
+1 {can not find channel named "illegal access mode "rb""} NONE
+0 {a
+} NONE
+0 {} NONE
+1 {error writing "FILE": broken pipe} {POSIX EPIPE {broken pipe}}
+0 {} NONE
+0 1 NONE
+0 {} NONE
+0 a NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 a NONE
+1
+0
+hi
+==== 8.5 file ====
+read
+0 hi NONE
+0 0 NONE
+0 {} NONE
+0 1 NONE
+0 -1 NONE
+1 {error during seek on "FILE": invalid argument} {POSIX EINVAL {invalid argument}}
+1 {channel "FILE" wasn't opened for writing} NONE
+0 {} NONE
+0 {b
+} NONE
+0 2 NONE
+0 {} NONE
+0 {o
+} NONE
+1 e NONE
+0 {o
+} NONE
+1 {child process exited abnormally} {CHILDSTATUS PID 3}
+0 {o
+} NONE
+1 e {CHILDSTATUS PID 3}
+0 {} NONE
+1 {child killed: kill signal} {CHILDKILLED PID SIGKILL {kill signal}}
+0 a NONE
+0 b NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 ab NONE
+0 cd NONE
+0 ef NONE
+0 1 NONE
+0 {} NONE
+0 1 NONE
+0 full NONE
+0 auto NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -translation auto} NONE
+0 abc NONE
+0 {} NONE
+write
+0 {} NONE
+1 {channel "FILE" wasn't opened for reading} NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -translation lf} NONE
+0 {} NONE
+0 hello NONE
+0 {} NONE
+1 e NONE
+0 hello NONE
+both
+0 {} NONE
+0 {} NONE
+0 one NONE
+0 {} NONE
+0 {} NONE
+0 two NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {{} {}} -translation {auto lf}} NONE
+0 {} NONE
+errors
+open | failed {illegal use of | or |& in command} NONE
+open {|\{} failed {unmatched open brace in list} NONE
+open |nosuch failed {couldn't execute "nosuch": no such file or directory} {POSIX ENOENT {no such file or directory}}
+open {{|echo a > x1}} failed {can't read output from command: standard output was redirected} NONE
+open {{|cat < /dev/null} w} failed {can't write input to command: standard input was redirected} NONE
+open {{|cat < nofile}} failed {couldn't read file "nofile": no such file or directory} {POSIX ENOENT {no such file or directory}}
+open {{|cat |}} failed {illegal use of | or |& in command} NONE
+open {{|echo a} foo} failed {illegal access mode "foo"} NONE
+0 {a &
+} NONE
+0 {} NONE
+0 lf NONE
+0 {a
+} NONE
+0 {} NONE
+0 {a
+} NONE
+0 {} NONE
+1 {error writing "FILE": broken pipe} {POSIX EPIPE {broken pipe}}
+0 {} NONE
+0 1 NONE
+0 {} NONE
+0 a NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 a NONE
+1
+0
+hi
+==== 8.5 stdin ====
+read
+0 hi NONE
+0 0 NONE
+0 {} NONE
+0 1 NONE
+0 -1 NONE
+1 {error during seek on "FILE": invalid argument} {POSIX EINVAL {invalid argument}}
+1 {channel "FILE" wasn't opened for writing} NONE
+0 {} NONE
+0 {b
+} NONE
+0 2 NONE
+0 {} NONE
+0 {o
+} NONE
+1 e NONE
+0 {o
+} NONE
+1 {child process exited abnormally} {CHILDSTATUS PID 3}
+0 {o
+} NONE
+1 e {CHILDSTATUS PID 3}
+0 {} NONE
+1 {child killed: kill signal} {CHILDKILLED PID SIGKILL {kill signal}}
+0 a NONE
+0 b NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 ab NONE
+0 cd NONE
+0 ef NONE
+0 1 NONE
+0 {} NONE
+0 1 NONE
+0 full NONE
+0 auto NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -translation auto} NONE
+0 abc NONE
+0 {} NONE
+write
+0 {} NONE
+1 {channel "FILE" wasn't opened for reading} NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -translation lf} NONE
+0 {} NONE
+0 hello NONE
+0 {} NONE
+1 e NONE
+0 hello NONE
+both
+0 {} NONE
+0 {} NONE
+0 one NONE
+0 {} NONE
+0 {} NONE
+0 two NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {{} {}} -translation {auto lf}} NONE
+0 {} NONE
+errors
+open | failed {illegal use of | or |& in command} NONE
+open {|\{} failed {unmatched open brace in list} NONE
+open |nosuch failed {couldn't execute "nosuch": no such file or directory} {POSIX ENOENT {no such file or directory}}
+open {{|echo a > x1}} failed {can't read output from command: standard output was redirected} NONE
+open {{|cat < /dev/null} w} failed {can't write input to command: standard input was redirected} NONE
+open {{|cat < nofile}} failed {couldn't read file "nofile": no such file or directory} {POSIX ENOENT {no such file or directory}}
+open {{|cat |}} failed {illegal use of | or |& in command} NONE
+open {{|echo a} foo} failed {illegal access mode "foo"} NONE
+0 {a &
+} NONE
+0 {} NONE
+0 lf NONE
+0 {a
+} NONE
+0 {} NONE
+0 {a
+} NONE
+0 {} NONE
+1 {error writing "FILE": broken pipe} {POSIX EPIPE {broken pipe}}
+0 {} NONE
+0 1 NONE
+0 {} NONE
+0 a NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 a NONE
+1
+0
+hi
+==== 8.6 file ====
+read
+0 hi NONE
+0 0 NONE
+0 {} NONE
+0 1 NONE
+0 -1 NONE
+1 {error during seek on "FILE": invalid argument} {POSIX EINVAL {invalid argument}}
+1 {channel "FILE" wasn't opened for writing} NONE
+0 {} NONE
+0 {b
+} NONE
+0 2 NONE
+0 {} NONE
+0 {o
+} NONE
+1 e NONE
+0 {o
+} NONE
+1 {child process exited abnormally} {CHILDSTATUS PID 3}
+0 {o
+} NONE
+1 e {CHILDSTATUS PID 3}
+0 {} NONE
+1 {child killed: kill signal} {CHILDKILLED PID SIGKILL {kill signal}}
+0 a NONE
+0 b NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 ab NONE
+0 cd NONE
+0 ef NONE
+0 1 NONE
+0 {} NONE
+0 1 NONE
+0 full NONE
+0 auto NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -translation auto} NONE
+0 abc NONE
+0 {} NONE
+write
+0 {} NONE
+1 {channel "FILE" wasn't opened for reading} NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -translation lf} NONE
+0 {} NONE
+0 hello NONE
+0 {} NONE
+1 e NONE
+0 hello NONE
+both
+0 {} NONE
+0 {} NONE
+0 one NONE
+0 {} NONE
+0 {} NONE
+0 two NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {{} {}} -translation {auto lf}} NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 {one
+} NONE
+0 1 NONE
+1 {channel "FILE" wasn't opened for writing} NONE
+1 {Half-close of write-side not possible, side not opened or already closed} NONE
+0 {} NONE
+0 {} NONE
+1 {channel "FILE" wasn't opened for reading} NONE
+0 {} NONE
+1 {can not find channel named "FILE"} {TCL LOOKUP CHANNEL FILE}
+0 {} NONE
+0 {} NONE
+0 {a
+b
+} NONE
+0 {} NONE
+1 {can not find channel named "FILE"} {TCL LOOKUP CHANNEL FILE}
+errors
+open | failed {illegal use of | or |& in command} {TCL OPERATION EXEC PIPESYNTAX}
+open {|\{} failed {unmatched open brace in list} {TCL VALUE LIST BRACE}
+open |nosuch failed {couldn't execute "nosuch": no such file or directory} {POSIX ENOENT {no such file or directory}}
+open {{|echo a > x1}} failed {can't read output from command: standard output was redirected} {TCL OPERATION EXEC BADREDIRECT}
+open {{|cat < /dev/null} w} failed {can't write input to command: standard input was redirected} {TCL OPERATION EXEC BADREDIRECT}
+open {{|cat < nofile}} failed {couldn't read file "nofile": no such file or directory} {POSIX ENOENT {no such file or directory}}
+open {{|cat |}} failed {illegal use of | or |& in command} {TCL OPERATION EXEC PIPESYNTAX}
+open {{|echo a} foo} failed {illegal access mode "foo"} NONE
+0 {a &
+} NONE
+0 {} NONE
+0 lf NONE
+0 {a
+} NONE
+0 {} NONE
+0 {a
+} NONE
+0 {} NONE
+1 {error writing "FILE": broken pipe} {POSIX EPIPE {broken pipe}}
+0 {} NONE
+0 1 NONE
+0 {} NONE
+0 a NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 a NONE
+1
+0
+hi
+==== 8.6 stdin ====
+read
+0 hi NONE
+0 0 NONE
+0 {} NONE
+0 1 NONE
+0 -1 NONE
+1 {error during seek on "FILE": invalid argument} {POSIX EINVAL {invalid argument}}
+1 {channel "FILE" wasn't opened for writing} NONE
+0 {} NONE
+0 {b
+} NONE
+0 2 NONE
+0 {} NONE
+0 {o
+} NONE
+1 e NONE
+0 {o
+} NONE
+1 {child process exited abnormally} {CHILDSTATUS PID 3}
+0 {o
+} NONE
+1 e {CHILDSTATUS PID 3}
+0 {} NONE
+1 {child killed: kill signal} {CHILDKILLED PID SIGKILL {kill signal}}
+0 a NONE
+0 b NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 ab NONE
+0 cd NONE
+0 ef NONE
+0 1 NONE
+0 {} NONE
+0 1 NONE
+0 full NONE
+0 auto NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -translation auto} NONE
+0 abc NONE
+0 {} NONE
+write
+0 {} NONE
+1 {channel "FILE" wasn't opened for reading} NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -translation lf} NONE
+0 {} NONE
+0 hello NONE
+0 {} NONE
+1 e NONE
+0 hello NONE
+both
+0 {} NONE
+0 {} NONE
+0 one NONE
+0 {} NONE
+0 {} NONE
+0 two NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {{} {}} -translation {auto lf}} NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 {one
+} NONE
+0 1 NONE
+1 {channel "FILE" wasn't opened for writing} NONE
+1 {Half-close of write-side not possible, side not opened or already closed} NONE
+0 {} NONE
+0 {} NONE
+1 {channel "FILE" wasn't opened for reading} NONE
+0 {} NONE
+1 {can not find channel named "FILE"} {TCL LOOKUP CHANNEL FILE}
+0 {} NONE
+0 {} NONE
+0 {a
+b
+} NONE
+0 {} NONE
+1 {can not find channel named "FILE"} {TCL LOOKUP CHANNEL FILE}
+errors
+open | failed {illegal use of | or |& in command} {TCL OPERATION EXEC PIPESYNTAX}
+open {|\{} failed {unmatched open brace in list} {TCL VALUE LIST BRACE}
+open |nosuch failed {couldn't execute "nosuch": no such file or directory} {POSIX ENOENT {no such file or directory}}
+open {{|echo a > x1}} failed {can't read output from command: standard output was redirected} {TCL OPERATION EXEC BADREDIRECT}
+open {{|cat < /dev/null} w} failed {can't write input to command: standard input was redirected} {TCL OPERATION EXEC BADREDIRECT}
+open {{|cat < nofile}} failed {couldn't read file "nofile": no such file or directory} {POSIX ENOENT {no such file or directory}}
+open {{|cat |}} failed {illegal use of | or |& in command} {TCL OPERATION EXEC PIPESYNTAX}
+open {{|echo a} foo} failed {illegal access mode "foo"} NONE
+0 {a &
+} NONE
+0 {} NONE
+0 lf NONE
+0 {a
+} NONE
+0 {} NONE
+0 {a
+} NONE
+0 {} NONE
+1 {error writing "FILE": broken pipe} {POSIX EPIPE {broken pipe}}
+0 {} NONE
+0 1 NONE
+0 {} NONE
+0 a NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 a NONE
+1
+0
+hi
+==== 9.0 file ====
+read
+0 hi NONE
+0 0 NONE
+0 {} NONE
+0 1 NONE
+0 -1 NONE
+1 {error during seek on "FILE": invalid argument} {POSIX EINVAL {invalid argument}}
+1 {channel "FILE" wasn't opened for writing} NONE
+0 {} NONE
+0 {b
+} NONE
+0 2 NONE
+0 {} NONE
+0 {o
+} NONE
+1 e NONE
+0 {o
+} NONE
+1 {child process exited abnormally} {CHILDSTATUS PID 3}
+0 {o
+} NONE
+1 e {CHILDSTATUS PID 3}
+0 {} NONE
+1 {child killed: kill signal} {CHILDKILLED PID SIGKILL {kill signal}}
+0 a NONE
+0 b NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 ab NONE
+0 cd NONE
+0 ef NONE
+0 1 NONE
+0 {} NONE
+0 1 NONE
+0 full NONE
+0 auto NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -profile strict -translation auto} NONE
+0 abc NONE
+0 {} NONE
+write
+0 {} NONE
+1 {channel "FILE" wasn't opened for reading} NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -profile strict -translation lf} NONE
+0 {} NONE
+0 hello NONE
+0 {} NONE
+1 e NONE
+0 hello NONE
+both
+0 {} NONE
+0 {} NONE
+0 one NONE
+0 {} NONE
+0 {} NONE
+0 two NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -profile strict -translation {auto lf}} NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 {one
+} NONE
+0 1 NONE
+1 {channel "FILE" wasn't opened for writing} NONE
+1 {Half-close of write-side not possible, side not opened or already closed} NONE
+0 {} NONE
+0 {} NONE
+1 {channel "FILE" wasn't opened for reading} NONE
+0 {} NONE
+1 {can not find channel named "FILE"} {TCL LOOKUP CHANNEL FILE}
+0 {} NONE
+0 {} NONE
+0 {a
+b
+} NONE
+0 {} NONE
+1 {can not find channel named "FILE"} {TCL LOOKUP CHANNEL FILE}
+errors
+open | failed {illegal use of | or |& in command} {TCL OPERATION EXEC PIPESYNTAX}
+open {|\{} failed {unmatched open brace in list} {TCL VALUE LIST BRACE}
+open |nosuch failed {couldn't execute "nosuch": no such file or directory} {POSIX ENOENT {no such file or directory}}
+open {{|echo a > x1}} failed {can't read output from command: standard output was redirected} {TCL OPERATION EXEC BADREDIRECT}
+open {{|cat < /dev/null} w} failed {can't write input to command: standard input was redirected} {TCL OPERATION EXEC BADREDIRECT}
+open {{|cat < nofile}} failed {couldn't read file "nofile": no such file or directory} {POSIX ENOENT {no such file or directory}}
+open {{|cat |}} failed {illegal use of | or |& in command} {TCL OPERATION EXEC PIPESYNTAX}
+open {{|echo a} foo} failed {illegal access mode "foo"} {TCL OPENMODE INVALID}
+0 {a &
+} NONE
+0 {} NONE
+0 lf NONE
+0 {a
+} NONE
+0 {} NONE
+0 {a
+} NONE
+0 {} NONE
+1 {error writing "FILE": broken pipe} {POSIX EPIPE {broken pipe}}
+0 {} NONE
+0 1 NONE
+0 {} NONE
+0 a NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 a NONE
+1
+0
+hi
+==== 9.0 stdin ====
+read
+0 hi NONE
+0 0 NONE
+0 {} NONE
+0 1 NONE
+0 -1 NONE
+1 {error during seek on "FILE": invalid argument} {POSIX EINVAL {invalid argument}}
+1 {channel "FILE" wasn't opened for writing} NONE
+0 {} NONE
+0 {b
+} NONE
+0 2 NONE
+0 {} NONE
+0 {o
+} NONE
+1 e NONE
+0 {o
+} NONE
+1 {child process exited abnormally} {CHILDSTATUS PID 3}
+0 {o
+} NONE
+1 e {CHILDSTATUS PID 3}
+0 {} NONE
+1 {child killed: kill signal} {CHILDKILLED PID SIGKILL {kill signal}}
+0 a NONE
+0 b NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 ab NONE
+0 cd NONE
+0 ef NONE
+0 1 NONE
+0 {} NONE
+0 1 NONE
+0 full NONE
+0 auto NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -profile strict -translation auto} NONE
+0 abc NONE
+0 {} NONE
+write
+0 {} NONE
+1 {channel "FILE" wasn't opened for reading} NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -profile strict -translation lf} NONE
+0 {} NONE
+0 hello NONE
+0 {} NONE
+1 e NONE
+0 hello NONE
+both
+0 {} NONE
+0 {} NONE
+0 one NONE
+0 {} NONE
+0 {} NONE
+0 two NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -profile strict -translation {auto lf}} NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 {one
+} NONE
+0 1 NONE
+1 {channel "FILE" wasn't opened for writing} NONE
+1 {Half-close of write-side not possible, side not opened or already closed} NONE
+0 {} NONE
+0 {} NONE
+1 {channel "FILE" wasn't opened for reading} NONE
+0 {} NONE
+1 {can not find channel named "FILE"} {TCL LOOKUP CHANNEL FILE}
+0 {} NONE
+0 {} NONE
+0 {a
+b
+} NONE
+0 {} NONE
+1 {can not find channel named "FILE"} {TCL LOOKUP CHANNEL FILE}
+errors
+open | failed {illegal use of | or |& in command} {TCL OPERATION EXEC PIPESYNTAX}
+open {|\{} failed {unmatched open brace in list} {TCL VALUE LIST BRACE}
+open |nosuch failed {couldn't execute "nosuch": no such file or directory} {POSIX ENOENT {no such file or directory}}
+open {{|echo a > x1}} failed {can't read output from command: standard output was redirected} {TCL OPERATION EXEC BADREDIRECT}
+open {{|cat < /dev/null} w} failed {can't write input to command: standard input was redirected} {TCL OPERATION EXEC BADREDIRECT}
+open {{|cat < nofile}} failed {couldn't read file "nofile": no such file or directory} {POSIX ENOENT {no such file or directory}}
+open {{|cat |}} failed {illegal use of | or |& in command} {TCL OPERATION EXEC PIPESYNTAX}
+open {{|echo a} foo} failed {illegal access mode "foo"} {TCL OPENMODE INVALID}
+0 {a &
+} NONE
+0 {} NONE
+0 lf NONE
+0 {a
+} NONE
+0 {} NONE
+0 {a
+} NONE
+0 {} NONE
+1 {error writing "FILE": broken pipe} {POSIX EPIPE {broken pipe}}
+0 {} NONE
+0 1 NONE
+0 {} NONE
+0 a NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 a NONE
+1
+0
+hi
+==== 9.1 file ====
+read
+0 hi NONE
+0 0 NONE
+0 {} NONE
+0 1 NONE
+0 -1 NONE
+1 {error during seek on "FILE": invalid argument} {POSIX EINVAL {invalid argument}}
+1 {channel "FILE" wasn't opened for writing} NONE
+0 {} NONE
+0 {b
+} NONE
+0 2 NONE
+0 {} NONE
+0 {o
+} NONE
+1 e NONE
+0 {o
+} NONE
+1 {child process exited abnormally} {CHILDSTATUS PID 3}
+0 {o
+} NONE
+1 e {CHILDSTATUS PID 3}
+0 {} NONE
+1 {child killed: kill signal} {CHILDKILLED PID SIGKILL {kill signal}}
+0 a NONE
+0 b NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 ab NONE
+0 cd NONE
+0 ef NONE
+0 1 NONE
+0 {} NONE
+0 1 NONE
+0 full NONE
+0 auto NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -profile strict -translation auto} NONE
+0 abc NONE
+0 {} NONE
+write
+0 {} NONE
+1 {channel "FILE" wasn't opened for reading} NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -profile strict -translation lf} NONE
+0 {} NONE
+0 hello NONE
+0 {} NONE
+1 e NONE
+0 hello NONE
+both
+0 {} NONE
+0 {} NONE
+0 one NONE
+0 {} NONE
+0 {} NONE
+0 two NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -profile strict -translation {auto lf}} NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 {one
+} NONE
+0 1 NONE
+1 {channel "FILE" wasn't opened for writing} NONE
+1 {Half-close of write-side not possible, side not opened or already closed} NONE
+0 {} NONE
+0 {} NONE
+1 {channel "FILE" wasn't opened for reading} NONE
+0 {} NONE
+1 {can not find channel named "FILE"} {TCL LOOKUP CHANNEL FILE}
+0 {} NONE
+0 {} NONE
+0 {a
+b
+} NONE
+0 {} NONE
+1 {can not find channel named "FILE"} {TCL LOOKUP CHANNEL FILE}
+errors
+open | failed {illegal use of | or |& in command} {TCL OPERATION EXEC PIPESYNTAX}
+open {|\{} failed {unmatched open brace in list} {TCL VALUE LIST BRACE}
+open |nosuch failed {couldn't execute "nosuch": no such file or directory} {POSIX ENOENT {no such file or directory}}
+open {{|echo a > x1}} failed {can't read output from command: standard output was redirected} {TCL OPERATION EXEC BADREDIRECT}
+open {{|cat < /dev/null} w} failed {can't write input to command: standard input was redirected} {TCL OPERATION EXEC BADREDIRECT}
+open {{|cat < nofile}} failed {couldn't read file "nofile": no such file or directory} {POSIX ENOENT {no such file or directory}}
+open {{|cat |}} failed {illegal use of | or |& in command} {TCL OPERATION EXEC PIPESYNTAX}
+open {{|echo a} foo} failed {illegal access mode "foo"} {TCL OPENMODE INVALID}
+0 {a &
+} NONE
+0 {} NONE
+0 lf NONE
+0 {a
+} NONE
+0 {} NONE
+0 {a
+} NONE
+0 {} NONE
+1 {error writing "FILE": broken pipe} {POSIX EPIPE {broken pipe}}
+0 {} NONE
+0 1 NONE
+0 {} NONE
+0 a NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 a NONE
+1
+0
+hi
+==== 9.1 stdin ====
+read
+0 hi NONE
+0 0 NONE
+0 {} NONE
+0 1 NONE
+0 -1 NONE
+1 {error during seek on "FILE": invalid argument} {POSIX EINVAL {invalid argument}}
+1 {channel "FILE" wasn't opened for writing} NONE
+0 {} NONE
+0 {b
+} NONE
+0 2 NONE
+0 {} NONE
+0 {o
+} NONE
+1 e NONE
+0 {o
+} NONE
+1 {child process exited abnormally} {CHILDSTATUS PID 3}
+0 {o
+} NONE
+1 e {CHILDSTATUS PID 3}
+0 {} NONE
+1 {child killed: kill signal} {CHILDKILLED PID SIGKILL {kill signal}}
+0 a NONE
+0 b NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 ab NONE
+0 cd NONE
+0 ef NONE
+0 1 NONE
+0 {} NONE
+0 1 NONE
+0 full NONE
+0 auto NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -profile strict -translation auto} NONE
+0 abc NONE
+0 {} NONE
+write
+0 {} NONE
+1 {channel "FILE" wasn't opened for reading} NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -profile strict -translation lf} NONE
+0 {} NONE
+0 hello NONE
+0 {} NONE
+1 e NONE
+0 hello NONE
+both
+0 {} NONE
+0 {} NONE
+0 one NONE
+0 {} NONE
+0 {} NONE
+0 two NONE
+0 {-blocking 1 -buffering full -buffersize 4096 -encoding utf-8 -eofchar {} -profile strict -translation {auto lf}} NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 {one
+} NONE
+0 1 NONE
+1 {channel "FILE" wasn't opened for writing} NONE
+1 {Half-close of write-side not possible, side not opened or already closed} NONE
+0 {} NONE
+0 {} NONE
+1 {channel "FILE" wasn't opened for reading} NONE
+0 {} NONE
+1 {can not find channel named "FILE"} {TCL LOOKUP CHANNEL FILE}
+0 {} NONE
+0 {} NONE
+0 {a
+b
+} NONE
+0 {} NONE
+1 {can not find channel named "FILE"} {TCL LOOKUP CHANNEL FILE}
+errors
+open | failed {illegal use of | or |& in command} {TCL OPERATION EXEC PIPESYNTAX}
+open {|\{} failed {unmatched open brace in list} {TCL VALUE LIST BRACE}
+open |nosuch failed {couldn't execute "nosuch": no such file or directory} {POSIX ENOENT {no such file or directory}}
+open {{|echo a > x1}} failed {can't read output from command: standard output was redirected} {TCL OPERATION EXEC BADREDIRECT}
+open {{|cat < /dev/null} w} failed {can't write input to command: standard input was redirected} {TCL OPERATION EXEC BADREDIRECT}
+open {{|cat < nofile}} failed {couldn't read file "nofile": no such file or directory} {POSIX ENOENT {no such file or directory}}
+open {{|cat |}} failed {illegal use of | or |& in command} {TCL OPERATION EXEC PIPESYNTAX}
+open {{|echo a} foo} failed {illegal access mode "foo"} {TCL OPENMODE INVALID}
+0 {a &
+} NONE
+0 {} NONE
+0 lf NONE
+0 {a
+} NONE
+0 {} NONE
+0 {a
+} NONE
+0 {} NONE
+1 {error writing "FILE": broken pipe} {POSIX EPIPE {broken pipe}}
+0 {} NONE
+0 1 NONE
+0 {} NONE
+0 a NONE
+0 {} NONE
+0 {} NONE
+0 {} NONE
+0 a NONE
+1
+0
+hi

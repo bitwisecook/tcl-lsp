@@ -221,6 +221,13 @@ impl SpecialVarSpec {
             || surface_admits(self.lazily_readable, dialect.as_ref())
     }
 
+    /// Whether a command that fails gives this variable a value. An error is
+    /// all that makes the interpreter core write a variable no command names.
+    #[must_use]
+    pub fn records_errors(&self) -> bool {
+        self.runtime_written && self.origin == VarOrigin::Interpreter
+    }
+
     /// The known keys of this array that are present in `dialect`.
     pub fn keys_in(
         &self,

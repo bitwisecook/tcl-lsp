@@ -1,0 +1,494 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+a m => 1:unknown method "bogus": must be <cloned>, destroy, eval, k, kk, m, n, nn, q, unknown, variable or varname TCL LOOKUP METHOD bogus
+a zork => 1:unknown method "zork": must be destroy, k, kk, m, n, nn or q TCL LOOKUP METHOD zork
+a k => 1:caller is not an object TCL OO CONTEXT_REQUIRED
+a kk => 0:::A ::a kk -
+b kk => 0:::A ::b kk -
+a n => 0: -
+b n => 0:::A n -
+b nn => 0:::A n -
+a q => 0:{{method q ::A method}} 0 -
+b q => 0:{{method q ::B method} {method q ::A method}} 1 -
+M go => 1:unknown method "bogus": must be <cloned>, create, createWithNamespace, destroy, eval, go, new, unknown, variable or varname TCL LOOKUP METHOD bogus
+mc go => 1:unknown method "bogus": must be <cloned>, create, createWithNamespace, destroy, eval, go, new, unknown, variable or varname TCL LOOKUP METHOD bogus
+oo::class create => 1:wrong # args: should be "oo::class create objectName ?arg ...?" TCL WRONGARGS
+oo::class create X a b => 1:wrong # args: should be "oo::class create X ?definitionScript?" TCL WRONGARGS
+oo::class new => 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+A create => 1:wrong # args: should be "A create objectName ?arg ...?" TCL WRONGARGS
+A create a => 1:can't create object "a": command already exists with that name TCL OO OVERWRITE_OBJECT
+A create {} => 1:object name must not be empty TCL OO EMPTY_NAME
+A createWithNamespace zz nn => 1:unknown method "createWithNamespace": must be create, destroy or new TCL LOOKUP METHOD createWithNamespace
+oo::objdefine A export createWithNamespace => 0: -
+A createWithNamespace zz nn => 0:::zz -
+A createWithNamespace z2 nn => 1:can't create namespace "nn": already exists TCL OPERATION NAMESPACE CREATEEXISTING
+A createWithNamespace z3 => 1:wrong # args: should be "A createWithNamespace objectName namespaceName ?arg ...?" TCL WRONGARGS
+namespace exists nn => 0:1 -
+a destroy x => 1:wrong # args: should be "a destroy" TCL WRONGARGS
+A destroy x => 1:wrong # args: should be "A destroy" TCL WRONGARGS
+oo::define nosuch method x {} {} => 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+oo::define a method x {} {} => 1:a does not refer to a class TCL LOOKUP CLASS a
+oo::define => 1:wrong # args: should be "oo::define className arg ?arg ...?" TCL WRONGARGS
+oo::define A => 1:wrong # args: should be "oo::define className arg ?arg ...?" TCL WRONGARGS
+oo::objdefine nosuch => 1:wrong # args: should be "oo::objdefine objectName arg ?arg ...?" TCL WRONGARGS
+oo::objdefine nosuch x => 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+oo::define A self => 1:wrong # args: should be "self arg ?arg ...?" TCL WRONGARGS
+oo::objdefine a self => 1:invalid command name "self" TCL LOOKUP COMMAND self
+oo::objdefine a self x => 1:invalid command name "self" TCL LOOKUP COMMAND self
+oo::define A self method s {} {return S[self]} => 0: -
+A s => 0:S::A -
+oo::define A {self {method s2 {} {return S2}}} => 0: -
+A s2 => 0:S2 -
+oo::define A self {export varname} => 0: -
+A varname x => 0:::oo::Obj11::x -
+A varname => 1:wrong # args: should be "A varname varName" TCL WRONGARGS
+A varname x y => 1:wrong # args: should be "A varname varName" TCL WRONGARGS
+oo::define A {self {error x}} => 1:x NONE
+set ::errorInfo => 0:x
+    while executing
+"error x"
+    (in definition script for class object "::A" line 1)
+    invoked from within
+"self {error x}"
+    (in definition script for class "::A" line 1)
+    invoked from within
+"oo::define A {self {error x}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s" -
+oo::define A self bogus => 1:invalid command name "bogus" TCL LOOKUP COMMAND bogus
+oo::define A bogus => 1:invalid command name "bogus" TCL LOOKUP COMMAND bogus
+oo::objdefine a {unexport destroy} => 0: -
+a destroy => 1:unknown method "destroy": must be k, kk, m, n, nn or q TCL LOOKUP METHOD destroy
+a zork => 1:unknown method "zork": must be k, kk, m, n, nn or q TCL LOOKUP METHOD zork
+oo::class create N {unexport destroy} => 0:::N -
+N create n => 0:::n -
+n zork => 1:object "::n" has no visible methods TCL LOOKUP METHOD zork
+oo::objdefine a => 1:wrong # args: should be "oo::objdefine objectName arg ?arg ...?" TCL WRONGARGS
+oo::define A method => 1:wrong # args: should be "method name args body" TCL WRONGARGS
+a => 1:wrong # args: should be "a method ?arg ...?" TCL WRONGARGS
+A => 1:wrong # args: should be "A method ?arg ...?" TCL WRONGARGS
+b unknown => 1:unknown method "unknown": must be destroy, fw, k, kk, m, n, nn or q TCL LOOKUP METHOD unknown
+oo::define A method unknown args {next} => 0: -
+b x => 1:wrong # args: should be "next method ?arg ...?" TCL WRONGARGS
+self => 1:invalid command name "self" TCL LOOKUP COMMAND self
+my => 1:invalid command name "my" TCL LOOKUP COMMAND my
+info class call A q => 0:{method q ::A method} -
+info object call b q => 0:{method q ::B method} {method q ::A method} -
+info object call b fw => 0:{method fw ::B forward} -
+info object call b nope => 0:{unknown unknown ::A method} {unknown unknown ::oo::object {core method: "unknown"}} -
+info class call A nope => 0:{unknown unknown ::A method} {unknown unknown ::oo::object {core method: "unknown"}} -
+info object call b destroy => 0:{method destroy ::oo::object {core method: "destroy"}} -
+info class call B n => 0:{method n ::B method} {method n ::A method} -
+==== 8.6 stdin ====
+a m => 1:unknown method "bogus": must be <cloned>, destroy, eval, k, kk, m, n, nn, q, unknown, variable or varname TCL LOOKUP METHOD bogus
+a zork => 1:unknown method "zork": must be destroy, k, kk, m, n, nn or q TCL LOOKUP METHOD zork
+a k => 1:caller is not an object TCL OO CONTEXT_REQUIRED
+a kk => 0:::A ::a kk -
+b kk => 0:::A ::b kk -
+a n => 0: -
+b n => 0:::A n -
+b nn => 0:::A n -
+a q => 0:{{method q ::A method}} 0 -
+b q => 0:{{method q ::B method} {method q ::A method}} 1 -
+M go => 1:unknown method "bogus": must be <cloned>, create, createWithNamespace, destroy, eval, go, new, unknown, variable or varname TCL LOOKUP METHOD bogus
+mc go => 1:unknown method "bogus": must be <cloned>, create, createWithNamespace, destroy, eval, go, new, unknown, variable or varname TCL LOOKUP METHOD bogus
+oo::class create => 1:wrong # args: should be "oo::class create objectName ?arg ...?" TCL WRONGARGS
+oo::class create X a b => 1:wrong # args: should be "oo::class create X ?definitionScript?" TCL WRONGARGS
+oo::class new => 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+A create => 1:wrong # args: should be "A create objectName ?arg ...?" TCL WRONGARGS
+A create a => 1:can't create object "a": command already exists with that name TCL OO OVERWRITE_OBJECT
+A create {} => 1:object name must not be empty TCL OO EMPTY_NAME
+A createWithNamespace zz nn => 1:unknown method "createWithNamespace": must be create, destroy or new TCL LOOKUP METHOD createWithNamespace
+oo::objdefine A export createWithNamespace => 0: -
+A createWithNamespace zz nn => 0:::zz -
+A createWithNamespace z2 nn => 1:can't create namespace "nn": already exists TCL OPERATION NAMESPACE CREATEEXISTING
+A createWithNamespace z3 => 1:wrong # args: should be "A createWithNamespace objectName namespaceName ?arg ...?" TCL WRONGARGS
+namespace exists nn => 0:1 -
+a destroy x => 1:wrong # args: should be "a destroy" TCL WRONGARGS
+A destroy x => 1:wrong # args: should be "A destroy" TCL WRONGARGS
+oo::define nosuch method x {} {} => 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+oo::define a method x {} {} => 1:a does not refer to a class TCL LOOKUP CLASS a
+oo::define => 1:wrong # args: should be "oo::define className arg ?arg ...?" TCL WRONGARGS
+oo::define A => 1:wrong # args: should be "oo::define className arg ?arg ...?" TCL WRONGARGS
+oo::objdefine nosuch => 1:wrong # args: should be "oo::objdefine objectName arg ?arg ...?" TCL WRONGARGS
+oo::objdefine nosuch x => 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+oo::define A self => 1:wrong # args: should be "self arg ?arg ...?" TCL WRONGARGS
+oo::objdefine a self => 1:invalid command name "self" TCL LOOKUP COMMAND self
+oo::objdefine a self x => 1:invalid command name "self" TCL LOOKUP COMMAND self
+oo::define A self method s {} {return S[self]} => 0: -
+A s => 0:S::A -
+oo::define A {self {method s2 {} {return S2}}} => 0: -
+A s2 => 0:S2 -
+oo::define A self {export varname} => 0: -
+A varname x => 0:::oo::Obj11::x -
+A varname => 1:wrong # args: should be "A varname varName" TCL WRONGARGS
+A varname x y => 1:wrong # args: should be "A varname varName" TCL WRONGARGS
+oo::define A {self {error x}} => 1:x NONE
+set ::errorInfo => 0:x
+    while executing
+"error x"
+    (in definition script for class object "::A" line 1)
+    invoked from within
+"self {error x}"
+    (in definition script for class "::A" line 1)
+    invoked from within
+"oo::define A {self {error x}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s" -
+oo::define A self bogus => 1:invalid command name "bogus" TCL LOOKUP COMMAND bogus
+oo::define A bogus => 1:invalid command name "bogus" TCL LOOKUP COMMAND bogus
+oo::objdefine a {unexport destroy} => 0: -
+a destroy => 1:unknown method "destroy": must be k, kk, m, n, nn or q TCL LOOKUP METHOD destroy
+a zork => 1:unknown method "zork": must be k, kk, m, n, nn or q TCL LOOKUP METHOD zork
+oo::class create N {unexport destroy} => 0:::N -
+N create n => 0:::n -
+n zork => 1:object "::n" has no visible methods TCL LOOKUP METHOD zork
+oo::objdefine a => 1:wrong # args: should be "oo::objdefine objectName arg ?arg ...?" TCL WRONGARGS
+oo::define A method => 1:wrong # args: should be "method name args body" TCL WRONGARGS
+a => 1:wrong # args: should be "a method ?arg ...?" TCL WRONGARGS
+A => 1:wrong # args: should be "A method ?arg ...?" TCL WRONGARGS
+b unknown => 1:unknown method "unknown": must be destroy, fw, k, kk, m, n, nn or q TCL LOOKUP METHOD unknown
+oo::define A method unknown args {next} => 0: -
+b x => 1:wrong # args: should be "next method ?arg ...?" TCL WRONGARGS
+self => 1:invalid command name "self" TCL LOOKUP COMMAND self
+my => 1:invalid command name "my" TCL LOOKUP COMMAND my
+info class call A q => 0:{method q ::A method} -
+info object call b q => 0:{method q ::B method} {method q ::A method} -
+info object call b fw => 0:{method fw ::B forward} -
+info object call b nope => 0:{unknown unknown ::A method} {unknown unknown ::oo::object {core method: "unknown"}} -
+info class call A nope => 0:{unknown unknown ::A method} {unknown unknown ::oo::object {core method: "unknown"}} -
+info object call b destroy => 0:{method destroy ::oo::object {core method: "destroy"}} -
+info class call B n => 0:{method n ::B method} {method n ::A method} -
+==== 9.0 file ====
+a m => 1:unknown method "bogus": must be <cloned>, destroy, eval, k, kk, m, n, nn, q, unknown, variable or varname TCL LOOKUP METHOD bogus
+a zork => 1:unknown method "zork": must be destroy, k, kk, m, n, nn or q TCL LOOKUP METHOD zork
+a k => 1:caller is not an object TCL OO CONTEXT_REQUIRED
+a kk => 0:::A ::a kk -
+b kk => 0:::A ::b kk -
+a n => 0: -
+b n => 0:::A n -
+b nn => 0:::A n -
+a q => 0:{{method q ::A method}} 0 -
+b q => 0:{{method q ::B method} {method q ::A method}} 1 -
+M go => 1:unknown method "bogus": must be <cloned>, create, createWithNamespace, destroy, eval, go, new, unknown, variable or varname TCL LOOKUP METHOD bogus
+mc go => 1:unknown method "bogus": must be <cloned>, create, createWithNamespace, destroy, eval, go, new, unknown, variable or varname TCL LOOKUP METHOD bogus
+oo::class create => 1:wrong # args: should be "oo::class create objectName ?arg ...?" TCL WRONGARGS
+oo::class create X a b => 1:wrong # args: should be "oo::class create X ?definitionScript?" TCL WRONGARGS
+oo::class new => 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+A create => 1:wrong # args: should be "A create objectName ?arg ...?" TCL WRONGARGS
+A create a => 1:can't create object "a": command already exists with that name TCL OO OVERWRITE_OBJECT
+A create {} => 1:object name must not be empty TCL OO EMPTY_NAME
+A createWithNamespace zz nn => 1:unknown method "createWithNamespace": must be create, destroy or new TCL LOOKUP METHOD createWithNamespace
+oo::objdefine A export createWithNamespace => 0: -
+A createWithNamespace zz nn => 0:::zz -
+A createWithNamespace z2 nn => 1:can't create namespace "nn": already exists TCL OPERATION NAMESPACE CREATEEXISTING
+A createWithNamespace z3 => 1:wrong # args: should be "A createWithNamespace objectName namespaceName ?arg ...?" TCL WRONGARGS
+namespace exists nn => 0:1 -
+a destroy x => 1:wrong # args: should be "a destroy" TCL WRONGARGS
+A destroy x => 1:wrong # args: should be "A destroy" TCL WRONGARGS
+oo::define nosuch method x {} {} => 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+oo::define a method x {} {} => 1:a does not refer to a class TCL LOOKUP CLASS a
+oo::define => 1:wrong # args: should be "oo::define className arg ?arg ...?" TCL WRONGARGS
+oo::define A => 1:wrong # args: should be "oo::define className arg ?arg ...?" TCL WRONGARGS
+oo::objdefine nosuch => 1:wrong # args: should be "oo::objdefine objectName arg ?arg ...?" TCL WRONGARGS
+oo::objdefine nosuch x => 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+oo::define A self => 0:::A -
+oo::objdefine a self => 0:::a -
+oo::objdefine a self x => 1:wrong # args: should be "oo::objdefine a self" TCL WRONGARGS
+oo::define A self method s {} {return S[self]} => 0: -
+A s => 0:S::A -
+oo::define A {self {method s2 {} {return S2}}} => 0: -
+A s2 => 0:S2 -
+oo::define A self {export varname} => 0: -
+A varname x => 0:::oo::Obj20::x -
+A varname => 1:wrong # args: should be "A varname varName" TCL WRONGARGS
+A varname x y => 1:wrong # args: should be "A varname varName" TCL WRONGARGS
+oo::define A {self {error x}} => 1:x NONE
+set ::errorInfo => 0:x
+    while executing
+"error x"
+    (in definition script for class object "::A" line 1)
+    invoked from within
+"self {error x}"
+    (in definition script for class "::A" line 1)
+    invoked from within
+"oo::define A {self {error x}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s" -
+oo::define A self bogus => 1:invalid command name "bogus" TCL LOOKUP COMMAND bogus
+oo::define A bogus => 1:invalid command name "bogus" TCL LOOKUP COMMAND bogus
+oo::objdefine a {unexport destroy} => 0: -
+a destroy => 1:unknown method "destroy": must be k, kk, m, n, nn or q TCL LOOKUP METHOD destroy
+a zork => 1:unknown method "zork": must be k, kk, m, n, nn or q TCL LOOKUP METHOD zork
+oo::class create N {unexport destroy} => 0:::N -
+N create n => 0:::n -
+n zork => 1:object "::n" has no visible methods TCL LOOKUP METHOD zork
+oo::objdefine a => 1:wrong # args: should be "oo::objdefine objectName arg ?arg ...?" TCL WRONGARGS
+oo::define A method => 1:wrong # args: should be "method name ?option? args body" TCL WRONGARGS
+a => 1:wrong # args: should be "a method ?arg ...?" TCL WRONGARGS
+A => 1:wrong # args: should be "A method ?arg ...?" TCL WRONGARGS
+b unknown => 1:unknown method "unknown": must be destroy, fw, k, kk, m, n, nn or q TCL LOOKUP METHOD unknown
+oo::define A method unknown args {next} => 0: -
+b x => 1:wrong # args: should be "next method ?arg ...?" TCL WRONGARGS
+self => 1:invalid command name "self" TCL LOOKUP COMMAND self
+my => 1:invalid command name "my" TCL LOOKUP COMMAND my
+info class call A q => 0:{method q ::A method} -
+info object call b q => 0:{method q ::B method} {method q ::A method} -
+info object call b fw => 0:{method fw ::B forward} -
+info object call b nope => 0:{unknown unknown ::A method} {unknown unknown ::oo::object {core method: "unknown"}} -
+info class call A nope => 0:{unknown unknown ::A method} {unknown unknown ::oo::object {core method: "unknown"}} -
+info object call b destroy => 0:{method destroy ::oo::object {core method: "destroy"}} -
+info class call B n => 0:{method n ::B method} {method n ::A method} -
+==== 9.0 stdin ====
+a m => 1:unknown method "bogus": must be <cloned>, destroy, eval, k, kk, m, n, nn, q, unknown, variable or varname TCL LOOKUP METHOD bogus
+a zork => 1:unknown method "zork": must be destroy, k, kk, m, n, nn or q TCL LOOKUP METHOD zork
+a k => 1:caller is not an object TCL OO CONTEXT_REQUIRED
+a kk => 0:::A ::a kk -
+b kk => 0:::A ::b kk -
+a n => 0: -
+b n => 0:::A n -
+b nn => 0:::A n -
+a q => 0:{{method q ::A method}} 0 -
+b q => 0:{{method q ::B method} {method q ::A method}} 1 -
+M go => 1:unknown method "bogus": must be <cloned>, create, createWithNamespace, destroy, eval, go, new, unknown, variable or varname TCL LOOKUP METHOD bogus
+mc go => 1:unknown method "bogus": must be <cloned>, create, createWithNamespace, destroy, eval, go, new, unknown, variable or varname TCL LOOKUP METHOD bogus
+oo::class create => 1:wrong # args: should be "oo::class create objectName ?arg ...?" TCL WRONGARGS
+oo::class create X a b => 1:wrong # args: should be "oo::class create X ?definitionScript?" TCL WRONGARGS
+oo::class new => 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+A create => 1:wrong # args: should be "A create objectName ?arg ...?" TCL WRONGARGS
+A create a => 1:can't create object "a": command already exists with that name TCL OO OVERWRITE_OBJECT
+A create {} => 1:object name must not be empty TCL OO EMPTY_NAME
+A createWithNamespace zz nn => 1:unknown method "createWithNamespace": must be create, destroy or new TCL LOOKUP METHOD createWithNamespace
+oo::objdefine A export createWithNamespace => 0: -
+A createWithNamespace zz nn => 0:::zz -
+A createWithNamespace z2 nn => 1:can't create namespace "nn": already exists TCL OPERATION NAMESPACE CREATEEXISTING
+A createWithNamespace z3 => 1:wrong # args: should be "A createWithNamespace objectName namespaceName ?arg ...?" TCL WRONGARGS
+namespace exists nn => 0:1 -
+a destroy x => 1:wrong # args: should be "a destroy" TCL WRONGARGS
+A destroy x => 1:wrong # args: should be "A destroy" TCL WRONGARGS
+oo::define nosuch method x {} {} => 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+oo::define a method x {} {} => 1:a does not refer to a class TCL LOOKUP CLASS a
+oo::define => 1:wrong # args: should be "oo::define className arg ?arg ...?" TCL WRONGARGS
+oo::define A => 1:wrong # args: should be "oo::define className arg ?arg ...?" TCL WRONGARGS
+oo::objdefine nosuch => 1:wrong # args: should be "oo::objdefine objectName arg ?arg ...?" TCL WRONGARGS
+oo::objdefine nosuch x => 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+oo::define A self => 0:::A -
+oo::objdefine a self => 0:::a -
+oo::objdefine a self x => 1:wrong # args: should be "oo::objdefine a self" TCL WRONGARGS
+oo::define A self method s {} {return S[self]} => 0: -
+A s => 0:S::A -
+oo::define A {self {method s2 {} {return S2}}} => 0: -
+A s2 => 0:S2 -
+oo::define A self {export varname} => 0: -
+A varname x => 0:::oo::Obj20::x -
+A varname => 1:wrong # args: should be "A varname varName" TCL WRONGARGS
+A varname x y => 1:wrong # args: should be "A varname varName" TCL WRONGARGS
+oo::define A {self {error x}} => 1:x NONE
+set ::errorInfo => 0:x
+    while executing
+"error x"
+    (in definition script for class object "::A" line 1)
+    invoked from within
+"self {error x}"
+    (in definition script for class "::A" line 1)
+    invoked from within
+"oo::define A {self {error x}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s" -
+oo::define A self bogus => 1:invalid command name "bogus" TCL LOOKUP COMMAND bogus
+oo::define A bogus => 1:invalid command name "bogus" TCL LOOKUP COMMAND bogus
+oo::objdefine a {unexport destroy} => 0: -
+a destroy => 1:unknown method "destroy": must be k, kk, m, n, nn or q TCL LOOKUP METHOD destroy
+a zork => 1:unknown method "zork": must be k, kk, m, n, nn or q TCL LOOKUP METHOD zork
+oo::class create N {unexport destroy} => 0:::N -
+N create n => 0:::n -
+n zork => 1:object "::n" has no visible methods TCL LOOKUP METHOD zork
+oo::objdefine a => 1:wrong # args: should be "oo::objdefine objectName arg ?arg ...?" TCL WRONGARGS
+oo::define A method => 1:wrong # args: should be "method name ?option? args body" TCL WRONGARGS
+a => 1:wrong # args: should be "a method ?arg ...?" TCL WRONGARGS
+A => 1:wrong # args: should be "A method ?arg ...?" TCL WRONGARGS
+b unknown => 1:unknown method "unknown": must be destroy, fw, k, kk, m, n, nn or q TCL LOOKUP METHOD unknown
+oo::define A method unknown args {next} => 0: -
+b x => 1:wrong # args: should be "next method ?arg ...?" TCL WRONGARGS
+self => 1:invalid command name "self" TCL LOOKUP COMMAND self
+my => 1:invalid command name "my" TCL LOOKUP COMMAND my
+info class call A q => 0:{method q ::A method} -
+info object call b q => 0:{method q ::B method} {method q ::A method} -
+info object call b fw => 0:{method fw ::B forward} -
+info object call b nope => 0:{unknown unknown ::A method} {unknown unknown ::oo::object {core method: "unknown"}} -
+info class call A nope => 0:{unknown unknown ::A method} {unknown unknown ::oo::object {core method: "unknown"}} -
+info object call b destroy => 0:{method destroy ::oo::object {core method: "destroy"}} -
+info class call B n => 0:{method n ::B method} {method n ::A method} -
+==== 9.1 file ====
+a m => 1:unknown method "bogus": must be <cloned>, destroy, eval, k, kk, m, n, nn, q, unknown, variable or varname TCL LOOKUP METHOD bogus
+a zork => 1:unknown method "zork": must be destroy, k, kk, m, n, nn or q TCL LOOKUP METHOD zork
+a k => 1:caller is not an object TCL OO CONTEXT_REQUIRED
+a kk => 0:::A ::a kk -
+b kk => 0:::A ::b kk -
+a n => 0: -
+b n => 0:::A n -
+b nn => 0:::A n -
+a q => 0:{{method q ::A method}} 0 -
+b q => 0:{{method q ::B method} {method q ::A method}} 1 -
+M go => 1:unknown method "bogus": must be <cloned>, create, createWithNamespace, destroy, eval, go, new, unknown, variable or varname TCL LOOKUP METHOD bogus
+mc go => 1:unknown method "bogus": must be <cloned>, create, createWithNamespace, destroy, eval, go, new, unknown, variable or varname TCL LOOKUP METHOD bogus
+oo::class create => 1:wrong # args: should be "oo::class create objectName ?arg ...?" TCL WRONGARGS
+oo::class create X a b => 1:wrong # args: should be "oo::class create X ?definitionScript?" TCL WRONGARGS
+oo::class new => 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+A create => 1:wrong # args: should be "A create objectName ?arg ...?" TCL WRONGARGS
+A create a => 1:can't create object "a": command already exists with that name TCL OO OVERWRITE_OBJECT
+A create {} => 1:object name must not be empty TCL OO EMPTY_NAME
+A createWithNamespace zz nn => 1:unknown method "createWithNamespace": must be create, destroy or new TCL LOOKUP METHOD createWithNamespace
+oo::objdefine A export createWithNamespace => 0: -
+A createWithNamespace zz nn => 0:::zz -
+A createWithNamespace z2 nn => 1:can't create namespace "nn": already exists TCL OPERATION NAMESPACE CREATEEXISTING
+A createWithNamespace z3 => 1:wrong # args: should be "A createWithNamespace objectName namespaceName ?arg ...?" TCL WRONGARGS
+namespace exists nn => 0:1 -
+a destroy x => 1:wrong # args: should be "a destroy" TCL WRONGARGS
+A destroy x => 1:wrong # args: should be "A destroy" TCL WRONGARGS
+oo::define nosuch method x {} {} => 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+oo::define a method x {} {} => 1:a does not refer to a class TCL LOOKUP CLASS a
+oo::define => 1:wrong # args: should be "oo::define className arg ?arg ...?" TCL WRONGARGS
+oo::define A => 1:wrong # args: should be "oo::define className arg ?arg ...?" TCL WRONGARGS
+oo::objdefine nosuch => 1:wrong # args: should be "oo::objdefine objectName arg ?arg ...?" TCL WRONGARGS
+oo::objdefine nosuch x => 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+oo::define A self => 0:::A -
+oo::objdefine a self => 0:::a -
+oo::objdefine a self x => 1:wrong # args: should be "oo::objdefine a self" TCL WRONGARGS
+oo::define A self method s {} {return S[self]} => 0: -
+A s => 0:S::A -
+oo::define A {self {method s2 {} {return S2}}} => 0: -
+A s2 => 0:S2 -
+oo::define A self {export varname} => 0: -
+A varname x => 0:::oo::Obj20::x -
+A varname => 1:wrong # args: should be "A varname varName" TCL WRONGARGS
+A varname x y => 1:wrong # args: should be "A varname varName" TCL WRONGARGS
+oo::define A {self {error x}} => 1:x NONE
+set ::errorInfo => 0:x
+    while executing
+"error x"
+    (in definition script for class object "::A" line 1)
+    invoked from within
+"self {error x}"
+    (in definition script for class "::A" line 1)
+    invoked from within
+"oo::define A {self {error x}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s" -
+oo::define A self bogus => 1:invalid command name "bogus" TCL LOOKUP COMMAND bogus
+oo::define A bogus => 1:invalid command name "bogus" TCL LOOKUP COMMAND bogus
+oo::objdefine a {unexport destroy} => 0: -
+a destroy => 1:unknown method "destroy": must be k, kk, m, n, nn or q TCL LOOKUP METHOD destroy
+a zork => 1:unknown method "zork": must be k, kk, m, n, nn or q TCL LOOKUP METHOD zork
+oo::class create N {unexport destroy} => 0:::N -
+N create n => 0:::n -
+n zork => 1:object "::n" has no visible methods TCL LOOKUP METHOD zork
+oo::objdefine a => 1:wrong # args: should be "oo::objdefine objectName arg ?arg ...?" TCL WRONGARGS
+oo::define A method => 1:wrong # args: should be "method name ?option? args body" TCL WRONGARGS
+a => 1:wrong # args: should be "a method ?arg ...?" TCL WRONGARGS
+A => 1:wrong # args: should be "A method ?arg ...?" TCL WRONGARGS
+b unknown => 1:unknown method "unknown": must be destroy, fw, k, kk, m, n, nn or q TCL LOOKUP METHOD unknown
+oo::define A method unknown args {next} => 0: -
+b x => 1:wrong # args: should be "next method ?arg ...?" TCL WRONGARGS
+self => 1:invalid command name "self" TCL LOOKUP COMMAND self
+my => 1:invalid command name "my" TCL LOOKUP COMMAND my
+info class call A q => 0:{method q ::A method} -
+info object call b q => 0:{method q ::B method} {method q ::A method} -
+info object call b fw => 0:{method fw ::B forward} -
+info object call b nope => 0:{unknown unknown ::A method} {unknown unknown ::oo::object {core method: "unknown"}} -
+info class call A nope => 0:{unknown unknown ::A method} {unknown unknown ::oo::object {core method: "unknown"}} -
+info object call b destroy => 0:{method destroy ::oo::object {core method: "destroy"}} -
+info class call B n => 0:{method n ::B method} {method n ::A method} -
+==== 9.1 stdin ====
+a m => 1:unknown method "bogus": must be <cloned>, destroy, eval, k, kk, m, n, nn, q, unknown, variable or varname TCL LOOKUP METHOD bogus
+a zork => 1:unknown method "zork": must be destroy, k, kk, m, n, nn or q TCL LOOKUP METHOD zork
+a k => 1:caller is not an object TCL OO CONTEXT_REQUIRED
+a kk => 0:::A ::a kk -
+b kk => 0:::A ::b kk -
+a n => 0: -
+b n => 0:::A n -
+b nn => 0:::A n -
+a q => 0:{{method q ::A method}} 0 -
+b q => 0:{{method q ::B method} {method q ::A method}} 1 -
+M go => 1:unknown method "bogus": must be <cloned>, create, createWithNamespace, destroy, eval, go, new, unknown, variable or varname TCL LOOKUP METHOD bogus
+mc go => 1:unknown method "bogus": must be <cloned>, create, createWithNamespace, destroy, eval, go, new, unknown, variable or varname TCL LOOKUP METHOD bogus
+oo::class create => 1:wrong # args: should be "oo::class create objectName ?arg ...?" TCL WRONGARGS
+oo::class create X a b => 1:wrong # args: should be "oo::class create X ?definitionScript?" TCL WRONGARGS
+oo::class new => 1:unknown method "new": must be create or destroy TCL LOOKUP METHOD new
+A create => 1:wrong # args: should be "A create objectName ?arg ...?" TCL WRONGARGS
+A create a => 1:can't create object "a": command already exists with that name TCL OO OVERWRITE_OBJECT
+A create {} => 1:object name must not be empty TCL OO EMPTY_NAME
+A createWithNamespace zz nn => 1:unknown method "createWithNamespace": must be create, destroy or new TCL LOOKUP METHOD createWithNamespace
+oo::objdefine A export createWithNamespace => 0: -
+A createWithNamespace zz nn => 0:::zz -
+A createWithNamespace z2 nn => 1:can't create namespace "nn": already exists TCL OPERATION NAMESPACE CREATEEXISTING
+A createWithNamespace z3 => 1:wrong # args: should be "A createWithNamespace objectName namespaceName ?arg ...?" TCL WRONGARGS
+namespace exists nn => 0:1 -
+a destroy x => 1:wrong # args: should be "a destroy" TCL WRONGARGS
+A destroy x => 1:wrong # args: should be "A destroy" TCL WRONGARGS
+oo::define nosuch method x {} {} => 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+oo::define a method x {} {} => 1:a does not refer to a class TCL LOOKUP CLASS a
+oo::define => 1:wrong # args: should be "oo::define className arg ?arg ...?" TCL WRONGARGS
+oo::define A => 1:wrong # args: should be "oo::define className arg ?arg ...?" TCL WRONGARGS
+oo::objdefine nosuch => 1:wrong # args: should be "oo::objdefine objectName arg ?arg ...?" TCL WRONGARGS
+oo::objdefine nosuch x => 1:nosuch does not refer to an object TCL LOOKUP OBJECT nosuch
+oo::define A self => 0:::A -
+oo::objdefine a self => 0:::a -
+oo::objdefine a self x => 1:wrong # args: should be "oo::objdefine a self" TCL WRONGARGS
+oo::define A self method s {} {return S[self]} => 0: -
+A s => 0:S::A -
+oo::define A {self {method s2 {} {return S2}}} => 0: -
+A s2 => 0:S2 -
+oo::define A self {export varname} => 0: -
+A varname x => 0:::oo::Obj20::x -
+A varname => 1:wrong # args: should be "A varname varName" TCL WRONGARGS
+A varname x y => 1:wrong # args: should be "A varname varName" TCL WRONGARGS
+oo::define A {self {error x}} => 1:x NONE
+set ::errorInfo => 0:x
+    while executing
+"error x"
+    (in definition script for class object "::A" line 1)
+    invoked from within
+"self {error x}"
+    (in definition script for class "::A" line 1)
+    invoked from within
+"oo::define A {self {error x}}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s" -
+oo::define A self bogus => 1:invalid command name "bogus" TCL LOOKUP COMMAND bogus
+oo::define A bogus => 1:invalid command name "bogus" TCL LOOKUP COMMAND bogus
+oo::objdefine a {unexport destroy} => 0: -
+a destroy => 1:unknown method "destroy": must be k, kk, m, n, nn or q TCL LOOKUP METHOD destroy
+a zork => 1:unknown method "zork": must be k, kk, m, n, nn or q TCL LOOKUP METHOD zork
+oo::class create N {unexport destroy} => 0:::N -
+N create n => 0:::n -
+n zork => 1:object "::n" has no visible methods TCL LOOKUP METHOD zork
+oo::objdefine a => 1:wrong # args: should be "oo::objdefine objectName arg ?arg ...?" TCL WRONGARGS
+oo::define A method => 1:wrong # args: should be "method name ?option? args body" TCL WRONGARGS
+a => 1:wrong # args: should be "a method ?arg ...?" TCL WRONGARGS
+A => 1:wrong # args: should be "A method ?arg ...?" TCL WRONGARGS
+b unknown => 1:unknown method "unknown": must be destroy, fw, k, kk, m, n, nn or q TCL LOOKUP METHOD unknown
+oo::define A method unknown args {next} => 0: -
+b x => 1:wrong # args: should be "next method ?arg ...?" TCL WRONGARGS
+self => 1:invalid command name "self" TCL LOOKUP COMMAND self
+my => 1:invalid command name "my" TCL LOOKUP COMMAND my
+info class call A q => 0:{method q ::A method} -
+info object call b q => 0:{method q ::B method} {method q ::A method} -
+info object call b fw => 0:{method fw ::B forward} -
+info object call b nope => 0:{unknown unknown ::A method} {unknown unknown ::oo::object {core method: "unknown"}} -
+info class call A nope => 0:{unknown unknown ::A method} {unknown unknown ::oo::object {core method: "unknown"}} -
+info object call b destroy => 0:{method destroy ::oo::object {core method: "destroy"}} -
+info class call B n => 0:{method n ::B method} {method n ::A method} -

@@ -26,6 +26,7 @@
 
 use tcl_cmd_core::index::IndexCompiler;
 use tcl_cmd_core::list as list_core;
+use tcl_dialect::TclVersion;
 
 use crate::interp::{obj_bytes, Code, Interp};
 use crate::list;
@@ -164,7 +165,20 @@ pub(crate) fn lappend(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // `lappend` reads the current value (to append to it), firing the read trace
     // first — before the write, matching C's get-then-set order — and swallowing
     // a trace error (a missing element is then created; bug 3057639, append-9.0).
-    let cur = interp.lappend_read(&base, elem.as_deref());
+    // The instruction the release compiles for one value stores without reading.
+    let compiled = values.len() == 1
+        && interp.compiled_words(argv).is_some()
+        && (interp.compiles_locals()
+            || (interp.runtime_version().evaluated_scripts_compile_lappend()
+                && interp.in_compiled_frame()));
+    let cur = if compiled {
+        match &elem {
+            Some(key) => interp.var_get_elem(&base, key),
+            None => interp.var_get(&base),
+        }
+    } else {
+        interp.lappend_read(&base, elem.as_deref())
+    };
 
     // A `lappend` with values writes; reject a constant before the update.
     if let Some(c) = interp.const_write_check(&name) {
@@ -186,7 +200,10 @@ pub(crate) fn lappend(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // the variable can't free a fresh `result` before it becomes the result.
     match interp.store_var_result(&base, elem.as_deref(), result) {
         Ok(()) => Code::Ok,
-        Err(e) => crate::builtins::var_error(interp, &name, e),
+        Err(e) => {
+            let lookup = interp.variable_lookup(argv, 1, &base);
+            crate::builtins::split_store_error(interp, lookup, &name, &base, elem.as_deref(), e)
+        }
     }
 }
 
@@ -253,10 +270,16 @@ fn split(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// `lassign list ?varName ...?` — assign successive elements to the vars
 /// (missing → empty string); return the unassigned tail as a list.
 fn lassign(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    if argv.len() < 2 {
+    // Before 8.6 at least one variable is needed.
+    let least = if interp.runtime_version() < TclVersion::V8_6 {
+        3
+    } else {
+        2
+    };
+    if argv.len() < least {
         return interp.wrong_args(b"lassign list ?varName ...?");
     }
-    let elems = match list::list_elements(argv[1]) {
+    let elems = match list::held_elements(argv[1]) {
         Ok(e) => e,
         Err(e) => return bad_list(interp, e),
     };
@@ -268,26 +291,21 @@ fn lassign(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         // `var_set_elem` routing `set`/`lset` already use, so this doesn't
         // hand-roll a second name parser.
         let (base, elem) = crate::frame::split_array_ref(&name);
-        let val = if i < elems.len() {
-            elems[i]
-        } else {
-            obj::new_string_bytes(b"")
-        };
-        let fresh = i >= elems.len();
+        let val = elems
+            .get(i)
+            .cloned()
+            .unwrap_or_else(|| obj::Owned::fresh(obj::new_string_bytes(b"")));
         let r = match &elem {
-            Some(k) => interp.var_set_elem(&base, k, val),
-            None => interp.var_set(&base, val),
+            Some(k) => interp.var_set_elem(&base, k, val.as_ptr()),
+            None => interp.var_set(&base, val.as_ptr()),
         };
-        if fresh {
-            // `set` retained `val`; release our construction ref to the empty obj
-            drop_fresh(val);
-        }
         if let Err(e) = r {
             return crate::builtins::var_error(interp, &name, e);
         }
     }
     if vars.len() < elems.len() {
-        set_list(interp, &elems[vars.len()..]);
+        let rest: Vec<_> = elems[vars.len()..].iter().map(obj::Owned::as_ptr).collect();
+        set_list(interp, &rest);
     } else {
         interp.set_result_bytes(b"");
     }
@@ -310,10 +328,11 @@ fn bad_list(interp: &mut Interp, e: crate::parse::ListError) -> Code {
 /// hard-coded `"-1"`), and the result-capacity multiply is `saturating_mul`
 /// rather than an overflowing `count * values.len()`.
 fn lrepeat(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    if argv.len() < 2 {
-        return interp.wrong_args(b"lrepeat count ?value ...?");
+    let release = interp.runtime_version();
+    if let Some(usage) = list_core::lrepeat_usage(argv.len() - 1, release) {
+        return interp.wrong_args(usage.as_bytes());
     }
-    let r = list_core::lrepeat(interp, &argv[1], &argv[2..]);
+    let r = list_core::lrepeat(interp, &argv[1], &argv[2..], release);
     adapt(interp, r)
 }
 
@@ -353,10 +372,7 @@ fn read_list_var(
         Some(k) => interp.var_get_elem(base, k),
         None => interp.var_get(base),
     };
-    cur.ok_or_else(|| {
-        let msg = interp.read_miss_msg(base, elem);
-        interp.set_error(&msg)
-    })
+    cur.ok_or_else(|| interp.report_read_miss(base, elem))
 }
 
 /// `lset listVar ?index ...? value` — set the element at the index path in the
@@ -380,20 +396,10 @@ fn lset(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(l) => l,
         Err(e) => return interp.report_cmd_error(e),
     };
-    let stored = match &elem {
-        Some(k) => interp.var_set_elem(&base, k, newlist),
-        None => interp.var_set(&base, newlist),
-    };
-    if let Err(e) = stored {
-        // `newlist` is fresh (rc 0) unless the path was empty (then it is the
-        // borrowed `value`); only the fresh one needs releasing.
-        if newlist != value {
-            drop_fresh(newlist);
-        }
-        return crate::builtins::var_error(interp, &name, e);
+    match interp.store_var_result(&base, elem.as_deref(), newlist) {
+        Ok(()) => Code::Ok,
+        Err(e) => crate::builtins::var_error(interp, &name, e),
     }
-    interp.set_result(newlist);
-    Code::Ok
 }
 
 /// `ledit listVar first last ?element ...?` — the in-place `lreplace` on a list
@@ -420,19 +426,10 @@ fn ledit(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(l) => l,
         Err(e) => return interp.report_cmd_error(e),
     };
-    let stored = match &elem {
-        Some(k) => interp.var_set_elem(&base, k, newlist),
-        None => interp.var_set(&base, newlist),
-    };
-    if stored.is_err() {
-        drop_fresh(newlist);
-        let mut m = b"can't set \"".to_vec();
-        m.extend_from_slice(&name);
-        m.extend_from_slice(b"\": variable is array");
-        return interp.set_error(&m);
+    match interp.store_var_result(&base, elem.as_deref(), newlist) {
+        Ok(()) => Code::Ok,
+        Err(e) => crate::builtins::var_error(interp, &name, e),
     }
-    interp.set_result(newlist);
-    Code::Ok
 }
 
 /// `lpop varName ?index ...?` — remove and return the element at the index
@@ -440,7 +437,7 @@ fn ledit(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// storing the shortened list back into the variable.
 fn lpop(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
-        return interp.wrong_args(b"lpop varName ?index?");
+        return interp.wrong_args(b"lpop listvar ?index?");
     }
     let name = obj_bytes(argv[1]);
     let (base, elem) = crate::frame::split_array_ref(&name);
@@ -460,12 +457,9 @@ fn lpop(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Some(k) => interp.var_set_elem(&base, k, newlist),
         None => interp.var_set(&base, newlist),
     };
-    if stored.is_err() {
+    if let Err(e) = stored {
         drop_fresh(newlist);
-        let mut m = b"can't set \"".to_vec();
-        m.extend_from_slice(&name);
-        m.extend_from_slice(b"\": variable is array");
-        return interp.set_error(&m);
+        return crate::builtins::var_error(interp, &name, e);
     }
     Code::Ok
 }
@@ -477,27 +471,8 @@ fn lremove(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
         return interp.wrong_args(b"lremove list ?index ...?");
     }
-    let elems = match list::list_elements(argv[1]) {
-        Ok(v) => v,
-        Err(e) => return bad_list(interp, e),
-    };
-    let len = elems.len();
-    let mut remove = vec![false; len];
-    for &iv in &argv[2..] {
-        let spec = obj_bytes(iv);
-        match index_spec(&spec, len) {
-            Some(i) if i >= 0 && (i as usize) < len => remove[i as usize] = true,
-            Some(_) => {} // out of range — ignored, as C's lremove does
-            None => return bad_index(interp, &spec),
-        }
-    }
-    let out: Vec<*mut TclObj> = elems
-        .iter()
-        .enumerate()
-        .filter_map(|(i, e)| (!remove[i]).then_some(*e))
-        .collect();
-    set_list(interp, &out);
-    Code::Ok
+    let r = list_core::lremove(interp, &argv[1], &argv[2..]);
+    adapt(interp, r)
 }
 
 /// `lsearch ?-option value ...? list pattern` — a thin adapter over the shared
@@ -516,14 +491,27 @@ fn lsearch(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             interp.set_result(v);
             Code::Ok
         }
-        Err(e) => match e.code {
-            Some(code) => interp.error_with_code(&e.message, code),
-            None => interp.set_error(&e.message),
-        },
+        Err(e) => framed_error(interp, &e.message, e.code.as_deref(), e.frame.as_deref()),
     }
 }
 
-/// `lsort ?-option value ...? list` — sort the list (`Tcl_LsortObjCmd`).
+/// A core's error, with the `errorInfo` line it adds.
+fn framed_error(
+    interp: &mut Interp,
+    message: &[u8],
+    code: Option<&[u8]>,
+    frame: Option<&str>,
+) -> Code {
+    let result = match code {
+        Some(code) => interp.error_with_code(message, code),
+        None => interp.set_error(message),
+    };
+    if let Some(frame) = frame {
+        interp.append_frame_noline(frame.as_bytes());
+    }
+    result
+}
+
 /// `lsort ?-option value ...? list` — a thin adapter over the shared
 /// [`tcl_cmd_core::lsort`] core. Non-command modes are sorted+built entirely in
 /// the core; `-command` is split (the core prepares, this adapter runs the merge
@@ -537,12 +525,7 @@ fn lsort(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             return Code::Ok;
         }
         Ok(Lsort::Command(job)) => job,
-        Err(e) => {
-            return match e.code {
-                Some(code) => interp.error_with_code(&e.message, code),
-                None => interp.set_error(&e.message),
-            };
-        }
+        Err(e) => return framed_error(interp, &e.message, e.code, e.frame.as_deref()),
     };
     // `-command`: pre-split the comparison prefix into words, run the reentrant
     // merge sort over the user comparator (which evaluates Tcl), then build.
@@ -550,6 +533,14 @@ fn lsort(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(v) => v.iter().map(|&w| obj_bytes(w)).collect::<Vec<_>>(),
         Err(e) => return bad_list(interp, e),
     };
+    // The comparator may free the list's elements, or those the keys came from.
+    let keys = job.items.iter().map(|&(_, key)| key);
+    let _held: Vec<_> = argv[argv.len() - 1..]
+        .iter()
+        .flat_map(|&list| list::list_elements(list).unwrap_or_default())
+        .chain(keys)
+        .map(obj::Owned::share)
+        .collect();
     let mut job = job;
     if let Err(c) = sort_command(&mut job, |a, b| lsort_cmd_compare(interp, &words, *a, *b)) {
         return c;
@@ -577,7 +568,11 @@ fn lsort_cmd_compare(
     for &o in &call {
         unsafe { obj::incr_ref_count(o) };
     }
-    let code = interp.dispatch(&call);
+    let code = crate::cmd_coro::without_yield(|| interp.dispatch(&call));
+    if code == Code::Error {
+        interp.log_body_command(&call);
+        interp.append_frame_noline(b"-compare command");
+    }
     for &o in &call {
         unsafe { obj::decr_ref_count(o) };
     }

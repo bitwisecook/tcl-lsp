@@ -81,8 +81,9 @@ impl TclText {
         Self(Text::Utf8(text.into()))
     }
 
-    /// Decode Tcl UTF bytes. A high surrogate immediately followed by a low
-    /// surrogate is stored as a single supplementary code point.
+    /// Decode Tcl UTF bytes. Where the runtime's release joins them
+    /// ([`joins_surrogates`]), a high surrogate immediately followed by a low
+    /// one is stored as a single supplementary code point.
     #[must_use]
     pub fn from_bytes(bytes: Vec<u8>) -> Self {
         match String::from_utf8(bytes) {
@@ -138,14 +139,9 @@ impl TclText {
     #[must_use]
     pub fn from_codepoints(points: impl IntoIterator<Item = u32>) -> Self {
         let mut out = Vec::new();
-        let mut points = points.into_iter().peekable();
-        while let Some(mut point) = points.next() {
-            if (0xd800..=0xdbff).contains(&point)
-                && let Some(low) = points.next_if(|low| (0xdc00..=0xdfff).contains(low))
-            {
-                point = 0x10000 + ((point - 0xd800) << 10) + (low - 0xdc00);
-            }
-            push_codepoint(&mut out, point);
+        let joins = joins_surrogates();
+        for point in points {
+            push_joining(&mut out, point, joins);
         }
         match String::from_utf8(out) {
             Ok(text) => Self::utf8(text),
@@ -220,12 +216,60 @@ impl TclText {
             |text| {
                 if text.is_ascii() {
                     text.len()
+                } else if chars_are_units(text, model) {
+                    text.chars().count()
                 } else {
                     model.count(text)
                 }
             },
         )
     }
+
+    /// The indexable unit at `index`, read without collecting the rest.
+    #[must_use]
+    pub fn unit_at(&self, model: StringCharacterModel, index: usize) -> Option<u32> {
+        let head = self.as_bytes().get(..=index)?;
+        if head.is_ascii() {
+            return Some(u32::from(head[index]));
+        }
+        match self.as_utf8() {
+            Some(text) if chars_are_units(text, model) => {
+                skip_chars(text, index).chars().next().map(u32::from)
+            }
+            _ => self.indexed_units(model).nth(index),
+        }
+    }
+
+    /// The indexable units from `from` up to `to`, clamped to the text.
+    #[must_use]
+    pub fn unit_range(&self, model: StringCharacterModel, from: usize, to: usize) -> Self {
+        if from >= to {
+            return Self::from("");
+        }
+        if let Some(text) = self.as_utf8() {
+            let end = to.min(text.len());
+            if text.as_bytes()[..end].is_ascii() {
+                return Self::from(text.get(from..end).unwrap_or_default());
+            }
+            if chars_are_units(text, model) {
+                let tail = skip_chars(text, from);
+                let rest = skip_chars(tail, to - from);
+                return Self::from(&tail[..tail.len() - rest.len()]);
+            }
+        }
+        Self::from_codepoints(self.indexed_units(model).skip(from).take(to - from))
+    }
+}
+
+/// Whether each character of `text` is one of `model`'s units: all but the
+/// supplementary ones are, whose UTF-8 starts with a byte from `0xf0`.
+fn chars_are_units(text: &str, model: StringCharacterModel) -> bool {
+    model == StringCharacterModel::UnicodeScalars || text.bytes().fold(0, u8::max) < 0xf0
+}
+
+/// `text` after its first `count` characters.
+fn skip_chars(text: &str, count: usize) -> &str {
+    &text[crate::stored_text::char_offset(text.as_bytes(), count)..]
 }
 
 impl From<&str> for TclText {
@@ -244,6 +288,30 @@ fn codepoints(mut bytes: &[u8]) -> impl Iterator<Item = u32> + '_ {
         bytes = &bytes[width..];
         u32::try_from(point).ok()
     })
+}
+
+/// Whether two adjacent surrogate halves are one character. Only 8.6 stores a
+/// supplementary character as its halves; every other release keeps them apart.
+/// Without a runtime they are joined, as text outside Tcl reads them.
+fn joins_surrogates() -> bool {
+    crate::number::runtime_release().is_none_or(|release| {
+        release.string_character_model() == StringCharacterModel::Utf16CodeUnits
+    })
+}
+
+/// Append one code point as [`push_codepoint`] does, completing the high
+/// surrogate `out` ends in if the release `joins` the two.
+fn push_joining(out: &mut Vec<u8>, point: u32, joins: bool) {
+    if joins
+        && (0xdc00..=0xdfff).contains(&point)
+        && let [.., 0xed, second @ 0xa0..=0xaf, third] = out[..]
+    {
+        out.truncate(out.len() - 3);
+        let high = (u32::from(second & 0x0f) << 6) | u32::from(third & 0x3f);
+        push_codepoint(out, 0x10000 + (high << 10) + (point - 0xdc00));
+    } else {
+        push_codepoint(out, point);
+    }
 }
 
 /// Append one code point in Tcl UTF, preserving an isolated surrogate.
@@ -322,5 +390,35 @@ mod tests {
             scalar.class_chars(text).collect::<Vec<_>>(),
             text.chars().map(Some).collect::<Vec<_>>()
         );
+    }
+
+    /// Every read of a unit or a span agrees with the collected units.
+    #[test]
+    fn direct_unit_reads_agree_with_the_collected_units() {
+        let texts = [
+            TclText::from(""),
+            TclText::from("plain ascii"),
+            TclText::from("ab\u{e9}cd\u{20ac}ef"),
+            TclText::from("a\u{1d11e}b\u{e9}\u{1f600}"),
+            TclText::from_codepoints([0x61, 0xd800, 0x62, 0xe9]),
+        ];
+        for text in &texts {
+            for &model in StringCharacterModel::ALL {
+                let units = text.index_units(model);
+                assert_eq!(text.char_len(model), units.len(), "{text:?} {model:?}");
+                for from in 0..units.len() + 2 {
+                    assert_eq!(text.unit_at(model, from), units.get(from).copied());
+                    for to in (0..units.len() + 2).chain([usize::MAX]) {
+                        let end = to.min(units.len());
+                        let expected = units.get(from..end).unwrap_or_default().iter().copied();
+                        assert_eq!(
+                            text.unit_range(model, from, to),
+                            TclText::from_codepoints(expected),
+                            "{text:?} {model:?} {from}..{to}"
+                        );
+                    }
+                }
+            }
+        }
     }
 }

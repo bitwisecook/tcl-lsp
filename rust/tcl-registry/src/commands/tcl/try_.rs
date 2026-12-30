@@ -200,6 +200,7 @@ pub fn spec() -> CommandSpec {
         forms: FORMS,
         arg_values: &[(1, FIRST_CLAUSE_KEYWORD_VALUES)],
         closed_value_args: &[1],
+        arg_values_accept_prefix: true,
         side_effects: SIDE_EFFECTS,
         semantics: SemanticsDeclaration::Declared(&SEMANTICS),
         ..CommandSpec::DEFAULT

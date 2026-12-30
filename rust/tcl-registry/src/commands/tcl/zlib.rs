@@ -367,6 +367,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         arg_roles: &[(1, ArgRole::Channel)],
         arg_values: &[(0, PUSH_MODE_VALUES)],
         closed_value_args: &[0],
+        arg_values_accept_prefix: true,
         options: PUSH_OPTIONS,
         return_type: Some(TclType::Channel),
         side_effects: &[SideEffect {
@@ -383,6 +384,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         synopsis: "zlib stream mode ?options?",
         arg_values: &[(0, STREAM_MODE_VALUES)],
         closed_value_args: &[0],
+        arg_values_accept_prefix: true,
         options: STREAM_OPTIONS,
         return_type: Some(TclType::String),
         side_effects: &[SideEffect {

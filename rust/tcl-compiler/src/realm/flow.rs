@@ -27,6 +27,8 @@
 //! effects then hold from the call, and its own heads read what its first
 //! call finds, or the finished document when no call is seen.
 
+use std::rc::Rc;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_registry::completion::CompletionCode;
 use tcl_registry::frame_effect::FrameArgLayout;
@@ -37,9 +39,9 @@ use tcl_registry::{
 };
 
 use super::{
-    CommandBindingRealm, FactBinding, ImportScan, NamespaceScope, PathFact, View, available_spec,
-    command_slot, is_static_name, namespace_tree_contains, qualify_namespace,
-    record_binding_transition, static_subject, valid_irules_procedure_declaration,
+    CommandBindingRealm, FactBinding, ImportScan, ImportState, NamespaceScope, PathFact, View,
+    available_spec, command_slot, is_static_name, namespace_tree_contains, qualify_namespace,
+    record_binding_transition, record_proc, static_subject, valid_irules_procedure_declaration,
 };
 use crate::alias::command_table_transitions;
 use crate::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
@@ -149,7 +151,10 @@ impl Stops {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Next {
     Runs,
+    /// Not where a condition stopped the script.
     MayRun,
+    /// Not where an error stopped the script.
+    MayFail,
     Never,
 }
 
@@ -171,55 +176,37 @@ struct Fork {
     log: usize,
     paths: usize,
     seq: u32,
-    imports: ImportState,
+    imports: Rc<ImportState>,
+    procedures: Rc<Procedures>,
 }
 
 /// What such a body leaves.
 struct Outcome {
     slots: FxHashMap<Slot, Option<FactBinding>>,
     paths: FxHashMap<u32, Vec<String>>,
-    imports: ImportState,
-}
-
-/// The part of [`ImportScan`] a statement changes.
-#[derive(Clone)]
-struct ImportState {
-    imported: FxHashMap<(String, String), (String, String)>,
-    defined: FxHashSet<(String, String)>,
-    export_patterns: FxHashMap<String, Option<Vec<String>>>,
+    imports: Rc<ImportState>,
+    procedures: Rc<Procedures>,
 }
 
 impl ImportState {
-    fn of(scan: &ImportScan) -> Self {
-        Self {
-            imported: scan.imported.clone(),
-            defined: scan.defined.clone(),
-            export_patterns: scan.export_patterns.clone(),
-        }
-    }
-
-    fn restore(self, scan: &mut ImportScan) {
-        scan.imported = self.imported;
-        scan.defined = self.defined;
-        scan.export_patterns = self.export_patterns;
-    }
-
     /// Everything either path may have left.
-    fn merge(&mut self, other: Self) {
-        for (slot, origin) in other.imported {
-            self.imported.entry(slot).or_insert(origin);
+    fn merge(&mut self, other: &Self) {
+        for (slot, origin) in &other.imported {
+            self.imported
+                .entry(slot.clone())
+                .or_insert_with(|| origin.clone());
         }
-        self.defined.extend(other.defined);
-        for (namespace, patterns) in other.export_patterns {
-            match self.export_patterns.entry(namespace) {
+        self.defined.extend(other.defined.iter().cloned());
+        for (namespace, patterns) in &other.export_patterns {
+            match self.export_patterns.entry(namespace.clone()) {
                 std::collections::hash_map::Entry::Vacant(entry) => {
-                    entry.insert(patterns);
+                    entry.insert(patterns.clone());
                 }
                 std::collections::hash_map::Entry::Occupied(mut entry) => {
                     if let (Some(known), Some(more)) = (entry.get_mut(), patterns) {
                         for pattern in more {
-                            if !known.contains(&pattern) {
-                                known.push(pattern);
+                            if !known.contains(pattern) {
+                                known.push(pattern.clone());
                             }
                         }
                     }
@@ -247,11 +234,51 @@ struct Selection {
     tested: bool,
 }
 
-/// A procedure a call can reach.
-#[derive(Clone, Copy)]
-struct Procedure {
-    /// Its body, when the scan can read it.
-    body: Option<u32>,
+/// What a call of a name may run.
+#[derive(Clone, Default)]
+struct Callees {
+    /// The bodies of the procedures that may have the name, `None` for one
+    /// that the scan can't read.
+    bodies: Vec<Option<u32>>,
+    /// The name may belong to another command, or to none.
+    other: bool,
+}
+
+impl Callees {
+    fn add(&mut self, more: &Self) {
+        for body in &more.bodies {
+            if !self.bodies.contains(body) {
+                self.bodies.push(*body);
+            }
+        }
+    }
+}
+
+/// The names that procedures may have, each with its namespace.
+type Procedures = FxHashMap<(String, String), Callees>;
+
+/// What either of two paths may have left.
+fn either(one: &Rc<Procedures>, two: &Rc<Procedures>) -> Rc<Procedures> {
+    if Rc::ptr_eq(one, two) {
+        return Rc::clone(one);
+    }
+    let mut both = Procedures::clone(one);
+    for (slot, callees) in &mut both {
+        match two.get(slot) {
+            Some(more) => {
+                callees.add(more);
+                callees.other |= more.other;
+            }
+            None => callees.other = true,
+        }
+    }
+    for (slot, callees) in two.iter() {
+        both.entry(slot.clone()).or_insert_with(|| Callees {
+            other: true,
+            ..callees.clone()
+        });
+    }
+    Rc::new(both)
 }
 
 /// The scan of one document.
@@ -265,8 +292,12 @@ pub(super) struct Scan<'a> {
     follows: bool,
     /// The commands that change what a name reaches other than by defining it.
     mutators: Vec<Mutator>,
-    /// The body of each procedure in force, `None` where it cannot be read.
-    procedures: FxHashMap<(String, String), Procedure>,
+    /// The procedures in force.
+    procedures: Rc<Procedures>,
+    /// Every name a procedure body has been given.
+    named: Vec<(String, u32)>,
+    /// Whether a later pass over a loop body is being followed.
+    repeating: bool,
     /// The bodies whose call changes a binding, and the names that call them.
     effective: FxHashSet<u32>,
     effective_names: Vec<String>,
@@ -278,7 +309,14 @@ pub(super) struct Scan<'a> {
     dying: Vec<(usize, String)>,
     /// Variables just given a literal, by the statements immediately before.
     literals: Env,
+    /// The commands of each script followed, by its text and offset: a body is
+    /// read again at every call.
+    segmented: FxHashMap<String, Vec<(u32, Commands)>>,
+    /// The scripts that each text substitutes.
+    substitutes: FxHashMap<String, Rc<[Commands]>>,
 }
+
+type Commands = Rc<[SegmentedCommand]>;
 
 /// A command that rebinds names, or the subcommands of it that do.
 struct Mutator {
@@ -416,7 +454,9 @@ impl<'a> Scan<'a> {
             registry,
             follows,
             mutators,
-            procedures: FxHashMap::default(),
+            procedures: Rc::default(),
+            named: Vec::new(),
+            repeating: false,
             effective: FxHashSet::default(),
             effective_names: Vec::new(),
             active: Vec::new(),
@@ -424,6 +464,8 @@ impl<'a> Scan<'a> {
             frames: Vec::new(),
             dying: Vec::new(),
             literals: Env::new(),
+            segmented: FxHashMap::default(),
+            substitutes: FxHashMap::default(),
         }
     }
 
@@ -447,6 +489,33 @@ impl<'a> Scan<'a> {
         map
     }
 
+    fn commands(&mut self, text: &str, start: u32) -> Commands {
+        let mut known = self.segmented.get(text).into_iter().flatten();
+        if let Some((_, commands)) = known.find(|(at, _)| *at == start) {
+            return Rc::clone(commands);
+        }
+        let commands: Commands =
+            segment_commands_with_offset_and_config(text, start, self.config).into();
+        self.segmented
+            .entry(text.to_owned())
+            .or_default()
+            .push((start, Rc::clone(&commands)));
+        commands
+    }
+
+    fn substituted_commands(&mut self, text: &str) -> Rc<[Commands]> {
+        if let Some(scripts) = self.substitutes.get(text) {
+            return Rc::clone(scripts);
+        }
+        let scripts: Rc<[Commands]> = command_subst_texts_with_config(text, self.config)
+            .iter()
+            .map(|script| self.commands(script, 0))
+            .collect();
+        self.substitutes
+            .insert(text.to_owned(), Rc::clone(&scripts));
+        scripts
+    }
+
     fn cursor(&mut self) -> &mut Cursor {
         self.map.cursor.get_or_insert_default()
     }
@@ -456,13 +525,15 @@ impl<'a> Scan<'a> {
         let mut next = 0;
         while let Some(body) = self.map.bodies.get(next as usize) {
             if body.called.is_none() && self.changes_bindings(next) {
-                let imports = ImportState::of(&self.imports);
+                let imports = Rc::clone(&self.imports.state);
+                let procedures = Rc::clone(&self.procedures);
                 self.cursor().readers = vec![Reader {
                     body: Some(next),
                     at: None,
                 }];
                 self.body_of(next, Stops::default(), 0, true);
-                imports.restore(&mut self.imports);
+                self.imports.state = imports;
+                self.procedures = either(&procedures, &self.procedures);
             }
             next += 1;
         }
@@ -477,6 +548,7 @@ impl<'a> Scan<'a> {
     /// {return NS}; format %b 5}` answers `NS`).
     fn script(&mut self, segments: &[SegmentedCommand], walk: Walk<'_>) -> Next {
         let mut fork: Option<Fork> = None;
+        let mut guarded = false;
         let mut next = Next::Runs;
         let mut end = 0;
         for seg in segments {
@@ -486,8 +558,9 @@ impl<'a> Scan<'a> {
             end = seg.span.end();
             match self.statement(seg, walk) {
                 Next::Runs => {}
-                Next::MayRun => {
-                    next = Next::MayRun;
+                may @ (Next::MayRun | Next::MayFail) => {
+                    guarded |= may == Next::MayRun;
+                    next = if guarded { Next::MayRun } else { may };
                     if fork.is_none() {
                         fork = Some(self.fork());
                     }
@@ -501,7 +574,7 @@ impl<'a> Scan<'a> {
             }
         }
         if let Some(fork) = fork {
-            let outcome = self.outcome(&fork);
+            let outcome = self.outcome(&fork, guarded);
             self.settle(fork, vec![outcome], true, end);
         }
         next
@@ -553,7 +626,10 @@ impl<'a> Scan<'a> {
             self.bodies(seg, &resolved, walk)
         };
         self.track_literal(seg, &resolved);
-        self.completion(seg, &resolved, walk).unwrap_or(next)
+        match self.completion(seg, &resolved, walk) {
+            Some(Next::MayFail) if next == Next::MayRun => next,
+            completion => completion.unwrap_or(next),
+        }
     }
 
     fn rebind(
@@ -702,28 +778,67 @@ impl<'a> Scan<'a> {
         match transition {
             CommandBindingTransition::Define { name, kind } => {
                 let Some(slot) = slot(name) else { return };
-                let body = (*kind == CommandBindingDefinitionKind::Procedure && walk.placed)
-                    .then(|| self.place_body(seg, &slot.0, namespace))
-                    .flatten();
-                if let Some(body) = body.filter(|&body| self.changes_bindings(body)) {
-                    self.name_effective(body, &slot.1);
-                }
-                self.procedures.insert(slot, Procedure { body });
+                let body = match *kind {
+                    CommandBindingDefinitionKind::Procedure if walk.placed => {
+                        self.place_body(seg, &slot.0, namespace)
+                    }
+                    CommandBindingDefinitionKind::Procedure => self.placed_body(seg, &slot.0),
+                    _ => None,
+                };
+                self.name_bodies(&[body], &slot.1);
+                let callees = Callees {
+                    bodies: vec![body],
+                    other: false,
+                };
+                Rc::make_mut(&mut self.procedures).insert(slot, callees);
             }
             CommandBindingTransition::Move { from, to } => {
-                let moved = slot(from).and_then(|from| self.procedures.remove(&from));
-                if let (Some(to), Some(body)) = (slot(to), moved) {
-                    self.procedures.insert(to, body);
+                let moved =
+                    slot(from).and_then(|from| Rc::make_mut(&mut self.procedures).remove(&from));
+                if let (Some(taken), Some(callees)) = (slot(to), moved) {
+                    // The procedure takes the name as its definition would.
+                    if !callees.other {
+                        record_proc(
+                            &mut self.map,
+                            &self.imports.namespace_indices,
+                            namespace,
+                            to,
+                            seg.argv[0].span.start(),
+                            self.registry,
+                        );
+                    }
+                    self.name_bodies(&callees.bodies, &taken.1);
+                    Rc::make_mut(&mut self.procedures).insert(taken, callees);
                 }
             }
             CommandBindingTransition::Delete { name, .. }
             | CommandBindingTransition::Alias { alias: name, .. } => {
                 if let Some(slot) = slot(name) {
-                    self.procedures.remove(&slot);
+                    Rc::make_mut(&mut self.procedures).remove(&slot);
                 }
             }
             CommandBindingTransition::Unknown { .. } => {}
         }
+    }
+
+    /// A call of `name` runs one of `bodies` from here on.
+    fn name_bodies(&mut self, bodies: &[Option<u32>], name: &str) {
+        for &body in bodies.iter().flatten() {
+            self.named.push((name.to_owned(), body));
+            if self.changes_bindings(body) {
+                self.name_effective(body, name);
+            }
+        }
+    }
+
+    /// The body that an earlier pass over this definition placed.
+    fn placed_body(&self, seg: &SegmentedCommand, holder: &str) -> Option<u32> {
+        let (text, start) = script_word(seg, 3)?;
+        let end = start + u32::try_from(text.len()).ok()?;
+        let found = self.map.bodies.iter().position(|body| {
+            body.start == start && body.end == end && body.namespace_name == holder
+        })?;
+        u32::try_from(found).ok()
     }
 
     fn place_body(&mut self, seg: &SegmentedCommand, holder: &str, namespace: &str) -> Option<u32> {
@@ -788,13 +903,18 @@ impl<'a> Scan<'a> {
         }
         self.effective_names.push(name.to_owned());
         let waiting: Vec<(String, u32)> = self
-            .procedures
+            .named
             .iter()
-            .filter_map(|((_, tail), procedure)| Some((tail.clone(), procedure.body?)))
             .filter(|(_, body)| !self.effective.contains(body))
+            .cloned()
             .collect();
+        // Each was read for the mutators and the names before this one when it
+        // was placed or when that name was added.
         for (tail, body) in waiting {
-            if self.changes_bindings(body) {
+            let calls = self
+                .body_text(body)
+                .is_some_and(|text| mentions_word(text, name, |_| true));
+            if calls || self.effective.contains(&body) {
                 self.name_effective(body, &tail);
             }
         }
@@ -847,7 +967,7 @@ impl<'a> Scan<'a> {
                 end,
             });
         }
-        let inner = segment_commands_with_offset_and_config(text, start, self.config);
+        let inner = self.commands(text, start);
         self.in_frame(&name, Some(namespace), end, |scan| {
             scan.script(
                 &inner,
@@ -901,10 +1021,9 @@ impl<'a> Scan<'a> {
         for reader in &mut self.cursor().readers {
             reader.at.get_or_insert(at);
         }
-        for script in command_subst_texts_with_config(text, self.config) {
-            let inner = segment_commands_with_offset_and_config(&script, 0, self.config);
+        for inner in self.substituted_commands(text).iter() {
             self.script(
-                &inner,
+                inner,
                 Walk {
                     depth: walk.depth + 1,
                     placed: false,
@@ -922,10 +1041,15 @@ impl<'a> Scan<'a> {
         } else {
             walk.enclosing
         };
-        if let Some(procedure) = self.callee(&seg.texts[0], namespace) {
-            return procedure
-                .body
-                .map_or(Next::Runs, |body| self.call(body, seg, walk));
+        let mut resolved = resolved;
+        if let Some(callees) = self.callees(&seg.texts[0], namespace) {
+            self.call_any(&callees, seg, walk);
+            if !callees.other {
+                return Next::Runs;
+            }
+            if resolved.is_empty() {
+                resolved = &seg.texts[0];
+            }
         }
         let args: Vec<&str> = seg.args().iter().map(String::as_str).collect();
         if resolved.is_empty() || available_spec(self.registry, resolved).is_none() {
@@ -949,25 +1073,60 @@ impl<'a> Scan<'a> {
         Next::Runs
     }
 
-    /// The procedure a call of `head` runs: `None` for any other command.
-    fn callee(&self, head: &str, namespace: &str) -> Option<Procedure> {
+    /// What a call of `head` may run: `None` where no procedure has the name.
+    fn callees(&self, head: &str, namespace: &str) -> Option<Callees> {
         if self.procedures.is_empty() || !is_static_name(head) {
             return None;
         }
-        [namespace, "::"].into_iter().find_map(|namespace| {
-            let mut slot = command_slot(namespace, head)?;
+        let mut found: Option<Callees> = None;
+        for namespace in [namespace, "::"] {
+            let Some(mut slot) = command_slot(namespace, head) else {
+                continue;
+            };
             for _ in 0..MAX_BODY_DEPTH {
-                let Some(origin) = self.imports.imported.get(&slot) else {
+                let Some(origin) = self.imports.state.imported.get(&slot) else {
                     break;
                 };
                 slot = origin.clone();
             }
-            self.procedures.get(&slot).copied()
-        })
+            let Some(callees) = self.procedures.get(&slot) else {
+                continue;
+            };
+            let known = found.get_or_insert_default();
+            known.add(callees);
+            known.other = callees.other;
+            if !callees.other {
+                break;
+            }
+        }
+        found
+    }
+
+    /// Follow a call that runs one of `callees`: what each leaves may hold
+    /// from here on.
+    fn call_any(&mut self, callees: &Callees, seg: &SegmentedCommand, walk: Walk<'_>) {
+        if let ([body], false) = (&callees.bodies[..], callees.other) {
+            if let Some(body) = body {
+                self.call(*body, seg, walk);
+            }
+            return;
+        }
+        let at = seg.argv[0].span.start();
+        let fork = self.fork();
+        let mut outcomes = Vec::with_capacity(callees.bodies.len());
+        for &body in callees.bodies.iter().flatten() {
+            if !outcomes.is_empty() {
+                self.rewind(&fork, at);
+            }
+            self.call(body, seg, walk);
+            outcomes.push(self.outcome(&fork, false));
+        }
+        let skips = callees.other || callees.bodies.contains(&None);
+        self.settle(fork, outcomes, skips, at);
     }
 
     /// Follow a call of `body`: its effects hold from here on.
-    fn call(&mut self, body: u32, seg: &SegmentedCommand, walk: Walk<'_>) -> Next {
+    fn call(&mut self, body: u32, seg: &SegmentedCommand, walk: Walk<'_>) {
         let at = seg.argv[0].span.start();
         let stated = self.map.stated;
         let first =
@@ -976,7 +1135,7 @@ impl<'a> Scan<'a> {
             self.map.bodies[body as usize].called = Some(stated);
         }
         if self.active.contains(&body) || self.calls >= MAX_CALLS || !self.changes_bindings(body) {
-            return Next::Runs;
+            return;
         }
         self.calls += 1;
         let readers = self.cursor().readers.clone();
@@ -996,7 +1155,6 @@ impl<'a> Scan<'a> {
         };
         self.body_of(body, stops, walk.depth, first);
         self.cursor().readers = readers;
-        Next::Runs
     }
 
     fn body_of(&mut self, body: u32, stops: Stops, depth: u8, first: bool) {
@@ -1011,7 +1169,7 @@ impl<'a> Scan<'a> {
             ..
         } = self.map.bodies[body as usize];
         let name = namespace_name.clone();
-        let inner = segment_commands_with_offset_and_config(text, start, self.config);
+        let inner = self.commands(text, start);
         self.active.push(body);
         self.in_frame(&name, namespace, end, |scan| {
             scan.script(
@@ -1028,11 +1186,11 @@ impl<'a> Scan<'a> {
     }
 
     fn body(&mut self, seg: &SegmentedCommand, word: usize, walk: Walk<'_>) -> Next {
-        let Some((text, start)) = script_word(seg, word) else {
+        let Some((text, start)) = script_word(seg, word).or_else(|| plain_script(seg, word)) else {
             return Next::Runs;
         };
         self.literals.clear();
-        let inner = segment_commands_with_offset_and_config(text, start, self.config);
+        let inner = self.commands(text, start);
         self.script(
             &inner,
             Walk {
@@ -1155,7 +1313,7 @@ impl<'a> Scan<'a> {
     fn iteration(
         &mut self,
         seg: &SegmentedCommand,
-        word: usize,
+        body: usize,
         repeats: Option<bool>,
         fixtures: &mut Vec<usize>,
         walk: Walk<'_>,
@@ -1165,11 +1323,12 @@ impl<'a> Scan<'a> {
             loops: true,
             ..walk.stops
         };
+        let before = Rc::clone(&self.procedures);
         let ran = match repeats {
-            Some(true) => self.body(seg, word, Walk { stops, ..walk }),
+            Some(true) => self.body(seg, body, Walk { stops, ..walk }),
             Some(false) => return,
             None => {
-                self.choose(seg, vec![Arm { word, stops }], true, walk, next);
+                self.choose(seg, vec![Arm { word: body, stops }], true, walk, next);
                 Next::MayRun
             }
         };
@@ -1181,6 +1340,33 @@ impl<'a> Scan<'a> {
                 self.choose(seg, vec![Arm { word, stops }], true, walk, next);
             }
         }
+        if !self.repeating && !Rc::ptr_eq(&before, &self.procedures) {
+            self.repeating = true;
+            self.next_pass(seg, body, Walk { stops, ..walk });
+            self.repeating = false;
+        }
+    }
+
+    /// Follow a later pass of a loop body, whose calls may run the procedures
+    /// that the pass before defined.
+    fn next_pass(&mut self, seg: &SegmentedCommand, body: usize, walk: Walk<'_>) {
+        let end = seg.span.end();
+        let readers = self.cursor().readers.clone();
+        for reader in &mut self.cursor().readers {
+            reader.at.get_or_insert(end);
+        }
+        let fork = self.fork();
+        self.body(
+            seg,
+            body,
+            Walk {
+                placed: false,
+                ..walk
+            },
+        );
+        let outcome = self.outcome(&fork, false);
+        self.settle(fork, vec![outcome], true, end);
+        self.cursor().readers = readers;
     }
 
     /// Follow bodies of which one runs, or `skips` none.
@@ -1213,7 +1399,7 @@ impl<'a> Scan<'a> {
                 next = Next::MayRun;
             }
             end = end.max(seg.argv[arm.word].span.end());
-            outcomes.push(self.outcome(&fork));
+            outcomes.push(self.outcome(&fork, true));
         }
         self.settle(fork, outcomes, skips, end);
         next
@@ -1225,7 +1411,8 @@ impl<'a> Scan<'a> {
             log: self.cursor().log.len(),
             paths: self.map.paths.len(),
             seq: self.map.stated,
-            imports: ImportState::of(&self.imports),
+            imports: Rc::clone(&self.imports.state),
+            procedures: Rc::clone(&self.procedures),
         }
     }
 
@@ -1250,7 +1437,9 @@ impl<'a> Scan<'a> {
             .filter(|binding| *binding != FactBinding::Vacated)
     }
 
-    fn outcome(&mut self, fork: &Fork) -> Outcome {
+    /// What a body leaves. `guarded` where a condition written around it may
+    /// ask whether the command exists.
+    fn outcome(&mut self, fork: &Fork, guarded: bool) -> Outcome {
         let written: FxHashMap<Slot, bool> =
             self.cursor().log[fork.log..].iter().cloned().collect();
         let slots = written
@@ -1259,7 +1448,7 @@ impl<'a> Scan<'a> {
                 // A guarded definition of a command the release has is a
                 // stand-in for it, so the name keeps the command's meaning.
                 let before = self.binding(&slot, fork.seq);
-                let binding = if defines && before.is_none() {
+                let binding = if guarded && defines && before.is_none() {
                     None
                 } else {
                     self.binding(&slot, u32::MAX)
@@ -1274,7 +1463,8 @@ impl<'a> Scan<'a> {
         Outcome {
             slots,
             paths,
-            imports: ImportState::of(&self.imports),
+            imports: Rc::clone(&self.imports.state),
+            procedures: Rc::clone(&self.procedures),
         }
     }
 
@@ -1288,7 +1478,8 @@ impl<'a> Scan<'a> {
             let before = self.binding(&slot, fork.seq);
             self.set(&slot, before, at);
         }
-        fork.imports.clone().restore(&mut self.imports);
+        self.imports.state = Rc::clone(&fork.imports);
+        self.procedures = Rc::clone(&fork.procedures);
     }
 
     fn set(&mut self, slot: &Slot, binding: Option<FactBinding>, at: u32) {
@@ -1326,13 +1517,26 @@ impl<'a> Scan<'a> {
         for (namespace, entries) in paths {
             self.state_path(namespace, &entries, true, at);
         }
+        let left = outcomes
+            .iter()
+            .map(|outcome| &outcome.procedures)
+            .chain(skipped.then_some(&fork.procedures))
+            .cloned()
+            .reduce(|one, two| either(&one, &two));
+        if let Some(procedures) = left {
+            self.procedures = procedures;
+        }
         let mut states = outcomes
             .into_iter()
             .map(|outcome| outcome.imports)
             .chain(skipped.then_some(fork.imports));
         if let Some(mut state) = states.next() {
-            states.for_each(|other| state.merge(other));
-            state.restore(&mut self.imports);
+            for other in states {
+                if !Rc::ptr_eq(&state, &other) {
+                    Rc::make_mut(&mut state).merge(&other);
+                }
+            }
+            self.imports.state = state;
         }
         let cursor = self.cursor();
         cursor.branches -= 1;
@@ -1439,7 +1643,7 @@ impl<'a> Scan<'a> {
                 walk.stops.stops(code).then_some(Next::Never)
             }
             Some(ExactInvocationCompletion::ProcessExit) => Some(Next::Never),
-            None => walk.stops.errors.then_some(Next::MayRun),
+            None => walk.stops.errors.then_some(Next::MayFail),
         }
     }
 }
@@ -1479,6 +1683,13 @@ fn script_word(seg: &SegmentedCommand, word: usize) -> Option<(&str, u32)> {
                 token.span.start() + u32::from(token.content_offset),
             )
         })
+}
+
+/// The script of a word without braces, such as `change` in `catch change`.
+fn plain_script(seg: &SegmentedCommand, word: usize) -> Option<(&str, u32)> {
+    let text = literal_word(seg, word)?;
+    let token = seg.argv[word];
+    Some((text, token.span.start() + u32::from(token.content_offset)))
 }
 
 /// A word whose value is its text.
@@ -1728,5 +1939,91 @@ mod tests {
         assert_eq!(last_format(inside), "");
         let after = format!("{inside}\nnamespace eval n {{format x}}");
         assert_eq!(last_format(&after), "format");
+    }
+    /// Each body is read once, so what a call does must still follow the
+    /// procedure its name reaches at that call.
+    #[test]
+    fn a_call_runs_the_procedure_its_name_reaches_then() {
+        let chain = "proc q {} {}\nproc p {} {q}\np\n";
+        let taker = "proc q {} {proc format args {}}";
+        for (rest, expected) in [
+            (String::new(), "format"),
+            (format!("{taker}\np"), ""),
+            (format!("{taker}\nproc q {{}} {{}}\np"), "format"),
+            (format!("{taker}\nrename q {{}}\ncatch p"), "format"),
+            (format!("if {{$x}} {{{taker}}}\np"), ""),
+            (format!("if {{$x}} {{puts a}} else {{{taker}}}\np"), ""),
+            (format!("catch {{{taker}}}\np"), ""),
+            (format!("proc go {{}} {{{taker}}}\ngo\np"), ""),
+            (format!("foreach i {{1 2}} {{{taker}}}\np"), ""),
+            (
+                format!("{taker}\nrename q old\nproc q {{}} {{}}\np"),
+                "format",
+            ),
+            (format!("{taker}\nif {{$x}} {{proc q {{}} {{}}}}\np"), ""),
+            (
+                format!("{taker}\nif {{$x}} {{puts a}} else {{proc q {{}} {{}}}}\np"),
+                "",
+            ),
+            (
+                format!("if {{$x}} {{{taker}}} else {{proc q {{}} {{}}}}\np"),
+                "",
+            ),
+            (
+                format!("if {{$x}} {{proc q {{}} {{}}}} else {{{taker}}}\np"),
+                "",
+            ),
+            (
+                format!("{taker}\nif {{$x}} {{rename q {{}}}}\ncatch {{p}}"),
+                "",
+            ),
+            (format!("{taker}\nif {{$x}} {{rename q {{}}}}\ncatch p"), ""),
+            (format!("{taker}\ncatch p"), ""),
+            (format!("{taker}\ncatch \"list a; p\""), ""),
+            (format!("{taker}\ncatch {{puts a; p}}"), ""),
+            (format!("catch {{puts a; {taker}}}\np"), ""),
+            (
+                format!("{taker}\nif {{$x}} {{interp alias {{}} q {{}} list}}\np"),
+                "",
+            ),
+            (
+                format!("{taker}\nforeach i [lrepeat $x 1] {{proc q {{}} {{}}}}\np"),
+                "",
+            ),
+            (
+                format!("{taker}\nproc go {{}} {{if {{$::x}} {{proc q {{}} {{}}}}}}\ngo\np"),
+                "",
+            ),
+            (
+                format!("{taker}\nif {{$x}} {{proc q {{}} {{}}}}\nproc q {{}} {{}}\np"),
+                "format",
+            ),
+            (
+                "if {$x} {proc q {} {list a}} else {proc q {} {}}\np".to_owned(),
+                "format",
+            ),
+            (format!("{taker}\nrename q old\nproc q {{}} {{old}}\np"), ""),
+            (format!("foreach i {{1 2}} {{p; {taker}}}"), ""),
+            (format!("while {{$x}} {{p; {taker}}}"), ""),
+            (
+                format!("foreach i {{1 2}} {{proc q {{}} {{}}; p; {taker}}}"),
+                "format",
+            ),
+        ] {
+            let src = format!("{chain}{rest}\nformat x");
+            assert_eq!(last_format(&src), expected, "{src}");
+        }
+    }
+
+    /// Two procedures with one body text act in their own namespaces.
+    #[test]
+    fn equal_bodies_act_where_each_is_written() {
+        let body = "{proc h {} {proc format args {}}}";
+        for (space, expected) in [("a", ""), ("b", "format")] {
+            let src = format!(
+                "namespace eval a {body}\nnamespace eval b {body}\na::h\na::h\nnamespace eval {space} {{format x}}"
+            );
+            assert_eq!(last_format(&src), expected, "{src}");
+        }
     }
 }

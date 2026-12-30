@@ -18,9 +18,12 @@
 
 //! The pending `after` and `timer` callbacks and the Tcl 9.1 timer ensemble.
 
+use std::ops::ControlFlow;
 use std::time::Duration;
 
+use tcl_dialect::TclVersion;
 use tcl_syntax::list::join_list;
+use tcl_syntax::value::ValueError;
 
 use std::collections::VecDeque;
 
@@ -34,6 +37,62 @@ const POLL_INTERVAL: Duration = Duration::from_millis(50);
 /// Default handler prefix reported by `interp bgerror`.
 pub const DEFAULT_BGERROR_PREFIX: &str = "::tcl::Bgerror";
 
+/// What running a handler whose interpreter an earlier report deleted fails with.
+pub const DELETED_INTERPRETER: &str = "attempt to call eval in deleted interpreter";
+
+/// The frame `after` adds to the trace of a script that did not complete normally.
+pub const AFTER_SCRIPT_FRAME: &str = "\"after\" script";
+
+/// The frame `vwait` adds to the report of a time limit that ended its wait.
+pub const WAIT_FRAME: &str = "while waiting for event";
+
+/// The event completion [`DEFAULT_BGERROR_PREFIX`] is handed, read from its
+/// message and return-options arguments.
+pub struct BackgroundCompletion {
+    code: i32,
+}
+
+impl BackgroundCompletion {
+    /// Read the `-level` and `-code` options, in the order C checks them.
+    /// `None` when the event completed normally and there is nothing to report.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for a missing option or one `integer` cannot read.
+    pub fn read<V>(
+        level: Option<V>,
+        code: Option<V>,
+        release: tcl_dialect::TclVersion,
+        mut integer: impl FnMut(V) -> Result<i32, CmdError>,
+    ) -> Result<Option<Self>, CmdError> {
+        let mut read = |value: Option<V>, name| {
+            value
+                .ok_or_else(|| missing_return_option(name, release))
+                .and_then(&mut integer)
+        };
+        let level = read(level, "-level")?;
+        let code = read(code, "-code")?;
+        let code = if level == 0 { code } else { 2 };
+        Ok((code != 0).then_some(Self { code }))
+    }
+
+    /// The text to report in place of the completion's own result, which only
+    /// an error's result is. It also leads the published `errorInfo`.
+    #[must_use]
+    pub fn replacement_message(&self) -> Option<String> {
+        (self.code != 1).then(|| crate::error::unexpected_result_message(self.code.into()))
+    }
+}
+
+fn missing_return_option(name: &str, release: tcl_dialect::TclVersion) -> CmdError {
+    let message = format!("missing return option \"{name}\"");
+    if release < tcl_dialect::TclVersion::V8_6 {
+        CmdError::new(message)
+    } else {
+        CmdError::with_error_code(message, "TCL ARGUMENT MISSING")
+    }
+}
+
 /// Tcl requires a nonempty list for a configured background-error handler.
 #[must_use]
 pub fn invalid_bgerror_prefix(release: tcl_dialect::TclVersion) -> CmdError {
@@ -46,7 +105,7 @@ pub fn invalid_bgerror_prefix(release: tcl_dialect::TclVersion) -> CmdError {
 }
 
 #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
-fn monotonic_now() -> i64 {
+pub(crate) fn monotonic_now() -> i64 {
     use std::sync::OnceLock;
     use std::time::Instant;
 
@@ -57,7 +116,7 @@ fn monotonic_now() -> i64 {
 
 // Bare WASM has neither an OS monotonic clock nor a synchronous wait.
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
-const fn monotonic_now() -> i64 {
+pub(crate) const fn monotonic_now() -> i64 {
     1
 }
 
@@ -354,6 +413,39 @@ pub fn after_id(id: u64) -> String {
     format!("after#{id}")
 }
 
+/// The milliseconds `after`'s first argument `word`, no subcommand, delays
+/// by, `read` being its integer read. 8.4 reads one that starts with a sign
+/// or a digit, passing its refusal on, and later releases any.
+///
+/// # Errors
+/// Returns the release's refusal of a `word` that is no delay.
+pub fn after_delay(
+    word: &str,
+    read: Result<i64, ValueError>,
+    release: TclVersion,
+) -> Result<i64, CmdError> {
+    if release == TclVersion::V8_4 {
+        return if word.starts_with(|first: char| matches!(first, '+' | '-' | '0'..='9')) {
+            Ok(read?)
+        } else {
+            Err(CmdError::new(format!(
+                "bad argument \"{word}\": must be cancel, idle, info, or a number"
+            )))
+        };
+    }
+    read.map_err(|_| {
+        let message = format!("bad argument \"{word}\": must be cancel, idle, info, or an integer");
+        if release == TclVersion::V8_5 {
+            CmdError::new(message)
+        } else {
+            CmdError::with_error_code(
+                message,
+                join_list(["TCL", "LOOKUP", "INDEX", "argument", word]),
+            )
+        }
+    })
+}
+
 /// Interpret a printable callback ID from the shared queue.
 #[must_use]
 pub fn parse_after_id(id: &str) -> Option<u64> {
@@ -495,6 +587,32 @@ pub fn timer<V, S: Clone + PartialEq, I: PartialEq>(
         }
         ("sleep", _) => Err(wrong_args("timer sleep option time ?unit?")),
         _ => unreachable!("resolved timer subcommand"),
+    }
+}
+
+/// Block the calling interpreter for `length` without running events. `next`
+/// is asked before each part of the wait how long that part may be, or to end
+/// it.
+///
+/// # Errors
+///
+/// Returns an error if there is time to wait and the target cannot block.
+pub fn delay<B>(
+    length: Duration,
+    mut next: impl FnMut() -> ControlFlow<B, Option<Duration>>,
+) -> Result<ControlFlow<B>, CmdError> {
+    let length = i64::try_from(length.as_micros()).unwrap_or(i64::MAX);
+    let deadline = Deadline::Monotonic(monotonic_now().saturating_add(length));
+    loop {
+        let longest = match next() {
+            ControlFlow::Continue(longest) => longest,
+            ControlFlow::Break(end) => return Ok(ControlFlow::Break(end)),
+        };
+        let remaining = deadline.remaining(monotonic_now(), 0);
+        if remaining.is_zero() {
+            return Ok(ControlFlow::Continue(()));
+        }
+        wait(longest.map_or(remaining, |longest| longest.min(remaining)))?;
     }
 }
 

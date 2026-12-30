@@ -38,7 +38,7 @@ pub use ast::{
     BinOp, ExprNode, ExprOffset, UnaryOp, fixed_string_body, fixed_string_operand,
     quoted_string_body,
 };
-pub use eval::{ExprOps, NumericCompare, eval};
+pub use eval::{ExprOps, NumericCompare, eval, jump_operand};
 pub use mathfunc::{MathFuncSpec, MathResultClass};
 pub use operators::{ALL_BIN_OPS, ALL_UNARY_OPS, CommandArity, OperatorShape, OperatorSpec};
 pub use parser::parse_expr;

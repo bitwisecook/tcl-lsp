@@ -22,6 +22,7 @@ use std::sync::LazyLock;
 
 use crate::hooks::{CodegenHookId, InlineCodegenHookId};
 use crate::prelude::*;
+use crate::registry::release_has_subcommand;
 use tcl_dialect::model::SpecSurface;
 
 const SIDE_EFFECTS: &[SideEffect] = &[SideEffect {
@@ -103,10 +104,11 @@ fn dict_last_arg_body(args: &[&str]) -> Vec<(u8, ArgRole)> {
     roles
 }
 
-/// Dynamic resolver: body only when filter type is "script".
+/// Dynamic resolver: the pair's variables and the body, only when the filter
+/// type is `script` or a prefix of it, all of which are unique.
 fn dict_filter_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
-    if args.len() >= 3 && args[1] == "script" {
-        u8::try_from(args.len() - 1).map_or_default(|last| vec![(last, ArgRole::Body)])
+    if args.len() == 4 && !args[1].is_empty() && "script".starts_with(args[1]) {
+        vec![(2, ArgRole::LoopVarList), (3, ArgRole::Body)]
     } else {
         Vec::new()
     }
@@ -222,7 +224,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         detail: "Filter a dictionary.",
         synopsis: "dict filter dictionaryValue filterType ...",
         arg_role_resolver: Some(dict_filter_arg_roles),
-        arg_role_resolver_roles: &[ArgRole::Body],
+        arg_role_resolver_roles: &[ArgRole::LoopVarList, ArgRole::Body],
         return_type: Some(TclType::Dict),
         arg_types: &[(
             0,
@@ -811,15 +813,12 @@ pub fn dict_ensemble_map(
     static MAPS: LazyLock<[Map; tcl_dialect::TclVersion::ALL.len()]> = LazyLock::new(|| {
         let spec = spec();
         tcl_dialect::TclVersion::ALL.map(|version| {
-            let profile = tcl_dialect::DialectProfile::find(version.dialect_profile_name())
-                .expect("Tcl release profile");
-            let context = crate::model::static_document_context_for_profile(profile);
             let mut rows: Map = DICT_IMPLEMENTATIONS
                 .iter()
                 .copied()
                 .filter(|(name, _)| {
                     spec.subcommand(name)
-                        .is_some_and(|sub| context.subcommand_available(&spec, sub))
+                        .is_some_and(|sub| release_has_subcommand(version, &spec, sub))
                 })
                 .collect();
             rows.sort_unstable_by_key(|(name, _)| *name);

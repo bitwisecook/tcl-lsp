@@ -36,14 +36,24 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::ffi::{OsStr, OsString};
 use std::io::Write;
+#[cfg(unix)]
+use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
 use std::rc::Rc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+#[cfg(windows)]
+use std::time::Duration;
+use std::time::{SystemTime, UNIX_EPOCH};
 
+mod process;
+
+#[cfg(unix)]
+use tcl_platform::{Access, Principal};
 use tcl_platform::{
-    Capabilities, ChildExit, Clock, Env, ExecOutput, Filesystem, Host, HostError, Metadata,
-    Process, StdIo, StderrMode, SystemEncoding,
+    Capabilities, Clock, Env, Filesystem, Host, HostError, Metadata, Process, StdIo, SystemEncoding,
 };
+
+use process::NativeProcess;
 
 /// The native, std-backed host. Holds its capability objects so the `Host`
 /// accessors can hand out `&dyn` references.
@@ -67,7 +77,7 @@ impl NativeHost {
             stdio: NativeStdIo,
             env: env.clone(),
             fs: NativeFs,
-            process: NativeProcess { env },
+            process: NativeProcess::new(env),
             allow_filesystem: true,
             allow_process: true,
         }
@@ -154,14 +164,61 @@ fn locale_system_encoding(locale: Option<&str>) -> SystemEncoding {
 }
 
 /// Map a `std::io::Error` onto the host-neutral [`HostError`].
-fn map_io(e: &std::io::Error) -> HostError {
+/// The host failure a standard library error stands for.
+#[must_use]
+pub fn map_io(e: &std::io::Error) -> HostError {
     use std::io::ErrorKind;
+    if let Some(errno) = named_errno(e) {
+        return HostError::Posix(errno);
+    }
     match e.kind() {
         ErrorKind::NotFound => HostError::NotFound,
         ErrorKind::PermissionDenied => HostError::Permission,
         ErrorKind::AlreadyExists => HostError::AlreadyExists,
+        ErrorKind::IsADirectory => HostError::IsADirectory,
+        ErrorKind::NotADirectory => HostError::NotADirectory,
+        ErrorKind::DirectoryNotEmpty => HostError::DirectoryNotEmpty,
         ErrorKind::WouldBlock => HostError::WouldBlock,
         _ => HostError::Io(e.to_string()),
+    }
+}
+
+/// The errnos [`HostError`] has no variant for. `std` files `EPERM` with
+/// `EACCES`, and Tcl tells them apart.
+#[cfg(unix)]
+fn named_errno(e: &std::io::Error) -> Option<&'static str> {
+    use nix::errno::Errno;
+    Some(match Errno::from_raw(e.raw_os_error()?) {
+        Errno::EBUSY => "EBUSY",
+        Errno::EDQUOT => "EDQUOT",
+        Errno::EFBIG => "EFBIG",
+        Errno::EINVAL => "EINVAL",
+        Errno::EIO => "EIO",
+        Errno::ELOOP => "ELOOP",
+        Errno::EMFILE => "EMFILE",
+        Errno::EMLINK => "EMLINK",
+        Errno::ENAMETOOLONG => "ENAMETOOLONG",
+        Errno::ENFILE => "ENFILE",
+        Errno::ENOSPC => "ENOSPC",
+        Errno::EPIPE => "EPIPE",
+        Errno::EPERM => "EPERM",
+        Errno::EROFS => "EROFS",
+        Errno::ETXTBSY => "ETXTBSY",
+        Errno::EXDEV => "EXDEV",
+        _ => return None,
+    })
+}
+
+#[cfg(not(unix))]
+fn named_errno(e: &std::io::Error) -> Option<&'static str> {
+    use std::io::ErrorKind;
+    match e.kind() {
+        ErrorKind::BrokenPipe => Some("EPIPE"),
+        ErrorKind::CrossesDevices => Some("EXDEV"),
+        ErrorKind::InvalidInput => Some("EINVAL"),
+        ErrorKind::ReadOnlyFilesystem => Some("EROFS"),
+        ErrorKind::StorageFull => Some("ENOSPC"),
+        _ => None,
     }
 }
 
@@ -225,42 +282,81 @@ impl StdIo for NativeStdIo {
 /// shared with [`NativeProcess`], so a subprocess sees the same environment.
 #[derive(Default, Clone)]
 struct NativeEnv {
-    overrides: Rc<RefCell<HashMap<String, Option<String>>>>,
+    overrides: Rc<RefCell<HashMap<OsString, Option<OsString>>>>,
+}
+
+impl NativeEnv {
+    fn value(&self, key: &OsStr) -> Option<OsString> {
+        if let Some(value) = self.overrides.borrow().get(key) {
+            return value.clone();
+        }
+        std::env::var_os(key)
+    }
+
+    fn replace(&self, key: &OsStr, value: Option<&OsStr>) {
+        self.overrides
+            .borrow_mut()
+            .insert(key.to_owned(), value.map(OsStr::to_owned));
+    }
+
+    fn entries(&self) -> HashMap<OsString, OsString> {
+        let mut entries: HashMap<OsString, OsString> = std::env::vars_os().collect();
+        for (key, value) in self.overrides.borrow().iter() {
+            match value {
+                Some(value) => entries.insert(key.clone(), value.clone()),
+                None => entries.remove(key),
+            };
+        }
+        entries
+    }
+}
+
+#[cfg(unix)]
+impl tcl_platform::ByteEnv for NativeEnv {
+    fn get(&self, key: &[u8]) -> Option<Vec<u8>> {
+        self.value(OsStr::from_bytes(key)).map(OsString::into_vec)
+    }
+
+    fn set(&self, key: &[u8], val: &[u8]) {
+        self.replace(OsStr::from_bytes(key), Some(OsStr::from_bytes(val)));
+    }
+
+    fn unset(&self, key: &[u8]) {
+        self.replace(OsStr::from_bytes(key), None);
+    }
+
+    fn vars(&self) -> Vec<(Vec<u8>, Vec<u8>)> {
+        self.entries()
+            .into_iter()
+            .map(|(key, value)| (key.into_vec(), value.into_vec()))
+            .collect()
+    }
 }
 
 impl Env for NativeEnv {
     fn get(&self, key: &str) -> Option<String> {
-        if let Some(v) = self.overrides.borrow().get(key) {
-            return v.clone();
-        }
-        std::env::var(key).ok()
+        self.value(OsStr::new(key))?.into_string().ok()
     }
 
     fn set(&self, key: &str, val: &str) {
-        self.overrides
-            .borrow_mut()
-            .insert(key.to_string(), Some(val.to_string()));
+        self.replace(OsStr::new(key), Some(OsStr::new(val)));
     }
 
     fn unset(&self, key: &str) {
-        self.overrides.borrow_mut().insert(key.to_string(), None);
+        self.replace(OsStr::new(key), None);
     }
 
+    /// Leaves out an entry that is not Unicode; [`Env::as_bytes`] has it.
     fn vars(&self) -> Vec<(String, String)> {
-        // `Env` is deliberately a Unicode interface. Unix permits arbitrary
-        // bytes in process environment entries, so enumerate with `vars_os`
-        // and omit entries that cannot be represented without changing their
-        // key or value. `std::env::vars` would panic on the first such entry.
-        let mut map: HashMap<String, String> = std::env::vars_os()
+        self.entries()
+            .into_iter()
             .filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?)))
-            .collect();
-        for (key, value) in self.overrides.borrow().iter() {
-            match value {
-                Some(value) => map.insert(key.clone(), value.clone()),
-                None => map.remove(key),
-            };
-        }
-        map.into_iter().collect()
+            .collect()
+    }
+
+    #[cfg(unix)]
+    fn as_bytes(&self) -> Option<&dyn tcl_platform::ByteEnv> {
+        Some(self)
     }
 
     fn cwd(&self) -> Result<String, HostError> {
@@ -279,9 +375,53 @@ impl Env for NativeEnv {
             .map(|p| p.to_string_lossy().into_owned())
     }
 
+    fn process_id(&self) -> Option<u32> {
+        Some(std::process::id())
+    }
+
+    #[cfg(unix)]
+    fn host_name(&self) -> Option<String> {
+        let name = nix::unistd::gethostname().ok()?;
+        Some(name.to_string_lossy().into_owned())
+    }
+
+    /// The real user's name (`getpwuid(getuid())`).
+    #[cfg(unix)]
+    fn user_name(&self) -> Option<String> {
+        self.principal_name(Principal::User, u64::from(nix::unistd::getuid().as_raw()))
+    }
+
     /// The system user database's `pw_dir` for `user` (`getpwnam_r`).
     fn user_home(&self, user: &str) -> Option<String> {
         user_home(user)
+    }
+
+    #[cfg(unix)]
+    fn effective_uid(&self) -> Option<u64> {
+        Some(u64::from(nix::unistd::geteuid().as_raw()))
+    }
+
+    #[cfg(unix)]
+    fn principal_name(&self, kind: Principal, id: u64) -> Option<String> {
+        use nix::unistd::{Gid, Group, Uid, User};
+        let id = u32::try_from(id).ok()?;
+        match kind {
+            Principal::User => User::from_uid(Uid::from_raw(id))
+                .ok()?
+                .map(|user| user.name),
+            Principal::Group => Group::from_gid(Gid::from_raw(id))
+                .ok()?
+                .map(|group| group.name),
+        }
+    }
+
+    #[cfg(unix)]
+    fn principal_id(&self, kind: Principal, name: &str) -> Option<u32> {
+        use nix::unistd::{Group, User};
+        match kind {
+            Principal::User => User::from_name(name).ok()?.map(|user| user.uid.as_raw()),
+            Principal::Group => Group::from_name(name).ok()?.map(|group| group.gid.as_raw()),
+        }
     }
 }
 
@@ -359,52 +499,96 @@ impl Filesystem for NativeFs {
         .map_err(|e| map_io(&e))
     }
 
-    fn rename(&self, source: &str, target: &str, force: bool) -> Result<(), HostError> {
-        if force {
-            let _ = std::fs::remove_file(target);
-            let _ = std::fs::remove_dir_all(target);
-        }
+    #[cfg(unix)]
+    fn accessible(&self, path: &str, access: Access) -> bool {
+        use nix::unistd::AccessFlags;
+        let flags = match access {
+            Access::Read => AccessFlags::R_OK,
+            Access::Write => AccessFlags::W_OK,
+            Access::Execute => AccessFlags::X_OK,
+        };
+        nix::unistd::access(path, flags).is_ok()
+    }
+
+    fn rename(&self, source: &str, target: &str) -> Result<(), HostError> {
         std::fs::rename(source, target).map_err(|e| map_io(&e))
     }
 
-    fn copy(
-        &self,
-        source: &str,
-        target: &str,
-        recursive: bool,
-        force: bool,
-    ) -> Result<(), HostError> {
-        let src = std::path::Path::new(source);
-        let dst = std::path::Path::new(target);
-        let meta = std::fs::symlink_metadata(src).map_err(|e| map_io(&e))?;
-        if meta.file_type().is_symlink() {
-            let link = std::fs::read_link(src).map_err(|e| map_io(&e))?;
-            if force {
-                let _ = std::fs::remove_file(dst);
+    fn copy(&self, source: &str, target: &str) -> Result<(), HostError> {
+        #[cfg(unix)]
+        {
+            use nix::sys::stat::{Mode, SFlag, mknod};
+            use std::os::unix::fs::FileTypeExt;
+            let meta = std::fs::symlink_metadata(source).map_err(|e| map_io(&e))?;
+            let kind = meta.file_type();
+            // Reading a fifo or a device could wait for ever.
+            let special = if kind.is_fifo() {
+                Some(SFlag::S_IFIFO)
+            } else if kind.is_char_device() {
+                Some(SFlag::S_IFCHR)
+            } else if kind.is_block_device() {
+                Some(SFlag::S_IFBLK)
+            } else {
+                None
+            };
+            if let Some(special) = special {
+                // `lstat` for `st_rdev` in the platform's own `dev_t`.
+                return nix::sys::stat::lstat(source)
+                    .and_then(|stat| {
+                        let mode = Mode::S_IRUSR | Mode::S_IWUSR;
+                        mknod(target, special, mode, stat.st_rdev)
+                    })
+                    .map_err(|errno| map_io(&errno.into()));
             }
-            create_link(dst, &link, false)
-        } else if meta.is_dir() {
-            if !recursive {
-                return Err(HostError::Io("is a directory".to_string()));
-            }
-            std::fs::create_dir_all(dst).map_err(|e| map_io(&e))?;
-            for entry in std::fs::read_dir(src).map_err(|e| map_io(&e))? {
-                let entry = entry.map_err(|e| map_io(&e))?;
-                let child = dst.join(entry.file_name());
-                self.copy(
-                    &entry.path().to_string_lossy(),
-                    &child.to_string_lossy(),
-                    true,
-                    force,
-                )?;
-            }
-            Ok(())
-        } else {
-            if !force && dst.exists() {
-                return Err(HostError::AlreadyExists);
-            }
-            std::fs::copy(src, dst).map(|_| ()).map_err(|e| map_io(&e))
         }
+        std::fs::copy(source, target)
+            .map(|_| ())
+            .map_err(|e| map_io(&e))
+    }
+
+    fn create_temporary(
+        &self,
+        prefix: &str,
+        suffix: &str,
+        directory: bool,
+    ) -> Result<String, HostError> {
+        loop {
+            let path = format!("{prefix}{}{suffix}", random_characters());
+            let made = if directory {
+                #[cfg_attr(not(unix), expect(unused_mut))]
+                let mut builder = std::fs::DirBuilder::new();
+                #[cfg(unix)]
+                std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+                builder.create(&path)
+            } else {
+                let mut options = std::fs::OpenOptions::new();
+                options.write(true).create_new(true);
+                #[cfg(unix)]
+                std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+                options.open(&path).map(|_| ())
+            };
+            match made {
+                Ok(()) => return Ok(path),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(e) => return Err(map_io(&e)),
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    fn set_permissions(&self, path: &str, mode: u32) -> Result<(), HostError> {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))
+            .map_err(|e| map_io(&e))
+    }
+
+    #[cfg(unix)]
+    fn set_owner(&self, path: &str, kind: Principal, id: u32) -> Result<(), HostError> {
+        let (uid, gid) = match kind {
+            Principal::User => (Some(id), None),
+            Principal::Group => (None, Some(id)),
+        };
+        std::os::unix::fs::chown(path, uid, gid).map_err(|e| map_io(&e))
     }
 
     fn readlink(&self, path: &str) -> Result<String, HostError> {
@@ -421,28 +605,53 @@ impl Filesystem for NativeFs {
         )
     }
 
-    fn set_times(
-        &self,
-        path: &str,
-        atime_secs: Option<i64>,
-        mtime_secs: Option<i64>,
-    ) -> Result<(), HostError> {
-        let file = std::fs::OpenOptions::new()
-            .read(true)
-            .write(false)
+    /// Through the path, since a file its owner cannot read has times to set
+    /// too.
+    #[cfg(unix)]
+    fn set_times(&self, path: &str, atime_secs: i64, mtime_secs: i64) -> Result<(), HostError> {
+        use nix::sys::time::{TimeVal, TimeValLike};
+        nix::sys::stat::utimes(
+            path,
+            &TimeVal::seconds(atime_secs),
+            &TimeVal::seconds(mtime_secs),
+        )
+        .map_err(|errno| map_io(&errno.into()))
+    }
+
+    /// `TclpUtime`: a handle for the attributes alone, which a read-only file
+    /// and a directory have too.
+    #[cfg(windows)]
+    fn set_times(&self, path: &str, atime_secs: i64, mtime_secs: i64) -> Result<(), HostError> {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_WRITE_ATTRIBUTES: u32 = 0x100;
+        const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+        let times = std::fs::FileTimes::new()
+            .set_accessed(epoch_time(atime_secs))
+            .set_modified(epoch_time(mtime_secs));
+        std::fs::OpenOptions::new()
+            .access_mode(FILE_WRITE_ATTRIBUTES)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
             .open(path)
-            .map_err(|e| map_io(&e))?;
-        let mut times = std::fs::FileTimes::new();
-        if let Some(secs) = atime_secs {
-            times = times.set_accessed(epoch_time(secs));
-        }
-        if let Some(secs) = mtime_secs {
-            times = times.set_modified(epoch_time(secs));
-        }
-        file.set_times(times).map_err(|e| map_io(&e))
+            .and_then(|file| file.set_times(times))
+            .map_err(|e| map_io(&e))
     }
 }
 
+/// Six characters nothing else is likely to choose, as `mkstemp` picks them.
+fn random_characters() -> String {
+    use std::hash::{BuildHasher, Hasher};
+    const LETTERS: &[u8; 62] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    let mut bits = std::hash::RandomState::new().build_hasher().finish();
+    (0..6)
+        .map(|_| {
+            let letter = LETTERS[usize::try_from(bits % 62).expect("under 62")];
+            bits /= 62;
+            char::from(letter)
+        })
+        .collect()
+}
+
+#[cfg(windows)]
 fn epoch_time(secs: i64) -> SystemTime {
     if secs < 0 {
         UNIX_EPOCH - Duration::from_secs(secs.unsigned_abs())
@@ -488,12 +697,6 @@ fn create_link(
 /// resolves the link and reports the target).
 fn meta_from(m: &std::fs::Metadata) -> Metadata {
     let ft = m.file_type();
-    let mtime_secs = m
-        .modified()
-        .ok()
-        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-        .and_then(|d| i64::try_from(d.as_secs()).ok())
-        .unwrap_or(0);
     // Executability from the Unix mode bits; elsewhere (no Unix perms) we cannot
     // tell, so assume yes rather than hiding a runnable file.
     #[cfg(unix)]
@@ -504,7 +707,20 @@ fn meta_from(m: &std::fs::Metadata) -> Metadata {
     #[cfg(not(unix))]
     let executable = true;
     #[cfg(unix)]
-    let (dev, ino, nlink, uid, gid, mode, blocks, blksize, atime_secs, ctime_secs) = {
+    let (
+        dev,
+        ino,
+        nlink,
+        uid,
+        gid,
+        mode,
+        blocks,
+        blksize,
+        rdev,
+        atime_secs,
+        mtime_secs,
+        ctime_secs,
+    ) = {
         use std::os::unix::fs::{MetadataExt, PermissionsExt};
         (
             m.dev(),
@@ -515,13 +731,48 @@ fn meta_from(m: &std::fs::Metadata) -> Metadata {
             m.permissions().mode(),
             m.blocks(),
             m.blksize(),
+            m.rdev(),
             m.atime(),
+            m.mtime(),
             m.ctime(),
         )
     };
     #[cfg(not(unix))]
-    let (dev, ino, nlink, uid, gid, mode, blocks, blksize, atime_secs, ctime_secs) =
-        (0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
+    let (
+        dev,
+        ino,
+        nlink,
+        uid,
+        gid,
+        mode,
+        blocks,
+        blksize,
+        rdev,
+        atime_secs,
+        mtime_secs,
+        ctime_secs,
+    ) = {
+        let seconds = |time: std::io::Result<SystemTime>| {
+            time.ok()
+                .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+                .and_then(|since| i64::try_from(since.as_secs()).ok())
+                .unwrap_or(0)
+        };
+        (
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            seconds(m.accessed()),
+            seconds(m.modified()),
+            0,
+        )
+    };
     Metadata {
         is_dir: ft.is_dir(),
         is_file: ft.is_file(),
@@ -537,75 +788,67 @@ fn meta_from(m: &std::fs::Metadata) -> Metadata {
         mode,
         blocks,
         blksize,
+        rdev,
         atime_secs,
         ctime_secs,
     }
 }
 
-/// Runs subprocesses in the host's environment: the process's own, with the
-/// [`NativeEnv`] overrides applied.
-struct NativeProcess {
-    env: NativeEnv,
-}
-
-impl Process for NativeProcess {
-    fn run(&self, args: &[&str], stderr: StderrMode) -> Result<ExecOutput, HostError> {
-        let (cmd, rest) = args.split_first().ok_or(HostError::NotFound)?;
-        let mut command = std::process::Command::new(cmd);
-        command.args(rest);
-        for (key, value) in self.env.overrides.borrow().iter() {
-            // A NUL cannot reach a child's environment: C's `environ` cuts
-            // there, and `Command` would refuse to spawn at all.
-            if key.contains('\0') {
-                continue;
-            }
-            match value {
-                Some(value) => command.env(key, value.split('\0').next().unwrap_or_default()),
-                None => command.env_remove(key),
-            };
-        }
-        let child = command
-            .stdin(std::process::Stdio::inherit())
-            .stdout(std::process::Stdio::piped())
-            .stderr(match stderr {
-                StderrMode::Capture => std::process::Stdio::piped(),
-                StderrMode::Inherit => std::process::Stdio::inherit(),
-            })
-            .spawn()
-            .map_err(|e| map_io(&e))?;
-        let pid = child.id();
-        let output = child.wait_with_output().map_err(|e| map_io(&e))?;
-        Ok(ExecOutput {
-            pid,
-            exit: child_exit(output.status),
-            stdout: output.stdout,
-            stderr: output.stderr,
-        })
-    }
-}
-
-#[cfg(unix)]
-fn child_exit(status: std::process::ExitStatus) -> ChildExit {
-    use std::os::unix::process::ExitStatusExt as _;
-    match status.signal() {
-        Some(signal) => ChildExit::Killed {
-            signal,
-            name: nix::sys::signal::Signal::try_from(signal)
-                .ok()
-                .map(nix::sys::signal::Signal::as_str),
-        },
-        None => ChildExit::Exited(status.code().unwrap_or(-1)),
-    }
-}
-
-#[cfg(not(unix))]
-fn child_exit(status: std::process::ExitStatus) -> ChildExit {
-    ChildExit::Exited(status.code().unwrap_or(-1))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tcl_platform::{ErrorStream, Pipeline, PipelineCommand};
+
+    fn command(words: &[&str]) -> Pipeline {
+        Pipeline {
+            commands: vec![PipelineCommand {
+                words: words.iter().map(|word| word.as_bytes().to_vec()).collect(),
+                joins_error: false,
+            }],
+            input: None,
+            output: None,
+            error: ErrorStream::Captured,
+        }
+    }
+
+    #[test]
+    fn a_directory_and_a_read_only_file_have_times_to_set() {
+        let dir = std::env::temp_dir().join(format!("tcl-host-times-{}", std::process::id()));
+        std::fs::create_dir(&dir).expect("a directory");
+        let file = dir.join("file");
+        std::fs::write(&file, "x").expect("a file");
+        let writable = std::fs::metadata(&file).expect("its data").permissions();
+        let mut read_only = writable.clone();
+        read_only.set_readonly(true);
+        std::fs::set_permissions(&file, read_only).expect("read only");
+
+        let host = NativeHost::new();
+        let fs = host.filesystem().expect("a filesystem capability");
+        let modified = [&file, &dir].map(|path| {
+            let path = path.to_str().expect("UTF-8");
+            fs.set_times(path, 1_000_000_000, 1_100_000_000)
+                .and_then(|()| fs.metadata(path))
+                .map(|meta| meta.mtime_secs)
+        });
+
+        std::fs::set_permissions(&file, writable).expect("writable");
+        std::fs::remove_dir_all(&dir).expect("removed");
+        assert_eq!(modified, [Ok(1_100_000_000), Ok(1_100_000_000)]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn commands_run_side_by_side() {
+        let mut pipeline = command(&["yes"]);
+        pipeline.commands.extend(command(&["head", "-2"]).commands);
+        let out = NativeHost::new()
+            .process()
+            .expect("a process capability")
+            .run(pipeline)
+            .expect("both start");
+        assert_eq!(out.stdout, b"y\ny\n");
+        assert_eq!(out.children.len(), 2);
+    }
 
     #[test]
     fn an_unset_hides_the_process_variable_and_a_set_restores_it() {
@@ -629,7 +872,7 @@ mod tests {
         let out = host
             .process()
             .expect("a process capability")
-            .run(&["cat", "/proc/self/environ"], StderrMode::Capture)
+            .run(command(&["cat", "/proc/self/environ"]))
             .expect("cat runs");
         assert!(
             out.stdout
@@ -649,14 +892,11 @@ mod tests {
         let out = host
             .process()
             .expect("a process capability")
-            .run(
-                &[
-                    "sh",
-                    "-c",
-                    "echo \"$TCL_LSP_ENV_PROBE:${HOME-unset}:$TCL_LSP_NUL_VALUE\"",
-                ],
-                StderrMode::Capture,
-            )
+            .run(command(&[
+                "sh",
+                "-c",
+                "echo \"$TCL_LSP_ENV_PROBE:${HOME-unset}:$TCL_LSP_NUL_VALUE\"",
+            ]))
             .expect("sh runs despite NULs in the overrides");
         assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "seen:unset:a");
     }

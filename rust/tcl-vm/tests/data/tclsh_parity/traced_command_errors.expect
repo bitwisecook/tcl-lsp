@@ -1,0 +1,2834 @@
+==== 8.4 file ====
+-- s1
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch bad m o"
+    (compiling body of proc "s1", line 1)
+    invoked from within
+"s1"
+    invoked from within
+"catch $s m"
+-- s2
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch {bad} m o"
+    (compiling body of proc "s2", line 1)
+    invoked from within
+"s2"
+    invoked from within
+"catch $s m"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch "bad" m o"
+    (compiling body of proc "s7", line 1)
+    invoked from within
+"s7"
+    invoked from within
+"catch $s m"
+-- s8
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch {bad } m o"
+    (compiling body of proc "s8", line 1)
+    invoked from within
+"s8"
+    invoked from within
+"catch $s m"
+-- s9
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch bae m o"
+    (compiling body of proc "s9", line 1)
+    invoked from within
+"s9"
+    invoked from within
+"catch $s m"
+-- s10
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch bae   m o"
+    (compiling body of proc "s10", line 1)
+    invoked from within
+"s10"
+    invoked from within
+"catch $s m"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+=== leave
+-- s1
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch bad m o"
+    (compiling body of proc "s1", line 1)
+    invoked from within
+"s1"
+    invoked from within
+"catch $s m"
+-- s2
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch {bad} m o"
+    (compiling body of proc "s2", line 1)
+    invoked from within
+"s2"
+    invoked from within
+"catch $s m"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch "bad" m o"
+    (compiling body of proc "s7", line 1)
+    invoked from within
+"s7"
+    invoked from within
+"catch $s m"
+-- s8
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch {bad } m o"
+    (compiling body of proc "s8", line 1)
+    invoked from within
+"s8"
+    invoked from within
+"catch $s m"
+-- s9
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch bae m o"
+    (compiling body of proc "s9", line 1)
+    invoked from within
+"s9"
+    invoked from within
+"catch $s m"
+-- s10
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch bae   m o"
+    (compiling body of proc "s10", line 1)
+    invoked from within
+"s10"
+    invoked from within
+"catch $s m"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+=== enter
+-- s1
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch bad m o"
+    (compiling body of proc "s1", line 1)
+    invoked from within
+"s1"
+    invoked from within
+"catch $s m"
+-- s2
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch {bad} m o"
+    (compiling body of proc "s2", line 1)
+    invoked from within
+"s2"
+    invoked from within
+"catch $s m"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch "bad" m o"
+    (compiling body of proc "s7", line 1)
+    invoked from within
+"s7"
+    invoked from within
+"catch $s m"
+-- s8
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch {bad } m o"
+    (compiling body of proc "s8", line 1)
+    invoked from within
+"s8"
+    invoked from within
+"catch $s m"
+-- s9
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch bae m o"
+    (compiling body of proc "s9", line 1)
+    invoked from within
+"s9"
+    invoked from within
+"catch $s m"
+-- s10
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch bae   m o"
+    (compiling body of proc "s10", line 1)
+    invoked from within
+"s10"
+    invoked from within
+"catch $s m"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+a t2 info
+    invoked from within
+"a"
+    invoked from within
+"catch $p" EC
+T:info|EC
+a t3 info
+    invoked from within
+"a"
+    invoked from within
+"catch $p" EC
+b t2 oops
+    while executing
+"b"
+    invoked from within
+"catch $p" NONE
+T:zz|NONE
+b t3 oops
+    while executing
+"b"
+    invoked from within
+"catch $p" NONE
+c t2 inf
+    (procedure "c" line N)
+    invoked from within
+"c"
+    invoked from within
+"catch $p" cod
+T:inf
+    (procedure "c" line N)|cod
+c t3 inf
+    (procedure "c" line N)
+    invoked from within
+"c"
+    invoked from within
+"catch $p" cod
+d t2 oops
+    while executing
+"error oops"
+    (procedure "d" line N)
+    invoked from within
+"d"
+    invoked from within
+"catch $p" NONE
+T:oops
+    while executing
+"error oops"
+    (procedure "d" line N)|NONE
+d t3 oops
+    while executing
+"error oops"
+    (procedure "d" line N)
+    invoked from within
+"d"
+    invoked from within
+"catch $p" NONE
+==== 8.4 stdin ====
+-- s1
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch bad m o"
+    (compiling body of proc "s1", line 1)
+    invoked from within
+"s1"
+    invoked from within
+"catch $s m"
+-- s2
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch {bad} m o"
+    (compiling body of proc "s2", line 1)
+    invoked from within
+"s2"
+    invoked from within
+"catch $s m"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch "bad" m o"
+    (compiling body of proc "s7", line 1)
+    invoked from within
+"s7"
+    invoked from within
+"catch $s m"
+-- s8
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch {bad } m o"
+    (compiling body of proc "s8", line 1)
+    invoked from within
+"s8"
+    invoked from within
+"catch $s m"
+-- s9
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch bae m o"
+    (compiling body of proc "s9", line 1)
+    invoked from within
+"s9"
+    invoked from within
+"catch $s m"
+-- s10
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch bae   m o"
+    (compiling body of proc "s10", line 1)
+    invoked from within
+"s10"
+    invoked from within
+"catch $s m"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+=== leave
+-- s1
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch bad m o"
+    (compiling body of proc "s1", line 1)
+    invoked from within
+"s1"
+    invoked from within
+"catch $s m"
+-- s2
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch {bad} m o"
+    (compiling body of proc "s2", line 1)
+    invoked from within
+"s2"
+    invoked from within
+"catch $s m"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch "bad" m o"
+    (compiling body of proc "s7", line 1)
+    invoked from within
+"s7"
+    invoked from within
+"catch $s m"
+-- s8
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch {bad } m o"
+    (compiling body of proc "s8", line 1)
+    invoked from within
+"s8"
+    invoked from within
+"catch $s m"
+-- s9
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch bae m o"
+    (compiling body of proc "s9", line 1)
+    invoked from within
+"s9"
+    invoked from within
+"catch $s m"
+-- s10
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch bae   m o"
+    (compiling body of proc "s10", line 1)
+    invoked from within
+"s10"
+    invoked from within
+"catch $s m"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+=== enter
+-- s1
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch bad m o"
+    (compiling body of proc "s1", line 1)
+    invoked from within
+"s1"
+    invoked from within
+"catch $s m"
+-- s2
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch {bad} m o"
+    (compiling body of proc "s2", line 1)
+    invoked from within
+"s2"
+    invoked from within
+"catch $s m"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch "bad" m o"
+    (compiling body of proc "s7", line 1)
+    invoked from within
+"s7"
+    invoked from within
+"catch $s m"
+-- s8
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch {bad } m o"
+    (compiling body of proc "s8", line 1)
+    invoked from within
+"s8"
+    invoked from within
+"catch $s m"
+-- s9
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch bae m o"
+    (compiling body of proc "s9", line 1)
+    invoked from within
+"s9"
+    invoked from within
+"catch $s m"
+-- s10
+wrong # args: should be "catch command ?varName?"
+    while compiling
+"catch bae   m o"
+    (compiling body of proc "s10", line 1)
+    invoked from within
+"s10"
+    invoked from within
+"catch $s m"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+a t2 info
+    invoked from within
+"a"
+    invoked from within
+"catch $p" EC
+T:info|EC
+a t3 info
+    invoked from within
+"a"
+    invoked from within
+"catch $p" EC
+b t2 oops
+    while executing
+"b"
+    invoked from within
+"catch $p" NONE
+T:zz|NONE
+b t3 oops
+    while executing
+"b"
+    invoked from within
+"catch $p" NONE
+c t2 inf
+    (procedure "c" line N)
+    invoked from within
+"c"
+    invoked from within
+"catch $p" cod
+T:inf
+    (procedure "c" line N)|cod
+c t3 inf
+    (procedure "c" line N)
+    invoked from within
+"c"
+    invoked from within
+"catch $p" cod
+d t2 oops
+    while executing
+"error oops"
+    (procedure "d" line N)
+    invoked from within
+"d"
+    invoked from within
+"catch $p" NONE
+T:oops
+    while executing
+"error oops"
+    (procedure "d" line N)|NONE
+d t3 oops
+    while executing
+"error oops"
+    (procedure "d" line N)
+    invoked from within
+"d"
+    invoked from within
+"catch $p" NONE
+==== 8.5 file ====
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+=== leave
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+=== enter
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+a t2 info
+    invoked from within
+"a"
+    invoked from within
+"catch $p" EC
+T:info|EC
+a t3 info
+    invoked from within
+"a"
+    invoked from within
+"catch $p" EC
+b t2 oops
+    while executing
+"b"
+    invoked from within
+"catch $p" NONE
+T:zz|NONE
+b t3 oops
+    while executing
+"b"
+    invoked from within
+"catch $p" NONE
+c t2 inf
+    (procedure "c" line N)
+    invoked from within
+"c"
+    invoked from within
+"catch $p" cod
+T:inf
+    (procedure "c" line N)|cod
+c t3 inf
+    (procedure "c" line N)
+    invoked from within
+"c"
+    invoked from within
+"catch $p" cod
+d t2 oops
+    while executing
+"error oops"
+    (procedure "d" line N)
+    invoked from within
+"d"
+    invoked from within
+"catch $p" NONE
+T:oops
+    while executing
+"error oops"
+    (procedure "d" line N)|NONE
+d t3 oops
+    while executing
+"error oops"
+    (procedure "d" line N)
+    invoked from within
+"d"
+    invoked from within
+"catch $p" NONE
+==== 8.5 stdin ====
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+=== leave
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+=== enter
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+a t2 info
+    invoked from within
+"a"
+    invoked from within
+"catch $p" EC
+T:info|EC
+a t3 info
+    invoked from within
+"a"
+    invoked from within
+"catch $p" EC
+b t2 oops
+    while executing
+"b"
+    invoked from within
+"catch $p" NONE
+T:zz|NONE
+b t3 oops
+    while executing
+"b"
+    invoked from within
+"catch $p" NONE
+c t2 inf
+    (procedure "c" line N)
+    invoked from within
+"c"
+    invoked from within
+"catch $p" cod
+T:inf
+    (procedure "c" line N)|cod
+c t3 inf
+    (procedure "c" line N)
+    invoked from within
+"c"
+    invoked from within
+"catch $p" cod
+d t2 oops
+    while executing
+"error oops"
+    (procedure "d" line N)
+    invoked from within
+"d"
+    invoked from within
+"catch $p" NONE
+T:oops
+    while executing
+"error oops"
+    (procedure "d" line N)|NONE
+d t3 oops
+    while executing
+"error oops"
+    (procedure "d" line N)
+    invoked from within
+"d"
+    invoked from within
+"catch $p" NONE
+==== 8.6 file ====
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+=== leave
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+=== enter
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+a t2 info
+    invoked from within
+"a"
+    invoked from within
+"catch $p" EC
+T:info|EC
+a t3 info
+    invoked from within
+"a"
+    invoked from within
+"catch $p" EC
+b t2 oops
+    while executing
+"b"
+    invoked from within
+"catch $p" NONE
+T:zz|NONE
+b t3 oops
+    while executing
+"b"
+    invoked from within
+"catch $p" NONE
+c t2 inf
+    (procedure "c" line N)
+    invoked from within
+"c"
+    invoked from within
+"catch $p" cod
+T:inf
+    (procedure "c" line N)|cod
+c t3 inf
+    (procedure "c" line N)
+    invoked from within
+"c"
+    invoked from within
+"catch $p" cod
+d t2 oops
+    while executing
+"error oops"
+    (procedure "d" line N)
+    invoked from within
+"d"
+    invoked from within
+"catch $p" NONE
+T:oops
+    while executing
+"error oops"
+    (procedure "d" line N)|NONE
+d t3 oops
+    while executing
+"error oops"
+    (procedure "d" line N)
+    invoked from within
+"d"
+    invoked from within
+"catch $p" NONE
+==== 8.6 stdin ====
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+=== leave
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+=== enter
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+a t2 info
+    invoked from within
+"a"
+    invoked from within
+"catch $p" EC
+T:info|EC
+a t3 info
+    invoked from within
+"a"
+    invoked from within
+"catch $p" EC
+b t2 oops
+    while executing
+"b"
+    invoked from within
+"catch $p" NONE
+T:zz|NONE
+b t3 oops
+    while executing
+"b"
+    invoked from within
+"catch $p" NONE
+c t2 inf
+    (procedure "c" line N)
+    invoked from within
+"c"
+    invoked from within
+"catch $p" cod
+T:inf
+    (procedure "c" line N)|cod
+c t3 inf
+    (procedure "c" line N)
+    invoked from within
+"c"
+    invoked from within
+"catch $p" cod
+d t2 oops
+    while executing
+"error oops"
+    (procedure "d" line N)
+    invoked from within
+"d"
+    invoked from within
+"catch $p" NONE
+T:oops
+    while executing
+"error oops"
+    (procedure "d" line N)|NONE
+d t3 oops
+    while executing
+"error oops"
+    (procedure "d" line N)
+    invoked from within
+"d"
+    invoked from within
+"catch $p" NONE
+==== 9.0 file ====
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+=== leave
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+=== enter
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+a t2 info
+    invoked from within
+"a"
+    invoked from within
+"catch $p" EC
+T:info|EC
+a t3 info
+    invoked from within
+"a"
+    invoked from within
+"catch $p" EC
+b t2 oops
+    while executing
+"b"
+    invoked from within
+"catch $p" NONE
+T:zz|NONE
+b t3 oops
+    while executing
+"b"
+    invoked from within
+"catch $p" NONE
+c t2 inf
+    (procedure "c" line N)
+    invoked from within
+"c"
+    invoked from within
+"catch $p" cod
+T:inf
+    (procedure "c" line N)|cod
+c t3 inf
+    (procedure "c" line N)
+    invoked from within
+"c"
+    invoked from within
+"catch $p" cod
+d t2 oops
+    while executing
+"error oops"
+    (procedure "d" line N)
+    invoked from within
+"d"
+    invoked from within
+"catch $p" NONE
+T:oops
+    while executing
+"error oops"
+    (procedure "d" line N)|NONE
+d t3 oops
+    while executing
+"error oops"
+    (procedure "d" line N)
+    invoked from within
+"d"
+    invoked from within
+"catch $p" NONE
+==== 9.0 stdin ====
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+=== leave
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+=== enter
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+a t2 info
+    invoked from within
+"a"
+    invoked from within
+"catch $p" EC
+T:info|EC
+a t3 info
+    invoked from within
+"a"
+    invoked from within
+"catch $p" EC
+b t2 oops
+    while executing
+"b"
+    invoked from within
+"catch $p" NONE
+T:zz|NONE
+b t3 oops
+    while executing
+"b"
+    invoked from within
+"catch $p" NONE
+c t2 inf
+    (procedure "c" line N)
+    invoked from within
+"c"
+    invoked from within
+"catch $p" cod
+T:inf
+    (procedure "c" line N)|cod
+c t3 inf
+    (procedure "c" line N)
+    invoked from within
+"c"
+    invoked from within
+"catch $p" cod
+d t2 oops
+    while executing
+"error oops"
+    (procedure "d" line N)
+    invoked from within
+"d"
+    invoked from within
+"catch $p" NONE
+T:oops
+    while executing
+"error oops"
+    (procedure "d" line N)|NONE
+d t3 oops
+    while executing
+"error oops"
+    (procedure "d" line N)
+    invoked from within
+"d"
+    invoked from within
+"catch $p" NONE
+==== 9.1 file ====
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+=== leave
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+=== enter
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+a t2 info
+    invoked from within
+"a"
+    invoked from within
+"catch $p" EC
+T:info|EC
+a t3 info
+    invoked from within
+"a"
+    invoked from within
+"catch $p" EC
+b t2 oops
+    while executing
+"b"
+    invoked from within
+"catch $p" NONE
+T:zz|NONE
+b t3 oops
+    while executing
+"b"
+    invoked from within
+"catch $p" NONE
+c t2 inf
+    (procedure "c" line N)
+    invoked from within
+"c"
+    invoked from within
+"catch $p" cod
+T:inf
+    (procedure "c" line N)|cod
+c t3 inf
+    (procedure "c" line N)
+    invoked from within
+"c"
+    invoked from within
+"catch $p" cod
+d t2 oops
+    while executing
+"error oops"
+    (procedure "d" line N)
+    invoked from within
+"d"
+    invoked from within
+"catch $p" NONE
+T:oops
+    while executing
+"error oops"
+    (procedure "d" line N)|NONE
+d t3 oops
+    while executing
+"error oops"
+    (procedure "d" line N)
+    invoked from within
+"d"
+    invoked from within
+"catch $p" NONE
+==== 9.1 stdin ====
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+=== leave
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+=== enter
+-- s1
+info
+    invoked from within
+"bad"
+-- s2
+info
+    invoked from within
+"bad"
+-- s3
+info
+    invoked from within
+"bad "
+    (procedure "s3" line 1)
+    invoked from within
+"s3"
+    invoked from within
+"catch $s m"
+-- s4
+info
+    invoked from within
+"bad"
+    (procedure "s4" line 1)
+    invoked from within
+"s4"
+    invoked from within
+"catch $s m"
+-- s5
+info
+    invoked from within
+"bad "
+    (procedure "s5" line 1)
+    invoked from within
+"s5"
+    invoked from within
+"catch $s m"
+-- s6
+info
+    invoked from within
+"bad"
+-- s7
+info
+    invoked from within
+"bad"
+-- s8
+info
+    invoked from within
+"bad "
+-- s9
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s10
+oops
+    while executing
+"error oops"
+    (procedure "bae" line 1)
+    invoked from within
+"bae"
+-- s11
+info
+    invoked from within
+"bad"
+    (procedure "s11" line 1)
+    invoked from within
+"s11"
+    invoked from within
+"catch $s m"
+a t2 info
+    invoked from within
+"a"
+    invoked from within
+"catch $p" EC
+T:info|EC
+a t3 info
+    invoked from within
+"a"
+    invoked from within
+"catch $p" EC
+b t2 oops
+    while executing
+"b"
+    invoked from within
+"catch $p" NONE
+T:zz|NONE
+b t3 oops
+    while executing
+"b"
+    invoked from within
+"catch $p" NONE
+c t2 inf
+    (procedure "c" line N)
+    invoked from within
+"c"
+    invoked from within
+"catch $p" cod
+T:inf
+    (procedure "c" line N)|cod
+c t3 inf
+    (procedure "c" line N)
+    invoked from within
+"c"
+    invoked from within
+"catch $p" cod
+d t2 oops
+    while executing
+"error oops"
+    (procedure "d" line N)
+    invoked from within
+"d"
+    invoked from within
+"catch $p" NONE
+T:oops
+    while executing
+"error oops"
+    (procedure "d" line N)|NONE
+d t3 oops
+    while executing
+"error oops"
+    (procedure "d" line N)
+    invoked from within
+"d"
+    invoked from within
+"catch $p" NONE

@@ -314,8 +314,9 @@ fn the_command_limit_is_enforced() {
 }
 
 /// **What the limit does not see.** The counter charges *dispatched* commands
-/// — which is what C Tcl's `interp limit commands` charges too. A loop the
-/// compiler inlines into bytecode dispatches nothing, so it runs to completion
+/// only, where a script's `interp limit commands` also charges the commands a
+/// loop compiles inline, as C Tcl does. A loop the compiler inlines into
+/// bytecode dispatches nothing, so it runs to completion
 /// under a budget of one. An embedder that needs containment against *any*
 /// runaway pairs this with [`Vm::set_wall_clock_budget`], which the trampoline
 /// polls per tick; this test pins the gap so it is a documented property
@@ -386,6 +387,11 @@ fn retain_commands_reduces_the_table_to_a_whitelist() {
     let ok = vm.invoke_command("string", &[Value::string("length"), Value::string("abc")]);
     assert!(ok.code.is_ok());
     assert_eq!(ok.result.to_str().to_string(), "3");
+    let handle = vm
+        .compile_function("set cmd string\nreturn [string length abc][$cmd length de]")
+        .expect("compiles");
+    let compiled = vm.invoke_function(&handle);
+    assert_eq!(compiled.result.to_str().to_string(), "32");
     // … and a removed one is gone, not merely hidden.
     let denied = vm.invoke_command("open", &[Value::string("/etc/passwd")]);
     assert!(!denied.code.is_ok());

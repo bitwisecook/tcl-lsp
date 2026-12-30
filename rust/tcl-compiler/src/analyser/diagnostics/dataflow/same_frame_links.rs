@@ -16,6 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 use tcl_registry::frame_effect::FrameLevel;
@@ -25,7 +26,7 @@ use tcl_registry::{
 };
 
 use crate::compilation_unit::{ExistencePoint, FunctionUnit};
-use crate::ir::Statement;
+use crate::ir::{Statement, SyntheticMarker};
 use crate::naming::split_element_ref;
 
 #[derive(Default)]
@@ -312,6 +313,75 @@ fn exact_link<'a>(
     let (local, target) = (alias.local.literal()?, variable.literal()?);
     let base = split_element_ref(target).map_or(target, |(base, _)| base);
     (level.is_current_frame() && local_name(local) && local_name(base)).then_some((local, target))
+}
+
+/// `aliases` without the links to a name of this very frame that a script
+/// makes in it (`time {upvar 0 b a}`), where nothing binds the name linked
+/// to: such a link leaves both unset.
+pub(in crate::analyser::diagnostics) fn without_unset_links<'a>(
+    aliases: &'a HashSet<String>,
+    unit: &FunctionUnit,
+    bound: impl Fn(&str) -> bool,
+    registry: &CommandRegistry,
+) -> Cow<'a, HashSet<String>> {
+    let is_link =
+        |statement: &Statement| statement.synthetic_marker() == Some(SyntheticMarker::FrameLink);
+    let statements = unit.ssa.blocks.values().flat_map(|block| &block.statements);
+    if !statements
+        .clone()
+        .any(|statement| is_link(&statement.statement))
+    {
+        return Cow::Borrowed(aliases);
+    }
+    let mut kept = HashSet::new();
+    let mut unset = HashSet::new();
+    let defined: HashSet<&str> = statements
+        .clone()
+        .flat_map(|statement| statement.defs.keys())
+        .map(|&symbol| unit.ssa.var_name(symbol))
+        .map(|name| split_element_ref(name).map_or(name, |(base, _)| base))
+        .collect();
+    for statement in statements {
+        let statement = &statement.statement;
+        let Statement::Call { command, args, .. } = statement else {
+            continue;
+        };
+        let link = is_link(statement)
+            .then(|| only_link(statement, registry))
+            .flatten()
+            .filter(|(_, target)| {
+                let base = split_element_ref(target).map_or(target.as_str(), |(base, _)| base);
+                !defined.contains(base) && !aliases.contains(base) && !bound(base)
+            });
+        if let Some((local, _)) = link {
+            unset.insert(local);
+        } else {
+            let mut locals = crate::var_scoping::scope_alias_local_indices(registry, command, args);
+            locals.extend(crate::lowering::variable_trace_write_indices(
+                registry, command, args,
+            ));
+            kept.extend(
+                locals
+                    .into_iter()
+                    .filter_map(|index| args.get(index).cloned()),
+            );
+        }
+    }
+    unset.retain(|local| !kept.contains(local));
+    Cow::Owned(aliases.difference(&unset).cloned().collect())
+}
+
+/// The local and the target of a statement that makes one link in its frame.
+fn only_link(statement: &Statement, registry: &CommandRegistry) -> Option<(String, String)> {
+    let facts = crate::var_escape::helpers::invocation_facts(statement, registry)?;
+    let [fact] = facts.state_transitions.declared()?.facts() else {
+        return None;
+    };
+    let StateTransition::VariableCellAlias(alias) = &fact.transition else {
+        return None;
+    };
+    let (local, target) = exact_link(alias, registry)?;
+    Some((local.to_owned(), target.to_owned()))
 }
 
 fn local_name(name: &str) -> bool {

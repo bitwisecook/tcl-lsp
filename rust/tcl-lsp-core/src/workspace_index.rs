@@ -73,11 +73,14 @@
 //! not written anywhere.
 
 mod ensembles;
+mod imports;
 #[cfg(not(target_family = "wasm"))]
 pub mod persistence;
+mod program;
 #[cfg(not(target_family = "wasm"))]
 mod schema;
 
+use std::cell::LazyCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
@@ -98,6 +101,7 @@ use tcl_registry::definer::DeclaredMemberVisibility;
 
 use ensembles::EnsembleIndex;
 pub use ensembles::{ExportRenameBreak, WorkspaceEnsemble, WorkspaceObjectCommand};
+pub use program::Program;
 
 /// The class-object side's member kind — [`MethodKind::ClassMethod`]'s
 /// spelling, which the analyser records on every class-side member and this
@@ -144,6 +148,9 @@ pub struct WorkspaceProc {
     /// `tcl_compiler::analyser::AnalysisResult::offset_is_inside_any_definition_body`
     /// already applies same-file in `resolve_called_proc`.
     pub nested: bool,
+    /// Whether its document declares the name more than once; this is the last
+    /// declaration.
+    pub redeclared: bool,
 }
 
 /// One class definition recorded in the workspace index.
@@ -1607,6 +1614,9 @@ impl DocumentRecords {
                 arity: proc_def.arity(),
                 name_span: proc_def.name_span,
                 nested: analysis.offset_is_inside_any_definition_body(proc_def.name_span.start()),
+                redeclared: analysis
+                    .superseded_procs
+                    .contains_key(&proc_def.qualified_name),
             });
         }
         self.index_classes(uri, analysis);
@@ -2333,6 +2343,7 @@ pub struct WorkspaceIndex {
     /// [`WorkspaceIndex::run_order`].
     run_order: Derived<crate::source_graph::RunOrder>,
     source_order: Derived<SourceOrder>,
+    load_graph: Derived<program::LoadGraph>,
     /// Per-document **imported** path constants — values source-graph
     /// ancestors establish before the document runs — see
     /// [`WorkspaceIndex::imported_constants`].
@@ -2882,6 +2893,7 @@ impl WorkspaceIndex {
         self.constant_folder = Some(fold);
         self.run_order = Derived::default();
         self.source_order = Derived::default();
+        self.load_graph = Derived::default();
         self.imported_constants = Derived::default();
         // The export snapshot captures the order, so it goes with it.
         self.export_snapshot = Derived::default();
@@ -2893,6 +2905,7 @@ impl WorkspaceIndex {
         self.source_entry_path = Some(path);
         self.run_order = Derived::default();
         self.source_order = Derived::default();
+        self.load_graph = Derived::default();
         self.imported_constants = Derived::default();
         self.export_snapshot = Derived::default();
     }
@@ -3256,6 +3269,7 @@ impl WorkspaceIndex {
             self.export_snapshot = Derived::default();
             self.run_order = Derived::default();
             self.source_order = Derived::default();
+            self.load_graph = Derived::default();
             self.imported_constants = Derived::default();
             for settled in &self.settled_invocations {
                 settled.invalidate_all();
@@ -5398,9 +5412,8 @@ impl WorkspaceIndex {
     /// in a namespace that `namespace import`ed `::mod::helper` counts as a
     /// reference to `::mod::helper`, and a call through an alias counts as a
     /// reference to the aliased command.  Used by find-references, which shows
-    /// every use; **not** by rename, which must not text-rewrite a call that
-    /// names the local imported / aliased command (the token follows the
-    /// source rename at runtime, it is not edited).
+    /// every use; rename reads [`Self::calls_through_imports`] instead, since a
+    /// call through an alias keeps the alias's name.
     #[must_use]
     pub fn linked_invocations_of<'a>(
         &'a self,
@@ -5659,6 +5672,40 @@ impl WorkspaceIndex {
         format!("::{settled}")
     }
 
+    /// Whether a call with these `candidates` reaches its command through one of
+    /// `names`: it names one of them, or a link that leads to one.
+    #[must_use]
+    pub fn reaches_through(&self, candidates: &[String], names: &[String]) -> bool {
+        let defined = self.defined_command_names(true);
+        let links = self.command_link_map();
+        let Some(called) = candidates
+            .iter()
+            .map(|name| name.trim_start_matches("::"))
+            .find(|name| defined.contains(*name))
+        else {
+            return false;
+        };
+        let mut seen = HashSet::new();
+        std::iter::successors(Some(called), |name| links.get(*name).map(String::as_str))
+            .take_while(|name| seen.insert(*name))
+            .any(|name| {
+                names
+                    .iter()
+                    .any(|moved| moved.trim_start_matches("::") == name)
+            })
+    }
+
+    /// The one document that defines the procedure `qualified_name`, when it
+    /// declares it more than once.
+    #[must_use]
+    pub fn document_redeclaring(&self, qualified_name: &str) -> Option<&str> {
+        let definitions = self.proc_definitions_qualified(qualified_name, "");
+        let [def] = definitions[..] else {
+            return None;
+        };
+        def.redeclared.then_some(def.uri.as_str())
+    }
+
     /// The declaration spans that *name* the command `qualified_name` in an
     /// `interp alias` / `rename` / `namespace import` — the alias `TARGET`
     /// word, the `rename` `OLD` word, the import pattern.  Each is a reference
@@ -5700,81 +5747,6 @@ impl WorkspaceIndex {
                 ))
             })
             .collect()
-    }
-
-    /// Live exact imports of this command. Explicit aliases and `rename`
-    /// links keep their own names and do not participate in this query.
-    #[must_use]
-    pub fn exact_imports_of(&self, qualified: &str) -> Vec<&WorkspaceCommandLink> {
-        let target = qualified.trim_start_matches("::");
-        self.live_command_links()
-            .into_iter()
-            .filter(|link| {
-                link.import_gate.is_some() && link.target_qname.trim_start_matches("::") == target
-            })
-            .collect()
-    }
-
-    /// Whether changing the tail of this import would overwrite a command.
-    #[must_use]
-    pub fn import_name_conflicts(&self, link: &WorkspaceCommandLink, new_name: &str) -> bool {
-        let destination =
-            tcl_syntax::naming::qualify(importing_namespace_of(&link.linked_qname), new_name);
-        self.workspace_command_exists(&destination)
-            || self
-                .registry_for(&link.uri)
-                .is_some_and(|registry| registry.declares_command_at(&destination))
-    }
-
-    /// Resolve calls to the package symbol and mark the ones proven to use
-    /// one of its exact imports.
-    #[must_use]
-    pub fn calls_with_exact_import(
-        &self,
-        qualified: &str,
-        imports: &[&WorkspaceCommandLink],
-    ) -> Vec<(&WorkspaceInvocation, bool)> {
-        let lifecycle = WildcardImportIndex::build(self);
-        self.linked_invocations_of(qualified, "")
-            .into_iter()
-            .map(|call| {
-                let reaches = imports.iter().any(|link| {
-                    link.import_gate.as_ref().is_some_and(|gate| {
-                        link.uri == call.uri
-                            && (gate.enclosing_body.is_none()
-                                || gate.enclosing_body == call.enclosing_body)
-                            && call.resolution_candidates.iter().any(|candidate| {
-                                candidate.trim_start_matches("::")
-                                    == link.linked_qname.trim_start_matches("::")
-                            })
-                            && lifecycle.alias_live_at(
-                                importing_namespace_of(&link.linked_qname),
-                                &gate.source_ns,
-                                &gate.name,
-                                gate.site(&link.uri),
-                                CallSite {
-                                    uri: &call.uri,
-                                    at: call.range.start(),
-                                    enclosing_body: call.enclosing_body,
-                                },
-                            )
-                    })
-                });
-                (call, reaches)
-            })
-            .collect()
-    }
-
-    /// Export patterns capable of exposing this command's current name.
-    pub fn exports_of<'a>(
-        &'a self,
-        qualified: &'a str,
-    ) -> impl Iterator<Item = &'a WorkspaceNamespaceExport> {
-        let (namespace, name) = tcl_syntax::naming::key_holder_and_tail(qualified);
-        self.namespace_exports().filter(move |export| {
-            export.ns.trim_start_matches("::") == namespace.trim_start_matches("::")
-                && export.matches(name)
-        })
     }
 
     /// The fully-qualified names of every indexed class — the workspace class
@@ -6188,7 +6160,7 @@ impl WorkspaceIndex {
             let hop = self.import_hop(&current, word, call, wci)?;
             let target = tcl_syntax::naming::qualify(&hop, word);
             if self.workspace_command_exists(&target) {
-                return Some(target);
+                return Some(self.resolve_command_target(&target));
             }
             current = hop;
         }
@@ -7107,6 +7079,7 @@ impl ForeignClassLookup<'_> {
     #[must_use]
     pub fn defs_for(&self, uri: &str) -> Option<WorkspaceClassDefs> {
         let doc = &self.index.docs[*self.index.slots.get(uri)?];
+        let program = LazyCell::new(|| self.index.program_of(uri));
         let mut wanted: BTreeSet<String> = doc
             .invocations
             .iter()
@@ -7116,8 +7089,10 @@ impl ForeignClassLookup<'_> {
             .chain(doc.classes.iter().map(|c| c.qualified_name.clone()))
             .collect();
         let mut queue: Vec<String> = wanted.iter().cloned().collect();
+        let mut out = WorkspaceClassDefs::new();
         while let Some(qname) = queue.pop() {
-            for c in self.by_name.get(qname.as_str()).into_iter().flatten() {
+            let (records, evident) = self.records_for(uri, &qname, &program);
+            for c in &records {
                 for written in c.superclasses.iter().chain(&c.mixins) {
                     let resolved = resolve_class_name(
                         written,
@@ -7132,19 +7107,69 @@ impl ForeignClassLookup<'_> {
                     }
                 }
             }
-        }
-        let mut out = WorkspaceClassDefs::new();
-        for qname in &wanted {
-            for c in self.by_name.get(qname.as_str()).into_iter().flatten() {
-                if c.uri != uri {
-                    out.entry(qname.clone())
-                        .or_default()
-                        .push(Arc::clone(&c.record));
-                }
+            let foreign: Vec<Arc<ClassDef>> = records
+                .iter()
+                .filter(|c| c.uri != uri)
+                .map(|c| {
+                    if evident || c.via_define {
+                        Arc::clone(&c.record)
+                    } else {
+                        Arc::new(without_verdicts(&c.record))
+                    }
+                })
+                .collect();
+            if !foreign.is_empty() {
+                out.insert(qname, foreign);
             }
         }
         (!out.is_empty()).then_some(out)
     }
+
+    /// The records of `qname` that `uri` can meet, and whether a creation
+    /// among them is evidence for an error there (#3628). A creation in the
+    /// document or its program displaces the ones other programs hold; an
+    /// `oo::define` elsewhere always counts, since it only adds members.
+    fn records_for(
+        &self,
+        uri: &str,
+        qname: &str,
+        program: &LazyCell<Option<Program>, impl FnOnce() -> Option<Program>>,
+    ) -> (Vec<&WorkspaceClass>, bool) {
+        let mut records: Vec<&WorkspaceClass> = self
+            .by_name
+            .get(qname)
+            .into_iter()
+            .flatten()
+            .copied()
+            .collect();
+        if !records.iter().any(|c| c.uri != uri && !c.via_define) {
+            return (records, true);
+        }
+        let Some(program) = &**program else {
+            return (records, true);
+        };
+        let runs_here = |c: &WorkspaceClass| self.index.in_program(program, &c.uri);
+        if records.iter().any(|c| !c.via_define && runs_here(c)) {
+            records.retain(|c| c.via_define || runs_here(c));
+            return (records, true);
+        }
+        (records, program.is_unstated())
+    }
+}
+
+/// `record` as a class that may not be the one a call meets: its members are
+/// known names, but no missing member or argument count is an error.
+fn without_verdicts(record: &ClassDef) -> ClassDef {
+    let mut open = record.clone();
+    open.member_set_incomplete = true;
+    for member in open
+        .methods
+        .values_mut()
+        .chain(open.class_methods.values_mut())
+    {
+        member.params_computed = true;
+    }
+    open
 }
 
 #[cfg(test)]

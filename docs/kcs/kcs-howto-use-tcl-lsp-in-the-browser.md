@@ -43,7 +43,7 @@ workspace files it read, and anything it skipped.
 
 ## What is different from the desktop
 
-**Desktop-only commands.** Runtime validation (it runs `tclsh`), the compiler
+**Desktop-only commands.** Runtime validation and the test panel (they run `tclsh`), the compiler
 explorer, the spec studio, the Tk preview, "Copy file as base64", and the
 package scaffolder need a process or a filesystem. Running one in the browser
 tells you which, instead of failing obscurely. The `@irule` / `@tcl` / `@tk`
@@ -79,7 +79,7 @@ clean.
 **Workspace trust.** Analysis needs no trust — the server never executes the
 Tcl it reads. The settings that choose which program the *desktop* extension
 launches (`tclLsp.serverPath`, `tclLsp.rustServerPath`,
-`tclLsp.runtimeValidation.tclshPath`) and where it reads from
+`tclLsp.runtimeValidation.tclshPath`, `tclLsp.testing.shellPath`) and where it reads from
 (`tclLsp.libraryPaths`, `tclLsp.specPacks`, `tclLsp.packageManager.*`) are
 ignored until you trust the workspace.
 

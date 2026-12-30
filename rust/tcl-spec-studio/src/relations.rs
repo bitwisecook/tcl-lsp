@@ -60,6 +60,7 @@ pub const CLUSTERS: &[Cluster] = &[
             "arity",
             "arity_windows",
             "reserved_trailing_words",
+            "reserved_trailing_surface",
             "max_leading_option_words",
         ],
     },

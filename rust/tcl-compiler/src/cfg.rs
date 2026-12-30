@@ -38,11 +38,12 @@
 //! [`Terminator::Branch`] condition is the same type produced by the
 //! expression parser.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::Span;
 
+use crate::dynamic_names::DynamicNameBarrier;
 use crate::expr_ast::ExprNode;
 use crate::ir::{CommandBindingSite, Statement, WordExpr};
 
@@ -407,7 +408,22 @@ impl CaughtStep {
     }
 }
 
+/// The frame a body runs in.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum BodyFrame {
+    /// A procedure's own, or one the build does not know.
+    #[default]
+    Procedure,
+    /// The global frame with `::` current, where a bare `x` and `::x` name
+    /// one variable: a top-level script in the root namespace, not a
+    /// procedure body analysed as one (#2305).
+    Root,
+    /// That of a `namespace eval`.
+    Namespace,
+}
+
 /// A complete control-flow graph for a single procedure or top-level script.
+#[allow(clippy::struct_excessive_bools)] // Independent facts of a body, not a state machine.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Function {
     /// Display name: the procedure's qualified name (`"::ns::proc"`), or
@@ -418,10 +434,7 @@ pub struct Function {
     /// procedure body. Like C Tcl's `CompileEnv.procPtr == NULL`, the role is
     /// structural, so a procedure named `::top` keeps its procedure role.
     pub top_level: bool,
-    /// Whether this body runs in the global frame with `::` current, where a
-    /// bare `x` and `::x` name one variable: a top-level script in the root
-    /// namespace, not a procedure body analysed as one (#2305).
-    pub(crate) root_frame: bool,
+    pub(crate) frame: BodyFrame,
     /// The namespace a bare `variable x` in this body names, from the body's
     /// [`crate::ir::ExecutionNamespace`]; `None` where it is selected at run
     /// time (a method's object namespace).
@@ -443,6 +456,11 @@ pub struct Function {
     /// → O107).  `(from_block, handler_block)` pairs; empty in codegen
     /// builds so the default bytecode is unchanged.
     pub exception_edges: Vec<(BlockId, BlockId)>,
+    /// The edges control takes only if a statement makes a loop jump that is
+    /// not written as one (`set r [step]`, where `step` may do `return -code
+    /// break`). What they carry is live, but a read is not reported as unset
+    /// for a path that takes one.
+    pub possible_jumps: FxHashSet<(BlockId, BlockId)>,
     /// The exception edges that run from the block before a flattened `catch`
     /// or `try` body, each with the block that holds the body's first
     /// command. The body may fail at that command before it has stored
@@ -472,12 +490,19 @@ pub struct Function {
     pub command_binding_sites: Vec<CommandBindingSite>,
     /// Typed source commands whose known bindings may differ from the lowered builtin.
     pub(crate) rebound_command_bindings: FxHashSet<Span>,
+    /// Whether [`Self::rebound_command_bindings`] comes from the module's own
+    /// bindings. A body built alone has none, so it lists every command.
+    pub(crate) knows_module_bindings: bool,
     /// Post-dispatch effects of literal calls for the read-before-set verdict.
     pub(crate) diagnostic_call_frames: FxHashMap<Span, DiagnosticCallFrame>,
+    /// The calls marked as reaching code the module cannot see only for a
+    /// script the callee hands on
+    /// ([`crate::cfg_builder::upvar_info::ComputedCommand::Handed`]).
+    pub(crate) handed_script_calls: FxHashSet<Span>,
     /// The calls whose procedure computes a command that its text states, and
     /// that stays in the procedure's own frame
     /// ([`crate::cfg_builder::global_write_info::GlobalWriteInfo::stated`]).
-    pub(crate) own_frame_calls: rustc_hash::FxHashSet<Span>,
+    pub(crate) own_frame_calls: FxHashSet<Span>,
     /// The names of this frame that a procedure each statement reaches writes
     /// through `upvar`.
     pub(crate) callee_writes: FxHashMap<Span, std::collections::BTreeSet<String>>,
@@ -491,12 +516,36 @@ pub struct Function {
     /// point, whose substitutions hold a script that writes a name in a body
     /// (`if {[if $c {set l 4}] ne ""}`).
     pub(crate) script_words: FxHashMap<Span, Vec<crate::ir_helpers::WordStep>>,
+    /// The names each statement or condition reads only because its write of
+    /// them may not happen (`$c && [set k 2]`), by the span of its definition
+    /// point. Such a read keeps the store before it, and uses the value only
+    /// where something reads what the write leaves.
+    pub(crate) kept_reads: FxHashMap<Span, std::collections::BTreeSet<String>>,
+    /// The names each statement or condition defines only because code that
+    /// its substitutions run in another frame may touch them (`[namespace eval
+    /// q {set a 1}]`), by the span of its definition point. Such code may
+    /// change a value; it need not bind a name that was unset.
+    pub(crate) elsewhere_writes: FxHashMap<Span, std::collections::BTreeSet<String>>,
+    /// The statements and conditions marked as running code the module cannot
+    /// see only for what such code in another frame may do.
+    pub(crate) elsewhere_unseen: FxHashSet<Span>,
+    /// Some statement or condition may run code the module cannot see only for
+    /// text a callee evaluates (`if $c`). A build for reports marks none
+    /// ([`crate::ir::ComputedDefinitions::HaveNewNames`]).
+    pub(crate) unseen_in_text: bool,
+    /// What the words of a loop or a `try` that name its variables, or select
+    /// a handler, may do through a computed name, by the statement's span.
+    pub(crate) computed_binders: FxHashMap<Span, DynamicNameBarrier>,
     /// Exact user-procedure definitions whose bodies were inlined into this
     /// function and therefore no longer have a surviving call instruction.
     pub procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
     /// Retained procedure target shared by all observed invocations of a
     /// written head. An ambiguous, absent, or replaced target has no proof.
     pub(crate) procedure_calls: std::sync::Arc<std::collections::BTreeMap<String, Option<String>>>,
+    /// [`Self::procedure_calls`] where code the module only runs as data
+    /// (`eval $script`) is taken to rebind no command.
+    pub(crate) observed_procedure_calls:
+        std::sync::Arc<std::collections::BTreeMap<String, Option<String>>>,
     /// Exact owning Tcl command for synthetic runtime boundaries emitted at a
     /// block. Absence means compiler-generated control, not a replay point.
     pub command_boundary_sites: HashMap<BlockId, CommandBindingSite>,
@@ -544,6 +593,15 @@ pub struct Function {
     /// see, which [`crate::unseen_effects::Policy::Lenient`] does not assume.
     /// Leaves out the writes of [`Self::opaque_scripts`].
     pub caller_frame_unspelled_writes: bool,
+    /// Code this function runs in another frame may read a global only a value
+    /// spells (`proc r a {expr $a}`, `uplevel #0 {if $c {…}}`), so no store of
+    /// a global frame is dead to a rewrite. A diagnostic does not assume it
+    /// ([`crate::unseen_effects::Policy::Lenient`]).
+    pub callee_reads_by_value: bool,
+    /// The blocks whose commands raise the writes and destroys of
+    /// [`Self::caller_frame_barrier`], or `None` when one of them has no block
+    /// of its own to name.
+    pub caller_frame_barrier_blocks: Option<BTreeSet<BlockId>>,
     /// The spans of the statements whose words run a script that is run-time
     /// data (`puts [if 1 $script]`): it may write any name, from there on.
     /// [`Self::caller_frame_unspelled_writes`] leaves these out.
@@ -566,6 +624,11 @@ pub struct Function {
 }
 
 impl Function {
+    /// Whether the body runs in the root frame ([`BodyFrame::Root`]).
+    pub(crate) fn in_root_frame(&self) -> bool {
+        self.frame == BodyFrame::Root
+    }
+
     /// The same retained procedure is called everywhere this head dispatches.
     pub(crate) fn calls_procedure(&self, head: &str, procedure: &str) -> bool {
         self.procedure_calls.get(head).and_then(Option::as_deref) == Some(procedure)
@@ -577,27 +640,36 @@ impl Function {
         let mut f = Self {
             name: name.into(),
             top_level: false,
-            root_frame: false,
+            frame: BodyFrame::default(),
             variable_namespace: None,
             entry: BlockId(0),
             blocks: HashMap::new(),
             loop_nodes: HashMap::new(),
             opaque_catch_bodies: HashMap::new(),
             exception_edges: Vec::new(),
+            possible_jumps: FxHashSet::default(),
             region_entries: Vec::new(),
             finally_exits: Vec::new(),
             catch_ends: Vec::new(),
             inline_body_error_sites: Vec::new(),
             command_binding_sites: Vec::new(),
             rebound_command_bindings: FxHashSet::default(),
+            knows_module_bindings: false,
             diagnostic_call_frames: FxHashMap::default(),
-            own_frame_calls: rustc_hash::FxHashSet::default(),
+            handed_script_calls: FxHashSet::default(),
+            own_frame_calls: FxHashSet::default(),
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
             arm_unbinds: FxHashMap::default(),
             script_words: FxHashMap::default(),
+            kept_reads: FxHashMap::default(),
+            elsewhere_writes: FxHashMap::default(),
+            elsewhere_unseen: FxHashSet::default(),
+            unseen_in_text: false,
+            computed_binders: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),
+            observed_procedure_calls: std::sync::Arc::default(),
             command_boundary_sites: HashMap::new(),
             condition_owners: HashMap::new(),
             command_boundary_continuations: HashMap::new(),
@@ -607,6 +679,8 @@ impl Function {
             caller_frame_barrier_except_computed_heads:
                 crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_unspelled_writes: false,
+            callee_reads_by_value: false,
+            caller_frame_barrier_blocks: Some(BTreeSet::new()),
             opaque_scripts: rustc_hash::FxHashSet::default(),
             declared_frame_effects: std::sync::Arc::default(),
             rebound_builtins: std::sync::Arc::default(),

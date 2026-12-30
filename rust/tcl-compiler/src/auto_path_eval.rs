@@ -30,7 +30,8 @@
 //! ```
 //!
 //! The supported subset is `[info script]`, `[file dirname …]`,
-//! `[file join …]`, `[file normalize …]` (anchored arguments only — see
+//! `[file join …]` (where an absolute name drops what stands before it, known
+//! or not), `[file normalize …]` (anchored arguments only — see
 //! [`eval_file_normalize`]), the other `file` name operations the registry
 //! routes (`tail`, `extension`, `rootname`, `split`) over names every
 //! platform reads alike, literal words, and `~`-prefixed paths. A name
@@ -1144,6 +1145,11 @@ fn tokenise(text: &str) -> Option<Vec<Tok>> {
             i += 1;
             continue;
         }
+        // A continuation line: Tcl reads the backslash and newline as a space.
+        if ch == '\\' && b.get(i + 1) == Some(&'\n') {
+            i += 2;
+            continue;
+        }
         if ch == '[' || ch == ']' {
             tokens.push(if ch == '[' { Tok::Open } else { Tok::Close });
             i += 1;
@@ -1291,10 +1297,23 @@ fn eval(
             }
             if name == "file" && args.len() >= 2 {
                 let sub = eval(&args[0], info_script, resolve_var, registry)?;
-                let mut names: Vec<String> = Vec::with_capacity(args.len() - 1);
-                for a in &args[1..] {
-                    names.push(eval(a, info_script, resolve_var, registry)?);
+                let mut names: Vec<Option<String>> = (args[1..].iter())
+                    .map(|arg| eval(arg, info_script, resolve_var, registry))
+                    .collect();
+                // value-transfer-ok: irreducible — the host's reading of a
+                // name the route declines, which no profile fixes.
+                let joins = sub == "join";
+                // An absolute name drops all that is joined before it, so
+                // `[file join [pwd] [info script]]` is the script's own path.
+                if joins
+                    && let Some(root) = names
+                        .iter()
+                        .rposition(|name| name.as_deref().and_then(root_len).is_some())
+                    && names[..root].iter().any(Option::is_none)
+                {
+                    names.drain(..root);
                 }
+                let names: Vec<String> = names.into_iter().collect::<Option<_>>()?;
                 // A name every platform reads alike folds on the registry's
                 // route; the rest is the language server's own host
                 // resolution: drive and share roots, `~`, and an anchored
@@ -1312,9 +1331,7 @@ fn eval(
                 if sub == "normalize" && names.len() == 1 {
                     return eval_file_normalize(&names[0]);
                 }
-                // value-transfer-ok: irreducible — the host's reading of a
-                // name the route declines, which no profile fixes.
-                if sub == "join" {
+                if joins {
                     return Some(path_join(&names));
                 }
             }
@@ -1630,6 +1647,27 @@ mod tests {
         assert_eq!(
             evaluate_auto_path_expr("[file dirname helper.tcl]", None).as_deref(),
             Some("."),
+        );
+    }
+
+    /// Tcllib's test files: `[info script]` is absolute here, and `file join`
+    /// starts again at an absolute name.
+    #[test]
+    fn an_absolute_name_drops_what_is_joined_before_it() {
+        let folded = |raw: &str| evaluate_auto_path_expr(raw, Some("/lib/counter/counter.test"));
+        assert_eq!(
+            folded(
+                "[file join \\\n\t[file dirname [file dirname [file join [pwd] [info script]]]] \
+                 \\\n\tdevtools testutilities.tcl]"
+            )
+            .as_deref(),
+            Some("/lib/devtools/testutilities.tcl")
+        );
+        assert_eq!(folded("[file join [pwd] helper.tcl]"), None);
+        assert_eq!(folded("[file join [info script] [pwd]]"), None);
+        assert_eq!(
+            evaluate_auto_path_expr("[file join [pwd] [info script]]", None),
+            None
         );
     }
 

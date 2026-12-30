@@ -1001,6 +1001,13 @@ pub const COMMAND_FIELDS: &[FieldSchema] = &[
         "Argument indices whose declared values are an exhaustive legal set (W127).",
     ),
     f(
+        "arg_values_accept_prefix",
+        "Values accept a prefix",
+        OPTS,
+        FieldKind::Bool,
+        "Whether a closed value is accepted as a unique prefix rather than an exact match.",
+    ),
+    f(
         "event_requires",
         "Event requirements",
         ADVANCED,
@@ -2300,6 +2307,23 @@ pub const SUBCOMMAND_FIELDS: &[FieldSchema] = &[
         OPTS,
         FieldKind::OptIndex,
         "Cap on leading option words consumed; further option-shaped words are positional.",
+    ),
+    f(
+        "reserved_trailing_words",
+        "Reserved trailing words",
+        OPTS,
+        FieldKind::Count,
+        "Trailing words C Tcl's own option scan never treats as option candidates.",
+    ),
+    f(
+        "reserved_trailing_surface",
+        "Reserved trailing words apply in",
+        OPTS,
+        FieldKind::FlagSet {
+            catalogue: "dialects",
+            optional: true,
+        },
+        "Dialects where the trailing words are reserved; unset means all of them.",
     ),
 ];
 

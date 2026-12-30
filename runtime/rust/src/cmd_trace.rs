@@ -77,6 +77,9 @@ pub struct VarTrace {
     pub ops: Vec<Vec<u8>>,
     /// The command prefix invoked when the trace fires.
     pub command: Vec<u8>,
+    /// The unset of its variable has taken it: it still runs for that unset,
+    /// but nothing reaches it through the variable's name any more.
+    pub taken: bool,
     /// For a trace on a **proc-local** variable, the call-frame level it lives
     /// at — the trace dies when that frame is popped (C frees the local var's
     /// trace list at frame teardown). `None` for global/namespace/qualified
@@ -290,10 +293,10 @@ pub struct TraceTable {
     /// `env` still finds no traces at all (see
     /// [`crate::interp::Interp::traces_may_observe`]).
     pub env: Option<tcl_runtime_api::VarId>,
-    /// Whether a link whose target is named `env` was ever made under a
-    /// different local name (`upvar #0 env e`). Until then only a spelling
-    /// whose tail is `env` can reach the global `env` array.
-    pub env_aliased: bool,
+    /// Whether a link to a natively traced name (`env`, `tcl_precision`) was
+    /// ever made under a different local name (`upvar #0 env e`). Until then
+    /// only a spelling with that tail can reach the traced global.
+    pub native_aliased: bool,
 }
 
 impl TraceTable {
@@ -326,6 +329,9 @@ pub fn same_variable(
 }
 
 pub(crate) fn same_trace_home(trace: &VarTrace, home: &TraceHome) -> bool {
+    if trace.taken {
+        return false;
+    }
     match (&trace.detached, &home.detached) {
         (Some(left), Some(right)) => left.ptr_eq(right),
         (_, None) => same_variable(trace, &home.base, home.ns, home.level),
@@ -338,12 +344,12 @@ pub(crate) fn matches(t: &VarTrace, home: &TraceHome, elem: Option<&[u8]>, op: &
     if !same_trace_home(t, home) {
         return false;
     }
-    if let Some(te) = &t.elem {
-        if elem != Some(te.as_slice()) {
-            return false;
-        }
-    }
-    t.ops.iter().any(|o| o == op)
+    fires_for(t, elem, op)
+}
+
+/// Whether `t`, a trace of the accessed variable, fires for `op` on `elem`.
+pub(crate) fn fires_for(t: &VarTrace, elem: Option<&[u8]>, op: &[u8]) -> bool {
+    (t.elem.is_none() || t.elem.as_deref() == elem) && t.ops.iter().any(|o| o == op)
 }
 
 /// Register `trace`.
@@ -357,13 +363,11 @@ pub fn install(interp: &mut Interp) {
 /// legacy forms are gated to `the retired availability mask::TCL8X`, so 9.0+ sees only
 /// `add`/`info`/`remove` (C drops them behind `TCL_REMOVE_OBSOLETE_TRACES`).
 fn visible_options(interp: &Interp) -> Vec<&'static str> {
-    // The one subcommand gate profile resolves through the ingress seam once,
-    // and yields both the generation whose store the spec is read from and the
-    // document authoring mask the option table is gated on.
-    let profile =
-        crate::environment::gate_profile(interp.dialect_profile(), interp.runtime_version());
-    let dialect = Some(crate::environment::surface_point(profile));
-    let Some(spec) = crate::environment::store_for_profile(profile).get("trace") else {
+    let Some((spec, point)) = crate::environment::gated_command(
+        interp.dialect_profile(),
+        interp.runtime_version(),
+        "trace",
+    ) else {
         return Vec::new();
     };
     spec.subcommands
@@ -371,7 +375,7 @@ fn visible_options(interp: &Interp) -> Vec<&'static str> {
         .filter(|sub| {
             sub.surface
                 .or(spec.surface)
-                .is_none_or(|gate| surface_admits(gate, dialect.as_ref()))
+                .is_none_or(|gate| surface_admits(gate, Some(&point)))
         })
         .map(|sub| sub.name)
         .collect()
@@ -746,6 +750,7 @@ fn var_trace_apply(
             base: home.base,
             elem,
             ops,
+            taken: false,
             command,
             frame_level: home.level.filter(|_| home.detached.is_none()),
             ns: home.ns.filter(|_| home.detached.is_none()),

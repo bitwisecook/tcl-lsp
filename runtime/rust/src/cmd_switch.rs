@@ -171,7 +171,12 @@ fn switch_list_form(
     let list_str = obj_bytes(list_obj);
     let elems = match scan_elements(&list_str) {
         Ok(e) => e,
-        Err(e) => return interp.set_error(e),
+        Err(message) => {
+            return match crate::parse::split_list(&list_str) {
+                Err(e) => interp.report_list_error(&list_str, e),
+                Ok(_) => interp.set_error(message),
+            };
+        }
     };
     if elems.is_empty() {
         return interp.wrong_args(USAGE_LIST);
@@ -201,7 +206,7 @@ fn switch_list_form(
     let pat_bytes: Vec<Vec<u8>> = (0..npairs)
         .map(|p| element_value(&list_str, &elems[p * 2]))
         .collect();
-    let loc = interp.arg_location(list_obj);
+    let loc = interp.literal_arg_loc(list_obj, compiled);
 
     // The list-form patterns are sub-strings of the literal (no `Tcl_Obj` of their
     // own), so mint temporary objects for the shared `select`, then free them — it
@@ -255,7 +260,11 @@ fn switch_list_form(
     let code = match (&loc, body_elem.literal) {
         (Some((file, bline)), true) => {
             let line = bline + count_newlines(&list_str[..body_elem.start()]);
-            interp.eval_located_body(file.clone(), line, &body)
+            if compiled {
+                interp.eval_shared_located_body(&body, line)
+            } else {
+                interp.eval_located_body(file.clone(), line, &body)
+            }
         }
         _ => interp.eval_unlocated_body(&body),
     };
@@ -342,7 +351,10 @@ fn element_value(src: &[u8], e: &Elem) -> Vec<u8> {
     if e.literal {
         src[e.value.clone()].to_vec()
     } else {
-        tcl_syntax::backslash::decode_bytes(&src[e.value.clone()]).into_owned()
+        tcl_syntax::backslash::decode_value_bytes(
+            &src[e.value.clone()],
+            tcl_syntax::backslash::runtime_escapes(),
+        )
     }
 }
 

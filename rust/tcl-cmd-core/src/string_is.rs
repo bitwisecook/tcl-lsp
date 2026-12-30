@@ -29,7 +29,7 @@
 use crate::error::CmdError;
 use crate::index;
 use crate::prefix::OptionTable;
-use tcl_dialect::TclVersion;
+use tcl_dialect::{CharacterClass, Characters, TclVersion};
 use tcl_syntax::number::reads::{DoubleClass, NumberRead};
 use tcl_syntax::number::{self, NumberSyntax};
 use tcl_syntax::text::UnitReader;
@@ -153,6 +153,7 @@ pub fn class_check(class: &str, s: &str, strict: bool, release: TclVersion) -> (
     if is_character_class(class) && !s.is_empty() {
         return char_class(
             class,
+            release.characters(),
             UnitReader::new(release.string_character_model()).class_chars(s),
         );
     }
@@ -169,7 +170,7 @@ pub fn compiled_class_member(class: &str, s: &str, release: TclVersion) -> bool 
     let units = UnitReader::new(release.string_character_model())
         .indexed_str(s)
         .map(char::from_u32);
-    char_class(class, units).0
+    char_class(class, release.characters(), units).0
 }
 
 /// Returns `(is_member, fail_index)`. `fail_index` is a character offset (or -1
@@ -195,35 +196,44 @@ fn class_check_chars(
         "boolean" | "true" | "false" => (check_boolean(chars, class), 0),
         "list" => scan_list(chars).0,
         "dict" => scan_dict(chars),
-        _ => char_class(class, chars.iter().copied().map(Some)),
+        _ => char_class(class, release.characters(), chars.iter().copied().map(Some)),
     }
 }
 
 /// Per-character classes: returns the index of the first failing character,
 /// where a `None` is in no class.
-fn char_class(class: &str, mut chars: impl Iterator<Item = Option<char>>) -> (bool, i64) {
-    let pred: fn(char) -> bool = match class {
-        "alnum" => |c| c.is_alphanumeric(),
-        "alpha" => char::is_alphabetic,
-        "ascii" => |c| (c as u32) < 0x80,
-        "control" => char::is_control,
-        "digit" => |c| c.is_ascii_digit(),
-        "graph" => |c| !c.is_control() && !c.is_whitespace() && c != '\u{0}',
-        "lower" => char::is_lowercase,
-        "print" => |c| !c.is_control(),
-        "punct" => {
-            |c| !c.is_alphanumeric() && !c.is_whitespace() && !c.is_control() && !c.is_ascii_digit()
+fn char_class(
+    class: &str,
+    characters: Characters,
+    mut chars: impl Iterator<Item = Option<char>>,
+) -> (bool, i64) {
+    let class = match class {
+        "alnum" => CharacterClass::Alnum,
+        "alpha" => CharacterClass::Alpha,
+        "control" => CharacterClass::Control,
+        "digit" => CharacterClass::Digit,
+        "graph" => CharacterClass::Graph,
+        "lower" => CharacterClass::Lower,
+        "print" => CharacterClass::Print,
+        "punct" => CharacterClass::Punct,
+        "space" => CharacterClass::Space,
+        "upper" => CharacterClass::Upper,
+        "wordchar" => CharacterClass::Word,
+        "ascii" | "xdigit" => {
+            let pred: fn(&char) -> bool = if class == "ascii" {
+                char::is_ascii
+            } else {
+                char::is_ascii_hexdigit
+            };
+            return first_failure(chars.position(|c| !c.is_some_and(|c| pred(&c))));
         }
-        "space" => char::is_whitespace,
-        "upper" => char::is_uppercase,
-        "wordchar" => |c| c.is_alphanumeric() || c == '_',
-        "xdigit" => |c| c.is_ascii_hexdigit(),
         _ => return (false, 0),
     };
-    match chars.position(|c| !c.is_some_and(pred)) {
-        Some(idx) => (false, ci(idx)),
-        None => (true, -1),
-    }
+    first_failure(chars.position(|c| !c.is_some_and(|c| characters.is(class, u32::from(c)))))
+}
+
+fn first_failure(at: Option<usize>) -> (bool, i64) {
+    at.map_or((true, -1), |at| (false, ci(at)))
 }
 
 fn check_boolean(chars: &[char], class: &str) -> bool {

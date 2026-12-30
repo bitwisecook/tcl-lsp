@@ -1,0 +1,22 @@
+package require tcltest
+namespace import ::tcltest::*
+
+proc double {x} { expr {$x * 2} }
+
+test panel-1.1 {doubles a number} -body {
+    double 4
+} -result 8
+
+test panel-1.2 {has a wrong result} -body {
+    double 4
+} -result 9
+
+test panel-1.3 {is skipped} -constraints neverTrue -body {
+    double 4
+} -result 8
+
+foreach n {1 2} {
+    test panel-2.$n {has a computed name} -body { double $n } -result [expr {$n + $n}]
+}
+
+cleanupTests

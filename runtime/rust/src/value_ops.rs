@@ -40,6 +40,7 @@ use std::rc::Rc;
 use tcl_syntax::number::reads::NumberRead;
 #[cfg(have_tommath)]
 use tcl_syntax::number::Radix;
+use tcl_syntax::stored_text::StoredText;
 #[cfg(have_tommath)]
 use tcl_syntax::value::IntegerMagnitude;
 use tcl_syntax::value::{ValueError, ValueOps};
@@ -135,9 +136,42 @@ impl ValueOps for Interp {
         self.runtime_version().string_character_model()
     }
 
+    fn pure_bytes(&mut self, value: &*mut TclObj) -> Option<Rc<[u8]>> {
+        crate::bytearray::pure_bytes(*value).map(Rc::from)
+    }
+
+    fn as_counted_text(&mut self, value: &*mut TclObj) -> tcl_syntax::text::TclText {
+        if obj::has_string_rep(*value) && obj_bytes(*value).len() < 2 {
+            self.as_text(value)
+        } else {
+            self.as_character_text(value)
+        }
+    }
+
+    fn new_byte_array(&mut self, bytes: &[u8]) -> *mut TclObj {
+        crate::bytearray::new_byte_array(bytes)
+    }
+
+    fn new_characters(&mut self, text: tcl_syntax::text::TclText) -> *mut TclObj {
+        obj::new_string_typed(text.as_bytes())
+    }
+
     fn as_character_text(&mut self, value: &*mut TclObj) -> tcl_syntax::text::TclText {
+        if let Some(bytes) = crate::bytearray::pure_bytes(*value) {
+            return tcl_syntax::text::TclText::from_codepoints(bytes.into_iter().map(u32::from));
+        }
         list::read_as_string(*value);
         self.as_text(value)
+    }
+
+    fn stored_text(&mut self, value: &*mut TclObj) -> Option<StoredText<'_>> {
+        if let Some(bytes) = crate::bytearray::pure_byte_slice(*value) {
+            return Some(StoredText::Bytes(bytes));
+        }
+        list::read_as_string(*value);
+        // SAFETY: the caller holds the value, and reads the slice before it
+        // uses the interpreter again.
+        Some(StoredText::Utf8(unsafe { obj::stored_string(*value) }))
     }
 
     fn new_int(&mut self, n: i64) -> *mut TclObj {
@@ -178,8 +212,15 @@ impl ValueOps for Interp {
     }
 
     fn char_len(&mut self, v: &*mut TclObj) -> usize {
-        self.as_character_text(v)
-            .char_len(self.string_character_model())
+        let model = self.string_character_model();
+        // SAFETY: the string is only measured.
+        if !obj::has_string_rep(*v) || unsafe { obj::stored_string(*v) }.len() >= 2 {
+            let stored = self.stored_text(v);
+            if let Some(length) = stored.and_then(|stored| stored.char_len(model)) {
+                return length;
+            }
+        }
+        self.as_counted_text(v).char_len(model)
     }
 
     /// `Tcl_GetWideIntFromObj` through the runtime's one typed-read owner, so a
@@ -189,7 +230,7 @@ impl ValueOps for Interp {
     }
 
     fn as_c_int(&mut self, v: &*mut TclObj) -> Result<i32, ValueError> {
-        crate::typed_value::int(*v).map_err(|error| value_error(*v, &error))
+        crate::typed_value::int(*v).map_err(|error| value_error(*v, &error).of_int_read())
     }
 
     #[cfg(have_tommath)]
@@ -293,6 +334,19 @@ impl ValueOps for Interp {
         v: &*mut TclObj,
     ) -> Result<Vec<(*mut TclObj, *mut TclObj)>, ValueError> {
         crate::dict::dict_pairs(*v).map_err(|e| ValueError::BadList(e.message()))
+    }
+
+    fn dict_lookup(
+        &mut self,
+        v: &*mut TclObj,
+        key: &*mut TclObj,
+    ) -> Result<Option<*mut TclObj>, ValueError> {
+        crate::dict::dict_get(*v, &crate::obj::bytes_of(*key))
+            .map_err(|e| ValueError::BadList(e.message()))
+    }
+
+    fn dict_len(&mut self, v: &*mut TclObj) -> Result<usize, ValueError> {
+        crate::dict::dict_size(*v).map_err(|e| ValueError::BadList(e.message()))
     }
 
     fn dict_hash_bucket_count(&mut self, v: &*mut TclObj) -> Result<Option<usize>, ValueError> {

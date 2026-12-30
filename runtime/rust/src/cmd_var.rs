@@ -38,12 +38,15 @@
 //! (`Tcl_GlobalObjCmd` / `Tcl_VariableObjCmd` / `Tcl_UpvarObjCmd`) and
 //! `namespace-tree.md` §5.3 for the modelled semantics.
 
+#[cfg(have_tommath)]
+use tcl_cmd_core::error::{VarMiss, VarOp};
 use tcl_syntax::naming::is_qualified;
 
-use crate::frame::split_array_ref;
+use crate::frame::{split_array_ref, Link, VarHome};
 use crate::interp::{obj_bytes, Code, Interp};
 use crate::namespace::GLOBAL;
 use crate::obj::TclObj;
+use crate::vars::LinkConflict;
 
 /// Register `global`, `variable`, and `upvar`; also re-registers `set` (and,
 /// where the numeric tower is linked, `incr`) to fix their return value after
@@ -88,7 +91,7 @@ fn set_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         2 => {
             let name = obj_bytes(argv[1]);
             let (base, elem) = split_array_ref(&name);
-            interp.read_variable_result(&base, elem.as_deref())
+            interp.read_variable_result(argv, &base, elem.as_deref())
         }
         3 => {
             let name = obj_bytes(argv[1]);
@@ -97,7 +100,15 @@ fn set_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             match interp.store_var_result(&base, elem.as_deref(), value) {
                 Ok(()) => Code::Ok,
                 Err(e) => {
-                    crate::builtins::split_store_error(interp, &name, &base, elem.as_deref(), e)
+                    let lookup = interp.variable_lookup(argv, 1, &base);
+                    crate::builtins::split_store_error(
+                        interp,
+                        lookup,
+                        &name,
+                        &base,
+                        elem.as_deref(),
+                        e,
+                    )
                 }
             }
         }
@@ -116,10 +127,7 @@ fn incr_constant_error(
     name: &[u8],
 ) -> Option<Code> {
     if elem.is_none() && interp.is_constant(base) {
-        let mut msg = b"can't incr \"".to_vec();
-        msg.extend_from_slice(name);
-        msg.extend_from_slice(b"\": variable is a constant");
-        return Some(interp.set_error(&msg));
+        return Some(interp.report_variable_miss(VarOp::Incr, name, None, VarMiss::Constant));
     }
     None
 }
@@ -145,8 +153,8 @@ pub(crate) fn installed_incr() -> fn(&mut Interp, &[*mut TclObj]) -> Code {
     }
 }
 
-/// `incr varName ?increment?` — overrides `builtins::incr`'s store/result tail
-/// only; the numeric-tower add is unchanged.
+/// `incr varName ?increment?` with the release's operand reads and a
+/// trace-safe store.
 #[cfg(have_tommath)]
 fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 || argv.len() > 3 {
@@ -158,43 +166,120 @@ fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return c;
     }
 
-    let cur = match interp.read_for_incr(&base, elem.as_deref()) {
+    let increment = argv.get(2).copied();
+    let version = interp.runtime_version();
+    let classic = version.incr_reads_increment_first();
+    if classic {
+        if let Err((error, is_increment)) = crate::typed_value::incr_operands(None, increment) {
+            return interp.report_incr_refusal(&error, is_increment);
+        }
+        // 8.4's bytecode looks a compiled local's element up before it reads
+        // it, and says nothing about reading where there is no such array.
+        let local_element = elem.is_some()
+            && interp.compiles_locals()
+            && interp
+                .compiled_variable_words(argv)
+                .is_some_and(|named| named[1])
+            && !is_qualified(&base);
+        if local_element && !interp.var_exists(&base) {
+            return interp.report_variable_miss(
+                VarOp::Read,
+                &base,
+                elem.as_deref(),
+                VarMiss::NoSuchVariable,
+            );
+        }
+    }
+    let compiled = (classic || version >= tcl_dialect::TclVersion::V9_0)
+        .then(|| interp.release_compiled_hook(argv))
+        .flatten()
+        .filter(|(hook, _)| *hook == tcl_registry::hooks::InlineCodegenHookId::Incr);
+    let local_immediate = compiled.as_ref().and_then(|(_, literal)| {
+        if version < tcl_dialect::TclVersion::V9_0
+            || !interp.compiles_locals()
+            || !literal[1]
+            || elem.is_some()
+            || is_qualified(&base)
+        {
+            return None;
+        }
+        let Some(increment) = increment else {
+            return Some(1);
+        };
+        if !literal[2] {
+            return None;
+        }
+        let text = obj_bytes(increment);
+        let reader = tcl_syntax::number::reads::NumberRead::for_release(version);
+        match reader.whole_integer(core::str::from_utf8(&text).ok()?)? {
+            tcl_syntax::number::Number::Int(value) if (-127..=127).contains(&value) => Some(value),
+            _ => None,
+        }
+    });
+    let inline = ((classic && compiled.is_some()) || local_immediate.is_some())
+        && !interp.incr_has_traces(&base, elem.as_deref(), classic);
+    let cur = match interp.read_for_incr(argv, &base, elem.as_deref()) {
         Ok(cur) => cur,
         Err(code) => return code,
     };
-    // `TclIncrObj` checks the current value, then the increment.
-    for operand in cur.iter().chain(argv.get(2)) {
-        if let Err(error) = crate::typed_value::incr_operand(*operand) {
-            return interp.report_typed_error(&error);
-        }
+    let narrow_classic_long = classic
+        && !inline
+        && cur
+            .and_then(crate::typed_value::held_wide)
+            .is_some_and(|value| {
+                tcl_syntax::value::host_long_is_wide() || i32::try_from(value).is_ok()
+            });
+    if let Err((error, is_increment)) = crate::typed_value::incr_operands(cur, increment) {
+        return interp.report_incr_refusal(&error, is_increment);
     }
-    let one = crate::obj::new_wide_int_obj(1);
-    let amount = if argv.len() == 3 { argv[2] } else { one };
 
-    let sum = tcl_syntax::value::ValueOps::int_add(interp, cur.as_ref(), &amount);
-    crate::interp::drop_fresh(one); // the transient `1` (used or not) is no longer needed
-    let sum = match sum {
-        Ok(s) => s, // rc 0
-        Err(e) => return interp.report_cmd_error(e.into()),
+    let direct = local_immediate.filter(|_| inline).and_then(|increment| {
+        let current = crate::typed_value::wide_int(cur?).ok()?;
+        Some((increment, current))
+    });
+    let sum = if let Some((increment, current)) = direct {
+        crate::obj::new_wide_int_obj(current.wrapping_add(increment))
+    } else {
+        let one = crate::obj::new_wide_int_obj(1);
+        let amount = increment.unwrap_or(one);
+        let sum = tcl_syntax::value::ValueOps::int_add(interp, cur.as_ref(), &amount);
+        crate::interp::drop_fresh(one);
+        match sum {
+            Ok(sum) => sum, // rc 0
+            Err(error) => return interp.report_cmd_error(error.into()),
+        }
+    };
+    let sum = if let Some(wide) = crate::typed_value::held_wide(sum).filter(|_| narrow_classic_long)
+    {
+        crate::interp::drop_fresh(sum);
+        // 8.4's `TclPtrIncrVar` stores an existing C long with `Tcl_SetIntObj`.
+        #[expect(clippy::cast_possible_truncation, reason = "C's `(int)` of a `long`")]
+        let narrowed = wide as i32;
+        crate::obj::new_wide_int_obj(i64::from(narrowed))
+    } else {
+        sum
     };
 
     match interp.store_var_result(&base, elem.as_deref(), sum) {
         Ok(()) => Code::Ok,
-        Err(e) => crate::builtins::split_store_error(interp, &name, &base, elem.as_deref(), e),
+        Err(e) => {
+            let lookup = interp.variable_lookup(argv, 1, &base);
+            crate::builtins::split_store_error(interp, lookup, &name, &base, elem.as_deref(), e)
+        }
     }
 }
 
 /// `can't <verb> "<name>": parent namespace doesn't exist` — the qualified-into-
 /// a-missing-namespace error (verb is `define` for `variable`, `access` for
 /// `global`/`upvar`).
-fn no_namespace(interp: &mut Interp, verb: &[u8], name: &[u8]) -> Code {
+pub(crate) fn no_namespace(interp: &mut Interp, verb: &[u8], name: &[u8]) -> Code {
     let mut m = b"can't ".to_vec();
     m.extend_from_slice(verb);
     m.extend_from_slice(b" \"");
     m.extend_from_slice(name);
     m.extend_from_slice(b"\": parent namespace doesn't exist");
     let mut error_code = b"TCL LOOKUP VARNAME ".to_vec();
-    error_code.extend_from_slice(name);
+    error_code.extend_from_slice(&split_array_ref(name).0);
     interp.error_with_code(&m, &error_code)
 }
 
@@ -212,12 +297,24 @@ fn inverted_upvar(interp: &mut Interp, local: &[u8]) -> Code {
 /// `global varName ?varName ...?` — link each name's tail to the global of that
 /// name (resolved in the global namespace context).
 fn global(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    // `global` with no names is a no-op (TIP 323).
-    for &a in &argv[1..] {
+    // Without a name it does nothing from 8.6 (TIP 323).
+    if argv.len() < 2 && interp.runtime_version() < tcl_dialect::TclVersion::V8_6 {
+        return interp.set_error(b"wrong # args: should be \"global varName ?varName ...?\"");
+    }
+    // Outside a procedure it does nothing.
+    let names = if interp.in_proc() { &argv[1..] } else { &[] };
+    for &a in names {
         let name = obj_bytes(a);
-        match interp.resolve_var_target(GLOBAL, &name) {
-            Some((ns, tail)) => interp.make_variable(ns, &tail),
-            None => return no_namespace(interp, b"access", &name),
+        let Some((ns, tail)) = interp.resolve_var_target(GLOBAL, &name) else {
+            return no_namespace(interp, b"access", &name);
+        };
+        let link = Link {
+            home: VarHome::Namespace(ns),
+            name: tail.clone(),
+            elem: None,
+        };
+        if let Err(code) = link_local(interp, link, &tail) {
+            return code;
         }
     }
     interp.set_result_bytes(b"");
@@ -229,7 +326,11 @@ fn global(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// `variable ?name value ...? name ?value?` — declare/link namespace variables,
 /// initialising those given a value. The trailing name may omit its value.
 pub(crate) fn variable(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    // `variable` with no names is a no-op (TIP 323).
+    // Without a name it does nothing from 8.6 (TIP 323).
+    if argv.len() < 2 && interp.runtime_version() < tcl_dialect::TclVersion::V8_6 {
+        return interp
+            .set_error(b"wrong # args: should be \"variable ?name value...? name ?value?\"");
+    }
     let current = interp.current_ns();
     let mut i = 1;
     while i < argv.len() {
@@ -245,19 +346,23 @@ pub(crate) fn variable(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             m.extend_from_slice(b"\": name refers to an element in an array");
             return interp.set_error(&m);
         }
-        // Install the link first; a following `var_set(tail, …)` then writes
-        // *through* it into the target namespace (the link makes the unqualified
-        // tail resolve there, in a proc or at namespace scope alike).
-        interp.make_variable(ns, &tail);
-        if i + 1 < argv.len() {
-            let value = argv[i + 1];
-            if let Err(e) = interp.var_set(&tail, value) {
+        interp.declare_variable(ns, &tail);
+        // Only a procedure gets a link, which a value is then written through.
+        let written = if interp.in_proc() {
+            if let Some(conflict) = interp.variable_conflict(ns, &tail, &tail) {
+                return link_error(interp, &conflict, &tail);
+            }
+            interp.make_variable(ns, &tail);
+            &tail
+        } else {
+            &name
+        };
+        if let Some(&value) = argv.get(i + 1) {
+            if let Err(e) = interp.var_set(written, value) {
                 return crate::builtins::var_error(interp, &name, e);
             }
-            i += 2;
-        } else {
-            i += 1;
         }
+        i += 2;
     }
     interp.set_result_bytes(b"");
     Code::Ok
@@ -301,39 +406,8 @@ fn upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         let Some(link) = interp.upvar_target_at(level, relative_here, &other) else {
             return no_namespace(interp, b"access", &other);
         };
-        // C resolves the other-variable first, then rejects a namespace alias
-        // to a procedure cell before inspecting the alias's element shape or
-        // parent namespace (`TCL UPVAR INVERTED`).
-        if interp.upvar_would_invert(&link, &local) {
-            return inverted_upvar(interp, &local);
-        }
-        if split_array_ref(&local).1.is_some() {
-            let mut m = b"bad variable name \"".to_vec();
-            m.extend_from_slice(&local);
-            m.extend_from_slice(
-                b"\": can't create a scalar variable that looks like an array element",
-            );
-            return interp.error_with_code(&m, b"TCL UPVAR LOCAL_ELEMENT");
-        }
-        // A qualified local name (`ns::lnk`) creates a namespace link variable
-        // rather than a frame local; its namespace must exist.
-        let installed = if is_qualified(&local) {
-            match interp.resolve_var_target(interp.current_ns(), &local) {
-                Some((target_ns, tail)) => interp.make_upvar_in(target_ns, &tail, link),
-                None => {
-                    let mut m = b"can't create \"".to_vec();
-                    m.extend_from_slice(&local);
-                    m.extend_from_slice(b"\": parent namespace doesn't exist");
-                    let mut error_code = b"TCL LOOKUP VARNAME ".to_vec();
-                    error_code.extend_from_slice(&local);
-                    return interp.error_with_code(&m, &error_code);
-                }
-            }
-        } else {
-            interp.make_upvar(link, &local)
-        };
-        if !installed {
-            return self_upvar_error(interp);
+        if let Err(code) = link_local(interp, link, &local) {
+            return code;
         }
         i += 2;
     }
@@ -341,8 +415,50 @@ fn upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 
-pub(crate) fn self_upvar_error(interp: &mut Interp) -> Code {
-    interp.error_with_code(b"can't upvar from variable to itself", b"TCL UPVAR SELF")
+/// Make `local` a link to `link`, as `upvar` does, or report why it can't be.
+pub(crate) fn link_local(interp: &mut Interp, link: Link, local: &[u8]) -> Result<(), Code> {
+    // C resolves the other-variable first, then rejects a namespace alias
+    // to a procedure cell before inspecting the alias's element shape or
+    // parent namespace (`TCL UPVAR INVERTED`).
+    if interp.upvar_would_invert(&link, local) {
+        return Err(inverted_upvar(interp, local));
+    }
+    if split_array_ref(local).1.is_some() {
+        let mut m = b"bad variable name \"".to_vec();
+        m.extend_from_slice(local);
+        m.extend_from_slice(b"\": can't create a scalar variable that looks like an array element");
+        return Err(interp.error_with_code(&m, b"TCL UPVAR LOCAL_ELEMENT"));
+    }
+    // A qualified local name (`ns::lnk`) creates a namespace link variable
+    // rather than a frame local; its namespace must exist.
+    let installed = if is_qualified(local) {
+        match interp.resolve_var_target(interp.current_ns(), local) {
+            Some((target_ns, tail)) => interp.make_upvar_in(target_ns, &tail, link),
+            None => return Err(no_namespace(interp, b"create", local)),
+        }
+    } else {
+        interp.make_upvar(link, local)
+    };
+    installed.map_err(|conflict| link_error(interp, &conflict, local))
+}
+
+/// Report that `local` may not become a link. 8.5 sets no error code.
+pub(crate) fn link_error(interp: &mut Interp, conflict: &LinkConflict, local: &[u8]) -> Code {
+    let (message, code): (_, &[u8]) = match conflict {
+        LinkConflict::Itself => (
+            b"can't upvar from variable to itself".to_vec(),
+            b"TCL UPVAR SELF",
+        ),
+        LinkConflict::Traced => (
+            [b"variable \"", local, b"\" has traces: can't use for upvar"].concat(),
+            b"TCL UPVAR TRACED",
+        ),
+        LinkConflict::Exists => (
+            [b"variable \"", local, b"\" already exists"].concat(),
+            b"TCL UPVAR EXISTS",
+        ),
+    };
+    interp.error_with_code(&message, code)
 }
 
 pub(crate) use tcl_cmd_core::frame::FrameLevel;
@@ -470,9 +586,8 @@ mod tests {
             assert_eq!(i.eval_str(b"variable ::a::x 5"), Code::Ok);
             assert_eq!(i.eval_str(b"set ::a::x"), Code::Ok);
             assert_eq!(i.result_bytes(), b"5");
-            // the link named `x` was installed in the global table too.
-            assert_eq!(i.eval_str(b"set x"), Code::Ok);
-            assert_eq!(i.result_bytes(), b"5");
+            // Outside a procedure no link named `x` is made.
+            assert_eq!(i.eval_str(b"set x"), Code::Error);
             i.eval_str(b"unset ::a::x");
         });
     }

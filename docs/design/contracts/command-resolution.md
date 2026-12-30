@@ -110,6 +110,10 @@ not change the rule, and must not grow bespoke resolution logic. Every
   (pinned: `rename ::return ::myreturn` succeeds) — and a builtin
   renamed away no longer resolves under its old name (the analyser's
   settlement honours this).
+  A `rename` that runs inside a called procedure is a **known limit** of the
+  analyser: after `proc h {} {rename f g}; h`, a call to `f` is still judged
+  against the old `f`, as a statement and inside `[…]`, so W123 and an
+  E002/E003 can be missed or name the wrong procedure (#3631).
 - **`namespace import`** installs real entries gated by `namespace
   export`; in C they hold the source's command *token*, so a source
   **rename is followed** (the import keeps working; `namespace origin`

@@ -32,7 +32,7 @@ pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "yaml::yaml2dict",
         surface: None,
-        arity: Arity::new(1, 2),
+        arity: Arity::at_least(1),
         hover: Some(HoverSnippet {
             summary: "Parse a YAML string and return a Tcl dict.",
             synopsis: &["yaml::yaml2dict ?-file? yamlText"],

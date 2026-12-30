@@ -1,0 +1,244 @@
+==== 8.4 file ====
+{if x {}} 1 {syntax error in expression "x": variable references require preceding $} NONE
+{while x {}} 1 {syntax error in expression "x": variable references require preceding $} NONE
+{string is boolean x} 0 0 NONE
+{expr {!"x"}} 1 {can't use non-numeric string as operand of "!"} NONE
+{expr {"x" && 1}} 1 {expected boolean value but got "x"} NONE
+{expr {bool("x")}} 1 {unknown math function "bool"} NONE
+{clock format 0 -gmt x} 1 {expected boolean value but got "x"} NONE
+{fconfigure $f -blocking x} 1 {expected boolean value but got "x"} NONE
+{interp create -safe -- {a b c}} 1 {could not find interpreter "a b"} NONE
+{info frame x} 1 {bad option "frame": must be args, body, cmdcount, commands, complete, default, exists, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, patchlevel, procs, script, sharedlibextension, tclversion, or vars} NONE
+{string is boolean -strict {}} 0 0 NONE
+{lsort -integer {a b}} 1 {expected integer but got "a"} NONE
+{for {} x {} {}} 1 {syntax error in expression "x": variable references require preceding $} NONE
+{expr {"x" ? 1 : 2}} 1 {expected boolean value but got "x"} NONE
+{after x} 1 {bad argument "x": must be cancel, idle, info, or a number} NONE
+{set q x; if $q {}} 1 {syntax error in expression "x": variable references require preceding $} NONE
+{set q x; if {$q} {}} 1 {expected boolean value but got "x"} NONE
+==== 8.4 stdin ====
+{if x {}} 1 {syntax error in expression "x": variable references require preceding $} NONE
+{while x {}} 1 {syntax error in expression "x": variable references require preceding $} NONE
+{string is boolean x} 0 0 NONE
+{expr {!"x"}} 1 {can't use non-numeric string as operand of "!"} NONE
+{expr {"x" && 1}} 1 {expected boolean value but got "x"} NONE
+{expr {bool("x")}} 1 {unknown math function "bool"} NONE
+{clock format 0 -gmt x} 1 {expected boolean value but got "x"} NONE
+{fconfigure $f -blocking x} 1 {expected boolean value but got "x"} NONE
+{interp create -safe -- {a b c}} 1 {could not find interpreter "a b"} NONE
+{info frame x} 1 {bad option "frame": must be args, body, cmdcount, commands, complete, default, exists, functions, globals, hostname, level, library, loaded, locals, nameofexecutable, patchlevel, procs, script, sharedlibextension, tclversion, or vars} NONE
+{string is boolean -strict {}} 0 0 NONE
+{lsort -integer {a b}} 1 {expected integer but got "a"} NONE
+{for {} x {} {}} 1 {syntax error in expression "x": variable references require preceding $} NONE
+{expr {"x" ? 1 : 2}} 1 {expected boolean value but got "x"} NONE
+{after x} 1 {bad argument "x": must be cancel, idle, info, or a number} NONE
+{set q x; if $q {}} 1 {syntax error in expression "x": variable references require preceding $} NONE
+{set q x; if {$q} {}} 1 {expected boolean value but got "x"} NONE
+==== 8.5 file ====
+{if x {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} NONE
+{while x {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} NONE
+{string is boolean x} 0 0 NONE
+{expr {!"x"}} 1 {can't use non-numeric string as operand of "!"} {ARITH DOMAIN {non-numeric string}}
+{expr {"x" && 1}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{expr {bool("x")}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{clock format 0 -gmt x} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{fconfigure $f -blocking x} 1 {expected boolean value but got "x"} NONE
+{interp create -safe -- {a b c}} 1 {could not find interpreter "a b"} {TCL LOOKUP INTERP {a b}}
+{info frame x} 1 {expected integer but got "x"} {TCL VALUE NUMBER}
+{string is boolean -strict {}} 0 0 NONE
+{lsort -integer {a b}} 1 {expected integer but got "a"} {TCL VALUE NUMBER}
+{for {} x {} {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} NONE
+{expr {"x" ? 1 : 2}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{after x} 1 {bad argument "x": must be cancel, idle, info, or an integer} NONE
+{set q x; if $q {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} NONE
+{set q x; if {$q} {}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+==== 8.5 stdin ====
+{if x {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} NONE
+{while x {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} NONE
+{string is boolean x} 0 0 NONE
+{expr {!"x"}} 1 {can't use non-numeric string as operand of "!"} {ARITH DOMAIN {non-numeric string}}
+{expr {"x" && 1}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{expr {bool("x")}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{clock format 0 -gmt x} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{fconfigure $f -blocking x} 1 {expected boolean value but got "x"} NONE
+{interp create -safe -- {a b c}} 1 {could not find interpreter "a b"} {TCL LOOKUP INTERP {a b}}
+{info frame x} 1 {expected integer but got "x"} {TCL VALUE NUMBER}
+{string is boolean -strict {}} 0 0 NONE
+{lsort -integer {a b}} 1 {expected integer but got "a"} {TCL VALUE NUMBER}
+{for {} x {} {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} NONE
+{expr {"x" ? 1 : 2}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{after x} 1 {bad argument "x": must be cancel, idle, info, or an integer} NONE
+{set q x; if $q {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} NONE
+{set q x; if {$q} {}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+==== 8.6 file ====
+{if x {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{while x {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{string is boolean x} 0 0 NONE
+{expr {!"x"}} 1 {can't use non-numeric string as operand of "!"} {ARITH DOMAIN {non-numeric string}}
+{expr {"x" && 1}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{expr {bool("x")}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{clock format 0 -gmt x} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{fconfigure $f -blocking x} 1 {expected boolean value but got "x"} {TCL VALUE BOOLEAN}
+{interp create -safe -- {a b c}} 1 {could not find interpreter "a b"} {TCL LOOKUP INTERP {a b}}
+{info frame x} 1 {expected integer but got "x"} {TCL VALUE INTEGER}
+{string is boolean -strict {}} 0 0 NONE
+{lsort -integer {a b}} 1 {expected integer but got "a"} {TCL VALUE NUMBER}
+{for {} x {} {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{expr {"x" ? 1 : 2}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{after x} 1 {bad argument "x": must be cancel, idle, info, or an integer} {TCL LOOKUP INDEX argument x}
+{set q x; if $q {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{set q x; if {$q} {}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+==== 8.6 stdin ====
+{if x {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{while x {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{string is boolean x} 0 0 NONE
+{expr {!"x"}} 1 {can't use non-numeric string as operand of "!"} {ARITH DOMAIN {non-numeric string}}
+{expr {"x" && 1}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{expr {bool("x")}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{clock format 0 -gmt x} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{fconfigure $f -blocking x} 1 {expected boolean value but got "x"} {TCL VALUE BOOLEAN}
+{interp create -safe -- {a b c}} 1 {could not find interpreter "a b"} {TCL LOOKUP INTERP {a b}}
+{info frame x} 1 {expected integer but got "x"} {TCL VALUE INTEGER}
+{string is boolean -strict {}} 0 0 NONE
+{lsort -integer {a b}} 1 {expected integer but got "a"} {TCL VALUE NUMBER}
+{for {} x {} {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{expr {"x" ? 1 : 2}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{after x} 1 {bad argument "x": must be cancel, idle, info, or an integer} {TCL LOOKUP INDEX argument x}
+{set q x; if $q {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{set q x; if {$q} {}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+==== 9.0 file ====
+{if x {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{while x {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{string is boolean x} 0 0 NONE
+{expr {!"x"}} 1 {cannot use non-numeric string "x" as operand of "!"} {ARITH DOMAIN {non-numeric string}}
+{expr {"x" && 1}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{expr {bool("x")}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{clock format 0 -gmt x} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{fconfigure $f -blocking x} 1 {expected boolean value but got "x"} {TCL VALUE BOOLEAN}
+{interp create -safe -- {a b c}} 1 {could not find interpreter "a b"} {TCL LOOKUP INTERP {a b}}
+{info frame x} 1 {expected integer but got "x"} {TCL VALUE NUMBER}
+{string is boolean -strict {}} 0 0 NONE
+{lsort -integer {a b}} 1 {expected integer but got "a"} {TCL VALUE NUMBER}
+{for {} x {} {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{expr {"x" ? 1 : 2}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{after x} 1 {bad argument "x": must be cancel, idle, info, or an integer} {TCL LOOKUP INDEX argument x}
+{set q x; if $q {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{set q x; if {$q} {}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+==== 9.0 stdin ====
+{if x {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{while x {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{string is boolean x} 0 0 NONE
+{expr {!"x"}} 1 {cannot use non-numeric string "x" as operand of "!"} {ARITH DOMAIN {non-numeric string}}
+{expr {"x" && 1}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{expr {bool("x")}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{clock format 0 -gmt x} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{fconfigure $f -blocking x} 1 {expected boolean value but got "x"} {TCL VALUE BOOLEAN}
+{interp create -safe -- {a b c}} 1 {could not find interpreter "a b"} {TCL LOOKUP INTERP {a b}}
+{info frame x} 1 {expected integer but got "x"} {TCL VALUE NUMBER}
+{string is boolean -strict {}} 0 0 NONE
+{lsort -integer {a b}} 1 {expected integer but got "a"} {TCL VALUE NUMBER}
+{for {} x {} {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{expr {"x" ? 1 : 2}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{after x} 1 {bad argument "x": must be cancel, idle, info, or an integer} {TCL LOOKUP INDEX argument x}
+{set q x; if $q {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{set q x; if {$q} {}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+==== 9.1 file ====
+{if x {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{while x {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{string is boolean x} 0 0 NONE
+{expr {!"x"}} 1 {cannot use non-numeric string "x" as operand of "!"} {ARITH DOMAIN {non-numeric string}}
+{expr {"x" && 1}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{expr {bool("x")}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{clock format 0 -gmt x} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{fconfigure $f -blocking x} 1 {expected boolean value but got "x"} {TCL VALUE BOOLEAN}
+{interp create -safe -- {a b c}} 1 {could not find interpreter "a b"} {TCL LOOKUP INTERP {a b}}
+{info frame x} 1 {expected integer but got "x"} {TCL VALUE NUMBER}
+{string is boolean -strict {}} 0 0 NONE
+{lsort -integer {a b}} 1 {expected integer but got "a"} {TCL VALUE NUMBER}
+{for {} x {} {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{expr {"x" ? 1 : 2}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{after x} 1 {bad argument "x": must be cancel, idle, info, or an integer} {TCL LOOKUP INDEX argument x}
+{set q x; if $q {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{set q x; if {$q} {}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+==== 9.1 stdin ====
+{if x {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{while x {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{string is boolean x} 0 0 NONE
+{expr {!"x"}} 1 {cannot use non-numeric string "x" as operand of "!"} {ARITH DOMAIN {non-numeric string}}
+{expr {"x" && 1}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{expr {bool("x")}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{clock format 0 -gmt x} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{fconfigure $f -blocking x} 1 {expected boolean value but got "x"} {TCL VALUE BOOLEAN}
+{interp create -safe -- {a b c}} 1 {could not find interpreter "a b"} {TCL LOOKUP INTERP {a b}}
+{info frame x} 1 {expected integer but got "x"} {TCL VALUE NUMBER}
+{string is boolean -strict {}} 0 0 NONE
+{lsort -integer {a b}} 1 {expected integer but got "a"} {TCL VALUE NUMBER}
+{for {} x {} {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{expr {"x" ? 1 : 2}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}
+{after x} 1 {bad argument "x": must be cancel, idle, info, or an integer} {TCL LOOKUP INDEX argument x}
+{set q x; if $q {}} 1 {invalid bareword "x"
+in expression "x";
+should be "$x" or "{x}" or "x(...)" or ...} {TCL PARSE EXPR BAREWORD}
+{set q x; if {$q} {}} 1 {expected boolean value but got "x"} {TCL VALUE NUMBER}

@@ -782,3 +782,93 @@ fn a_recursion_without_an_end_is_no_loop() {
         )],
     );
 }
+
+/// #3592: a call runs whichever definition its name has then. One in a branch
+/// that did not run leaves the first in force, with what that rebinds, so
+/// neither `tcl opt` nor `tcl minify` may read `if` as Tcl's own after it.
+#[test]
+fn a_definition_in_a_branch_hides_nothing_the_first_rebinds_3592() {
+    let takes = "proc change {} {rename if saved; proc if {a b} {puts \"<$a|$b>\"}}\n";
+    let used = "if {1   +  1} {puts    hello}\n";
+    let programs: Vec<String> = [
+        "if {$flag} {proc change {} {}}\nchange",
+        "if {!$flag} {} else {proc change {} {}}\nchange",
+        "if {$flag} {rename change {}}\ncatch change",
+        "if {$flag} {interp alias {} change {} list}\nchange",
+        "foreach i [string repeat x $flag] {proc change {} {}}\nchange",
+        "proc go {} {if {$::flag} {proc change {} {}}}\ngo\nchange",
+        "catch {list a; change}",
+        "catch \"list a; change\"",
+    ]
+    .iter()
+    .map(|call| {
+        format!("set flag 0\nif {{[info exists env(FLAG)]}} {{set flag 1}}\n{takes}{call}\n{used}")
+    })
+    .collect();
+    let cases: Vec<(&str, &str, &str)> = programs
+        .iter()
+        .map(|source| (source.as_str(), "<1   +  1|puts    hello>\n", ""))
+        .collect();
+    assert_rewrites("8.4", &cases);
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, expected, _) in &cases {
+            let minified = run_tcl(&[
+                "minify",
+                "--source",
+                source,
+                "--dialect",
+                &format!("tcl{series}"),
+            ]);
+            let output = run_tclsh_file(Path::new(&tclsh), &minified).expect("run minified");
+            assert_eq!(
+                String::from_utf8_lossy(&output.stdout),
+                *expected,
+                "tclsh{series}:\n{source}\n=>\n{minified}"
+            );
+        }
+    }
+}
+
+/// #3531: the summary after the program stays a comment.
+#[test]
+fn a_line_break_in_a_message_does_not_end_the_comment() {
+    assert_rewrites(
+        "8.4",
+        &[(
+            "switch \"a\\nputs INJ\" {\"a\\nputs INJ\" {puts same}}\n",
+            "same\n",
+            "O112  Eliminate switch",
+        )],
+    );
+}
+
+/// #3520: `set n 5` runs the namespace's own `set`, so it replaces nothing.
+#[test]
+fn a_shadowed_builtin_keeps_the_store_before_it() {
+    const SET: &str = "namespace eval w {proc set {a b} {return $b$b}}\n";
+    let cases = [
+        ("set n 5; puts $n", "41\n0\n"),
+        ("set n 5; if {$n == 5} {puts a} else {puts b}", "b\n0\n"),
+        ("set n [expr {2 + 3}]; puts $n", "41\n0\n"),
+        ("set n 5; return $n", "041\n"),
+    ];
+    for (body, output) in cases {
+        let source =
+            format!("{SET}proc w::p {{}} {{::set n 41; {body}}}\nputs [catch {{w::p}} m]$m\n");
+        assert_rewrites("8.4", &[(&source, output, "::set n 41")]);
+    }
+}
+
+/// #3521: binding an element fails where its array is a scalar.
+#[test]
+fn a_scalar_a_handler_binds_an_element_of_is_kept() {
+    for (since, script) in [
+        ("8.4", "catch {error x} k(1)"),
+        ("8.5", "catch {set z 1} r k(1)"),
+        ("8.4", "set i 1; catch {error x} k($i)"),
+        ("8.6", "try {error x} on error {k(1)} {}"),
+    ] {
+        let source = format!("proc p {{}} {{set k 1; {script}; return x}}\nputs [catch {{p}}]\n");
+        assert_rewrites(since, &[(&source, "1\n", "set k 1")]);
+    }
+}

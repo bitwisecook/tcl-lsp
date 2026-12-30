@@ -30,6 +30,10 @@ use tcl_lexer::Span;
 
 use super::types::AnalysisResult;
 
+/// Prefix of the name given to the target of an `oo::define $cls …` that
+/// folds to no class.
+pub(super) const DYNAMIC_CLASS_MARKER: &str = "@dynclass@";
+
 /// One instance-creation site captured for the post-graft replay.
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct PendingInstanceCreation {
@@ -438,6 +442,23 @@ impl InterpreterExecution {
     }
 }
 
+/// A child's deletion in a branch the load may not run.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct BranchDeletion {
+    /// The deletion epoch before the branch.
+    pub(super) epoch_before: u32,
+    /// Where the branch last deleted the child.
+    pub(super) offset: u32,
+}
+
+/// What [`super::Analyser::leave_body`] restores.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct EnclosingBody {
+    pub(super) execution: InterpreterExecution,
+    pub(super) branch: InterpreterExecution,
+    pub(super) depth: usize,
+}
+
 /// A conditional or deferred creation that may supply a later eval.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct PossibleInterpCreation {
@@ -517,6 +538,8 @@ pub struct PendingInterpEval {
     pub evaluated_arguments_at: u32,
     /// Definite load-time deletions for this path before the eval executes.
     pub load_deletion_epoch: u32,
+    /// Where a branch around the eval has surely deleted the child.
+    pub deleted_in_branch: Option<u32>,
     /// The eval sits in a procedure or method body, so it runs at call
     /// time and any creation in the document may precede it.
     pub in_body: bool,
@@ -885,6 +908,9 @@ pub struct Analyser {
     /// ([`Self::resolve_loop_terminations`]): set from the compilation unit
     /// the pass reads.
     pub(super) loop_unseen_writes: super::bounds_checks::ModuleUnseenWrites,
+    /// The variables that the module's `namespace eval` bodies set, from the
+    /// same compilation unit.
+    pub(super) namespace_variables: super::diagnostics::NamespaceVariables,
     /// Proven W147 option conflicts whose `OptionRelation` is version-gated
     /// — decided post-walk by [`Self::flush_gated_option_conflicts`], which
     /// promotes the ones the resolved floor actually has onto
@@ -937,6 +963,9 @@ pub struct Analyser {
     /// `package require`s by [`Self::expand_implied_package_requires`].
     /// Empty — the default — leaves every answer as before.
     pub package_provides: Vec<(String, Vec<String>)>,
+    /// The encoding the user declared for the document
+    /// ([`Self::with_source_encoding`]).
+    pub source_encoding: Option<tcl_dialect::DeclaredEncoding>,
     /// The `# tcl-lsp: package NAME provides …` edges declared in this walk's
     /// source —
     /// the same `(package, packages it also loads)` edges
@@ -1233,7 +1262,17 @@ pub struct Analyser {
     pub(super) interp_load_deletion_epochs: HashMap<String, u32>,
     /// Every named child the document creates, wherever the creation sits.
     pub(super) created_interp_keys: HashSet<String>,
+    /// An `interp create` without a path ran, so a child `interpN` may exist.
+    pub(super) unnamed_interp_created: bool,
+    /// How surely the innermost branch being walked reaches the command, or the
+    /// load outside any ([`Self::execution`] gives the whole answer).
     pub(super) interpreter_execution: InterpreterExecution,
+    /// How surely the load enters that branch.
+    pub(super) branch_execution: InterpreterExecution,
+    /// For each branch around the command, the children it has deleted.
+    pub(super) interp_branches: Vec<HashMap<String, BranchDeletion>>,
+    /// The number of deletion epochs started.
+    pub(super) interp_load_deletions: u32,
     /// Per-interpreter **deletion epochs** (temporal identity): `interp
     /// delete` bumps the path's epoch, so a later
     /// re-creation of the same path is a *fresh* domain — its evaluation
@@ -1539,6 +1578,8 @@ pub struct Analyser {
     /// def — one of the divergences the per-item path must reproduce.  `None` on
     /// the whole-file `analyse` path (reads resolve against the populated scope).
     pub(super) capture_global_reads: Option<Vec<(String, tcl_lexer::Span)>>,
+    /// Reads that found no binding, for [`Self::attach_early_var_reads`].
+    pub(super) early_var_reads: Vec<super::scope::EarlyVarRead>,
     /// The write-side twin of [`Self::capture_global_reads`].  When `Some`,
     /// an isolated proc-body analysis (the per-item path) records every
     /// variable the body defines **directly in the global scope** — a body
@@ -1607,9 +1648,6 @@ pub struct Analyser {
     /// Sorted offsets of calls that may create commands the walk did not
     /// name; filled by [`Self::retire_destroyed_objects`].
     pub(super) unseen_creation_sites: Vec<u32>,
-    /// See [`Self::nested_namespace_scripts`]; kept here because the walk that
-    /// asks has drained the invocation list.
-    pub(super) nested_namespace_scripts: Vec<tcl_lexer::Span>,
     /// `NAME destroy` calls awaiting [`Self::retire_destroyed_objects`].
     pub(super) object_teardowns: Vec<super::object_teardown::ObjectTeardown>,
     /// Constructor bindings from the walk or per-item replay, keyed by
@@ -1815,7 +1853,9 @@ impl Analyser {
     /// grammar, never the default's. [`Self::file_lexer_config`] is the
     /// whole-file form.
     pub(super) fn lexer_config(&self) -> tcl_lexer::LexerConfig {
-        tcl_lexer::LexerConfig::from_grammar(self.grammar()).reading_as(Some(self.profile))
+        tcl_lexer::LexerConfig::from_grammar(self.grammar())
+            .reading_as(Some(self.profile))
+            .declaring(self.source_encoding)
     }
 
     /// This document dialect's word-value rules: how a braced word's
@@ -1874,7 +1914,9 @@ impl Analyser {
     /// business: Tcl 9's `source` strips a leading U+FEFF, Tcl 8.x's does not
     /// and genuinely fails on such a file.
     pub(super) fn file_lexer_config(&self) -> tcl_lexer::LexerConfig {
-        tcl_lexer::LexerConfig::for_file_grammar(self.grammar()).reading_as(Some(self.profile))
+        tcl_lexer::LexerConfig::for_file_grammar(self.grammar())
+            .reading_as(Some(self.profile))
+            .declaring(self.source_encoding)
     }
 
     pub(super) fn refresh_line_index(&mut self, source: &str) {
@@ -2074,6 +2116,7 @@ impl Analyser {
             interval_index_sites: HashSet::new(),
             deferred_diagnostics: DeferredDiagnostics::default(),
             loop_unseen_writes: super::bounds_checks::ModuleUnseenWrites::default(),
+            namespace_variables: super::diagnostics::NamespaceVariables::default(),
             pending_option_conflicts: Vec::new(),
             pending_gated_arity: Vec::new(),
             expected_failure_spans: Vec::new(),
@@ -2083,6 +2126,7 @@ impl Analyser {
             library_versions: tcl_dialect::LibraryVersionOverrides::default(),
             declared_targets: Vec::new(),
             package_provides: Vec::new(),
+            source_encoding: None,
             directive_provides: Vec::new(),
             range_context: None,
             range_numeral_grammars: Vec::new(),
@@ -2133,7 +2177,11 @@ impl Analyser {
             possible_interp_creates: HashMap::new(),
             interp_load_deletion_epochs: HashMap::new(),
             created_interp_keys: HashSet::new(),
+            unnamed_interp_created: false,
             interpreter_execution: InterpreterExecution::Definite,
+            branch_execution: InterpreterExecution::Definite,
+            interp_branches: Vec::new(),
+            interp_load_deletions: 0,
             interp_epochs: HashMap::new(),
             interp_path_stack: Vec::new(),
             safe_interp_stack: Vec::new(),
@@ -2165,6 +2213,7 @@ impl Analyser {
             minted_synthetic_names: std::collections::HashSet::new(),
             cu_override: None,
             capture_global_reads: None,
+            early_var_reads: Vec::new(),
             capture_global_defs: None,
             pending_disabled_commands: Vec::new(),
             pending_w143: Vec::new(),
@@ -2172,7 +2221,6 @@ impl Analyser {
             pending_instances: None,
             object_teardowns: Vec::new(),
             unseen_creation_sites: Vec::new(),
-            nested_namespace_scripts: Vec::new(),
             positioned_variable_constructors: std::collections::BTreeMap::new(),
             subcommand_instance_creations: Vec::new(),
             deferred_instance_replays: Vec::new(),
@@ -2313,6 +2361,18 @@ impl Analyser {
     #[must_use]
     pub fn with_package_provides(mut self, provides: Vec<(String, Vec<String>)>) -> Self {
         self.package_provides = provides;
+        self
+    }
+
+    /// The encoding the user declared for this document, which `source` was
+    /// decoded with: a non-ASCII literal then holds the same value under
+    /// every release (#2129).
+    #[must_use]
+    pub const fn with_source_encoding(
+        mut self,
+        declared: Option<tcl_dialect::DeclaredEncoding>,
+    ) -> Self {
+        self.source_encoding = declared;
         self
     }
 
@@ -3407,12 +3467,20 @@ impl Analyser {
             .with_pack_overlay(self.pack_overlay)
             .with_shared_extra_commands(Arc::clone(&self.extra_commands))
             .with_package_provides(self.package_provides.clone())
+            .with_source_encoding(self.source_encoding)
             // The host's workspace views must survive the hand-off, or a
             // document whose per-item walk met an error code (#2613's `$s
             // put` E002) loses every cross-file class it was given.
             .with_workspace_class_factories(self.workspace_class_factories.clone())
             .with_workspace_subclass_methods(self.workspace_subclass_methods.clone())
-            .with_workspace_class_defs(self.workspace_class_defs.clone());
+            .with_workspace_class_defs(self.workspace_class_defs.clone())
+            .with_workspace_bare_word_classes(self.workspace_bare_word_classes.clone())
+            .with_bigip_version(self.library_versions.bigip_version.clone())
+            .with_declared_targets(self.declared_targets.clone())
+            .with_irule_module(self.irule_module)
+            .with_file_path(self.file_path.clone());
+        // The host's unit carries its cross-file call evidence.
+        fresh.cu_override.clone_from(&self.cu_override);
         fresh.capture_event_substitutions = self.capture_event_substitutions;
         fresh.analyse(new_text, dialect)
     }
@@ -3861,7 +3929,6 @@ impl Analyser {
         // every definition in the file (a local candidate defined later in
         // the file still wins; an absent one falls back to global).
         self.retire_destroyed_objects();
-        self.nested_namespace_scripts = self.nested_namespace_scripts();
         self.finalise_invocation_resolutions();
         self.publish_open_ensemble_dispatches();
         self.publish_load_level_destructions();
@@ -3870,6 +3937,7 @@ impl Analyser {
         // — a qualified read can precede its declaring `namespace eval`
         // textually and still resolve at run time.
         self.attach_qualified_var_references();
+        self.attach_early_var_reads();
     }
 
     /// Canonicalise the order of the walk-populated, order-sensitive result
@@ -4038,9 +4106,13 @@ impl Analyser {
         self.possible_interp_creates.clear();
         self.interp_load_deletion_epochs.clear();
         self.created_interp_keys.clear();
+        self.unnamed_interp_created = false;
         self.deferred_diagnostics.pending_w140.clear();
         self.deferred_diagnostics.interp_events.clear();
         self.interpreter_execution = InterpreterExecution::Definite;
+        self.branch_execution = InterpreterExecution::Definite;
+        self.interp_branches.clear();
+        self.interp_load_deletions = 0;
         self.load_time_ensemble_maps.clear();
         self.context = None;
         self.environment = None;
@@ -4070,6 +4142,7 @@ impl Analyser {
         self.interval_index_sites.clear();
         self.deferred_diagnostics.loop_candidates.clear();
         self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::default();
+        self.namespace_variables.clear();
         self.pending_bareword_dispatch_sites = None;
         self.cached_line_index = tcl_lexer::LineIndex::new("");
         self.cached_line_index_source_len = 0;

@@ -54,11 +54,11 @@ impl LimitKind {
     /// C Tcl's `interp limit` gives for the first two, and the bytecode VM's
     /// for all three, so an embedder reads one vocabulary from either engine.
     #[must_use]
-    pub const fn message(self) -> &'static [u8] {
+    pub const fn message(self) -> &'static str {
         match self {
-            Self::Commands => b"command count limit exceeded",
-            Self::WallClock => b"time limit exceeded",
-            Self::ValueSize => b"value size limit exceeded",
+            Self::Commands => "command count limit exceeded",
+            Self::WallClock => "time limit exceeded",
+            Self::ValueSize => "value size limit exceeded",
         }
     }
 }
@@ -150,7 +150,7 @@ impl Interp {
     /// interpreter could not see.
     pub fn exceed_limit(&mut self, kind: LimitKind) -> Code {
         self.budget.borrow_mut().exceeded = Some(kind);
-        self.error(kind.message())
+        self.error(kind.message().as_bytes())
     }
 
     /// Charge one command dispatch: the command count, and the clock every

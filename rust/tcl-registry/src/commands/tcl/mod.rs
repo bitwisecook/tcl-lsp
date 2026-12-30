@@ -83,7 +83,8 @@ mod if_;
 mod incr_;
 mod info_;
 pub use info_::{
-    InfoOoEnsembleKind, InfoOoPropertiesOption, InfoOoSubcommands, info_oo_subcommands,
+    InfoOoEnsembleKind, InfoOoMethodScope, InfoOoPropertiesOption, InfoOoSubcommands,
+    info_oo_method_options, info_oo_private_option, info_oo_subcommands, info_oo_unavailable,
     resolve_info_oo_properties_option,
 };
 mod interp;
@@ -190,6 +191,7 @@ pub(crate) use subst_::fold_subst;
 mod switch_;
 mod tailcall_;
 mod tcl__build_info;
+mod tcl__init_auto_path;
 mod tcl_findlibrary;
 mod tcl_idna;
 mod tcl_process;
@@ -266,6 +268,7 @@ pub fn tcl_command_specs() -> Vec<CommandSpec> {
         pkg_mkindex::spec(),
         pwd::spec(),
         tcl__build_info::spec(),
+        tcl__init_auto_path::spec(),
         tcl_findlibrary::spec(),
     ]);
     specs
@@ -284,7 +287,12 @@ pub(crate) fn release_gated_runtime_member(
             .find(|row| row.namespace == "array")?;
         return Some(("array", member, array.ensemble_surface));
     }
-    (name == "tcl::string::insert").then_some(("string", "insert", &[]))
+    match name {
+        "tcl::string::insert" => Some(("string", "insert", &[])),
+        // The handler `interp bgerror` reports by default arrived with it.
+        "tcl::Bgerror" => Some(("interp", "bgerror", &[])),
+        _ => None,
+    }
 }
 
 /// `tcl` dialect specs for commands `a` through `l` (~half of the
@@ -436,6 +444,8 @@ fn tcl_specs_m_through_z() -> Vec<CommandSpec> {
         time::spec(),
         timer::spec(),
         timerate::spec_tcl86(),
+        timerate::spec_unsupported(),
+        timerate::spec_unsupported_qualified(),
         timerate::spec(),
         trace::spec(),
         try_::spec(),
@@ -511,6 +521,7 @@ mod tests {
         ("asn::asnGetIA5String", RESULTS_ON_RETURN),
         ("asn::asnGetInteger", RESULTS_ON_RETURN),
         ("asn::asnGetLength", RESULTS_ON_RETURN),
+        ("asn::asnGetNull", RESULTS_ON_RETURN),
         ("asn::asnGetNumericString", RESULTS_ON_RETURN),
         ("asn::asnGetObjectIdentifier", RESULTS_ON_RETURN),
         ("asn::asnGetOctetString", RESULTS_ON_RETURN),
@@ -523,6 +534,7 @@ mod tests {
         ("asn::asnGetUTF8String", RESULTS_ON_RETURN),
         ("asn::asnPeekByte", RESULTS_ON_RETURN),
         ("asn::asnPeekTag", RESULTS_ON_RETURN),
+        ("asn::asnRetag", RESULTS_ON_RETURN),
         ("base32::core::define", UNMEASURED),
         ("base32::core::valid", UNMEASURED),
         ("fileutil::test", UNMEASURED),

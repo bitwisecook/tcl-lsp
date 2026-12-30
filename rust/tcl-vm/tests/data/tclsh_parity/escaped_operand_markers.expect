@@ -1,0 +1,230 @@
+==== 8.4 file ====
+"\x24\x7ba\x7d" => $º} | $º} | \$º\} | 3
+"\x24{a}" => ${a} | ${a} | {${a}} | 4
+"x\x24{a}" => x${a} | x${a} | {x${a}} | 5
+"\44{a}" => ${a} | ${a} | {${a}} | 4
+"\u0024{a}" => ${a} | ${a} | {${a}} | 4
+"\x5bset a\x5d" => [set a] | [set a] | {[set a]} | 7
+"\133set a]" => [set a] | [set a] | {[set a]} | 7
+"\$\x7ba\x7d" => $º} | $º} | \$º\} | 3
+"\[set a]" => [set a] | [set a] | {[set a]} | 7
+"\x24{a}$a" => ${a}VAL | ${a}VAL | {${a}VAL} | 7
+"[set a]\x5bset a\x5d" => VAL[set a] | VAL[set a] | {VAL[set a]} | 10
+"\x24{a}" eq "VAL" => 0 | 0 | 0 | 1
+1?"\x24{a}":2 => ${a} | ${a} | {${a}} | 4
+$a eq "\x24{a}" => 0 | 0 | 0 | 1
+"\x24{nope}" => ${nope} | ${nope} | {${nope}} | 7
+"\x24\x7b" => ${ | ${ | \$\{ | 2
+"\x5b" => [ | [ | {[} | 1
+"\x7ba\x7d" => º} | º} | º\} | 2
+[string length "\x24{a}"] => 4 | 4 | 4 | 1
+"$a" eq "\x5bset a]" => 0 | 0 | 0 | 1
+text
+0
+==== 8.4 stdin ====
+"\x24\x7ba\x7d" => $º} | $º} | \$º\} | 3
+"\x24{a}" => ${a} | ${a} | {${a}} | 4
+"x\x24{a}" => x${a} | x${a} | {x${a}} | 5
+"\44{a}" => ${a} | ${a} | {${a}} | 4
+"\u0024{a}" => ${a} | ${a} | {${a}} | 4
+"\x5bset a\x5d" => [set a] | [set a] | {[set a]} | 7
+"\133set a]" => [set a] | [set a] | {[set a]} | 7
+"\$\x7ba\x7d" => $º} | $º} | \$º\} | 3
+"\[set a]" => [set a] | [set a] | {[set a]} | 7
+"\x24{a}$a" => ${a}VAL | ${a}VAL | {${a}VAL} | 7
+"[set a]\x5bset a\x5d" => VAL[set a] | VAL[set a] | {VAL[set a]} | 10
+"\x24{a}" eq "VAL" => 0 | 0 | 0 | 1
+1?"\x24{a}":2 => ${a} | ${a} | {${a}} | 4
+$a eq "\x24{a}" => 0 | 0 | 0 | 1
+"\x24{nope}" => ${nope} | ${nope} | {${nope}} | 7
+"\x24\x7b" => ${ | ${ | \$\{ | 2
+"\x5b" => [ | [ | {[} | 1
+"\x7ba\x7d" => º} | º} | º\} | 2
+[string length "\x24{a}"] => 4 | 4 | 4 | 1
+"$a" eq "\x5bset a]" => 0 | 0 | 0 | 1
+text
+0
+==== 8.5 file ====
+"\x24\x7ba\x7d" => $º} | $º} | \$º\} | 3
+"\x24{a}" => ${a} | ${a} | {${a}} | 4
+"x\x24{a}" => x${a} | x${a} | {x${a}} | 5
+"\44{a}" => ${a} | ${a} | {${a}} | 4
+"\u0024{a}" => ${a} | ${a} | {${a}} | 4
+"\x5bset a\x5d" => [set a] | [set a] | {[set a]} | 7
+"\133set a]" => [set a] | [set a] | {[set a]} | 7
+"\$\x7ba\x7d" => $º} | $º} | \$º\} | 3
+"\[set a]" => [set a] | [set a] | {[set a]} | 7
+"\x24{a}$a" => ${a}VAL | ${a}VAL | {${a}VAL} | 7
+"[set a]\x5bset a\x5d" => VAL[set a] | VAL[set a] | {VAL[set a]} | 10
+"\x24{a}" eq "VAL" => 0 | 0 | 0 | 1
+1?"\x24{a}":2 => ${a} | ${a} | {${a}} | 4
+$a eq "\x24{a}" => 0 | 0 | 0 | 1
+"\x24{nope}" => ${nope} | ${nope} | {${nope}} | 7
+"\x24\x7b" => ${ | ${ | \$\{ | 2
+"\x5b" => [ | [ | {[} | 1
+"\x7ba\x7d" => º} | º} | º\} | 2
+[string length "\x24{a}"] => 4 | 4 | 4 | 1
+"$a" eq "\x5bset a]" => 0 | 0 | 0 | 1
+text
+0
+==== 8.5 stdin ====
+"\x24\x7ba\x7d" => $º} | $º} | \$º\} | 3
+"\x24{a}" => ${a} | ${a} | {${a}} | 4
+"x\x24{a}" => x${a} | x${a} | {x${a}} | 5
+"\44{a}" => ${a} | ${a} | {${a}} | 4
+"\u0024{a}" => ${a} | ${a} | {${a}} | 4
+"\x5bset a\x5d" => [set a] | [set a] | {[set a]} | 7
+"\133set a]" => [set a] | [set a] | {[set a]} | 7
+"\$\x7ba\x7d" => $º} | $º} | \$º\} | 3
+"\[set a]" => [set a] | [set a] | {[set a]} | 7
+"\x24{a}$a" => ${a}VAL | ${a}VAL | {${a}VAL} | 7
+"[set a]\x5bset a\x5d" => VAL[set a] | VAL[set a] | {VAL[set a]} | 10
+"\x24{a}" eq "VAL" => 0 | 0 | 0 | 1
+1?"\x24{a}":2 => ${a} | ${a} | {${a}} | 4
+$a eq "\x24{a}" => 0 | 0 | 0 | 1
+"\x24{nope}" => ${nope} | ${nope} | {${nope}} | 7
+"\x24\x7b" => ${ | ${ | \$\{ | 2
+"\x5b" => [ | [ | {[} | 1
+"\x7ba\x7d" => º} | º} | º\} | 2
+[string length "\x24{a}"] => 4 | 4 | 4 | 1
+"$a" eq "\x5bset a]" => 0 | 0 | 0 | 1
+text
+0
+==== 8.6 file ====
+"\x24\x7ba\x7d" => ${a} | ${a} | {${a}} | 4
+"\x24{a}" => ${a} | ${a} | {${a}} | 4
+"x\x24{a}" => x${a} | x${a} | {x${a}} | 5
+"\44{a}" => ${a} | ${a} | {${a}} | 4
+"\u0024{a}" => ${a} | ${a} | {${a}} | 4
+"\x5bset a\x5d" => [set a] | [set a] | {[set a]} | 7
+"\133set a]" => [set a] | [set a] | {[set a]} | 7
+"\$\x7ba\x7d" => ${a} | ${a} | {${a}} | 4
+"\[set a]" => [set a] | [set a] | {[set a]} | 7
+"\x24{a}$a" => ${a}VAL | ${a}VAL | {${a}VAL} | 7
+"[set a]\x5bset a\x5d" => VAL[set a] | VAL[set a] | {VAL[set a]} | 10
+"\x24{a}" eq "VAL" => 0 | 0 | 0 | 1
+1?"\x24{a}":2 => ${a} | ${a} | {${a}} | 4
+$a eq "\x24{a}" => 0 | 0 | 0 | 1
+"\x24{nope}" => ${nope} | ${nope} | {${nope}} | 7
+"\x24\x7b" => ${ | ${ | \$\{ | 2
+"\x5b" => [ | [ | {[} | 1
+"\x7ba\x7d" => {a} | {a} | {{a}} | 3
+[string length "\x24{a}"] => 4 | 4 | 4 | 1
+"$a" eq "\x5bset a]" => 0 | 0 | 0 | 1
+text
+0
+==== 8.6 stdin ====
+"\x24\x7ba\x7d" => ${a} | ${a} | {${a}} | 4
+"\x24{a}" => ${a} | ${a} | {${a}} | 4
+"x\x24{a}" => x${a} | x${a} | {x${a}} | 5
+"\44{a}" => ${a} | ${a} | {${a}} | 4
+"\u0024{a}" => ${a} | ${a} | {${a}} | 4
+"\x5bset a\x5d" => [set a] | [set a] | {[set a]} | 7
+"\133set a]" => [set a] | [set a] | {[set a]} | 7
+"\$\x7ba\x7d" => ${a} | ${a} | {${a}} | 4
+"\[set a]" => [set a] | [set a] | {[set a]} | 7
+"\x24{a}$a" => ${a}VAL | ${a}VAL | {${a}VAL} | 7
+"[set a]\x5bset a\x5d" => VAL[set a] | VAL[set a] | {VAL[set a]} | 10
+"\x24{a}" eq "VAL" => 0 | 0 | 0 | 1
+1?"\x24{a}":2 => ${a} | ${a} | {${a}} | 4
+$a eq "\x24{a}" => 0 | 0 | 0 | 1
+"\x24{nope}" => ${nope} | ${nope} | {${nope}} | 7
+"\x24\x7b" => ${ | ${ | \$\{ | 2
+"\x5b" => [ | [ | {[} | 1
+"\x7ba\x7d" => {a} | {a} | {{a}} | 3
+[string length "\x24{a}"] => 4 | 4 | 4 | 1
+"$a" eq "\x5bset a]" => 0 | 0 | 0 | 1
+text
+0
+==== 9.0 file ====
+"\x24\x7ba\x7d" => ${a} | ${a} | {${a}} | 4
+"\x24{a}" => ${a} | ${a} | {${a}} | 4
+"x\x24{a}" => x${a} | x${a} | {x${a}} | 5
+"\44{a}" => ${a} | ${a} | {${a}} | 4
+"\u0024{a}" => ${a} | ${a} | {${a}} | 4
+"\x5bset a\x5d" => [set a] | [set a] | {[set a]} | 7
+"\133set a]" => [set a] | [set a] | {[set a]} | 7
+"\$\x7ba\x7d" => ${a} | ${a} | {${a}} | 4
+"\[set a]" => [set a] | [set a] | {[set a]} | 7
+"\x24{a}$a" => ${a}VAL | ${a}VAL | {${a}VAL} | 7
+"[set a]\x5bset a\x5d" => VAL[set a] | VAL[set a] | {VAL[set a]} | 10
+"\x24{a}" eq "VAL" => 0 | 0 | 0 | 1
+1?"\x24{a}":2 => ${a} | ${a} | {${a}} | 4
+$a eq "\x24{a}" => 0 | 0 | 0 | 1
+"\x24{nope}" => ${nope} | ${nope} | {${nope}} | 7
+"\x24\x7b" => ${ | ${ | \$\{ | 2
+"\x5b" => [ | [ | {[} | 1
+"\x7ba\x7d" => {a} | {a} | {{a}} | 3
+[string length "\x24{a}"] => 4 | 4 | 4 | 1
+"$a" eq "\x5bset a]" => 0 | 0 | 0 | 1
+text
+0
+==== 9.0 stdin ====
+"\x24\x7ba\x7d" => ${a} | ${a} | {${a}} | 4
+"\x24{a}" => ${a} | ${a} | {${a}} | 4
+"x\x24{a}" => x${a} | x${a} | {x${a}} | 5
+"\44{a}" => ${a} | ${a} | {${a}} | 4
+"\u0024{a}" => ${a} | ${a} | {${a}} | 4
+"\x5bset a\x5d" => [set a] | [set a] | {[set a]} | 7
+"\133set a]" => [set a] | [set a] | {[set a]} | 7
+"\$\x7ba\x7d" => ${a} | ${a} | {${a}} | 4
+"\[set a]" => [set a] | [set a] | {[set a]} | 7
+"\x24{a}$a" => ${a}VAL | ${a}VAL | {${a}VAL} | 7
+"[set a]\x5bset a\x5d" => VAL[set a] | VAL[set a] | {VAL[set a]} | 10
+"\x24{a}" eq "VAL" => 0 | 0 | 0 | 1
+1?"\x24{a}":2 => ${a} | ${a} | {${a}} | 4
+$a eq "\x24{a}" => 0 | 0 | 0 | 1
+"\x24{nope}" => ${nope} | ${nope} | {${nope}} | 7
+"\x24\x7b" => ${ | ${ | \$\{ | 2
+"\x5b" => [ | [ | {[} | 1
+"\x7ba\x7d" => {a} | {a} | {{a}} | 3
+[string length "\x24{a}"] => 4 | 4 | 4 | 1
+"$a" eq "\x5bset a]" => 0 | 0 | 0 | 1
+text
+0
+==== 9.1 file ====
+"\x24\x7ba\x7d" => ${a} | ${a} | {${a}} | 4
+"\x24{a}" => ${a} | ${a} | {${a}} | 4
+"x\x24{a}" => x${a} | x${a} | {x${a}} | 5
+"\44{a}" => ${a} | ${a} | {${a}} | 4
+"\u0024{a}" => ${a} | ${a} | {${a}} | 4
+"\x5bset a\x5d" => [set a] | [set a] | {[set a]} | 7
+"\133set a]" => [set a] | [set a] | {[set a]} | 7
+"\$\x7ba\x7d" => ${a} | ${a} | {${a}} | 4
+"\[set a]" => [set a] | [set a] | {[set a]} | 7
+"\x24{a}$a" => ${a}VAL | ${a}VAL | {${a}VAL} | 7
+"[set a]\x5bset a\x5d" => VAL[set a] | VAL[set a] | {VAL[set a]} | 10
+"\x24{a}" eq "VAL" => 0 | 0 | 0 | 1
+1?"\x24{a}":2 => ${a} | ${a} | {${a}} | 4
+$a eq "\x24{a}" => 0 | 0 | 0 | 1
+"\x24{nope}" => ${nope} | ${nope} | {${nope}} | 7
+"\x24\x7b" => ${ | ${ | \$\{ | 2
+"\x5b" => [ | [ | {[} | 1
+"\x7ba\x7d" => {a} | {a} | {{a}} | 3
+[string length "\x24{a}"] => 4 | 4 | 4 | 1
+"$a" eq "\x5bset a]" => 0 | 0 | 0 | 1
+text
+0
+==== 9.1 stdin ====
+"\x24\x7ba\x7d" => ${a} | ${a} | {${a}} | 4
+"\x24{a}" => ${a} | ${a} | {${a}} | 4
+"x\x24{a}" => x${a} | x${a} | {x${a}} | 5
+"\44{a}" => ${a} | ${a} | {${a}} | 4
+"\u0024{a}" => ${a} | ${a} | {${a}} | 4
+"\x5bset a\x5d" => [set a] | [set a] | {[set a]} | 7
+"\133set a]" => [set a] | [set a] | {[set a]} | 7
+"\$\x7ba\x7d" => ${a} | ${a} | {${a}} | 4
+"\[set a]" => [set a] | [set a] | {[set a]} | 7
+"\x24{a}$a" => ${a}VAL | ${a}VAL | {${a}VAL} | 7
+"[set a]\x5bset a\x5d" => VAL[set a] | VAL[set a] | {VAL[set a]} | 10
+"\x24{a}" eq "VAL" => 0 | 0 | 0 | 1
+1?"\x24{a}":2 => ${a} | ${a} | {${a}} | 4
+$a eq "\x24{a}" => 0 | 0 | 0 | 1
+"\x24{nope}" => ${nope} | ${nope} | {${nope}} | 7
+"\x24\x7b" => ${ | ${ | \$\{ | 2
+"\x5b" => [ | [ | {[} | 1
+"\x7ba\x7d" => {a} | {a} | {{a}} | 3
+[string length "\x24{a}"] => 4 | 4 | 4 | 1
+"$a" eq "\x5bset a]" => 0 | 0 | 0 | 1
+text
+0
