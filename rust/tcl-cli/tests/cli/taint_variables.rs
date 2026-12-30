@@ -561,3 +561,32 @@ fn a_parameter_copied_after_a_computed_upvar_is_clean() {
     check(&copies("$param"), &[]);
     check_line(&copies("[gets stdin]"), "20");
 }
+
+/// SSA keeps the arms of a `switch -glob` inside one statement.
+#[test]
+fn a_value_an_opaque_switch_arm_sets_is_followed() {
+    let program = |arm: &str, read: &str| {
+        format!(
+            "proc p {{c}} {{\nset s [gets stdin]\nset a 0\n\
+             switch -glob -- $c {{ q* {{ {arm} }} }}\n{read}\n}}\n"
+        )
+    };
+    for read in ["if {$a} {puts x}", "eval $a"] {
+        for arm in [
+            "set a 1",
+            "set a $c",
+            "append a x",
+            "set a [string length $s]",
+        ] {
+            check(&program(arm, read), &[]);
+        }
+        for arm in [
+            "set a [gets stdin]",
+            "gets stdin a",
+            "set a $s",
+            "append a $s",
+        ] {
+            check_line(&program(arm, read), "5");
+        }
+    }
+}

@@ -56,23 +56,28 @@ pub(super) fn embedded_write_taint<S: std::hash::BuildHasher>(
     texts: &[&str],
     conditional: bool,
     name: &str,
-    (ssa, block, index): (&SsaFunction, BlockId, usize),
+    point: (&SsaFunction, BlockId, usize),
     taints: &HashMap<ValueKey, TaintLattice, S>,
     ctx: TaintCtx<'_>,
 ) -> Option<TaintLattice> {
-    let before = versions_before(ssa, block, index)?
-        .into_iter()
-        .filter_map(|(symbol, version)| Some((symbol, *taints.get(&(symbol, version))?)))
-        .collect();
-    let mut walk = Walk {
-        ctx,
-        before,
-        early: None,
-        stored: State::new(),
-        catching: false,
-    };
+    let mut walk = Walk::start(point, taints, ctx)?;
     let mut state = State::new();
     walk.substitutions(texts, conditional, &mut state, 0)?;
+    state.get(name).copied()
+}
+
+/// What `name` holds after `statement`, whose scripts SSA keeps inside it, or
+/// `None` when some command cannot be followed.
+pub(super) fn held_script_write_taint<S: std::hash::BuildHasher>(
+    statement: &Statement,
+    name: &str,
+    point: (&SsaFunction, BlockId, usize),
+    taints: &HashMap<ValueKey, TaintLattice, S>,
+    ctx: TaintCtx<'_>,
+) -> Option<TaintLattice> {
+    let mut walk = Walk::start(point, taints, ctx)?;
+    let mut state = State::new();
+    walk.statement(statement, &mut state, 0)?;
     state.get(name).copied()
 }
 
@@ -107,7 +112,25 @@ fn versions_before(
     Some(versions)
 }
 
-impl Walk<'_> {
+impl<'a> Walk<'a> {
+    fn start<S: std::hash::BuildHasher>(
+        (ssa, block, index): (&SsaFunction, BlockId, usize),
+        taints: &HashMap<ValueKey, TaintLattice, S>,
+        ctx: TaintCtx<'a>,
+    ) -> Option<Self> {
+        let before = versions_before(ssa, block, index)?
+            .into_iter()
+            .filter_map(|(symbol, version)| Some((symbol, *taints.get(&(symbol, version))?)))
+            .collect();
+        Some(Self {
+            ctx,
+            before,
+            early: None,
+            stored: State::new(),
+            catching: false,
+        })
+    }
+
     fn held(&self, state: &State, name: &str) -> TaintLattice {
         state.get(name).copied().unwrap_or_else(|| {
             self.ctx
@@ -427,6 +450,10 @@ impl Walk<'_> {
             if let Some(symbol) = self.ctx.ssa.var_symbol(name) {
                 held.insert((symbol, ANY_VERSION), taint);
             }
+        }
+        for symbol in self.ctx.ssa.variable_symbols() {
+            held.entry((symbol, ANY_VERSION))
+                .or_insert_with(TaintLattice::clean);
         }
         let versions = held
             .keys()

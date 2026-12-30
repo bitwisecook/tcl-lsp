@@ -32,8 +32,11 @@ use tcl_unit::api::FunctionUnit;
 pub(super) fn unreached_statements(fu: &FunctionUnit) -> HashSet<Span> {
     let mut held = HashSet::new();
     let mut reached = HashSet::new();
+    let values = fu.diagnostic_value_facts();
+    let entered = values.executable_blocks();
     for (id, block) in &fu.cfg.blocks {
-        let live = fu.sccp.executable_blocks.contains(id);
+        let live =
+            fu.sccp.executable_blocks.contains(id) && (entered.is_empty() || entered.contains(id));
         for span in block.statements.iter().map(|stmt| fu.abs_span(stmt.span())) {
             held.insert(span);
             if live {
