@@ -1,6 +1,7 @@
 # `open "|command"`: reading, writing, both, half-closing and what `close` reports
 set d /tmp/tcl_lsp_open_pipelines[pid]
 file mkdir $d
+set home [pwd]
 cd $d
 proc t {args} {
   global errorCode; set errorCode NONE
@@ -45,5 +46,5 @@ puts [string is integer -strict [pid $f]]
 puts [expr {[pid $f] == [pid]}]
 puts [gets $f]
 close $f
-cd /
+cd $home
 file delete -force $d
