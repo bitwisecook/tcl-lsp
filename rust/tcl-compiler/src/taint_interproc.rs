@@ -733,6 +733,8 @@ pub fn command_subst_callees(
     let mut out: Vec<String> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
     for (i, &b) in bytes.iter().enumerate() {
+        // segmentation-drift-ok: this finds no boundary — it takes every byte a
+        // command may follow, in strings and comments too, as a candidate.
         if !matches!(b, b'[' | b'{' | b';' | b'\n') {
             continue;
         }
