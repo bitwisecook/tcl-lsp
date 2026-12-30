@@ -719,7 +719,7 @@ pub(crate) fn get(
         Resolved::Place(p) => {
             let t = table(frames, ns, p.home)?;
             match &p.elem {
-                Some(elem) => t.load_elem(&p.name, elem),
+                Some(elem) => t.load_elem_or_default(&p.name, elem),
                 None => t.load_scalar(&p.name),
             }
         }
@@ -751,11 +751,11 @@ pub(crate) fn read_or_miss(
     if let (Err(_), Some(key)) = (&result, key.or(place.elem.as_deref())) {
         vars.look_up_absent_element(&place.name, key);
     }
-    match (result, key, place.elem) {
-        (Err(miss), Some(_), _) => vars.array_default(&place.name).ok_or(miss),
-        (Err(_), None, Some(_)) => Err(VarMiss::Undefined),
-        (result, _, _) => result,
-    }
+    result.or_else(|miss| match (key, place.elem) {
+        (Some(_), _) => vars.array_default(&place.name).ok_or(miss),
+        (None, Some(_)) => vars.array_default(&place.name).ok_or(VarMiss::Undefined),
+        (None, None) => Err(miss),
+    })
 }
 
 // frame-addressed access (the `VarStore` `FrameId`-honouring path)
@@ -776,7 +776,7 @@ pub(crate) fn get_at(
         Resolved::Place(p) => {
             let t = table(frames, ns, p.home)?;
             match &p.elem {
-                Some(elem) => t.load_elem(&p.name, elem),
+                Some(elem) => t.load_elem_or_default(&p.name, elem),
                 None => t.load_scalar(&p.name),
             }
         }
@@ -795,7 +795,7 @@ pub(crate) fn get_elem_at(
 ) -> Option<*mut TclObj> {
     match resolve_at(frames, ns, name, level) {
         Resolved::Place(p) if p.elem.is_none() => {
-            table(frames, ns, p.home)?.load_elem(&p.name, key)
+            table(frames, ns, p.home)?.load_elem_or_default(&p.name, key)
         }
         _ => None,
     }
@@ -901,11 +901,7 @@ pub(crate) fn get_elem(
 ) -> Option<*mut TclObj> {
     match resolve(frames, ns, current_ns, name) {
         Resolved::Place(p) if p.elem.is_none() => {
-            let t = table(frames, ns, p.home)?;
-            // A missing element of an array with a TIP 508 default reads as the
-            // default (without creating the element).
-            t.load_elem(&p.name, key)
-                .or_else(|| t.array_default(&p.name))
+            table(frames, ns, p.home)?.load_elem_or_default(&p.name, key)
         }
         _ => None,
     }

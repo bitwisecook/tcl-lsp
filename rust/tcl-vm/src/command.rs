@@ -2083,7 +2083,15 @@ pub(crate) fn cmd_const(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return err("wrong # args: should be \"const varName value\"");
     };
     let name = name_v.to_str();
-    let bad = |reason: &str| err(format!("can't make constant \"{name}\": {reason}"));
+    let bad = |reason: &str| {
+        err_with_code(
+            format!("can't make constant \"{name}\": {reason}"),
+            "TCL LOOKUP CONST",
+        )
+    };
+    if !vm.var_parent_exists(&name) {
+        return missing_parent_ns("const", &name);
+    }
     // Through the one element-reference owner, not a local re-spelling of its
     // predicate: the two must agree, and a local copy is exactly the kind of
     // thing that drifts later.
