@@ -206,6 +206,7 @@ impl Analyser {
     /// Whether `word` is `$name`, with the name of some procedure's argument.
     fn is_an_argument(&self, word: &str) -> bool {
         let name = var_reference_for_style(word, self.lexer_config().braced_var);
+        // drift-ok: compares the names of arguments, and resolves no command
         let mut procedures = self.result.all_procs.values();
         word.starts_with('$')
             && procedures.any(|it| it.params.iter().any(|formal| formal.name == name))
