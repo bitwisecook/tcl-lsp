@@ -89,7 +89,9 @@ def wr(n,s):
 F={i:wr('%05d'%i,s) for i,s in P}
 def opt(a):
     b,m,ids=a
-    x=subprocess.run(['/home/user/bin/tcl-'+b,'opt',*m,'--dialect','tcl'+V]+[F[i] for i in ids],capture_output=True,text=True,errors='replace').stdout
+    try:x=subprocess.run(['/home/user/bin/tcl-'+b,'opt',*m,'--dialect','tcl'+V]+[F[i] for i in ids],capture_output=True,text=True,errors='replace',timeout=90).stdout
+    except subprocess.TimeoutExpired:
+        print('HUNG',b,m,ids[0],'to',ids[-1]);return b,m,{} if len(ids)==1 else {k:v for q in ids for k,v in opt((b,m,[q]))[2].items()}
     g=re.split(r'(?m)^(?=.*# @@\d+@@$)',x);r={}
     for t in g:
         k=re.search(r'# @@(\d+)@@',t)
