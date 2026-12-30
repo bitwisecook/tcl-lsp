@@ -1,0 +1,5 @@
+TOTAL 9 programs {'refused': 21, 'none': 3, 'ok': 1}
+REFUSED to a free name; True: a plain replacement of the word everywhere keeps the output
+{True: 21, False: 0}
+13 True LSP error -N: cannot rename Q to Q: nothing proves that this call always reaches the renamed method (main.tcl, line N). | copy-e work main.tcl:3:28 LSP error -32600: cannot rename `work` to `zfresh`: nothing proves that this call always reaches the renamed method (main.tcl, line 7).
+8 True LSP error -N: cannot rename Q to Q: nothing proves that this call reaches another method (main.tcl, line N). | copy-a work main.tcl:1:28 LSP error -32600: cannot rename `work` to `zfresh`: nothing proves that this call reaches another method (main.tcl, line 6).

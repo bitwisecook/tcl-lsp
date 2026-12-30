@@ -1,0 +1,1 @@
+TOTAL 12 programs {'refused': 24, 'none': 3}

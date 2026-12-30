@@ -1,0 +1,15 @@
+BASE w.0019   no None
+BASE w.0060   no None
+BASE w.0089   no None
+TOTAL 100 programs {'refused': 1471, 'none': 1728, 'ok': 332, 'BASE': 3}
+REFUSED to a free name; True: a plain replacement of the word everywhere keeps the output
+{True: 1373, False: 98}
+691 True LSP error -N: cannot rename Q: Q is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches Q nor  | w.0000 ping lib.tcl:3:10 LSP error -32600: cannot rename `ping`: `ping` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `p
+522 True LSP error -N: cannot rename Q to Q: the program computes something from the characters of the name, which the language gives it (main.tcl, line N). | w.0001 A lib.tcl:2:18 LSP error -32600: cannot rename `A` to `Zfresh`: the program computes something from the characters of the name, which the language gives it (main.tcl, line 34)
+143 True LSP error -N: cannot rename Q to Q: the program computes something from the characters of the name, which the language gives it (lib.tcl, line N). | w.0006 A lib.tcl:2:18 LSP error -32600: cannot rename `A` to `Zfresh`: the program computes something from the characters of the name, which the language gives it (lib.tcl, line 16).
+58 False LSP error -N: cannot rename Q to Q: the program computes something from the characters of the name, which the language gives it (main.tcl, line N). | w.0001 new lib.tcl:5:15 LSP error -32600: cannot rename `new` to `zfresh`: the program computes something from the characters of the name, which the language gives it (main.tcl, line 3
+32 False LSP error -N: cannot rename Q to Q: nothing proves that this call reaches another method (main.tcl, line N). | w.0001 new lib.tcl:5:25 LSP error -32600: cannot rename `new` to `zfresh`: nothing proves that this call reaches another method (main.tcl, line 10).
+11 True LSP error -N: cannot rename Q: nothing proves which class Q has, so this call may run the method. | w.0017 onlya main.tcl:4:10 LSP error -32600: cannot rename `onlya`: nothing proves which class `[$::fac0 mk0 1]` has, so this call may run the method.
+7 False LSP error -N: cannot rename Q to Q: this statement names the method too, and the rename does not change it (main.tcl, line N). | w.0045 new main.tcl:5:15 LSP error -32600: cannot rename `new` to `zfresh`: this statement names the method too, and the rename does not change it (main.tcl, line 18).
+6 True LSP error -N: cannot rename Q to Q: nothing proves that this call reaches another method (main.tcl, line N). | w.0035 onlya lib.tcl:4:10 LSP error -32600: cannot rename `onlya` to `zfresh`: nothing proves that this call reaches another method (main.tcl, line 41).
+1 False LSP error -N: cannot rename Q: line N of file:///tmp/tmpwatripgN/main.tcl names this method of the object Q too, and a rename does not change it there | w.0001 new lib.tcl:16:24 LSP error -32600: cannot rename `new`: line 61 of file:///tmp/tmpwatripg8/main.tcl names this method of the object `D` too, and a rename does not change it ther

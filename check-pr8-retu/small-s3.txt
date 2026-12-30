@@ -1,0 +1,7 @@
+TOTAL 9 programs {'refused': 14, 'none': 8, 'ok': 1}
+REFUSED to a free name; True: a plain replacement of the word everywhere keeps the output
+{True: 10, False: 4}
+9 True LSP error -N: cannot rename Q to Q: this statement names the method too, and the rename does not change it (main.tcl, line N). | plain Hid main.tcl:2:9 LSP error -32600: cannot rename `Hid` to `Zfresh`: this statement names the method too, and the rename does not change it (main.tcl, line 6).
+3 False LSP error -N: cannot rename Q to Q: Tcl hides a method whose name does not start with a small letter, and this place uses it from outside its object ( | mixinplain go main.tcl:3:9 LSP error -32600: cannot rename `go` to `Zfresh`: Tcl hides a method whose name does not start with a small letter, and this place uses it from outside its obje
+1 True LSP error -N: cannot rename Q to Q: nothing proves that this call reaches another method (main.tcl, line N). | two Hid main.tcl:2:9 LSP error -32600: cannot rename `Hid` to `Zfresh`: nothing proves that this call reaches another method (main.tcl, line 8).
+1 False LSP error -N: cannot rename Q to Q: nothing proves that this call reaches another method (main.tcl, line N). | twoplain go main.tcl:3:9 LSP error -32600: cannot rename `go` to `Zfresh`: nothing proves that this call reaches another method (main.tcl, line 7).
