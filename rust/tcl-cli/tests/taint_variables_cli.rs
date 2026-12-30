@@ -518,3 +518,58 @@ fn a_copy_of_a_shared_element_keeps_its_taint() {
     let lines: Vec<_> = found.iter().filter_map(|at| at.split(':').next()).collect();
     assert_eq!(lines, ["11", "13"]);
 }
+
+/// With a variable to fill, `gets` returns how many characters it read.
+#[test]
+fn the_count_gets_returns_is_clean() {
+    check("set n [gets stdin a]\nif {$n < 2} {puts short}\n", &[]);
+    check(
+        "while {[gets stdin a] >= 0} {\n puts -nonewline {}\n}\n",
+        &[],
+    );
+    check("set n [gets stdin a]\neval $a\n", &["2:6"]);
+    check_line("set n [gets stdin]\nif {$n < 2} {puts short}\n", "2");
+}
+
+/// The input may still reach an `eval` as a number, but no coercion misreads
+/// what an expression computed.
+#[test]
+fn a_computed_number_is_not_misread() {
+    let source = "set t [gets stdin]\nset n [expr {$t + 1}]\nif {$n > 2} {puts big}\n";
+    check_line(source, "2");
+    check(
+        "set t [gets stdin]\nset b [expr {[string length $t] > 2}]\nif {$b} {puts big}\n",
+        &[],
+    );
+}
+
+#[test]
+fn the_name_of_a_channel_is_clean() {
+    let source = "set f [open [gets stdin]]\nset g $f\neval $g\n";
+    let found = t100(source, "tcl8.6");
+    assert!(found.iter().all(|at| at.starts_with("1:")), "{found:?}");
+}
+
+/// Two elements with computed keys that end differently are never the same.
+#[test]
+fn an_element_with_a_computed_key_is_judged_by_how_it_ends() {
+    let source = "proc p t {\n set d($t,line) [gets stdin]\n set d($t,size) 1\n if {$d($t,size) > 2} {puts big}\n}\np a\n";
+    check(source, &[]);
+    check_line(&source.replace("$d($t,size)", "$d($t,line)"), "4");
+}
+
+/// tclsh 8.4.20 to 9.1.0 run the input in each warned case and print `clean`
+/// in each quiet one.
+#[test]
+fn issue_3095_the_later_of_two_writes_in_one_command_wins() {
+    let program =
+        |body: &str, read: &str| format!("proc p {{}} {{\n{body}\n eval ${read}\n}}\np\n");
+    let tainted = "[set a [gets stdin]]";
+    let clean = "[set a {puts clean}]";
+    check(&program(&format!(" list {tainted} {clean}"), "a"), &[]);
+    check_line(&program(&format!(" list {clean} {tainted}"), "a"), "3");
+    let linked = |words: &str| program(&format!(" upvar 0 x a; list {words}"), "x");
+    check(&linked(&format!("{tainted} {clean}")), &[]);
+    check_line(&linked(&format!("{clean} {tainted}")), "3");
+    check_line(&linked(&format!("{tainted} [upvar 0 y a]")), "3");
+}

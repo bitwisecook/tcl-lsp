@@ -853,7 +853,10 @@ impl NestedScripts {
         left: TaintLattice,
         own: impl FnOnce() -> TaintLattice,
     ) -> TaintLattice {
-        if !self.owns(name) {
+        if self.kept.contains(name) {
+            // The words tell what a script that is not solved may store.
+            left.join(own())
+        } else if !self.owns(name) {
             left
         } else if self.own_replaces || !self.own.contains(name) {
             own()
