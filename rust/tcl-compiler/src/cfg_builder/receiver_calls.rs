@@ -109,7 +109,7 @@ pub(super) struct ReceiverCalls {
     /// The statements that raise the function's dynamic writes only because
     /// an embedded head is computed.
     pub(super) frame_writers: FxHashSet<Span>,
-    /// [`Function::caller_frame_unspelled_writes`] without those.
+    /// [`crate::cfg::CalleeNames::unspelled_writes`] without those.
     pub(super) unspelled_writes_beside: bool,
 }
 
@@ -174,7 +174,7 @@ impl CfgBuilder<'_> {
         }
         if (recorded.frame_writers.iter()).all(|span| calls.contains_key(span)) {
             func.caller_frame_barrier = func.caller_frame_barrier_except_computed_heads;
-            func.caller_frame_unspelled_writes = recorded.unspelled_writes_beside;
+            func.callee_names.unspelled_writes = recorded.unspelled_writes_beside;
         }
     }
 
