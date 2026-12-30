@@ -20,6 +20,7 @@
 
 use super::configurable_properties::{slot_ref_class, slot_ref_obj};
 use super::method_invocation::{is_object_builtin, object_builtin_step};
+use super::method_resolution::step_is_open;
 use super::{
     Method, Step, StepRole, display_oo_bytes, err_code, method_list_value, native_context,
     original_name_operands, resolve_class_value, resolve_object_value,
@@ -249,7 +250,7 @@ pub(crate) fn info_object(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             "methods" => info_object_methods(vm, obj, extra),
             "properties" => info_object_properties(vm, obj, extra),
             "filters" => ok(filter_names(&vm.oo.objects[&obj].filters)),
-            "call" => info_call(vm, &vm.oo.object_precedence(obj), &extra[0]),
+            "call" => info_call(vm, obj, true, &extra[0]),
             "definition" | "forward" | "methodtype" => {
                 info_method(vm, &Step::declared_by(obj, true), sub, &extra[0])
             }
@@ -537,7 +538,7 @@ pub(crate) fn info_class(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             }
             "properties" => info_class_properties(vm, cls, extra),
             "filters" => ok(filter_names(&vm.oo.classes[&cls].filters)),
-            "call" => info_call(vm, &vm.oo.class_linear_of(cls), &extra[0]),
+            "call" => info_call(vm, cls, false, &extra[0]),
             "definition" | "forward" | "methodtype" => {
                 info_method(vm, &Step::declared_by(cls, false), sub, &extra[0])
             }
@@ -708,11 +709,8 @@ fn info_object_methods(vm: &mut Vm, obj: OoId, extra: &[Value]) -> Completion<Va
         Err(error) => return error,
     };
     let names = if selected.recurse() {
-        let mut names = vm.oo.visible_methods(obj, selected.includes_unexported());
-        if selected.includes_unexported() {
-            names.extend(super::OBJECT_BUILTINS.map(str::to_owned));
-        }
-        names
+        vm.oo
+            .object_method_names(obj, selected.includes_unexported())
     } else {
         let object = &vm.oo.objects[&obj];
         object
@@ -737,28 +735,14 @@ fn info_class_methods(vm: &mut Vm, cls: OoId, extra: &[Value]) -> Completion<Val
         Err(error) => return error,
     };
     let mut names = BTreeSet::new();
-    if selected.includes_unexported() && (selected.recurse() || Some(cls) == vm.oo.object_root) {
+    if selected.includes_unexported() && Some(cls) == vm.oo.object_root {
         names.extend(super::OBJECT_BUILTINS.map(str::to_owned));
     }
     if selected.recurse() {
-        let precedence = vm.oo.class_linear_of(cls);
-        for step in &precedence {
-            if let Some(class) = vm.oo.classes.get(&step.provider) {
-                for (name, method) in class.methods.iter() {
-                    let method = method.borrow();
-                    if !method.visibility_only
-                        && !method.private
-                        && (selected.includes_unexported()
-                            || precedence
-                                .iter()
-                                .find(|step| vm.oo.step_declares_visibility(step, name))
-                                .is_some_and(|step| vm.oo.step_exported(step, name)))
-                    {
-                        names.insert(name.clone());
-                    }
-                }
-            }
-        }
+        names.extend(
+            vm.oo
+                .class_method_names(cls, selected.includes_unexported()),
+        );
     } else {
         let class = &vm.oo.classes[&cls];
         for (name, method) in class.methods.iter() {
@@ -859,33 +843,41 @@ pub(super) fn render_call_chain(
 /// `info object call obj method` / `info class call cls method`: the chain an
 /// external call would run — filters, then the implementations, or the
 /// `unknown` handlers when there are none it may name.
-fn info_call(vm: &mut Vm, precedence: &[Step], method: &Value) -> Completion<Value> {
+fn info_call(vm: &mut Vm, target: OoId, is_object: bool, method: &Value) -> Completion<Value> {
     let method = match super::native_method_key(vm, method) {
         Ok(method) => method,
         Err(completion) => return completion,
     };
-    let mut chain = vm.oo.active_filters(precedence);
-    let visible = precedence
-        .iter()
-        .find(|step| vm.oo.step_declares_visibility(step, &method))
-        .is_some_and(|step| vm.oo.step_exported(step, &method));
+    let (precedence, reach) = if is_object {
+        let version = vm.runtime_version();
+        (
+            vm.oo.object_precedence(target),
+            vm.oo.external_object_reach(target, &method, version),
+        )
+    } else {
+        (
+            vm.oo.class_linear_of(target),
+            vm.oo.external_class_reach(target, &method),
+        )
+    };
+    let mut chain = vm.oo.active_filters(&precedence);
     let mut steps: Vec<Step> = precedence
         .iter()
-        .filter(|s| {
-            visible
+        .filter(|step| {
+            step_is_open(Some(&reach), step)
                 && vm
                     .oo
-                    .step_method(s, &method)
+                    .step_method(step, &method)
                     .is_some_and(|m| !m.visibility_only && !m.private)
         })
         .cloned()
         .collect();
-    if visible && is_object_builtin(&method) {
-        steps.extend(object_builtin_step(vm));
+    if is_object_builtin(&method) {
+        steps.extend(object_builtin_step(vm).filter(|step| step_is_open(Some(&reach), step)));
     }
     let unknown = steps.is_empty();
     if unknown {
-        chain.extend(vm.oo.unknown_handlers(precedence));
+        chain.extend(vm.oo.unknown_handlers(&precedence));
     } else {
         chain.extend(steps);
     }

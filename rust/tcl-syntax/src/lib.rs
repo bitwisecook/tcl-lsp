@@ -97,6 +97,7 @@ pub mod native_object;
 pub mod native_object_append;
 pub mod native_parse_context;
 pub mod native_regex;
+pub mod tcloo_visibility;
 pub use tcl_value_syntax::native_string;
 pub mod native_string_trim;
 pub use tcl_value_syntax::native_tcl_utf;
