@@ -918,6 +918,23 @@ impl<'p, 'a> Flow<'p, 'a> {
         let has = |word: usize, roles: &[ArgRole]| scan.has_role(statement, word, roles);
         let traits = super::ordinary::traits_of(scan.file, statement);
         let written = self.written_by(scan, (file, index));
+        // The result of an ensemble's `-unknown` handler is a call.
+        let handles_unknown = |sub: &tcl_registry::SubCommand| {
+            let mut options = sub.options.iter();
+            sub.analyser_hook == Some(AnalyserHookId::NamespaceEnsemble)
+                && options.any(|option| {
+                    option.value_role() == Some(ArgRole::CommandPrefix)
+                        && args.contains(&option.name)
+                })
+        };
+        let spec = registry.get(command.name());
+        if spec
+            .and_then(|spec| spec.resolve_subcommand(args.first()?))
+            .is_some_and(handles_unknown)
+        {
+            self.uses = true;
+            self.add(Node::SomeReturned, Node::Used);
+        }
         if runs_a_body || (1..command.argv.len()).any(|word| scan.runs(statement, word)) {
             let results = [Node::Body(file, index), Node::Script, Node::SomeReturned];
             let count = if runs_a_body { 2 } else { 3 };

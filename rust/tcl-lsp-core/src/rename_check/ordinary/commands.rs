@@ -157,7 +157,10 @@ impl Scan<'_, '_> {
         if !names || Self::is_definition_word(place) {
             return Verdict::Harmless;
         }
-        if self.is_parameter_name(place) {
+        if !ensemble && self.is_another_command(command, place, path) {
+            return Verdict::Harmless;
+        }
+        if self.is_parameter_name(place) || self.is_a_map_key(place) {
             return Verdict::Harmless;
         }
         let word = Self::word(place.statement, place.index);
@@ -281,37 +284,6 @@ impl Scan<'_, '_> {
         })
     }
 
-    /// Where the ensemble of the command's namespace starts, if it is the word
-    /// before the place, and the place its subcommand.
-    fn ensemble_before(&self, command: &str, place: &Place<'_>) -> Option<u32> {
-        use tcl_compiler::analyser::types::EnsembleTable;
-        let before = self.before(place);
-        let head_end = before.trim_end_matches([' ', '\t']);
-        if head_end.len() == before.len() {
-            return None;
-        }
-        let is_part = |c: char| c.is_alphanumeric() || matches!(c, '_' | ':');
-        let start = head_end.trim_end_matches(is_part).len();
-        let named = |name: &str| {
-            self.program
-                .files
-                .iter()
-                .flat_map(|file| &file.document.analysis.ensembles)
-                .any(|record| {
-                    record.ensemble == name
-                        && match &record.table {
-                            EnsembleTable::Exports(namespace) => {
-                                qualify("::", namespace) == holder(command)
-                            }
-                            EnsembleTable::Explicit(entries) => entries.is_empty(),
-                        }
-                })
-        };
-        self.file
-            .command_named(&head_end[start..], place.span.start(), named)
-            .and_then(|_| u32::try_from(start).ok())
-    }
-
     /// Whether the place stands in a definition of a class that uses no
     /// command there.
     fn is_definition_word(place: &Place<'_>) -> bool {
@@ -328,7 +300,7 @@ impl Scan<'_, '_> {
             })
     }
 
-    fn looks_up_commands(&self, place: &Place<'_>) -> bool {
+    pub(super) fn looks_up_commands(&self, place: &Place<'_>) -> bool {
         traits_of(self.file, place.statement).contains(Traits::REFLECTS_COMMAND_NAMES)
             || self.has_role(
                 place.statement,

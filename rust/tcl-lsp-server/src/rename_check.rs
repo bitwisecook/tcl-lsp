@@ -27,10 +27,12 @@ use tcl_compiler::analyser::AnalysisResult;
 use tcl_lsp_core::definition::LspRange;
 use tcl_lsp_core::rename_check::{self, RenamedDocument, has_a_pattern_for_one, has_word};
 use tcl_lsp_core::rename_safety::RenameRefusal;
+use tcl_lsp_core::source_graph::RunPoint;
 use tcl_lsp_core::workspace_index::WorkspaceIndex;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{RenameParams, TextEdit, Uri, WorkspaceEdit};
 
+use crate::package_navigation::Navigation;
 use crate::{Backend, DocumentState, WorkspaceClassNames, rename_refusal_error};
 
 struct File {
@@ -149,11 +151,61 @@ impl Backend {
                 && (program.contains(uri.as_str())
                     || old.named_by.iter().any(|class| has_word(&doc.text, class)))
             {
-                files.push(self.checked_file(&uri, doc, &class_names, index).await);
+                let file = self.checked_file(&uri, doc, &class_names, index).await;
+                let is_other = match &old.command {
+                    Some(command) => {
+                        self.uses_another_release(
+                            (command, &old.name),
+                            &files[0],
+                            params,
+                            &file,
+                            index,
+                        )
+                        .await
+                    }
+                    None => false,
+                };
+                if !is_other {
+                    files.push(file);
+                }
             }
         }
         let documents: Vec<_> = files.iter().map(|file| file.renamed(changes)).collect();
         rename_check::refusal(&documents, &params.new_name)
+    }
+
+    /// Whether every place in `file` that writes the name of `command` gets it
+    /// from another release of the package than the renamed one.
+    async fn uses_another_release(
+        &self,
+        (command, name): (&str, &str),
+        requested: &File,
+        params: &RenameParams,
+        file: &File,
+        index: &WorkspaceIndex,
+    ) -> bool {
+        let prefer = self.default_package_prefer().await;
+        let resolver = self.package_resolver.read().await;
+        let navigation = Navigation::new(index, &resolver, prefer);
+        let origin = crate::symbol_point(
+            &requested.uri,
+            &requested.doc.text,
+            &requested.analysis,
+            params.text_document_position.position,
+        );
+        let Some(scope) = navigation.symbol(command, origin) else {
+            return false;
+        };
+        rename_check::word_places(&file.doc.text, name)
+            .filter_map(|at| u32::try_from(at).ok())
+            .all(|at| {
+                let point = RunPoint {
+                    uri: file.uri.as_str(),
+                    at,
+                    enclosing_body: file.analysis.innermost_definition_body_span(at),
+                };
+                scope.is_of_another_release(&navigation, point)
+            })
     }
 
     async fn checked_file(

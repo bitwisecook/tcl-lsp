@@ -639,6 +639,23 @@ impl SymbolScope {
         self.selected.contains(uri)
     }
 
+    /// Whether the code at `at` gets the command from another release: its
+    /// file is a part of one, or requires one.
+    pub(super) fn is_of_another_release(
+        &self,
+        navigation: &Navigation<'_>,
+        point: RunPoint<'_>,
+    ) -> bool {
+        let is_part = self
+            .providers
+            .values()
+            .any(|files| files.contains(point.uri));
+        let requires = || !navigation.routes(point, Some(&self.names), true).is_empty();
+        !self.ambiguous
+            && (is_part || requires())
+            && self.site(navigation, point.uri, point.at, point.enclosing_body) == Site::Other
+    }
+
     pub(super) fn site(
         &self,
         navigation: &Navigation<'_>,

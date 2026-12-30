@@ -84,6 +84,8 @@ pub struct Renamed {
     /// Another set of callers can find the method under the new name, so a file
     /// that lists the methods sees the change too.
     pub changes_export: bool,
+    /// The qualified name of the procedure.
+    pub command: Option<String>,
 }
 
 /// What the edits of `documents` rename, if it is a class, a method, a
@@ -94,8 +96,13 @@ pub fn renamed(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<Rena
     let named_by = target.kind.named_by();
     let changes_export = matches!(target.kind, Kind::Method(_))
         && starts_small(&target.name) != starts_small(new_name);
+    let command = match target.kind {
+        Kind::Procedure(command) => Some(command),
+        _ => None,
+    };
     Some(Renamed {
         name: target.name,
+        command,
         named_by,
         changes_export,
     })
@@ -113,7 +120,7 @@ fn starts_small(name: &str) -> bool {
 }
 
 /// Where `text` has `name` as a word of its own.
-fn word_places<'a>(text: &'a str, name: &'a str) -> impl Iterator<Item = usize> + 'a {
+pub fn word_places<'a>(text: &'a str, name: &'a str) -> impl Iterator<Item = usize> + 'a {
     let is_part = |c: char| c.is_alphanumeric() || c == '_';
     text.match_indices(name)
         .map(|(at, _)| at)
@@ -134,6 +141,9 @@ pub fn refusal(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<Rena
         .or_else(|| ordinary::edits_another_name(&program))
         .or_else(|| ordinary::is_the_global_one(&program))
         .or_else(|| ordinary::edits_in_an_unknown_frame(&program))
+        .or_else(|| ordinary::runs_at_another_time(&program))
+        .or_else(|| ordinary::edits_a_call_of_an_ensemble(&program))
+        .or_else(|| ordinary::is_listed_beside_a_map(&program))
         .or_else(|| ordinary::pattern_loses_it(&program, new_name))
         .or_else(|| leftovers::find(&program))
         .or_else(|| leftovers::uncertain_edit(&program))
