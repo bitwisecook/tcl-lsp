@@ -536,3 +536,20 @@ fn a_store_an_arm_reads_is_read_beside_a_guess_3675() {
         assert!(!fires(source, code), "{code}\n{source}");
     }
 }
+
+/// A guessed name leaves every other report as it is without the guess (#3675).
+#[test]
+fn a_guess_changes_no_report_of_a_loop_variable_3675() {
+    let source = "proc p {prefix} {\n\
+                  foreach p $prefix {\n\
+                  set n [ip::toHex $p]\n\
+                  if {[set m $p]} {puts $n$m}\n }\n}\n";
+    assert!(!fires(source, "W210"), "{source}");
+    let source = "package require htmlparse\n\
+                  proc p {html seed} {\n\
+                  set r $seed\n\
+                  while {![eof stdin]} {htmlparse::parse -cmd list $html; gets stdin}\n\
+                  set r 1\n\
+                  return $r\n}\n";
+    assert!(fires(source, "W220"), "{source}");
+}
