@@ -206,7 +206,7 @@ fn whole_object_and_class_payloads_retire_outside_borrows_after_actual_lifecycle
             let leases = install(&mut interpreter, class);
             MODE.with(|slot| slot.set(mode));
             if class {
-                interpreter.oo_destroy_class(target);
+                interpreter.oo_destroy_bg(target);
             } else {
                 assert_eq!(
                     interpreter.oo_destroy(target),
@@ -362,7 +362,7 @@ fn partial_definition_and_constructor_failures_finish_original_record_and_namesp
 }
 thread_local! { static ACTIVE_HEADER: Cell<*mut TclObj> = const { Cell::new(core::ptr::null_mut()) }; }
 fn destroy_active_class(interpreter: &mut Interp, _argv: &[*mut TclObj]) -> Code {
-    interpreter.oo_destroy_class(TARGET.with(Cell::get));
+    interpreter.oo_destroy_bg(TARGET.with(Cell::get));
     assert!(STAGES.with(|stages| stages.borrow().is_empty()));
     assert!(obj::allocation_is_live(ACTIVE_HEADER.with(Cell::get)));
     interpreter.set_result_bytes(b"ACTIVE");

@@ -34,7 +34,7 @@ use tcl_core_types::OoId;
 pub(super) fn oo_define_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     native_context::with_original_arguments(interp, argv, |interp, originals| {
         if argv.len() < 3 {
-            return wrong_args(interp, b"oo::define target ?arg ...?");
+            return wrong_args(interp, b"oo::define className arg ?arg ...?");
         }
         let fqn = oo_original_object!(interp, originals, 1);
         // C resolves the object first (`Tcl_GetObjectFromObj`): a name that is not
@@ -46,7 +46,9 @@ pub(super) fn oo_define_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         if !interp.oo.borrow().classes.contains_key(&fqn) {
             let mut m = oo_original_bytes!(interp, originals, 1);
             m.extend_from_slice(b" does not refer to a class");
-            return err(interp, &m);
+            let name = oo_original_bytes!(interp, originals, 1);
+            let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"CLASS", &name]);
+            return interp.error_with_code(&m, &code);
         }
         interp.oo_run_def(DefTarget::Class(fqn), argv)
     })
@@ -56,7 +58,7 @@ pub(super) fn oo_define_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 pub(super) fn oo_objdefine_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     native_context::with_original_arguments(interp, argv, |interp, originals| {
         if argv.len() < 3 {
-            return wrong_args(interp, b"oo::objdefine target ?arg ...?");
+            return wrong_args(interp, b"oo::objdefine objectName arg ?arg ...?");
         }
         let fqn = oo_original_object!(interp, originals, 1);
         if !interp.oo.borrow().objects.contains_key(&fqn) {
@@ -499,9 +501,6 @@ fn original_method_entry_unavailable(interp: &mut Interp) -> Code {
 /// `class className` (objdefine only) — change the object's class.
 pub(super) fn def_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     native_context::with_original_arguments(interp, argv, |interp, originals| {
-        if argv.len() != 2 {
-            return wrong_args(interp, b"class className");
-        }
         let obj = match def_target(interp) {
             Ok(DefTarget::Object(o)) => o,
             Ok(DefTarget::Class(_)) => {
@@ -515,10 +514,19 @@ pub(super) fn def_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         );
         // The root classes' class may not be changed (each with its own message).
         if Some(obj) == interp.oo.borrow().object_root {
-            return err(interp, b"may not modify the class of the root object class");
+            return interp.error_with_code(
+                b"may not modify the class of the root object class",
+                b"TCL OO MONKEY_BUSINESS",
+            );
         }
         if Some(obj) == interp.oo.borrow().class_root {
-            return err(interp, b"may not modify the class of the class of classes");
+            return interp.error_with_code(
+                b"may not modify the class of the class of classes",
+                b"TCL OO MONKEY_BUSINESS",
+            );
+        }
+        if argv.len() != 2 {
+            return wrong_args(interp, b"class className");
         }
         let new_cls = oo_original_object!(interp, originals, 1);
         oo_checked!(interp, target_owner.check(interp));
@@ -527,16 +535,21 @@ pub(super) fn def_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             return not_object(interp, &name);
         }
         if !interp.oo.borrow().classes.contains_key(&new_cls) {
-            let mut m = oo_original_bytes!(interp, originals, 1);
-            m.extend_from_slice(b" does not refer to a class");
-            return err(interp, &m);
+            let name = oo_original_bytes!(interp, originals, 1);
+            let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"CLASS", &name]);
+            return interp.error_with_code(b"the class of an object must be a class", &code);
         }
         // An object may not become an instance of itself.
         if new_cls == obj {
-            return err(
-                interp,
+            return interp.error_with_code(
                 b"may not change classes into an instance of themselves",
+                b"TCL OO MONKEY_BUSINESS",
             );
+        }
+        let former = interp.oo.borrow().objects.get(&obj).map(|o| o.class);
+        if former == Some(new_cls) {
+            interp.set_result_bytes(b"");
+            return Code::Ok;
         }
         // Changing the class can turn a plain object into a class (its new class is
         // `oo::class` or a metaclass) or back; keep the class-map membership in sync
@@ -567,8 +580,7 @@ pub(super) fn def_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             interp.oo_destroy_class_descendants(obj);
             oo_original_check!(interp, originals);
             oo_checked!(interp, target_owner.check(interp));
-            let retired = interp.oo.borrow_mut().classes.remove(&obj);
-            drop(retired);
+            interp.retire_original_oo_class_record(obj);
             oo_original_check!(interp, originals);
             oo_checked!(interp, target_owner.check(interp));
         }
@@ -603,9 +615,9 @@ pub(super) fn def_definitionnamespace(interp: &mut Interp, argv: &[*mut TclObj])
         );
         if Some(cls) == interp.oo.borrow().object_root || Some(cls) == interp.oo.borrow().class_root
         {
-            return err(
-                interp,
+            return interp.error_with_code(
                 b"may not modify the definition namespace of the root classes",
+                b"TCL OO MONKEY_BUSINESS",
             );
         }
         if argv.len() != 2 && argv.len() != 3 {
@@ -638,7 +650,15 @@ pub(super) fn def_definitionnamespace(interp: &mut Interp, argv: &[*mut TclObj])
                     let mut m = b"namespace \"".to_vec();
                     m.extend_from_slice(&ns_arg);
                     m.extend_from_slice(b"\" not found");
-                    return err(interp, &m);
+                    if !tcl_syntax::naming::is_absolute_bytes(&ns_arg) {
+                        let outer = interp.oo_outer_namespace();
+                        m.extend_from_slice(b" in \"");
+                        m.extend_from_slice(&interp.namespaces().qualified_name(outer));
+                        m.push(b'"');
+                    }
+                    let code =
+                        crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"NAMESPACE", &ns_arg]);
+                    return interp.error_with_code(&m, &code);
                 }
             }
         };

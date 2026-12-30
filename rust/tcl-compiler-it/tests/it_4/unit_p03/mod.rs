@@ -26,6 +26,7 @@
 //! - `analyser/param_traits`
 //! - `analyser/state`
 
+mod called_twice;
 mod foreign_classes;
 mod handlers_classes_class_definitions;
 mod handlers_classes_static_provenance;

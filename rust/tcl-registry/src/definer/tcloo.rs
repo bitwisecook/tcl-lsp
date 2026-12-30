@@ -110,6 +110,23 @@ impl TclOoDefinitionSide {
 }
 
 impl DefinitionBodyGrammar {
+    /// The definition word a full command name stands for: `method` for
+    /// `::oo::define::method` or `oo::objdefine::method`, which `oo::define`
+    /// and `oo::objdefine` run by name in 8.6.18 and 9.0.4. Any other word is
+    /// answered unchanged.
+    #[must_use]
+    pub fn unqualified_member_keyword<'a>(&self, word: &'a str) -> &'a str {
+        if self.family != DefinerFamily::TclOo || !tcl_syntax::naming::is_qualified(word.as_bytes())
+        {
+            return word;
+        }
+        let written = tcl_syntax::naming::written_command_parts(word.as_bytes());
+        match written.qualifiers.as_slice() {
+            [b"oo", b"define" | b"objdefine"] => &word[word.len() - written.simple.len()..],
+            _ => word,
+        }
+    }
+
     /// The member `word` runs: its exact spelling, or for `TclOO` a unique
     /// prefix (`meth m {} {}`), which `oo::define`'s unknown handler accepts
     /// in 8.6.18 and 9.0.4.
@@ -127,6 +144,10 @@ impl DefinitionBodyGrammar {
     ) -> Option<&'static MemberSpec> {
         if self.family != DefinerFamily::TclOo {
             return self.member(word);
+        }
+        let named = self.unqualified_member_keyword(word);
+        if named != word {
+            return self.member(named);
         }
         let on_side = || self.members.iter().filter(|member| side.admits(member));
         if let Some(exact) = on_side().find(|member| member.keyword == word) {

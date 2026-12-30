@@ -223,856 +223,6 @@ pub enum NativeResultContract {
     },
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn scoped_prefix_capture_retains_only_the_exact_native_input_dependency() {
-        let contract = NativeResultContract::NamespaceCommandPrefix;
-        let operands = [
-            crate::InvocationWord::Literal("code"),
-            crate::InvocationWord::Dynamic,
-        ];
-        for version in tcl_dialect::TclVersion::ALL {
-            let args = InvocationArguments::structured(&operands)
-                .with_dialect(tcl_native_model::InvocationDialect::for_version(version));
-            assert_eq!(contract.normal_scoped_prefix_operand(args, 1), Some(1));
-            assert_eq!(contract.normal_scoped_prefix_operand(args, 0), None);
-            assert_eq!(contract.select(args, 1), NativeResultSelection::Unknown);
-        }
-        assert_eq!(
-            contract.normal_scoped_prefix_operand(InvocationArguments::structured(&operands), 1),
-            None
-        );
-        let jim = crate::model::ingress::resolve_known_environment("jim")
-            .unwrap()
-            .unit_profile();
-        let args = InvocationArguments::structured(&operands)
-            .with_dialect(tcl_native_model::InvocationDialect::of_profile(jim));
-        assert_eq!(contract.normal_scoped_prefix_operand(args, 1), None);
-        let expanded = [
-            crate::InvocationWord::Literal("code"),
-            crate::InvocationWord::Expanded,
-        ];
-        let args = InvocationArguments::structured(&expanded).with_dialect(
-            tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V9_1),
-        );
-        assert_eq!(contract.normal_scoped_prefix_operand(args, 1), None);
-    }
-
-    #[test]
-    fn list_intrinsic_code_retains_unknown_effects_and_requires_native_cardinality() {
-        // Source-inspection proof: naming.list.constructor-intrinsic-return-code
-        // docs/design/analysis/name-resolution-proofs/list-constructor-intrinsic-return-code.md
-        let contract = NativeResultContract::ListArguments { from: 0 };
-        let operands = [
-            crate::InvocationWord::Dynamic,
-            crate::InvocationWord::KnownBytes(b"\xff\0"),
-        ];
-        let mut dialects = tcl_dialect::TclVersion::ALL
-            .map(tcl_native_model::InvocationDialect::for_version)
-            .to_vec();
-        dialects.push(tcl_native_model::InvocationDialect::of_point(
-            tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
-        ));
-        for dialect in dialects {
-            for words in [&[][..], operands.as_slice()] {
-                let args = InvocationArguments::structured(words).with_dialect(dialect);
-                assert_eq!(
-                    contract.list_constructor_completion_code(args, 0),
-                    Some(crate::completion::CompletionCode::Ok)
-                );
-                assert_eq!(contract.list_constructor_completion_code(args, 1), None);
-                assert_eq!(
-                    NativeResultContract::ListArguments { from: 1 }
-                        .list_constructor_completion_code(args, 0),
-                    None
-                );
-            }
-            for words in [
-                [crate::InvocationWord::Expanded],
-                [crate::InvocationWord::Opaque],
-            ] {
-                let args = InvocationArguments::structured(&words).with_dialect(dialect);
-                assert_eq!(contract.list_constructor_completion_code(args, 0), None);
-            }
-        }
-        assert_eq!(
-            contract
-                .list_constructor_completion_code(InvocationArguments::structured(&operands), 0),
-            None
-        );
-        let hosted = tcl_dialect::DialectProfile::find("f5-irules").unwrap();
-        let args = InvocationArguments::structured(&operands)
-            .with_dialect(tcl_native_model::InvocationDialect::of_profile(hosted));
-        assert_eq!(contract.list_constructor_completion_code(args, 0), None);
-    }
-
-    #[test]
-    fn arithmetic_sequence_provider_requires_actual_native_result_axes() {
-        let contract = NativeResultContract::ArithmeticSequence;
-        let operands = [crate::InvocationWord::Dynamic];
-        for version in tcl_dialect::TclVersion::ALL {
-            let args = InvocationArguments::structured(&operands)
-                .with_dialect(tcl_native_model::InvocationDialect::for_version(version));
-            assert_eq!(
-                contract.normal_list_method_provider(args, 0),
-                (version >= tcl_dialect::TclVersion::V9_0)
-                    .then_some(NativeListMethodProvider::ArithmeticSequence)
-            );
-            assert_eq!(contract.select(args, 0), NativeResultSelection::Unknown);
-            assert_eq!(contract.normal_list_method_provider(args, 1), None);
-        }
-        let jim = InvocationArguments::structured(&operands).with_dialect(
-            tcl_native_model::InvocationDialect::of_point(
-                tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
-            ),
-        );
-        assert_eq!(contract.normal_list_method_provider(jim, 0), None);
-        assert_eq!(
-            contract.normal_list_method_provider(InvocationArguments::structured(&operands), 0),
-            None
-        );
-        assert_eq!(
-            NativeResultContract::ListArguments { from: 0 }.normal_list_method_provider(jim, 0),
-            None
-        );
-        assert!(NativeListMethodProvider::ArithmeticSequence.length_is_read_only());
-    }
-
-    #[test]
-    fn increment_store_shape_requires_selected_arithmetic_without_result_donation() {
-        use tcl_dialect::{NativeArithmetic, TclVersion};
-        let contract = NativeResultContract::IncrementStore;
-        let words = [
-            crate::InvocationWord::Dynamic,
-            crate::InvocationWord::Dynamic,
-        ];
-        for (dialect, arithmetic) in [
-            (
-                tcl_native_model::InvocationDialect::for_version(TclVersion::V8_4),
-                NativeArithmetic::Tcl84Wide,
-            ),
-            (
-                tcl_native_model::InvocationDialect::for_version(TclVersion::V8_6),
-                NativeArithmetic::TclBignum,
-            ),
-            (
-                tcl_native_model::InvocationDialect::of_point(
-                    tcl_dialect::model::DialectPoint::canonical(
-                        tcl_dialect::model::Release::JIM_0_84,
-                    ),
-                ),
-                NativeArithmetic::JimWide,
-            ),
-        ] {
-            let args = InvocationArguments::structured(&words).with_dialect(dialect);
-            assert_eq!(
-                contract.normal_numeric_store_production(args, 0),
-                Some(NativeNumericStoreProduction::Increment { arithmetic })
-            );
-            assert_eq!(contract.select(args, 0), NativeResultSelection::Unknown);
-            assert_eq!(
-                contract.normal_numeric_store_production(
-                    InvocationArguments::structured(&words[..1]).with_dialect(dialect),
-                    0,
-                ),
-                Some(NativeNumericStoreProduction::Increment { arithmetic })
-            );
-            assert_eq!(
-                contract.normal_numeric_store_production(
-                    InvocationArguments::structured(&[crate::InvocationWord::Expanded])
-                        .with_dialect(dialect),
-                    0,
-                ),
-                None
-            );
-            assert_eq!(
-                NativeResultContract::ListArguments { from: 0 }
-                    .normal_numeric_store_production(args, 0),
-                None
-            );
-            for literals in [Vec::new(), vec!["x", "1", "extra"]] {
-                assert_eq!(
-                    contract.normal_numeric_store_production(
-                        InvocationArguments::literals(&literals).with_dialect(dialect),
-                        0,
-                    ),
-                    None
-                );
-            }
-        }
-        assert_eq!(
-            contract.normal_numeric_store_production(InvocationArguments::structured(&words), 0),
-            None
-        );
-    }
-
-    #[test]
-    fn native_range_shape_requires_known_nonempty_ordinary_selection() {
-        use crate::representation::OrdinaryContainerRepresentation as Ordinary;
-        use tcl_syntax::value::ValueRepresentation;
-        let contract = NativeResultContract::ListRange {
-            list_at: 0,
-            first_at: 1,
-            last_at: 2,
-        };
-        for version in tcl_dialect::TclVersion::ALL {
-            let dialect = tcl_native_model::InvocationDialect::for_version(version);
-            let args = InvocationArguments::literals(&["prefix", "a b c", "0", "end"])
-                .with_dialect(dialect);
-            let selected = contract.select(args, 1);
-            assert_eq!(
-                selected,
-                NativeResultSelection::ListRange {
-                    list_at: 1,
-                    first_at: 2,
-                    last_at: 3,
-                }
-            );
-            assert_eq!(
-                selected.ordinary_list_range_representation(args, Ordinary::List, 3),
-                Some(ValueRepresentation::List)
-            );
-            assert_eq!(
-                selected.ordinary_list_range_representation(args, Ordinary::Dictionary, 0),
-                None
-            );
-            assert_eq!(
-                selected.created_representation(
-                    dialect,
-                    crate::native_compilation::NativeCompilationContext::default(),
-                ),
-                ValueRepresentation::Unknown
-            );
-            let empty = InvocationArguments::literals(&["prefix", "a b c", "3", "end"])
-                .with_dialect(dialect);
-            assert_eq!(
-                selected.ordinary_list_range_representation(empty, Ordinary::List, 3),
-                None
-            );
-            let dynamic = [
-                crate::InvocationWord::Literal("a b c"),
-                crate::InvocationWord::Dynamic,
-                crate::InvocationWord::Literal("end"),
-            ];
-            let unknown = InvocationArguments::structured(&dynamic).with_dialect(dialect);
-            assert_eq!(
-                contract
-                    .select(unknown, 0)
-                    .ordinary_list_range_representation(unknown, Ordinary::List, 3),
-                None
-            );
-        }
-        let jim = tcl_native_model::InvocationDialect::of_point(
-            tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
-        );
-        let jim_args = InvocationArguments::literals(&["a b c", "0", "end"]).with_dialect(jim);
-        assert_eq!(
-            contract
-                .select(jim_args, 0)
-                .ordinary_list_range_representation(jim_args, Ordinary::List, 3),
-            Some(ValueRepresentation::List)
-        );
-        let args = InvocationArguments::literals(&["a b c", "0", "end"]);
-        assert_eq!(
-            contract
-                .select(args, 0)
-                .ordinary_list_range_representation(args, Ordinary::List, 3),
-            None
-        );
-        assert_eq!(
-            contract.select(InvocationArguments::literals(&["a b c", "0"]), 0),
-            NativeResultSelection::InvalidArguments
-        );
-        let expanded = [crate::InvocationWord::Expanded];
-        assert_eq!(
-            contract.select(InvocationArguments::structured(&expanded), 0),
-            NativeResultSelection::Unknown
-        );
-    }
-
-    #[test]
-    fn ordinary_range_bytes_require_selected_native_serialization() {
-        use crate::representation::OrdinaryContainerRepresentation as Ordinary;
-        let contract = NativeResultContract::ListRange {
-            list_at: 0,
-            first_at: 1,
-            last_at: 2,
-        };
-        let mut dialects = tcl_dialect::TclVersion::ALL
-            .into_iter()
-            .map(tcl_native_model::InvocationDialect::for_version)
-            .collect::<Vec<_>>();
-        dialects.push(tcl_native_model::InvocationDialect::of_point(
-            tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
-        ));
-        for dialect in dialects {
-            for (list, first, last, length, expected) in [
-                ("  a   b  c  ", "0", "end", 3, Some("a b c")),
-                ("  a   b  c  ", "-100", "100", 3, Some("a b c")),
-                ("\"a\" {b} c", "0", "1", 3, Some("a b")),
-                ("7", "0", "1", 1, Some("7")),
-                ("a b c", "3", "end", 3, None),
-                ("a b c", "0", "1", 4, None),
-                (
-                    "x #value end",
-                    "1",
-                    "1",
-                    3,
-                    Some(
-                        if dialect.tcl_version == Some(tcl_dialect::TclVersion::V8_4) {
-                            "#value"
-                        } else {
-                            "{#value}"
-                        },
-                    ),
-                ),
-                ("x {a b} end", "1", "1", 3, Some("{a b}")),
-                ("x é end", "1", "1", 3, Some("é")),
-            ] {
-                let literals = [list, first, last];
-                let arguments = InvocationArguments::literals(&literals).with_dialect(dialect);
-                assert_eq!(
-                    contract
-                        .select(arguments, 0)
-                        .ordinary_range_literal_result(arguments, Ordinary::List, length,)
-                        .as_deref(),
-                    expected,
-                    "{dialect:?}: {literals:?}"
-                );
-            }
-        }
-        let arguments = InvocationArguments::literals(&["a b", "0", "1"]);
-        assert_eq!(
-            contract.select(arguments, 0).ordinary_range_literal_result(
-                arguments,
-                Ordinary::List,
-                2
-            ),
-            None
-        );
-        let words = [
-            crate::InvocationWord::Dynamic,
-            crate::InvocationWord::Literal("0"),
-            crate::InvocationWord::Literal("1"),
-        ];
-        let arguments = InvocationArguments::structured(&words).with_dialect(
-            tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6),
-        );
-        assert_eq!(
-            contract.select(arguments, 0).ordinary_range_literal_result(
-                arguments,
-                Ordinary::List,
-                2
-            ),
-            None
-        );
-    }
-
-    #[test]
-    fn list_construction_keeps_literal_pool_reuse_separate_from_native_list() {
-        use crate::native_compilation::{
-            NativeCompilationContext, NativeCompilationFrame, NativeCompilationGuard,
-            NativeCompilationMode, NativeCompilationSelection as Selection,
-            NativeCompilationWordShape as Shape,
-        };
-        use ListResultConstruction as Construction;
-        let context = NativeCompilationContext {
-            mode: NativeCompilationMode::BytecodeObject,
-            frame: NativeCompilationFrame::ProcedureCode,
-            ..Default::default()
-        };
-        let selected = Selection::Inline {
-            operation: crate::SemanticOperationId::Invoke,
-            guard: NativeCompilationGuard::BeforeArguments,
-        };
-        let result = NativeResultSelection::ListArguments { from: 0, len: 2 };
-        for version in tcl_dialect::TclVersion::ALL {
-            let dialect = tcl_native_model::InvocationDialect::for_version(version);
-            let literal = result.list_construction(
-                dialect,
-                context,
-                selected,
-                &[Shape::Literal, Shape::BackslashLiteral],
-            );
-            assert_eq!(
-                literal,
-                if version < tcl_dialect::TclVersion::V8_6 {
-                    Construction::Fresh
-                } else {
-                    Construction::SharedLiteral
-                }
-            );
-            assert_eq!(
-                result.list_construction(
-                    dialect,
-                    context,
-                    selected,
-                    &[Shape::Substituted, Shape::Literal]
-                ),
-                Construction::Fresh
-            );
-            assert_eq!(
-                result.list_construction(dialect, context, Selection::Generic, &[]),
-                Construction::Fresh
-            );
-            for shape in [Shape::Expanded, Shape::Opaque] {
-                assert_eq!(
-                    result.list_construction(dialect, context, selected, &[shape, Shape::Literal]),
-                    Construction::Unknown
-                );
-            }
-            assert_eq!(
-                result.list_construction(
-                    dialect,
-                    context,
-                    Selection::Unknown,
-                    &[Shape::Substituted, Shape::Literal]
-                ),
-                Construction::Unknown
-            );
-        }
-    }
-
-    #[test]
-    fn direct_list_construction_requires_the_actual_native_family() {
-        use tcl_syntax::value::ValueRepresentation;
-        let result = NativeResultSelection::ListArguments { from: 0, len: 1 };
-        let context = crate::native_compilation::NativeCompilationContext {
-            mode: crate::native_compilation::NativeCompilationMode::Direct,
-            ..Default::default()
-        };
-        let actual =
-            tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6);
-        assert_eq!(
-            result.created_representation(actual, context),
-            ValueRepresentation::List
-        );
-        for family in [None, Some(tcl_dialect::model::Family::F5Irules)] {
-            let assist = tcl_native_model::InvocationDialect {
-                core_point: None,
-                native_family: family,
-                ..actual
-            };
-            assert_eq!(
-                result.created_representation(assist, context),
-                ValueRepresentation::Unknown
-            );
-            assert_eq!(
-                result.list_construction(
-                    assist,
-                    context,
-                    crate::native_compilation::NativeCompilationSelection::Generic,
-                    &[],
-                ),
-                ListResultConstruction::Unknown
-            );
-        }
-    }
-
-    #[test]
-    fn dictionary_value_result_uses_native_keys_without_representation_donation() {
-        let contract = NativeResultContract::DictionaryValue {
-            dictionary_at: 0,
-            keys_from: 1,
-        };
-        let dialect =
-            tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6);
-        for (words, expected) in [
-            (
-                vec!["get", "nested {y OLD y NEW}", "nested", "y"],
-                Some("NEW"),
-            ),
-            (vec!["get", "nested {y NEW}", "nested", "missing"], None),
-            (vec!["get", "nested {y}", "nested", "y"], None),
-        ] {
-            let arguments = InvocationArguments::literals(&words).with_dialect(dialect);
-            let selection = contract.select(arguments, 1);
-            assert_eq!(
-                selection.dictionary_literal_result(arguments).as_deref(),
-                expected
-            );
-            assert_eq!(
-                selection.created_representation(
-                    dialect,
-                    crate::native_compilation::NativeCompilationContext::default(),
-                ),
-                tcl_syntax::value::ValueRepresentation::Unknown
-            );
-        }
-        assert_eq!(
-            contract.select(InvocationArguments::literals(&["get", "x 1"]), 1),
-            NativeResultSelection::Unknown
-        );
-        let dynamic = [
-            crate::InvocationWord::Literal("get"),
-            crate::InvocationWord::Literal("x 1"),
-            crate::InvocationWord::Dynamic,
-        ];
-        let arguments = InvocationArguments::structured(&dynamic).with_dialect(dialect);
-        assert!(
-            contract
-                .select(arguments, 1)
-                .dictionary_literal_result(arguments)
-                .is_none()
-        );
-        let unexpanded = [
-            crate::InvocationWord::Literal("get"),
-            crate::InvocationWord::Expanded,
-        ];
-        assert_eq!(
-            contract.select(InvocationArguments::structured(&unexpanded), 1),
-            NativeResultSelection::Unknown
-        );
-        let without_dialect = InvocationArguments::literals(&["get", "x 1", "x"]);
-        assert!(
-            contract
-                .select(without_dialect, 1)
-                .dictionary_literal_result(without_dialect)
-                .is_none()
-        );
-    }
-
-    #[test]
-    fn constant_success_result_does_not_invent_completion_or_object_representation() {
-        let arguments = [crate::InvocationWord::Expanded];
-        assert_eq!(
-            NativeResultContract::EmptyString
-                .select(InvocationArguments::structured(&arguments), 0),
-            NativeResultSelection::EmptyString
-        );
-        assert_eq!(
-            NativeResultSelection::EmptyString.created_representation(
-                tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6),
-                crate::native_compilation::NativeCompilationContext::default()
-            ),
-            tcl_syntax::value::ValueRepresentation::Unknown
-        );
-    }
-
-    #[test]
-    fn return_result_positions_share_native_option_validation() {
-        for version in tcl_dialect::TclVersion::ALL {
-            let dialect = tcl_native_model::InvocationDialect::for_version(version);
-            for (words, expected) in [
-                (vec![], NativeResultSelection::EmptyString),
-                (vec!["value"], NativeResultSelection::Argument(0)),
-                (vec!["-code"], NativeResultSelection::Argument(0)),
-                (vec!["-code", "ok"], NativeResultSelection::EmptyString),
-                (
-                    vec!["-code", "ok", "value"],
-                    NativeResultSelection::Argument(2),
-                ),
-                // Native worker383 ordinary_pair: C84 error, C85–C91 empty result.
-                (
-                    vec!["one", "two"],
-                    if version == tcl_dialect::TclVersion::V8_4 {
-                        NativeResultSelection::InvalidArguments
-                    } else {
-                        NativeResultSelection::EmptyString
-                    },
-                ),
-                (
-                    vec!["-code", "wrong", "value"],
-                    NativeResultSelection::InvalidArguments,
-                ),
-            ] {
-                let args = InvocationArguments::literals(&words).with_dialect(dialect);
-                assert_eq!(
-                    NativeResultContract::ReturnResult.select(args, 0),
-                    expected,
-                    "{version:?}: {words:?}"
-                );
-            }
-        }
-        assert_eq!(
-            NativeResultContract::ReturnResult.select(InvocationArguments::literals(&["value"]), 0),
-            NativeResultSelection::Unknown
-        );
-    }
-
-    #[test]
-    fn existence_result_retains_subcommand_offset_and_exact_arity() {
-        let contract = NativeResultContract::VariableExistence { variable_at: 0 };
-        assert_eq!(
-            contract.select(InvocationArguments::literals(&["exists", "x"]), 1),
-            NativeResultSelection::VariableExistence { variable_at: 1 }
-        );
-        for words in [&["exists"][..], &["exists", "x", "y"][..]] {
-            assert_eq!(
-                contract.select(InvocationArguments::literals(words), 1),
-                NativeResultSelection::InvalidArguments
-            );
-        }
-    }
-
-    #[test]
-    fn dictionary_construction_uses_the_selected_native_writer() {
-        use tcl_dialect::model::{DialectPoint, Release};
-        let words = ["x", "old", "x", "a] b"];
-        let contract = NativeResultContract::DictionaryArguments { from: 0 };
-        for (release, expected) in [
-            (Release::TCL_8_6, "x {a] b}"),
-            (Release::JIM_0_84, "x a\\]\\ b"),
-        ] {
-            let dialect =
-                tcl_native_model::InvocationDialect::of_point(DialectPoint::canonical(release));
-            let arguments = crate::InvocationArguments::literals(&words).with_dialect(dialect);
-            assert_eq!(
-                contract
-                    .select(arguments, 0)
-                    .dictionary_literal_result(arguments)
-                    .as_deref(),
-                Some(expected)
-            );
-        }
-    }
-
-    #[test]
-    fn dictionary_results_keep_offsets_duplicate_keys_and_unknown_values() {
-        let words = ["create", "a", "1", "b", "2", "a", "3"];
-        let arguments = InvocationArguments::literals(&words);
-        let contract = NativeResultContract::DictionaryArguments { from: 0 };
-        let selected = contract.select(arguments, 1);
-        assert_eq!(
-            selected,
-            NativeResultSelection::DictionaryArguments { from: 1, len: 6 }
-        );
-        assert_eq!(
-            selected.dictionary_literal_result(arguments).as_deref(),
-            Some("a 3 b 2")
-        );
-        assert_eq!(
-            contract.select(InvocationArguments::literals(&["create", "a"]), 1),
-            NativeResultSelection::InvalidArguments
-        );
-        let unknown = [
-            crate::InvocationWord::Literal("a"),
-            crate::InvocationWord::Dynamic,
-        ];
-        let arguments = InvocationArguments::structured(&unknown);
-        assert!(
-            contract
-                .select(arguments, 0)
-                .dictionary_literal_result(arguments)
-                .is_none()
-        );
-        let expanded = [crate::InvocationWord::Expanded];
-        assert_eq!(
-            contract.select(InvocationArguments::structured(&expanded), 0),
-            NativeResultSelection::Unknown
-        );
-    }
-
-    #[test]
-    fn list_result_keeps_structural_offsets_and_missing_cell_policy_is_explicit() {
-        let args = InvocationArguments::literals(&["subcommand", "prefix", "value"]);
-        assert_eq!(
-            NativeResultContract::ListArguments { from: 1 }.select(args, 1),
-            NativeResultSelection::ListArguments { from: 2, len: 1 }
-        );
-        let dialect =
-            tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6);
-        assert_eq!(
-            VariableResultPhase::AfterWrite.missing_cell_result(dialect),
-            NativeResultSelection::EmptyString
-        );
-        assert_eq!(
-            VariableResultPhase::AfterRead.missing_cell_result(dialect),
-            NativeResultSelection::InvalidArguments
-        );
-    }
-
-    /// `lrepeat` builds an ordinary list in C Tcl 8.5–9.0 when it has
-    /// elements; 9.1 switches to `lrepeatType` from 100 elements.
-    #[test]
-    fn list_repeat_is_an_ordinary_list_below_the_abstract_threshold() {
-        use tcl_dialect::TclVersion;
-        use tcl_syntax::value::ValueRepresentation::{List, Unknown};
-        let contract = NativeResultContract::ListRepeat { count_at: 0 };
-        let compilation = crate::native_compilation::NativeCompilationContext::default();
-        let represent = |count: &str, values: usize, version| {
-            let mut words = vec![count];
-            words.extend(std::iter::repeat_n("a", values));
-            contract
-                .select(InvocationArguments::literals(&words), 0)
-                .created_representation(
-                    tcl_native_model::InvocationDialect::for_version(version),
-                    compilation,
-                )
-        };
-        for version in TclVersion::ALL {
-            let at_least_8_5 = version >= TclVersion::V8_5;
-            assert_eq!(
-                represent("3", 2, version),
-                if at_least_8_5 { List } else { Unknown }
-            );
-            assert_eq!(represent("0", 1, version), Unknown);
-            assert_eq!(represent("3", 0, version), Unknown);
-            assert_eq!(
-                represent("50", 2, version),
-                if at_least_8_5 && version < TclVersion::V9_1 {
-                    List
-                } else {
-                    Unknown
-                }
-            );
-            assert_eq!(
-                represent("99", 1, version),
-                if at_least_8_5 { List } else { Unknown }
-            );
-            for count in ["010", "+3", " 3", "0x3", "3.0"] {
-                assert_eq!(represent(count, 1, version), Unknown, "{count}");
-            }
-        }
-        assert_eq!(
-            contract.select(InvocationArguments::literals(&[]), 0),
-            NativeResultSelection::InvalidArguments
-        );
-        assert_eq!(
-            contract.select(InvocationArguments::literals(&["2", "a", "b"]), 0),
-            NativeResultSelection::ListRepeat {
-                repetitions: 2,
-                from: 1,
-                len: 2
-            }
-        );
-    }
-
-    /// `lreverse` copies into an ordinary list in C Tcl 8.5–9.0 when it has
-    /// elements; 9.1 copies only an actual `tclListType` below 100 elements.
-    #[test]
-    fn list_reverse_is_ordinary_only_where_the_release_copies() {
-        use crate::representation::OrdinaryContainerRepresentation::{Dictionary, List as ListRep};
-        use tcl_dialect::TclVersion;
-        use tcl_syntax::value::ValueRepresentation::List;
-        let contract = NativeResultContract::ListReverse { list_at: 0 };
-        let hundred = vec!["x"; 100].join(" ");
-        for version in TclVersion::ALL {
-            let dialect = tcl_native_model::InvocationDialect::for_version(version);
-            let reverse = |list: &str, exact, length| {
-                let words = [list];
-                let args = InvocationArguments::literals(&words).with_dialect(dialect);
-                contract
-                    .select(args, 0)
-                    .ordinary_list_reverse_result(args, exact, length)
-            };
-            let copies = version >= TclVersion::V8_5;
-            let any_input = copies && version < TclVersion::V9_1;
-            let expected = |bytes: &str| Some((List, Some(bytes.to_owned())));
-            assert_eq!(
-                reverse("a {b c} d", Some(ListRep), 3),
-                copies.then(|| (List, Some("d {b c} a".to_owned()))),
-                "{version:?}"
-            );
-            for exact in [None, Some(Dictionary)] {
-                assert_eq!(
-                    reverse("a b", exact, 2),
-                    if any_input { expected("b a") } else { None },
-                    "{version:?}"
-                );
-            }
-            assert_eq!(
-                reverse("a", Some(ListRep), 1),
-                if any_input { expected("a") } else { None },
-                "{version:?}"
-            );
-            assert_eq!(reverse("", Some(ListRep), 0), None, "{version:?}");
-            assert_eq!(
-                reverse(&hundred, Some(ListRep), 100),
-                if any_input { expected(&hundred) } else { None },
-                "{version:?}"
-            );
-            assert_eq!(
-                reverse("a b", Some(ListRep), 3),
-                copies.then_some((List, None)),
-                "{version:?}"
-            );
-        }
-        assert_eq!(
-            contract.select(InvocationArguments::literals(&["a", "b"]), 0),
-            NativeResultSelection::InvalidArguments
-        );
-        assert_eq!(
-            contract.select(InvocationArguments::literals(&["a b"]), 0),
-            NativeResultSelection::ListReverse { list_at: 0 }
-        );
-    }
-
-    /// A plain byte-ordered sort selects its list and builds an ordinary list.
-    #[test]
-    fn a_plain_sort_is_an_ordinary_list_with_sorted_bytes() {
-        use tcl_dialect::TclVersion;
-        use tcl_syntax::value::ValueRepresentation::{List, Unknown};
-        let contract = NativeResultContract::ListSort;
-        let compilation = crate::native_compilation::NativeCompilationContext::default();
-        for version in TclVersion::ALL {
-            let dialect = tcl_native_model::InvocationDialect::for_version(version);
-            let selected = |words: &[&str]| {
-                let args = InvocationArguments::literals(words).with_dialect(dialect);
-                let selection = contract.select(args, 0);
-                (
-                    selection.created_representation(dialect, compilation),
-                    selection.sorted_literal_result(args),
-                )
-            };
-            assert_eq!(
-                selected(&["-decreasing", "a c b"]),
-                (List, Some("c b a".to_owned()))
-            );
-            assert_eq!(selected(&[""]), (Unknown, Some(String::new())));
-            assert_eq!(selected(&["-integer", "2 1"]), (Unknown, None));
-        }
-        assert_eq!(
-            contract.select(InvocationArguments::literals(&[]), 0),
-            NativeResultSelection::InvalidArguments
-        );
-    }
-
-    /// `concat` builds a fresh string once a nonempty pool literal forces its
-    /// string path; `join` does for two or more elements and a nonempty separator.
-    #[test]
-    fn concat_and_join_build_fresh_strings_only_on_their_string_paths() {
-        use tcl_dialect::TclVersion;
-        let concat = NativeResultContract::ListConcat { from: 0 };
-        let join = NativeResultContract::StringJoin { list_at: 0 };
-        for version in TclVersion::ALL {
-            let dialect = tcl_native_model::InvocationDialect::for_version(version);
-            let result = |contract: NativeResultContract, words: &[&str], pooled: bool| {
-                let args = InvocationArguments::literals(words).with_dialect(dialect);
-                contract
-                    .select(args, 0)
-                    .fresh_string_result(args, |_| pooled)
-            };
-            assert_eq!(
-                result(concat, &[" a b ", "c"], true).as_deref(),
-                Some("a b c"),
-                "{version:?}"
-            );
-            assert_eq!(result(concat, &["a b", "c"], false), None, "{version:?}");
-            assert_eq!(result(concat, &["", ""], true), None, "{version:?}");
-            assert_eq!(
-                result(join, &["a {b c} d"], false).as_deref(),
-                Some("a b c d"),
-                "{version:?}"
-            );
-            assert_eq!(
-                result(join, &["a b", ", "], false).as_deref(),
-                Some("a, b"),
-                "{version:?}"
-            );
-            assert_eq!(result(join, &["a"], true), None, "{version:?}");
-            assert_eq!(result(join, &["a b", ""], true), None, "{version:?}");
-        }
-        assert_eq!(
-            join.select(InvocationArguments::literals(&["a", "b", "c"]), 0),
-            NativeResultSelection::InvalidArguments
-        );
-    }
-}
-
 /// Structural result dependency after the exact native argv shape is selected.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum NativeResultSelection {
@@ -1932,5 +1082,855 @@ fn select_list_range(count: usize, offset: usize, positions: [u8; 3]) -> NativeR
             }
         }
         _ => NativeResultSelection::InvalidArguments,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scoped_prefix_capture_retains_only_the_exact_native_input_dependency() {
+        let contract = NativeResultContract::NamespaceCommandPrefix;
+        let operands = [
+            crate::InvocationWord::Literal("code"),
+            crate::InvocationWord::Dynamic,
+        ];
+        for version in tcl_dialect::TclVersion::ALL {
+            let args = InvocationArguments::structured(&operands)
+                .with_dialect(tcl_native_model::InvocationDialect::for_version(version));
+            assert_eq!(contract.normal_scoped_prefix_operand(args, 1), Some(1));
+            assert_eq!(contract.normal_scoped_prefix_operand(args, 0), None);
+            assert_eq!(contract.select(args, 1), NativeResultSelection::Unknown);
+        }
+        assert_eq!(
+            contract.normal_scoped_prefix_operand(InvocationArguments::structured(&operands), 1),
+            None
+        );
+        let jim = crate::model::ingress::resolve_known_environment("jim")
+            .unwrap()
+            .unit_profile();
+        let args = InvocationArguments::structured(&operands)
+            .with_dialect(tcl_native_model::InvocationDialect::of_profile(jim));
+        assert_eq!(contract.normal_scoped_prefix_operand(args, 1), None);
+        let expanded = [
+            crate::InvocationWord::Literal("code"),
+            crate::InvocationWord::Expanded,
+        ];
+        let args = InvocationArguments::structured(&expanded).with_dialect(
+            tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V9_1),
+        );
+        assert_eq!(contract.normal_scoped_prefix_operand(args, 1), None);
+    }
+
+    #[test]
+    fn list_intrinsic_code_retains_unknown_effects_and_requires_native_cardinality() {
+        // Source-inspection proof: naming.list.constructor-intrinsic-return-code
+        // docs/design/analysis/name-resolution-proofs/list-constructor-intrinsic-return-code.md
+        let contract = NativeResultContract::ListArguments { from: 0 };
+        let operands = [
+            crate::InvocationWord::Dynamic,
+            crate::InvocationWord::KnownBytes(b"\xff\0"),
+        ];
+        let mut dialects = tcl_dialect::TclVersion::ALL
+            .map(tcl_native_model::InvocationDialect::for_version)
+            .to_vec();
+        dialects.push(tcl_native_model::InvocationDialect::of_point(
+            tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
+        ));
+        for dialect in dialects {
+            for words in [&[][..], operands.as_slice()] {
+                let args = InvocationArguments::structured(words).with_dialect(dialect);
+                assert_eq!(
+                    contract.list_constructor_completion_code(args, 0),
+                    Some(crate::completion::CompletionCode::Ok)
+                );
+                assert_eq!(contract.list_constructor_completion_code(args, 1), None);
+                assert_eq!(
+                    NativeResultContract::ListArguments { from: 1 }
+                        .list_constructor_completion_code(args, 0),
+                    None
+                );
+            }
+            for words in [
+                [crate::InvocationWord::Expanded],
+                [crate::InvocationWord::Opaque],
+            ] {
+                let args = InvocationArguments::structured(&words).with_dialect(dialect);
+                assert_eq!(contract.list_constructor_completion_code(args, 0), None);
+            }
+        }
+        assert_eq!(
+            contract
+                .list_constructor_completion_code(InvocationArguments::structured(&operands), 0),
+            None
+        );
+        let hosted = tcl_dialect::DialectProfile::find("f5-irules").unwrap();
+        let args = InvocationArguments::structured(&operands)
+            .with_dialect(tcl_native_model::InvocationDialect::of_profile(hosted));
+        assert_eq!(contract.list_constructor_completion_code(args, 0), None);
+    }
+
+    #[test]
+    fn arithmetic_sequence_provider_requires_actual_native_result_axes() {
+        let contract = NativeResultContract::ArithmeticSequence;
+        let operands = [crate::InvocationWord::Dynamic];
+        for version in tcl_dialect::TclVersion::ALL {
+            let args = InvocationArguments::structured(&operands)
+                .with_dialect(tcl_native_model::InvocationDialect::for_version(version));
+            assert_eq!(
+                contract.normal_list_method_provider(args, 0),
+                (version >= tcl_dialect::TclVersion::V9_0)
+                    .then_some(NativeListMethodProvider::ArithmeticSequence)
+            );
+            assert_eq!(contract.select(args, 0), NativeResultSelection::Unknown);
+            assert_eq!(contract.normal_list_method_provider(args, 1), None);
+        }
+        let jim = InvocationArguments::structured(&operands).with_dialect(
+            tcl_native_model::InvocationDialect::of_point(
+                tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
+            ),
+        );
+        assert_eq!(contract.normal_list_method_provider(jim, 0), None);
+        assert_eq!(
+            contract.normal_list_method_provider(InvocationArguments::structured(&operands), 0),
+            None
+        );
+        assert_eq!(
+            NativeResultContract::ListArguments { from: 0 }.normal_list_method_provider(jim, 0),
+            None
+        );
+        assert!(NativeListMethodProvider::ArithmeticSequence.length_is_read_only());
+    }
+
+    #[test]
+    fn increment_store_shape_requires_selected_arithmetic_without_result_donation() {
+        use tcl_dialect::{NativeArithmetic, TclVersion};
+        let contract = NativeResultContract::IncrementStore;
+        let words = [
+            crate::InvocationWord::Dynamic,
+            crate::InvocationWord::Dynamic,
+        ];
+        for (dialect, arithmetic) in [
+            (
+                tcl_native_model::InvocationDialect::for_version(TclVersion::V8_4),
+                NativeArithmetic::Tcl84Wide,
+            ),
+            (
+                tcl_native_model::InvocationDialect::for_version(TclVersion::V8_6),
+                NativeArithmetic::TclBignum,
+            ),
+            (
+                tcl_native_model::InvocationDialect::of_point(
+                    tcl_dialect::model::DialectPoint::canonical(
+                        tcl_dialect::model::Release::JIM_0_84,
+                    ),
+                ),
+                NativeArithmetic::JimWide,
+            ),
+        ] {
+            let args = InvocationArguments::structured(&words).with_dialect(dialect);
+            assert_eq!(
+                contract.normal_numeric_store_production(args, 0),
+                Some(NativeNumericStoreProduction::Increment { arithmetic })
+            );
+            assert_eq!(contract.select(args, 0), NativeResultSelection::Unknown);
+            assert_eq!(
+                contract.normal_numeric_store_production(
+                    InvocationArguments::structured(&words[..1]).with_dialect(dialect),
+                    0,
+                ),
+                Some(NativeNumericStoreProduction::Increment { arithmetic })
+            );
+            assert_eq!(
+                contract.normal_numeric_store_production(
+                    InvocationArguments::structured(&[crate::InvocationWord::Expanded])
+                        .with_dialect(dialect),
+                    0,
+                ),
+                None
+            );
+            assert_eq!(
+                NativeResultContract::ListArguments { from: 0 }
+                    .normal_numeric_store_production(args, 0),
+                None
+            );
+            for literals in [Vec::new(), vec!["x", "1", "extra"]] {
+                assert_eq!(
+                    contract.normal_numeric_store_production(
+                        InvocationArguments::literals(&literals).with_dialect(dialect),
+                        0,
+                    ),
+                    None
+                );
+            }
+        }
+        assert_eq!(
+            contract.normal_numeric_store_production(InvocationArguments::structured(&words), 0),
+            None
+        );
+    }
+
+    #[test]
+    fn native_range_shape_requires_known_nonempty_ordinary_selection() {
+        use crate::representation::OrdinaryContainerRepresentation as Ordinary;
+        use tcl_syntax::value::ValueRepresentation;
+        let contract = NativeResultContract::ListRange {
+            list_at: 0,
+            first_at: 1,
+            last_at: 2,
+        };
+        for version in tcl_dialect::TclVersion::ALL {
+            let dialect = tcl_native_model::InvocationDialect::for_version(version);
+            let args = InvocationArguments::literals(&["prefix", "a b c", "0", "end"])
+                .with_dialect(dialect);
+            let selected = contract.select(args, 1);
+            assert_eq!(
+                selected,
+                NativeResultSelection::ListRange {
+                    list_at: 1,
+                    first_at: 2,
+                    last_at: 3,
+                }
+            );
+            assert_eq!(
+                selected.ordinary_list_range_representation(args, Ordinary::List, 3),
+                Some(ValueRepresentation::List)
+            );
+            assert_eq!(
+                selected.ordinary_list_range_representation(args, Ordinary::Dictionary, 0),
+                None
+            );
+            assert_eq!(
+                selected.created_representation(
+                    dialect,
+                    crate::native_compilation::NativeCompilationContext::default(),
+                ),
+                ValueRepresentation::Unknown
+            );
+            let empty = InvocationArguments::literals(&["prefix", "a b c", "3", "end"])
+                .with_dialect(dialect);
+            assert_eq!(
+                selected.ordinary_list_range_representation(empty, Ordinary::List, 3),
+                None
+            );
+            let dynamic = [
+                crate::InvocationWord::Literal("a b c"),
+                crate::InvocationWord::Dynamic,
+                crate::InvocationWord::Literal("end"),
+            ];
+            let unknown = InvocationArguments::structured(&dynamic).with_dialect(dialect);
+            assert_eq!(
+                contract
+                    .select(unknown, 0)
+                    .ordinary_list_range_representation(unknown, Ordinary::List, 3),
+                None
+            );
+        }
+        let jim = tcl_native_model::InvocationDialect::of_point(
+            tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
+        );
+        let jim_args = InvocationArguments::literals(&["a b c", "0", "end"]).with_dialect(jim);
+        assert_eq!(
+            contract
+                .select(jim_args, 0)
+                .ordinary_list_range_representation(jim_args, Ordinary::List, 3),
+            Some(ValueRepresentation::List)
+        );
+        let args = InvocationArguments::literals(&["a b c", "0", "end"]);
+        assert_eq!(
+            contract
+                .select(args, 0)
+                .ordinary_list_range_representation(args, Ordinary::List, 3),
+            None
+        );
+        assert_eq!(
+            contract.select(InvocationArguments::literals(&["a b c", "0"]), 0),
+            NativeResultSelection::InvalidArguments
+        );
+        let expanded = [crate::InvocationWord::Expanded];
+        assert_eq!(
+            contract.select(InvocationArguments::structured(&expanded), 0),
+            NativeResultSelection::Unknown
+        );
+    }
+
+    #[test]
+    fn ordinary_range_bytes_require_selected_native_serialization() {
+        use crate::representation::OrdinaryContainerRepresentation as Ordinary;
+        let contract = NativeResultContract::ListRange {
+            list_at: 0,
+            first_at: 1,
+            last_at: 2,
+        };
+        let mut dialects = tcl_dialect::TclVersion::ALL
+            .into_iter()
+            .map(tcl_native_model::InvocationDialect::for_version)
+            .collect::<Vec<_>>();
+        dialects.push(tcl_native_model::InvocationDialect::of_point(
+            tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
+        ));
+        for dialect in dialects {
+            for (list, first, last, length, expected) in [
+                ("  a   b  c  ", "0", "end", 3, Some("a b c")),
+                ("  a   b  c  ", "-100", "100", 3, Some("a b c")),
+                ("\"a\" {b} c", "0", "1", 3, Some("a b")),
+                ("7", "0", "1", 1, Some("7")),
+                ("a b c", "3", "end", 3, None),
+                ("a b c", "0", "1", 4, None),
+                (
+                    "x #value end",
+                    "1",
+                    "1",
+                    3,
+                    Some(
+                        if dialect.tcl_version == Some(tcl_dialect::TclVersion::V8_4) {
+                            "#value"
+                        } else {
+                            "{#value}"
+                        },
+                    ),
+                ),
+                ("x {a b} end", "1", "1", 3, Some("{a b}")),
+                ("x é end", "1", "1", 3, Some("é")),
+            ] {
+                let literals = [list, first, last];
+                let arguments = InvocationArguments::literals(&literals).with_dialect(dialect);
+                assert_eq!(
+                    contract
+                        .select(arguments, 0)
+                        .ordinary_range_literal_result(arguments, Ordinary::List, length,)
+                        .as_deref(),
+                    expected,
+                    "{dialect:?}: {literals:?}"
+                );
+            }
+        }
+        let arguments = InvocationArguments::literals(&["a b", "0", "1"]);
+        assert_eq!(
+            contract.select(arguments, 0).ordinary_range_literal_result(
+                arguments,
+                Ordinary::List,
+                2
+            ),
+            None
+        );
+        let words = [
+            crate::InvocationWord::Dynamic,
+            crate::InvocationWord::Literal("0"),
+            crate::InvocationWord::Literal("1"),
+        ];
+        let arguments = InvocationArguments::structured(&words).with_dialect(
+            tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6),
+        );
+        assert_eq!(
+            contract.select(arguments, 0).ordinary_range_literal_result(
+                arguments,
+                Ordinary::List,
+                2
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn list_construction_keeps_literal_pool_reuse_separate_from_native_list() {
+        use crate::native_compilation::{
+            NativeCompilationContext, NativeCompilationFrame, NativeCompilationGuard,
+            NativeCompilationMode, NativeCompilationSelection as Selection,
+            NativeCompilationWordShape as Shape,
+        };
+        use ListResultConstruction as Construction;
+        let context = NativeCompilationContext {
+            mode: NativeCompilationMode::BytecodeObject,
+            frame: NativeCompilationFrame::ProcedureCode,
+            ..Default::default()
+        };
+        let selected = Selection::Inline {
+            operation: crate::SemanticOperationId::Invoke,
+            guard: NativeCompilationGuard::BeforeArguments,
+        };
+        let result = NativeResultSelection::ListArguments { from: 0, len: 2 };
+        for version in tcl_dialect::TclVersion::ALL {
+            let dialect = tcl_native_model::InvocationDialect::for_version(version);
+            let literal = result.list_construction(
+                dialect,
+                context,
+                selected,
+                &[Shape::Literal, Shape::BackslashLiteral],
+            );
+            assert_eq!(
+                literal,
+                if version < tcl_dialect::TclVersion::V8_6 {
+                    Construction::Fresh
+                } else {
+                    Construction::SharedLiteral
+                }
+            );
+            assert_eq!(
+                result.list_construction(
+                    dialect,
+                    context,
+                    selected,
+                    &[Shape::Substituted, Shape::Literal]
+                ),
+                Construction::Fresh
+            );
+            assert_eq!(
+                result.list_construction(dialect, context, Selection::Generic, &[]),
+                Construction::Fresh
+            );
+            for shape in [Shape::Expanded, Shape::Opaque] {
+                assert_eq!(
+                    result.list_construction(dialect, context, selected, &[shape, Shape::Literal]),
+                    Construction::Unknown
+                );
+            }
+            assert_eq!(
+                result.list_construction(
+                    dialect,
+                    context,
+                    Selection::Unknown,
+                    &[Shape::Substituted, Shape::Literal]
+                ),
+                Construction::Unknown
+            );
+        }
+    }
+
+    #[test]
+    fn direct_list_construction_requires_the_actual_native_family() {
+        use tcl_syntax::value::ValueRepresentation;
+        let result = NativeResultSelection::ListArguments { from: 0, len: 1 };
+        let context = crate::native_compilation::NativeCompilationContext {
+            mode: crate::native_compilation::NativeCompilationMode::Direct,
+            ..Default::default()
+        };
+        let actual =
+            tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6);
+        assert_eq!(
+            result.created_representation(actual, context),
+            ValueRepresentation::List
+        );
+        for family in [None, Some(tcl_dialect::model::Family::F5Irules)] {
+            let assist = tcl_native_model::InvocationDialect {
+                core_point: None,
+                native_family: family,
+                ..actual
+            };
+            assert_eq!(
+                result.created_representation(assist, context),
+                ValueRepresentation::Unknown
+            );
+            assert_eq!(
+                result.list_construction(
+                    assist,
+                    context,
+                    crate::native_compilation::NativeCompilationSelection::Generic,
+                    &[],
+                ),
+                ListResultConstruction::Unknown
+            );
+        }
+    }
+
+    #[test]
+    fn dictionary_value_result_uses_native_keys_without_representation_donation() {
+        let contract = NativeResultContract::DictionaryValue {
+            dictionary_at: 0,
+            keys_from: 1,
+        };
+        let dialect =
+            tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6);
+        for (words, expected) in [
+            (
+                vec!["get", "nested {y OLD y NEW}", "nested", "y"],
+                Some("NEW"),
+            ),
+            (vec!["get", "nested {y NEW}", "nested", "missing"], None),
+            (vec!["get", "nested {y}", "nested", "y"], None),
+        ] {
+            let arguments = InvocationArguments::literals(&words).with_dialect(dialect);
+            let selection = contract.select(arguments, 1);
+            assert_eq!(
+                selection.dictionary_literal_result(arguments).as_deref(),
+                expected
+            );
+            assert_eq!(
+                selection.created_representation(
+                    dialect,
+                    crate::native_compilation::NativeCompilationContext::default(),
+                ),
+                tcl_syntax::value::ValueRepresentation::Unknown
+            );
+        }
+        assert_eq!(
+            contract.select(InvocationArguments::literals(&["get", "x 1"]), 1),
+            NativeResultSelection::Unknown
+        );
+        let dynamic = [
+            crate::InvocationWord::Literal("get"),
+            crate::InvocationWord::Literal("x 1"),
+            crate::InvocationWord::Dynamic,
+        ];
+        let arguments = InvocationArguments::structured(&dynamic).with_dialect(dialect);
+        assert!(
+            contract
+                .select(arguments, 1)
+                .dictionary_literal_result(arguments)
+                .is_none()
+        );
+        let unexpanded = [
+            crate::InvocationWord::Literal("get"),
+            crate::InvocationWord::Expanded,
+        ];
+        assert_eq!(
+            contract.select(InvocationArguments::structured(&unexpanded), 1),
+            NativeResultSelection::Unknown
+        );
+        let without_dialect = InvocationArguments::literals(&["get", "x 1", "x"]);
+        assert!(
+            contract
+                .select(without_dialect, 1)
+                .dictionary_literal_result(without_dialect)
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn constant_success_result_does_not_invent_completion_or_object_representation() {
+        let arguments = [crate::InvocationWord::Expanded];
+        assert_eq!(
+            NativeResultContract::EmptyString
+                .select(InvocationArguments::structured(&arguments), 0),
+            NativeResultSelection::EmptyString
+        );
+        assert_eq!(
+            NativeResultSelection::EmptyString.created_representation(
+                tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6),
+                crate::native_compilation::NativeCompilationContext::default()
+            ),
+            tcl_syntax::value::ValueRepresentation::Unknown
+        );
+    }
+
+    #[test]
+    fn return_result_positions_share_native_option_validation() {
+        for version in tcl_dialect::TclVersion::ALL {
+            let dialect = tcl_native_model::InvocationDialect::for_version(version);
+            for (words, expected) in [
+                (vec![], NativeResultSelection::EmptyString),
+                (vec!["value"], NativeResultSelection::Argument(0)),
+                (vec!["-code"], NativeResultSelection::Argument(0)),
+                (vec!["-code", "ok"], NativeResultSelection::EmptyString),
+                (
+                    vec!["-code", "ok", "value"],
+                    NativeResultSelection::Argument(2),
+                ),
+                // Native worker383 ordinary_pair: C84 error, C85–C91 empty result.
+                (
+                    vec!["one", "two"],
+                    if version == tcl_dialect::TclVersion::V8_4 {
+                        NativeResultSelection::InvalidArguments
+                    } else {
+                        NativeResultSelection::EmptyString
+                    },
+                ),
+                (
+                    vec!["-code", "wrong", "value"],
+                    NativeResultSelection::InvalidArguments,
+                ),
+            ] {
+                let args = InvocationArguments::literals(&words).with_dialect(dialect);
+                assert_eq!(
+                    NativeResultContract::ReturnResult.select(args, 0),
+                    expected,
+                    "{version:?}: {words:?}"
+                );
+            }
+        }
+        assert_eq!(
+            NativeResultContract::ReturnResult.select(InvocationArguments::literals(&["value"]), 0),
+            NativeResultSelection::Unknown
+        );
+    }
+
+    #[test]
+    fn existence_result_retains_subcommand_offset_and_exact_arity() {
+        let contract = NativeResultContract::VariableExistence { variable_at: 0 };
+        assert_eq!(
+            contract.select(InvocationArguments::literals(&["exists", "x"]), 1),
+            NativeResultSelection::VariableExistence { variable_at: 1 }
+        );
+        for words in [&["exists"][..], &["exists", "x", "y"][..]] {
+            assert_eq!(
+                contract.select(InvocationArguments::literals(words), 1),
+                NativeResultSelection::InvalidArguments
+            );
+        }
+    }
+
+    #[test]
+    fn dictionary_construction_uses_the_selected_native_writer() {
+        use tcl_dialect::model::{DialectPoint, Release};
+        let words = ["x", "old", "x", "a] b"];
+        let contract = NativeResultContract::DictionaryArguments { from: 0 };
+        for (release, expected) in [
+            (Release::TCL_8_6, "x {a] b}"),
+            (Release::JIM_0_84, "x a\\]\\ b"),
+        ] {
+            let dialect =
+                tcl_native_model::InvocationDialect::of_point(DialectPoint::canonical(release));
+            let arguments = crate::InvocationArguments::literals(&words).with_dialect(dialect);
+            assert_eq!(
+                contract
+                    .select(arguments, 0)
+                    .dictionary_literal_result(arguments)
+                    .as_deref(),
+                Some(expected)
+            );
+        }
+    }
+
+    #[test]
+    fn dictionary_results_keep_offsets_duplicate_keys_and_unknown_values() {
+        let words = ["create", "a", "1", "b", "2", "a", "3"];
+        let arguments = InvocationArguments::literals(&words);
+        let contract = NativeResultContract::DictionaryArguments { from: 0 };
+        let selected = contract.select(arguments, 1);
+        assert_eq!(
+            selected,
+            NativeResultSelection::DictionaryArguments { from: 1, len: 6 }
+        );
+        assert_eq!(
+            selected.dictionary_literal_result(arguments).as_deref(),
+            Some("a 3 b 2")
+        );
+        assert_eq!(
+            contract.select(InvocationArguments::literals(&["create", "a"]), 1),
+            NativeResultSelection::InvalidArguments
+        );
+        let unknown = [
+            crate::InvocationWord::Literal("a"),
+            crate::InvocationWord::Dynamic,
+        ];
+        let arguments = InvocationArguments::structured(&unknown);
+        assert!(
+            contract
+                .select(arguments, 0)
+                .dictionary_literal_result(arguments)
+                .is_none()
+        );
+        let expanded = [crate::InvocationWord::Expanded];
+        assert_eq!(
+            contract.select(InvocationArguments::structured(&expanded), 0),
+            NativeResultSelection::Unknown
+        );
+    }
+
+    #[test]
+    fn list_result_keeps_structural_offsets_and_missing_cell_policy_is_explicit() {
+        let args = InvocationArguments::literals(&["subcommand", "prefix", "value"]);
+        assert_eq!(
+            NativeResultContract::ListArguments { from: 1 }.select(args, 1),
+            NativeResultSelection::ListArguments { from: 2, len: 1 }
+        );
+        let dialect =
+            tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6);
+        assert_eq!(
+            VariableResultPhase::AfterWrite.missing_cell_result(dialect),
+            NativeResultSelection::EmptyString
+        );
+        assert_eq!(
+            VariableResultPhase::AfterRead.missing_cell_result(dialect),
+            NativeResultSelection::InvalidArguments
+        );
+    }
+
+    /// `lrepeat` builds an ordinary list in C Tcl 8.5–9.0 when it has
+    /// elements; 9.1 switches to `lrepeatType` from 100 elements.
+    #[test]
+    fn list_repeat_is_an_ordinary_list_below_the_abstract_threshold() {
+        use tcl_dialect::TclVersion;
+        use tcl_syntax::value::ValueRepresentation::{List, Unknown};
+        let contract = NativeResultContract::ListRepeat { count_at: 0 };
+        let compilation = crate::native_compilation::NativeCompilationContext::default();
+        let represent = |count: &str, values: usize, version| {
+            let mut words = vec![count];
+            words.extend(std::iter::repeat_n("a", values));
+            contract
+                .select(InvocationArguments::literals(&words), 0)
+                .created_representation(
+                    tcl_native_model::InvocationDialect::for_version(version),
+                    compilation,
+                )
+        };
+        for version in TclVersion::ALL {
+            let at_least_8_5 = version >= TclVersion::V8_5;
+            assert_eq!(
+                represent("3", 2, version),
+                if at_least_8_5 { List } else { Unknown }
+            );
+            assert_eq!(represent("0", 1, version), Unknown);
+            assert_eq!(represent("3", 0, version), Unknown);
+            assert_eq!(
+                represent("50", 2, version),
+                if at_least_8_5 && version < TclVersion::V9_1 {
+                    List
+                } else {
+                    Unknown
+                }
+            );
+            assert_eq!(
+                represent("99", 1, version),
+                if at_least_8_5 { List } else { Unknown }
+            );
+            for count in ["010", "+3", " 3", "0x3", "3.0"] {
+                assert_eq!(represent(count, 1, version), Unknown, "{count}");
+            }
+        }
+        assert_eq!(
+            contract.select(InvocationArguments::literals(&[]), 0),
+            NativeResultSelection::InvalidArguments
+        );
+        assert_eq!(
+            contract.select(InvocationArguments::literals(&["2", "a", "b"]), 0),
+            NativeResultSelection::ListRepeat {
+                repetitions: 2,
+                from: 1,
+                len: 2
+            }
+        );
+    }
+
+    /// `lreverse` copies into an ordinary list in C Tcl 8.5–9.0 when it has
+    /// elements; 9.1 copies only an actual `tclListType` below 100 elements.
+    #[test]
+    fn list_reverse_is_ordinary_only_where_the_release_copies() {
+        use crate::representation::OrdinaryContainerRepresentation::{Dictionary, List as ListRep};
+        use tcl_dialect::TclVersion;
+        use tcl_syntax::value::ValueRepresentation::List;
+        let contract = NativeResultContract::ListReverse { list_at: 0 };
+        let hundred = vec!["x"; 100].join(" ");
+        for version in TclVersion::ALL {
+            let dialect = tcl_native_model::InvocationDialect::for_version(version);
+            let reverse = |list: &str, exact, length| {
+                let words = [list];
+                let args = InvocationArguments::literals(&words).with_dialect(dialect);
+                contract
+                    .select(args, 0)
+                    .ordinary_list_reverse_result(args, exact, length)
+            };
+            let copies = version >= TclVersion::V8_5;
+            let any_input = copies && version < TclVersion::V9_1;
+            let expected = |bytes: &str| Some((List, Some(bytes.to_owned())));
+            assert_eq!(
+                reverse("a {b c} d", Some(ListRep), 3),
+                copies.then(|| (List, Some("d {b c} a".to_owned()))),
+                "{version:?}"
+            );
+            for exact in [None, Some(Dictionary)] {
+                assert_eq!(
+                    reverse("a b", exact, 2),
+                    if any_input { expected("b a") } else { None },
+                    "{version:?}"
+                );
+            }
+            assert_eq!(
+                reverse("a", Some(ListRep), 1),
+                if any_input { expected("a") } else { None },
+                "{version:?}"
+            );
+            assert_eq!(reverse("", Some(ListRep), 0), None, "{version:?}");
+            assert_eq!(
+                reverse(&hundred, Some(ListRep), 100),
+                if any_input { expected(&hundred) } else { None },
+                "{version:?}"
+            );
+            assert_eq!(
+                reverse("a b", Some(ListRep), 3),
+                copies.then_some((List, None)),
+                "{version:?}"
+            );
+        }
+        assert_eq!(
+            contract.select(InvocationArguments::literals(&["a", "b"]), 0),
+            NativeResultSelection::InvalidArguments
+        );
+        assert_eq!(
+            contract.select(InvocationArguments::literals(&["a b"]), 0),
+            NativeResultSelection::ListReverse { list_at: 0 }
+        );
+    }
+
+    /// A plain byte-ordered sort selects its list and builds an ordinary list.
+    #[test]
+    fn a_plain_sort_is_an_ordinary_list_with_sorted_bytes() {
+        use tcl_dialect::TclVersion;
+        use tcl_syntax::value::ValueRepresentation::{List, Unknown};
+        let contract = NativeResultContract::ListSort;
+        let compilation = crate::native_compilation::NativeCompilationContext::default();
+        for version in TclVersion::ALL {
+            let dialect = tcl_native_model::InvocationDialect::for_version(version);
+            let selected = |words: &[&str]| {
+                let args = InvocationArguments::literals(words).with_dialect(dialect);
+                let selection = contract.select(args, 0);
+                (
+                    selection.created_representation(dialect, compilation),
+                    selection.sorted_literal_result(args),
+                )
+            };
+            assert_eq!(
+                selected(&["-decreasing", "a c b"]),
+                (List, Some("c b a".to_owned()))
+            );
+            assert_eq!(selected(&[""]), (Unknown, Some(String::new())));
+            assert_eq!(selected(&["-integer", "2 1"]), (Unknown, None));
+        }
+        assert_eq!(
+            contract.select(InvocationArguments::literals(&[]), 0),
+            NativeResultSelection::InvalidArguments
+        );
+    }
+
+    /// `concat` builds a fresh string once a nonempty pool literal forces its
+    /// string path; `join` does for two or more elements and a nonempty separator.
+    #[test]
+    fn concat_and_join_build_fresh_strings_only_on_their_string_paths() {
+        use tcl_dialect::TclVersion;
+        let concat = NativeResultContract::ListConcat { from: 0 };
+        let join = NativeResultContract::StringJoin { list_at: 0 };
+        for version in TclVersion::ALL {
+            let dialect = tcl_native_model::InvocationDialect::for_version(version);
+            let result = |contract: NativeResultContract, words: &[&str], pooled: bool| {
+                let args = InvocationArguments::literals(words).with_dialect(dialect);
+                contract
+                    .select(args, 0)
+                    .fresh_string_result(args, |_| pooled)
+            };
+            assert_eq!(
+                result(concat, &[" a b ", "c"], true).as_deref(),
+                Some("a b c"),
+                "{version:?}"
+            );
+            assert_eq!(result(concat, &["a b", "c"], false), None, "{version:?}");
+            assert_eq!(result(concat, &["", ""], true), None, "{version:?}");
+            assert_eq!(
+                result(join, &["a {b c} d"], false).as_deref(),
+                Some("a b c d"),
+                "{version:?}"
+            );
+            assert_eq!(
+                result(join, &["a b", ", "], false).as_deref(),
+                Some("a, b"),
+                "{version:?}"
+            );
+            assert_eq!(result(join, &["a"], true), None, "{version:?}");
+            assert_eq!(result(join, &["a b", ""], true), None, "{version:?}");
+        }
+        assert_eq!(
+            join.select(InvocationArguments::literals(&["a", "b", "c"]), 0),
+            NativeResultSelection::InvalidArguments
+        );
     }
 }

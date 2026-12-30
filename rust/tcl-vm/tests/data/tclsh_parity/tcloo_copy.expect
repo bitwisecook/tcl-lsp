@@ -1,0 +1,224 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+1 0:0 0 
+2 0:::b {5 {a 1 b 2} 9} {77 {a 1 b 2} 9} 3 1 
+3 1:can't create object "b": command already exists with that name TCL OO OVERWRITE_OBJECT
+4 0:::cns 
+5 1:::cns refers to an existing namespace NONE
+6 1:wrong # args: should be "oo::copy sourceName ?targetName? ?targetNamespace?" TCL WRONGARGS
+7 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+8 1:may not clone the class of classes TCL OO CLONING_CLASS
+9 0: 
+10 0:destroy 
+11 0:pq flt z 
+12 0:::f ::e 
+13 0:::A ff {<cloned> eb ff} {lappend ::log dd} 
+14 0:eb 
+15 1:boo NONE
+boo
+    while executing
+"error boo"
+    (class "::E" method "<cloned>" line 1)
+    (while performing post-copy callback)
+    invoked from within
+"oo::copy x y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+16 0:0 
+17 1:wrong # args: should be "::y2 <cloned> a b" TCL WRONGARGS
+18 0:1 
+19 0:1 
+20 0:6 7 
+21 0:77 {a 1 b 2} 9 
+22 1:can't read "v": no such variable TCL READ VARNAME
+30 1:::taken refers to an existing namespace NONE
+31 1:can't create object "b": command already exists with that name TCL OO OVERWRITE_OBJECT
+32 0:0 
+==== 8.6 stdin ====
+1 0:0 0 
+2 0:::b {5 {a 1 b 2} 9} {77 {a 1 b 2} 9} 3 1 
+3 1:can't create object "b": command already exists with that name TCL OO OVERWRITE_OBJECT
+4 0:::cns 
+5 1:::cns refers to an existing namespace NONE
+6 1:wrong # args: should be "oo::copy sourceName ?targetName? ?targetNamespace?" TCL WRONGARGS
+7 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+8 1:may not clone the class of classes TCL OO CLONING_CLASS
+9 0: 
+10 0:destroy 
+11 0:pq flt z 
+12 0:::f ::e 
+13 0:::A ff {<cloned> eb ff} {lappend ::log dd} 
+14 0:eb 
+15 1:boo NONE
+boo
+    while executing
+"error boo"
+    (class "::E" method "<cloned>" line 1)
+    (while performing post-copy callback)
+    invoked from within
+"oo::copy x y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+16 0:0 
+17 1:wrong # args: should be "::y2 <cloned> a b" TCL WRONGARGS
+18 0:1 
+19 0:1 
+20 0:6 7 
+21 0:77 {a 1 b 2} 9 
+22 1:can't read "v": no such variable TCL READ VARNAME
+30 1:::taken refers to an existing namespace NONE
+31 1:can't create object "b": command already exists with that name TCL OO OVERWRITE_OBJECT
+32 0:0 
+==== 9.0 file ====
+1 0:0 0 
+2 0:::b {5 {a 1 b 2} 9} {77 {a 1 b 2} 9} 3 1 
+3 1:can't create object "b": command already exists with that name TCL OO OVERWRITE_OBJECT
+4 0:::cns 
+5 1:::cns refers to an existing namespace NONE
+6 1:wrong # args: should be "oo::copy sourceName ?targetName? ?targetNamespace?" TCL WRONGARGS
+7 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+8 1:may not clone the class of classes TCL OO CLONING_CLASS
+9 0: 
+10 0:destroy 
+11 0:pq flt z 
+12 0:::f ::e 
+13 0:::A ff {<cloned> eb ff} {lappend ::log dd} 
+14 0:eb 
+15 1:boo NONE
+boo
+    while executing
+"error boo"
+    (class "::E" method "<cloned>" line 1)
+    (while performing post-copy callback)
+    invoked from within
+"oo::copy x y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+16 0:0 
+17 1:wrong # args: should be "::y2 <cloned> a b" TCL WRONGARGS
+18 0:1 
+19 0:1 
+20 0:6 7 
+21 0:77 {a 1 b 2} 9 
+22 1:can't read "v": no such variable TCL READ VARNAME
+30 1:::taken refers to an existing namespace NONE
+31 1:can't create object "b": command already exists with that name TCL OO OVERWRITE_OBJECT
+32 0:0 
+==== 9.0 stdin ====
+1 0:0 0 
+2 0:::b {5 {a 1 b 2} 9} {77 {a 1 b 2} 9} 3 1 
+3 1:can't create object "b": command already exists with that name TCL OO OVERWRITE_OBJECT
+4 0:::cns 
+5 1:::cns refers to an existing namespace NONE
+6 1:wrong # args: should be "oo::copy sourceName ?targetName? ?targetNamespace?" TCL WRONGARGS
+7 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+8 1:may not clone the class of classes TCL OO CLONING_CLASS
+9 0: 
+10 0:destroy 
+11 0:pq flt z 
+12 0:::f ::e 
+13 0:::A ff {<cloned> eb ff} {lappend ::log dd} 
+14 0:eb 
+15 1:boo NONE
+boo
+    while executing
+"error boo"
+    (class "::E" method "<cloned>" line 1)
+    (while performing post-copy callback)
+    invoked from within
+"oo::copy x y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+16 0:0 
+17 1:wrong # args: should be "::y2 <cloned> a b" TCL WRONGARGS
+18 0:1 
+19 0:1 
+20 0:6 7 
+21 0:77 {a 1 b 2} 9 
+22 1:can't read "v": no such variable TCL READ VARNAME
+30 1:::taken refers to an existing namespace NONE
+31 1:can't create object "b": command already exists with that name TCL OO OVERWRITE_OBJECT
+32 0:0 
+==== 9.1 file ====
+1 0:0 0 
+2 0:::b {5 {a 1 b 2} 9} {77 {a 1 b 2} 9} 3 1 
+3 1:can't create object "b": command already exists with that name TCL OO OVERWRITE_OBJECT
+4 0:::cns 
+5 1:::cns refers to an existing namespace NONE
+6 1:wrong # args: should be "oo::copy sourceName ?targetName? ?targetNamespace?" TCL WRONGARGS
+7 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+8 1:may not clone the class of classes TCL OO CLONING_CLASS
+9 0: 
+10 0:destroy 
+11 0:pq flt z 
+12 0:::f ::e 
+13 0:::A ff {<cloned> eb ff} {lappend ::log dd} 
+14 0:eb 
+15 1:boo NONE
+boo
+    while executing
+"error boo"
+    (class "::E" method "<cloned>" line 1)
+    (while performing post-copy callback)
+    invoked from within
+"oo::copy x y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+16 0:0 
+17 1:wrong # args: should be "::y2 <cloned> a b" TCL WRONGARGS
+18 0:1 
+19 0:1 
+20 0:6 7 
+21 0:77 {a 1 b 2} 9 
+22 1:can't read "v": no such variable TCL READ VARNAME
+30 1:::taken refers to an existing namespace NONE
+31 1:can't create object "b": command already exists with that name TCL OO OVERWRITE_OBJECT
+32 0:0 
+==== 9.1 stdin ====
+1 0:0 0 
+2 0:::b {5 {a 1 b 2} 9} {77 {a 1 b 2} 9} 3 1 
+3 1:can't create object "b": command already exists with that name TCL OO OVERWRITE_OBJECT
+4 0:::cns 
+5 1:::cns refers to an existing namespace NONE
+6 1:wrong # args: should be "oo::copy sourceName ?targetName? ?targetNamespace?" TCL WRONGARGS
+7 1:nope does not refer to an object TCL LOOKUP OBJECT nope
+8 1:may not clone the class of classes TCL OO CLONING_CLASS
+9 0: 
+10 0:destroy 
+11 0:pq flt z 
+12 0:::f ::e 
+13 0:::A ff {<cloned> eb ff} {lappend ::log dd} 
+14 0:eb 
+15 1:boo NONE
+boo
+    while executing
+"error boo"
+    (class "::E" method "<cloned>" line 1)
+    (while performing post-copy callback)
+    invoked from within
+"oo::copy x y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+16 0:0 
+17 1:wrong # args: should be "::y2 <cloned> a b" TCL WRONGARGS
+18 0:1 
+19 0:1 
+20 0:6 7 
+21 0:77 {a 1 b 2} 9 
+22 1:can't read "v": no such variable TCL READ VARNAME
+30 1:::taken refers to an existing namespace NONE
+31 1:can't create object "b": command already exists with that name TCL OO OVERWRITE_OBJECT
+32 0:0 

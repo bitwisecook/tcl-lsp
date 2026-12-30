@@ -250,7 +250,7 @@ impl FrameStack {
         if top
             .original_error_stack_argv
             .as_ref()
-            .map_or_else(|| top.words.is_empty(), Vec::is_empty)
+            .map_or(top.words.is_empty(), Vec::is_empty)
         {
             return None;
         }

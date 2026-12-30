@@ -25,8 +25,8 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | --- | --- | --- |
 | none | absent | 10 |
 | none | unsupported | 5 |
-| shipped-builtin | absent (known gap) | 8 |
-| shipped-builtin | builtin | 319 |
+| shipped-builtin | absent (known gap) | 1 |
+| shipped-builtin | builtin | 326 |
 | shipped-builtin | object | 6 |
 | tcl-body init.tcl | stdlib init.tcl | 7 |
 | tcl-body package.tcl | stdlib package.tcl | 3 |
@@ -160,11 +160,11 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `auto_reset` | 9.0 | none | absent | absent |  |
 | `binary` | 9.0 | shipped-builtin | builtin | absent |  |
 | `break` | 9.0 | shipped-builtin | builtin | builtin |  |
-| `callback` | 9.0 | shipped-builtin | absent (known gap) | absent | TclOO oo::Helpers::callback (issue #923 idx 51) — builds a command prefix that re-enters a method of the current object; needs a live method frame, no runtime handler (same situation as `link`) |
+| `callback` | 9.0 | shipped-builtin | builtin | builtin | registered implementation `::oo::Helpers::callback`; source spelling requires its lookup context |
 | `catch` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `cd` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `chan` | 9.0 | shipped-builtin | builtin | absent |  |
-| `classvariable` | 9.0 | shipped-builtin | builtin | absent |  |
+| `classvariable` | 9.0 | shipped-builtin | builtin | builtin | registered implementation `::oo::Helpers::classvariable`; source spelling requires its lookup context |
 | `clock` | 9.0 | shipped-builtin | builtin | absent |  |
 | `close` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `concat` | 9.0 | shipped-builtin | builtin | builtin |  |
@@ -207,7 +207,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `ledit` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `lfilter` | 9.1 | shipped-builtin | builtin | builtin |  |
 | `lindex` | 9.0 | shipped-builtin | builtin | builtin |  |
-| `link` | 9.0 | shipped-builtin | absent (known gap) | absent | TclOO oo::Helpers::link (issue #923 idx 113) — installs a per-object-namespace alias to a method via the object's own command table, not a standalone dispatchable command; no runtime handler |
+| `link` | 9.0 | shipped-builtin | builtin | builtin | registered implementation `::oo::Helpers::link`; source spelling requires its lookup context |
 | `linsert` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `list` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `llength` | 9.0 | shipped-builtin | builtin | builtin |  |
@@ -225,25 +225,25 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `lsort` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `modf` | 9.1 | shipped-builtin | builtin | builtin |  |
 | `my` | 9.0 | shipped-builtin | object | absent |  |
-| `mymethod` | 9.0 | shipped-builtin | absent (known gap) | absent | TclOO oo::Helpers::mymethod (issue #923 idx 51) — `callback` under its Tcllib-compatibility name; same missing runtime handler |
+| `mymethod` | 9.0 | shipped-builtin | builtin | builtin | registered implementation `::oo::Helpers::mymethod`; source spelling requires its lookup context |
 | `namespace` | 9.0 | shipped-builtin | builtin | absent |  |
 | `next` | 9.0 | shipped-builtin | builtin | builtin | registered implementation `::oo::Helpers::next`; source spelling requires its lookup context |
 | `nextto` | 9.0 | shipped-builtin | builtin | builtin | registered implementation `::oo::Helpers::nextto`; source spelling requires its lookup context |
-| `oo::Helpers::callback` | 9.0 | shipped-builtin | absent (known gap) | absent | The qualified callback helper requires a live method frame and has no runtime handler. |
-| `oo::Helpers::classvariable` | 9.0 | shipped-builtin | absent (known gap) | absent | The runtime registers only the bare classvariable spelling; the qualified helper has no registration. |
-| `oo::Helpers::link` | 9.0 | shipped-builtin | absent (known gap) | absent | The qualified link helper requires per-object method alias installation and has no runtime handler. |
-| `oo::Helpers::mymethod` | 9.0 | shipped-builtin | absent (known gap) | absent | The qualified Tcllib-compatible callback helper has no runtime handler. |
+| `oo::Helpers::callback` | 9.0 | shipped-builtin | builtin | builtin |  |
+| `oo::Helpers::classvariable` | 9.0 | shipped-builtin | builtin | builtin |  |
+| `oo::Helpers::link` | 9.0 | shipped-builtin | builtin | builtin |  |
+| `oo::Helpers::mymethod` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `oo::Helpers::next` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `oo::Helpers::nextto` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `oo::Helpers::self` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `oo::abstract` | 9.0 | shipped-builtin | object | object |  |
 | `oo::class` | 9.0 | shipped-builtin | object | object |  |
 | `oo::configurable` | 9.0 | shipped-builtin | object | object |  |
-| `oo::copy` | 9.0 | shipped-builtin | builtin | absent |  |
+| `oo::copy` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `oo::define` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `oo::objdefine` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `oo::object` | 9.0 | shipped-builtin | object | object |  |
-| `oo::singleton` | 9.0 | shipped-builtin | object | absent |  |
+| `oo::singleton` | 9.0 | shipped-builtin | object | object |  |
 | `open` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `package` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `parray` | 9.0 | tcl-body parray.tcl | stdlib parray.tcl | absent |  |

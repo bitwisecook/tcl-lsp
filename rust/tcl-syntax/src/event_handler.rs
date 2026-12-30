@@ -135,7 +135,6 @@ pub fn script_commands(source: &str, config: LexerConfig) -> Vec<ScriptCommand> 
 fn single_token(words: &[Vec<Token>], index: usize) -> Option<&Token> {
     words
         .get(index)?
-        .as_slice()
         .first()
         .filter(|_| words[index].len() == 1)
 }

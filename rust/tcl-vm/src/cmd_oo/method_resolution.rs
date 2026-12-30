@@ -22,7 +22,7 @@ use super::{
     FilterStep, Method, OoState, Step, StepRole, method_report_bytes, native_context,
     native_method_cache, object_message,
 };
-use crate::interp::{Vm, err};
+use crate::interp::Vm;
 use crate::value::Value;
 use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
@@ -425,9 +425,23 @@ pub(super) fn unknown_method(
     method: &str,
     external: bool,
 ) -> Completion<Value> {
+    let written = method_report_bytes(vm, method);
+    let code = Value::list(vec![
+        Value::string("TCL"),
+        Value::string("LOOKUP"),
+        Value::string("METHOD"),
+        Value::from_native_string_bytes(written.clone()),
+    ]);
+    let refuse = |message: Vec<u8>| {
+        Completion::new_error_metadata(
+            tcl_runtime_api::Code::Error,
+            Value::from_native_string_bytes(message),
+            Value::list(vec![Value::string("-errorcode"), code]),
+        )
+    };
     let names = vm.oo.visible_methods(obj_key, !external);
     if names.is_empty() {
-        return err(object_message(
+        return refuse(object_message(
             vm,
             obj_key,
             b"object \"",
@@ -440,15 +454,13 @@ pub(super) fn unknown_method(
         .collect();
     if !external {
         // `my` also reaches `oo::object`'s unexported built-ins.
-        names.extend(
-            ["<cloned>", "eval", "unknown", "variable", "varname"].map(|n| n.as_bytes().to_vec()),
-        );
+        names.extend(super::OBJECT_BUILTINS.map(|name| name.as_bytes().to_vec()));
     }
     names.sort();
     names.dedup();
     let mut message = b"unknown method \"".to_vec();
-    message.extend_from_slice(&method_report_bytes(vm, method));
+    message.extend_from_slice(&written);
     message.extend_from_slice(b"\": must be ");
     message.extend_from_slice(&tcl_cmd_core::prefix::tcloo_choice_list_bytes(&names));
-    err(message)
+    refuse(message)
 }

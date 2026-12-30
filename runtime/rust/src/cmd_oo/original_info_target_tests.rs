@@ -58,11 +58,7 @@ fn native(class: bool) -> Interp {
 #[cfg(debug_assertions)]
 fn destroy(interpreter: &mut Interp) {
     let target = TARGET.with(Cell::get);
-    if CLASS.with(Cell::get) {
-        interpreter.oo_destroy_class(target);
-    } else {
-        interpreter.oo_destroy_bg(target);
-    }
+    interpreter.oo_destroy_bg(target);
 }
 
 #[cfg(debug_assertions)]

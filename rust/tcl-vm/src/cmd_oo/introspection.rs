@@ -182,14 +182,11 @@ pub(crate) fn info_object(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         if sub == "isa" {
             return info_object_isa(vm, rest);
         }
-        let private_variables = if sub == "variables" {
-            match variable_info_options(vm, InfoOoEnsembleKind::Object, rest) {
+        let private_variables = sub == "variables"
+            && match variable_info_options(vm, InfoOoEnsembleKind::Object, rest) {
                 Ok(private) => private,
                 Err(completion) => return completion,
-            }
-        } else {
-            false
-        };
+            };
         let Some(obj_arg) = rest.first() else {
             if sub == "methods" {
                 return crate::command::native_wrong_args(
@@ -475,14 +472,11 @@ pub(crate) fn info_class(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             Ok(sub) => sub,
             Err(message) => return err(message),
         };
-        let private_variables = if sub == "variables" {
-            match variable_info_options(vm, InfoOoEnsembleKind::Class, rest) {
+        let private_variables = sub == "variables"
+            && match variable_info_options(vm, InfoOoEnsembleKind::Class, rest) {
                 Ok(private) => private,
                 Err(completion) => return completion,
-            }
-        } else {
-            false
-        };
+            };
         if sub == "definitionnamespace" && !(1..=2).contains(&rest.len()) {
             return err(
                 "wrong # args: should be \"info class definitionnamespace className ?kind?\"",
@@ -599,12 +593,7 @@ fn info_class_related_names(
                 .map(|(key, _)| *key)
                 .collect()
         } else {
-            vm.oo
-                .objects
-                .iter()
-                .filter(|(key, object)| object.class == cls && !vm.oo.classes.contains_key(*key))
-                .map(|(key, _)| *key)
-                .collect()
+            super::class_delegates::instances(&vm.oo, cls).collect()
         };
         let Some(policy) = vm.name_policy_protocol() else {
             return vm
@@ -627,7 +616,6 @@ fn info_class_related_names(
             }
             names.push(name);
         }
-        names.sort();
         ok(Value::list(
             names
                 .into_iter()
@@ -722,7 +710,11 @@ fn info_object_methods(vm: &mut Vm, obj: OoId, extra: &[Value]) -> Completion<Va
         Err(error) => return error,
     };
     let names = if selected.recurse() {
-        vm.oo.visible_methods(obj, selected.includes_unexported())
+        let mut names = vm.oo.visible_methods(obj, selected.includes_unexported());
+        if selected.includes_unexported() {
+            names.extend(super::OBJECT_BUILTINS.map(str::to_owned));
+        }
+        names
     } else {
         let object = &vm.oo.objects[&obj];
         object
@@ -747,6 +739,9 @@ fn info_class_methods(vm: &mut Vm, cls: OoId, extra: &[Value]) -> Completion<Val
         Err(error) => return error,
     };
     let mut names = BTreeSet::new();
+    if selected.includes_unexported() && (selected.recurse() || Some(cls) == vm.oo.object_root) {
+        names.extend(super::OBJECT_BUILTINS.map(str::to_owned));
+    }
     if selected.recurse() {
         let precedence = vm.oo.class_linear_of(cls);
         for step in &precedence {

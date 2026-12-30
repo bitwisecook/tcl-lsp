@@ -544,6 +544,7 @@
 4	tcl-lsp-it::it_4	test	tcl-lsp-it	it_4
 5	tcl-lsp-it::it_5	test	tcl-lsp-it	it_5
 5	tcl-lsp-it::spectcl_boundaries	test	tcl-lsp-it	spectcl_boundaries
+5	tcl-lsp-it::reference_scaling	test	tcl-lsp-it	reference_scaling
 4	tcl-lsp-it::core_units	test	tcl-lsp-it	core_units
 4	tcl-lsp-server-it::smoke	test	tcl-lsp-server-it	smoke
 4	tcl-lsp-server-it::preview_tickets_e2e	test	tcl-lsp-server-it	preview_tickets_e2e

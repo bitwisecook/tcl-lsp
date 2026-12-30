@@ -1,0 +1,115 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+oo::object unknown or ambiguous subcommand "creationid": must be call, class, definition, filters, forward, isa, methods, methodtype, mixins, namespace, variables, or vars
+oo::class unknown or ambiguous subcommand "creationid": must be call, class, definition, filters, forward, isa, methods, methodtype, mixins, namespace, variables, or vars
+oo::abstract oo::abstract does not refer to an object
+oo::singleton oo::singleton does not refer to an object
+oo::SingletonInstance oo::SingletonInstance does not refer to an object
+oo::Slot unknown or ambiguous subcommand "creationid": must be call, class, definition, filters, forward, isa, methods, methodtype, mixins, namespace, variables, or vars
+oo::configurable oo::configurable does not refer to an object
+oo::configuresupport::configurable oo::configuresupport::configurable does not refer to an object
+::oo::Obj11
+unknown or ambiguous subcommand "creationid": must be call, class, definition, filters, forward, isa, methods, methodtype, mixins, namespace, variables, or vars
+    while executing
+"info object creationid $o"
+    invoked from within
+"puts [info object creationid $o]"
+    (file "parity.tcl" line 10)
+==== 8.6 stdin ====
+oo::object unknown or ambiguous subcommand "creationid": must be call, class, definition, filters, forward, isa, methods, methodtype, mixins, namespace, variables, or vars
+oo::class unknown or ambiguous subcommand "creationid": must be call, class, definition, filters, forward, isa, methods, methodtype, mixins, namespace, variables, or vars
+oo::abstract oo::abstract does not refer to an object
+oo::singleton oo::singleton does not refer to an object
+oo::SingletonInstance oo::SingletonInstance does not refer to an object
+oo::Slot unknown or ambiguous subcommand "creationid": must be call, class, definition, filters, forward, isa, methods, methodtype, mixins, namespace, variables, or vars
+oo::configurable oo::configurable does not refer to an object
+oo::configuresupport::configurable oo::configuresupport::configurable does not refer to an object
+::oo::Obj11
+::oo::object ::oo::class ::oo::Slot ::A
+::oo::InfoClass ::oo::InfoObject ::oo::Obj11 ::oo::Slot ::oo::UnknownDefinition ::oo::class ::oo::copy ::oo::define ::oo::objdefine ::oo::object
+::oo::define::constructor ::oo::define::deletemethod ::oo::define::destructor ::oo::define::export ::oo::define::filter ::oo::define::forward ::oo::define::method ::oo::define::mixin ::oo::define::renamemethod ::oo::define::self ::oo::define::superclass ::oo::define::unexport ::oo::define::variable
+::oo::objdefine::class ::oo::objdefine::deletemethod ::oo::objdefine::export ::oo::objdefine::filter ::oo::objdefine::forward ::oo::objdefine::method ::oo::objdefine::mixin ::oo::objdefine::renamemethod ::oo::objdefine::unexport ::oo::objdefine::variable
+::oo::Helpers::next ::oo::Helpers::nextto ::oo::Helpers::self
+
+--- stderr
+unknown or ambiguous subcommand "creationid": must be call, class, definition, filters, forward, isa, methods, methodtype, mixins, namespace, variables, or vars
+unknown or ambiguous subcommand "creationid": must be call, class, definition, filters, forward, isa, methods, methodtype, mixins, namespace, variables, or vars
+==== 9.0 file ====
+oo::object ::oo::Obj1 1
+oo::class ::oo::Obj2 2
+oo::abstract ::oo::Obj17 17
+oo::singleton ::oo::Obj15 15
+oo::SingletonInstance ::oo::Obj16 16
+oo::Slot ::oo::Obj3 3
+oo::configurable ::oo::Obj19 19
+oo::configuresupport::configurable ::oo::Obj18 18
+::oo::Obj20
+20
+::oo::Obj21 21 ::oo::Obj23
+::oo::object ::oo::class ::oo::Slot ::oo::singleton ::oo::SingletonInstance ::oo::abstract ::oo::configuresupport::configurable ::oo::configurable ::A {::oo::Obj21:: oo ::delegate}
+::oo::DelegateName ::oo::InfoClass ::oo::InfoObject ::oo::Obj20 ::oo::Obj23 ::oo::SingletonInstance ::oo::Slot ::oo::UnknownDefinition ::oo::abstract ::oo::class ::oo::configurable ::oo::copy ::oo::define ::oo::objdefine ::oo::object ::oo::singleton
+::oo::define::classmethod ::oo::define::constructor ::oo::define::definitionnamespace ::oo::define::deletemethod ::oo::define::destructor ::oo::define::export ::oo::define::filter ::oo::define::forward ::oo::define::initialise ::oo::define::initialize ::oo::define::method ::oo::define::mixin ::oo::define::private ::oo::define::renamemethod ::oo::define::self ::oo::define::superclass ::oo::define::unexport ::oo::define::variable
+::oo::objdefine::class ::oo::objdefine::deletemethod ::oo::objdefine::export ::oo::objdefine::filter ::oo::objdefine::forward ::oo::objdefine::method ::oo::objdefine::mixin ::oo::objdefine::private ::oo::objdefine::renamemethod ::oo::objdefine::self ::oo::objdefine::unexport ::oo::objdefine::variable
+::oo::Helpers::callback ::oo::Helpers::classvariable ::oo::Helpers::link ::oo::Helpers::mymethod ::oo::Helpers::next ::oo::Helpers::nextto ::oo::Helpers::self
+::oo::configuresupport::configurable ::oo::configuresupport::objreadableproperties ::oo::configuresupport::objwritableproperties ::oo::configuresupport::readableproperties ::oo::configuresupport::writableproperties
+==== 9.0 stdin ====
+oo::object ::oo::Obj1 1
+oo::class ::oo::Obj2 2
+oo::abstract ::oo::Obj17 17
+oo::singleton ::oo::Obj15 15
+oo::SingletonInstance ::oo::Obj16 16
+oo::Slot ::oo::Obj3 3
+oo::configurable ::oo::Obj19 19
+oo::configuresupport::configurable ::oo::Obj18 18
+::oo::Obj20
+20
+::oo::Obj21 21 ::oo::Obj23
+::oo::object ::oo::class ::oo::Slot ::oo::singleton ::oo::SingletonInstance ::oo::abstract ::oo::configuresupport::configurable ::oo::configurable ::A {::oo::Obj21:: oo ::delegate}
+::oo::DelegateName ::oo::InfoClass ::oo::InfoObject ::oo::Obj20 ::oo::Obj23 ::oo::SingletonInstance ::oo::Slot ::oo::UnknownDefinition ::oo::abstract ::oo::class ::oo::configurable ::oo::copy ::oo::define ::oo::objdefine ::oo::object ::oo::singleton
+::oo::define::classmethod ::oo::define::constructor ::oo::define::definitionnamespace ::oo::define::deletemethod ::oo::define::destructor ::oo::define::export ::oo::define::filter ::oo::define::forward ::oo::define::initialise ::oo::define::initialize ::oo::define::method ::oo::define::mixin ::oo::define::private ::oo::define::renamemethod ::oo::define::self ::oo::define::superclass ::oo::define::unexport ::oo::define::variable
+::oo::objdefine::class ::oo::objdefine::deletemethod ::oo::objdefine::export ::oo::objdefine::filter ::oo::objdefine::forward ::oo::objdefine::method ::oo::objdefine::mixin ::oo::objdefine::private ::oo::objdefine::renamemethod ::oo::objdefine::self ::oo::objdefine::unexport ::oo::objdefine::variable
+::oo::Helpers::callback ::oo::Helpers::classvariable ::oo::Helpers::link ::oo::Helpers::mymethod ::oo::Helpers::next ::oo::Helpers::nextto ::oo::Helpers::self
+::oo::configuresupport::configurable ::oo::configuresupport::objreadableproperties ::oo::configuresupport::objwritableproperties ::oo::configuresupport::readableproperties ::oo::configuresupport::writableproperties
+==== 9.1 file ====
+oo::object ::oo::Obj1 1
+oo::class ::oo::Obj2 2
+oo::abstract ::oo::Obj17 17
+oo::singleton ::oo::Obj15 15
+oo::SingletonInstance ::oo::Obj16 16
+oo::Slot ::oo::Obj3 3
+oo::configurable ::oo::Obj19 19
+oo::configuresupport::configurable ::oo::Obj18 18
+::oo::Obj20
+20
+::oo::Obj21 21 ::oo::Obj23
+::oo::object ::oo::class ::oo::Slot ::oo::singleton ::oo::SingletonInstance ::oo::abstract ::oo::configuresupport::configurable ::oo::configurable ::A {::oo::Obj21:: oo ::delegate}
+::oo::DelegateName ::oo::InfoClass ::oo::InfoObject ::oo::Obj20 ::oo::Obj23 ::oo::SingletonInstance ::oo::Slot ::oo::UnknownDefinition ::oo::abstract ::oo::class ::oo::configurable ::oo::copy ::oo::define ::oo::objdefine ::oo::object ::oo::singleton
+::oo::define::classmethod ::oo::define::constructor ::oo::define::definitionnamespace ::oo::define::deletemethod ::oo::define::destructor ::oo::define::export ::oo::define::filter ::oo::define::forward ::oo::define::initialise ::oo::define::initialize ::oo::define::method ::oo::define::mixin ::oo::define::private ::oo::define::renamemethod ::oo::define::self ::oo::define::superclass ::oo::define::unexport ::oo::define::variable
+::oo::objdefine::class ::oo::objdefine::deletemethod ::oo::objdefine::export ::oo::objdefine::filter ::oo::objdefine::forward ::oo::objdefine::method ::oo::objdefine::mixin ::oo::objdefine::private ::oo::objdefine::renamemethod ::oo::objdefine::self ::oo::objdefine::unexport ::oo::objdefine::variable
+::oo::Helpers::callback ::oo::Helpers::classvariable ::oo::Helpers::link ::oo::Helpers::mymethod ::oo::Helpers::next ::oo::Helpers::nextto ::oo::Helpers::self
+::oo::configuresupport::configurable ::oo::configuresupport::objreadableproperties ::oo::configuresupport::objwritableproperties ::oo::configuresupport::readableproperties ::oo::configuresupport::writableproperties
+==== 9.1 stdin ====
+oo::object ::oo::Obj1 1
+oo::class ::oo::Obj2 2
+oo::abstract ::oo::Obj17 17
+oo::singleton ::oo::Obj15 15
+oo::SingletonInstance ::oo::Obj16 16
+oo::Slot ::oo::Obj3 3
+oo::configurable ::oo::Obj19 19
+oo::configuresupport::configurable ::oo::Obj18 18
+::oo::Obj20
+20
+::oo::Obj21 21 ::oo::Obj23
+::oo::object ::oo::class ::oo::Slot ::oo::singleton ::oo::SingletonInstance ::oo::abstract ::oo::configuresupport::configurable ::oo::configurable ::A {::oo::Obj21:: oo ::delegate}
+::oo::DelegateName ::oo::InfoClass ::oo::InfoObject ::oo::Obj20 ::oo::Obj23 ::oo::SingletonInstance ::oo::Slot ::oo::UnknownDefinition ::oo::abstract ::oo::class ::oo::configurable ::oo::copy ::oo::define ::oo::objdefine ::oo::object ::oo::singleton
+::oo::define::classmethod ::oo::define::constructor ::oo::define::definitionnamespace ::oo::define::deletemethod ::oo::define::destructor ::oo::define::export ::oo::define::filter ::oo::define::forward ::oo::define::initialise ::oo::define::initialize ::oo::define::method ::oo::define::mixin ::oo::define::private ::oo::define::renamemethod ::oo::define::self ::oo::define::superclass ::oo::define::unexport ::oo::define::variable
+::oo::objdefine::class ::oo::objdefine::deletemethod ::oo::objdefine::export ::oo::objdefine::filter ::oo::objdefine::forward ::oo::objdefine::method ::oo::objdefine::mixin ::oo::objdefine::private ::oo::objdefine::renamemethod ::oo::objdefine::self ::oo::objdefine::unexport ::oo::objdefine::variable
+::oo::Helpers::callback ::oo::Helpers::classvariable ::oo::Helpers::link ::oo::Helpers::mymethod ::oo::Helpers::next ::oo::Helpers::nextto ::oo::Helpers::self
+::oo::configuresupport::configurable ::oo::configuresupport::objreadableproperties ::oo::configuresupport::objwritableproperties ::oo::configuresupport::readableproperties ::oo::configuresupport::writableproperties

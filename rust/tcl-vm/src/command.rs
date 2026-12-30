@@ -51,7 +51,7 @@ mod rename;
 mod variable_links;
 
 pub(crate) use apply_lambda::OriginalLambdaDefinition;
-use apply_lambda::cmd_apply;
+pub(crate) use apply_lambda::cmd_apply;
 pub(crate) use carried_options::{
     OriginalCompletionOptions, apply_return_options, cmd_return, completion_option_failure,
     completion_option_rows_checked, completion_option_rows_resident, completion_options,

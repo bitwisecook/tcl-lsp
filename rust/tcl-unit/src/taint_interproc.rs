@@ -46,8 +46,8 @@ use tcl_registry::Arity;
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::taint::{
-    LocalInstanceClasses, SharedStores, TaintColour, TaintGraph, TaintLattice, TaintSourceContext,
-    instance_classes_for_function,
+    LocalInstanceClasses, SharedStores, TaintColour, TaintCtx, TaintGraph, TaintLattice,
+    TaintSourceContext, instance_classes_for_function, linked_global_input,
 };
 use tcl_binding::command_binding::ir::ProcedureId;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
@@ -287,7 +287,7 @@ fn formal_names_match(
                     .zip(formals.parameters())
                     .all(|(reported, formal)| {
                         reported.as_bytes() == formal.name.as_slice()
-                            && seen.insert(formal.name.as_slice().to_vec())
+                            && seen.insert(formal.name.clone())
                     })
         }
         tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology::Logical(
@@ -540,6 +540,9 @@ pub struct InterprocTaintResult {
     pub summaries: HashMap<ir::ProcedureId, ProcTaintSummary>,
     /// The classes of each body's objects; `None` is the top-level script.
     pub(crate) instance_classes: HashMap<Option<ir::ProcedureId>, LocalInstanceClasses>,
+    /// Names under which some body stores input in a global that it links by a
+    /// computed name.
+    pub(crate) linked_input: HashSet<String>,
 }
 
 impl InterprocTaintResult {
@@ -909,12 +912,49 @@ fn solve_interprocedural_taints_with_context(
         }
     }
 
-    InterprocTaintResult {
+    let mut result = InterprocTaintResult {
         top_taints,
         proc_taints,
         summaries,
         instance_classes,
-    }
+        linked_input: HashSet::new(),
+    };
+    result.linked_input = linked_input(cu, registry, dialect, interproc, &result);
+    result
+}
+
+/// The names of [`InterprocTaintResult::linked_input`], from its solved taints.
+fn linked_input(
+    cu: &CompilationUnit,
+    registry: FactView<'_>,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+    interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
+    solved: &InterprocTaintResult,
+) -> HashSet<String> {
+    let known = solved.summaries.keys().copied().collect();
+    solved
+        .proc_taints
+        .iter()
+        .filter_map(|(id, taints)| {
+            let fu = cu.function_for_body(Some(*id))?;
+            let ctx = TaintCtx {
+                registry,
+                ssa: &fu.ssa,
+                interproc,
+                known_procs: Some(&known),
+                dialect,
+                source: TaintSourceContext::for_unit_may(registry, cu, fu),
+                taint_summaries: Some(&solved.summaries),
+                instance_classes: solved.instance_classes.get(&Some(*id)),
+                source_position: None,
+                source_tokens: None,
+                word_offset: None,
+                source_word: None,
+            };
+            Some(linked_global_input(fu, taints, ctx))
+        })
+        .flatten()
+        .collect()
 }
 
 #[cfg(test)]

@@ -842,7 +842,6 @@ mod tests {
                     part.span, tcl_syntax::word_rules::WordValueRules::from_config(&config), dialect.authored_name_policy().unwrap()).unwrap();
                 let matches = topology.fixed_scalar_binding_names(1).is_some_and(|names| {
                     names
-                        .as_slice()
                         .first()
                         .is_some_and(|name| name.as_bytes() == root.bytes())
                 });

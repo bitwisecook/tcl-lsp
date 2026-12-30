@@ -126,6 +126,13 @@ pub fn ltm_expression_function_failure(release: &str, name: &str) -> Option<BigI
     (release == MEASURED.release && ltm_expression_function_can_fail(name)).then_some(MEASURED)
 }
 
+/// The build that refused to load an LTM rule with a call of a function that
+/// Tcl does not have. It loaded the call inside `catch`, which then failed.
+#[must_use]
+pub fn ltm_unknown_expression_function_build(release: &str) -> Option<BigIpBuild> {
+    (release == MEASURED.release).then_some(MEASURED)
+}
+
 /// [`ltm_expression_function_failure`] for a GTM rule in `event`.
 #[must_use]
 pub fn gtm_expression_function_failure(

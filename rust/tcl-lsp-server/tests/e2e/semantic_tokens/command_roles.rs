@@ -780,3 +780,32 @@ fn test_command_identity_drives_argument_grammar() {
         "a dynamic alias target must not confer format grammar: {dyn_tokens:?}"
     );
 }
+
+/// #3582: a definition command written with its full name holds a method body
+/// like the plain word. tclsh 8.6 and 9.0 define the same methods.
+#[test]
+fn issue3582_a_full_name_definition_command_colours_its_body() {
+    let mut lsp = Lsp::tcl();
+    let leg = legend(&lsp);
+    let src = "oo::class create C {}\n\
+        oo::define C ::oo::define::method a {x} { puts $x }\n\
+        oo::define C {\n\
+        ::oo::define::method b {x} { puts $x }\n\
+        oo::define::method c {x} { puts $x }\n\
+        }\n\
+        C create o\n\
+        oo::objdefine o ::oo::objdefine::method d {x} { puts $x }\n\
+        oo::objdefine o {oo::objdefine::method e {x} { puts $x }}\n";
+    let uri = open_doc(&mut lsp, src);
+    let tokens = typed(&mut lsp, &leg, &uri);
+    for line in [1, 3, 4, 7, 8] {
+        let words: Vec<(&str, &str)> = tokens
+            .iter()
+            .filter(|token| token.line == line)
+            .map(|token| (covered(src, token), token.ttype.as_str()))
+            .collect();
+        for word in [("x", "parameter"), ("puts", "function"), ("$x", "variable")] {
+            assert!(words.contains(&word), "line {line}: {word:?} in {words:?}");
+        }
+    }
+}

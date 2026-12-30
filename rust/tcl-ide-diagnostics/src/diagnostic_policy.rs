@@ -43,6 +43,7 @@ use tcl_diagnostics::analyser::utils::{
 use tcl_diagnostics::analyser::{self, AnalysisResult, FILE_SUPPRESS_KEY};
 use tcl_diagnostics::compiler_checks;
 use tcl_dialect::DialectProfile;
+use tcl_dialect::model::Family;
 use tcl_lexer::{LineIndex, Span, Utf16Col};
 use tcl_optimiser::Optimisation;
 use tcl_optimiser::profiles::{DEFAULT_EDITOR_PROFILE, OptimisationProfile, profile_to_disabled};
@@ -965,9 +966,18 @@ impl Directives {
     /// `# noqa` comment scan and top-of-file directive parse the analyser
     /// folds into its map. The analyser additionally attributes a `# noqa`
     /// to every line of the command it precedes; this scan records it
-    /// against the next line only.
+    /// against the next line only. Which braces of an F5 script hold code is
+    /// known only to the analyser, so one with a `noqa` is analysed after all.
     #[must_use]
     pub fn scan(text: &str, dialect: &'static DialectProfile) -> Self {
+        let is_f5 = matches!(
+            dialect.runtime_core_family(),
+            Some(Family::F5Tcl | Family::F5Irules)
+        );
+        if is_f5 && text.contains("noqa") {
+            let analysis = analyser::Analyser::new().analyse(text, dialect.name);
+            return Self::from_analysis(&analysis, text);
+        }
         let mut lines = parse_noqa_line_suppressions_for_dialect(text, dialect);
         let file = parse_file_suppression(text);
         if !file.is_empty() {

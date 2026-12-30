@@ -250,7 +250,7 @@ fn rename_diagnostic(
 
 /// C's `TclPreventAliasLoop` refusal (`tclInterp.c`), shared by the `interp
 /// alias` and `rename` gates.
-fn alias_loop_error(interp: &mut Interp, simple: &[u8]) -> Code {
+pub(crate) fn alias_loop_error(interp: &mut Interp, simple: &[u8]) -> Code {
     let mut m = b"cannot define or rename alias \"".to_vec();
     m.extend_from_slice(simple);
     m.extend_from_slice(b"\": would create a loop");

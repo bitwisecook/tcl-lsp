@@ -519,3 +519,80 @@ fn a_workspace_proc_implementing_a_pack_command_keeps_the_pack_spec() {
 
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// A command that a pack's definer makes is known in the same file, also
+/// inside an `if` and a procedure body (#3555).
+#[test]
+fn a_command_made_by_a_pack_definer_is_known_in_its_file_3555() {
+    let root = workspace("definer-same-file");
+    write(
+        &root.join(".tcl-lsp/demo.tclspec"),
+        "speclib demo 1.0 {\n  command MyDef {\n    arity 1..3\n    \
+         traits {LANGUAGE_KEYWORD DEFINES_PROCEDURE}\n    defines_command_at 0\n    \
+         arg 0 -role Name\n    arg 1 -role ParamList\n    arg 2 -role Body\n  }\n}\n",
+    );
+    let mut lsp = Lsp::with_config_at_root(json!({}), &root);
+    await_pack_named(&mut lsp, "demo");
+    for (name, source, unknown) in [
+        ("absent", "q\n", true),
+        ("plain", "MyDef q {} { puts hi }\nq\n", false),
+        (
+            "branch",
+            "if {$argc} { MyDef q {} { puts hi } }\nq\n",
+            false,
+        ),
+        (
+            "body",
+            "proc make {} {\n  MyDef q {} { puts hi }\n  q\n}\nmake\nq\n",
+            false,
+        ),
+    ] {
+        let uri = file_uri(&root.join(format!("{name}.tcl")));
+        let found = lsp.open_ready(&uri, source);
+        assert_eq!(
+            found.iter().any(|diagnostic| diagnostic["code"] == "W123"),
+            unknown,
+            "{name}: {found:?}"
+        );
+        lsp.close_document(&uri);
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// References asked for straight after both files are opened include the call
+/// in a pack command's script (#3567).
+#[test]
+fn references_reach_a_pack_body_right_after_the_files_open_3567() {
+    let root = workspace("references-after-open");
+    write(
+        &root.join(".tcl-lsp/mylib.tclspec"),
+        "speclib mylib 1.0 {\n  command custom {\n    arity 1\n    arg 0 -role Body\n  }\n}\n",
+    );
+    let files = [
+        (
+            root.join("a.tcl"),
+            "namespace eval ::pkg { proc helper {} {return 1} }\n",
+        ),
+        (root.join("b.tcl"), "custom {puts [::pkg::helper]}\n"),
+    ];
+    for (path, source) in &files {
+        write(path, source);
+    }
+    let mut lsp = Lsp::with_config_at_root(json!({}), &root);
+    for (path, source) in &files {
+        lsp.open_document(&file_uri(path), source);
+    }
+    let found = lsp.references(&file_uri(&files[0].0), 0, 29, true);
+    let uris: std::collections::BTreeSet<String> = found
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|place| place["uri"].as_str().map(str::to_owned))
+        .collect();
+    assert_eq!(
+        uris,
+        files.iter().map(|(path, _)| file_uri(path)).collect(),
+        "{found:?}"
+    );
+    let _ = std::fs::remove_dir_all(&root);
+}

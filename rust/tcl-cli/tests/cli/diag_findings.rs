@@ -232,3 +232,52 @@ fn diag_honours_a_file_directive_on_an_abstaining_document() {
         "`disable=*` must silence it too"
     );
 }
+
+/// A procedure keeps the findings of its body however often it is called.
+/// tclsh 8.6 and 9.0 run each program without an error.
+#[test]
+fn diag_reports_a_body_the_same_for_one_call_and_for_several_3556() {
+    for (definition, call, expected) in [
+        (
+            "proc p {} {\n    set unused 1\n    puts ok\n}\n",
+            "p\n",
+            ["W211"].as_slice(),
+        ),
+        (
+            "proc p {m} {\n    if {$m eq {a}} { set x 1 } else { set x 2 }\n}\n",
+            "p a\n",
+            &["W211", "W220"],
+        ),
+        (
+            "proc p {n} {\n    set dead 1\n    set dead 2\n    return [expr {$n + $dead}]\n}\n",
+            "puts [p 1]\n",
+            &["W220"],
+        ),
+        (
+            "proc q {} {\n    set unused 1\n    puts ok\n}\nproc p {} { q; q }\n",
+            "p\n",
+            &["W211"],
+        ),
+    ] {
+        for dialect in ["tcl8.6", "tcl9.0"] {
+            let codes = |calls: usize| {
+                let source = format!("{definition}{}", call.repeat(calls));
+                let output = String::from_utf8(run_tcl_allow_failure(&[
+                    "diag",
+                    "--dialect",
+                    dialect,
+                    "--source",
+                    &source,
+                ]))
+                .expect("utf-8 output");
+                ["W211", "W220"]
+                    .into_iter()
+                    .filter(|code| output.contains(code))
+                    .collect::<Vec<_>>()
+            };
+            for calls in [1, 2, 3] {
+                assert_eq!(codes(calls), expected, "{dialect}, {calls}: {definition}");
+            }
+        }
+    }
+}

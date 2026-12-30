@@ -80,10 +80,9 @@ fn normalise_document_line_endings(source: &str) -> std::borrow::Cow<'_, str> {
         return std::borrow::Cow::Borrowed(source);
     }
     tcl_lexer::DocumentLineEndingProjection::new(tcl_lexer::SourceImage::document(source))
-        .map_or_else(
-            || std::borrow::Cow::Borrowed(source),
-            |projection| std::borrow::Cow::Owned(projection.into_text()),
-        )
+        .map_or(std::borrow::Cow::Borrowed(source), |projection| {
+            std::borrow::Cow::Owned(projection.into_text())
+        })
 }
 
 /// Compute formatting edits for the entire document.

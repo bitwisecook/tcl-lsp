@@ -283,7 +283,7 @@ fn lambda_namespace(vm: &mut Vm, original: Option<&Value>) -> Result<NsId, Compl
 /// The prepared procedure request enters the explicit activation stack, so a
 /// yield suspends that body and cleanup follows its actual lifetime. No source
 /// word, List header, command lookup or extra trace event is manufactured.
-pub(super) fn cmd_apply(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+pub(crate) fn cmd_apply(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((lambda, call_args)) = args.split_first() else {
         return native_wrong_args(vm, "apply lambdaExpr ?arg ...?");
     };

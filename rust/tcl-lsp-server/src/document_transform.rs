@@ -561,17 +561,15 @@ impl Backend {
                 .get("replacement")
                 .and_then(serde_json::Value::as_str)
                 == Some(result.replacement.as_str());
-        let current = if matches {
-            self.with_current_transform_source(
-                &result.source,
-                SourcePublication::Transform(&result.workers),
-                || Some(true),
-            )
-            .await?
-            .unwrap_or(false)
-        } else {
-            false
-        };
+        let current = matches
+            && self
+                .with_current_transform_source(
+                    &result.source,
+                    SourcePublication::Transform(&result.workers),
+                    || Some(true),
+                )
+                .await?
+                .unwrap_or(false);
         Ok(Some(serde_json::Value::Bool(current)))
     }
 }

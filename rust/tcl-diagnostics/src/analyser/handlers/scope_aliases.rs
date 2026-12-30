@@ -390,8 +390,9 @@ impl Analyser {
                                 .variable_root_input(input.bytes())
                                 .qualification()
                                 == tcl_syntax::naming::NativeNameQualification::Absolute;
-                            let global = if pair_start == 1 {
-                                self.original_variable_operand_input(arg_tokens[0].span)
+                            let global = pair_start == 1
+                                && self
+                                    .original_variable_operand_input(arg_tokens[0].span)
                                     .and_then(|level| {
                                         let dialect =
                                             tcl_native_model::InvocationDialect::of_profile(
@@ -400,10 +401,7 @@ impl Analyser {
                                         FrameLevel::parse_native_bytes(level.bytes(), dialect)?
                                             .map(FrameLevel::is_global_frame)
                                     })
-                                    == Some(true)
-                            } else {
-                                false
-                            };
+                                    == Some(true);
                             (absolute || global)
                                 .then(|| self.original_variable_root_namespace())
                                 .flatten()

@@ -19,7 +19,7 @@
 //! TIP 380 slots: the `::oo::Slot` class and its built-in instances, their accessors over the definition target, and the list operations.
 
 use super::configurable::{read_property_set, write_property_set};
-use super::introspection::set_list;
+use super::introspection::{not_object, set_list};
 use super::{
     err, native_context, native_properties, variable_mapping, wrong_args, DeclaredVariable,
     DeclaredVariableHeader, DefTarget, Method, NativeMethod,
@@ -31,36 +31,35 @@ use tcl_core_types::OoId;
 use tcl_native_model::native_tcloo_method_definition::NativeTclooMethodPayloadType;
 use tcl_syntax::value::ValueOps;
 
-/// Define `::oo::Slot` (TIP 380): the overridable `Get`/`Set`/`Resolve` and the
-/// `unknown`-driven defaulting are pure Tcl; the `-set`/`-append`/… operations
-/// are native so they add no call frame (the `info level` the ops observe
-/// matches C). The default operation is `-append` (subclasses override it).
+/// Define `::oo::Slot` (TIP 380). The default operation is `-append`, which
+/// subclasses override.
 pub(super) fn install_slot_class(interp: &mut Interp) {
-    // `--default-operation` is a forward (`my -append`) and `unknown` is a
-    // native method (`slot_m_unknown`): like C's `TclOONewForwardMethod` /
-    // `Slot_Unknown`, neither adds a Tcl call frame, so the `info level` the
-    // overridable `Get`/`Set`/`Resolve` observe is the same as for a direct
-    // operation. `destroy` is hidden too, so calling it on a slot is just
-    // another datum routed through the default operation.
+    // `--default-operation` is a forward and the rest are native, so none adds
+    // a Tcl call frame, and calling a slot's `destroy` is another datum for the
+    // default operation.
+    let extended = interp.oo_has_delegates();
     let _ = interp.eval_str(
-        b"oo::class create ::oo::Slot {\n\
-            method Get {} { return {} }\n\
-            method Set list { return }\n\
-            method Resolve x { return $x }\n\
-            forward --default-operation my -append\n\
-            unexport Get Set Resolve --default-operation unknown destroy\n\
+        b"oo::class create ::oo::Slot {
+            forward --default-operation my -append
+            unexport --default-operation destroy
           }",
     );
-    // Inject the native list operations + unknown handler as class methods.
-    let ops: &[(&str, NativeMethod)] = &[
-        ("-set", slot_m_set),
-        ("-append", slot_m_append),
-        ("-prepend", slot_m_prepend),
-        ("-remove", slot_m_remove),
-        ("-appendifnew", slot_m_appendifnew),
-        ("-clear", slot_m_clear),
-        ("unknown", slot_m_unknown),
+    let mut methods: Vec<(&'static str, NativeMethod, bool)> = vec![
+        ("-append", slot_m_append, true),
+        ("-clear", slot_m_clear, true),
+        ("-set", slot_m_set, true),
+        ("Get", slot_unimplemented, false),
+        ("Set", slot_unimplemented, false),
+        ("unknown", slot_m_unknown, false),
     ];
+    if extended {
+        methods.extend([
+            ("-appendifnew", slot_m_appendifnew as NativeMethod, true),
+            ("-prepend", slot_m_prepend, true),
+            ("-remove", slot_m_remove, true),
+            ("Resolve", slot_m_resolve, false),
+        ]);
+    }
     let slot_class = match interp.oo_resolve_object_bytes(b"::oo::Slot") {
         Ok(object) => object,
         Err(error) => {
@@ -68,24 +67,44 @@ pub(super) fn install_slot_class(interp: &mut Interp) {
             return;
         }
     };
-    if let Some(cl) = interp.oo.borrow_mut().classes.get_mut(&slot_class) {
-        for name in ["Get", "Set", "Resolve"] {
-            if let Some(owner) = cl.methods.owner(name.as_bytes()) {
-                if let Method::Body { report_type, .. } = &mut *owner.borrow_mut() {
-                    *report_type = NativeTclooMethodPayloadType::SlotOperation(name);
-                }
-            }
-        }
-        for (name, f) in ops {
-            drop(cl.methods.insert_generated(
+    if let Some(class) = interp.oo.borrow_mut().classes.get_mut(&slot_class) {
+        for (name, handler, public) in methods {
+            drop(class.methods.insert_generated(
                 name.as_bytes().to_vec(),
-                Method::builtin(*f, NativeTclooMethodPayloadType::SlotOperation(name)),
+                Method::builtin(handler, NativeTclooMethodPayloadType::SlotOperation(name)),
             ));
+            if !public {
+                class.unexported.insert(name.as_bytes().to_vec());
+            }
         }
     }
 }
 
-/// The eleven built-in slot objects (`::oo::Slot` instances) that C's
+/// The error of a `-clear` given values. `oo::define class slot -clear` reaches
+/// the slot by its full name but reports the word the caller wrote.
+pub(super) fn clear_usage(interp: &mut Interp, words: &[*mut TclObj], extra: usize) -> Code {
+    if interp.oo.borrow().def_rewrite.is_some() {
+        let head = oo_checked!(interp, interp.native_string_bytes(&words[0])).to_vec();
+        let mut usage = tcl_syntax::naming::written_command_tail(&head).to_vec();
+        usage.extend_from_slice(b" -clear");
+        return wrong_args(interp, &usage);
+    }
+    interp.wrong_args_for_prefix(words, words.len().saturating_sub(extra), b"")
+}
+
+fn slot_unimplemented(interp: &mut Interp, _slot: OoId, _args: &[*mut TclObj]) -> Code {
+    interp.error_with_code(b"unimplemented", b"TCL OO ABSTRACT_SLOT")
+}
+
+fn slot_m_resolve(interp: &mut Interp, _slot: OoId, args: &[*mut TclObj]) -> Code {
+    if let [value] = args {
+        interp.set_result(*value);
+        return Code::Ok;
+    }
+    wrong_args(interp, b"my Resolve list")
+}
+
+/// The built-in slot objects (`::oo::Slot` instances) that C's
 /// `TclOODefineSlots` installs in every interp: the list-valued definition
 /// slots and the TIP 558 property slots. `oo-1.21` / `oo-34.*` introspect them
 /// (`info class instances ::oo::Slot`, per-slot method lists). Each gets
@@ -123,7 +142,11 @@ pub(super) fn install_slot_instances(interp: &mut Interp) {
             false,
         ),
     ];
+    let extended = interp.oo_has_delegates();
     for (name, descriptor, class_ref) in SLOTS {
+        if !extended && slot_property_kind(name).is_some() {
+            continue;
+        }
         let mut script = b"::oo::Slot create ".to_vec();
         script.extend_from_slice(name);
         let _ = interp.eval_str(&script);
@@ -157,7 +180,7 @@ pub(super) fn install_slot_instances(interp: &mut Interp) {
             ));
             o.unexported.insert(b"Get".to_vec());
             o.unexported.insert(b"Set".to_vec());
-            if *class_ref {
+            if *class_ref && extended {
                 drop(o.methods.insert_generated(
                     b"Resolve".to_vec(),
                     Method::builtin(
@@ -169,6 +192,8 @@ pub(super) fn install_slot_instances(interp: &mut Interp) {
                     ),
                 ));
                 o.unexported.insert(b"Resolve".to_vec());
+            }
+            if *class_ref {
                 // Class-reference slots default to `-set` (not the base `-append`).
                 drop(o.methods.insert_generated(
                     b"--default-operation".to_vec(),
@@ -246,6 +271,7 @@ fn slot_field_write(
     slot: &[u8],
     target: &DefTarget,
     list: Vec<Vec<u8>>,
+    class_refs: Option<Vec<OoId>>,
 ) -> Result<(), tcl_cmd_core::CmdError> {
     if let Some((want_object, writable)) = slot_property_kind(slot) {
         let mut uniq: Vec<Vec<u8>> = Vec::with_capacity(list.len());
@@ -257,18 +283,7 @@ fn slot_field_write(
         write_property_set(interp, target, want_object, writable, uniq);
         return Ok(());
     }
-    let class_refs = matches!(
-        slot,
-        b"::oo::define::mixin" | b"::oo::define::superclass" | b"::oo::objdefine::mixin"
-    )
-    .then(|| {
-        list.iter()
-            .map(|name| interp.oo_resolve_object_bytes(name))
-            .collect::<Result<Vec<_>, _>>()
-    })
-    .transpose()?;
     let mut oo = interp.oo.borrow_mut();
-    let object_root = oo.object_root;
     match (slot, target) {
         (b"::oo::define::filter", DefTarget::Class(c)) => {
             if let Some(x) = oo.classes.get_mut(c) {
@@ -282,11 +297,7 @@ fn slot_field_write(
         }
         (b"::oo::define::superclass", DefTarget::Class(c)) => {
             if let Some(x) = oo.classes.get_mut(c) {
-                x.supers = if list.is_empty() {
-                    object_root.into_iter().collect()
-                } else {
-                    class_refs.unwrap_or_default()
-                };
+                x.supers = class_refs.unwrap_or_default();
             }
         }
         (b"::oo::objdefine::filter", DefTarget::Object(o)) => {
@@ -627,47 +638,122 @@ pub(super) fn slot_inst_set_original(
         };
         oo_original_check!(interp, originals);
         oo_checked!(interp, target_owner.check(interp));
-        if let Err(code) = validate_slot_class_references(interp, &slot_name, &list) {
-            return code;
-        }
-        oo_checked!(interp, slot_field_write(interp, &slot_name, &target, list));
+        let classes = match selected_classes(interp, &slot_name, &target, &list) {
+            Ok(classes) => classes,
+            Err(code) => return code,
+        };
+        oo_checked!(
+            interp,
+            slot_field_write(interp, &slot_name, &target, list, classes)
+        );
     }
     interp.set_result_bytes(b"");
     Code::Ok
 }
 
-fn validate_slot_class_references(
+/// The classes `names` give a class slot, or `None` for another slot.
+fn selected_classes(
     interp: &mut Interp,
     slot: &[u8],
+    target: &DefTarget,
     names: &[Vec<u8>],
-) -> Result<(), Code> {
-    let noun = match slot {
-        b"::oo::define::superclass" => b"superclass".as_slice(),
-        b"::oo::define::mixin" | b"::oo::objdefine::mixin" => b"mixin".as_slice(),
-        _ => return Ok(()),
-    };
-    for name in names {
-        let object = interp
-            .oo_resolve_object_bytes(name)
-            .map_err(|error| interp.report_cmd_error(error))?;
-        let state = interp.oo.borrow();
-        let exists = state.objects.contains_key(&object);
-        let is_class = state.classes.contains_key(&object);
-        drop(state);
-        if !exists {
-            let mut message = name.clone();
-            message.extend_from_slice(b" does not refer to an object");
-            let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"OBJECT", name]);
-            return Err(interp.error_with_code(&message, &code));
+) -> Result<Option<Vec<OoId>>, Code> {
+    match (slot, target) {
+        (b"::oo::define::superclass", DefTarget::Class(class)) => {
+            selected_superclasses(interp, *class, names).map(Some)
         }
-        if !is_class {
-            let mut message = b"only a class can be a ".to_vec();
-            message.extend_from_slice(noun);
-            let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"CLASS", name]);
-            return Err(interp.error_with_code(&message, &code));
+        (b"::oo::define::mixin", DefTarget::Class(class)) => {
+            selected_mixins(interp, Some(*class), names).map(Some)
         }
+        (b"::oo::objdefine::mixin", _) => selected_mixins(interp, None, names).map(Some),
+        _ => Ok(None),
     }
-    Ok(())
+}
+
+/// The class `name` refers to where the definition was written.
+fn referenced_class(interp: &mut Interp, name: &[u8], fault: &[u8]) -> Result<OoId, Code> {
+    let object = interp
+        .oo_resolve_object_bytes(name)
+        .map_err(|error| interp.report_cmd_error(error))?;
+    if !interp.oo.borrow().objects.contains_key(&object) {
+        return Err(not_object(interp, name));
+    }
+    if !interp.oo.borrow().classes.contains_key(&object) {
+        let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"CLASS", name]);
+        return Err(interp.error_with_code(fault, &code));
+    }
+    Ok(object)
+}
+
+/// Whether instances of `class` have `ancestor` among their classes.
+fn reaches(interp: &Interp, class: OoId, ancestor: OoId) -> bool {
+    interp.class_precedence(class).contains(&ancestor)
+}
+
+fn selected_superclasses(
+    interp: &mut Interp,
+    target: OoId,
+    names: &[Vec<u8>],
+) -> Result<Vec<OoId>, Code> {
+    let (object_root, class_root) = {
+        let oo = interp.oo.borrow();
+        (oo.object_root, oo.class_root)
+    };
+    if Some(target) == object_root {
+        return Err(interp.error_with_code(
+            b"may not modify the superclass of the root object",
+            b"TCL OO MONKEY_BUSINESS",
+        ));
+    }
+    if names.is_empty() {
+        let root = class_root
+            .filter(|root| reaches(interp, target, *root))
+            .or(object_root);
+        return Ok(root.into_iter().collect());
+    }
+    let mut selected = Vec::with_capacity(names.len());
+    for name in names {
+        let class = referenced_class(interp, name, b"only a class can be a superclass")?;
+        if selected.contains(&class) {
+            return Err(interp.error_with_code(
+                b"class should only be a direct superclass once",
+                b"TCL OO REPETITIOUS",
+            ));
+        }
+        if reaches(interp, class, target) {
+            return Err(interp.error_with_code(
+                b"attempt to form circular dependency graph",
+                b"TCL OO CIRCULARITY",
+            ));
+        }
+        selected.push(class);
+    }
+    Ok(selected)
+}
+
+fn selected_mixins(
+    interp: &mut Interp,
+    receiver: Option<OoId>,
+    names: &[Vec<u8>],
+) -> Result<Vec<OoId>, Code> {
+    let unique = interp.oo_has_delegates();
+    let mut selected = Vec::with_capacity(names.len());
+    for name in names {
+        let class = referenced_class(interp, name, b"may only mix in classes")?;
+        if unique && selected.contains(&class) {
+            return Err(interp.error_with_code(
+                b"class should only be a direct mixin once",
+                b"TCL OO REPETITIOUS",
+            ));
+        }
+        if receiver.is_some_and(|receiver| reaches(interp, class, receiver)) {
+            return Err(
+                interp.error_with_code(b"may not mix a class into itself", b"TCL OO SELF_MIXIN")
+            );
+        }
+        selected.push(class);
+    }
+    Ok(selected)
 }
 
 /// A class-reference slot's `Resolve` method (C's `Slot_ResolveClass`): resolve
@@ -769,9 +855,14 @@ fn slot_run_op(
         interp.set_result_bytes(b"");
         return Code::Ok;
     }
+    let resolves = interp.oo_has_delegates();
     let mut incoming = Vec::new();
     if selected != Operation::Clear {
         for &argument in arguments {
+            if !resolves {
+                incoming.push(obj::Owned::retain(argument));
+                continue;
+            }
             match slot_call(interp, object, b"Resolve", &[argument]) {
                 Ok(original) => incoming.push(original),
                 Err(code) => return code,

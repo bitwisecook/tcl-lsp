@@ -51,6 +51,43 @@ pub enum NativeOoIntrinsicMethod {
     ConfigurableConstructor,
     /// Stock configurable accessor dispatcher.
     Configure,
+    /// Stock object manufacture in a namespace the caller names.
+    CreateWithNamespace,
+    /// Copies the namespace contents of the source of `oo::copy`.
+    ObjectCloned,
+    /// Copies the delegate of a class being copied, after its object.
+    ClassCloned,
+    /// `new` of a class made by `oo::singleton`.
+    SingletonNew,
+    /// `destroy` of a singleton, which refuses.
+    SingletonInstanceDestroy,
+    /// `<cloned>` of a singleton, which refuses.
+    SingletonInstanceCloned,
+    /// One of the methods of `oo::Slot`.
+    Slot(NativeOoSlotMethod),
+}
+
+/// The native methods of `oo::Slot`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum NativeOoSlotMethod {
+    /// `-append`
+    Append,
+    /// `-appendifnew`
+    AppendIfNew,
+    /// `-clear`
+    Clear,
+    /// `-prepend`
+    Prepend,
+    /// `-remove`
+    Remove,
+    /// `-set`
+    Set,
+    /// `Resolve`, the identity until a slot overrides it.
+    Resolve,
+    /// `Get` and `Set`, which each slot must supply.
+    Unimplemented,
+    /// `unknown`, which applies the default operation.
+    Unknown,
 }
 
 /// One retained own method record, independent of dispatch selection.

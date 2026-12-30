@@ -404,15 +404,31 @@ impl Vm {
             current_imports
                 .iter()
                 .filter(|key| {
-                    // C's TclGetOriginalCommand follows an import chain;
-                    // qualified forget matches that ultimate source, not
-                    // merely the immediately imported alias.
-                    let origin =
-                        self.ultimate_import_origin(&CommandSidecarKey::visible(key.as_str()));
-                    matches!(origin, CommandSidecarKey::Visible(ref origin_key)
-                            if self.command_slot(origin_key).is_some_and(|slot|
-                                slot.namespace == src_ns
-                                    && self.native_namespace_match(tcl_syntax::native_glob::NativeNameGlobPurpose::ForgetOriginFilter, simple, slot.simple.as_bytes()).expect("audited C CString forget filter")))
+                    // C matches the original command or, when that lives in
+                    // another namespace, the first link of the import chain.
+                    let import = CommandSidecarKey::visible(key.as_str());
+                    let candidates = [
+                        Some(self.ultimate_import_origin(&import)),
+                        self.visible_import_binding(key)
+                            .map(|binding| binding.origin.key),
+                    ];
+                    candidates
+                        .iter()
+                        .flatten()
+                        .find_map(|candidate| match candidate {
+                            CommandSidecarKey::Visible(name) => self
+                                .command_slot(name)
+                                .filter(|slot| slot.namespace == src_ns),
+                            CommandSidecarKey::Hidden(_) => None,
+                        })
+                        .is_some_and(|slot| {
+                            self.native_namespace_match(
+                                tcl_syntax::native_glob::NativeNameGlobPurpose::ForgetOriginFilter,
+                                simple,
+                                slot.simple.as_bytes(),
+                            )
+                            .expect("audited C CString forget filter")
+                        })
                 })
                 .cloned()
                 .collect()

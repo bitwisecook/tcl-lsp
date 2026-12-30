@@ -15,7 +15,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Reading a file takes time in proportion to its length, whether it grows in
 //! Finding a method's references takes time in proportion to its class.
 
 use std::fmt::Write;

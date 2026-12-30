@@ -854,23 +854,6 @@ pub(crate) fn propagate_taints(
             };
             changed |= propagate_phi_taints(&mut taints, ssa_block, *bn, preds, graph);
             changed |= propagate_statement_taints(&mut taints, *bn, graph, ctx, rendered_props);
-            for versions in ssa
-                .value_clobbers
-                .get(bn)
-                .into_iter()
-                .flat_map(|markers| markers.values())
-            {
-                for (&symbol, &(prior, fresh)) in versions {
-                    if let Some(&old) = taints.get(&(symbol, prior)) {
-                        let key = (symbol, fresh);
-                        let joined = taints.get(&key).map_or(old, |&current| current.join(old));
-                        if taints.get(&key) != Some(&joined) {
-                            taints.insert(key, joined);
-                            changed = true;
-                        }
-                    }
-                }
-            }
         }
     }
 
@@ -1167,6 +1150,36 @@ fn marked_write_taint(
     Some(taint.unwrap_or_else(TaintLattice::tainted))
 }
 
+/// Give each version that unseen code at `marker` starts the taint the variable
+/// had before it. A later read in the block needs the entry on the first pass:
+/// it takes a missing one for an unknown value, and a join never undoes that.
+fn propagate_clobbers(
+    taints: &mut HashMap<ValueKey, TaintLattice>,
+    ssa: &SsaFunction,
+    block: BlockId,
+    marker: usize,
+) -> bool {
+    let versions = ssa
+        .value_clobbers
+        .get(&block)
+        .and_then(|markers| markers.get(&marker));
+    let mut changed = false;
+    for (&symbol, &(prior, fresh)) in versions.into_iter().flatten() {
+        let Some(&before) = taints.get(&(symbol, prior)) else {
+            continue;
+        };
+        let key = (symbol, fresh);
+        let joined = taints
+            .get(&key)
+            .map_or(before, |&current| current.join(before));
+        if taints.get(&key) != Some(&joined) {
+            taints.insert(key, joined);
+            changed = true;
+        }
+    }
+    changed
+}
+
 /// Apply the per-statement taint transfer for one block's statements,
 /// merging results into `taints`. Returns `true` if any value changed.
 pub(super) fn propagate_statement_taints(
@@ -1243,6 +1256,7 @@ pub(super) fn propagate_statement_taints(
                 changed = true;
             }
         }
+        changed |= propagate_clobbers(taints, ssa, block_id, statement_index);
     }
-    changed
+    changed | propagate_clobbers(taints, ssa, block_id, usize::MAX)
 }

@@ -101,7 +101,7 @@ pub fn spec() -> CommandSpec {
             }],
             ..tcl_registry::evaluation_context::EvaluationContextSpec::CALLER
         }),
-        runtime_backing: RuntimeBacking::shipped("classvariable"),
+        runtime_backing: RuntimeBacking::shipped("::oo::Helpers::classvariable"),
         traits: TRAITS,
         surface: Some(SpecSurface::TCL90_PLUS),
         arity: Arity::at_least(1),

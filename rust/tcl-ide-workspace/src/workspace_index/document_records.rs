@@ -694,7 +694,8 @@ impl DocumentRecords {
                 uri: uri.to_owned(),
                 linked_qname: new.clone(),
                 linked_source_name: None,
-                target_qname: old.clone(),
+                target_qname: super::displaced::displaced_key(analysis, uri, old, at)
+                    .unwrap_or_else(|| old.clone()),
                 target_source_name: None,
                 target_span: None,
                 nested,

@@ -18,6 +18,9 @@
 
 //! Registering the `oo::*` commands, the root classes, the definition namespaces and the singleton and abstract support classes.
 
+use super::class_delegates::{
+    def_classmethod, delegate_name_cmd, install_singleton, oo_class_cloned,
+};
 use super::configurable::install_configurable;
 use super::copying::{oo_copy_cmd, oo_object_cloned};
 use super::definition::{
@@ -26,6 +29,7 @@ use super::definition::{
     oo_objdefine_cmd,
 };
 use super::engine::oo_object_unknown;
+use super::helpers::{callback_cmd, def_initialise, link_cmd};
 use super::method_context::{classvariable_cmd, next_cmd, nextto_cmd, self_cmd};
 use super::slots::{install_slot_class, install_slot_instances};
 use super::{
@@ -61,7 +65,37 @@ pub fn install(interp: &mut Interp) {
     interp.register_stock_builtin(b"::oo::Helpers::self", native_context::helper_self);
     interp.register_stock_builtin(b"::oo::Helpers::next", next_cmd);
     interp.register_stock_builtin(b"::oo::Helpers::nextto", nextto_cmd);
-    interp.register_stock_builtin(b"classvariable", classvariable_cmd);
+    let release_commands: [(&str, crate::interp::BuiltinFn); 5] = [
+        ("oo::Helpers::callback", callback_cmd),
+        ("oo::Helpers::mymethod", callback_cmd),
+        ("oo::Helpers::classvariable", classvariable_cmd),
+        ("oo::Helpers::link", link_cmd),
+        ("oo::DelegateName", delegate_name_cmd),
+    ];
+    for (identity, command) in release_commands {
+        if released(interp, identity) {
+            interp.register_stock_builtin(identity.as_bytes(), command);
+        }
+    }
+    interp.oo.borrow_mut().installing = true;
+    install_classes(interp, scope.currency());
+    interp.oo.borrow_mut().installing = false;
+}
+
+/// Whether the selected release has the stock command `identity`.
+fn released(interp: &Interp, identity: &str) -> bool {
+    tcl_native_model::native_tcloo_registration::compilation(
+        identity,
+        interp.native_invocation_dialect(),
+    )
+    .is_some()
+}
+
+/// Make the stock classes in the order that numbers them.
+fn install_classes(
+    interp: &mut Interp,
+    currency: &crate::interp::native_operation_currency::NativeOperationCurrency,
+) {
     // Root classes (so `superclass`-less classes inherit `object` and
     // `superclass oo::class`/`oo::object` validate). Both are themselves
     // objects (instances of `::oo::class`) and dispatch through `oo_dispatch`
@@ -106,15 +140,21 @@ pub fn install(interp: &mut Interp) {
         (b"::oo::object".as_slice(), object_root),
         (b"::oo::class".as_slice(), class_root),
     ] {
-        let var_ns = interp.fresh_native_oo_namespace();
+        let number = match interp.next_oo_number() {
+            Ok(number) => number,
+            Err(error) => {
+                interp.report_cmd_error(error);
+                return;
+            }
+        };
+        let var_ns = interp.fresh_native_oo_namespace(number);
         native_context::install_object_helpers(interp, var_ns);
-        let creation_id = interp.oo_next_id();
         interp
             .oo
             .borrow_mut()
             .objects
-            .insert(id, Object::new(class_root, var_ns, creation_id));
-        let original = match OriginalObjectPublication::capture(interp, id, scope.currency()) {
+            .insert(id, Object::new(class_root, var_ns, number));
+        let original = match OriginalObjectPublication::capture(interp, id, currency) {
             Ok(original) => original,
             Err(error) => {
                 interp.oo_refused_publication(id, error);
@@ -122,7 +162,7 @@ pub fn install(interp: &mut Interp) {
             }
         };
         interp.ns_register(fqn, Command::OoObject(id));
-        if let Err(error) = original.check(interp, scope.currency()) {
+        if let Err(error) = original.check(interp, currency) {
             interp.oo_refused_publication(id, error);
             return;
         }
@@ -156,6 +196,15 @@ pub fn install(interp: &mut Interp) {
         ));
         c.unexported.insert(b"<cloned>".to_vec());
     }
+    if interp.oo_has_delegates() {
+        if let Some(class) = interp.oo.borrow_mut().classes.get_mut(&class_root) {
+            drop(class.methods.insert_generated(
+                b"<cloned>".to_vec(),
+                Method::builtin(oo_class_cloned, NativeTclooMethodPayloadType::Procedure),
+            ));
+            class.unexported.insert(b"<cloned>".to_vec());
+        }
+    }
     // Script initialization requires the actual installed OO root command.
     // An unavailable root must not create an error episode during construction.
     if interp
@@ -173,7 +222,9 @@ pub fn install(interp: &mut Interp) {
     if interp.native_execution_refusal().is_some() {
         return;
     }
-    let _ = interp.eval_str(b"namespace eval ::oo::configuresupport {}");
+    if interp.oo_has_delegates() {
+        let _ = interp.eval_str(b"namespace eval ::oo::configuresupport {}");
+    }
     // The seven definition slots and the four TIP 558 property slots are real
     // `::oo::Slot` instances (C's `TclOODefineSlots`), invoked e.g. as
     // `oo::define c ::oo::configuresupport::readableproperties -set …`. Their
@@ -182,7 +233,10 @@ pub fn install(interp: &mut Interp) {
     if interp.native_execution_refusal().is_some() {
         return;
     }
-    install_configurable(interp);
+    if interp.oo_has_delegates() {
+        install_abstract_singleton(interp);
+        install_configurable(interp);
+    }
     if interp.native_execution_refusal().is_some() {
         return;
     }
@@ -197,101 +251,127 @@ pub fn install(interp: &mut Interp) {
 /// real `::oo::Slot` instances installed by `install_slot_instances`.
 fn register_define_ns_commands(interp: &mut Interp) {
     let workers: &[(
-        &[u8],
-        crate::interp::BuiltinFn,
+        &str,
+        Option<crate::interp::BuiltinFn>,
         Option<crate::interp::BuiltinFn>,
     )] = &[
         (
-            b"constructor",
-            |i, a| native_context::definition_worker(i, a, true, def_constructor),
+            "constructor",
+            Some(|i, a| native_context::definition_worker(i, a, true, def_constructor)),
             None,
         ),
         (
-            b"definitionnamespace",
-            |i, a| native_context::definition_worker(i, a, true, def_definitionnamespace),
+            "definitionnamespace",
+            Some(|i, a| native_context::definition_worker(i, a, true, def_definitionnamespace)),
             None,
         ),
         (
-            b"deletemethod",
-            |i, a| native_context::definition_worker(i, a, true, def_deletemethod),
+            "deletemethod",
+            Some(|i, a| native_context::definition_worker(i, a, true, def_deletemethod)),
             Some(|i, a| native_context::definition_worker(i, a, false, def_deletemethod)),
         ),
         (
-            b"destructor",
-            |i, a| native_context::definition_worker(i, a, true, def_destructor),
+            "destructor",
+            Some(|i, a| native_context::definition_worker(i, a, true, def_destructor)),
             None,
         ),
         (
-            b"export",
-            |i, a| native_context::definition_worker(i, a, true, |i, a| def_export(i, a, true)),
+            "export",
+            Some(|i, a| {
+                native_context::definition_worker(i, a, true, |i, a| def_export(i, a, true))
+            }),
             Some(|i, a| {
                 native_context::definition_worker(i, a, false, |i, a| def_export(i, a, true))
             }),
         ),
         (
-            b"forward",
-            |i, a| native_context::definition_worker(i, a, true, def_forward),
+            "forward",
+            Some(|i, a| native_context::definition_worker(i, a, true, def_forward)),
             Some(|i, a| native_context::definition_worker(i, a, false, def_forward)),
         ),
         (
-            b"method",
-            |i, a| native_context::definition_worker(i, a, true, def_method),
+            "method",
+            Some(|i, a| native_context::definition_worker(i, a, true, def_method)),
             Some(|i, a| native_context::definition_worker(i, a, false, def_method)),
         ),
         (
-            b"private",
-            |i, a| native_context::definition_worker(i, a, true, def_private),
+            "private",
+            Some(|i, a| native_context::definition_worker(i, a, true, def_private)),
             Some(|i, a| native_context::definition_worker(i, a, false, def_private)),
         ),
         (
-            b"renamemethod",
-            |i, a| native_context::definition_worker(i, a, true, def_renamemethod),
+            "renamemethod",
+            Some(|i, a| native_context::definition_worker(i, a, true, def_renamemethod)),
             Some(|i, a| native_context::definition_worker(i, a, false, def_renamemethod)),
         ),
         (
-            b"self",
-            |i, a| native_context::definition_worker(i, a, true, self_cmd),
+            "self",
+            Some(|i, a| native_context::definition_worker(i, a, true, self_cmd)),
             Some(|i, a| native_context::definition_worker(i, a, false, self_cmd)),
         ),
         (
-            b"unexport",
-            |i, a| native_context::definition_worker(i, a, true, |i, a| def_export(i, a, false)),
+            "unexport",
+            Some(|i, a| {
+                native_context::definition_worker(i, a, true, |i, a| def_export(i, a, false))
+            }),
             Some(|i, a| {
                 native_context::definition_worker(i, a, false, |i, a| def_export(i, a, false))
             }),
         ),
+        (
+            "class",
+            None,
+            Some(|i, a| native_context::definition_worker(i, a, false, def_class)),
+        ),
+        (
+            "classmethod",
+            Some(|i, a| native_context::definition_worker(i, a, true, def_classmethod)),
+            None,
+        ),
+        (
+            "initialise",
+            Some(|i, a| native_context::definition_worker(i, a, true, def_initialise)),
+            None,
+        ),
+        (
+            "initialize",
+            Some(|i, a| native_context::definition_worker(i, a, true, def_initialise)),
+            None,
+        ),
     ];
     for &(name, class_handler, object_handler) in workers {
-        let mut qualified = b"::oo::define::".to_vec();
-        qualified.extend_from_slice(name);
-        interp.ns_register(&qualified, Command::Builtin(class_handler));
-        if let Some(handler) = object_handler {
-            let mut qualified = b"::oo::objdefine::".to_vec();
-            qualified.extend_from_slice(name);
-            interp.ns_register(&qualified, Command::Builtin(handler));
+        for (namespace, handler) in [
+            ("oo::define", class_handler),
+            ("oo::objdefine", object_handler),
+        ] {
+            let identity = tcl_syntax::naming::unrooted_member_key(namespace, name);
+            if let Some(handler) = handler.filter(|_| released(interp, &identity)) {
+                let rooted = tcl_syntax::naming::root_unrooted_key_bytes(identity.as_bytes());
+                interp.ns_register(&rooted, Command::Builtin(handler));
+            }
         }
     }
-    interp.ns_register(
-        b"::oo::objdefine::class",
-        Command::Builtin(|i, a| native_context::definition_worker(i, a, false, def_class)),
-    );
 }
 
-/// Foundation support bootstrap. The existing singleton workers retain
-/// their separate installation schedule; the abstract class consumes the
-/// release-selected C9 initializer from the shared Registry descriptor.
-pub(super) fn install_abstract_singleton(interp: &mut Interp) {
-    // `oo::singleton`: a metaclass (superclass oo::class) whose instances only
-    // permit a single instance; it unexports `create`/`createWithNamespace`.
+/// `oo::singleton`, the class its instances mix in, and `oo::abstract`.
+fn install_abstract_singleton(interp: &mut Interp) {
     let _ = interp.eval_str(
-        b"oo::class create ::oo::singleton { superclass ::oo::class }\n\
-          oo::define ::oo::singleton unexport create createWithNamespace",
+        b"oo::class create ::oo::singleton { superclass ::oo::class }
+          oo::class create ::oo::SingletonInstance",
     );
-    // `oo::SingletonInstance`: a plain class (superclass oo::object) mixed into
-    // singleton instances so they can't easily be destroyed or cloned.
-    let _ = interp.eval_str(b"oo::class create ::oo::SingletonInstance {}");
-    // The shared release recipe describes the C9 class initializer only.
-    // The existing script workers still create and publish its genuine class.
+    let classes = interp
+        .oo_resolve_object_bytes(b"::oo::singleton")
+        .and_then(|singleton| {
+            let guard = interp.oo_resolve_object_bytes(b"::oo::SingletonInstance")?;
+            Ok((singleton, guard))
+        });
+    match classes {
+        Ok((singleton, guard)) => install_singleton(interp, singleton, guard),
+        Err(error) => {
+            interp.report_cmd_error(error);
+            return;
+        }
+    }
     if let Some(recipe) =
         tcl_native_model::native_tcloo_bootstrap::NativeAbstractClassBootstrap::select(
             interp.native_invocation_dialect(),

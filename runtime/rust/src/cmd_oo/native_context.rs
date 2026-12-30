@@ -385,16 +385,26 @@ pub(super) fn definition_worker(
         let code = crate::interp::error_code_list(&[b"TCL", b"OO", b"MONKEY_BUSINESS"]);
         return interp.error_with_code(b"attempt to misuse API", &code);
     }
-    let index = interp
-        .oo_definition_index()
-        .expect("selected definition activation");
-    interp.oo.borrow_mut().def_stack[index].0 = if class {
+    let facet = if class {
         DefTarget::Class(object)
     } else {
         DefTarget::Object(object)
     };
-    let code = handler(interp, argv);
-    interp.oo.borrow_mut().def_stack[index].0 = target;
+    with_definition_target(interp, facet, |interp| handler(interp, argv))
+}
+
+/// Run a definition command on `target` in place of the active target.
+pub(super) fn with_definition_target(
+    interp: &mut Interp,
+    target: DefTarget,
+    run: impl FnOnce(&mut Interp) -> Code,
+) -> Code {
+    let index = interp
+        .oo_definition_index()
+        .expect("selected definition activation");
+    let outer = std::mem::replace(&mut interp.oo.borrow_mut().def_stack[index].0, target);
+    let code = run(interp);
+    interp.oo.borrow_mut().def_stack[index].0 = outer;
     code
 }
 

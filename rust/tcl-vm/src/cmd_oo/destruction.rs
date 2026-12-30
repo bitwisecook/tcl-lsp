@@ -153,29 +153,46 @@ fn mark_destroyed(
         Some(object) if !object.destroyed => object.destroyed = true,
         _ => return Ok(false),
     }
-    let derived: Vec<_> = if state.classes.contains_key(&obj_key) {
-        state
-            .objects
-            .iter()
-            .filter(|(id, object)| {
-                **id != obj_key
-                    && (object.class == obj_key
-                        || state
-                            .classes
-                            .get(*id)
-                            .is_some_and(|class| class.supers.contains(&obj_key)))
-            })
-            .map(|(id, _)| *id)
-            .collect()
-    } else {
-        Vec::new()
-    };
+    let derived = derived_from(state, obj_key);
     // Descendant record cleanup is mandatory, including after the first cause.
     for descendant in derived {
         destroy_in_background(vm, descendant, owner);
         let _ = owner.check_cleanup(vm);
     }
     Ok(true)
+}
+
+/// The objects that go with `class`: its instances and subclasses, and
+/// whatever mixes it in.
+fn derived_from(state: &OoState, class: OoId) -> Vec<OoId> {
+    if !state.classes.contains_key(&class) {
+        return Vec::new();
+    }
+    state
+        .objects
+        .iter()
+        .filter(|(id, object)| {
+            **id != class
+                && (object.class == class
+                    || object.mixins.contains(&class)
+                    || state.classes.get(*id).is_some_and(|derived| {
+                        derived.supers.contains(&class) || derived.mixins.contains(&class)
+                    }))
+        })
+        .map(|(id, _)| *id)
+        .collect()
+}
+
+/// Take the class facet off an object that stays, along with everything
+/// derived from the class.
+pub(super) fn retire_class_facet(vm: &mut Vm, object: OoId) {
+    let owner = crate::interp::oo_cleanup::OriginalOoCleanup::enter(vm);
+    for descendant in derived_from(&vm.oo, object) {
+        destroy_in_background(vm, descendant, &owner);
+    }
+    let facet = vm.oo.classes.remove(&object);
+    drop(facet);
+    vm.oo.delegates.remove(&object);
 }
 
 /// Destroy an object nobody called `destroy` on.
@@ -274,15 +291,19 @@ pub(super) fn teardown_original(
     owner: &crate::interp::oo_cleanup::OriginalOoCleanup,
 ) -> Result<(), tcl_cmd_core::CmdError> {
     let mut first = owner.check_cleanup(vm).err();
-    let (command_key, namespace, my_command) = {
+    let (command_key, namespace, private_commands) = {
         let state = owner.oo_mut(vm)?;
+        state.delegates.remove(&obj_key);
+        let mut private_commands: Vec<u64> =
+            state.my_commands.remove(&obj_key).into_iter().collect();
+        private_commands.extend(state.links.remove(&obj_key).into_iter().flatten());
         (
             state.command_keys.remove(&obj_key),
             state
                 .objects
                 .get(&obj_key)
                 .and_then(|object| object.namespace_token),
-            state.my_commands.remove(&obj_key),
+            private_commands,
         )
     };
     if let Some(command_key) = command_key
@@ -295,10 +316,10 @@ pub(super) fn teardown_original(
     {
         first.get_or_insert(error);
     }
-    if let Some(generation) = my_command
-        && let Err(error) = owner.retire_my_command(vm, generation)
-    {
-        first.get_or_insert(error);
+    for generation in private_commands {
+        if let Err(error) = owner.retire_my_command(vm, generation) {
+            first.get_or_insert(error);
+        }
     }
     let retired_name = owner
         .oo_mut(vm)?

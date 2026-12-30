@@ -158,8 +158,10 @@ fn classvariable_shares_state_per_declaring_class() {
 #[test]
 fn classvariable_context_and_name_errors() {
     leak_free(|i| {
-        // Outside a method it is unusable (helpers are call-stack-gated).
+        // It is not a global command, and works only inside a method.
         assert_eq!(i.eval_str(b"classvariable foo"), Code::Error);
+        assert_eq!(i.result_bytes(), b"invalid command name \"classvariable\"");
+        assert_eq!(i.eval_str(b"::oo::Helpers::classvariable foo"), Code::Error);
         assert!(contains(
             &i.result_bytes(),
             b"classvariable may only be called from inside a method"

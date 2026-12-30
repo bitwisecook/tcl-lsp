@@ -249,6 +249,12 @@ impl Vm {
             .then_some(CommandTokenIdentity { key, generation })
     }
 
+    /// The present qualified name of the command issued `generation`.
+    pub(crate) fn command_name_at_generation(&self, generation: u64) -> Option<Vec<u8>> {
+        let token = self.command_token_at_generation(generation)?;
+        Some(self.rooted_command_sidecar_display_bytes(&token.key))
+    }
+
     pub(crate) fn command_generation_for_cleanup(&self, key: &CommandSidecarKey) -> Option<u64> {
         self.command_token_identity(key)
             .map(|token| token.generation)

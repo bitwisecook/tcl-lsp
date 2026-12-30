@@ -18,14 +18,16 @@
 
 //! Actual bootstrap allocations and passive same-entry `TclOO` observations.
 use super::{
-    BTreeSet, Class, Command, CommandSidecarKey, Method, MethodParameters, NameBytes, NsId, Object,
-    OoId, Rc, RefCell, Value, Vm, native_context, native_method_cache,
+    BTreeSet, Class, Command, CommandSidecarKey, Method, MethodParameters, NameBytes, NsId, OoId,
+    Rc, Value, Vm, foundation_object, native_context, native_method_cache,
 };
+use tcl_dialect::TclVersion;
 use tcl_runtime_api::{
     NativeCompilationEntry,
     native_oo::{
         NativeOoBootstrapRole, NativeOoClassInventory, NativeOoClassObservation,
         NativeOoIntrinsicMethod, NativeOoLifecycleObservation, NativeOoMethodObservation,
+        NativeOoSlotMethod,
     },
 };
 
@@ -47,13 +49,140 @@ fn intrinsic(role: NativeOoIntrinsicMethod, public: bool) -> Method {
     }
 }
 
+/// A record that changes a method's visibility and runs nothing.
+fn visibility_record() -> Method {
+    let mut record = intrinsic(NativeOoIntrinsicMethod::Create, false);
+    record.intrinsic = None;
+    record.visibility_only = true;
+    record
+}
+
+fn install_method(vm: &mut Vm, class: OoId, name: &[u8], method: Method) {
+    let key = vm.oo.intern_method_key(NameBytes::from(name));
+    if let Some(class) = vm.oo.classes.get_mut(&class) {
+        class.methods.insert(key, method);
+    }
+}
+
+fn unexport_methods(vm: &mut Vm, class: OoId, names: &[&str]) {
+    for name in names {
+        let key = vm.oo.intern_method_key(NameBytes::from(*name));
+        if let Some(class) = vm.oo.classes.get_mut(&class) {
+            if !class.methods.contains_key(&key) {
+                class.methods.insert(key.clone(), visibility_record());
+            }
+            class.unexported.insert(key);
+        }
+    }
+}
+
+/// Publish a stock class, made by `oo::class`, under `command`.
+fn install_class(vm: &mut Vm, command: &str, class: Class) -> Option<OoId> {
+    let (id, namespace) = super::construction::next_identity(vm);
+    install_class_as(vm, command, class, id, namespace)
+}
+
+fn install_class_as(
+    vm: &mut Vm,
+    command: &str,
+    class: Class,
+    id: OoId,
+    namespace: String,
+) -> Option<OoId> {
+    let class_root = vm.oo.class_root?;
+    vm.oo.names.insert(id, NameBytes::from(command));
+    vm.oo.classes.insert(id, class);
+    vm.declare_namespace_key(&namespace);
+    vm.oo
+        .objects
+        .insert(id, foundation_object(class_root, namespace, id));
+    native_context::install_object_helpers(vm, id);
+    let key = vm
+        .register_command(command, Command::Object(id))
+        .into_key()?;
+    vm.oo
+        .command_keys
+        .insert(id, CommandSidecarKey::visible(key));
+    vm.declare_registry_object_root(command);
+    Some(id)
+}
+
+/// `oo::singleton` and the class its instances mix in to refuse deletion.
+fn install_singleton(vm: &mut Vm, object_root: OoId, class_root: OoId) {
+    let superclass = |class| Class {
+        supers: vec![class],
+        ..Class::default()
+    };
+    if let Some(singleton) = install_class(vm, "oo::singleton", superclass(class_root)) {
+        let new = intrinsic(NativeOoIntrinsicMethod::SingletonNew, true);
+        install_method(vm, singleton, b"new", new);
+        unexport_methods(vm, singleton, &["create", "createWithNamespace"]);
+    }
+    let guard = install_class(vm, "oo::SingletonInstance", superclass(object_root));
+    vm.oo.singleton_instance = guard;
+    if let Some(guard) = guard {
+        let destroy = intrinsic(NativeOoIntrinsicMethod::SingletonInstanceDestroy, true);
+        install_method(vm, guard, b"destroy", destroy);
+        let cloned = intrinsic(NativeOoIntrinsicMethod::SingletonInstanceCloned, false);
+        install_method(vm, guard, b"<cloned>", cloned);
+    }
+}
+
+/// `oo::Slot`, the class behind the list-valued definition commands.
+fn install_slot(vm: &mut Vm, object_root: OoId, version: TclVersion) {
+    let class = Class {
+        supers: vec![object_root],
+        ..Class::default()
+    };
+    let Some(slot) = install_class(vm, "oo::Slot", class) else {
+        return;
+    };
+    let mut methods = vec![
+        ("-append", NativeOoSlotMethod::Append, true),
+        ("-clear", NativeOoSlotMethod::Clear, true),
+        ("-set", NativeOoSlotMethod::Set, true),
+        ("Get", NativeOoSlotMethod::Unimplemented, false),
+        ("Set", NativeOoSlotMethod::Unimplemented, false),
+        ("unknown", NativeOoSlotMethod::Unknown, false),
+    ];
+    if version >= TclVersion::V9_0 {
+        methods.extend([
+            ("-appendifnew", NativeOoSlotMethod::AppendIfNew, true),
+            ("-prepend", NativeOoSlotMethod::Prepend, true),
+            ("-remove", NativeOoSlotMethod::Remove, true),
+            ("Resolve", NativeOoSlotMethod::Resolve, false),
+        ]);
+    }
+    for (name, role, public) in methods {
+        let method = intrinsic(NativeOoIntrinsicMethod::Slot(role), public);
+        install_method(vm, slot, name.as_bytes(), method);
+    }
+    let mut default = intrinsic(NativeOoIntrinsicMethod::Create, false);
+    default.intrinsic = None;
+    default.forward = Some(vec![Value::string("my"), Value::string("-append")]);
+    install_method(vm, slot, b"--default-operation", default);
+    unexport_methods(vm, slot, &["destroy"]);
+}
+
+/// Seed `oo::object` and `oo::class`, each a class and an instance of the
+/// second, then the classes built on them, in the order that numbers them.
 pub(super) fn install(vm: &mut Vm) {
-    let object_root = vm.oo.object_root.expect("allocated OO object root");
-    let class_root = vm.oo.class_root.expect("allocated OO class root");
-    let configurable_root = vm
-        .oo
-        .configurable_root
-        .expect("allocated configurable root");
+    let (object_root, object_namespace) = super::construction::next_identity(vm);
+    let (class_root, class_namespace) = super::construction::next_identity(vm);
+    vm.oo.object_root = Some(object_root);
+    vm.oo.class_root = Some(class_root);
+    let class = Class {
+        supers: vec![object_root],
+        ..Class::default()
+    };
+    install_class_as(
+        vm,
+        "oo::object",
+        Class::default(),
+        object_root,
+        object_namespace,
+    );
+    install_class_as(vm, "oo::class", class, class_root, class_namespace);
     let destroy = vm
         .oo
         .intern_method_key(NameBytes::from(b"destroy".as_slice()));
@@ -78,31 +207,39 @@ pub(super) fn install(vm: &mut Vm) {
     for (name, role) in [
         (b"create".as_slice(), NativeOoIntrinsicMethod::Create),
         (b"new".as_slice(), NativeOoIntrinsicMethod::New),
+        (
+            b"createWithNamespace".as_slice(),
+            NativeOoIntrinsicMethod::CreateWithNamespace,
+        ),
     ] {
         let name = vm.oo.intern_method_key(NameBytes::from(name));
-        vm.oo
-            .classes
-            .get_mut(&class_root)
-            .unwrap()
-            .methods
-            .insert(name, intrinsic(role, true));
+        vm.oo.classes.get_mut(&class_root).unwrap().methods.insert(
+            name,
+            intrinsic(role, role != NativeOoIntrinsicMethod::CreateWithNamespace),
+        );
+    }
+    let version = vm.actual_native_invocation_dialect().tcl_version;
+    let cloned = intrinsic(NativeOoIntrinsicMethod::ObjectCloned, false);
+    install_method(vm, object_root, b"<cloned>", cloned);
+    if version.is_some_and(|version| version >= TclVersion::V9_0) {
+        let cloned = intrinsic(NativeOoIntrinsicMethod::ClassCloned, false);
+        install_method(vm, class_root, b"<cloned>", cloned);
     }
     let new = vm.oo.intern_method_key(NameBytes::from(b"new".as_slice()));
-    let mut visibility = intrinsic(NativeOoIntrinsicMethod::New, false);
-    visibility.intrinsic = None;
-    visibility.visibility_only = true;
+    let visibility = visibility_record();
     let class_object = vm.oo.objects.get_mut(&class_root).unwrap();
     class_object.methods.insert(new.clone(), visibility);
     class_object.unexported.insert(new);
-    install_abstract_class(vm, class_root);
-    install_configurable_support(
-        vm,
-        object_root,
-        class_root,
-        configurable_root,
-        class_ns,
-        object_ns,
-    );
+    if let Some(version) = version.filter(|version| *version >= TclVersion::V8_6) {
+        install_slot(vm, object_root, version);
+        // The definition slots, which are commands here, are numbered objects.
+        vm.oo.counter += if version >= TclVersion::V9_0 { 11 } else { 7 };
+    }
+    if version.is_some_and(|version| version >= TclVersion::V9_0) {
+        install_singleton(vm, object_root, class_root);
+        install_abstract_class(vm, class_root);
+        install_configurable_support(vm, object_root, class_root, class_ns, object_ns);
+    }
 }
 
 fn install_abstract_class(vm: &mut Vm, class_root: OoId) {
@@ -113,63 +250,19 @@ fn install_abstract_class(vm: &mut Vm, class_root: OoId) {
     else {
         return;
     };
-    // This is an actual backend allocation and publication. The descriptor
-    // supplies only the original initial shape; capture still joins the real
-    // object/class/namespace and current command binding independently.
-    let abstract_class = vm.oo.allocate(recipe.canonical_command());
-    let mut class = Class {
+    let class = Class {
         supers: vec![class_root],
         ..Class::default()
     };
-    for name in recipe.unexported_instance_methods() {
-        let key = vm.oo.intern_method_key(NameBytes::from(*name));
-        let mut visibility = intrinsic(NativeOoIntrinsicMethod::Create, false);
-        visibility.intrinsic = None;
-        visibility.visibility_only = true;
-        class.methods.insert(key.clone(), visibility);
-        class.unexported.insert(key);
+    if let Some(class) = install_class(vm, recipe.canonical_command(), class) {
+        unexport_methods(vm, class, recipe.unexported_instance_methods());
     }
-    vm.oo.classes.insert(abstract_class, class);
-    let namespace = super::fresh_obj_name(vm);
-    vm.declare_namespace_key(&namespace);
-    vm.oo.objects.insert(
-        abstract_class,
-        Object {
-            cached_name: Rc::new(RefCell::new(None)),
-            class: class_root,
-            ns: namespace,
-            namespace_token: None,
-            creation_id: abstract_class.0,
-            methods: native_method_cache::MethodTable::default(),
-            variables: Vec::new(),
-            private_variables: Vec::new(),
-            mixins: Vec::new(),
-            filters: Vec::new(),
-            exported: BTreeSet::new(),
-            unexported: BTreeSet::new(),
-            readable_properties: BTreeSet::new(),
-            writable_properties: BTreeSet::new(),
-            destroyed: false,
-        },
-    );
-    native_context::install_object_helpers(vm, abstract_class);
-    let Some(key) = vm
-        .register_command(recipe.canonical_command(), Command::Object(abstract_class))
-        .into_key()
-    else {
-        return;
-    };
-    vm.oo
-        .command_keys
-        .insert(abstract_class, CommandSidecarKey::visible(key));
-    vm.declare_registry_object_root(recipe.canonical_command());
 }
 
 fn install_configurable_support(
     vm: &mut Vm,
     object_root: OoId,
     class_root: OoId,
-    configurable_root: OoId,
     class_ns: NsId,
     object_ns: NsId,
 ) {
@@ -180,65 +273,30 @@ fn install_configurable_support(
         vm.ns_path_set(vec![parent]);
         vm.pop_ns();
     }
-    let support = vm.oo.allocate("oo::configuresupport::configurable");
-    vm.oo.configurable_support = Some(support);
-    vm.oo.classes.insert(
-        support,
-        Class {
-            supers: vec![object_root],
-            definition_namespace: Some(cfg_class_ns),
-            object_definition_namespace: Some(cfg_object_ns),
-            ..Class::default()
-        },
-    );
-    let namespace = super::fresh_obj_name(vm);
-    vm.declare_namespace_key(&namespace);
-    vm.oo.objects.insert(
-        support,
-        Object {
-            cached_name: Rc::new(RefCell::new(None)),
-            class: class_root,
-            ns: namespace,
-            namespace_token: None,
-            creation_id: support.0,
-            methods: native_method_cache::MethodTable::default(),
-            variables: Vec::new(),
-            private_variables: Vec::new(),
-            mixins: Vec::new(),
-            filters: Vec::new(),
-            exported: BTreeSet::new(),
-            unexported: BTreeSet::new(),
-            readable_properties: BTreeSet::new(),
-            writable_properties: BTreeSet::new(),
-            destroyed: false,
-        },
-    );
-    native_context::install_object_helpers(vm, support);
-    let Some(command) = vm
-        .register_command(
-            "oo::configuresupport::configurable",
-            Command::Object(support),
-        )
-        .into_key()
-    else {
-        return;
+    let class = Class {
+        supers: vec![object_root],
+        definition_namespace: Some(cfg_class_ns),
+        object_definition_namespace: Some(cfg_object_ns),
+        ..Class::default()
     };
-    vm.oo
-        .command_keys
-        .insert(support, CommandSidecarKey::visible(command));
-    let configure = vm
-        .oo
-        .intern_method_key(NameBytes::from(b"configure".as_slice()));
-    vm.oo.classes.get_mut(&support).unwrap().methods.insert(
-        configure,
-        intrinsic(NativeOoIntrinsicMethod::Configure, true),
-    );
-    let configurable = vm.oo.classes.get_mut(&configurable_root).unwrap();
-    configurable.definition_namespace = Some(cfg_class_ns);
-    configurable.constructor.install(intrinsic(
+    let support = install_class(vm, "oo::configuresupport::configurable", class);
+    vm.oo.configurable_support = support;
+    if let Some(support) = support {
+        let configure = intrinsic(NativeOoIntrinsicMethod::Configure, true);
+        install_method(vm, support, b"configure", configure);
+    }
+    // `oo::configurable` makes classes with a `property` definition command,
+    // whose instances have a `configure` method.
+    let mut class = Class {
+        supers: vec![class_root],
+        definition_namespace: Some(cfg_class_ns),
+        ..Class::default()
+    };
+    class.constructor.install(intrinsic(
         NativeOoIntrinsicMethod::ConfigurableConstructor,
         false,
     ));
+    vm.oo.configurable_root = install_class(vm, "oo::configurable", class);
 }
 
 pub(super) fn definition_namespace(vm: &Vm, target: OoId, class: bool) -> Option<NsId> {
