@@ -6005,14 +6005,14 @@
   },
   {
     "number": 3473,
-    "state": "open",
+    "state": "closed",
     "title": "T100 false negative: a variable written by a nested command in a condition or a `set` value (`while {[gets stdin a] >= 0} {eval $a}`)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3473",
     "added_after_initial_inventory": true
   },
   {
     "number": 3474,
-    "state": "open",
+    "state": "closed",
     "title": "T100 false negative: taint is lost through the variables of `regexp`, `regsub`, `scan` and `binary scan`",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3474",
     "added_after_initial_inventory": true
@@ -6362,7 +6362,7 @@
   },
   {
     "number": 3533,
-    "state": "open",
+    "state": "closed",
     "title": "T100/T101 false positive: `[incr n]` beside a tainted word of the same command taints `n`",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3533",
     "added_after_initial_inventory": true
@@ -6446,7 +6446,7 @@
   },
   {
     "number": 3551,
-    "state": "open",
+    "state": "closed",
     "title": "W140 is missing for an eval inside `if`, a loop or `catch` after a called procedure deletes the child",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3551",
     "added_after_initial_inventory": true
@@ -6509,7 +6509,7 @@
   },
   {
     "number": 3563,
-    "state": "open",
+    "state": "closed",
     "title": "T100 false negative: tainted data stored in a global array element by one procedure and read by another",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3563",
     "added_after_initial_inventory": true
@@ -6551,7 +6551,7 @@
   },
   {
     "number": 3569,
-    "state": "open",
+    "state": "closed",
     "title": "References and rename across files mix two procedures that had one name in turn",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3569",
     "added_after_initial_inventory": true
@@ -6719,14 +6719,14 @@
   },
   {
     "number": 3606,
-    "state": "open",
+    "state": "closed",
     "title": "Rename and references miss a variable used as the command word (`$o method`), so the rename breaks the program (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3606",
     "added_after_initial_inventory": true
   },
   {
     "number": 3607,
-    "state": "open",
+    "state": "closed",
     "title": "False W140: a loop creates the child interpreter again before the next pass evaluates in it",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3607",
     "added_after_initial_inventory": true
@@ -6866,14 +6866,14 @@
   },
   {
     "number": 3629,
-    "state": "open",
+    "state": "closed",
     "title": "T100 false negative: taint is lost when a variable is passed by name to a procedure (`upvar`) (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3629",
     "added_after_initial_inventory": true
   },
   {
     "number": 3630,
-    "state": "open",
+    "state": "closed",
     "title": "Rename and references miss the variable in `unset v`, so the rename breaks the program",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3630",
     "added_after_initial_inventory": true
@@ -6971,7 +6971,7 @@
   },
   {
     "number": 3649,
-    "state": "open",
+    "state": "closed",
     "title": "References of a procedure list the imports and imported calls of an earlier procedure of the same name",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3649",
     "added_after_initial_inventory": true
@@ -7230,7 +7230,7 @@
   },
   {
     "number": 3699,
-    "state": "open",
+    "state": "closed",
     "title": "`tcl diag` never finishes on a small recursive procedure (taint analysis does not settle) (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3699",
     "added_after_initial_inventory": true
@@ -7380,6 +7380,48 @@
     "state": "open",
     "title": "`tcl format`: `enforceBracedExpr` braces an expression whose variable holds an operator or a whole expression (`expr $a $op 2`)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3722",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3724,
+    "state": "open",
+    "title": "W210 false positive: a variable that a script given to `catch $script` or `subst $text` sets",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3724",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3726,
+    "state": "open",
+    "title": "`tcl opt` takes seconds on a procedure that calls itself several times with growing arguments",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3726",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3728,
+    "state": "open",
+    "title": "TclVM: `eval [list if 1 $x]` runs a script whose last quote or bracket is not closed",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3728",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3729,
+    "state": "open",
+    "title": "False W210 after a caught global script that always sets the variable",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3729",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3730,
+    "state": "open",
+    "title": "Runtimes: a link to an element of a scalar is accepted or misreported",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3730",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3731,
+    "state": "open",
+    "title": "Rename refuses TclOO names that it could rename (27 places in Tcllib)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3731",
     "added_after_initial_inventory": true
   }
 ]
