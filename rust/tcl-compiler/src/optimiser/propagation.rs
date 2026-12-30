@@ -2080,7 +2080,7 @@ fn try_substitute_assign_expr(
     if expr_uses_shadowed_mathfunc(expr, procedures) {
         return;
     }
-    let expr_text = crate::expr_ast::render_expr(expr);
+    let expr_text = crate::expr_ast::render_result_expr(expr);
     let result = substitute_expr_constants(&expr_text, constants, ctx.dialect);
     if !result.changed {
         return;

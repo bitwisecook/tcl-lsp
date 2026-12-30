@@ -2303,20 +2303,27 @@ fn may_keep_its_spelling(node: &ExprNode) -> bool {
     *start > 0 && parse_literal(spelling).is_some_and(|value| format_tcl_value(&value) != spelling)
 }
 
-/// Whether a result of `node` is a parenthesised constant that a release may
-/// return as it was written.
+/// Whether a result of `node` is a constant that a release may return as it
+/// was written: one in parentheses, or any where the choice converts none.
 fn keeps_a_grouped_spelling(node: &ExprNode) -> bool {
-    match node {
-        ExprNode::CompiledWord { text, .. } => tcl_syntax::expr::parser::is_respelled(text),
-        ExprNode::Ternary {
-            true_branch,
-            false_branch,
-            ..
-        } => [true_branch, false_branch]
-            .into_iter()
-            .any(|branch| keeps_a_grouped_spelling(branch)),
-        _ => false,
+    fn any_respelled(node: &ExprNode, converted: bool) -> bool {
+        match node {
+            ExprNode::CompiledWord { text, .. } => tcl_syntax::expr::parser::is_respelled(text),
+            ExprNode::Literal { text, .. } | ExprNode::String { text, .. } => {
+                !converted
+                    && tcl_syntax::expr::parser::is_respelled(text.trim_matches(['"', '{', '}']))
+            }
+            ExprNode::Ternary {
+                true_branch,
+                false_branch,
+                ..
+            } => [true_branch, false_branch]
+                .into_iter()
+                .any(|branch| any_respelled(branch, converted)),
+            _ => false,
+        }
     }
+    any_respelled(node, !node.is_computed())
 }
 
 fn evaluate_under_policy(
