@@ -223,7 +223,7 @@ impl Scan<'_, '_> {
         })?;
         let before = alias.extras.len() + 1;
         let mut call = command.clone();
-        let head = call.argv.first()?.clone();
+        let head = *call.argv.first()?;
         call.argv.splice(..1, vec![head; before]);
         let words = std::iter::once(&alias.target).chain(&alias.extras);
         call.texts.splice(..1, words.cloned());
