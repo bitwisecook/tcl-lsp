@@ -2185,6 +2185,9 @@ file; this call falls through to the 'unknown' handler."
             {
                 continue;
             }
+            if self.is_shadowed_at(&f.writers, span.start()) {
+                continue;
+            }
             let bound = if f.reason == "negative" {
                 "below 0".to_string()
             } else {

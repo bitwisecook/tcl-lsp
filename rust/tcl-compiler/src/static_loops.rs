@@ -385,6 +385,38 @@ pub(crate) fn enumerate_script(
     })
 }
 
+/// What the command substitutions `calls` leave when they run in order over
+/// `state`, or `None` where one does not complete normally or no route
+/// evaluates it exactly.
+pub(crate) fn enumerate_calls(
+    driver: &LatticeDriver<'_>,
+    calls: &[&crate::word_subst::LiftedCall],
+    mut state: LoopState,
+) -> Option<LoopState> {
+    let mut enumerator = Enumerator {
+        driver,
+        external: &|_| false,
+        budget: driver.enumeration_budget(),
+        passes_left: 0,
+        written: BTreeSet::new(),
+        heads: HashMap::new(),
+    };
+    for call in calls {
+        let tokens = call
+            .words
+            .as_ref()
+            .filter(|tokens| !tokens.has_argument_expansion())?;
+        let args = tokens.argv_texts.get(1..)?;
+        let completion = enumerator
+            .exec_words(&call.command, args, Some(tokens), &mut state)
+            .ok()?;
+        if completion != CompletionOutcome::Normal {
+            return None;
+        }
+    }
+    Some(state)
+}
+
 /// What one loop's run left: its plan, the passes, the exit and the
 /// completion.
 struct LoopRun {
@@ -706,7 +738,7 @@ impl Enumerator<'_> {
         stmt: &Statement,
         state: &mut LoopState,
     ) -> Result<CompletionOutcome, DeclineReason> {
-        let step = match stmt {
+        match stmt {
             Statement::Incr {
                 name,
                 amount,
@@ -719,8 +751,10 @@ impl Enumerator<'_> {
                     .map(|text| self.source_word(text, *amount_braced));
                 let mut words = vec![(name.as_str(), true)];
                 words.extend(amount.as_ref().map(|(text, value)| (text.as_ref(), *value)));
-                self.driver
-                    .invoke_in_state(state, &head, &words, &mut self.budget)?
+                let step = self
+                    .driver
+                    .invoke_in_state(state, &head, &words, &mut self.budget)?;
+                self.apply(state, step)
             }
             Statement::Call {
                 command,
@@ -730,25 +764,35 @@ impl Enumerator<'_> {
                 ..
             } => {
                 let head = canonical_command.as_deref().unwrap_or(command);
-                let words: Vec<(std::borrow::Cow<'_, str>, bool)> = args
-                    .iter()
-                    .enumerate()
-                    .map(|(at, text)| {
-                        let braced = tokens
-                            .as_ref()
-                            .is_some_and(|tokens| tokens.arg_is_braced_literal(at));
-                        self.source_word(text, braced)
-                    })
-                    .collect();
-                let words: Vec<(&str, bool)> = words
-                    .iter()
-                    .map(|(text, value)| (text.as_ref(), *value))
-                    .collect();
-                self.driver
-                    .invoke_in_state(state, head, &words, &mut self.budget)?
+                self.exec_words(head, args, tokens.as_ref(), state)
             }
-            _ => return Err(DeclineReason::Unsupported),
-        };
+            _ => Err(DeclineReason::Unsupported),
+        }
+    }
+
+    /// Run `head` with its source words `args` over `state`.
+    fn exec_words(
+        &mut self,
+        head: &str,
+        args: &[String],
+        tokens: Option<&crate::ir::CommandTokens>,
+        state: &mut LoopState,
+    ) -> Result<CompletionOutcome, DeclineReason> {
+        let words: Vec<(std::borrow::Cow<'_, str>, bool)> = args
+            .iter()
+            .enumerate()
+            .map(|(at, text)| {
+                let braced = tokens.is_some_and(|tokens| tokens.arg_is_braced_literal(at));
+                self.source_word(text, braced)
+            })
+            .collect();
+        let words: Vec<(&str, bool)> = words
+            .iter()
+            .map(|(text, value)| (text.as_ref(), *value))
+            .collect();
+        let step = self
+            .driver
+            .invoke_in_state(state, head, &words, &mut self.budget)?;
         self.apply(state, step)
     }
 
