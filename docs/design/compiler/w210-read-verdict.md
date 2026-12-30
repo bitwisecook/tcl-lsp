@@ -146,6 +146,37 @@ a global by a computed name, may set any. Such a script counts wherever the
 document runs it before the read: as a command, or in a substitution or an `if`
 condition.
 
+A script that only may write the name does not silence the read either, as in
+`uplevel #0 {foreach a {} {}}`, which warns as it does without `uplevel`. The
+solver runs the part of the script that is in the root frame, after the
+constants it reads, with the name unset (`Guards::command_may_leave`). The read
+stays silent where the solver cannot follow a command that names the variable,
+where a loop may write it, and where a bracket does. A procedure the script
+calls counts if it writes the global, not a local of the same name, or if it may
+write its caller's variables. One that reaches those only by names its caller
+gives (`upvar 1 $n q`) counts for these alone.
+
+Two forms stay silent, though Tcl raises. An `unset` in another frame does not
+undo a write before it (`set a 1`, then `uplevel #0 {unset a}`). A `while` whose
+test the solver cannot decide counts as run in such a script
+(`uplevel #0 {while {[llength $argv]} {set a 1}}`), as `for` and `foreach` do
+anywhere.
+
+A link gives no value (`uplevel #0 {upvar 0 b a}`). It answers for `a` only
+where something ahead of the read may write `a`, `b` or another name the
+document's links tie to them (`Guards::sets_through_links`), and so does one in
+the script of an opaque `catch` (`Guards::caught_link_may_set`). In a procedure
+a caught link counts as a possible value, unless its script runs in another
+frame (`catch {uplevel #0 {global a}}`).
+
+The name behind a link of the root frame is judged the same way: after
+`upvar 0 b a`, a read of `b` is silent only where something may write one of the
+two first. A procedure whose scripts only link does not count as one that may
+write its caller's variables. Three forms stay silent, though Tcl raises: a
+link to an array element (`upvar 0 b(k) a`), a link whose target the procedure
+gets as an argument (`upvar #0 $n a`), and a name the body also spells
+absolutely (`global ::a`).
+
 A script that runs before a read, in an earlier test, may have bound the name
 it reads (`Replays::may_have_bound`): where it bound that name, or may write any
 name because it sources a file, evaluates computed text or names a variable by
@@ -208,7 +239,9 @@ it: `if {$c} {set ::x 1}` leaves `$x` to what `x` itself says.
    an absent-tolerant argument (`Traits::TOLERATES_ABSENT_VAR_READ`), an
    `expr` guard, or the region of an `info exists` guard — unless the rung
    holds the place unbound there after the guard's test found it possibly
-   bound, as after an `unset` in the guarded body (#2371, #2827).
+   bound, as after an `unset` in the guarded body (#2371, #2827). A `proc`
+   with a computed name does not cancel the guard, though it may replace
+   `info`; a computed `rename`, delete or alias does (#3644).
 8. **Destroying reads.** A `Traits::DESTROYS_VARIABLE` command is W213's:
    nothing with `-nocomplain`, nothing for an eager startup binding, nothing
    for a lazy one an earlier read in the block materialised.

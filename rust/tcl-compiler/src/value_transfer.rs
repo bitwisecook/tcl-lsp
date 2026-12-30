@@ -2781,6 +2781,15 @@ impl<'a> LatticeDriver<'a> {
             .is_some_and(|f| f.mutations.builtin_verdict(head, f.trust).trusted())
     }
 
+    /// Whether an existence test spelled `head` guards the reads after it
+    /// ([`crate::command_binding::ModuleCommandMutations::keeps_existence_test`]).
+    pub(crate) fn guards(&self, head: &str) -> bool {
+        self.trusted(head)
+            || self
+                .folds
+                .is_some_and(|f| f.mutations.keeps_existence_test(head))
+    }
+
     /// Whether the call `statement` runs the command it was lowered to: that
     /// name holds ([`Self::trusted`]), and so does the alias or renamed name
     /// the source spells.

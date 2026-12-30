@@ -61,6 +61,11 @@ fn names(text: &str, before: &str, after: char) -> Vec<String> {
 }
 
 fn check(cases: &[Case]) {
+    check_from("8.4", cases);
+}
+
+/// [`check`], with Tcl's own verdict from release `first` on.
+fn check_from(first: &str, cases: &[Case]) {
     for release in RELEASES {
         let dialect = format!("tcl{release}");
         let mut args = vec!["diag", "--json", "--fail-on", "none", "--enable", "W210"];
@@ -83,7 +88,7 @@ fn check(cases: &[Case]) {
             assert_eq!(found, case.reported, "{dialect}: {}", case.script);
         }
     }
-    for (series, tclsh) in tclshs_from("8.4") {
+    for (series, tclsh) in tclshs_from(first) {
         for case in cases {
             let run =
                 run_tclsh_file(std::path::Path::new(&tclsh), case.script).expect("run the control");
@@ -1088,6 +1093,635 @@ puts $x",
 #[test]
 fn a_script_in_another_frame_sets_only_what_it_names_3538() {
     check(CASES_3538);
+}
+
+const LINKED_CASES: &[Case] = &[
+    right(
+        r"uplevel #0 {upvar 0 b a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 upvar 0 b a
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"namespace eval :: {upvar 0 b a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"namespace eval q {upvar 0 b a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"namespace eval q {}; namespace inscope q {upvar 0 b a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"catch {upvar 0 b a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"catch {uplevel #0 {upvar 0 b a}} m
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"catch {namespace eval q {upvar 0 b a}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a}
+puts $a
+set a 1",
+        &["a"],
+    ),
+    right(
+        r"catch {upvar 0 b a}
+puts $a
+set b 1",
+        &["a"],
+    ),
+    right(
+        r"proc p {} {catch {uplevel #0 {global a; set a 1}}; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"proc p {} {catch {uplevel #0 {variable a 1}}; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"proc p {} {catch {uplevel #0 {upvar 0 b a}}; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"proc p {} {catch {uplevel 1 {global a; set a 1}}; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"proc w {} {global a; set a 1}
+proc p {} {uplevel #0 {global a}; w; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a; set a 1}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a}
+set b 1
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a}
+uplevel #0 {upvar 0 b c}
+set c 1
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a}
+uplevel #0 [list set b 1]
+puts $a",
+        &[],
+    ),
+    right(
+        r"set b 1
+uplevel #0 upvar 0 b a
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc w {} {upvar #0 b x; set x 1}
+uplevel #0 {upvar 0 b a}; w
+puts $a",
+        &[],
+    ),
+    right(
+        r"namespace eval q {upvar 0 ::b a}
+namespace eval q {set a 1}
+puts $b",
+        &[],
+    ),
+    right(
+        r"catch {upvar 0 b a}
+set b 1
+puts $a",
+        &[],
+    ),
+    right(
+        r"catch {upvar 0 b a}
+set a 1
+puts $b",
+        &[],
+    ),
+    right(
+        r"catch {upvar 0 b a}
+foreach i {1 2} {if {$i == 2} {puts $a}; set b 1}",
+        &[],
+    ),
+    right(
+        r"catch {trace add variable a read {set ::a 1 ;#}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc p {} {catch {global a}; puts $a}
+set a 1; p",
+        &[],
+    ),
+    right(
+        r"proc p {} {catch {uplevel 0 {global a}}; puts $a}
+set a 1; p",
+        &[],
+    ),
+    right(
+        r"proc p {} {global a; catch {uplevel #0 {global a; set a 1}}; puts $a}
+p",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+catch {upvar 0 b a}
+set b 1
+::tcltest::test t d -body {puts $a}",
+        &[],
+    ),
+    right(
+        r"package require tcltest
+catch {upvar 0 b a}
+::tcltest::test t d -body {puts $a}",
+        &["a"],
+    ),
+];
+
+/// Tcl 8.4 has no `apply`.
+const LAMBDA_CASES: &[Case] = &[
+    right(
+        r"apply {{} {upvar 0 b a}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"apply {{} {upvar #0 b a; set a 1}}
+puts $b",
+        &[],
+    ),
+];
+
+/// A link gives a variable no value. Only a write through it does, and a link a
+/// script makes in another frame is none of the procedure's.
+#[test]
+fn a_link_alone_sets_nothing_3538() {
+    check(LINKED_CASES);
+    check_from("8.5", LAMBDA_CASES);
+}
+
+const PEER_CASES: &[Case] = &[
+    right(
+        r"uplevel #0 {global a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"proc l {} {upvar #0 b a}
+namespace eval q {l}
+puts $b",
+        &["b"],
+    ),
+    right(
+        r"proc l {} {uplevel #0 {upvar 0 b a}}
+namespace eval q {l}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a}
+puts $b",
+        &["b"],
+    ),
+    right(
+        r"upvar 0 b a
+puts $b",
+        &["b"],
+    ),
+    right(
+        r"upvar #0 b a
+puts $b",
+        &["b"],
+    ),
+    right(
+        r"upvar 0 b a
+puts $b
+set a 1",
+        &["b"],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 b a}
+set a 1
+puts $b",
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+set a 1
+puts $b",
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+proc w {} {global a; set a 2}
+w
+puts $b",
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+gets stdin a
+puts $b",
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+foreach i {1 2} {if {$i==2} {puts $b}; set a 1}",
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+set a(k) 1
+puts $b(k)",
+        &[],
+    ),
+    right(
+        r"upvar 0 b(k) a
+set a 1
+puts $b(k)",
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+set a 1
+unset b
+set a 2
+puts $b",
+        &[],
+    ),
+    right(
+        r#"upvar 0 b a
+eval "set a 1"
+puts $b"#,
+        &[],
+    ),
+    right(
+        r"upvar 0 b a
+namespace eval q {set ::a 3}
+puts $b",
+        &[],
+    ),
+    right(
+        r"set n a
+upvar 0 b $n
+set a 1
+puts $b",
+        &[],
+    ),
+    right(
+        r"global b
+proc w n {upvar 1 $n v; set v 1}
+w b
+puts $b",
+        &[],
+    ),
+    right(
+        r"proc l {} {upvar 1 b a; set a 1}
+namespace eval q {l; puts $b}",
+        &[],
+    ),
+    right(
+        r"proc l {n} {upvar #0 $n a; set a 1}
+namespace eval q {l b}
+puts $b",
+        &[],
+    ),
+    right(
+        r"proc l {} {uplevel 1 {upvar #0 b a}}
+namespace eval q {l; set a 1}
+puts $b",
+        &[],
+    ),
+    right(
+        r"proc l {} {uplevel 1 {global b}; m}
+proc m {} {uplevel #0 {set b 1}}
+namespace eval q {l}
+puts $b",
+        &[],
+    ),
+    right(
+        r"proc p {} {catch {uplevel #0 {uplevel #1 {global a; set a 1}}}; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"proc p {} {catch {uplevel 1 {uplevel #0 {global a; set a 1}}}; puts $a}
+p",
+        &["a"],
+    ),
+    right(
+        r"proc p {} {catch {uplevel 0 {uplevel #1 {global a; set a 1}}}; puts $a}
+p",
+        &[],
+    ),
+    right(
+        r"proc p {} {catch {uplevel #1 {global a; set a 1}}; puts $a}
+p",
+        &[],
+    ),
+    missed(
+        r"uplevel #0 {global ::a}
+puts $a",
+        &["a"],
+    ),
+    missed(
+        r"upvar 0 b(k) a
+puts $b(k)",
+        &["b(k)"],
+    ),
+    missed(
+        r"proc l {n} {upvar #0 $n a}
+namespace eval q {l b}
+puts $b",
+        &["b"],
+    ),
+];
+
+#[test]
+fn a_link_leaves_the_name_behind_it_unset_3642() {
+    check(PEER_CASES);
+}
+
+const SKIPPED_CASES: &[Case] = &[
+    right(
+        r"namespace eval q {}; namespace inscope q {set ::a 1}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {if {[llength $argv]} {set ::a 1} else {set a 2}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"namespace eval q {if {[llength $::argv]} {set ::a 1} else {set ::a 2}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {switch [llength $argv] {0 {set b 1} 1 {set a 2}}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 {switch [llength $argv] {0 {set a 1} default {set a 2}}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"namespace eval q {foreach ::a {} {}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 {foreach a {} {}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 {if {[llength $argv]} {set a 1}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 {scan z %d a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"namespace eval :: {foreach a {} {}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"catch {uplevel #0 {foreach a {} {}}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"proc hset {} {set a 1}
+uplevel #0 {hset}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"proc hset {} {set a 1}
+namespace eval q {hset}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"proc hput {n} {upvar 1 $n q; set q 1}
+uplevel #0 {hput x}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"proc hput {n} {upvar 1 $n q; set q 1}
+namespace eval q {hput a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"set x [llength $argv]
+uplevel #0 {if {$x} {set a 1}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"set x 1
+uplevel #0 {if {$x} {set a 1}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"set x 0
+set x 1
+uplevel #0 {if {$x} {set a 1}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {if {[llength $argv]} {set a 1} else {set a 2}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {if {[llength $argv]} {set a 1} else {error x}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {foreach a {1 2} {}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"set l {1 2}
+uplevel #0 {foreach a $l {}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {if {[scan 5 %d a]} {puts x}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {if {1} {variable a 1}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {if {1} {uplevel #0 {set a 1}}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"if {1} {uplevel #0 {set a 1}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {time {set a 1} 2}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {after 0 {set a 1}; vwait a}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {upvar 0 a z; if {0} {set a 1}; set z 1}
+puts $a",
+        &[],
+    ),
+    right(
+        r"namespace eval q {if {1} {set ::a 1}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"uplevel #0 {set a 1}
+uplevel #0 {unset a}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"uplevel #0 {set a 1}
+uplevel #0 {if {0} {unset a}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc hput {n} {upvar 1 $n q; set q 1}
+uplevel #0 {hput a}
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc hput {n} {upvar 1 $n q; set q 1}
+set v a
+uplevel #0 {hput $v}
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc hput {n} {upvar 1 $n q; set q 1}
+namespace eval q {hput ::a}
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc hput {n} {upvar 1 $n q; set q 1}
+namespace eval q {uplevel #0 {hput a}}
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc hput {n} {upvar #0 $n q; set q 1}
+namespace eval q {hput a}
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc hput {n {m a}} {upvar 1 $n q $m r; set q 1; set r 2}
+uplevel #0 {hput x}
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc hput {n} {set n a; upvar 1 $n q; set q 1}
+uplevel #0 {hput x}
+puts $a",
+        &[],
+    ),
+    right(
+        r"proc hput {n} {upvar 1 ${n}a q; set q 1}
+uplevel #0 {hput {}}
+puts $a",
+        &[],
+    ),
+];
+
+const SKIPPED_LAMBDA_CASES: &[Case] = &[
+    right(
+        r"apply {{} {uplevel #0 {foreach a {} {}}}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"apply {{} {set a 1; uplevel #0 {info exists a}}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"apply {{} {uplevel #0 {namespace eval q {set a 1}}}}
+puts $a",
+        &["a"],
+    ),
+    right(
+        r"apply {{} {uplevel #0 {set a 1}}}
+puts $a",
+        &[],
+    ),
+];
+
+#[test]
+fn a_write_elsewhere_that_may_not_happen_3642() {
+    check(SKIPPED_CASES);
+    check_from("8.5", SKIPPED_LAMBDA_CASES);
 }
 
 const CASES_3265: &[Case] = &[

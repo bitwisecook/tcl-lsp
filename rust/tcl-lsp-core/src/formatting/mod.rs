@@ -36,11 +36,10 @@
 //! Formatting never reorders or rewrites command words — only
 //! their layout changes.
 //!
-//! [`range_formatting`] re-normalises just the requested line
-//! slice (extended to whole lines), computing the brace depth
-//! at the slice start from the source prefix above it, so
-//! `textDocument/rangeFormatting` ("format selection") leaves
-//! the rest of the document untouched.
+//! [`range_formatting`] re-normalises just the whole commands
+//! that the requested lines touch, at the depth of the script
+//! they are in, so `textDocument/rangeFormatting` ("format
+//! selection") leaves the rest of the document untouched.
 //!
 //! Docstring reflow and the expr-brace knobs are not
 //! implemented.
@@ -49,6 +48,8 @@ pub mod config;
 pub mod docstring;
 pub mod engine;
 pub(crate) mod keywords;
+mod script_layout;
+mod selection;
 
 pub use config::{
     DEFAULT_MAX_LINE_LENGTH, DocstringStyle, DocstringTagStyle, FormatterConfig, IndentStyle,
@@ -127,21 +128,13 @@ pub fn formatting_with(
     }]
 }
 
-/// Compute formatting edits for a range within the
-/// document.
+/// Compute formatting edits for a range within the document.
 ///
-/// True range-aware formatting: only the line slice
-/// `[range.start_line, range.end_line]` (extended to whole
-/// lines) is re-normalised, with the brace depth at the
-/// start of the slice computed from the source prefix above
-/// it.  Emits a single `TextEdit` that replaces the slice
-/// with its formatted form, or an empty `Vec` when the
-/// slice is already normalised.
-///
-/// Range-formatting only touches the line range requested;
-/// edits outside it are left untouched.  Editors that
-/// invoke `textDocument/rangeFormatting` (eg. `format
-/// selection`) only need the selected slice to change.
+/// The lines laid out are those of the whole commands the range touches, in
+/// the innermost script that holds them: a selection that starts in the
+/// middle of a command or a string grows to the whole command. The result is
+/// one `TextEdit` over those lines, or none where they are normalised
+/// already or the document does not tokenise.
 #[must_use]
 pub fn range_formatting(
     source: &str,
@@ -164,25 +157,6 @@ pub fn range_formatting(
         .min(line_count.saturating_sub(1))
         .max(start_line);
 
-    // Brace depth at the start of `start_line` — count
-    // running `{` / `}` over every line before it.  This is the
-    // nesting level the engine would indent the slice's first
-    // command at (`config.make_indent(level)`).
-    let mut prefix_depth: i32 = 0;
-    for prior in lines.iter().take(start_line as usize) {
-        prefix_depth = (prefix_depth + brace_delta(prior)).max(0);
-    }
-
-    // Slice of lines we re-format, run through the same
-    // token-aware engine the full-document path uses
-    // ([`engine::format_body`]) at the slice's brace depth, so
-    // range formatting and full-document formatting share every
-    // rule (comment normalisation, switch bodies, line wrapping,
-    // configurable indent width, …).
-    let slice_end = (end_line as usize) + 1;
-    let slice_lines: Vec<&str> = lines[start_line as usize..slice_end].to_vec();
-    let slice_text = slice_lines.join("\n");
-    let depth = usize::try_from(prefix_depth).unwrap_or(0);
     // The document's own line ending (or the configured one) — resolved
     // against the whole document, not the slice, so a one-line selection in a
     // CRLF file is not re-emitted with `\n`.
@@ -195,7 +169,20 @@ pub fn range_formatting(
         config.lexer_config(),
         registry,
     );
-    let slice_source_offset = LineIndex::new(&normalised).line_start(start_line);
+    let index = LineIndex::new(&normalised);
+    let document = selection::Document {
+        source: &normalised,
+        index: &index,
+        config,
+        registry,
+        identities: &identities,
+    };
+    let Some(selected) = document.selected(&(start_line..=end_line)) else {
+        return Vec::new();
+    };
+    let (start_line, end_line) = (*selected.lines.start(), *selected.lines.end());
+    let slice_text = lines[start_line as usize..=end_line as usize].join("\n");
+    let slice_source_offset = index.line_start(start_line);
     let formatted_slice = finalise_slice(
         &engine::format_body(
             &slice_text,
@@ -203,7 +190,7 @@ pub fn range_formatting(
             config,
             registry,
             &identities,
-            depth,
+            selected.level,
         ),
         config,
         line_ending,
@@ -281,9 +268,7 @@ fn raw_span(source: &str, start_line: u32, end_line: u32, line_count: u32) -> &s
 /// policy.
 fn finalise_slice(text: &str, config: &FormatterConfig, line_ending: &str) -> String {
     let mut out = if config.trim_trailing_whitespace {
-        // Brace/quote-aware trim so a multi-line string literal's interior is
-        // preserved.
-        engine::trim_trailing_ws_preserving_literals(text)
+        script_layout::trim_line_ends(text, config.lexer_config())
     } else {
         text.to_owned()
     };
@@ -294,48 +279,6 @@ fn finalise_slice(text: &str, config: &FormatterConfig, line_ending: &str) -> St
         out = out.replace('\n', line_ending);
     }
     out
-}
-
-/// Net brace delta for a logical line.  Ignores braces
-/// inside `"..."` strings and inside the body of a brace-
-/// literal that fully nests in the line (e.g. `proc f {}
-/// {body}` is depth-neutral).  Conservative — we count
-/// every `{` / `}` outside double-quoted strings.
-fn brace_delta(line: &str) -> i32 {
-    let mut depth: i32 = 0;
-    let mut in_string = false;
-    let mut escaped = false;
-    let mut in_comment = false;
-    for c in line.chars() {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        if c == '\\' {
-            escaped = true;
-            continue;
-        }
-        if in_comment {
-            // Tcl comments run to end of line.
-            continue;
-        }
-        if in_string {
-            if c == '"' {
-                in_string = false;
-            }
-            continue;
-        }
-        match c {
-            '"' => in_string = true,
-            '#' if depth == 0 && line.trim_start().starts_with('#') => {
-                in_comment = true;
-            }
-            '{' => depth += 1,
-            '}' => depth -= 1,
-            _ => {}
-        }
-    }
-    depth
 }
 
 #[cfg(test)]
@@ -387,17 +330,6 @@ mod tests {
             "{:?}",
             formatting(src, &registry)
         );
-    }
-
-    #[test]
-    fn brace_delta_ignores_string_contents() {
-        assert_eq!(brace_delta(r#"set x "}{"; # comment"#), 0);
-    }
-
-    #[test]
-    fn brace_delta_counts_nested() {
-        assert_eq!(brace_delta("foo { bar { baz"), 2);
-        assert_eq!(brace_delta("} }"), -2);
     }
 
     #[test]
@@ -503,6 +435,50 @@ mod tests {
                 .contains("default {\n        puts through_alias\n    }"),
             "the alias declaration before the selected slice was ignored: {edits:?}"
         );
+    }
+
+    #[test]
+    fn a_selection_grows_to_the_commands_it_touches_3604() {
+        let conditional =
+            "proc p {} {\n  if {$a} {\n puts   1\n } else {\n puts    2\n}\n  puts   3\n}\n";
+        let whole = "    if {$a} {\n        puts 1\n    } else {\n        puts 2\n    }\n";
+        let string = "set  x \"a\n    b   \n  c\"\nputs   $x\n";
+        let arms = "switch $x {\n a {\nputs   1\n}\n b {puts   2}\n}\n";
+        for (source, selected, (first, after), text) in [
+            // From inside one body to inside the next, and one line of a body.
+            (conditional, (2, 4), (1, 6), whole),
+            (conditional, (3, 3), (1, 6), whole),
+            (conditional, (2, 2), (2, 3), "        puts 1\n"),
+            (conditional, (6, 6), (6, 7), "    puts 3\n"),
+            // Inside a string, and the braces of a command nothing describes.
+            (string, (1, 1), (0, 3), "set x \"a\n    b   \n  c\"\n"),
+            (string, (3, 3), (3, 4), "puts $x\n"),
+            ("f   {\n a   b\n}\n", (1, 1), (0, 3), "f {\n a   b\n}\n"),
+            ("f   a \\\n  b\nc\n", (1, 1), (0, 2), "f a b\n"),
+            ("f   a \\\n\nputs  1\n", (1, 2), (0, 3), "f a\nputs 1\n"),
+            ("a   1; b {\n}\n", (1, 1), (0, 2), "a 1\nb {\n}\n"),
+            (arms, (2, 2), (2, 3), "        puts 1\n"),
+        ] {
+            let range = LspRange {
+                start_line: selected.0,
+                start_character: 1,
+                end_line: selected.1,
+                end_character: 1,
+            };
+            let edits = range_fmt(source, range);
+            let [edit] = edits.as_slice() else {
+                panic!("{source}: {edits:?}");
+            };
+            assert_eq!(
+                (
+                    edit.range.start_line,
+                    edit.range.end_line,
+                    edit.new_text.as_str()
+                ),
+                (first, after, text),
+                "{source}"
+            );
+        }
     }
 
     #[test]

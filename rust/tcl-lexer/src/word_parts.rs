@@ -355,6 +355,17 @@ pub fn decompose_spanned(
     decompose_at_depth(src, flags, config, 0)
 }
 
+/// [`decompose_spanned`] with the index of each `$arr(index)` left as one text
+/// run of its source, for a caller that decomposes the index itself.
+#[must_use]
+pub fn decompose_spanned_raw_indices(
+    src: &[u8],
+    flags: SubstFlags,
+    config: LexerConfig,
+) -> Vec<SpannedPart<'_>> {
+    decompose_at_depth(src, flags, config, MAX_INDEX_DEPTH)
+}
+
 /// C's `TCL_TOKEN_SIMPLE_WORD` collapse. A span whose only component is one
 /// *borrowed* text run had nothing to substitute after all — a `$` with no
 /// name behind it, a `[` that the flags left inert — so it goes back as a
@@ -1470,6 +1481,25 @@ mod tests {
             assert_eq!(name(legacy), old, "{source}");
             assert_eq!(name(modern), new, "{source}");
         }
+    }
+
+    #[test]
+    fn raw_indices_keep_the_source_of_each_index() {
+        let config = LexerConfig::default();
+        let parts =
+            decompose_spanned_raw_indices(b"x$a($b([c])\\n)y", SubstFlags::default(), config);
+        assert_eq!(parts.len(), 3);
+        assert_eq!(
+            parts[1],
+            SpannedPart {
+                part: WordPart::Variable(VarRef {
+                    name: b"a",
+                    index: Some(vec![text(b"$b([c])\\n")]),
+                }),
+                start: 1,
+                end: 14,
+            }
+        );
     }
 
     #[test]

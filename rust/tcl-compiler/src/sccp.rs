@@ -2330,7 +2330,7 @@ fn branch_facts(
             .map_or(trace.has_dynamic_variable_trace, |entry| {
                 entry.dynamic_trace
             });
-    let trusted = |head: &str| driver.trusted(head);
+    let trusted = |head: &str| driver.guards(head);
     let reading = crate::tcl_expr_eval::ConditionReading {
         registry,
         config,
@@ -3597,9 +3597,11 @@ impl BodyTouch {
         if !script.contains(['{', '"', '[']) {
             return;
         }
-        let module =
-            crate::lowering::lower_to_ir_with_dialect(script, registry, config, registry.profile());
-        for statement in &module.top_level.statements {
+        // Only the script's own statements are read, so the module-wide facts a
+        // finished module carries are not collected at each depth.
+        let mut lowerer = crate::lowering::Lowerer::with_config(registry, config)
+            .with_dialect(registry.profile());
+        for statement in &lowerer.lower(script).top_level.statements {
             if matches!(
                 statement,
                 Statement::Barrier { .. } | Statement::UpFrame { .. }

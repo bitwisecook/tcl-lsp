@@ -1439,6 +1439,13 @@ mod tests {
         let context = floored_context(0x7_2317);
         let mut parent = Vm::new();
         parent.pin_context(&context).expect("installed, so it pins");
+        parent.set_pack_facts(vec![tcl_runtime_api::PackFactStamp {
+            pack: "vendor".to_owned(),
+            content_hash: 1,
+            vocabulary_version: "2".to_owned(),
+            overlay_generation: 9,
+            evaluator_revision: 0,
+        }]);
         parent.set_compiler(compiler());
         parent.enable_threads(
             Arc::new(compiler),

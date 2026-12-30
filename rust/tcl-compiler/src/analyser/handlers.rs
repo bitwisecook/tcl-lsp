@@ -3342,83 +3342,16 @@ impl Analyser {
             self.detect_list_wrapped_namespace_unknown(tok);
         }
 
-        // A dynamic target (`namespace eval $name { … }`, the irc.tcl
-        // per-connection idiom) can't be resolved to a real namespace path —
-        // and, unlike a literal one, two lexically unrelated occurrences
-        // that happen to write the *same* variable name (an unremarkable
-        // choice for this exact idiom) must never collapse into one scope:
-        // each occurrence gets its own synthetic, per-call-site domain,
-        // keyed by this argument token's own source offset (unique per
-        // occurrence, deterministic, and — like `@interp@` — unrepresentable
-        // in real Tcl, so it can never collide with a literal namespace of
-        // the same written text). Mirrors `interp eval`'s dynamic-path
-        // handling a few hooks below, which is conservatively isolated the
-        // same way rather than merged by raw text.
-        //
-        // A computed target whose value is **constant-dominated** is not
-        // dynamic in any way that matters: `set ns ::app; namespace eval $ns
-        // { … }` creates `::app` on every run, so the block's procs really do
-        // home to `::app::…` and the block really is a declaring site for
-        // `::app`. That case is settled through the same identity-resolution
-        // helper the command head, `source`, `rename`, and
-        // `oo::define`'s target word already use — one lattice answers "what
-        // does this word name" everywhere, and its dominance requirement keeps
-        // a branch-conditional binding out.
-        let resolved_dynamic = crate::naming::is_dynamic_word(&ns_name)
-            .then(|| {
-                self.resolve_dynamic_word(
-                    &ns_name,
-                    arg_tokens.get(1).copied(),
-                    arg_single.get(1).copied().unwrap_or(false),
-                    scope_path,
-                )
-            })
-            .flatten()
-            .filter(|resolved| !resolved.is_empty() && !crate::naming::is_dynamic_word(resolved));
-        if let (Some(resolved), Some(tok)) = (resolved_dynamic.as_deref(), arg_tokens.get(1)) {
-            // The word is also the block's declaring occurrence of that
-            // namespace, which is what lets navigation reach it from a
-            // `namespace children ::app` elsewhere — the whole-word role scan
-            // in `record_namespace_name_refs` skips dynamic words, so the
-            // identity is recorded here, where it has just been settled.
-            let here = self.command_resolution_namespace(scope_path);
-            self.result.namespace_refs.push(super::types::NamespaceRef {
-                qualified_name: crate::naming::qualify(&here, resolved),
-                span: tok.span,
-                declares: true,
-            });
-        }
-        let scope_name = match resolved_dynamic {
-            Some(resolved) => resolved,
-            None if crate::naming::is_dynamic_word(&ns_name) => match arg_tokens.get(1) {
-                Some(tok) => self.mint_synthetic_offset_name(
-                    super::scope::DYNAMIC_NAMESPACE_PREFIX,
-                    tok.span.start(),
-                ),
-                None => ns_name.clone(),
-            },
-            None => ns_name,
+        let single = arg_single.get(1).copied().unwrap_or(false);
+        let Some(child_path) = self.open_namespace_scope(
+            &ns_name,
+            arg_tokens.get(1).copied(),
+            single,
+            body_span,
+            scope_path,
+        ) else {
+            return false;
         };
-
-        let path = scope_path.to_vec();
-        let child_scope_idx = {
-            let mut child =
-                super::types::Scope::new(super::types::ScopeKind::Namespace, scope_name);
-            child.body_span = body_span;
-            // The written `NAME` word, so the outline can point its
-            // `selectionRange` at the name rather than the whole body.
-            // Recorded even for a dynamic `$ns` target: the
-            // word is still where the user would want the cursor.
-            child.name_span = arg_tokens.get(1).map(|t| t.span);
-            let Some(parent) = super::scope::scope_at_mut(&mut self.result.global_scope, &path)
-            else {
-                return false;
-            };
-            parent.children.push(child);
-            parent.children.len() - 1
-        };
-        let mut child_path = path;
-        child_path.push(child_scope_idx);
 
         // Body recursion lets procs and classes declared inside
         // ``namespace eval`` register with the correct namespace
@@ -3441,6 +3374,90 @@ impl Analyser {
             self.event_control_body = enclosing;
         }
         true
+    }
+
+    /// Open the scope of a `namespace eval` on the word `target` in
+    /// `scope_path`, and return its path.
+    pub(super) fn open_namespace_scope(
+        &mut self,
+        target: &str,
+        token: Option<Token>,
+        single: bool,
+        body_span: Option<Span>,
+        scope_path: &[usize],
+    ) -> Option<Vec<usize>> {
+        // A dynamic target (`namespace eval $name { … }`, the irc.tcl
+        // per-connection idiom) can't be resolved to a real namespace path —
+        // and, unlike a literal one, two lexically unrelated occurrences
+        // that happen to write the *same* variable name (an unremarkable
+        // choice for this exact idiom) must never collapse into one scope:
+        // each occurrence gets its own synthetic, per-call-site domain,
+        // keyed by this argument token's own source offset (unique per
+        // occurrence, deterministic, and — like `@interp@` — unrepresentable
+        // in real Tcl, so it can never collide with a literal namespace of
+        // the same written text). Mirrors `interp eval`'s dynamic-path
+        // handling a few hooks below, which is conservatively isolated the
+        // same way rather than merged by raw text.
+        //
+        // A computed target whose value is **constant-dominated** is not
+        // dynamic in any way that matters: `set ns ::app; namespace eval $ns
+        // { … }` creates `::app` on every run, so the block's procs really do
+        // home to `::app::…` and the block really is a declaring site for
+        // `::app`. That case is settled through the same identity-resolution
+        // helper the command head, `source`, `rename`, and
+        // `oo::define`'s target word already use — one lattice answers "what
+        // does this word name" everywhere, and its dominance requirement keeps
+        // a branch-conditional binding out.
+        let resolved_dynamic = crate::naming::is_dynamic_word(target)
+            .then(|| self.resolve_dynamic_word(target, token, single, scope_path))
+            .flatten()
+            .filter(|resolved| !resolved.is_empty() && !crate::naming::is_dynamic_word(resolved));
+        if let (Some(resolved), Some(tok)) = (resolved_dynamic.as_deref(), token) {
+            // The word is also the block's declaring occurrence of that
+            // namespace, which is what lets navigation reach it from a
+            // `namespace children ::app` elsewhere — the whole-word role scan
+            // in `record_namespace_name_refs` skips dynamic words, so the
+            // identity is recorded here, where it has just been settled.
+            let here = self.command_resolution_namespace(scope_path);
+            self.result.namespace_refs.push(super::types::NamespaceRef {
+                qualified_name: crate::naming::qualify(&here, resolved),
+                span: tok.span,
+                declares: true,
+            });
+        }
+        let scope_name = match resolved_dynamic {
+            Some(resolved) => resolved,
+            None if crate::naming::is_dynamic_word(target) => match token {
+                Some(tok) => self.mint_synthetic_offset_name(
+                    super::scope::DYNAMIC_NAMESPACE_PREFIX,
+                    tok.span.start(),
+                ),
+                None => target.to_owned(),
+            },
+            None => target.to_owned(),
+        };
+
+        let mut child = super::types::Scope::new(super::types::ScopeKind::Namespace, scope_name);
+        child.body_span = body_span;
+        // The written `NAME` word, so the outline can point its
+        // `selectionRange` at the name rather than the whole body.
+        // Recorded even for a dynamic `$ns` target: the
+        // word is still where the user would want the cursor.
+        child.name_span = token.map(|t| t.span);
+        self.open_child_scope(child, scope_path)
+    }
+
+    /// Add `child` to the scope at `scope_path`, and return its path.
+    pub(super) fn open_child_scope(
+        &mut self,
+        child: super::types::Scope,
+        scope_path: &[usize],
+    ) -> Option<Vec<usize>> {
+        let parent = super::scope::scope_at_mut(&mut self.result.global_scope, scope_path)?;
+        parent.children.push(child);
+        let mut path = scope_path.to_vec();
+        path.push(parent.children.len() - 1);
+        Some(path)
     }
 
     /// Analyse the script a multi-word `namespace eval` / `namespace inscope`
@@ -4456,29 +4473,21 @@ impl Analyser {
             return false;
         }
 
-        let path = scope_path.to_vec();
-        let child_idx = {
-            let Some(parent) = super::scope::scope_at_mut(&mut self.result.global_scope, &path)
-            else {
-                return false;
-            };
-            // The scope name carries the level word so `lookup_var_in_scope_chain`
-            // can distinguish the `#0` global frame (resolve outward) from a
-            // non-`#0` unknown caller frame (abstain outward).
-            let mut child = super::types::Scope::new(super::types::ScopeKind::Uplevel, level_word);
-            // Only a literal `{…}` block may claim the token bytes as the
-            // frame's `body_span` — same rule as `namespace eval` above.  A
-            // `[list …]` build substitutes its elements in the *calling*
-            // frame before `uplevel` changes frames, so an offset-keyed
-            // lookup on (say) `$file` in `uplevel #0 [list source [file join
-            // $file]]` must keep resolving lexically to the proc's own
-            // parameter, not stop at this frame.
-            child.body_span = (body_tok.kind == TokenType::Str).then_some(body_tok.span);
-            parent.children.push(child);
-            parent.children.len() - 1
+        // The scope name carries the level word so `lookup_var_in_scope_chain`
+        // can distinguish the `#0` global frame (resolve outward) from a
+        // non-`#0` unknown caller frame (abstain outward).
+        let mut child = super::types::Scope::new(super::types::ScopeKind::Uplevel, level_word);
+        // Only a literal `{…}` block may claim the token bytes as the
+        // frame's `body_span` — same rule as `namespace eval` above.  A
+        // `[list …]` build substitutes its elements in the *calling*
+        // frame before `uplevel` changes frames, so an offset-keyed
+        // lookup on (say) `$file` in `uplevel #0 [list source [file join
+        // $file]]` must keep resolving lexically to the proc's own
+        // parameter, not stop at this frame.
+        child.body_span = (body_tok.kind == TokenType::Str).then_some(body_tok.span);
+        let Some(child_path) = self.open_child_scope(child, scope_path) else {
+            return false;
         };
-        let mut child_path = path;
-        child_path.push(child_idx);
         self.analyse_body(&body_text, body_tok, &child_path);
         true
     }
