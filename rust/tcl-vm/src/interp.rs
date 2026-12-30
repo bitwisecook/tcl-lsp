@@ -58,8 +58,8 @@ use tcl_runtime_api::{
     ArtefactIdentityManifest, Code, CommandEvaluation, CommandId, Commands, CompileService,
     CompileUnit, Completion, FatalTail, FileCompileInput, FrameId, FrameLinkOrigin, Frames,
     Introspect, Namespaces, NsId, ProcInfo, ProcParam, ProcedureCompileTarget, ProcedureDispatch,
-    Procs, ROOT_NS, RegisteredBacking, Rung, RuntimeContext, ScriptCompileTarget, Traces, VarId,
-    VarStore, VarUnsetError,
+    Procs, ROOT_NS, RegisteredBacking, Rung, RuntimeContext, ScriptCommandPlan,
+    ScriptCompileTarget, Traces, VarId, VarStore, VarUnsetError,
 };
 use tcl_syntax::expr::{eval, parser::parse_expr_for_profile};
 use tcl_syntax::text::TclText;
@@ -1013,6 +1013,8 @@ struct ScriptCaches {
     /// was asked about, keyed by source text and how it compiles it
     /// ([`Vm::release_compile_failure`]).
     refusals: HashMap<(String, CompileUnit), Option<FatalTail>>,
+    /// Where each script stops parsing ([`Vm::script_command_plan`]).
+    plans: HashMap<String, Rc<ScriptCommandPlan>>,
     /// The literal objects of the stdin chunks `tclsh`'s history still
     /// keeps ([`Vm::record_history`]).
     history: std::collections::VecDeque<Rc<crate::compiled::LiteralValues>>,
@@ -1024,6 +1026,7 @@ impl ScriptCaches {
         self.fast.clear();
         self.plain.clear();
         self.refusals.clear();
+        self.plans.clear();
     }
 }
 
@@ -16279,6 +16282,23 @@ impl Vm {
         refusal
     }
 
+    /// Where `src` stops parsing, or `None` without a [`CompileService`]. A body
+    /// that `if` or a loop runs as a script is asked about on every pass.
+    fn script_command_plan(&mut self, src: &str) -> Option<Rc<ScriptCommandPlan>> {
+        if let Some(plan) = self.script_caches.plans.get(src) {
+            return Some(Rc::clone(plan));
+        }
+        let plan = self
+            .compiler
+            .as_ref()?
+            .script_command_plan_for_profile(src, self.pin.profile);
+        let plan = Rc::new(plan);
+        self.script_caches
+            .plans
+            .insert(src.to_owned(), Rc::clone(&plan));
+        Some(plan)
+    }
+
     /// Split `src` into the leading commands that parse and the parse error C
     /// raises once they have run.
     ///
@@ -16289,19 +16309,18 @@ impl Vm {
     /// the service hands back a boundary that is not a character boundary — the
     /// caller then compiles `src` exactly as it did before.
     fn script_prefix_and_fatal_tail<'s>(
-        &self,
+        &mut self,
         src: &'s str,
     ) -> (&'s str, Option<FatalTail>, usize) {
-        let Some(compiler) = self.compiler.as_ref() else {
+        let Some(plan) = self.script_command_plan(src) else {
             return (src, None, usize::from(!src.is_empty()));
         };
-        let plan = compiler.script_command_plan_for_profile(src, self.pin.profile);
         if plan.complete_prefix_len > src.len() || !src.is_char_boundary(plan.complete_prefix_len) {
             return (src, None, usize::from(!src.is_empty()));
         }
         (
             &src[..plan.complete_prefix_len],
-            plan.fatal_tail,
+            plan.fatal_tail.clone(),
             plan.complete_prefix_commands,
         )
     }
@@ -16451,12 +16470,11 @@ impl Vm {
                 fatal_tail: Some(tail),
             });
         }
-        let Some(compiler) = self.compiler.as_ref() else {
+        let Some(plan) = self.script_command_plan(src) else {
             return Err(TclError::new(
                 "eval / command substitution requires a CompileService",
             ));
         };
-        let plan = compiler.script_command_plan_for_profile(src, self.pin.profile);
         if plan.complete_prefix_len > src.len() || !src.is_char_boundary(plan.complete_prefix_len) {
             return Err(TclError::new(
                 "CompileService returned an invalid script command boundary",
@@ -16473,7 +16491,7 @@ impl Vm {
         };
         Ok(PreparedScript {
             prefix,
-            fatal_tail: plan.fatal_tail,
+            fatal_tail: plan.fatal_tail.clone(),
         })
     }
 }
