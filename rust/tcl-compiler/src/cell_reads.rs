@@ -710,7 +710,7 @@ fn model(
         }
         if let Some(spelling) = absolute.get(&site.key) {
             site.key = (*spelling).clone();
-        } else if func.root_frame
+        } else if func.in_root_frame()
             && let Some(twin) = root_twin(&site.key)
             && spelled(&twin).is_some()
         {
@@ -907,7 +907,7 @@ fn entry_pairs<'a>(
     ssa: &'a SsaFunction,
 ) -> (Vec<(String, String)>, HashMap<String, &'a String>) {
     let mut first: HashMap<String, &String> = HashMap::new();
-    if !func.root_frame && func.variable_namespace.as_deref() != Some("::") {
+    if !func.in_root_frame() && func.variable_namespace.as_deref() != Some("::") {
         return (Vec::new(), first);
     }
     let mut pairs = Vec::new();
@@ -915,7 +915,7 @@ fn entry_pairs<'a>(
         let (variable, element) = name
             .split_once('(')
             .map_or((name.as_str(), None), |(array, key)| (array, Some(key)));
-        if !variable.contains("::") && (!func.root_frame || variable.starts_with(':')) {
+        if !variable.contains("::") && (!func.in_root_frame() || variable.starts_with(':')) {
             continue;
         }
         let mut key = namespace_cell_key("::", variable);
@@ -996,7 +996,7 @@ fn link_sites(
     linked: &[String],
 ) -> Links {
     let namespace = func.variable_namespace.as_deref();
-    let global_links = !func.namespace_frame
+    let global_links = func.frame != crate::cfg::BodyFrame::Namespace
         || registry
             .runtime_version()
             .is_none_or(|version| version < tcl_dialect::TclVersion::V9_0);

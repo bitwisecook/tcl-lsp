@@ -3148,6 +3148,23 @@ impl<'a> CfgBuilder<'a> {
         with_called
     }
 
+    /// Move the blocks the commands of `func` start and join at into it.
+    fn take_command_joins(&mut self, func: &mut Function) {
+        func.command_boundary_sites = std::mem::take(&mut self.command_boundary_sites)
+            .into_iter()
+            .map(|(block, site)| (self.bid(&block), site))
+            .collect();
+        func.command_boundary_continuations =
+            std::mem::take(&mut self.command_boundary_continuations)
+                .into_iter()
+                .map(|(entry, continuation)| (self.bid(&entry), self.bid(&continuation)))
+                .collect();
+        func.branch_command_joins = std::mem::take(&mut self.branch_command_joins)
+            .into_iter()
+            .map(|(head, join)| (self.bid(&head), self.bid(&join)))
+            .collect();
+    }
+
     fn build_function_in_role(&mut self, name: &str, script: &Script, top_level: bool) -> Function {
         self.is_proc_body = !top_level || self.top_level_is_proc_body;
         let with_called = self.with_observed_scripts(script);
@@ -3222,19 +3239,7 @@ impl<'a> CfgBuilder<'a> {
         func.procedure_binding_requirements =
             std::mem::take(&mut self.procedure_binding_requirements);
         func.condition_owners = std::mem::take(&mut self.condition_owners);
-        func.command_boundary_sites = std::mem::take(&mut self.command_boundary_sites)
-            .into_iter()
-            .map(|(block, site)| (self.bid(&block), site))
-            .collect();
-        func.command_boundary_continuations =
-            std::mem::take(&mut self.command_boundary_continuations)
-                .into_iter()
-                .map(|(entry, continuation)| (self.bid(&entry), self.bid(&continuation)))
-                .collect();
-        func.branch_command_joins = std::mem::take(&mut self.branch_command_joins)
-            .into_iter()
-            .map(|(head, join)| (self.bid(&head), self.bid(&join)))
-            .collect();
+        self.take_command_joins(&mut func);
         func.body_scripts = std::mem::take(&mut self.body_scripts);
         func.caller_frame_barrier = self.caller_frame_barrier;
         func.caller_frame_barrier_except_computed_heads =
@@ -5023,8 +5028,9 @@ fn build_cfg_inner_with_context(
         .with_source_binding_timeline(top_timeline.clone())
         .with_top_level_proc_body(module.top_level_kind == crate::ir::TopLevelKind::ProcedureBody);
     let mut top_cfg = top_builder.build_top_level_function(&module.top_level);
-    top_cfg.root_frame =
-        top_namespace == "::" && module.top_level_kind == crate::ir::TopLevelKind::Script;
+    if top_namespace == "::" && module.top_level_kind == crate::ir::TopLevelKind::Script {
+        top_cfg.frame = crate::cfg::BodyFrame::Root;
+    }
 
     let reach = body_entry_reach(module, registry, command_bindings);
     let mut proc_cfgs = HashMap::new();

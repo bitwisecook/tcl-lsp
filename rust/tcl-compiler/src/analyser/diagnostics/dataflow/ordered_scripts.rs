@@ -2457,7 +2457,7 @@ pub(super) fn collect(
             work_left,
             guards: &guards,
             guard: None,
-            root: fu.cfg.root_frame,
+            root: fu.cfg.in_root_frame(),
         };
         let flow = call.replay(&mut reads, base);
         if matches!(projection, Projection::BodyWrites) {
@@ -2532,7 +2532,7 @@ fn prior_script_writes(
             between.iter().all(|statement| {
                 !statement.defs.keys().any(|&symbol| {
                     let written = fu.ssa.var_name(symbol);
-                    let written = if fu.cfg.root_frame {
+                    let written = if fu.cfg.in_root_frame() {
                         crate::naming::root_variable_spelling(written)
                     } else {
                         written
