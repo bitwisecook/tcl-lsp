@@ -6902,6 +6902,37 @@ impl Vm {
         Self::deliver_sync(f, res)
     }
 
+    /// [`Self::builtin_answer`] for a call that the script `f` runs made.
+    fn dispatched_answer(
+        &mut self,
+        f: &Frame,
+        name: &str,
+        args: &[Value],
+        res: Completion<Value>,
+    ) -> Completion<Value> {
+        let call = Self::compiled_call(f, name, &res);
+        let member = call != CompiledCall::No
+            && args
+                .first()
+                .is_some_and(|word| Self::wrote_word(f, 1, &word.to_str()));
+        let res = self.builtin_answer(name, args, call, res);
+        if member {
+            self.compiled_member_answer(name, args, res)
+        } else {
+            res
+        }
+    }
+
+    /// Whether the script `f` runs wrote word `index` of its command as
+    /// `value`, not as a substitution.
+    fn wrote_word(f: &Frame, index: usize, value: &str) -> bool {
+        Self::current_command_text(f).is_some_and(|(text, ..)| {
+            tcl_syntax::list::split_list_raw_lenient(&text)
+                .get(index)
+                .is_some_and(|word| *word == value)
+        })
+    }
+
     /// How the script `f` runs wrote `name`, the command that answered `res`.
     /// Only an argument-count error asks.
     fn compiled_call(f: &Frame, name: &str, res: &Completion<Value>) -> CompiledCall {
@@ -6909,11 +6940,7 @@ impl Vm {
         let compiled = res.code == Code::Error
             && res.result.to_str().starts_with("wrong # args")
             && instruction.is_some_and(|at| at.evaluation == CommandEvaluation::Compiled)
-            && Self::current_command_text(f).is_some_and(|(text, ..)| {
-                text.split_ascii_whitespace()
-                    .next()
-                    .is_some_and(|word| word.trim_matches(['{', '}', '"']) == name)
-            });
+            && Self::wrote_word(f, 0, name);
         if !compiled {
             CompiledCall::No
         } else if f.is_proc || f.part_of_procedure {
@@ -7020,15 +7047,13 @@ impl Vm {
             Some(Command::Builtin(bf)) => {
                 self.set_invoked_name(name);
                 let res = bf(self, &words[1..]);
-                let compiled = Self::compiled_call(f, name, &res);
-                let res = self.builtin_answer(name, &words[1..], compiled, res);
+                let res = self.dispatched_answer(f, name, &words[1..], res);
                 self.settle_native_dispatch(f, res)
             }
             Some(Command::Native(cmd)) => {
                 self.set_invoked_name(name);
                 let res = cmd.invoke(self, &words[1..]);
-                let compiled = Self::compiled_call(f, name, &res);
-                let res = self.builtin_answer(name, &words[1..], compiled, res);
+                let res = self.dispatched_answer(f, name, &words[1..], res);
                 self.settle_native_dispatch(f, res)
             }
             Some(Command::CrossAlias {

@@ -19,7 +19,9 @@
 //! is kept beside its completion until a command logs it, so that the aliases,
 //! ensembles and forwards the call went through can word it for their caller.
 
-use tcl_registry::usage::{ArityError, CompiledCall, names_itself_compiled, procedure_rest};
+use tcl_registry::usage::{
+    ArityError, CompiledCall, names_itself_compiled, procedure_rest, runs_member_compiled,
+};
 use tcl_runtime_api::{Code, Completion};
 
 use crate::command::{ProcDef, opt_get};
@@ -99,6 +101,34 @@ impl Vm {
         let mut words = vec![invoked];
         words.extend(texts(args));
         if let Some(error) = ArityError::of_builtin(&message, &canonical, &words, release) {
+            completion.result = Value::string(error.message(release));
+            self.arity_error = Some(Box::new(error));
+        }
+        completion
+    }
+
+    /// What a compiled call of the ensemble `name` answered, whose member was
+    /// written as a fixed word.
+    pub(crate) fn compiled_member_answer(
+        &mut self,
+        name: &str,
+        args: &[Value],
+        mut completion: Completion<Value>,
+    ) -> Completion<Value> {
+        let release = self.runtime_version();
+        let runs_member = args.first().is_some_and(|member| {
+            self.resolve_command_fqn(self.current_ns(), name)
+                .and_then(|key| self.builtin_identity_for_key(&key))
+                .is_some_and(|ensemble| {
+                    let call = (&*member.to_str(), args.len());
+                    runs_member_compiled(&ensemble, call, release)
+                })
+        });
+        if runs_member
+            && let Some(error) = self.arity_error.take()
+            && error.message(release) == *completion.result.to_str()
+        {
+            let error = error.of_member_itself();
             completion.result = Value::string(error.message(release));
             self.arity_error = Some(Box::new(error));
         }

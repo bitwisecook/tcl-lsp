@@ -898,6 +898,14 @@ impl ArityError {
         self
     }
 
+    /// The call as made by the member's own command name, where its ensemble
+    /// was compiled away.
+    #[must_use]
+    pub fn of_member_itself(mut self) -> Self {
+        self.rewrite = None;
+        self
+    }
+
     /// The message as `release` words it.
     #[must_use]
     pub fn message(&self, release: TclVersion) -> String {
@@ -965,6 +973,24 @@ pub fn names_itself_compiled(canonical: &str, call: CompiledCall, release: TclVe
             "foreach" | "lappend" => call == CompiledCall::InProcedure,
             _ => false,
         }
+}
+
+/// Whether an argument-count error of `ensemble`, called with the `words` words
+/// `member …` in a script Tcl compiles, comes from its member's command under
+/// that command's own name. `TclCompileEnsemble` leaves only `array default` to
+/// run with a count the member refuses, as its option decides between two and
+/// three.
+#[must_use]
+pub fn runs_member_compiled(
+    ensemble: &str,
+    (member, words): (&str, usize),
+    release: TclVersion,
+) -> bool {
+    release >= TclVersion::V9_0
+        && ensemble.trim_start_matches("::") == "array"
+        && member.len() > 1
+        && "default".starts_with(member)
+        && matches!(words, 3 | 4)
 }
 
 /// The operands of a command with subcommands, called without one.
