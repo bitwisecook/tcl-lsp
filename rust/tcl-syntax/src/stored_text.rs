@@ -32,7 +32,7 @@ pub enum StoredText<'a> {
     Utf8(&'a [u8]),
 }
 
-impl<'a> StoredText<'a> {
+impl StoredText<'_> {
     /// The number of characters, or `None` for text that must be decoded to be
     /// counted: malformed, with surrogates, or with a character that is more
     /// than one unit of `model`.
