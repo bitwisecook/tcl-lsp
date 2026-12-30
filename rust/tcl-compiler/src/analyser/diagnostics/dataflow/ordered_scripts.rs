@@ -3163,7 +3163,7 @@ impl ProjectionCall<'_> {
         frame: &ReadFrame<'_>,
         registry: &CommandRegistry,
         name: &str,
-        replayed: &FxHashMap<(BlockId, usize), (Facts, bool)>,
+        replayed: &Replayed,
     ) -> Existence {
         let point = eager_entry_index(
             fu,
@@ -3182,7 +3182,7 @@ impl ProjectionCall<'_> {
             OrderedEntry::Invocation
         };
         let earlier = |at: usize, name: &str| {
-            replayed.get(&(self.block, at)).map_or_else(
+            replayed.0.get(&(self.block, at)).map_or_else(
                 || {
                     if hosts_scripts(analyser, registry, fu, self.block, at) {
                         EarlierScript::Unknown
@@ -3391,7 +3391,7 @@ fn projection_calls<'a>(
     calls.retain(|call| {
         !frame
             .unseen
-            .may_write_by_name_before(call.block, call.index)
+            .may_write_an_unplaced_name_before(call.block, call.index)
     });
     sort_in_execution_order(fu, &mut calls);
     (calls, host_count)
@@ -3475,6 +3475,8 @@ pub(super) struct Replays {
     completed: Vec<((BlockId, i32), Facts)>,
     /// The links the scripts left in the frame.
     links: Links,
+    /// What each host leaves, for [`Replayed::unset_since_data`].
+    pub replayed: Replayed,
 }
 
 impl Replays {
@@ -3684,11 +3686,39 @@ pub(super) fn collect(
             rebound.insert(block, around.rebinds(fu, frame, &replayed));
         }
     }
-    hosts.replay(Some(&rebound), first).0
+    let (mut projected, replayed) = hosts.replay(Some(&rebound), first);
+    projected.replayed = replayed;
+    projected
 }
 
 /// What each replayed host leaves, and whether a constraint may skip it.
-type Replayed = FxHashMap<(BlockId, usize), (Facts, bool)>;
+#[derive(Default)]
+pub(super) struct Replayed(FxHashMap<(BlockId, usize), (Facts, bool)>);
+
+impl Replayed {
+    fn record(&mut self, (block, index): (BlockId, i32), facts: &Facts, guarded: bool) {
+        if let Ok(index) = usize::try_from(index) {
+            self.0.insert((block, index), (facts.clone(), guarded));
+        }
+    }
+
+    /// Whether an earlier host of the block may have unset `name`, with no
+    /// script that is run-time data between it and `index`.
+    pub(super) fn unset_since_data(
+        &self,
+        unseen: crate::unseen_effects::UnseenView<'_>,
+        (block, index): (BlockId, i32),
+        name: &str,
+    ) -> bool {
+        let place = usize::try_from(index).unwrap_or(usize::MAX);
+        let unset = self.0.iter().filter(|&(&(host, at), (facts, guarded))| {
+            host == block && at < place && facts.leave(name, *guarded) == EarlierScript::Unbinds
+        });
+        let last = unset.map(|(&(_, at), _)| at).max();
+        last.is_some_and(|at| !unseen.runs_data_between(block, at..place))
+            && !unseen.may_write_an_unplaced_name_before(block, index)
+    }
+}
 
 /// The loops around a host, which run its scripts more than once.
 #[derive(Default)]
@@ -3806,6 +3836,7 @@ impl HostLoop {
             }
         }
         let scripts = replayed
+            .0
             .iter()
             .filter(|((block, _), _)| self.blocks.contains(block));
         for (_, (facts, _)) in scripts {
@@ -3934,6 +3965,19 @@ impl Hosts<'_> {
         });
     }
 
+    /// Whether a script that is run-time data may have set `name` before `at`,
+    /// after what the hosts in `replayed` leave.
+    fn data_may_have_set(&self, at: (BlockId, i32), name: &str, replayed: &Replayed) -> bool {
+        let code = crate::unseen_effects::FunctionCode {
+            cfg: &self.fu.cfg,
+            ssa: &self.fu.ssa,
+            registry: self.registry,
+            executable: self.frame.considered,
+        };
+        let unseen = self.frame.unseen;
+        unseen.may_supply_by_name(name, at, &code) && !replayed.unset_since_data(unseen, at, name)
+    }
+
     /// Replays every host. `rebound` holds the names the loops around each
     /// block bind; without it, every name counts as one.
     fn replay(
@@ -3948,8 +3992,6 @@ impl Hosts<'_> {
             fu,
             frame,
             base,
-            host_count,
-            trace_possible,
             ..
         } = *self;
         let map = analyser.cached_source_map();
@@ -3979,7 +4021,8 @@ impl Hosts<'_> {
                         || guards.caught_link_may_set(fu, at, name)
                 };
                 if matches!(fact, Existence::Unbound | Existence::MayBound)
-                    && (inherited.contains(name)
+                    && (self.data_may_have_set(call.start(), name, &replayed)
+                        || inherited.contains(name)
                         || links.may_have_written(fu, registry, call.start(), name)
                         || (selected_script && bound_elsewhere()))
                 {
@@ -3994,7 +4037,7 @@ impl Hosts<'_> {
             let values = around.map_or_default(|around| around.first_values.clone());
             let mut ordered = std::collections::HashMap::new();
             let (may_have_trace, unbind_evidence) =
-                call.trace_evidence(trace_possible, frame.trace_evidence, host_count);
+                call.trace_evidence(self.trace_possible, frame.trace_evidence, self.host_count);
             let mut reads = Reads {
                 analyser,
                 registry,
@@ -4027,8 +4070,7 @@ impl Hosts<'_> {
                     if let Some(facts) = &flow.normal {
                         let guarded = phases.guard.is_some();
                         projected.complete((block, index), facts, guarded);
-                        let place = usize::try_from(index).map(|index| (block, index));
-                        replayed.extend(place.map(|place| (place, (facts.clone(), guarded))));
+                        replayed.record((block, index), facts, guarded);
                     }
                     let certain = flow.normal.filter(Facts::is_certain);
                     previous = certain.map(|facts| {

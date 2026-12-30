@@ -4709,21 +4709,30 @@ fn readable_script_argument(
         .map(str::to_owned)
         .or_else(|| {
             let source = invocation.arguments.get(index)?;
-            let crate::ir_helpers::ExecutionNamespace::Exact(namespace) = namespace else {
-                return None;
-            };
-            constructed_script_words_with(source, registry, bindings, namespace, trust).map(
-                |words| {
-                    let word = |word: Option<String>| {
-                        word.map_or_else(
-                            || UNKNOWN_VALUE_WORD.to_owned(),
-                            |value| tcl_syntax::list::join_list([value]),
-                        )
-                    };
-                    words.into_iter().map(word).collect::<Vec<_>>().join(" ")
-                },
-            )
+            constructed_script_text(source, registry, bindings, namespace, trust)
         })
+}
+
+/// The script a word such as `[list set x $v]` builds, with
+/// [`UNKNOWN_VALUE_WORD`] for each word whose value the source does not state.
+pub(crate) fn constructed_script_text(
+    word: &str,
+    registry: &CommandRegistry,
+    bindings: &ModuleCommandBindings,
+    namespace: &crate::ir_helpers::ExecutionNamespace,
+    trust: ConstructorTrust,
+) -> Option<String> {
+    let crate::ir_helpers::ExecutionNamespace::Exact(namespace) = namespace else {
+        return None;
+    };
+    let words = constructed_script_words_with(word, registry, bindings, namespace, trust)?;
+    let written = |word: Option<String>| {
+        word.map_or_else(
+            || UNKNOWN_VALUE_WORD.to_owned(),
+            |value| tcl_syntax::list::join_list([value]),
+        )
+    };
+    Some(words.into_iter().map(written).collect::<Vec<_>>().join(" "))
 }
 
 pub(crate) fn qualify_execution_name(

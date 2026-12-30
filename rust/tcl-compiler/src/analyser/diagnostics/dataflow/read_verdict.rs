@@ -39,6 +39,7 @@ use super::super::helpers::{
     PhiUndefCtx, PhiUndefMemo, UndefSuppression, phi_can_undef, version_read_in,
 };
 use super::ordered_guards::Guards;
+use super::ordered_scripts::Replayed;
 use super::same_frame_links;
 use super::{
     ArrayDefaults, array_base_may_be_defined, barrier_body_locally_sets,
@@ -144,6 +145,8 @@ pub(in crate::analyser::diagnostics) struct ReadState<'a> {
     array_defaults: ArrayDefaults<'a>,
     memo: PhiUndefMemo,
     names: FxHashMap<(String, Version, Version, bool), Option<NameFacts>>,
+    /// What the replayed scripts leave.
+    pub(super) replayed: Replayed,
 }
 
 /// The facts of one name, by the version a read names and the one it reaches
@@ -440,6 +443,7 @@ impl Analyser {
             array_defaults: ArrayDefaults::new(fu, self.registry.clone()),
             memo: PhiUndefMemo::default(),
             names: FxHashMap::default(),
+            replayed: Replayed::default(),
         }
     }
 
@@ -467,10 +471,10 @@ impl Analyser {
             registry: self.verdict_registry(),
             executable: frame.considered,
         };
-        if frame
-            .unseen
-            .may_supply_by_name(read.name, (read.block, read.index), &code)
-            || read.class == UseClass::Quoted
+        let at = (read.block, read.index);
+        let unset = || state.replayed.unset_since_data(frame.unseen, at, read.name);
+        if read.class == UseClass::Quoted
+            || (frame.unseen.may_supply_by_name(read.name, at, &code) && !unset())
         {
             return Verdict::Silent;
         }
