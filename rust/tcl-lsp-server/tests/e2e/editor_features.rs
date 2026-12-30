@@ -285,16 +285,16 @@ fn test_find_references_on_classmethod_finds_bare_class_command_dispatch() {
 #[test]
 fn test_property_lens_counts_my_dispatch_and_resolves_clickable() {
     // TP mirroring `test_method_lens_counts_external_obj_dispatch_issue_864`:
-    // a `property`'s auto-generated accessor is dispatched via `my <name>`,
-    // just like a method, so its lens must count those sites and resolve to
-    // a clickable command the same way.
+    // a property is read and written through `configure -NAME` (tclsh 9.0.5
+    // and 9.1.0: `my size` is an unknown method), so its lens must count
+    // those sites and resolve to a clickable command the same way.
     // `property` is Tcl 9.0+, so pin the dialect via the in-source directive
     // (shifts every line below down by one).
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
     lsp.open_ready(
         &uri,
-        "# tcl-dialect: tcl9.0\noo::class create Widget {\n    property size -get {return $mySize} -set {set mySize $value}\n    method bump {} { my size ; my size }\n}\n",
+        "# tcl-dialect: tcl9.0\noo::configurable create Widget {\n    property size -get {return $mySize} -set {set mySize $value}\n    method bump {} { my configure -size 1 ; my configure -size }\n}\n",
     );
     let ls = lenses(&mut lsp, &uri);
     // `property size` is on line 2 (0-based).

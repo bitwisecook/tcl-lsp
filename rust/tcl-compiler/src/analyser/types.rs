@@ -908,6 +908,8 @@ pub struct PropertyDef {
     pub has_getter: bool,
     /// True when ``-set BODY`` was supplied.
     pub has_setter: bool,
+    /// The braced ``-get`` and ``-set`` bodies, which run as methods.
+    pub accessor_bodies: Vec<Span>,
 }
 
 /// Which of a class's two method tables a definition-body member word acts on.
@@ -1782,7 +1784,20 @@ fn insert_declaration<V: Clone>(
     }
 }
 
+/// Whether `class_q` is the name of a [computed](ClassDef::is_computed) class.
+#[must_use]
+pub fn is_computed_class_name(class_q: &str) -> bool {
+    crate::naming::key_tail(class_q).starts_with(super::state::DYNAMIC_CLASS_MARKER)
+}
+
 impl ClassDef {
+    /// Whether the class word of its `oo::define` is computed, so that
+    /// nothing says which class the members belong to.
+    #[must_use]
+    pub fn is_computed(&self) -> bool {
+        is_computed_class_name(&self.qualified_name)
+    }
+
     /// Take every declaration `other` makes that this record does not
     /// already carry.
     ///
@@ -3135,6 +3150,16 @@ impl AnalysisResult {
     /// relative spellings declares `method`. A relative key may name another
     /// object, which only makes the caller abstain.
     fn object_methods_named(&self, class_q: &str, method: &str) -> bool {
+        self.object_methods_filed_under(class_q)
+            .any(|record| record.def.name == method)
+    }
+
+    /// The `oo::objdefine` records filed under `class_q` or one of its
+    /// relative spellings.
+    pub fn object_methods_filed_under<'a>(
+        &'a self,
+        class_q: &'a str,
+    ) -> impl Iterator<Item = &'a ObjectMethodDef> + 'a {
         std::iter::once(class_q)
             .chain(
                 class_q
@@ -3143,7 +3168,6 @@ impl AnalysisResult {
             )
             .filter_map(|key| self.object_methods.get(key))
             .flatten()
-            .any(|record| record.def.name == method)
     }
 
     /// Does this document configure the ensemble resolving to `ensemble`

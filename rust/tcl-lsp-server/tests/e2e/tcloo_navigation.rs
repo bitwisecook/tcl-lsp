@@ -667,7 +667,7 @@ fn tp_namespace_wrapped_my_callback_agrees_across_navigation_providers() {
     assert_eq!(lsp.prepare_rename(&uri, 5, 51)["placeholder"], "read");
     assert_eq!(
         edit_lines(&rename_edits(&lsp.rename(&uri, 5, 51, "consume")), &uri),
-        vec![2, 5, 3]
+        vec![2, 3, 5]
     );
 }
 
@@ -2054,7 +2054,7 @@ fn tp_member_declaration_hovers_in_both_class_blocks() {
         "reopening-block declaration must hover: {reopened:?}"
     );
     assert!(
-        reopened.contains("1 param"),
+        reopened.contains("method reopened {val}"),
         "…with the member's real signature: {reopened:?}"
     );
 

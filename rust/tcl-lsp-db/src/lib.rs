@@ -4264,6 +4264,58 @@ pub fn file_analysis_incremental(
     Arc::new(result)
 }
 
+/// What a rename or a call in another file asks of one file about objects: the
+/// few tables of its analysis that say it.
+#[derive(Debug, PartialEq)]
+pub struct FileObjects {
+    /// The text the facts are about.
+    pub text: Arc<str>,
+    /// What the file does with objects that no record of theirs shows.
+    pub hints: tcl_lsp_core::rename_safety::ObjectHints,
+    /// Only `object_methods` and, of the object facts, `returns_object` and
+    /// `method_returns`.
+    pub records: AnalysisResult,
+}
+
+impl FileObjects {
+    /// The facts in `analysis`, the analysis of `text`.
+    #[must_use]
+    pub fn of(text: Arc<str>, analysis: &AnalysisResult) -> Self {
+        let dialect = tcl_lsp_core::profile_for_dialect(&analysis.dialect);
+        let hints = tcl_lsp_core::rename_safety::ObjectHints::of(&text, dialect, analysis);
+        let mut records = AnalysisResult {
+            object_methods: analysis.object_methods.clone(),
+            ..AnalysisResult::default()
+        };
+        let facts = &analysis.object_handle_facts;
+        records
+            .object_handle_facts
+            .returns_object
+            .clone_from(&facts.returns_object);
+        records
+            .object_handle_facts
+            .method_returns
+            .clone_from(&facts.method_returns);
+        Self {
+            text,
+            hints,
+            records,
+        }
+    }
+}
+
+/// [`FileObjects`] of `file`. A rename asks every file of the workspace, more
+/// of them than [`file_analysis_incremental`] keeps, so this small part has a
+/// memo of its own without a limit.
+#[salsa::tracked(returns(clone))]
+pub fn file_objects(db: &dyn TclDb, file: SourceFile, config: AnalyserConfig) -> Arc<FileObjects> {
+    let analysis = file_analysis_incremental(db, file, config);
+    Arc::new(FileObjects::of(
+        Arc::from(file.text(db).as_ref()),
+        &analysis,
+    ))
+}
+
 fn accumulate_event_substitutions(
     db: &dyn TclDb,
     text: &str,
