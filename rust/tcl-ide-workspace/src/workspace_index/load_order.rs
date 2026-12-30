@@ -23,10 +23,24 @@ use super::{
     WorkspacePackageIfneeded, WorkspacePackagePrefer, WorkspacePackageProvide,
     WorkspacePackageRequire, WorkspaceSource,
 };
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_diagnostics::auto_path_eval::FoldedPathConstants;
+
+/// A `source` whose file is known. `namespace` is what the file's own text
+/// gives; a relative one starts from where the file itself is sourced.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceSite {
+    /// The file with the `source` command.
+    pub parent: String,
+    /// Where the path word starts in `parent`.
+    pub at: u32,
+    /// The namespace around the command, with `parent` run on its own.
+    pub namespace: String,
+    /// The file that it runs.
+    pub child: String,
+}
 
 impl WorkspaceIndex {
     /// Install the host's retained-source-expression → document-URI resolver, so
@@ -135,35 +149,19 @@ impl WorkspaceIndex {
             .collect()
     }
 
-    /// The namespaces, other than the global one, that each file is sourced
-    /// in. A file that such a file sources at its top level runs there too.
+    /// Every placed `source`, as the file that holds it, the offset of its path
+    /// word, the namespace written around it and the file it runs.
     #[must_use]
-    pub fn source_namespaces(&self) -> BTreeMap<String, BTreeSet<String>> {
-        let global = |namespace: &str| matches!(namespace, "" | "::");
-        let placed = self.placed_sources();
-        let mut homes: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-        for (source, child) in &placed {
-            if !global(&source.site_namespace) && *child != source.uri {
-                homes
-                    .entry(child.clone())
-                    .or_default()
-                    .insert(source.site_namespace.clone());
-            }
-        }
-        loop {
-            let mut grown = false;
-            for (source, child) in &placed {
-                if !global(&source.site_namespace) || *child == source.uri {
-                    continue;
-                }
-                for namespace in homes.get(&source.uri).cloned().unwrap_or_default() {
-                    grown |= homes.entry(child.clone()).or_default().insert(namespace);
-                }
-            }
-            if !grown {
-                return homes;
-            }
-        }
+    pub fn source_sites(&self) -> Vec<SourceSite> {
+        self.placed_sources()
+            .into_iter()
+            .map(|(source, child)| SourceSite {
+                parent: source.uri.clone(),
+                at: source.range.start(),
+                namespace: source.site_namespace.clone(),
+                child,
+            })
+            .collect()
     }
 
     /// Package names available through the installed conditional source edge

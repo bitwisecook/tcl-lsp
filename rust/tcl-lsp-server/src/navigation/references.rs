@@ -526,7 +526,7 @@ impl Backend {
             .await;
         }
         let sourced = self.sourced_calls(uri, doc, analysis, position).await?;
-        locations.extend(sourced.into_iter().map(|(_, location)| location));
+        locations.extend(sourced.calls.into_iter().map(|(_, location)| location));
         dedup_locations(&mut locations);
         Ok(without_other_procedure(
             uri,

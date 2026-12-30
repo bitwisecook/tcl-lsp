@@ -23,6 +23,8 @@
 //! name. It has none where the path is computed or another `source` runs first;
 //! the names are then worked out here, for one command at a time.
 
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::span_to_range;
 use tcl_lexer::{LineIndex, Span};
@@ -64,7 +66,135 @@ fn location(uri: &Uri, source: &str, span: Span) -> Location {
     }
 }
 
+/// The namespaces, other than the global one, that each file is sourced into.
+type Homes = BTreeMap<String, BTreeSet<String>>;
+
+/// The calls that [`Backend::sourced_calls`] finds.
+#[derive(Default)]
+pub(crate) struct SourcedCalls {
+    /// The name that each call reaches, and the last part of its word.
+    pub(crate) calls: Vec<(String, Location)>,
+    /// A called name that another sourced file declares too. Its calls are not
+    /// listed: the order the files run in decides which one each call reaches.
+    pub(crate) contested: Option<String>,
+}
+
 impl Backend {
+    /// Where each file runs, followed down from the files that no other one
+    /// sources: a relative namespace starts in the one its own file runs in.
+    async fn source_homes(&self) -> DocumentSourceResult<Homes> {
+        let sites = {
+            let index = self.session.workspace.workspace_index.read().await;
+            if !index.has_source_edges() {
+                return Ok(Homes::new());
+            }
+            index.source_sites()
+        };
+        let children: HashSet<&str> = sites
+            .iter()
+            .filter(|site| site.parent != site.child)
+            .map(|site| site.child.as_str())
+            .collect();
+        let (nested, entries): (Vec<_>, Vec<_>) = sites
+            .iter()
+            .map(|site| site.parent.as_str())
+            .partition(|parent| children.contains(parent));
+        let mut homes = Homes::new();
+        let mut seen = HashSet::new();
+        // Files that source each other have no entry; they start on their own.
+        for entry in entries.into_iter().chain(nested) {
+            if seen.iter().any(|(file, _)| *file == entry) {
+                continue;
+            }
+            let mut pending = vec![(entry, String::new(), vec![entry])];
+            while let Some((file, namespace, chain)) = pending.pop() {
+                if !seen.insert((file, namespace.clone())) {
+                    continue;
+                }
+                let own: Vec<_> = sites.iter().filter(|site| site.parent == file).collect();
+                let global = matches!(namespace.as_str(), "" | "::");
+                if !global {
+                    homes
+                        .entry(file.to_owned())
+                        .or_default()
+                        .insert(namespace.clone());
+                }
+                let inside = if global || own.is_empty() {
+                    HashMap::new()
+                } else {
+                    self.source_namespaces_run_in(file, &namespace).await?
+                };
+                for site in own {
+                    if chain.contains(&site.child.as_str()) {
+                        continue;
+                    }
+                    let reached = if global {
+                        Some(&site.namespace)
+                    } else {
+                        inside.get(&site.at)
+                    };
+                    if let Some(reached) = reached {
+                        let mut chain = chain.clone();
+                        chain.push(&site.child);
+                        pending.push((&site.child, reached.clone(), chain));
+                    }
+                }
+            }
+        }
+        Ok(homes)
+    }
+
+    /// The namespace at each `source` of `file`, by the offset of its path
+    /// word, when the file runs in `namespace`.
+    async fn source_namespaces_run_in(
+        &self,
+        file: &str,
+        namespace: &str,
+    ) -> DocumentSourceResult<HashMap<u32, String>> {
+        let Ok(uri) = file.parse::<Uri>() else {
+            return Ok(HashMap::new());
+        };
+        let Some(doc) = self.read_document(&uri).await? else {
+            return Ok(HashMap::new());
+        };
+        let namespace = namespace.to_owned();
+        let found = crate::rt::spawn_blocking(move || {
+            tcl_irules::analyser()
+                .analyse_with_source_namespace(&doc.text, &doc.dialect, &namespace)
+                .source_targets
+                .iter()
+                .map(|target| (target.range.start(), target.site_namespace.clone()))
+                .collect()
+        })
+        .await;
+        Ok(found.unwrap_or_default())
+    }
+
+    /// The last declaration of the command `name` in each file sourced into a
+    /// namespace around it.
+    async fn declared_as(&self, homes: &Homes, name: &str) -> DocumentSourceResult<Vec<Location>> {
+        let mut found = Vec::new();
+        for (file, namespaces) in homes {
+            let Some(uri) = file.parse::<Uri>().ok() else {
+                continue;
+            };
+            for namespace in namespaces.iter().filter(|space| is_beneath(name, space)) {
+                let Some(owner) = self.read_document(&uri).await? else {
+                    break;
+                };
+                if !owner.text.contains(key_tail(name)) {
+                    break;
+                }
+                let declared = self.declarations_run_in(&owner, namespace).await;
+                if let Some((_, span)) = declared.iter().rfind(|(own, _)| same_name(own, name)) {
+                    found.push(location(&uri, &owner.text, *span));
+                    break;
+                }
+            }
+        }
+        Ok(found)
+    }
+
     /// The declarations of `doc` as they are named when the file runs in
     /// `namespace`.
     async fn declarations_run_in(
@@ -86,7 +216,8 @@ impl Backend {
     }
 
     /// The declaration that the call at `position` reaches in a file sourced
-    /// into a namespace, where no indexed command has the name.
+    /// into a namespace, where no indexed command has the name. None where two
+    /// such files declare it: the order they run in decides.
     pub(crate) async fn sourced_declaration(
         &self,
         doc: &DocumentState,
@@ -104,35 +235,24 @@ impl Backend {
         else {
             return Ok(None);
         };
-        let (names, homes) = {
+        let names = {
             let index = self.session.workspace.workspace_index.read().await;
             if !index.has_source_edges() {
                 return Ok(None);
             }
-            let names = (call.resolution_candidates.iter())
+            (call.resolution_candidates.iter())
                 .take_while(|name| !index.workspace_command_exists(name))
                 .cloned()
-                .collect::<Vec<_>>();
-            (names, index.source_namespaces())
+                .collect::<Vec<_>>()
         };
+        let homes = self.source_homes().await?;
         for name in &names {
-            for (file, namespaces) in &homes {
-                let Some(uri) = file.parse::<Uri>().ok() else {
-                    continue;
-                };
-                for namespace in namespaces.iter().filter(|space| is_beneath(name, space)) {
-                    let Some(owner) = self.read_document(&uri).await? else {
-                        break;
-                    };
-                    if !owner.text.contains(key_tail(name)) {
-                        break;
-                    }
-                    let declared = self.declarations_run_in(&owner, namespace).await;
-                    if let Some((_, span)) = declared.iter().rfind(|(own, _)| same_name(own, name))
-                    {
-                        return Ok(Some(location(&uri, &owner.text, *span)));
-                    }
-                }
+            let mut declared = self.declared_as(&homes, name).await?;
+            if declared.len() > 1 {
+                return Ok(None);
+            }
+            if let Some(only) = declared.pop() {
+                return Ok(Some(only));
             }
         }
         Ok(None)
@@ -147,19 +267,13 @@ impl Backend {
         doc: &DocumentState,
         analysis: &AnalysisResult,
         position: Position,
-    ) -> DocumentSourceResult<Vec<(String, Location)>> {
-        let homes = {
-            let index = self.session.workspace.workspace_index.read().await;
-            if !index.has_source_edges() {
-                return Ok(Vec::new());
-            }
-            index.source_namespaces().remove(uri.as_str())
-        };
-        let Some((homes, offset)) = homes.zip(
+    ) -> DocumentSourceResult<SourcedCalls> {
+        let homes = self.source_homes().await?;
+        let Some((own_homes, offset)) = homes.get(uri.as_str()).zip(
             line_col_to_byte_offset(&doc.text, position.line, position.character)
                 .and_then(|offset| u32::try_from(offset).ok()),
         ) else {
-            return Ok(Vec::new());
+            return Ok(SourcedCalls::default());
         };
         let covers = |span: Span| (span.start()..=span.end()).contains(&offset);
         let called = analysis
@@ -170,10 +284,11 @@ impl Backend {
         let Some((own, declared)) = declarations(analysis).find(|&(name, span)| {
             covers(span) || called.is_some_and(|called| same_name(called, name))
         }) else {
-            return Ok(Vec::new());
+            return Ok(SourcedCalls::default());
         };
         let mut sites = Vec::new();
-        for namespace in &homes {
+        let mut contested = None;
+        for namespace in own_homes {
             let names = self.declarations_run_in(doc, namespace).await;
             let Some((name, _)) = names.into_iter().find(|(_, span)| *span == declared) else {
                 continue;
@@ -185,19 +300,25 @@ impl Backend {
             if index.workspace_command_exists(&name) {
                 continue;
             }
-            sites.extend(
-                index
-                    .invocations()
-                    .filter(|call| !call.indirect && key_tail(&call.name) == key_tail(&name))
-                    .filter(|call| {
-                        (call.resolution_candidates.iter())
-                            .find(|own| {
-                                same_name(own, &name) || index.workspace_command_exists(own)
-                            })
-                            .is_some_and(|reached| same_name(reached, &name))
-                    })
-                    .map(|call| (call.uri.clone(), call.range, name.clone())),
-            );
+            let calls: Vec<_> = index
+                .invocations()
+                .filter(|call| !call.indirect && key_tail(&call.name) == key_tail(&name))
+                .filter(|call| {
+                    (call.resolution_candidates.iter())
+                        .find(|own| same_name(own, &name) || index.workspace_command_exists(own))
+                        .is_some_and(|reached| same_name(reached, &name))
+                })
+                .map(|call| (call.uri.clone(), call.range, name.clone()))
+                .collect();
+            drop(index);
+            if calls.is_empty() {
+                continue;
+            }
+            if (self.declared_as(&homes, &name).await?.iter()).any(|other| other.uri != *uri) {
+                contested = Some(name);
+            } else {
+                sites.extend(calls);
+            }
         }
         let mut locations = Vec::new();
         for (owner, word, name) in sites {
@@ -218,6 +339,9 @@ impl Backend {
                 locations.push((name, found));
             }
         }
-        Ok(locations)
+        Ok(SourcedCalls {
+            calls: locations,
+            contested,
+        })
     }
 }

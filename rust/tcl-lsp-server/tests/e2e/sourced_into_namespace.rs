@@ -135,3 +135,54 @@ fn a_rename_that_would_take_another_commands_name_is_refused() {
     let library = program.files[1].0.clone();
     assert!(!program.lsp.rename_error(&library, 0, 5, "assist").is_null());
 }
+
+/// tclsh 8.6 and 9.0: `c.tcl` runs in `::x::inner`, as `inner` starts from the
+/// namespace that `b.tcl` runs in, and nothing makes `::inner::helper`.
+#[test]
+fn a_nested_relative_namespace_starts_where_its_file_is_sourced() {
+    let files = [
+        (
+            "a.tcl",
+            "namespace eval ::x {\n    source [file dirname [info script]]/d.tcl\n    source [file dirname [info script]]/b.tcl\n}\n::x::inner::helper\n",
+        ),
+        (
+            "b.tcl",
+            "namespace eval inner {source [file dirname [info script]]/c.tcl}\n",
+        ),
+        ("c.tcl", LIBRARY),
+        ("d.tcl", "set d 1\n"),
+        ("other.tcl", "catch {::inner::helper}\n"),
+    ];
+    let mut expected = files.map(|(_, text)| text.replace("helper", "assist"));
+    expected[4] = files[4].1.to_owned();
+    assert_eq!(
+        Program::open(&files).renamed(2, "helper", "assist"),
+        expected
+    );
+}
+
+/// The later file's `helper` replaces the earlier one's, so a rename of either
+/// cannot tell which of them a call elsewhere reaches.
+#[test]
+fn a_name_that_two_sourced_files_declare_is_not_guessed() {
+    let files = [
+        (
+            "a.tcl",
+            "namespace eval ::x {\n    source [file dirname [info script]]/b.tcl\n    source [file dirname [info script]]/c.tcl\n}\n::x::helper\n",
+        ),
+        ("b.tcl", LIBRARY),
+        ("c.tcl", LIBRARY),
+    ];
+    let mut program = Program::open(&files);
+    let uris: Vec<_> = program.files.iter().map(|(uri, _)| uri.clone()).collect();
+    let found = program.lsp.definition(&uris[0], 4, 6);
+    let first = found[0]["uri"].as_str();
+    assert!(first.is_none() || first == Some(&uris[2]), "{found}");
+    for library in &uris[1..] {
+        let error = program.lsp.rename_error(library, 0, 5, "assist");
+        assert!(!error.is_null(), "{library}");
+        let sites = program.lsp.references(library, 0, 5, true);
+        let sites = sites.as_array().expect("locations");
+        assert!(sites.iter().all(|site| site["uri"] != uris[0].as_str()));
+    }
+}

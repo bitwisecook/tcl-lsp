@@ -436,11 +436,20 @@ impl Backend {
         let analysis = self
             .analysis_for(uri, doc.text.clone(), doc.dialect.clone())
             .await?;
-        let calls = self
+        let sourced = self
             .sourced_calls(uri, &doc, &analysis, place.position)
             .await?;
+        if let Some(name) = sourced.contested {
+            return Err(rename_refusal_error(&core_rename_safety::RenameRefusal {
+                reason: format!(
+                    "cannot rename: another sourced file declares `{name}` too, \
+                     and the order the files run in decides which one a call reaches"
+                ),
+                range: None,
+            }));
+        }
         let new_name = &params.new_name;
-        for (name, call) in calls {
+        for (name, call) in sourced.calls {
             let holder = tcl_syntax::naming::key_holder_and_tail(&name).0;
             let taken = tcl_syntax::naming::qualify(holder, new_name);
             let index = self.session.workspace.workspace_index.read().await;

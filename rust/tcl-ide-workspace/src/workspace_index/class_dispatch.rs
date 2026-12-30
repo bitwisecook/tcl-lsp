@@ -675,7 +675,9 @@ impl WorkspaceIndex {
             // present under its destination and absent under its source.
             for em in self.effective_members(&class_q) {
                 let answers = method_side(em.method) == side
-                    || side == MemberSide::Instance && em.method.answers_instances;
+                    || side == MemberSide::Instance
+                        && em.declaring.class_method_of_instances(&em.method.name)
+                            == Some(em.method);
                 if em.name != method || !answers {
                     continue;
                 }
