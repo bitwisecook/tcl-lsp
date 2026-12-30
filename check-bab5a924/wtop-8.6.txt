@@ -1,0 +1,1 @@
+$ (cd run/wtop; python3 p.py 8.6 p6z p6f)

@@ -1,0 +1,9 @@
+122 files, total {'p6f': 58.4, 'p5h': 41.2}
+over twice p5h : 6
+  text.test            p6f 4.17 p5h 1.27  x3.3
+  bind.test            p6f 2.54 p5h 1.15  x2.2
+  menu.test            p6f 1.70 p5h 0.73  x2.3
+  entry.test           p6f 1.57 p5h 0.65  x2.4
+  spinbox.test         p6f 1.54 p5h 0.66  x2.3
+  scale.test           p6f 0.85 p5h 0.41  x2.0
+over 4 s: [('text.test', 4.2)]

@@ -1,0 +1,6 @@
+$ (cd run/wcarry; python3 p.py 8.6 p6f p6n)
+8.6 800 {'flow': 655, 'clean': 142, 'error': 3}
+p6f silent on true 256 {'arrget': 23, 'upl': 22, 'cv': 19, 'dictw': 18, 'varr': 16, 'evl': 16, 'appv': 14, 'co': 14, 'res': 14, 'tok': 14, 'ns': 13, 'byname': 13} {'catchb': 28, 'setn': 26, 'proc': 23, 'gets': 23, 'gl': 22, 'for': 18} | false 19 {'isint': 10, 'clcond': 9, 'keepi': 3, 'dictc': 2, 'cond': 2, 'arrdyn': 1, 'lrange': 1, 'dictf': 1, 'inc': 1, 'condelse': 1, 'lmap': 1, 'map': 1}
+p6n silent on true 256 {'arrget': 23, 'upl': 22, 'cv': 19, 'dictw': 18, 'varr': 16, 'evl': 16, 'appv': 14, 'co': 14, 'res': 14, 'tok': 14, 'ns': 13, 'byname': 13} {'catchb': 28, 'setn': 26, 'proc': 23, 'gets': 23, 'gl': 22, 'for': 18} | false 19 {'isint': 10, 'clcond': 9, 'keepi': 3, 'dictc': 2, 'cond': 2, 'arrdyn': 1, 'lrange': 1, 'dictf': 1, 'inc': 1, 'condelse': 1, 'lmap': 1, 'map': 1}
+vs p6n true LOST 0 [] true NEW 0 | false NEW 0 {} [] false GONE 0
+[exit 0, 75 s]

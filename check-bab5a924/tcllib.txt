@@ -1,0 +1,2 @@
+p6z vs p6f REMOVED modules/exif/exif.tcl 440 W213 Variable 'field' may not exist; use 'unset -nocomplain' to suppress the error
+== p6z against p6f {('REMOVED', 'W213'): 1} totals 48576 48577 882 files

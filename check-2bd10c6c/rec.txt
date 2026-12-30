@@ -1,0 +1,3 @@
+p6f diag programs 400 runs 800 hung programs 0 runs 0 []
+p6f opt programs 300 runs 300 hung programs 0 runs 0 []
+p6f diag programs 500 runs 500 hung programs 0 runs 0 []

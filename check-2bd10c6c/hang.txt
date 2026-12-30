@@ -1,0 +1,18 @@
+8.5.00280.tcl p6f diag: hung 0 of 100
+8.5.00280.tcl p6f opt: hung 0 of 100
+walk.tcl p6f diag: hung 0 of 100
+walk.tcl p6f opt: hung 0 of 100
+small.tcl p6f diag: hung 0 of 100
+small.tcl p6f opt: hung 0 of 100
+tiny.tcl p6f diag: hung 0 of 100
+tiny.tcl p6f opt: hung 0 of 100
+min.tcl p6f diag: hung 0 of 100
+min.tcl p6f opt: hung 0 of 100
+plain.tcl p6f diag: hung 0 of 100
+plain.tcl p6f opt: hung 0 of 100
+8.5.00280.tcl p6f runs 50 no init 0 no diagnostics 0 no answer 0
+walk.tcl p6f runs 50 no init 0 no diagnostics 0 no answer 0
+small.tcl p6f runs 50 no init 0 no diagnostics 0 no answer 0
+tiny.tcl p6f runs 50 no init 0 no diagnostics 0 no answer 0
+min.tcl p6f runs 50 no init 0 no diagnostics 0 no answer 0
+plain.tcl p6f runs 50 no init 0 no diagnostics 0 no answer 0

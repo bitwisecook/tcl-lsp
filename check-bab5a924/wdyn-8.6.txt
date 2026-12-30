@@ -1,0 +1,34 @@
+8.6 700 ['p6z', 'p6f'] (kind, new warns, old warns) {('true', '-', '-'): 159, ('true', 'new', 'old'): 281, ('false', '-', '-'): 206, ('false', 'new', 'old'): 48, ('true', '-', 'old'): 4, ('false', '-', 'old'): 2}
+true LOST 4 true NEW 0 | false NEW 0 false GONE 2
+## true LOST 144
+set s $S; set c $C; set d $D; set w 0
+if {$c} {set z 4} else {
+  {*}$s; switch $c 0 $s 1 $s; foreach i {1 2} {
+    if {$d} {set x 5}; if {$d} {set x 5}
+  }
+}
+puts $x
+catch {set x 4}
+
+## true LOST 496
+set s $S; set c $C; set d $D; set w 0
+if {$d} {
+  try $s; set x 3; switch $c 0 $s 1 $s; if {$c} {set x 2}
+} else {set z 3}
+for {set i 0} {$i<2} {incr i} {
+  puts $x; array unset x; foreach q {1} $s; if {1} $s
+}
+set y 1
+
+## true LOST 448
+set s $S; set c $C; set d $D; set w 0
+unset -nocomplain x y
+foreach i {1 2} {
+  if {$c} {set z 4} else {
+    switch $c 0 $s 1 $s
+  }; foreach i {1 2 3} {
+    if {$i==2} continue
+    puts $x; for {set j 0} {$j<1} {incr j} $s
+  }; catch $s
+}
+

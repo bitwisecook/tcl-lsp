@@ -1,0 +1,3 @@
+8.4 300 ['p6z', 'p6f'] (kind, new warns, old warns) {('true', 'new', 'old'): 106, 'other error': 69, ('true', '-', '-'): 47, ('false', '-', '-'): 66, ('false', 'new', 'old'): 11, ('false', '-', 'old'): 1}
+true LOST 0 true NEW 0 | false NEW 0 false GONE 1
+[('extra characters after close-brace', 29), ('can\'t read "z": no such variable', 27), ('invalid command name "try"', 13)]

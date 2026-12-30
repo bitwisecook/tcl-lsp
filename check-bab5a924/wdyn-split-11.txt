@@ -1,0 +1,36 @@
+8.6 700 ['p6z', 'p6f'] (kind, new warns, old warns) {('some', '-', '-'): 80, ('always', 'new', 'old'): 218, ('always', '-', '-'): 79, ('some', 'new', 'old'): 63, ('false', '-', '-'): 206, ('false', 'new', 'old'): 48, ('some', '-', 'old'): 3, ('always', '-', 'old'): 1, ('false', '-', 'old'): 2}
+always fails, LOST 1 NEW 0 | fails for some c, d, LOST 3 NEW 0 | false NEW 0 false GONE 2
+## always LOST 377
+proc p {s c d} {
+set w 0
+for {set i 0} {$i<2} {incr i} {
+  for {set i 0} {$i<2} {incr i} {
+    puts $x
+  }; if {$d} {unset -nocomplain x} else {set y 2}; while {[incr w] < 3} {
+    if {$d} {set x 5}; switch $c 0 $s 1 $s; catch {set x 4}
+  }
+}
+{*}$s
+}
+p $S $C $D
+
+## some LOST 144
+set s $S; set c $C; set d $D; set w 0
+if {$c} {set z 4} else {
+  {*}$s; switch $c 0 $s 1 $s; foreach i {1 2} {
+    if {$d} {set x 5}; if {$d} {set x 5}
+  }
+}
+puts $x
+catch {set x 4}
+
+## some LOST 496
+set s $S; set c $C; set d $D; set w 0
+if {$d} {
+  try $s; set x 3; switch $c 0 $s 1 $s; if {$c} {set x 2}
+} else {set z 3}
+for {set i 0} {$i<2} {incr i} {
+  puts $x; array unset x; foreach q {1} $s; if {1} $s
+}
+set y 1
+

@@ -1,0 +1,28 @@
+8.6 600 ['p6z', 'p6f'] (kind, new warns, old warns) {('some', 'new', 'old'): 60, ('false', '-', '-'): 190, ('always', 'new', 'old'): 186, ('some', '-', '-'): 68, ('false', 'new', 'old'): 29, ('always', '-', '-'): 63, ('some', '-', 'old'): 2, ('false', '-', 'old'): 2}
+always fails, LOST 0 NEW 0 | fails for some c, d, LOST 2 NEW 0 | false NEW 0 false GONE 2
+## some LOST 291
+proc p {s c d} {
+set w 0
+if {$c} {
+  catch $s; unset -nocomplain x y; incr z; switch $c 0 $s 1 $s
+}
+puts $x
+}
+p $S $C $D
+
+## some LOST 597
+proc p {s c d} {
+set w 0
+switch $c 0 $s 1 $s
+if {$d} {unset -nocomplain x} else {set y 2}
+for {set i 0} {$i<2} {incr i} {
+  for {set i 0} {$i<2} {incr i} {
+    puts $x; set x 3; array unset x
+  }; try $s; if {$c} {set z 4} else {
+    set y 1
+  }; if {1} $s
+}
+set x 3
+}
+p $S $C $D
+
