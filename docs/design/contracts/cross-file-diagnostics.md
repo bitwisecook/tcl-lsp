@@ -158,6 +158,11 @@ again when its list changes; `tcl diag` does the same for the files of one run.
 The names count from the first line, also above the `source`. An import in a
 loop, or under an `if`, counts as run.
 
+A namespace of the document may import the same command under a condition, as
+Tcl's `io.test` does in `namespace eval io`. `test` runs `tcltest::test` with
+and without that import, so the import adds no binding of its own
+(`CommandRegistry::is_loaded_import`).
+
 ## The `source` graph — a two-way channel
 
 `source FILE` runs `FILE` inline, in the caller's namespace, **at that
