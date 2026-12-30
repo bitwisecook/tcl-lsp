@@ -111,6 +111,12 @@ pub struct UnseenSite {
     /// The text states what the call runs, and it stays in its own frame
     /// ([`crate::cfg::Function::own_frame_calls`]).
     pub(crate) stays: bool,
+    /// The code runs in another frame, and its text is known
+    /// ([`crate::cfg::Function::elsewhere_unseen`]).
+    pub(crate) elsewhere: bool,
+    /// Only the text of an expression a callee evaluates may run code
+    /// ([`crate::cfg::Function::unseen_in_text`]).
+    pub(crate) in_text: bool,
 }
 
 impl UnseenSite {
@@ -118,13 +124,16 @@ impl UnseenSite {
     /// `upvar`: a sourced file runs in it, and in the global frame any code
     /// names its variables.
     const fn reaches_directly(self, global_frame: bool) -> bool {
-        !self.stays && (global_frame || matches!(self.kind, UnseenKind::SourcedFile))
+        !self.stays
+            && !self.in_text
+            && (global_frame || matches!(self.kind, UnseenKind::SourcedFile))
     }
 }
 
 /// Code the module cannot see, for one function: each site where it may run
 /// and the function's own computed-name accesses. Built once with the
 /// [`crate::compilation_unit::FunctionUnit`]; read through [`Self::view`].
+#[allow(clippy::struct_excessive_bools)] // Independent facts of a body, not a state machine.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct UnseenEffects {
     /// Nothing was read: every query answers that unseen code may run and
@@ -145,6 +154,9 @@ pub struct UnseenEffects {
     /// in the caller's namespace
     /// ([`crate::cfg::Function::caller_frame_unspelled_writes`]).
     spelled_writes_only: bool,
+    /// Code run in another frame may read a global only a value spells
+    /// ([`crate::cfg::Function::callee_reads_by_value`]).
+    callee_reads_by_value: bool,
     /// Where a script that is run-time data is all that may write another
     /// name; none where something else may.
     scripts: Option<UnspelledSites>,
@@ -332,6 +344,8 @@ impl UnseenEffects {
                         index,
                         kind,
                         stays: cfg.own_frame_calls.contains(&stmt.span()),
+                        elsewhere: cfg.elsewhere_unseen.contains(&stmt.span()),
+                        in_text: cfg.unseen_in_text.contains(&stmt.span()),
                     });
                 }
             }
@@ -354,6 +368,7 @@ impl UnseenEffects {
             sites,
             diagnostic_call_sites,
             by_name,
+            callee_reads_by_value: cfg.callee_reads_by_value,
             spelled_writes_only: by_name.writes && !unspelled.anywhere,
             scripts: (!unspelled.elsewhere)
                 .then(|| UnspelledSites::of_opaque_scripts(cfg))
@@ -510,7 +525,7 @@ impl<'a> UnseenView<'a> {
     }
 
     const fn after(self) -> &'a HashSet<BlockId> {
-        if matches!(self.policy, Policy::Sound) || self.global_frame {
+        if matches!(self.policy, Policy::Sound) || self.global_frame && !self.effects.global_frame {
             &self.effects.after_any
         } else {
             &self.effects.after_direct
@@ -522,6 +537,10 @@ impl<'a> UnseenView<'a> {
     /// dominates it; `index` -1 is the block's terminator. A read in the
     /// statement a marker stands ahead of is after it, as the marker for a
     /// substitution's command stands ahead of its host.
+    ///
+    /// Under [`Policy::Lenient`] this asks what may have bound a name, so a
+    /// script whose text shows what it does in another frame is no such site:
+    /// the reader asks the script.
     #[must_use]
     pub fn ran_before_must(
         self,
@@ -532,6 +551,7 @@ impl<'a> UnseenView<'a> {
         self.effects.unknown
             || self
                 .sites()
+                .filter(|site| self.policy == Policy::Sound || !site.elsewhere)
                 .any(|site| site_precedes(ssa, (site.block, site.index), (block, index)))
     }
 
@@ -555,10 +575,13 @@ impl<'a> UnseenView<'a> {
 
     /// Whether the function itself may read a variable whose name it
     /// computes (`[set $n]`, `subst $t`, a callee's opaque caller-frame
-    /// read): such a read may observe any store.
+    /// read): such a read may observe any store. A callee that reads a global
+    /// its argument spells counts under [`Policy::Sound`] only: the value holds
+    /// code or a qualified name in few programs.
     #[must_use]
     pub const fn may_read_by_name(self) -> bool {
         self.effects.by_name.reads
+            || (matches!(self.policy, Policy::Sound) && self.effects.callee_reads_by_value)
     }
 
     /// Whether the function itself may write a variable whose name it

@@ -251,6 +251,9 @@ pub struct SsaFunction {
     /// Binding version for each (symbol, fresh version) from a clobber,
     /// with chains of clobbers already resolved by the rename walk.
     clobber_bindings: FxHashMap<(Symbol, Version), Version>,
+    /// For each binding version live past calls unseen only for text they
+    /// evaluate ([`cfg::Function::unseen_in_text`]), the fresh ones they leave.
+    renewed_in_text: FxHashMap<(Symbol, Version), Vec<Version>>,
     /// Immediate dominator: block → parent (None for entry).
     pub idom: HashMap<BlockId, Option<BlockId>>,
     /// Dominance frontier: block → frontier blocks.
@@ -364,6 +367,7 @@ impl SsaFunction {
             blocks: HashMap::new(),
             value_clobbers: HashMap::new(),
             clobber_bindings: FxHashMap::default(),
+            renewed_in_text: FxHashMap::default(),
             idom: HashMap::new(),
             dominance_frontier: HashMap::new(),
             dominator_tree: HashMap::new(),
@@ -404,6 +408,18 @@ impl SsaFunction {
         self.var_to_symbol
             .get(name)
             .is_some_and(|&sym| self.apparent_call_versions.contains(&(sym, version)))
+    }
+
+    /// The versions that stand for version `version` of `name` past the calls
+    /// unseen only for text they evaluate: for a diagnostic, a read of one
+    /// reads the store.
+    pub fn renewed_in_text(&self, name: &str, version: Version) -> impl Iterator<Item = Version> {
+        self.var_to_symbol
+            .get(name)
+            .and_then(|&sym| self.renewed_in_text.get(&(sym, version)))
+            .into_iter()
+            .flatten()
+            .copied()
     }
 
     /// Whether version `version` of `name` is a merge placed only for a call to
@@ -3607,6 +3623,7 @@ struct RenameWalk {
     out: RenameOutputs,
     value_clobbers: ValueClobbers,
     clobber_bindings: FxHashMap<(Symbol, Version), Version>,
+    renewed_in_text: FxHashMap<(Symbol, Version), Vec<Version>>,
     /// For each merge placed only for a call to unseen code, the version its
     /// block would otherwise start with.
     before_merge: HashMap<(String, Version), Version>,
@@ -3640,6 +3657,7 @@ impl RenameWalk {
             out,
             value_clobbers: HashMap::new(),
             clobber_bindings: FxHashMap::default(),
+            renewed_in_text: FxHashMap::default(),
             before_merge: HashMap::new(),
         }
     }
@@ -3689,9 +3707,21 @@ impl RenameWalk {
     ///
     /// Only a version that moved since the previous marker needs a record: the
     /// others have theirs. A name the call spells keeps its version pending,
-    /// because the next call may not spell it.
-    fn record_call_reads(&mut self, marker: &Statement, block: &[Statement]) {
+    /// because the next call may not spell it. A call unseen only `in_text`
+    /// ([`cfg::Function::unseen_in_text`]) reads nothing for a diagnostic, and
+    /// leaves every version pending.
+    fn record_call_reads(&mut self, marker: &Statement, block: &[Statement], in_text: bool) {
         let unseen = is_unseen_call_marker(marker);
+        if unseen && in_text {
+            let live: Vec<_> = self
+                .moved_since_marker
+                .iter()
+                .map(|name| (name.clone(), self.top(name)))
+                .filter(|&(_, version)| version > 0)
+                .collect();
+            self.out.unseen_call_versions.extend(live);
+            return;
+        }
         let args = block.iter().find_map(|stmt| match stmt {
             Statement::Call { args, .. }
                 if stmt.span() == marker.span() && !is_effect_marker(stmt) =>
@@ -3919,8 +3949,9 @@ impl RenameWalk {
                 // The versions held where the call runs, before the fresh
                 // ones it leaves are pushed below: the code it reaches may
                 // read each of them.
+                let in_text = func.unseen_in_text.contains(&stmt.span());
                 if may_read_any_name(stmt) {
-                    self.record_call_reads(stmt, &stmts);
+                    self.record_call_reads(stmt, &stmts, in_text);
                 }
                 self.out.stmt_infos.get_mut(&bn).unwrap().push(info);
                 if let Some(names) = clobbers.get(&bn).and_then(|markers| markers.get(&index)) {
@@ -3939,6 +3970,10 @@ impl RenameWalk {
                             .copied()
                             .unwrap_or(prior);
                         self.clobber_bindings.insert((symbol, fresh), binding);
+                        if in_text {
+                            let renewed = self.renewed_in_text.entry((symbol, binding));
+                            renewed.or_default().push(fresh);
+                        }
                     }
                     self.value_clobbers
                         .entry(bn)
@@ -4288,6 +4323,7 @@ fn build_ssa_inner(
         blocks: ssa_blocks,
         value_clobbers: walk.value_clobbers,
         clobber_bindings: walk.clobber_bindings,
+        renewed_in_text: walk.renewed_in_text,
         idom: HashMap::new(),
         dominance_frontier: HashMap::new(),
         dominator_tree: HashMap::new(),
@@ -4649,6 +4685,7 @@ mod tests {
             blocks: HashMap::new(),
             value_clobbers: HashMap::new(),
             clobber_bindings: FxHashMap::default(),
+            renewed_in_text: FxHashMap::default(),
             idom: HashMap::new(),
             dominance_frontier: HashMap::new(),
             dominator_tree: HashMap::new(),

@@ -463,6 +463,21 @@ pub struct FunctionUnit {
     pub semantic_facts: SemanticAnalysisBundle,
 }
 
+/// `escaping` with the instance variables of `state`. A parameter of the same
+/// name is a local.
+fn with_object_state(
+    escaping: &HashSet<String>,
+    state: Option<&HashSet<String>>,
+    params: &[String],
+) -> HashSet<String> {
+    let state = state.into_iter().flatten();
+    escaping
+        .iter()
+        .chain(state.filter(|name| !params.contains(name)))
+        .cloned()
+        .collect()
+}
+
 /// A function's computed-name barrier and its unseen-effects fact. The
 /// barrier splits the `[…]` texts it re-reads under the very config the
 /// lowering used, so it and the IR agree on word boundaries — the unit's own,
@@ -605,7 +620,7 @@ struct FunctionBuildInputs<'a> {
     /// Names auto-bound to out-of-frame *object* storage on entry — a
     /// `TclOO` method body's [`crate::ir::MethodDef::instance_vars`].  `None`
     /// for procs, lambdas, and the top level, none of which have any.  The
-    /// `[info exists]` fold must abstain on these.
+    /// `[info exists]` fold must abstain on these, and SCCP on their values.
     object_state: Option<&'a HashSet<String>>,
     /// Whether this is the compilation unit's **top-level** body — the
     /// interpreter's initial global frame.  The `[info exists]` fold must
@@ -897,9 +912,11 @@ impl FunctionUnit {
     /// The instance-variable half feeds the existence fold (a class-level
     /// `variable x` binds `x` in every method frame with no binding command
     /// in the body, so without it `[info exists x]` folds to "always
-    /// absent"), and — via [`Self::method_facts`], the single carrier built
-    /// here — the analyser's W210/W211/W220 `known_bound` set and the
-    /// optimiser's method-constants escaping set.
+    /// absent"), SCCP's escaping set (a `my …` / `next` / filter may change
+    /// the variable between any two statements), and — via
+    /// [`Self::method_facts`], the single carrier built here — the analyser's
+    /// W210/W211/W220 `known_bound` set and the optimiser's method-constants
+    /// escaping set.
     #[must_use]
     pub fn build_for_method(
         name: impl Into<String>,
@@ -984,6 +1001,7 @@ impl FunctionUnit {
             trace_facts,
             analysis_context,
             command_trust,
+            object_state,
             procedures,
             ..
         } = inputs;
@@ -1021,13 +1039,16 @@ impl FunctionUnit {
         // across the barrier. A dynamic *read* only observes, so it leaves
         // the value lattice alone.
         let (dynamic_names, unseen_effects) = frame_facts(&cfg, &ssa, registry, config);
+        // A dispatch may give an instance variable any value, but hints about
+        // its representation (S101, S102) read what this body stores.
+        let value_escaping = with_object_state(extra_global_escaping, object_state, params);
         let solve = crate::sccp::SolveInputs {
             cfg: &cfg,
             ssa: &ssa,
             config,
             param_constants,
             policy: crate::tcl_expr_eval::FoldPolicy::from_registry(registry),
-            extra_escaping: extra_global_escaping,
+            extra_escaping: &value_escaping,
             trace: crate::sccp::TraceInputs {
                 registry,
                 traced_variables: trace_facts.traced_variables,
@@ -1196,7 +1217,7 @@ impl FunctionUnit {
     /// SCCP's existence fold already apply.
     #[must_use]
     pub const fn dynamic_barrier_blocks_value_motion(&self) -> bool {
-        !self.dynamic_names.is_clear()
+        !self.dynamic_names.is_clear() || self.cfg.callee_reads_by_value
     }
 
     /// Recover the absolute span of `span` (a span carried by this unit's

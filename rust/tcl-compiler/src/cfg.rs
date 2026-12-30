@@ -423,6 +423,7 @@ pub(crate) enum BodyFrame {
 }
 
 /// A complete control-flow graph for a single procedure or top-level script.
+#[allow(clippy::struct_excessive_bools)] // Independent facts of a body, not a state machine.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Function {
     /// Display name: the procedure's qualified name (`"::ns::proc"`), or
@@ -494,10 +495,14 @@ pub struct Function {
     pub(crate) knows_module_bindings: bool,
     /// Post-dispatch effects of literal calls for the read-before-set verdict.
     pub(crate) diagnostic_call_frames: FxHashMap<Span, DiagnosticCallFrame>,
+    /// The calls marked as reaching code the module cannot see only for a
+    /// script the callee hands on
+    /// ([`crate::cfg_builder::upvar_info::ComputedCommand::Handed`]).
+    pub(crate) handed_script_calls: FxHashSet<Span>,
     /// The calls whose procedure computes a command that its text states, and
     /// that stays in the procedure's own frame
     /// ([`crate::cfg_builder::global_write_info::GlobalWriteInfo::stated`]).
-    pub(crate) own_frame_calls: rustc_hash::FxHashSet<Span>,
+    pub(crate) own_frame_calls: FxHashSet<Span>,
     /// The names of this frame that a procedure each statement reaches writes
     /// through `upvar`.
     pub(crate) callee_writes: FxHashMap<Span, std::collections::BTreeSet<String>>,
@@ -513,6 +518,22 @@ pub struct Function {
     /// Those of [`Self::script_words`] that write one in a body
     /// (`if {[if $c {set l 4}] ne ""}`), or through a procedure.
     pub(crate) body_script_words: FxHashSet<Span>,
+    /// The names each statement or condition reads only because its write of
+    /// them may not happen (`$c && [set k 2]`), by the span of its definition
+    /// point. Such a read keeps the store before it, and uses the value only
+    /// where something reads what the write leaves.
+    pub(crate) kept_reads: FxHashMap<Span, std::collections::BTreeSet<String>>,
+    /// The names each statement or condition defines only because code that
+    /// its substitutions run in another frame may touch them (`[namespace eval
+    /// q {set a 1}]`), by the span of its definition point. Such code may
+    /// change a value; it need not bind a name that was unset.
+    pub(crate) elsewhere_writes: FxHashMap<Span, std::collections::BTreeSet<String>>,
+    /// The statements and conditions marked as running code the module cannot
+    /// see only for what such code in another frame may do.
+    pub(crate) elsewhere_unseen: FxHashSet<Span>,
+    /// The statements and conditions marked as running code the module cannot
+    /// see only for the text of an expression a callee evaluates (`if $c`).
+    pub(crate) unseen_in_text: FxHashSet<Span>,
     /// What the words of a loop or a `try` that name its variables, or select
     /// a handler, may do through a computed name, by the statement's span.
     pub(crate) computed_binders: FxHashMap<Span, DynamicNameBarrier>,
@@ -573,6 +594,11 @@ pub struct Function {
     /// see, which [`crate::unseen_effects::Policy::Lenient`] does not assume.
     /// Leaves out the writes of [`Self::opaque_scripts`].
     pub caller_frame_unspelled_writes: bool,
+    /// Code this function runs in another frame may read a global only a value
+    /// spells (`proc r a {expr $a}`, `uplevel #0 {if $c {…}}`), so no store of
+    /// a global frame is dead to a rewrite. A diagnostic does not assume it
+    /// ([`crate::unseen_effects::Policy::Lenient`]).
+    pub callee_reads_by_value: bool,
     /// The blocks whose commands raise the writes and destroys of
     /// [`Self::caller_frame_barrier`], or `None` when one of them has no block
     /// of its own to name.
@@ -631,12 +657,17 @@ impl Function {
             rebound_command_bindings: FxHashSet::default(),
             knows_module_bindings: false,
             diagnostic_call_frames: FxHashMap::default(),
-            own_frame_calls: rustc_hash::FxHashSet::default(),
+            handed_script_calls: FxHashSet::default(),
+            own_frame_calls: FxHashSet::default(),
             callee_writes: FxHashMap::default(),
             caught_steps: FxHashMap::default(),
             arm_unbinds: FxHashMap::default(),
             script_words: FxHashMap::default(),
             body_script_words: FxHashSet::default(),
+            kept_reads: FxHashMap::default(),
+            elsewhere_writes: FxHashMap::default(),
+            elsewhere_unseen: FxHashSet::default(),
+            unseen_in_text: FxHashSet::default(),
             computed_binders: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),
@@ -650,6 +681,7 @@ impl Function {
             caller_frame_barrier_except_computed_heads:
                 crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_unspelled_writes: false,
+            callee_reads_by_value: false,
             caller_frame_barrier_blocks: Some(BTreeSet::new()),
             opaque_scripts: rustc_hash::FxHashSet::default(),
             declared_frame_effects: std::sync::Arc::default(),

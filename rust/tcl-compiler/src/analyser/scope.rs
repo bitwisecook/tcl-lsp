@@ -185,6 +185,22 @@ fn innermost_containing_child(cursor: &Scope, byte_offset: u32) -> Option<&Scope
         .map(|(c, _)| c)
 }
 
+/// The path of [`innermost_scope_at`], as [`scope_at`] reads it.
+pub(super) fn innermost_scope_path_at(root: &Scope, byte_offset: u32) -> Vec<usize> {
+    let mut path = Vec::new();
+    let mut cursor = root;
+    while let Some(child) = innermost_containing_child(cursor, byte_offset) {
+        path.extend(
+            cursor
+                .children
+                .iter()
+                .position(|candidate| std::ptr::eq(candidate, child)),
+        );
+        cursor = child;
+    }
+    path
+}
+
 pub(super) fn innermost_scope_at(root: &Scope, byte_offset: u32) -> &Scope {
     let mut cursor = root;
     while let Some(child) = innermost_containing_child(cursor, byte_offset) {

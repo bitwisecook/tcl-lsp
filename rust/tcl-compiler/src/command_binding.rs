@@ -43,6 +43,7 @@ use std::hash::Hash;
 use std::sync::Arc;
 
 mod source_proof;
+mod stored_text;
 
 use crate::alias::is_current_interpreter;
 use crate::cfg::BlockId;
@@ -343,6 +344,8 @@ pub struct ModuleCommandBindings {
     root_boundary_bindings: ShardedMap<BTreeSet<MayBinding>>,
     /// The loop jumps of the module's commands that a call does not name.
     jumps: ModuleJumps,
+    /// Code the module does not show may have stored an event handler.
+    unseen_event_handlers: bool,
     /// Immutable registry facts. Kept separate from `bindings` so the sparse
     /// may-state only publishes names that a module transition actually
     /// affects.
@@ -422,6 +425,8 @@ pub struct ModuleCommandBindings {
     existing_namespaces: Arc<BTreeSet<String>>,
     /// [`Self::rebound_builtins`], published once with the finished state.
     rebound_builtins: Arc<ReboundBuiltins>,
+    /// What code stored as text may replace, published with it.
+    stored_rebindings: Arc<stored_text::StoredRebindings>,
 }
 
 /// The builtins that a module may replace.
@@ -472,6 +477,8 @@ impl PartialEq for ModuleCommandBindings {
             && self.source_order_user_call_effects == other.source_order_user_call_effects
             && self.existing_namespaces == other.existing_namespaces
             && self.jumps == other.jumps
+            && self.unseen_event_handlers == other.unseen_event_handlers
+            && self.stored_rebindings == other.stored_rebindings
     }
 }
 
@@ -846,6 +853,7 @@ impl std::hash::Hash for ModuleCommandBindings {
         self.source_order_user_call_effects.hash(state);
         self.existing_namespaces.hash(state);
         self.jumps.hash(state);
+        self.unseen_event_handlers.hash(state);
     }
 }
 
@@ -1322,6 +1330,8 @@ impl ModuleCommandBindings {
                 // post-states feed the fixpoint above, so this historical
                 // union is never replayed into an impossible command cycle.
                 observed.root_boundary_bindings = next.bindings;
+                observed.stored_rebindings =
+                    Arc::new(stored_text::StoredRebindings::of(module, registry));
                 observed.rebound_builtins = Arc::new(ReboundBuiltins {
                     names: observed.moved_builtins(registry),
                     any: observed.unnameable_rebinding_subject,
@@ -1803,6 +1813,14 @@ impl ModuleCommandBindings {
         &self.jumps
     }
 
+    pub(crate) const fn unseen_event_handlers(&self) -> bool {
+        self.unseen_event_handlers
+    }
+
+    pub(crate) const fn set_unseen_event_handlers(&mut self) {
+        self.unseen_event_handlers = true;
+    }
+
     pub(crate) fn set_jumps(&mut self, jumps: ModuleJumps) {
         self.jumps = jumps;
     }
@@ -1817,7 +1835,7 @@ impl ModuleCommandBindings {
 
     /// The builtins that the module may replace, by canonical name.
     fn moved_builtins(&self, registry: &CommandRegistry) -> HashSet<String> {
-        let mut names = HashSet::new();
+        let mut names = self.stored_rebindings.builtins.clone();
         for (name, observed) in self.bindings.iter() {
             let original = Self::unmodified_bindings(name, &self.baseline);
             if *observed == original {
@@ -1878,6 +1896,7 @@ impl ModuleCommandBindings {
                 .rebound_names
                 .keys()
                 .chain(self.namespace_resolution.rebound_names.keys())
+                .chain(self.stored_rebindings.procedures.iter())
                 .cloned()
                 .collect(),
             dynamic: self.opaque_binding_mutation
@@ -1957,7 +1976,12 @@ impl ModuleCommandBindings {
     #[must_use]
     pub(crate) fn proc_binding_trust_projection(&self) -> ProcBindingTrustProjection {
         ProcBindingTrustProjection {
-            rebound: self.proc_rebound_names.keys().cloned().collect(),
+            rebound: self
+                .proc_rebound_names
+                .keys()
+                .chain(self.stored_rebindings.procedures.iter())
+                .cloned()
+                .collect(),
             dynamic: self.dynamic_proc_binding || self.has_redefined_procedures,
         }
     }

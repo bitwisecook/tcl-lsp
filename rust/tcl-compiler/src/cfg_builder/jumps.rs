@@ -616,10 +616,7 @@ fn method_jumps(
     bindings: &ModuleCommandBindings,
     procedures: &HashMap<String, UpvarInfo>,
 ) -> LoopJumps {
-    if module.oo_evidence.forwards_a_jump {
-        return LoopJumps::EITHER;
-    }
-    let mut jumps = LoopJumps::default();
+    let mut jumps = module.oo_evidence.forwarded_jumps;
     let methods = module
         .methods
         .values()
@@ -830,7 +827,12 @@ impl CfgBuilder<'_> {
                 .and_then(CommandWord::literal)
                 .is_none_or(|head| {
                     self.registry.method_dispatch_keyword(head).is_some()
-                        || self.head_is_unseen(&self.command_bindings, head, &[])
+                        || self.head_is_unseen(
+                            &self.command_bindings,
+                            head,
+                            &[],
+                            super::upvar_info::ComputedCommand::InText,
+                        )
                 });
         if dispatches {
             jumps
@@ -864,7 +866,12 @@ impl CfgBuilder<'_> {
             .last()
             .is_some_and(|(end, _)| self.endless_loops.contains(end))
             && self.command_bindings.holds_a_command_table()
-            && self.command_reaches_unseen(&self.command_bindings, words, 0)
+            && self.command_reaches_unseen(
+                &self.command_bindings,
+                words,
+                super::upvar_info::ComputedCommand::InText,
+                0,
+            )
     }
 
     /// Note that the loop left at `end` shows no way out: its condition always

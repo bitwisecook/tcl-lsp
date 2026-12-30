@@ -35,6 +35,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::Span;
 use tcl_registry::{CommandRegistry, Traits};
 
+use super::upvar_info::ComputedCommand;
 use super::{CfgBuilder, statement_has_literal_head};
 use crate::cfg::{Block, BlockId, Function};
 use crate::ir::{Script, Statement, SyntheticMarker, WordExpr};
@@ -218,7 +219,7 @@ impl CfgBuilder<'_> {
             })
         };
         // The module's own `unknown` answers for a widget that is gone.
-        let builtin = !self.head_is_unseen(bindings, head, &[path])
+        let builtin = !self.head_is_unseen(bindings, head, &[path], ComputedCommand::Runs)
             && own_builtin(head)
             && own_builtin("unknown");
         // The module binds no command of its own to the path, by any name.

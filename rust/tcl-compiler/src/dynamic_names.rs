@@ -546,6 +546,25 @@ pub fn statement_barrier(
     scan_statement_barrier(stmt, commands, config, true)
 }
 
+/// [`statement_barrier`] of the statement's own words, without the scripts
+/// nested in it.
+pub(crate) fn own_statement_barrier(
+    stmt: &Statement,
+    registry: &CommandRegistry,
+    declared: &DeclaredFrameEffects,
+    config: LexerConfig,
+) -> DynamicNameBarrier {
+    let mut barrier = DynamicNameBarrier::default();
+    let commands = Commands {
+        registry,
+        declared,
+        global_frame: false,
+        links: None,
+    };
+    scan_statement(stmt, commands, &mut barrier, config, true);
+    barrier
+}
+
 /// The statement's computed names, with the CFG's retained-procedure
 /// dispatch proof. The actual argument words still substitute normally.
 pub(crate) fn statement_barrier_in_cfg(
@@ -869,7 +888,7 @@ fn scan_statement(
     // stand: an `incr` amount, a quoted operand of an expression.
     let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, commands.registry);
     scan_commands(&embedded, commands, barrier, config);
-    let own = crate::ir_helpers::own_script_commands(stmt, commands.registry);
+    let own = crate::ir_helpers::own_script_commands(stmt, commands.registry, None);
     scan_commands(&own, commands, barrier, config);
 }
 

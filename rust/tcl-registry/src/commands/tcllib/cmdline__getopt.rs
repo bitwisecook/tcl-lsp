@@ -32,6 +32,9 @@ pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "cmdline::getopt",
         surface: None,
+        // It runs `getKnownOpt`, which sets optVar and valVar to "" first and
+        // reads argvVar before it writes it.
+        traits: Traits::UNCONDITIONAL_VARIABLE_WRITE,
         arity: Arity::exact(4),
         hover: Some(HoverSnippet {
             summary: "Parse a single command-line option.",
@@ -43,6 +46,15 @@ pub fn spec() -> CommandSpec {
         }),
         forms: FORMS,
         side_effects: SIDE_EFFECTS,
+        arg_roles: &[
+            (0, ArgRole::VarRead),
+            (0, ArgRole::VarWrite),
+            (2, ArgRole::VarWrite),
+            (3, ArgRole::VarWrite),
+        ],
+        semantics: SemanticsDeclaration::Declared(
+            &crate::value_transfer::tcllib::WRITES_UNAUTHORED,
+        ),
         tcllib_package: Some("cmdline"),
         required_package: Some("cmdline"),
         ..CommandSpec::DEFAULT

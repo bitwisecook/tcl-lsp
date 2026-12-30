@@ -111,6 +111,10 @@ W210 uses the result of a preceding existence query where it proves a name
 bound when an operand runs. Reads under that proof still count for liveness.
 Any eager substitution of the same name remains a separate read.
 
+A write in an operand that may be skipped is also a read of what the place
+held, in a statement as in a condition: `set k 0; expr {$n || [set k 2]}`
+needs the first store. A write in an operand that always runs replaces it.
+
 ### Collapsed bodies keep their classification
 
 Almost every script in a Tcl file is *lowered* into ordinary CFG blocks

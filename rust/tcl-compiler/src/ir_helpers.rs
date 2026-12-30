@@ -695,16 +695,30 @@ pub(crate) fn collect_expr_commands(expr: &ExprNode, out: &mut Vec<String>) {
     collect_expr_commands_at(expr, out, 0);
 }
 
-enum CommandSurface<'a> {
+struct CommandSurface<'a> {
+    source: SurfaceSource<'a>,
+    /// Tcl may skip it: it is in the right operand of `&&` or `||`, in a
+    /// ternary branch, or in an operand the walk cannot read.
+    may_skip: bool,
+}
+
+enum SurfaceSource<'a> {
     Word(&'a str),
     MathCall { function: &'a str, arity: usize },
 }
 
 impl<'a> CommandSurface<'a> {
+    fn certain(text: &'a str) -> Self {
+        Self {
+            source: SurfaceSource::Word(text),
+            may_skip: false,
+        }
+    }
+
     fn word(&self) -> Option<&'a str> {
-        match self {
-            Self::Word(text) => Some(text),
-            Self::MathCall { .. } => None,
+        match self.source {
+            SurfaceSource::Word(text) => Some(text),
+            SurfaceSource::MathCall { .. } => None,
         }
     }
 }
@@ -768,7 +782,7 @@ fn substituted_target_word(stmt: &Statement) -> Option<&str> {
 
 fn push_command_substitution_text<'a>(text: &'a str, out: &mut Vec<CommandSurface<'a>>) {
     if text.contains('[') {
-        out.push(CommandSurface::Word(text));
+        out.push(CommandSurface::certain(text));
     }
 }
 
@@ -801,8 +815,12 @@ fn collect_expr_command_surface_refs<'a>(
             ..
         } => {
             if let Some(text) = expression_substitution_text(node) {
-                out.push(CommandSurface::Word(text));
-                *conditional |= optional || matches!(node, ExprNode::Raw { .. });
+                let may_skip = optional || matches!(node, ExprNode::Raw { .. });
+                out.push(CommandSurface {
+                    source: SurfaceSource::Word(text),
+                    may_skip,
+                });
+                *conditional |= may_skip;
             } else if matches!(
                 node,
                 ExprNode::Binary { .. }
@@ -818,7 +836,10 @@ fn collect_expr_command_surface_refs<'a>(
             arity,
             conditional: optional,
         } => {
-            out.push(CommandSurface::MathCall { function, arity });
+            out.push(CommandSurface {
+                source: SurfaceSource::MathCall { function, arity },
+                may_skip: optional,
+            });
             *conditional |= optional;
         }
         _ => {}
@@ -1714,21 +1735,15 @@ pub(crate) struct EvaluatedCommandSubstitutions {
     /// `puts [expr {$x + [incr x]}]` — or a protected script, the body of a
     /// `catch` — the `incr x` of `[catch {incr x}]`.
     ///
-    /// Kept apart from [`Self::commands`] rather than merged into it because
-    /// the two answer different questions. A consumer asking *what cells does
-    /// this statement write* wants both: the write is real either way (#2141).
-    /// A consumer asking *which procedures does this body call* — the
-    /// global-write summary's call graph — reads `commands` alone, because a
-    /// recursive callee's summary is opaque and folding that opacity in here
-    /// would put a frame barrier on `return [expr {[fib $n] + 1}]` that the
-    /// unbraced `return [fib $n]` earns for a reason unrelated to this word.
-    /// Closing that second gap means fixing the recursion summary first; the
-    /// two are separate, and this split says which is which.
+    /// Kept apart from [`Self::commands`] because an earlier operand or
+    /// command may stop them. A consumer asking what a statement writes, or
+    /// which procedures it calls, wants both ([`Self::all_commands`]).
     pub in_frame_commands: Vec<Vec<CommandWord>>,
     /// The commands of [`Self::in_frame_commands`] reached inside a protected
     /// script (the body of a `catch` or a `try`) or a body (an `if` arm, a
     /// loop body, a `subst` region), with the substitutions and expression
-    /// words in it. An earlier error, or a clause not taken, may skip each: a
+    /// words in it, and those in an operand that `expr` may skip. An earlier
+    /// error, or a clause or operand not taken, may skip each: a
     /// write among them may not happen, and the place keeps what it held.
     pub protected_commands: Vec<Vec<CommandWord>>,
     /// The brace-quoted words themselves — the text of each `{$x + [incr x]}`
@@ -1803,9 +1818,7 @@ impl EvaluatedCommandSubstitutions {
     }
 
     /// Every command the statement may run, whether or not it took an in-frame
-    /// word to reach, in Tcl evaluation order. Variable-effect and
-    /// binding-transition consumers use this view; call-graph consumers may
-    /// still select the ordinary inventory without changing its classification.
+    /// word to reach, in Tcl evaluation order.
     pub(crate) fn all_commands(&self) -> impl Iterator<Item = &Vec<CommandWord>> {
         self.evaluation_order.iter().map(|index| match *index {
             CommandSubstitutionIndex::Ordinary(index) => &self.commands[index],
@@ -2248,22 +2261,25 @@ fn walk_in_frame_words(
         depth,
         reach,
     };
-    if let Some(text) =
-        joined.filter(|_| !dynamic_join && words.iter().skip(1).any(|word| word.braced_literal))
-    {
+    if let Some(text) = joined.filter(|_| {
+        !dynamic_join && (shift > 0 || words.iter().skip(1).any(|word| word.braced_literal))
+    }) {
         if !indices.is_empty() {
             analysis.walk(&text, out);
             out.in_frame_texts.push(text);
         }
     } else {
         for index in indices {
-            // A prepended word is a value the alias already holds. Unbraced
-            // words already substituted before the call.
-            let Some(word) = index
-                .checked_sub(shift)
-                .and_then(|index| words.get(index + 1))
-                .filter(|word| word.braced_literal)
-            else {
+            // A prepended word is a value, as a braced one is. Unbraced words
+            // already substituted before the call.
+            let text = match index.checked_sub(shift) {
+                None => prepended.get(index).map(String::as_str),
+                Some(index) => words
+                    .get(index + 1)
+                    .filter(|word| word.braced_literal)
+                    .map(|word| word.text.as_str()),
+            };
+            let Some(text) = text else {
                 continue;
             };
             if dynamic_join {
@@ -2271,11 +2287,11 @@ fn walk_in_frame_words(
                     conditional: true,
                     ..*context
                 };
-                walk_text(&word.text, &conditional, depth + 1, reach, out);
+                walk_text(text, &conditional, depth + 1, reach, out);
             } else {
-                analysis.walk(&word.text, out);
+                analysis.walk(text, out);
             }
-            out.in_frame_texts.push(word.text.clone());
+            out.in_frame_texts.push(text.to_owned());
         }
     }
 
@@ -2346,6 +2362,58 @@ fn runs_in_a_child<'w>(
     matches!(interpreter, tcl_registry::InterpreterScope::Named(_))
 }
 
+/// The script a word holds: the text of a brace-quoted word, or what a quoted
+/// or bare word that substitutes no variable or command evaluates to.
+fn script_text(word: &CommandWord, config: tcl_lexer::LexerConfig) -> Option<String> {
+    if word.braced_literal {
+        return Some(word.text.clone());
+    }
+    word.literal()
+        .map(|text| tcl_lexer::backslash_subst_in(text, config.escapes).into_owned())
+}
+
+/// The first of the arguments that a command joins into one script for this
+/// frame (`eval set n 5`, `interp eval {} set n 5`).
+fn joined_script_start<'w>(
+    registry: &CommandRegistry,
+    (lookup, args): (&str, &[&str]),
+    written: impl Fn(usize) -> Option<&'w CommandWord>,
+) -> Option<usize> {
+    registry
+        .frame_effect(lookup)
+        .and_then(|effect| effect.current_frame_script_start(args, registry))
+        .or_else(|| {
+            let joins = registry
+                .invocation_traits(lookup, args, registry.own_surface_query())
+                .contains(tcl_registry::Traits::SCRIPT_CONCATENATES_ARGS)
+                && !runs_in_a_child(registry, (lookup, args), written);
+            let bodies = joins.then(|| registry.plain_body_arg_indices(lookup, args))?;
+            bodies
+                .into_iter()
+                .min()
+                .filter(|start| start + 1 < args.len())
+        })
+}
+
+/// The arguments that are scripts the command runs in this interpreter before
+/// it returns: `namespace code` and `after` keep theirs for later.
+fn bodies_run_here<'w>(
+    registry: &CommandRegistry,
+    (lookup, args): (&str, &[&str]),
+    written: impl Fn(usize) -> Option<&'w CommandWord>,
+) -> Vec<usize> {
+    if runs_in_a_child(registry, (lookup, args), written) {
+        return Vec::new();
+    }
+    let mut bodies = registry.plain_body_arg_indices(lookup, args);
+    bodies.retain(|&index| {
+        registry
+            .script_timing(lookup, args, index, registry.own_surface_query())
+            .is_none_or(|timing| timing == tcl_registry::ScriptTiming::SameInvocation)
+    });
+    bodies
+}
+
 /// Descend the scripts a recovered command runs in this frame: a protected
 /// script, any other plain body (`if`, `foreach`, `time`), the words `eval`
 /// and `uplevel 0` join, and the command regions of a `subst` template. Any
@@ -2365,25 +2433,29 @@ fn walk_frame_scripts(
     let registry = context.registry;
     let protected = protected_scripts(registry, lookup, args);
     let written = |index: usize| words.get(index.checked_sub(shift)? + 1);
-    // The script is the text of a brace-quoted word, or what a quoted or bare
-    // word that substitutes no variable or command evaluates to.
-    let script_text = |word: &CommandWord| {
-        if word.braced_literal {
-            Some(word.text.clone())
+    let first = args.first().copied().filter(|word| !word.is_empty());
+    if !unresolved
+        && words.iter().skip(1).any(|word| word.expanded)
+        && registry.may_evaluate_in_caller_frame(lookup, first)
+    {
+        // Which words the expansion gives, and so which is the script, is not
+        // known here.
+        out.opaque = true;
+        return;
+    }
+    // A word an alias prepends is a value already.
+    let script_at = |index: usize| {
+        if index < shift {
+            args.get(index).map(|text| (*text).to_owned())
         } else {
-            word.literal().map(|text| {
-                tcl_lexer::backslash_subst_in(text, context.config.escapes).into_owned()
-            })
+            written(index).and_then(|word| script_text(word, context.config))
         }
     };
-    let joined = registry
-        .frame_effect(lookup)
-        .filter(|_| !unresolved)
-        .and_then(|effect| effect.current_frame_script_start(args, registry));
+    let joined = (!unresolved)
+        .then(|| joined_script_start(registry, (lookup, args), written))
+        .flatten();
     if let Some(start) = joined {
-        let script: Option<Vec<String>> = (start..args.len())
-            .map(|index| written(index).and_then(script_text))
-            .collect();
+        let script: Option<Vec<String>> = (start..args.len()).map(script_at).collect();
         match script {
             Some(script) => {
                 let run = ScriptRun::Joined(reach);
@@ -2402,25 +2474,18 @@ fn walk_frame_scripts(
         holds_jumps: context.holds_jumps || takes_jumps,
         ..*context
     };
-    let mut bodies = if unresolved || runs_in_a_child(registry, (lookup, args), written) {
+    let mut bodies = if unresolved {
         Vec::new()
     } else {
-        registry.plain_body_arg_indices(lookup, args)
+        bodies_run_here(registry, (lookup, args), written)
     };
-    // `namespace code` and `after` keep the script for later.
-    bodies.retain(|&index| {
-        registry
-            .script_timing(lookup, args, index, registry.own_surface_query())
-            .is_none_or(|timing| timing == tcl_registry::ScriptTiming::SameInvocation)
-    });
     bodies.extend(&protected);
     // A clause list is recognised by its shape, so it is asked about the value
     // the word has; one that is not known is taken to be a well-formed list.
     let list = args
         .len()
         .checked_sub(1)
-        .and_then(written)
-        .map(|word| script_text(word).unwrap_or_else(|| "{} {}".to_owned()));
+        .map(|index| script_at(index).unwrap_or_else(|| "{} {}".to_owned()));
     let mut case_args = args.to_vec();
     if let (Some(last), Some(list)) = (case_args.last_mut(), &list) {
         *last = list;
@@ -2428,15 +2493,13 @@ fn walk_frame_scripts(
     let case = registry
         .case_invocation(lookup, &case_args, registry.own_surface_query())
         .filter(|_| !unresolved);
+    out.opaque |= !unresolved && !case_layout_is_known(registry, lookup, &case_args, words, shift);
     bodies.extend(case.as_ref().and_then(|(_, call)| call.clause_list_index));
     bodies.sort_unstable();
     bodies.dedup();
     let fallthrough = case.as_ref().and_then(|(spec, _)| spec.fallthrough_body);
     for index in bodies {
-        let Some(word) = written(index) else {
-            continue;
-        };
-        match script_text(word) {
+        match script_at(index) {
             Some(script) if fallthrough == Some(script.as_str()) => {}
             Some(list)
                 if case
@@ -2466,7 +2529,50 @@ fn walk_frame_scripts(
     }
 }
 
+/// Whether a command that takes a clause list has one layout whatever its
+/// computed words hold: `switch $o a {…}` may read `$o` as an option.
+fn case_layout_is_known(
+    registry: &CommandRegistry,
+    lookup: &str,
+    args: &[&str],
+    words: &[CommandWord],
+    shift: usize,
+) -> bool {
+    if registry
+        .get(lookup)
+        .is_none_or(|spec| spec.case_list.is_none())
+    {
+        return true;
+    }
+    let last = args.len().saturating_sub(1);
+    let arguments: Vec<InvocationWord<'_>> = args
+        .iter()
+        .enumerate()
+        .map(|(index, text)| {
+            let computed = index != last
+                && index
+                    .checked_sub(shift)
+                    .and_then(|index| words.get(index + 1))
+                    .is_some_and(|word| word.literal().is_none());
+            if computed {
+                InvocationWord::Dynamic
+            } else {
+                InvocationWord::Literal(text)
+            }
+        })
+        .collect();
+    registry
+        .resolve_structured_invocation(
+            InvocationWords::structured(InvocationWord::Literal(lookup), &arguments),
+            registry.own_surface_query(),
+        )
+        .resolved()
+        .is_some_and(|call| call.case_invocation().is_some())
+}
+
 /// Descend the command regions of the `subst` template a command evaluates.
+/// A template that is run-time data, or that `subst` rejects part way, may
+/// run any command.
 fn walk_template_regions(
     words: &[CommandWord],
     (lookup, args, shift): (&str, &[&str], usize),
@@ -2481,25 +2587,35 @@ fn walk_template_regions(
     }) {
         return;
     }
-    let source = |index: usize| {
-        let written = index
+    let written = |index: usize| {
+        index
             .checked_sub(shift)
-            .and_then(|index| words.get(index + 1));
+            .and_then(|index| words.get(index + 1))
+    };
+    let texts: Vec<&str> = args
+        .iter()
+        .enumerate()
+        .map(|(index, text)| written(index).map_or(*text, |word| word.text.as_str()))
+        .collect();
+    let source = |index: usize| {
         crate::value_transfer::SourceWord::of(
-            args.get(index).copied(),
-            written.is_some_and(|word| word.braced_literal),
+            texts.get(index).copied(),
+            index < shift || written(index).is_some_and(|word| word.braced_literal),
         )
     };
-    if let Some(plan) = crate::value_transfer::literal_template_plan(registry, lookup, args, source)
-    {
-        for region in &plan.script_regions {
-            walk_frame_script(&region.script.script, ScriptRun::Body, context, depth, out);
+    match crate::value_transfer::literal_template_plan(registry, lookup, &texts, source) {
+        Some(plan) => {
+            out.opaque |= plan.dynamic && (plan.kinds.commands || plan.kinds.variables);
+            for region in &plan.script_regions {
+                walk_frame_script(&region.script.script, ScriptRun::Body, context, depth, out);
+            }
         }
+        None => out.opaque = true,
     }
 }
 
 /// The scripts of a clause list (`switch $x {a {…} default {…}}`).
-fn case_list_scripts<'a>(
+pub(crate) fn case_list_scripts<'a>(
     list: &'a str,
     spec: &tcl_registry::CaseListSpec,
 ) -> impl Iterator<Item = &'a str> {
@@ -2764,7 +2880,7 @@ pub(crate) fn command_substitutions_in_surfaces_with_replay(
         &EvaluatedCommandSubstitutionSurfaces {
             surfaces: surfaces
                 .iter()
-                .map(|text| CommandSurface::Word(text))
+                .map(|text| CommandSurface::certain(text))
                 .collect(),
             opaque: initially_opaque,
             conditional,
@@ -2834,9 +2950,10 @@ fn walk_surface(
     reach: Reach,
     out: &mut EvaluatedCommandSubstitutions,
 ) {
-    match *surface {
-        CommandSurface::Word(text) => walk_text(text, context, depth, reach, out),
-        CommandSurface::MathCall { function, arity } => {
+    let first = out.evaluation_order.len();
+    match surface.source {
+        SurfaceSource::Word(text) => walk_text(text, context, depth, reach, out),
+        SurfaceSource::MathCall { function, arity } => {
             if context
                 .registry
                 .profile()
@@ -2870,6 +2987,9 @@ fn walk_surface(
             }
             out.record(reach, context, words);
         }
+    }
+    if surface.may_skip && reach != Reach::Protected {
+        out.protect_from(first);
     }
 }
 
@@ -2914,10 +3034,11 @@ pub(crate) fn expression_command_substitutions_with_replay(
 pub(crate) fn own_script_commands(
     stmt: &Statement,
     registry: &CommandRegistry,
+    heads: Option<EmbeddedHeadResolver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
     let mut out = EvaluatedCommandSubstitutions::default();
     if let Some(words) = statement_command_words(stmt) {
-        let context = SubstitutionWalkContext::at_statement(registry, None);
+        let context = SubstitutionWalkContext::at_statement(registry, heads);
         walk_in_frame_words(&words, &context, (0, false), &mut out);
     }
     out
@@ -2937,43 +3058,6 @@ pub(crate) fn text_command_substitutions(
             surfaces,
             opaque: false,
             conditional: false,
-            target: false,
-        },
-        registry,
-        None,
-        None,
-    )
-}
-
-/// The commands of `expr` that Tcl may skip: those in the right operand of
-/// `&&`/`||`, in a ternary branch, or in an operand the walk cannot read.
-#[must_use]
-pub(crate) fn skippable_expression_commands(
-    expr: &ExprNode,
-    registry: &CommandRegistry,
-) -> EvaluatedCommandSubstitutions {
-    let mut surfaces = Vec::new();
-    let policy = crate::tcl_expr_eval::FoldPolicy::from_registry(registry);
-    crate::var_refs::visit_expression_steps(expr, policy, &mut |step| match step {
-        crate::var_refs::ExpressionStep::Operand {
-            node, conditional, ..
-        } if conditional || matches!(node, ExprNode::Raw { .. }) => {
-            if let Some(text) = expression_substitution_text(node) {
-                surfaces.push(CommandSurface::Word(text));
-            }
-        }
-        crate::var_refs::ExpressionStep::MathCall {
-            function,
-            arity,
-            conditional: true,
-        } => surfaces.push(CommandSurface::MathCall { function, arity }),
-        _ => {}
-    });
-    walk_surfaces(
-        &EvaluatedCommandSubstitutionSurfaces {
-            surfaces,
-            opaque: false,
-            conditional: true,
             target: false,
         },
         registry,

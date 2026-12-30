@@ -573,22 +573,22 @@ fn drop_shared_script_edits(ctx: &mut PassContext<'_>, module: &IrModule) {
     });
 }
 
+/// Drop each rewrite `wrong` picks. A group goes as one.
+fn drop_rewrites(optimisations: &mut Vec<Optimisation>, wrong: impl Fn(&Optimisation) -> bool) {
+    let groups: HashSet<u32> = optimisations
+        .iter()
+        .filter(|opt| wrong(opt))
+        .filter_map(|opt| opt.group)
+        .collect();
+    optimisations
+        .retain(|opt| !wrong(opt) && opt.group.is_none_or(|group| !groups.contains(&group)));
+}
+
 /// Drop each rewrite of text that is not in the source: a pass found it in a
 /// carried script ([`crate::carried`]), whose text the document does not hold
 /// where it runs (#3289).
 pub(super) fn drop_rewrites_outside_the_source(optimisations: &mut Vec<Optimisation>, len: usize) {
     drop_rewrites(optimisations, |opt| opt.span.end() as usize > len);
-}
-
-/// Drop the rewrites `unwanted` picks, each with its whole group.
-fn drop_rewrites(optimisations: &mut Vec<Optimisation>, unwanted: impl Fn(&Optimisation) -> bool) {
-    let groups: HashSet<u32> = optimisations
-        .iter()
-        .filter(|opt| unwanted(opt))
-        .filter_map(|opt| opt.group)
-        .collect();
-    optimisations
-        .retain(|opt| !unwanted(opt) && opt.group.is_none_or(|group| !groups.contains(&group)));
 }
 
 /// Whether a word has to quote `name` to spell it. A computed one (`[f $x]`)

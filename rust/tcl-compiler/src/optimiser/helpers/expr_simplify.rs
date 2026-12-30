@@ -861,20 +861,39 @@ fn drops_the_computation(node: &ExprNode, rewritten: &ExprNode) -> bool {
     })
 }
 
+/// Whether a result of the choice `node` reads the same converted or not.
+fn is_canonical(node: &ExprNode) -> bool {
+    match node {
+        ExprNode::Unary { .. } => true,
+        ExprNode::Binary { op, .. } => *op != BinOp::Pow,
+        ExprNode::Literal { text, .. } => !tcl_syntax::expr::parser::is_respelled(text),
+        _ => false,
+    }
+}
+
+/// Whether the choice `node` spells a result otherwise once constants are in
+/// it (`substituted`): `$a ? (1e3) : $b ? 5 : "a"` is `1000.0`, and with `5`
+/// for `$b` the inner choice is a constant and the result `1e3`.
+///
+/// A constant that is itself a result is written as it was
+/// ([`respells_a_result`] would take its new text for another value).
+pub(in crate::optimiser) fn constants_respell_a_result(
+    node: &ExprNode,
+    substituted: &ExprNode,
+) -> bool {
+    if !matches!(node, ExprNode::Ternary { .. }) {
+        return false;
+    }
+    let mut results = Vec::new();
+    choice_results(substituted, &mut results, 0);
+    node.is_computed() != substituted.is_computed() && !results.into_iter().all(is_canonical)
+}
+
 /// Whether a result of the choice `node` may be spelled otherwise once it is
 /// `rewritten`. Tcl converts all results to numbers or none
 /// ([`ExprNode::is_computed`]): `$a ? (5.) : -$a` may be `5.`, and
 /// `$a ? (5.) : $a` is `5.0`.
-pub(in crate::optimiser) fn respells_a_result(node: &ExprNode, rewritten: &ExprNode) -> bool {
-    /// Whether the result reads the same converted or not.
-    fn is_canonical(node: &ExprNode) -> bool {
-        match node {
-            ExprNode::Unary { .. } => true,
-            ExprNode::Binary { op, .. } => *op != BinOp::Pow,
-            ExprNode::Literal { text, .. } => !tcl_syntax::expr::parser::is_respelled(text),
-            _ => false,
-        }
-    }
+fn respells_a_result(node: &ExprNode, rewritten: &ExprNode) -> bool {
     if !matches!(node, ExprNode::Ternary { .. }) {
         return false;
     }
@@ -1373,14 +1392,14 @@ fn reduce_unary(
         return Some((**inner_operand).clone());
     }
 
-    // `~~x` → `x` — drops both bitwise negations, so `x` must be provably
-    // numeric or the coercion error would be lost.
+    // `~~x` → `x` — `~` takes integers only (`~1.5` raises), so `x` must be
+    // provably one or the error would be lost.
     if matches!(op, UnaryOp::BitNot)
         && let ExprNode::Unary {
             op: UnaryOp::BitNot,
             operand: inner_operand,
         } = operand
-        && node_provably_numeric(inner_operand, numeric)
+        && node_provably_integer(inner_operand, numeric)
     {
         return Some((**inner_operand).clone());
     }

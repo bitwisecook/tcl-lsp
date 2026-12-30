@@ -1065,14 +1065,11 @@ fn oo_frame_for(
 /// as a dead store.  The propagation lattice needs the same model, or this
 /// walk can only carry an empty constants map.
 ///
-/// SCCP is therefore **re-run** for the method with those names in its
-/// escaping set, rather than the shared [`FunctionUnit::sccp`] being rebuilt
-/// that way: forcing them `Overdefined` also poisons everything *derived*
-/// from them (`set a $ivar ; set b $a`), which no filter on a projected map
-/// could do — but it is a deliberately propagation-only view.  The unit's own
-/// lattice stays as built, because other consumers read facts an instance
-/// variable legitimately carries (object-collection element typing harvests
-/// `dict set pins $k [Pin new]` out of exactly such a name).
+/// The unit's own [`FunctionUnit::sccp`] already has those names in its
+/// escaping set, which also keeps everything *derived* from them
+/// (`set a $ivar ; set b $a`) `Overdefined`.  SCCP is **re-run** here with the
+/// same set because the frame's defining class makes `[self class]` a
+/// constant, and only this walk has proven that class.
 ///
 /// What survives the projection is provably method-local: a name the class
 /// never declares as state, never aliased by `variable` / `my variable` /
@@ -2057,10 +2054,10 @@ fn try_substitute_assign_expr(
     procedures: &std::collections::HashMap<String, crate::ir::Procedure>,
 ) {
     use super::helpers::expr_simplify::{
-        expr_has_command_subst, expr_uses_shadowed_mathfunc, instcombine_expr_typed,
-        respells_a_result, substitute_expr_constants,
+        constants_respell_a_result, expr_has_command_subst, expr_uses_shadowed_mathfunc,
+        instcombine_expr_typed, substitute_expr_constants,
     };
-    use crate::expr_parser::{parse_expr_for_profile, parse_result_expr_for_profile};
+    use crate::expr_parser::parse_result_expr_for_profile;
     use crate::tcl_expr_eval::leading_zero_is_octal;
 
     if matches!(expr, crate::expr_ast::ExprNode::Raw { .. }) {
@@ -2091,7 +2088,7 @@ fn try_substitute_assign_expr(
     // `$x ? ($b ? 1 : "") : (1.50)` has the inner choice run as it compiles
     // once `$b` is a constant, and then `1.50` is no longer read as a number.
     let substituted = parse_result_expr_for_profile(&result.text, ctx.dialect);
-    if respells_a_result(expr, &substituted) {
+    if constants_respell_a_result(expr, &substituted) {
         return;
     }
     // After substitution, try to fold the result to a constant
@@ -2099,10 +2096,9 @@ fn try_substitute_assign_expr(
     // the substituted expression is fully constant we can emit
     // the unwrapped ``set name VALUE`` form directly. Otherwise
     // keep the expression wrapper around the substituted text.
-    let parsed = parse_expr_for_profile(&result.text, ctx.dialect);
     let folds = ctx.rewrite_folds();
     if let Some(folded) = crate::value_transfer::evaluate_expression_detached(
-        &parsed,
+        &substituted,
         &std::collections::HashMap::new(),
         folds,
         FoldPolicy::for_profile(ctx.dialect.and_then(leading_zero_is_octal), ctx.dialect),

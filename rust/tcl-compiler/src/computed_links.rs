@@ -120,7 +120,11 @@ impl Through<'_> {
             | Statement::Barrier { command, args, .. }
             if self.command(command, args));
         own || self.any_of(&evaluated_command_substitutions(stmt, self.registry))
-            || self.any_of(&crate::ir_helpers::own_script_commands(stmt, self.registry))
+            || self.any_of(&crate::ir_helpers::own_script_commands(
+                stmt,
+                self.registry,
+                None,
+            ))
     }
 
     fn terminator(&self, end: &Terminator) -> bool {
