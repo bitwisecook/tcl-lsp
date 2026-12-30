@@ -30,16 +30,17 @@ use tcl_registry::taint::is_taint_source;
 
 use super::Finding;
 use super::flow::{Flow, Node, TOP, WRITTEN, bare_name, raises_an_error, runs_a_body};
-use super::leftovers::{Scan, arguments, is_object_word};
+use super::leftovers::{Scan, arguments};
 use super::program::{Kind, Program, Statement};
 
-const FROM_OUTSIDE: &str = "the program takes the name of the method that it calls here from \
+const FROM_OUTSIDE: &str = "the program takes the name of the method that it uses here from \
                             input, a file or a variable that Tcl sets";
 
-/// The first call of a method whose name can come from outside.
+/// The first use of a method whose name can come from outside.
 pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
-    let calls = computed_calls(program);
-    if calls.is_empty() {
+    let uses = computed_uses(program);
+    let compares = compares_names(program);
+    if uses.is_empty() && !compares {
         return None;
     }
     let flow = Flow::of(program);
@@ -48,41 +49,58 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
     if !messages.is_empty() {
         reached.extend(flow.reached(messages));
     }
-    let (file, index) = calls
+    let compared = || {
+        if !compares {
+            return None;
+        }
+        let listed = flow.reached([Node::Listed]);
+        let mut found: Vec<(usize, usize, usize)> = reached
+            .iter()
+            .filter_map(|node| match *node {
+                Node::Word(file, index, word) if word > 0 => Some((file, index, word)),
+                _ => None,
+            })
+            .filter(|(file, index, _)| listed.contains(&Node::Compared(*file, *index)))
+            .collect();
+        found.sort_unstable();
+        found.into_iter().next()
+    };
+    let (file, index, word) = uses
         .into_iter()
-        .find(|(file, index)| reached.contains(&Node::Word(*file, *index, 1)))?;
+        .find(|(file, index, word)| reached.contains(&Node::Word(*file, *index, *word)))
+        .or_else(compared)?;
     let command = &program.files[file].statements[index].command;
     Some(Finding {
         file,
-        span: Some(command.argv[1].span),
+        span: Some(command.argv[word].span),
         reason: FROM_OUTSIDE.to_owned(),
     })
 }
 
-/// The statements that call a computed method on an object of the renamed
-/// method's class. Without a known class it can be any command.
-fn computed_calls(program: &Program<'_>) -> Vec<(usize, usize)> {
+/// The words, by file and statement, that call a computed method or run
+/// computed code.
+fn computed_uses(program: &Program<'_>) -> Vec<(usize, usize, usize)> {
     if !matches!(program.target.kind, Kind::Method(_)) {
         return Vec::new();
     }
-    let mut calls = Vec::new();
+    let mut uses = Vec::new();
     for (index, file) in program.files.iter().enumerate() {
         let scan = Scan { program, file };
         for (at, statement) in file.statements.iter().enumerate() {
-            let command = &statement.command;
-            let is_object = || {
-                let place = command.span.start();
-                is_object_word(command.argv[0].kind)
-                    && file.document.receiver(command.name(), place).is_some()
-            };
-            if (scan.is_self(statement) || is_object())
-                && scan.computed_uses(statement).contains(&1)
-            {
-                calls.push((index, at));
-            }
+            let words = scan.computed_uses(statement).into_iter();
+            uses.extend(words.map(|word| (index, at, word)));
         }
     }
-    calls
+    uses
+}
+
+/// Whether the program asks for the names of the methods.
+fn compares_names(program: &Program<'_>) -> bool {
+    matches!(program.target.kind, Kind::Method(_))
+        && program.files.iter().any(|file| {
+            let scan = Scan { program, file };
+            file.statements.iter().any(|one| scan.lists_names(one))
+        })
 }
 
 /// Where a value from outside comes in.
