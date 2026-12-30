@@ -3035,7 +3035,9 @@ impl Interp {
             registry_name,
             crate::cmd_ensemble::set_shipped_map,
         );
-        self.bind_command_replacement(GLOBAL, name, Command::Ensemble(Rc::new(token)));
+        let ns = self.namespaces.borrow_mut().command_home_ns(GLOBAL, name);
+        let tail = tcl_syntax::naming::written_command_tail(name);
+        self.bind_command_replacement(ns, tail, Command::Ensemble(Rc::new(token)));
     }
 
     /// Register an ensemble command (`namespace ensemble create`); `name` is the

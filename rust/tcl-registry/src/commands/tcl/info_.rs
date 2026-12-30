@@ -433,6 +433,16 @@ pub fn resolve_info_oo_properties_option(word: &[u8]) -> Result<InfoOoProperties
 }
 
 impl InfoOoEnsembleKind {
+    /// The ensemble `command` spells: `info object` or `info class`.
+    #[must_use]
+    pub fn of_command(command: &str) -> Option<Self> {
+        match command {
+            "info object" => Some(Self::Object),
+            "info class" => Some(Self::Class),
+            _ => None,
+        }
+    }
+
     const fn parent_name(self) -> &'static str {
         match self {
             Self::Object => "object",

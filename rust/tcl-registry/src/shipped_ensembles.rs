@@ -26,6 +26,8 @@ use std::sync::LazyLock;
 
 use tcl_dialect::TclVersion;
 
+use crate::commands::tcl::{InfoOoEnsembleKind, info_oo_subcommands};
+
 /// A member's subcommand word and its `-map` target.
 pub type Member = (&'static str, &'static str);
 
@@ -36,6 +38,9 @@ struct Shipped {
 }
 
 macro_rules! members {
+    (in $namespace:literal: $($member:literal)*) => {
+        &[$(($member, concat!($namespace, "::", $member))),*]
+    };
     ($ensemble:literal: $($member:literal)*) => {
         &[$(($member, concat!("::tcl::", $ensemble, "::", $member))),*]
     };
@@ -95,6 +100,20 @@ const SHIPPED: &[Shipped] = &[
             "globals" "hostname" "level" "library" "loaded" "locals" "nameofexecutable"
             "patchlevel" "procs" "script" "sharedlibextension" "tclversion" "vars"
             => "object" "::oo::InfoObject", "class" "::oo::InfoClass"),
+    },
+    Shipped {
+        name: "info object",
+        since: TclVersion::V8_6,
+        members: members!(in "::oo::InfoObject": "call" "class" "creationid" "definition"
+            "filters" "forward" "isa" "methods" "methodtype" "mixins" "namespace" "properties"
+            "variables" "vars"),
+    },
+    Shipped {
+        name: "info class",
+        since: TclVersion::V8_6,
+        members: members!(in "::oo::InfoClass": "call" "constructor" "definition"
+            "definitionnamespace" "destructor" "filters" "forward" "instances" "methods"
+            "methodtype" "mixins" "properties" "subclasses" "superclasses" "variables"),
     },
     Shipped {
         name: "namespace",
@@ -171,19 +190,24 @@ static MAPS: LazyLock<Maps> = LazyLock::new(|| {
     SHIPPED
         .iter()
         .map(|shipped| {
-            let spec = registry.get(shipped.name).expect("a registered command");
+            let nested = InfoOoEnsembleKind::of_command(shipped.name);
+            let head = shipped.name.split(' ').next().unwrap_or_default();
+            let spec = registry.get(head).expect("a registered command");
             let maps = TclVersion::ALL.map(|release| {
                 (release >= shipped.since).then(|| {
                     let profile = tcl_dialect::DialectProfile::find(release.dialect_profile_name())
                         .expect("Tcl release profile");
                     let context = crate::model::static_document_context_for_profile(profile);
+                    let nested = nested.map(|kind| info_oo_subcommands(kind, release));
                     shipped
                         .members
                         .iter()
                         .copied()
-                        .filter(|(name, _)| {
-                            spec.subcommand(name)
-                                .is_some_and(|sub| context.subcommand_available(spec, sub))
+                        .filter(|(name, _)| match &nested {
+                            Some(nested) => nested.names().contains(name),
+                            None => spec
+                                .subcommand(name)
+                                .is_some_and(|sub| context.subcommand_available(spec, sub)),
                         })
                         .map(|(name, target)| {
                             // 8.5's `chan names` borrows `file channels`.
@@ -236,25 +260,43 @@ pub fn shipped_ensemble_members(name: &str) -> impl Iterator<Item = Member> {
         .iter()
         .filter(move |shipped| shipped.name == name)
         .flat_map(|shipped| shipped.members.iter().copied())
-        .filter(|(_, target)| target.starts_with("::tcl::"))
+        .filter(|(member, target)| target.rsplit("::").next() == Some(*member))
 }
 
-/// Split the member command `::tcl::info::exists` into `info` and `exists`.
+/// Split the member command `::tcl::info::exists` into `info` and `exists`, and
+/// `::oo::InfoObject::isa` into `info object` and `isa`.
 #[must_use]
 pub fn split_member_command(command: &str) -> Option<(&'static str, &'static str)> {
     let rest = command.strip_prefix("::").unwrap_or(command);
-    let (ensemble, member) = rest.strip_prefix("tcl::")?.split_once("::")?;
+    let (ensemble, member) = if let Some(rest) = rest.strip_prefix("tcl::") {
+        rest.split_once("::")?
+    } else {
+        let (namespace, member) = rest.rsplit_once("::")?;
+        (nested_ensemble(namespace)?, member)
+    };
     let shipped = SHIPPED.iter().find(|shipped| shipped.name == ensemble)?;
     let (member, _) = shipped.members.iter().find(|(name, _)| *name == member)?;
     Some((shipped.name, member))
 }
 
+/// The ensemble C keeps in the command `written`, as `info` spells it:
+/// `info object` for `::oo::InfoObject`.
+fn nested_ensemble(written: &str) -> Option<&'static str> {
+    match written.strip_prefix("::").unwrap_or(written) {
+        "oo::InfoObject" => Some("info object"),
+        "oo::InfoClass" => Some("info class"),
+        _ => None,
+    }
+}
+
 /// Whether `release` has `command`, where that names a member of a shipped
-/// ensemble; any other command answers true.
+/// ensemble or an ensemble inside one; any other command answers true.
 #[must_use]
 pub fn member_command_exists(command: &str, release: TclVersion) -> bool {
     let Some((ensemble, member)) = split_member_command(command) else {
-        return true;
+        let nested = nested_ensemble(command).unwrap_or(command);
+        return InfoOoEnsembleKind::of_command(nested).is_none()
+            || shipped_ensemble_map(nested, release).is_some();
     };
     match shipped_ensemble_map(ensemble, release) {
         // A member can run a command from elsewhere, as 8.5's `chan names` does.
@@ -367,6 +409,8 @@ mod tests {
         assert!(!has("string", "bytelength", TclVersion::V9_0));
         assert!(has("clock", "monotonic", TclVersion::V9_1));
         assert!(!has("clock", "monotonic", TclVersion::V9_0));
+        assert!(!has("info object", "creationid", TclVersion::V8_6));
+        assert!(has("info object", "creationid", TclVersion::V9_0));
     }
 
     #[test]
@@ -377,6 +421,36 @@ mod tests {
         );
         assert_eq!(split_member_command("::tcl::info::nosuch"), None);
         assert_eq!(split_member_command("::info::exists"), None);
+        assert_eq!(
+            split_member_command("::oo::InfoObject::isa"),
+            Some(("info object", "isa"))
+        );
+    }
+
+    #[test]
+    fn nested_ensembles_follow_the_release() {
+        for command in ["::oo::InfoObject", "oo::InfoClass", "oo::InfoClass::call"] {
+            assert!(
+                !member_command_exists(command, TclVersion::V8_5),
+                "{command}"
+            );
+            assert!(
+                member_command_exists(command, TclVersion::V8_6),
+                "{command}"
+            );
+        }
+        assert!(!member_command_exists(
+            "oo::InfoClass::properties",
+            TclVersion::V8_6
+        ));
+        for (kind, name) in [
+            (InfoOoEnsembleKind::Object, "info object"),
+            (InfoOoEnsembleKind::Class, "info class"),
+        ] {
+            let listed = info_oo_subcommands(kind, TclVersion::V9_1);
+            let map = shipped_ensemble_map(name, TclVersion::V9_1).unwrap();
+            assert_eq!(map.len(), listed.names().len(), "{name}");
+        }
     }
 
     #[test]
