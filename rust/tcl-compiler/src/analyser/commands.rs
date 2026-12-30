@@ -27,6 +27,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
 
 use tcl_core_types::DiagCode;
@@ -46,7 +47,8 @@ use super::types::{CodeFix, InstanceCommandBinding, Severity};
 
 /// A command head collected from a `[...]` substitution / expression scan,
 /// ready to push as a `command_invocations` entry:
-/// `(name, head-span, argc, callback_arity, ensemble_subcommand_candidate)`.
+/// `(name, head-span, argc, callback_arity, ensemble_subcommand_candidate,
+/// command_end)`.
 /// `argc` is the nested call's statically-known argument count (`None` when
 /// `{*}`-expanded); `callback_arity` is `Some` only for an
 /// `ArgRole::CommandPrefix` callback head (so the callback arity check runs)
@@ -61,6 +63,7 @@ type CollectedHead = (
     Option<usize>,
     Option<AppendedArity>,
     Option<Span>,
+    Option<u32>,
 );
 
 /// Maximum nested-body recursion depth for [`Analyser::analyse_body`].
@@ -192,6 +195,62 @@ struct NestedCommand {
     segment: SegmentedCommand,
     region: NestedCommandRegion,
     execution: InterpreterExecution,
+    frame: Option<Rc<NestedFrame>>,
+}
+
+/// The frame a script written inside a substitution runs in, where that is
+/// not the frame of the statement around it.
+struct NestedFrame {
+    parent: Option<Rc<Self>>,
+    kind: NestedFrameKind,
+    /// The script's own text. Two walks of one statement open one scope for it.
+    script: Span,
+}
+
+enum NestedFrameKind {
+    /// `namespace eval` and `namespace inscope`.
+    Namespace {
+        target: String,
+        token: Token,
+        single: bool,
+    },
+    /// `uplevel`, with its level word.
+    Uplevel(String),
+}
+
+impl NestedFrame {
+    /// The frame `name args…` gives the script at `script`, or `None` where the
+    /// script runs in the frame of the command.
+    fn of(
+        registry: &CommandRegistry,
+        name: &str,
+        seg: &SegmentedCommand,
+        script: Span,
+        parent: Option<&Rc<Self>>,
+    ) -> Option<Rc<Self>> {
+        use tcl_registry::hooks::AnalyserHookId as Hook;
+
+        let words = seg.args();
+        let args: Vec<&str> = words.iter().map(String::as_str).collect();
+        let kind = match registry.resolve_call(name, &args, None)?.analyser_hook? {
+            Hook::NamespaceEval => NestedFrameKind::Namespace {
+                target: words.get(1)?.clone(),
+                token: *seg.arg_tokens().get(1)?,
+                single: seg.arg_single_token().get(1).copied().unwrap_or(false),
+            },
+            Hook::Uplevel => match words {
+                [_] => NestedFrameKind::Uplevel("1".to_owned()),
+                [level, _] => NestedFrameKind::Uplevel(level.clone()),
+                _ => return None,
+            },
+            _ => return None,
+        };
+        Some(Rc::new(Self {
+            parent: parent.cloned(),
+            kind,
+            script,
+        }))
+    }
 }
 
 type NestedSegments = Arc<[SegmentedCommand]>;
@@ -203,6 +262,8 @@ struct NestedSyntax {
     segments: RefCell<HashMap<Token, NestedSegments>>,
     case_lists: RefCell<HashMap<Token, Arc<CaseListClauses>>>,
     concatenated_scripts: RefCell<HashMap<Span, Option<NestedSegments>>>,
+    /// The scope opened for each [`NestedFrame`], by its script.
+    frame_scopes: RefCell<HashMap<Span, Vec<usize>>>,
 }
 
 impl NestedSyntax {
@@ -282,8 +343,10 @@ impl NestedSyntax {
 }
 
 struct NestedHeads<'a> {
-    heads: Vec<CollectedHead>,
-    expr_tokens: Vec<Token>,
+    heads: Vec<(CollectedHead, Option<Rc<NestedFrame>>)>,
+    expr_tokens: Vec<(Token, Option<Rc<NestedFrame>>)>,
+    /// The frame of the script being walked.
+    frame: Option<Rc<NestedFrame>>,
     syntax: &'a NestedSyntax,
     bindings: &'a crate::realm::CommandBindingRealm,
 }
@@ -293,9 +356,18 @@ impl<'a> NestedHeads<'a> {
         Self {
             heads: Vec::new(),
             expr_tokens: Vec::new(),
+            frame: None,
             syntax,
             bindings,
         }
+    }
+
+    fn push(&mut self, head: CollectedHead) {
+        self.heads.push((head, self.frame.clone()));
+    }
+
+    fn push_expr(&mut self, token: Token) {
+        self.expr_tokens.push((token, self.frame.clone()));
     }
 }
 
@@ -305,6 +377,21 @@ struct NestedWalk<'a, 'src> {
     config: LexerConfig,
     syntax: &'a NestedSyntax,
     bindings: Option<&'a crate::realm::CommandBindingRealm>,
+    frame: Option<Rc<NestedFrame>>,
+}
+
+impl NestedWalk<'_, '_> {
+    /// This walk inside a script that runs in `frame`.
+    fn within(&self, frame: Option<Rc<NestedFrame>>) -> Self {
+        Self {
+            sm: self.sm,
+            registry: self.registry,
+            config: self.config,
+            syntax: self.syntax,
+            bindings: self.bindings,
+            frame: frame.or_else(|| self.frame.clone()),
+        }
+    }
 }
 
 /// One written command's post-head words, as W105 reads them.
@@ -1585,6 +1672,7 @@ impl Analyser {
                     is_mathfunc_call: false,
                     ensemble_dispatch: None,
                     subcommand_word,
+                    command_end: arg_tokens_in.last().map(|&word| word_end(word)),
                 },
             );
             // iRules ``call PROC ARG...`` — record an additional
@@ -1808,6 +1896,7 @@ impl Analyser {
                 is_mathfunc_call: false,
                 ensemble_dispatch: None,
                 subcommand_word: None,
+                command_end: None,
             },
         );
     }
@@ -4454,6 +4543,7 @@ impl Analyser {
                     is_mathfunc_call: false,
                     ensemble_dispatch: None,
                     subcommand_word: None,
+                    command_end: None,
                 },
             );
         }
@@ -4505,6 +4595,7 @@ impl Analyser {
                 is_mathfunc_call: false,
                 ensemble_dispatch: None,
                 subcommand_word: None,
+                command_end: None,
             },
         );
     }
@@ -4545,6 +4636,7 @@ impl Analyser {
                 is_mathfunc_call: false,
                 ensemble_dispatch: Some(entry.provenance),
                 subcommand_word: None,
+                command_end: None,
             },
         );
     }
@@ -4579,6 +4671,7 @@ impl Analyser {
                 is_mathfunc_call: true,
                 ensemble_dispatch: None,
                 subcommand_word: None,
+                command_end: None,
             },
         );
     }
@@ -4963,12 +5056,13 @@ impl Analyser {
         let NestedHeads {
             heads, expr_tokens, ..
         } = collected;
-        self.push_collected_heads(heads, scope_path);
+        self.push_collected_heads(heads, scope_path, syntax);
         // Math-function applications inside any nested `[expr {…}]` dispatch
         // to `::tcl::mathfunc::<fn>` — recorded here (with `&mut self`) because
         // the free-function collection can't resolve that namespace.
-        for expr_tok in expr_tokens {
-            self.record_expr_function_invocations(expr_tok, scope_path);
+        for (expr_tok, frame) in expr_tokens {
+            let path = self.nested_scope_path(frame.as_ref(), scope_path, syntax);
+            self.record_expr_function_invocations(expr_tok, &path);
         }
     }
 
@@ -5080,6 +5174,7 @@ impl Analyser {
                 config,
                 syntax,
                 bindings: Some(&self.head_identities),
+                frame: None,
             };
             for (word_index, arg_tok) in arg_tokens_in.iter().enumerate() {
                 let start = arg_tok.span.start() as usize;
@@ -5111,7 +5206,8 @@ impl Analyser {
             }
         }
         for seg in nested {
-            self.dispatch_nested_segment(&seg, scope_path);
+            let path = self.nested_scope_path(seg.frame.as_ref(), scope_path, syntax);
+            self.dispatch_nested_segment(&seg, &path);
         }
         self.interpreter_execution = execution;
     }
@@ -5285,6 +5381,7 @@ impl Analyser {
                 config,
                 syntax,
                 bindings: Some(&self.head_identities),
+                frame: None,
             };
             for idx in expr_indices {
                 // Only a *braced* expr arg is opaque to the bare-`Cmd` walk;
@@ -5306,7 +5403,8 @@ impl Analyser {
             }
         }
         for seg in nested {
-            self.dispatch_nested_segment(&seg, scope_path);
+            let path = self.nested_scope_path(seg.frame.as_ref(), scope_path, syntax);
+            self.dispatch_nested_segment(&seg, &path);
         }
     }
 
@@ -5346,6 +5444,7 @@ impl Analyser {
             segment: seg,
             region,
             execution,
+            ..
         } = nested;
         if seg.texts.is_empty() || seg.argv.is_empty() {
             return;
@@ -5625,7 +5724,20 @@ impl Analyser {
                 site.arg_single,
                 site.scope_path,
             ),
-            Some(Hook::NamespaceEnsemble) => self.record_load_time_ensemble_configuration(
+            Some(Hook::NamespaceImport) => {
+                self.handle_namespace_import_command(site.args, site.arg_tokens, site.scope_path);
+            }
+            Some(Hook::NamespaceExport) => {
+                self.handle_namespace_export_command(site.args, site.arg_tokens, site.scope_path);
+            }
+            Some(Hook::NamespaceForget) => {
+                self.handle_namespace_forget_command(site.args, site.arg_tokens, site.scope_path);
+            }
+            Some(Hook::NamespacePath) => {
+                self.handle_namespace_path_command(site.args, site.arg_tokens, site.scope_path);
+            }
+            Some(Hook::NamespaceUnknown) => self.handle_namespace_unknown_command(site.args),
+            Some(Hook::NamespaceEnsemble) => self.handle_namespace_ensemble(
                 site.args,
                 site.arg_tokens,
                 (site.arg_single, site.arg_expand_in.get(1..).unwrap_or(&[])),
@@ -5775,12 +5887,13 @@ impl Analyser {
         let NestedHeads {
             heads, expr_tokens, ..
         } = collected;
-        self.push_collected_heads(heads, scope_path);
+        self.push_collected_heads(heads, scope_path, syntax);
         // This expr's own math functions, plus any nested inside a `[expr {…}]`
         // substitution the collection surfaced (`if {[expr {Pi()}]}`).
         self.record_expr_function_invocations(expr_tok, scope_path);
-        for nested in expr_tokens {
-            self.record_expr_function_invocations(nested, scope_path);
+        for (nested, frame) in expr_tokens {
+            let path = self.nested_scope_path(frame.as_ref(), scope_path, syntax);
+            self.record_expr_function_invocations(nested, &path);
         }
     }
 
@@ -5853,9 +5966,16 @@ impl Analyser {
     /// statically-known argument count (`None` when `{*}`-expanded), so a wrong-arg
     /// call to a cross-file proc *inside a substitution* (`set x [helper a b c]`)
     /// still draws the cross-file arity error.
-    fn push_collected_heads(&mut self, heads: Vec<CollectedHead>, scope_path: &[usize]) {
-        for (name, range, argc, callback_arity, subcommand_word) in heads {
-            let resolved = self.resolve_command_qualified_name(&name, scope_path);
+    fn push_collected_heads(
+        &mut self,
+        heads: Vec<(CollectedHead, Option<Rc<NestedFrame>>)>,
+        scope_path: &[usize],
+        syntax: &NestedSyntax,
+    ) {
+        for (head, frame) in heads {
+            let (name, range, argc, callback_arity, subcommand_word, command_end) = head;
+            let path = self.nested_scope_path(frame.as_ref(), scope_path, syntax);
+            let resolved = self.resolve_command_qualified_name(&name, &path);
             self.result.command_invocations.push(
                 crate::signature_scan::types::SignatureCommandInvocation {
                     name,
@@ -5872,9 +5992,47 @@ impl Analyser {
                     is_mathfunc_call: false,
                     ensemble_dispatch: None,
                     subcommand_word,
+                    command_end,
                 },
             );
         }
+    }
+
+    /// The scope of a command that a substitution of a statement in
+    /// `scope_path` runs in `frame`, opened as the plain statement opens it.
+    fn nested_scope_path(
+        &mut self,
+        frame: Option<&Rc<NestedFrame>>,
+        scope_path: &[usize],
+        syntax: &NestedSyntax,
+    ) -> Vec<usize> {
+        let Some(frame) = frame else {
+            return scope_path.to_vec();
+        };
+        if let Some(path) = syntax.frame_scopes.borrow().get(&frame.script) {
+            return path.clone();
+        }
+        let outer = self.nested_scope_path(frame.parent.as_ref(), scope_path, syntax);
+        let body = Some(frame.script);
+        let opened = match &frame.kind {
+            NestedFrameKind::Namespace {
+                target,
+                token,
+                single,
+            } => self.open_namespace_scope(target, Some(*token), *single, body, &outer),
+            NestedFrameKind::Uplevel(level) => {
+                let mut scope =
+                    super::types::Scope::new(super::types::ScopeKind::Uplevel, level.clone());
+                scope.body_span = body;
+                self.open_child_scope(scope, &outer)
+            }
+        };
+        let path = opened.unwrap_or(outer);
+        syntax
+            .frame_scopes
+            .borrow_mut()
+            .insert(frame.script, path.clone());
+        path
     }
 
     /// Inner: ``Esc`` (bareword / quoted) and ``Str`` (braced)
@@ -5937,6 +6095,7 @@ impl Analyser {
                     is_mathfunc_call: false,
                     ensemble_dispatch: None,
                     subcommand_word: None,
+                    command_end: None,
                 },
             );
         }
@@ -7270,6 +7429,11 @@ fn segment_argc(seg: &SegmentedCommand) -> Option<usize> {
     Some(seg.argv.len().saturating_sub(1))
 }
 
+/// Offset just past a word, its closing delimiter included.
+fn word_end(word: Token) -> u32 {
+    word.span.end() + u32::from(word.content_offset)
+}
+
 /// The content span of a nested command's first argument when it is a literal
 /// word (the `[...]` counterpart of [`Analyser::literal_subcommand_word`]).
 fn nested_subcommand_word(sm: &SourceMap<'_>, seg: &SegmentedCommand) -> Option<Span> {
@@ -7336,17 +7500,18 @@ fn record_command_invocations(
     if let (Some(&head), Some(name)) = (seg.argv.first(), seg.texts.first())
         && !name.is_empty()
     {
-        collected.heads.push((
+        collected.push((
             name.clone(),
             head.span,
             segment_argc(seg),
             None,
             nested_subcommand_word(sm, seg),
+            seg.argv.last().map(|&word| word_end(word)),
         ));
     }
     let name = nested_registry_head(seg, Some(collected.bindings));
     if let (Some(registry), Some(name)) = (registry, name) {
-        record_nested_command_prefixes(sm, registry, name, seg, &mut collected.heads);
+        record_nested_command_prefixes(sm, registry, name, seg, collected);
     }
     // Nested ``[...]`` substitutions in any position (args, or embedded
     // in a quoted word — both are `Cmd` tokens in the command's token
@@ -7355,7 +7520,7 @@ fn record_command_invocations(
         if tok.kind == TokenType::Cmd {
             collect_substitution_heads(sm, registry, *tok, config, collected, region);
         } else if tok.kind == TokenType::ExprSugar {
-            collected.expr_tokens.push(*tok);
+            collected.push_expr(*tok);
             collect_expr_substitutions(sm, registry, *tok, config, collected);
         }
     }
@@ -7383,10 +7548,28 @@ fn record_command_invocations(
         // that resolution is deferred to the owning `&mut self` walk.
         for index in registry.arg_indices_for_role(name, &args, ArgRole::Expr) {
             if let Some(&tok) = arg_tokens.get(index) {
-                collected.expr_tokens.push(tok);
+                collected.push_expr(tok);
                 collect_expr_substitutions(sm, Some(registry), tok, config, collected);
             }
         }
+    }
+}
+
+/// Whether the words after the script at `index` become further words of its
+/// last command, as `namespace inscope` adds them.
+fn appends_list_words(registry: &CommandRegistry, name: &str, args: &[&str], index: usize) -> bool {
+    index + 1 < args.len()
+        && registry
+            .invocation_traits(name, args, registry.own_surface_query())
+            .contains(tcl_registry::Traits::SCRIPT_APPENDS_LIST_ARGS)
+}
+
+/// The span of a script joined from the arguments of `seg` from `first` on.
+fn concatenated_span(seg: &SegmentedCommand, first: usize) -> Span {
+    let words = seg.arg_tokens().get(first..).unwrap_or_default();
+    match (words.first(), words.last()) {
+        (Some(from), Some(to)) => Span::new(from.span.start(), to.span.end()),
+        _ => seg.span,
     }
 }
 
@@ -7400,7 +7583,11 @@ fn record_nested_body_invocations(
     collected: &mut NestedHeads<'_>,
 ) {
     let syntax = collected.syntax;
-    let mut record_script = |segments: NestedSegments| {
+    let mut record_script = |segments: NestedSegments, script: Span| {
+        let enclosing = collected.frame.clone();
+        if let Some(frame) = NestedFrame::of(registry, name, seg, script, enclosing.as_ref()) {
+            collected.frame = Some(frame);
+        }
         for inner in segments.iter() {
             record_command_invocations(
                 sm,
@@ -7411,27 +7598,31 @@ fn record_nested_body_invocations(
                 NestedCommandRegion::ScriptArgument,
             );
         }
+        collected.frame = enclosing;
     };
     if seg.expand_word.is_none()
         && let Some(index) = concatenating_body_index(registry, name, args)
         && let Some(segments) = syntax.concatenated_script(sm, seg, index, config)
     {
-        record_script(segments);
+        record_script(segments, concatenated_span(seg, index));
         return;
     }
     let case_list = case_list_argument(registry, name, args);
     for (index, text, token) in written_body_arguments(registry, name, args, seg.arg_tokens()) {
+        if appends_list_words(registry, name, args, index) {
+            continue;
+        }
         if let Some((case, list_index)) = case_list
             && list_index == index
         {
             let list = syntax.case_list(sm, text, token, &case, config);
             for (_, arm) in &list.clauses {
                 if let Some(arm_token) = case_script_token(&case, arm) {
-                    record_script(syntax.segments(sm, arm_token, config));
+                    record_script(syntax.segments(sm, arm_token, config), arm_token.span);
                 }
             }
         } else {
-            record_script(syntax.segments(sm, token, config));
+            record_script(syntax.segments(sm, token, config), token.span);
         }
     }
 }
@@ -7443,7 +7634,7 @@ fn record_nested_command_prefixes(
     registry: &CommandRegistry,
     name: &str,
     seg: &SegmentedCommand,
-    out: &mut Vec<CollectedHead>,
+    collected: &mut NestedHeads<'_>,
 ) {
     let words = CommandPrefixWords {
         texts: seg.texts.get(1..).unwrap_or_default(),
@@ -7459,7 +7650,7 @@ fn record_nested_command_prefixes(
     for inv in
         crate::signature_scan::command_prefix::command_prefix_invocations(registry, name, words)
     {
-        out.push((inv.head, inv.span, None, Some(inv.appended), None));
+        collected.push((inv.head, inv.span, None, Some(inv.appended), None, None));
     }
 }
 
@@ -7494,7 +7685,7 @@ fn collect_expr_substitutions(
                     NestedCommandRegion::Expression,
                 );
             } else if tok.kind == TokenType::ExprSugar {
-                collected.expr_tokens.push(*tok);
+                collected.push_expr(*tok);
                 collect_expr_substitutions(sm, registry, *tok, config, collected);
             }
         }
@@ -7620,6 +7811,7 @@ fn collect_nested_segment(
         segment: seg,
         region,
         execution,
+        frame: walk.frame.clone(),
     };
     // Native-stack safety net: this and
     // `collect_substitution_segments_at` mutually recurse once per nested
@@ -7691,7 +7883,9 @@ fn collect_nested_bodies(
         } else {
             InterpreterExecution::Possible.within(execution)
         };
-        collect_nested_script_segments(walk, &script, out, depth, entry);
+        let span = concatenated_span(seg, index);
+        let frame = NestedFrame::of(registry, name, seg, span, walk.frame.as_ref());
+        collect_nested_script_segments(&walk.within(frame), &script, out, depth, entry);
         return;
     }
     let default_execution = if same_frame_script && concat_index.is_none() {
@@ -7710,6 +7904,9 @@ fn collect_nested_bodies(
     );
     let case_list = case_list_argument(registry, name, args);
     for (index, text, token) in written_body_arguments(registry, name, args, seg.arg_tokens()) {
+        if appends_list_words(registry, name, args, index) {
+            continue;
+        }
         if let Some((case, list_index)) = case_list
             && list_index == index
         {
@@ -7751,7 +7948,8 @@ fn collect_nested_bodies(
                 registry.own_surface_query(),
             );
             let body = script_entry_execution(timing, entry).within(execution);
-            collect_nested_script(walk, token, out, depth, body);
+            let frame = NestedFrame::of(registry, name, seg, token.span, walk.frame.as_ref());
+            collect_nested_script(&walk.within(frame), token, out, depth, body);
         }
     }
 }
@@ -7971,6 +8169,7 @@ fn collect_segment_recursive(
         config,
         syntax: &syntax,
         bindings: None,
+        frame: None,
     };
     collect_nested_segment(
         &walk,
@@ -8029,14 +8228,10 @@ fn concatenating_body_index(
 ) -> Option<usize> {
     use tcl_registry::Traits;
 
+    let traits = registry.invocation_traits(name, args, registry.own_surface_query());
     if args.len() < 2
-        || !registry
-            .get(name)?
-            .traits
-            .contains(Traits::SCRIPT_CONCATENATES_ARGS)
-        || registry
-            .invocation_traits(name, args, registry.own_surface_query())
-            .contains(Traits::SCRIPT_APPENDS_LIST_ARGS)
+        || !traits.contains(Traits::SCRIPT_CONCATENATES_ARGS)
+        || traits.contains(Traits::SCRIPT_APPENDS_LIST_ARGS)
     {
         return None;
     }

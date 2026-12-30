@@ -35,7 +35,9 @@
 2	tcl-bigip::retry_reentry	test	tcl-bigip	retry_reentry
 2	tcl-bigip::timer_context	test	tcl-bigip	timer_context
 2	tcl-cache	lib	tcl-cache	tcl_cache
+2	tcl-cli::issue_examples_cli_opt	test	tcl-cli	issue_examples_cli_opt
 2	tcl-cli::value_transfers_cli_opt	test	tcl-cli	value_transfers_cli_opt
+2	tcl-cli::w210_tcltest_scripts	test	tcl-cli	w210_tcltest_scripts
 2	tcl-compiler::alias_scoping	test	tcl-compiler	alias_scoping
 2	tcl-compiler::codegen	test	tcl-compiler	codegen
 2	tcl-compiler::codegen_golden	test	tcl-compiler	codegen_golden
@@ -138,6 +140,7 @@
 3	tcl-cli::expr_word_listing	test	tcl-cli	expr_word_listing
 3	tcl-cli::hostname_regex	test	tcl-cli	hostname_regex
 3	tcl-cli::irules_parser_recovery	test	tcl-cli	irules_parser_recovery
+3	tcl-cli::opt_other_irules	test	tcl-cli	opt_other_irules
 3	tcl-cmd-core	lib	tcl-cmd-core	tcl_cmd_core
 3	tcl-compiler::body_command_dis_oracle	test	tcl-compiler	body_command_dis_oracle
 3	tcl-compiler::command_resolution_conformance	test	tcl-compiler	command_resolution_conformance
@@ -211,6 +214,7 @@
 3	tcl-vm::error_info_text_e2e	test	tcl-vm	error_info_text_e2e
 3	tcl-vm::legacy_variable_traces_e2e	test	tcl-vm	legacy_variable_traces_e2e
 3	tcl-vm::literal_index_encoding_e2e	test	tcl-vm	literal_index_encoding_e2e
+3	tcl-vm::list_element_escapes_e2e	test	tcl-vm	list_element_escapes_e2e
 3	tcl-vm::tclsh_parity_e2e	test	tcl-vm	tclsh_parity_e2e
 3	tcl-vm::mathfunc_derivation_e2e	test	tcl-vm	mathfunc_derivation_e2e
 3	tcl-vm::namespace_surface_e2e	test	tcl-vm	namespace_surface_e2e
@@ -249,11 +253,13 @@
 4	tcl-cli::miscompile_cli_structure	test	tcl-cli	miscompile_cli_structure
 4	tcl-cli::miscompile_cli_opt	test	tcl-cli	miscompile_cli_opt
 4	tcl-cli::regex_correctness	test	tcl-cli	regex_correctness
+1	tcl-cli::computed_expressions_cli_opt	test	tcl-cli	computed_expressions_cli_opt
 1	tcl-cli::global_readers_cli_opt	test	tcl-cli	global_readers_cli_opt
 1	tcl-cli::loop_headers_cli_opt	test	tcl-cli	loop_headers_cli_opt
 4	tcl-cli::script_reads_cli_opt	test	tcl-cli	script_reads_cli_opt
 5	tcl-cli::if_condition_words_cli_opt	test	tcl-cli	if_condition_words_cli_opt
 4	tcl-cli::command_takeover_cli_opt	test	tcl-cli	command_takeover_cli_opt
+4	tcl-cli::stored_code_cli_opt	test	tcl-cli	stored_code_cli_opt
 4	tcl-cli::unnamed_observers_cli_opt	test	tcl-cli	unnamed_observers_cli_opt
 4	tcl-cli::target_source_reads_cli	test	tcl-cli	target_source_reads_cli
 4	tcl-cli::tcltest_corpus_cli	test	tcl-cli	tcltest_corpus_cli
@@ -345,8 +351,11 @@
 5	tcl-bigip-query::integration	test	tcl-bigip-query	integration
 5	tcl-bigip-query::x509_only	test	tcl-bigip-query	x509_only
 5	tcl-cli::baseline	test	tcl-cli	baseline
+5	tcl-cli::computed_names_cli_opt	test	tcl-cli	computed_names_cli_opt
+5	tcl-cli::followed_values_cli	test	tcl-cli	followed_values_cli
 5	tcl-cli::explorer_gui	test	tcl-cli	explorer_gui
 5	tcl-cli::nested_script_writes_cli_opt	test	tcl-cli	nested_script_writes_cli_opt
+5	tcl-cli::other_frame_code_cli_opt	test	tcl-cli	other_frame_code_cli_opt
 5	tcl-cli::pkg_build	test	tcl-cli	pkg_build
 5	tcl-cli::pkg_verbs	test	tcl-cli	pkg_verbs
 5	tcl-cli::rebound_builtin_variables_cli_opt	test	tcl-cli	rebound_builtin_variables_cli_opt
@@ -385,6 +394,7 @@
 5	tcl-lsp-core::command_prefix_integration	test	tcl-lsp-core	command_prefix_integration
 5	tcl-lsp-core::datagroup_residual	test	tcl-lsp-core	datagroup_residual
 5	tcl-lsp-core::force_import_shadow_consumers	test	tcl-lsp-core	force_import_shadow_consumers
+5	tcl-lsp-core::layout_tclsh_parity	test	tcl-lsp-core	layout_tclsh_parity
 5	tcl-lsp-core::lsp_providers	test	tcl-lsp-core	lsp_providers
 5	tcl-lsp-core::mathfunc_and_word_recognition	test	tcl-lsp-core	mathfunc_and_word_recognition
 5	tcl-lsp-core::minify_residual	test	tcl-lsp-core	minify_residual

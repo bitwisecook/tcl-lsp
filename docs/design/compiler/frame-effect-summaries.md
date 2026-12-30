@@ -50,6 +50,10 @@ followed the body (`cfg_builder/called_bodies.rs`, #3287):
 - a coroutine's command, as an `uplevel #0` body, since it runs directly above
   the global frame.
 
+Every function that encloses such a body reads it, so the builders of one
+module share the lowered scripts (`LoweredScripts`): nested `namespace eval`s
+are lowered once, not once per level (#3571).
+
 A computed script, prefix or option that may take a prefix is read as a call
 of a computed command. A stored callback runs later and belongs to
 `deferred_writes`. A lambda a body applies runs in a frame of its own, so
@@ -79,6 +83,7 @@ doc for transcripts):
 |---|---|---|
 | `upvar 1 x y` / `upvar x y` | the caller | `UpvarInfo` named binding |
 | `upvar #0 g l` / `uplevel #0 {…}` | the global frame | `GlobalWriteInfo` |
+| `upvar 0 ::g l`, `upvar 0 $t l`, `global g; upvar 0 g l` | the global frame, as the linked name is qualified, may be, or is itself a link (#3436) | `GlobalWriteInfo` |
 | `upvar 0 x y` / `uplevel 0 {…}` | the callee's own frame | neither (no cross-frame effect) |
 | `upvar 2 …` / `upvar $lvl …` / `uplevel 2 …` | further out / unknown | `UpvarInfo` opaque widening |
 

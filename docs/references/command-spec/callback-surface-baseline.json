@@ -22,6 +22,10 @@
       "location": "dynamic-arg-role"
     },
     {
+      "owner": "::tcl::unsupported::timerate",
+      "location": "arg[0]"
+    },
+    {
       "owner": "after idle",
       "location": "dynamic-arg-role"
     },
@@ -470,6 +474,10 @@
       "location": "arg[0]"
     },
     {
+      "owner": "html::extractParam",
+      "location": "dynamic-arg-role"
+    },
+    {
       "owner": "http::geturl",
       "location": "option -queryprogress value"
     },
@@ -711,6 +719,10 @@
     },
     {
       "owner": "namespace which",
+      "location": "dynamic-arg-role"
+    },
+    {
+      "owner": "ncgi::import",
       "location": "dynamic-arg-role"
     },
     {
@@ -1006,6 +1018,10 @@
       "location": "option -empty-command value"
     },
     {
+      "owner": "tcl::unsupported::timerate",
+      "location": "arg[0]"
+    },
+    {
       "owner": "tcltest::configure",
       "location": "option -load value"
     },
@@ -1068,6 +1084,10 @@
     {
       "owner": "text tag",
       "location": "dynamic-script-timing"
+    },
+    {
+      "owner": "tie::info",
+      "location": "dynamic-arg-role"
     },
     {
       "owner": "time",

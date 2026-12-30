@@ -184,6 +184,20 @@ pub(crate) fn skipped_writes(
     skipped
 }
 
+/// Whether `place`, unset before, is set after `script` in the frame of
+/// `caller`; `Pending` where the script never completes.
+pub(crate) fn existence_after(
+    script: &str,
+    place: &str,
+    caller: (&crate::cfg::Function, &CommandRegistry),
+) -> Existence {
+    let places = HashMap::from([(place.to_owned(), Existence::Unbound)]);
+    let solved = solve(script, &places, caller);
+    solved
+        .first()
+        .map_or(Existence::MayBound, |(_, fact)| *fact)
+}
+
 /// Whether each of `names` is set after the scripts of `steps`, where none was
 /// before: what the values in the scripts prove.
 fn solved_writes<'n>(
@@ -239,8 +253,9 @@ fn solve(
         return each(Existence::MayBound);
     }
     let ssa = crate::ssa::build_ssa_for_entry(&cfg, registry, config, None);
+    let mutations = crate::command_binding::scan_module_command_mutations(&module, registry);
     let solved = crate::taint::solve_constants(
-        &module,
+        (&module, &mutations),
         (&cfg, &ssa),
         &(HashMap::new(), places.clone()),
         registry,

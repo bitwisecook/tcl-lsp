@@ -157,7 +157,7 @@ impl Proof<'_> {
                     let Some(block) = function.ssa.blocks.get(&id) else {
                         continue;
                     };
-                    if function.dynamic_barrier_blocks_value_motion()
+                    if !function.dynamic_names.is_clear()
                         || self.cu.ir_module.has_dynamic_variable_trace
                         || self.cu.ir_module.traced_variables.contains(name)
                     {

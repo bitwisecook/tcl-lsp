@@ -40,6 +40,7 @@ pub fn spec() -> CommandSpec {
         }),
         forms: FORMS,
         arg_roles: &[
+            (0, ArgRole::VarRead),
             (0, ArgRole::VarWrite),
             (2, ArgRole::VarWrite),
             (3, ArgRole::VarWrite),

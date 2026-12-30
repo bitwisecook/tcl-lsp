@@ -360,6 +360,34 @@ mod read_before_set_tps {
         ));
     }
 
+    /// A command that reads one of its targets does not read the others.
+    #[test]
+    fn a_store_before_a_target_that_a_package_command_only_writes_is_dead() {
+        let of = |source: &str| -> Vec<String> {
+            let mut found = codes(source, "tcl8.6");
+            found.retain(|code| ["W210", "W211", "W220"].contains(&code.as_str()));
+            found
+        };
+        for call in [
+            "cmdline::getopt list {a.arg} v other",
+            "cmdline::getKnownOpt list {a.arg} v other",
+            "asn::asnGetInteger list v",
+        ] {
+            let unread = format!("proc p {{list}} {{\nset v 1\n{call}\nputs $list\n}}\n");
+            assert_eq!(of(&unread), ["W211"], "{unread}");
+            let replaced = format!("proc p {{list}} {{\nset v 1\n{call}\nreturn $v\n}}\n");
+            assert_eq!(of(&replaced), ["W220"], "{replaced}");
+            let caught = format!("proc p {{list}} {{\nset v 1\ncatch {{{call}}}\nreturn $v\n}}\n");
+            assert!(of(&caught).is_empty(), "{caught}");
+        }
+        for call in ["struct::list swap v 0 1", "struct::list delete v x"] {
+            let stored = format!("proc p {{}} {{\nset v {{a b}}\n{call}\nreturn $v\n}}\n");
+            assert!(of(&stored).is_empty(), "{stored}");
+            let absent = format!("proc p {{}} {{\n{call}\nreturn $v\n}}\n");
+            assert_eq!(of(&absent), ["W210"], "{absent}");
+        }
+    }
+
     /// Safe read-modify-write is a registry and dialect fact, rather than a
     /// blanket `reads_own_defs` exemption. Tcl 8.6's declared
     /// self-initialisers are silent, while `incr` under Tcl 8.4 keeps W210.
@@ -428,4 +456,30 @@ mod read_before_set_tps {
             "profile-less lowering must not claim Tcl 8.5+ incr semantics"
         );
     }
+}
+
+/// A template held in a variable silences the method that runs it, and no
+/// other method of the file (#3344).
+#[test]
+fn a_template_in_one_method_leaves_the_reports_of_the_others() {
+    for template in [
+        "puts [subst $t]",
+        "puts \"[subst $t]\"",
+        "puts [subst -nocommands $t]",
+        "puts [subst \"a $t\"]",
+        "puts [expr {[subst $t]}]",
+        "subst $t",
+    ] {
+        let source = format!(
+            "oo::class create a {{\n\
+             method r {{}} {{ set msg [clock seconds]; set q 1; set q 2; puts $q$zz }}\n\
+             method c {{t}} {{ {template} }}\n}}\n"
+        );
+        for code in ["W210", "W211", "W220"] {
+            assert!(fires(&source, code), "{code}\n{source}");
+        }
+    }
+    let evaluated =
+        "oo::class create a {\n method r {} { set msg 1 }\n method c {t} { eval $t }\n}\n";
+    assert!(!fires(evaluated, "W211"));
 }

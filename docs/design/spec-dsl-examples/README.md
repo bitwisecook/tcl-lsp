@@ -213,6 +213,14 @@ arg 2 -appends {Exactly 2}
 | `-appends {Exactly N}` | `command_prefixes` (implies `-role CommandPrefix`) |
 | `-plus-appends` | `plus_append_args` (since 2.3) |
 
+A row holds one role. A word with two roles, such as a variable that the
+command reads and then writes, takes a second row for the same index:
+
+```tcl
+arg 0 -role VarRead
+arg 0 -role VarWrite
+```
+
 Indices are 0-based after the command name, or after the subcommand word
 inside a `subcommand` block — the same coordinates the registry uses. An
 index above 255 is dropped with a notice, matching the `u8` tables.
@@ -1390,7 +1398,7 @@ schema order. "excluded" rows carry the reason.
 | `semantic_operation_windows` | `semantic_operation SPELLING -introduced V ?-deprecated V? ?-retired V?` | since 2.2; one row per window, beside the plain row. Repeatable, must not overlap, and a window the primary release does not settle selects nothing |
 | `completion` | **excluded** | `CompletionDescriptor` describes the command's *control-flow edges*, so a wrong value corrupts the CFG rather than one value — see "Why `completion` is excluded and `const_fold` is not". The traits `BREAKS_LOOP` / `CONTINUES_LOOP` / `CATCHABLE_THROW` stay authorable and cover the standard codes |
 | `assigns_variable_at` | `assigns_variable_at N` |  |
-| `safe_on_uninit` | `safe_on_uninit {SET …}` |  |
+| `safe_on_uninit` | `safe_on_uninit {SET …}` | `{}` says no dialect creates the variable; leaving the row out says nothing |
 | `const_fold` | `const_fold {words ctx} { … }` \| `-native ID` | emitter verb `fold VALUE`; no call = no fold |
 | `const_fold_versioned` | `const_fold_versioned {words ctx} { … }` \| `-native ID` | same, with `tcl-version` in `ctx` |
 | `lowering_hook` | `lowering_hook -native ID` | closed catalogue |
@@ -1530,7 +1538,7 @@ schema order. "excluded" rows carry the reason.
 | `deprecated_version` | `deprecated_version V` | `Lifecycle.deprecated` |
 | `retired_version` | `retired_version V` | `Lifecycle.retired` |
 | `deprecation_fix` | `deprecation_fix -replace WORD -description {…} -safety S` | `Lifecycle.deprecation_fix`; an option row spells the same data as one block word, `-deprecation-fix {…}`. The contextual-callback variant is reference-only at both levels |
-| `safe_on_uninit` | `safe_on_uninit {SET …}` |  |
+| `safe_on_uninit` | `safe_on_uninit {SET …}` | `{}` says no dialect creates the variable; leaving the row out says nothing |
 | `loop_list_header` | `loop_list_header ?yes\|no?` |  |
 | `creates_scope_alias` | `creates_scope_alias ?yes\|no?` |  |
 | `inferred_storage_type` | `inferred_storage_type Dict\|List\|Array` |  |

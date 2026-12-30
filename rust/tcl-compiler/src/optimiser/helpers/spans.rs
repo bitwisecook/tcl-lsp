@@ -118,6 +118,28 @@ pub fn full_rewrite_span(source: &str, span: Span) -> Span {
     Span::new(span.start(), u32::try_from(end).unwrap_or(span.end()))
 }
 
+/// The whole written word the condition span `span` denotes, the closer of its
+/// last fragment included: a span stops one byte short of it, whether the
+/// fragment is the word (`{$x eq {}}`) or ends it (`![info exists a]`, `!${a}`).
+#[must_use]
+pub fn condition_word_span(source: &str, span: Span, config: tcl_lexer::LexerConfig) -> Span {
+    let start = span.start();
+    // The closer of a quoted or braced word is the word's, not a fragment's.
+    if matches!(source.as_bytes().get(start as usize), Some(b'"' | b'{')) {
+        return tcl_lexer::word_span_at(source, span);
+    }
+    let range = start as usize..(span.end() as usize + 1).min(source.len());
+    source
+        .get(range)
+        .and_then(|word| {
+            let commands =
+                crate::segmenter::segment_commands_with_offset_and_config(word, start, config);
+            crate::segmenter::written_word_span(commands.first()?.word_fragments.first()?, source)
+        })
+        .filter(|word| word.end() >= span.end())
+        .unwrap_or_else(|| tcl_lexer::word_span_at(source, span))
+}
+
 /// Extend a statement's span over the whole source line it occupies — back to
 /// the start of its indentation, and forward over its trailing newline — so
 /// removing the statement removes its line rather than leaving a blank one.
@@ -158,6 +180,50 @@ pub fn line_delete_span(source: &str, span: Span) -> Span {
         u32::try_from(start).unwrap_or(span.start()),
         u32::try_from(end).unwrap_or(span.end()),
     )
+}
+
+/// The edit that puts `comment` on a line of its own above the statement at
+/// `stmt`. `None` where the comment is there already, where the statement does
+/// not follow `{`, `;` or a line end, so a comment could change the script, or
+/// where the comment holds a character that could end the script around it.
+#[must_use]
+pub fn comment_above(source: &str, stmt: Span, comment: &str) -> Option<(Span, String)> {
+    let start = stmt.start() as usize;
+    if comment.contains(['{', '}', '[', ']', '"', '\\', '\n', '\r']) {
+        return None;
+    }
+    let before = source.get(..start)?;
+    let anchor = before.trim_end_matches([' ', '\t']);
+    let Some(opener) = anchor.chars().next_back() else {
+        // The first statement of the document: the edit takes its first
+        // character, so that it overlaps an edit of the statement.
+        let first = source[start..].chars().next()?;
+        let end = u32::try_from(start + first.len_utf8()).ok()?;
+        return Some((Span::new(stmt.start(), end), format!("{comment}\n{first}")));
+    };
+    let line = &before[before.rfind('\n').map_or(0, |at| at + 1)..];
+    let indent = &line[..line.len() - line.trim_start().len()];
+    let mut from = anchor.len() - opener.len_utf8();
+    let text = match opener {
+        '\n' => {
+            let above = anchor.trim_end_matches(['\r', '\n']);
+            if above.ends_with('\\') || above.lines().next_back()?.trim() == comment {
+                return None;
+            }
+            let edit = format!("{indent}{comment}\n{indent}");
+            if indent.is_empty() {
+                format!("\n{edit}")
+            } else {
+                // Leave the line end to an edit of the line above.
+                from = anchor.len();
+                edit
+            }
+        }
+        '{' | ';' => format!("{opener}\n{indent}    {comment}\n{indent}    "),
+        _ => return None,
+    };
+    let from = u32::try_from(from).ok()?;
+    Some((Span::new(from, stmt.start()), text))
 }
 
 /// Compute the deletion range for a statement being removed, swallowing
@@ -287,6 +353,60 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn condition_word_span_includes_the_closer_of_the_last_fragment() {
+        for word in [
+            "{1 < 2}",
+            "{$x eq {}}",
+            "{}",
+            "$a",
+            "${a}",
+            "!${a}",
+            "[f]",
+            "![info exists a]",
+            "![f]||[g]",
+            "!$a(x)",
+            "![f]&&1",
+            r#"![f "]"]"#,
+            "\"[f]\"",
+            "\"$b == 2\"",
+            "\"2 == $b\"",
+            "\"2 == ${b}\"",
+        ] {
+            let source = format!("if {word} {{}}");
+            let commands = crate::segmenter::segment_commands(&source);
+            let span = commands[0].argv[1].span;
+            let whole = condition_word_span(&source, span, tcl_lexer::LexerConfig::default());
+            assert_eq!(&source[whole.as_range()], word);
+        }
+    }
+
+    #[test]
+    fn a_comment_goes_above_its_statement_once() {
+        let add = |source: &str| {
+            let at = u32::try_from(source.find("set v").unwrap()).unwrap();
+            comment_above(source, Span::new(at, at + 7), "# c").map(|(span, text)| {
+                let mut out = source.to_owned();
+                out.replace_range(span.as_range(), &text);
+                out
+            })
+        };
+        let lines = add("when E {\n    set v 1\n}").unwrap();
+        assert_eq!(lines, "when E {\n    # c\n    set v 1\n}");
+        assert_eq!(add(&lines), None);
+        assert_eq!(
+            add("when E { set v 1 }").unwrap(),
+            "when E {\n    # c\n    set v 1 }"
+        );
+        assert_eq!(
+            add("  a; set v 1").unwrap(),
+            "  a;\n      # c\n      set v 1"
+        );
+        assert_eq!(add("set v 1").unwrap(), "# c\nset v 1");
+        assert_eq!(add("puts [set v 1]"), None);
+        assert_eq!(add("puts \"set v 1\""), None);
+    }
 
     #[test]
     fn full_rewrite_span_balanced_span_unchanged() {

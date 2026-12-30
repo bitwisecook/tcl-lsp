@@ -31,24 +31,6 @@ use tcl_syntax::value::ValueOps;
 
 use crate::error::CmdError;
 
-/// Format a failed namespace member lookup for the release's dispatcher.
-#[must_use]
-pub fn subcommand_error<T: AsRef<[u8]>>(
-    available: &[T],
-    word: &[u8],
-    release: tcl_dialect::TclVersion,
-) -> Vec<u8> {
-    if release < tcl_dialect::TclVersion::V8_6 {
-        let ambiguous = matches!(
-            crate::prefix::scan(available, word, false),
-            crate::prefix::Resolution::Ambiguous
-        );
-        crate::prefix::bad_key_message(available, b"option", word, ambiguous)
-    } else {
-        crate::ensemble::unknown_subcommand_message(available, word, true, b"::tcl::namespace")
-    }
-}
-
 /// The byte range `(start, end)` of the last `::` separator **run** (two or more
 /// consecutive colons) in `s`: `s[..start]` is the qualifier, `s[end..]` the
 /// tail. `None` when there is no `::`. Mirrors C Tcl's `TclGetNamespaceForQualName`
@@ -404,6 +386,15 @@ pub fn variable_fqn<O: Namespaces + ?Sized>(
 ) -> Option<String> {
     variable_fqn_bytes(ops, name.as_bytes(), profile)
         .map(|fqn| String::from_utf8_lossy(&fqn).into_owned())
+}
+
+/// `proc` or `coroutine` creating `name` in a namespace that does not exist.
+#[must_use]
+pub fn unknown_procedure_namespace(name: &str, error_code: &str) -> CmdError {
+    CmdError::with_error_code(
+        format!("can't create procedure \"{name}\": unknown namespace"),
+        error_code,
+    )
 }
 
 /// `namespace origin command` over a **byte-valued** name — the fully-qualified

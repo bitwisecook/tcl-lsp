@@ -32,7 +32,9 @@
 
 use tcl_dialect::model::{Family, SpecSurface, SurfaceQuery};
 use tcl_dialect::{DialectProfile, TclVersion};
-use tcl_lexer::word_parts::{SpannedPart, SubstFlags, VarRef, WordPart as Part};
+use tcl_lexer::word_parts::{
+    SpannedPart, SubstFlags, VarRef, WordPart as Part, decompose_spanned_raw_indices,
+};
 use tcl_lexer::{LexerConfig, Span};
 
 use crate::abbrev::PrefixMatching;
@@ -316,26 +318,28 @@ fn template_plan(
         backslashes: kinds.backslashes,
         ..SubstFlags::default()
     };
-    record(&text, base.unwrap_or(0), 0, flags, config, &mut plan).then_some(plan)
+    let parts = decompose_spanned_raw_indices(text.as_bytes(), flags, config);
+    let base = base.unwrap_or(0);
+    record(&text, &parts, base, 0, flags, config, &mut plan).then_some(plan)
 }
 
-/// Record the substitutions `text` performs under `flags` into `plan`, each
-/// span `base + offset` into the word; `false` when a construct `subst`
-/// rejects stops it there. An array index substitutes every kind whatever `flags` say —
-/// `Tcl_ParseVarName` parses it with `TCL_SUBST_ALL`, so `subst -nocommands
-/// {$a([b])}` runs `b` — and its reads, scripts and escapes are recorded
-/// beside the read that holds it.
+/// Record the substitutions `text`, decomposed into `parts` under `flags`,
+/// performs into `plan`, each span `base + offset` into the word; `false` when
+/// a construct `subst` rejects stops it there. An array index substitutes every
+/// kind whatever `flags` say — `Tcl_ParseVarName` parses it with
+/// `TCL_SUBST_ALL`, so `subst -nocommands {$a([b])}` runs `b` — and its reads,
+/// scripts and escapes are recorded beside the read that holds it.
 fn record(
     text: &str,
+    parts: &[SpannedPart<'_>],
     base: u32,
     offset: usize,
     flags: SubstFlags,
     config: LexerConfig,
     plan: &mut TemplateWordPlan,
 ) -> bool {
-    for SpannedPart { part, start, end } in
-        tcl_lexer::word_parts::decompose_spanned(text.as_bytes(), flags, config)
-    {
+    for SpannedPart { part, start, end } in parts {
+        let (start, end) = (*start, *end);
         let span = offset_span(base, offset + start, offset + end);
         match part {
             Part::Text(_) if flags.backslashes => {
@@ -362,22 +366,19 @@ fn record(
                 let key = index
                     .as_ref()
                     .and_then(|_| text.get(from..end.saturating_sub(1)));
-                if let Some(key) = key
-                    && !record(
-                        key,
-                        base,
-                        offset + from,
-                        SubstFlags::default(),
-                        config,
-                        plan,
-                    )
-                {
-                    return false;
+                let mut element = None;
+                if let Some(key) = key {
+                    let flags = SubstFlags::default();
+                    let parts = decompose_spanned_raw_indices(key.as_bytes(), flags, config);
+                    if !record(key, &parts, base, offset + from, flags, config, plan) {
+                        return false;
+                    }
+                    element = Some(literal_key(key, &parts));
                 }
                 plan.reads.push(VariableRead {
                     span,
                     name: String::from_utf8_lossy(name).into_owned(),
-                    element: key.map(|key| literal_key(key, config)),
+                    element,
                 });
             }
             Part::Command(script) => plan.script_regions.push(ScriptRegion {
@@ -394,13 +395,12 @@ fn record(
     true
 }
 
-/// An array index's key: its value when the index substitutes nothing but
-/// escapes, else the index as the source spells it, which names no one key.
-fn literal_key(index: &str, config: LexerConfig) -> String {
-    let parts =
-        tcl_lexer::word_parts::decompose_spanned(index.as_bytes(), SubstFlags::default(), config);
+/// The key of the array index `index`, decomposed into `parts`: its value when
+/// it substitutes nothing but escapes, else the index as the source spells it,
+/// which names no one key.
+fn literal_key(index: &str, parts: &[SpannedPart<'_>]) -> String {
     let mut key = String::new();
-    for SpannedPart { part, .. } in &parts {
+    for SpannedPart { part, .. } in parts {
         let Part::Text(text) = part else {
             return index.to_owned();
         };

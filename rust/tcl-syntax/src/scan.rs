@@ -34,9 +34,11 @@
 //! the `%n$` index range, and the variable/specifier count) depend on the call
 //! and stay with the runtime.
 
-/// A C size modifier on a scan conversion. Tcl treats every integer as a wide,
-/// so these are parsed and then discarded by the matcher; they survive here only
-/// because a "longer"/"big" modifier on `%c`/`%n`/`%s`/`%[` is an *error*.
+use tcl_dialect::TclVersion;
+
+/// A C size modifier on a scan conversion. It bounds the
+/// value an integer conversion returns, and a "longer"/"big" modifier on
+/// `%c`/`%n`/`%s`/`%[` is an *error*.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SizeModifier {
     /// `h` — short. (No effect, and never an error.)
@@ -105,7 +107,7 @@ pub struct ScanConversion {
     pub xpg_index: Option<u32>,
     /// Field width, if present (`0` is kept as written).
     pub width: Option<usize>,
-    /// Size modifier (parsed, discarded by the matcher).
+    /// Size modifier.
     pub size: Option<SizeModifier>,
     /// The conversion verb (`d`/`s`/`x`/`c`/`[`/`n`/`%`/…). `%` denotes the `%%`
     /// literal-percent conversion.
@@ -123,6 +125,12 @@ pub enum ScanSpecError {
     WidthOnChar,
     /// A "longer"/"big" size modifier on `%c`/`%n`/`%s`/`%[` (carries the verb).
     SizeModifier(char),
+    /// The 8.4 spelling of [`Self::SizeModifier`].
+    LongModifier(char),
+    /// `%llu` in 8.5 and 8.6.
+    UnsignedBig,
+    /// A field width past what 9.0 and later hold (carries it).
+    WidthLimit(u64),
     /// An unrecognised conversion character (carries it; `'\0'` at end of input).
     BadConversion(char),
 }
@@ -140,26 +148,117 @@ impl ScanSpecError {
             ScanSpecError::SizeModifier(v) => {
                 format!("field size modifier may not be specified in %{v} conversion")
             }
-            ScanSpecError::BadConversion(c) => {
-                let shown = if *c == '\0' {
-                    String::new()
-                } else {
-                    c.to_string()
-                };
-                format!("bad scan conversion character \"{shown}\"")
+            ScanSpecError::LongModifier(v) => {
+                format!("'l' modifier may not be specified in %{v} conversion")
             }
+            ScanSpecError::UnsignedBig => "unsigned bignum scans are invalid".to_string(),
+            ScanSpecError::WidthLimit(width) => format!(
+                "specified field width {width} exceeds limit {}.",
+                MAX_WIDTH - 1
+            ),
+            ScanSpecError::BadConversion(c) => {
+                format!("bad scan conversion character \"{c}\"")
+            }
+        }
+    }
+
+    /// The last word of the `TCL FORMAT` error code this error leaves.
+    #[must_use]
+    pub const fn error_code(&self) -> &'static str {
+        match self {
+            Self::UnmatchedBracket => "BRACKET",
+            Self::WidthOnChar => "BADWIDTH",
+            Self::SizeModifier(_) | Self::LongModifier(_) => "BADSIZE",
+            Self::UnsignedBig => "BADUNSIGNED",
+            Self::WidthLimit(_) => "WIDTHLIMIT",
+            Self::BadConversion(_) => "BADTYPE",
         }
     }
 }
 
-/// Parse one conversion specifier, starting just past the `%` and advancing `i`
-/// past the whole specifier (verb and, for `%[`, the closing `]`). The `%%`
-/// literal-percent conversion parses to `verb == '%'`.
+/// `TCL_SIZE_MAX` of a 64-bit build.
+const MAX_WIDTH: u64 = i64::MAX as u64;
+
+/// What a conversion assigns to: the part of a specifier before its width.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScanTarget {
+    /// `*` — nothing.
+    Suppressed,
+    /// `n$` — the 1-based position written, saturated.
+    Position(u32),
+    /// The next one in order.
+    Next,
+}
+
+/// Read the `*` or `n$` of a specifier, starting just past the `%`.
+pub fn parse_target(fmt: &[char], i: &mut usize) -> ScanTarget {
+    if fmt.get(*i) == Some(&'*') {
+        *i += 1;
+        return ScanTarget::Suppressed;
+    }
+    // A digit run is a position only when a `$` follows; otherwise it is the
+    // width, left in place.
+    let (value, end) = decimal(fmt, *i);
+    if end > *i && fmt.get(end) == Some(&'$') {
+        *i = end + 1;
+        return ScanTarget::Position(u32::try_from(value).unwrap_or(u32::MAX));
+    }
+    ScanTarget::Next
+}
+
+/// [`parse_conversion_for`] under the newest release's grammar.
+///
+/// # Errors
+/// As [`parse_conversion_for`].
+pub fn parse_conversion(fmt: &[char], i: &mut usize) -> Result<ScanConversion, ScanSpecError> {
+    parse_conversion_for(fmt, i, TclVersion::V9_1)
+}
+
+/// Read a size modifier. `hh` is not one: a second `h` falls to the verb.
+fn parse_size(fmt: &[char], i: &mut usize, release: TclVersion) -> Option<SizeModifier> {
+    let peek = |k: usize| fmt.get(k).copied().unwrap_or('\0');
+    match peek(*i) {
+        'z' | 't' | 'j' | 'q' if release >= TclVersion::V9_0 => {
+            *i += 1;
+            Some(SizeModifier::Long)
+        }
+        'L' => {
+            *i += 1;
+            Some(if release >= TclVersion::V9_0 {
+                SizeModifier::Big
+            } else {
+                SizeModifier::Long
+            })
+        }
+        'l' => {
+            *i += 1;
+            if peek(*i) == 'l' && release >= TclVersion::V8_5 {
+                *i += 1;
+                Some(SizeModifier::Big)
+            } else {
+                Some(SizeModifier::Long)
+            }
+        }
+        'h' => {
+            *i += 1;
+            Some(SizeModifier::Short)
+        }
+        _ => None,
+    }
+}
+
+/// Parse one conversion specifier as `release` reads it, starting just past
+/// the `%` and advancing `i` past the whole specifier (verb and, for `%[`, the
+/// closing `]`). The `%%` literal-percent conversion parses to `verb == '%'`.
 ///
 /// # Errors
 /// Returns a [`ScanSpecError`] for a width on `%c`, a wide size modifier on
 /// `%c`/`%n`/`%s`/`%[`, an unterminated `%[`, or an unknown verb.
-pub fn parse_conversion(fmt: &[char], i: &mut usize) -> Result<ScanConversion, ScanSpecError> {
+pub fn parse_conversion_for(
+    fmt: &[char],
+    i: &mut usize,
+    release: TclVersion,
+) -> Result<ScanConversion, ScanSpecError> {
     let flen = fmt.len();
     let peek = |k: usize| if k < flen { fmt[k] } else { '\0' };
 
@@ -176,81 +275,61 @@ pub fn parse_conversion(fmt: &[char], i: &mut usize) -> Result<ScanConversion, S
         });
     }
 
-    let mut suppress = false;
-    let mut xpg_index = None;
-
-    if peek(*i) == '*' {
-        suppress = true;
-        *i += 1;
-    } else if peek(*i).is_ascii_digit() {
-        // Possible XPG `%n$`. The digit run is the index only when a `$` follows;
-        // otherwise it is a width, left in place to be parsed below.
-        let (val, end) = decimal(fmt, *i);
-        if peek(end) == '$' {
-            xpg_index = Some(u32::try_from(val).unwrap_or(u32::MAX));
-            *i = end + 1;
-        }
-    }
+    let target = parse_target(fmt, i);
 
     // Width.
     let width = if peek(*i).is_ascii_digit() {
         let (val, end) = decimal(fmt, *i);
         *i = end;
+        if release >= TclVersion::V9_0 && val >= MAX_WIDTH {
+            return Err(ScanSpecError::WidthLimit(val));
+        }
         Some(usize::try_from(val).unwrap_or(usize::MAX))
     } else {
         None
     };
 
-    // Size modifier (`hh` is not accepted; a second `h` falls to the verb).
-    let size = match peek(*i) {
-        'z' | 't' | 'j' | 'q' => {
-            *i += 1;
-            Some(SizeModifier::Long)
-        }
-        'L' => {
-            *i += 1;
-            Some(SizeModifier::Big)
-        }
-        'l' => {
-            *i += 1;
-            if peek(*i) == 'l' {
-                *i += 1;
-                Some(SizeModifier::Big)
-            } else {
-                Some(SizeModifier::Long)
-            }
-        }
-        'h' => {
-            *i += 1;
-            Some(SizeModifier::Short)
-        }
-        _ => None,
-    };
+    let size = parse_size(fmt, i, release);
     let wide = size.is_some_and(SizeModifier::is_wide);
 
     let verb = peek(*i);
     let conv = |charset| ScanConversion {
-        suppress,
-        xpg_index,
+        suppress: target == ScanTarget::Suppressed,
+        xpg_index: match target {
+            ScanTarget::Position(position) => Some(position),
+            ScanTarget::Suppressed | ScanTarget::Next => None,
+        },
         width,
         size,
         verb,
         charset,
     };
+    let sized = |verb| {
+        if release >= TclVersion::V8_5 {
+            ScanSpecError::SizeModifier(verb)
+        } else {
+            ScanSpecError::LongModifier(verb)
+        }
+    };
     match verb {
+        'E' | 'G' | 'X' if release < TclVersion::V8_5 => Err(ScanSpecError::BadConversion(verb)),
+        'b' if release < TclVersion::V8_6 => Err(ScanSpecError::BadConversion(verb)),
+        'u' if release < TclVersion::V9_0 && size == Some(SizeModifier::Big) => {
+            Err(ScanSpecError::UnsignedBig)
+        }
         'c' => {
             if width.is_some() {
                 return Err(ScanSpecError::WidthOnChar);
             }
             if wide {
-                return Err(ScanSpecError::SizeModifier('c'));
+                return Err(sized('c'));
             }
             *i += 1;
             Ok(conv(None))
         }
         'n' | 's' => {
             if wide {
-                return Err(ScanSpecError::SizeModifier(verb));
+                return Err(sized(verb));
             }
             *i += 1;
             Ok(conv(None))
@@ -261,7 +340,7 @@ pub fn parse_conversion(fmt: &[char], i: &mut usize) -> Result<ScanConversion, S
         }
         '[' => {
             if wide {
-                return Err(ScanSpecError::SizeModifier('['));
+                return Err(sized('['));
             }
             *i += 1; // past `[`
             let charset = parse_charset(fmt, i)?;
@@ -328,8 +407,7 @@ fn decimal(fmt: &[char], start: usize) -> (u64, usize) {
 /// compares against the dialect's effective Tcl version. Unparseable
 /// conversions contribute nothing.
 #[must_use]
-pub fn version_gated_uses(fmt: &str) -> Vec<(usize, &'static str, tcl_dialect::TclVersion)> {
-    use tcl_dialect::TclVersion;
+pub fn version_gated_uses(fmt: &str) -> Vec<(usize, &'static str, TclVersion)> {
     let chars: Vec<char> = fmt.chars().collect();
     let mut uses = Vec::new();
     let mut i = 0;

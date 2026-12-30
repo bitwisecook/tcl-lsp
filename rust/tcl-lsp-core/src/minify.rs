@@ -137,6 +137,7 @@ use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit, UnitBuildOpt
 use tcl_compiler::expr_ast::render_expr;
 use tcl_compiler::ir::Statement;
 use tcl_compiler::lambda_literal::{split_lambda_literal, split_lambda_literal_decoded};
+use tcl_compiler::other_irules::OtherIrules;
 use tcl_compiler::signature_scan::arity::is_variadic_binding;
 use tcl_compiler::ssa::Version;
 use tcl_compiler::taint::{TaintColour, TaintLattice};
@@ -603,8 +604,20 @@ pub fn minify_tcl_aggressive_with(
 
     // Apply the optimiser's semantic-preserving rewrites.
     let profile = dialect;
-    let optimisations =
-        tcl_compiler::optimiser::optimise_with_dialect(source, registry, Some(profile));
+    let beside = if isolated {
+        OtherIrules::none()
+    } else {
+        OtherIrules::Unknown
+    };
+    let optimisations = tcl_compiler::optimiser::manager::optimise_declaring(
+        source,
+        tcl_compiler::optimiser::DocumentFacts {
+            other_irules: Some(&beside),
+            ..Default::default()
+        },
+        registry,
+        Some(profile),
+    );
     let opt_count = optimisations.iter().filter(|o| !o.hint_only).count();
     let opt_edits: Vec<Edit> = optimisations
         .iter()
@@ -973,6 +986,16 @@ struct RenameBarriers {
     /// Per scope, the names that code the analyser reads in another scope may
     /// use here: these are neither renamed nor taken.
     kept: FxHashMap<String, FxHashSet<String>>,
+    /// The scopes that hand a package's command a computed word its registry
+    /// entry says nothing about. The word can hold any name the document
+    /// spells as data, so no variable of such a name is renamed there.
+    passes_computed_names: FxHashSet<String>,
+    /// The words that an alias puts before the arguments of a call. The call
+    /// can stand in any scope, so none of them renames such a variable.
+    aliased: PassedWords,
+    /// The words that the document spells as data, read only for
+    /// `passes_computed_names` and `aliased`.
+    data_words: FxHashSet<String>,
     /// The text of every command outside the scripts nested in it, less the
     /// words that spell variables, from start to end offset.
     written: BTreeMap<usize, usize>,
@@ -1230,6 +1253,20 @@ fn add_computed_word_barriers(
                 }
                 out.kept.entry("::".to_owned()).or_default().extend(used);
             }
+            out.aliased.add_alias(sm, command, env);
+            let passed = PassedWords::of(sm, command, &roles, env);
+            if !passed.words.is_empty() {
+                // The command can use `upvar 1` or `upvar #0`.
+                let scopes = label.iter().map(String::as_str).chain(["::"]);
+                for scope in scopes {
+                    let kept = out.kept.entry(scope.to_owned()).or_default();
+                    kept.extend(passed.words.iter().cloned());
+                }
+            }
+            if passed.computed {
+                out.passes_computed_names.insert("::".to_owned());
+                out.passes_computed_names.extend(label.clone());
+            }
             let Some(label) = label else {
                 return;
             };
@@ -1243,6 +1280,129 @@ fn add_computed_word_barriers(
             }
         },
     );
+    if !out.passes_computed_names.is_empty() || out.aliased.computed {
+        out.data_words = data_words(source, env.dialect, &out.written);
+    }
+}
+
+/// The words of `written` text that are not part of a `$variable`, with their
+/// escapes decoded.
+fn data_words(
+    source: &str,
+    dialect: &tcl_dialect::DialectProfile,
+    written: &BTreeMap<usize, usize>,
+) -> FxHashSet<String> {
+    let mut out = escaped_words(source, dialect, written);
+    for (&start, &end) in written {
+        let Some(text) = source.get(start..end.min(source.len())) else {
+            continue;
+        };
+        let mut at = 0;
+        for word in text.split(|c: char| !is_name_char(c)) {
+            let before = text[..at].trim_end_matches(is_path_char);
+            if !word.is_empty() && !before.ends_with('$') && !before.ends_with("${") {
+                out.insert(word.to_owned());
+            }
+            at += word.len();
+            at += text[at..].chars().next().map_or(0, char::len_utf8);
+        }
+    }
+    out
+}
+
+fn is_name_char(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
+
+fn is_path_char(c: char) -> bool {
+    is_name_char(c) || c == ':'
+}
+
+/// The words a command of a package receives that its registry entry says
+/// nothing about. The command can use any of them as the name of a variable of
+/// its caller, or run it as code. The entry of a core command states every
+/// variable it takes, and a command with no entry is code the analyser cannot
+/// see ([`unseen_code_may_run`]).
+#[derive(Debug, Default)]
+struct PassedWords {
+    /// Every name the literal text spells.
+    words: FxHashSet<String>,
+    /// Some of the text is computed.
+    computed: bool,
+}
+
+impl PassedWords {
+    fn of(sm: &SourceMap, command: &[Arg], roles: &WordRoles, env: MinifyEnv<'_>) -> Self {
+        let mut out = Self::default();
+        let head = token_text(sm, &command[0]);
+        let head = env.resolve(&head);
+        let args: Vec<String> = command[1..].iter().map(|arg| token_text(sm, arg)).collect();
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        let pure = Traits::PURE | Traits::PURE_EVALUATION;
+        let may_use_names = env.registry.get(head).is_some_and(|spec| {
+            spec.owning_package().is_some()
+                && !env
+                    .registry
+                    .invocation_traits(head, &args, None)
+                    .intersects(pure)
+        });
+        if !may_use_names {
+            return out;
+        }
+        for (index, arg) in command.iter().enumerate().skip(1) {
+            if roles.describes(index) {
+                continue;
+            }
+            out.add(sm, arg, env);
+        }
+        out
+    }
+
+    /// Add the arguments that `command` bakes into an alias.
+    fn add_alias(&mut self, sm: &SourceMap, command: &[Arg], env: MinifyEnv<'_>) {
+        let head = token_text(sm, &command[0]);
+        let head = env.resolve(&head);
+        let subcommand = command.get(1).map(|arg| token_text(sm, arg));
+        let binds = env.registry.get(head).is_some_and(|spec| {
+            let subcommand = subcommand.and_then(|word| spec.resolve_subcommand(&word));
+            spec.state_transitions.is_some()
+                || subcommand.is_some_and(|sub| sub.state_transitions.is_some())
+        });
+        if !binds {
+            return;
+        }
+        let words: Vec<String> = command[1..]
+            .iter()
+            .map(|arg| {
+                literal_text(sm, arg).map_or_else(
+                    || slice(sm.source(), command_span(std::slice::from_ref(arg))).to_owned(),
+                    ToOwned::to_owned,
+                )
+            })
+            .collect();
+        let baked = tcl_compiler::alias::alias_argument_count(env.registry, head, &words);
+        for arg in command.iter().rev().take(baked) {
+            self.add(sm, arg, env);
+        }
+    }
+
+    fn add(&mut self, sm: &SourceMap, arg: &Arg, env: MinifyEnv<'_>) {
+        for &token in &arg.tokens {
+            if !matches!(token.kind, TokenType::Esc | TokenType::Str) {
+                self.computed = true;
+                continue;
+            }
+            let text = sm.token_text(token);
+            let text = tcl_lexer::backslash_subst_in(text, env.dialect.grammar.escapes);
+            let words = text.split(|c: char| !is_name_char(c));
+            self.words.extend(
+                words
+                    .chain([&*text])
+                    .filter(|word| !word.is_empty())
+                    .map(ToOwned::to_owned),
+            );
+        }
+    }
 }
 
 /// The labels of the procedure scopes below `scope`.
@@ -1562,6 +1722,7 @@ fn compact_names(
             external_call_sites: None,
             declared_commands: Some(&declared),
             source_binding_files: None,
+            other_irules: None,
         },
     );
     let env = MinifyEnv {
@@ -1570,7 +1731,7 @@ fn compact_names(
         identities: &identities,
     };
     let mut barriers = find_rename_barriers(source, &analysis, env, isolated);
-    barriers.all_variable_scopes |= unseen_code_may_run(&cu);
+    barriers.all_variable_scopes |= unseen_code_may_run(&cu, registry);
 
     let scope_ctx = ScopeCtx {
         source,
@@ -1729,7 +1890,7 @@ fn spells_word(source: &str, written: &BTreeMap<usize, usize>, at: usize, name: 
         .is_some_and(|(_, &end)| at < end);
     let whole = !is_word_byte(at.checked_sub(1).map(|before| bytes[before]))
         && !is_word_byte(bytes.get(at + name.len()).copied());
-    let path = source[..at].trim_end_matches(|c: char| c.is_alphanumeric() || c == '_' || c == ':');
+    let path = source[..at].trim_end_matches(is_path_char);
     inside && whole && !path.ends_with('$') && !path.ends_with("${")
 }
 
@@ -1832,6 +1993,7 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
         let kept = barriers.kept.get(scope_label);
         let mut existing = names_in_use(source, dialect, scope, spelled);
         existing.extend(kept.into_iter().flatten().cloned());
+        existing.extend(barriers.aliased.words.iter().cloned());
         let mut var_map: BTreeMap<String, String> = BTreeMap::new();
 
         let mut var_names: Vec<&String> = scope.variables.keys().collect();
@@ -1914,6 +2076,9 @@ fn rename_offsets(
             .kept
             .get(scope_label)
             .is_some_and(|names| names.contains(var_name))
+        || barriers.aliased.words.contains(var_name)
+        || ((barriers.aliased.computed || barriers.passes_computed_names.contains(scope_label))
+            && barriers.data_words.contains(var_name))
         || (scope.kind == ScopeKind::Global
             && tcl_registry::special_vars::special_var(var_name).is_some())
     {
@@ -1979,7 +2144,8 @@ fn compacted_variable_name_offset(source: &str, span: Span, name: &str) -> Optio
 /// every rewrite reads it ([`Policy::Sound`]): such code may run `upvar` or
 /// `uplevel` itself, or install a trace that does, and reach a frame chosen at
 /// runtime, as a caller-frame command does, so no variable is renamed.
-fn unseen_code_may_run(cu: &CompilationUnit) -> bool {
+fn unseen_code_may_run(cu: &CompilationUnit, registry: &CommandRegistry) -> bool {
+    let cu = cu.for_rewrites(registry);
     std::iter::once(&cu.top_level)
         .chain(cu.procedures.values())
         .chain(cu.methods.values())
@@ -3465,8 +3631,7 @@ fn parse_commands(source: &str, tokens: &[Token]) -> Vec<Vec<Arg>> {
         // segmentation-drift-ok: the minifier's own `parse_commands` is a
         // word grouper, distinct from the formatter's segmenter.
         let is_start = matches!(prev_type, TokenType::Sep | TokenType::Eol);
-        let detected_quoted =
-            is_start && source.as_bytes().get(tok.span.start() as usize) == Some(&b'"');
+        let detected_quoted = source.as_bytes().get(tok.span.start() as usize) == Some(&b'"');
 
         if is_start || current.is_empty() {
             current.push(Arg {
@@ -3475,7 +3640,9 @@ fn parse_commands(source: &str, tokens: &[Token]) -> Vec<Vec<Arg>> {
                 is_quoted: detected_quoted,
             });
         } else {
-            current.last_mut().expect("non-empty").tokens.push(tok);
+            let word = current.last_mut().expect("non-empty");
+            word.is_quoted |= prev_type == TokenType::Expand && detected_quoted;
+            word.tokens.push(tok);
         }
         prev_type = tok.kind;
     }
@@ -3709,6 +3876,14 @@ impl WordRoles {
         }
     }
 
+    /// Whether the registry says that the word at `index` holds code, or names
+    /// a variable or a parameter.
+    fn describes(&self, index: usize) -> bool {
+        self.role(index).is_some()
+            || self.variable_names.contains(&index)
+            || self.parameters.contains(&index)
+    }
+
     fn role(&self, index: usize) -> Option<WordRole> {
         if let Some((at, spec)) = self.clause_list
             && at == index
@@ -3921,22 +4096,27 @@ fn utf8_len(b: u8) -> usize {
 
 /// Rebuild the source text of an argument from its tokens.
 fn reconstruct_arg(sm: &SourceMap, arg: &Arg, env: MinifyEnv<'_>, depth: u32) -> String {
+    // The quotation marks of `{*}"…"` open after the `{*}`.
+    let (expand, tokens) = match arg.tokens.split_first() {
+        Some((first, rest)) if first.kind == TokenType::Expand => ("{*}", rest),
+        _ => ("", arg.tokens.as_slice()),
+    };
     let mut raw = String::new();
-    for (idx, &tok) in arg.tokens.iter().enumerate() {
+    for (idx, &tok) in tokens.iter().enumerate() {
         // The next token within the *same* word can extend a preceding
         // `${var}` reference whether the word is quoted or bare
         // (`"${a}jumps"` and bare `${a}jumps` both read `ajumps` if the braces
         // are dropped), so the name-extension guard must see it in both cases.
-        let next = arg.tokens.get(idx + 1).copied();
+        let next = tokens.get(idx + 1).copied();
         raw.push_str(&reconstruct_raw(sm, tok, next, env, arg.is_quoted, depth));
     }
     if arg.is_quoted
         && (!can_strip_quotes(&raw, env.dialect.grammar.braced_var)
             || has_literal_close_bracket(sm, arg, env.dialect.grammar.escapes))
     {
-        format!("\"{raw}\"")
+        format!("{expand}\"{raw}\"")
     } else {
-        raw
+        format!("{expand}{raw}")
     }
 }
 
@@ -4384,19 +4564,24 @@ fn tokenise_expr(text: &str, env: MinifyEnv<'_>, nest_depth: u32) -> Vec<ExprTok
     let bytes = text.as_bytes();
     // Strings, commands and variable references are taken whole from the
     // expression lexer, so each ends exactly where the lexer ends it.
-    let mut whole_operands: HashMap<usize, String> =
-        tcl_lexer::tokenise_expr_for_profile(text, env.dialect)
-            .into_iter()
-            .filter(|token| {
-                matches!(
-                    token.kind,
-                    tcl_lexer::ExprTokenType::String
-                        | tcl_lexer::ExprTokenType::Variable
-                        | tcl_lexer::ExprTokenType::Command
-                )
-            })
-            .map(|token| (token.start as usize, token.text))
-            .collect();
+    let tokens = tcl_lexer::tokenise_expr_for_profile(text, env.dialect);
+    let mut comments: HashMap<usize, usize> = tokens
+        .iter()
+        .filter(|token| token.kind == tcl_lexer::ExprTokenType::Comment)
+        .map(|token| (token.start as usize, token.text.len()))
+        .collect();
+    let mut whole_operands: HashMap<usize, String> = tokens
+        .into_iter()
+        .filter(|token| {
+            matches!(
+                token.kind,
+                tcl_lexer::ExprTokenType::String
+                    | tcl_lexer::ExprTokenType::Variable
+                    | tcl_lexer::ExprTokenType::Command
+            )
+        })
+        .map(|token| (token.start as usize, token.text))
+        .collect();
     let n = bytes.len();
     let mut out = Vec::new();
     let mut i = 0;
@@ -4415,6 +4600,9 @@ fn tokenise_expr(text: &str, env: MinifyEnv<'_>, nest_depth: u32) -> Vec<ExprTok
                 }
                 None => ExprTok::Other(literal),
             });
+        } else if let Some(length) = comments.remove(&i) {
+            i += length;
+            out.push(ExprTok::Space);
         } else if c.is_ascii_whitespace() {
             while i < n && bytes[i].is_ascii_whitespace() {
                 i += 1;

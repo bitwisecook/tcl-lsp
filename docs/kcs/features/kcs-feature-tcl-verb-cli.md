@@ -15,6 +15,7 @@ tcl-lsp CLI, Claude skill, MCP
 
 ```sh
 tcl opt src/ -o build/optimised.tcl
+tcl opt app.irul --all-irules bigip.conf --all-irules @irules.txt
 tcl diag src/ mypkg --package-path ./vendor/tcl
 tcl diag bigip.conf --format sarif
 tcl diag --dialect f5-bigip custom.conf --show-suppressed

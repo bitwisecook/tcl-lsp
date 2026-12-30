@@ -81,10 +81,6 @@ const INFO_SUBS: &[&str] = &[
     "vars",
 ];
 
-/// `info`'s implementation namespace — the `ns_fqn` an empty ensemble's miss
-/// message would name (`TclMakeEnsemble`, `tclBasic.c`).
-const INFO_NS: &[u8] = b"::tcl::info";
-
 /// Resolve an `info` subcommand word to its canonical Tcl 9 name through the
 /// shared ensemble owner: an exact match wins, otherwise a unique prefix — so
 /// `info command` resolves to `commands` (cmdAH.test). `None` when the word
@@ -96,7 +92,7 @@ fn canonical_info_sub<'a>(subs: &[&'a str], sub: &str) -> Option<&'a str> {
 #[allow(clippy::too_many_lines)] // One subcommand-dispatch match; splitting obscures it.
 fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
-        return err("wrong # args: should be \"info subcommand ?arg ...?\"");
+        return vm.cmd_error(tcl_cmd_core::info::usage(vm.runtime_version()));
     };
     let sub_str = sub.to_str();
     // `cmdtype`, `constant` and `consts` are Tcl 9 (`class`, `coroutine`,
@@ -113,16 +109,20 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // arms below match on the canonical name, so a word the *pinned release*
     // does not have (`info cmdtype` under 8.6) would otherwise still dispatch.
     let Some(canon) = canonical_info_sub(subs, &sub_str) else {
-        return err(
-            String::from_utf8_lossy(&tcl_cmd_core::ensemble::unknown_subcommand_message(
+        return crate::command::completion_from_cmd_error(
+            tcl_cmd_core::ensemble::shipped_subcommand_error(
+                "info",
                 subs,
                 sub_str.as_bytes(),
-                true,
-                INFO_NS,
-            ))
-            .into_owned(),
+                vm.runtime_version(),
+            ),
         );
     };
+    if vm.refuses_member("info", canon) {
+        return crate::command::completion_from_cmd_error(
+            tcl_cmd_core::CmdError::unsafe_ensemble_member("info", canon),
+        );
+    }
     match canon {
         // `info exists varName` — the shared Family-B core over `VarStore::exists`.
         "exists" => match rest {
@@ -135,8 +135,9 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             _ => err("wrong # args: should be \"info exists varName\""),
         },
         "complete" => match rest {
-            [script] => ok(Value::bool(tcl_cmd_core::info::complete(
+            [script] => ok(Value::bool(tcl_lexer::script_is_complete_in(
                 script.to_str().as_bytes(),
+                &vm.lexer_config(),
             ))),
             _ => err("wrong # args: should be \"info complete command\""),
         },
@@ -149,7 +150,8 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 [n] => Some(n),
                 _ => return err("wrong # args: should be \"info level ?number?\""),
             };
-            match tcl_cmd_core::info::level(vm, number) {
+            let release = vm.runtime_version();
+            match tcl_cmd_core::info::level(vm, number, release) {
                 Ok(v) => ok(v),
                 Err(e) => vm.cmd_error(e),
             }
@@ -158,6 +160,9 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         // commands/procs route through the shared namespace-aware core (over the
         // `Namespaces` enumeration rungs), which gives the VM correct qualified
         // patterns + global-scope visibility.
+        "commands" | "procs" | "vars" | "locals" | "globals" if rest.len() > 1 => {
+            err_wrong_args(&format!("info {canon} ?pattern?"))
+        }
         "commands" => ok(tcl_cmd_core::info::command_list(vm, rest.first(), false)),
         "procs" => ok(tcl_cmd_core::info::command_list(vm, rest.first(), true)),
         // vars/locals/globals route through the shared variable-listing cores
@@ -275,11 +280,14 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 let n = name.to_str();
                 match vm.command_kind(&n) {
                     Some(kind) => ok(Value::string(kind)),
-                    None => err(format!("unknown command \"{n}\"")),
+                    None => crate::command::unknown_command(&n),
                 }
             }
             _ => err("wrong # args: should be \"info cmdtype commandName\""),
         },
+        "library" | "hostname" | "cmdcount" | "nameofexecutable" if !rest.is_empty() => {
+            err_wrong_args(&format!("info {canon}"))
+        }
         // `info library` is the script library directory — the `::tcl_library`
         // global the bootstrap seeds from `$env(TCL_LIBRARY)`. Read it as a
         // global (the `::` prefix): C's `info library` returns the global
@@ -295,12 +303,14 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 vm.set_current_script(filename.clone());
                 ok(filename.clone())
             }
-            _ => {
-                let invoked = vm.invoked_name().unwrap_or("info");
-                err_wrong_args(&format!("{invoked} script ?filename?"))
-            }
+            _ => err_wrong_args("info script ?filename?"),
         },
-        "nameofexecutable" => ok(Value::empty()),
+        "nameofexecutable" => ok(Value::string(
+            vm.host().env().current_exe().unwrap_or_default(),
+        )),
+        "hostname" => ok(Value::string(
+            vm.host().env().host_name().unwrap_or_default(),
+        )),
         // TclOO introspection — dispatched into the object system.
         "object" => crate::cmd_oo::info_object(vm, rest),
         "class" => crate::cmd_oo::info_class(vm, rest),
@@ -328,14 +338,13 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         }
         // Reached by a word that matched nothing, prefixed several entries, or
         // resolved to a subcommand this engine does not implement.
-        other => err(
-            String::from_utf8_lossy(&tcl_cmd_core::ensemble::unknown_subcommand_message(
+        other => crate::command::completion_from_cmd_error(
+            tcl_cmd_core::ensemble::shipped_subcommand_error(
+                "info",
                 subs,
                 other.as_bytes(),
-                true,
-                INFO_NS,
-            ))
-            .into_owned(),
+                vm.runtime_version(),
+            ),
         ),
     }
 }

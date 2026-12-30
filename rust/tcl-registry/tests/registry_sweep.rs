@@ -164,6 +164,7 @@ const ALL_TRAITS: &[Traits] = &[
     Traits::IS_UNESCAPE,
     Traits::PRODUCES_CANONICAL_LIST,
     Traits::BUILDS_COMMAND_PREFIX,
+    Traits::RUNS_EVENT_HANDLERS,
     Traits::UNSAFE,
     Traits::IS_SIDE_SWITCH,
     Traits::IRULES_TOP_LEVEL_ONLY,

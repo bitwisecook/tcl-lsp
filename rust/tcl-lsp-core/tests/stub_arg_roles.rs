@@ -638,6 +638,7 @@ fn unit_of(
             external_call_sites,
             declared_commands: Some(&declared),
             source_binding_files: None,
+            other_irules: None,
         },
     )
 }

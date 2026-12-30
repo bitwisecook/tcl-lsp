@@ -140,6 +140,7 @@ class TclLspSettingsPanel {
     )
     private val extraCommandsField = JBTextField(30)
     private val libraryPathsField = JBTextField(30)
+    private val sourceEncodingCombo = JComboBox(SOURCE_ENCODINGS.toTypedArray())
     private val signatureHelpDisabledCommandsField = JBTextField(30)
     private val signatureHelpInheritDisabledCommands = JBCheckBox("Inherit from config.ini")
 
@@ -532,6 +533,8 @@ class TclLspSettingsPanel {
         builder.addWrappedComment("Comma-separated list of additional command names to treat as known.")
         builder.addLabeledComponent(JBLabel("Library paths:"), libraryPathsField)
         builder.addWrappedComment("Comma-separated directories to scan for Tcl packages.")
+        builder.addLabeledComponent(JBLabel("Source encoding:"), sourceEncodingCombo)
+        builder.addWrappedComment("Encoding your Tcl reads script files in. With auto, values that depend on non-ASCII text are computed for Tcl 9 only. Set the IDE's file encoding to match.")
         builder.addLabeledComponent(
             JBLabel("Signature help disabled commands:"),
             signatureHelpDisabledCommandsField,
@@ -805,6 +808,7 @@ class TclLspSettingsPanel {
             dialectCombo.selectedIndex != TclLspSettings.DIALECT_OPTIONS.indexOfFirst { it.first == s.dialect } ||
             extraCommandsField.text != s.extraCommands ||
             libraryPathsField.text != s.libraryPaths ||
+            sourceEncodingCombo.selectedItem != s.sourceEncoding ||
             signatureHelpDisabledCommandsOverride(
                 signatureHelpInheritDisabledCommands.isSelected,
                 signatureHelpDisabledCommandsField.text,
@@ -1134,6 +1138,7 @@ class TclLspSettingsPanel {
         s.dialect = TclLspSettings.DIALECT_OPTIONS.getOrNull(dialectCombo.selectedIndex)?.first ?: TclLspSettings.DEFAULT_DIALECT
         s.extraCommands = extraCommandsField.text
         s.libraryPaths = libraryPathsField.text
+        s.sourceEncoding = sourceEncodingCombo.selectedItem as? String ?: s.sourceEncoding
         s.signatureHelpDisabledCommands = signatureHelpDisabledCommandsOverride(
             signatureHelpInheritDisabledCommands.isSelected,
             signatureHelpDisabledCommandsField.text,
@@ -1510,6 +1515,7 @@ class TclLspSettingsPanel {
         dialectCombo.selectedIndex = TclLspSettings.DIALECT_OPTIONS.indexOfFirst { it.first == s.dialect }.coerceAtLeast(0)
         extraCommandsField.text = s.extraCommands
         libraryPathsField.text = s.libraryPaths
+        sourceEncodingCombo.selectedItem = s.sourceEncoding
         signatureHelpDisabledCommandsField.text = s.signatureHelpDisabledCommands.orEmpty()
         signatureHelpInheritDisabledCommands.isSelected = s.signatureHelpDisabledCommands == null
         signatureHelpDisabledCommandsField.isEnabled = !signatureHelpInheritDisabledCommands.isSelected

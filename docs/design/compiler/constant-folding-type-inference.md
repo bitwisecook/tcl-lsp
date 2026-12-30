@@ -88,7 +88,10 @@ plain name in the top-level script is the global `::name`, and a procedure's
 local is in the reach of a callee that runs `upvar 1` or `uplevel 1`, which an
 autoloaded or unknown-handled callee can do on every release. So may a call
 that sources a file (`Traits::SOURCES_FILE`), which runs the file in the frame
-of the call. The CFG builder puts a `SyntheticMarker::UnseenCall` statement
+of the call, and an expression whose text Tcl substitutes first (`expr $c`,
+`if $c`), unless `cfg_builder/inert_text.rs` shows that every name in it holds a
+number or text with nothing to substitute. The CFG builder puts a
+`SyntheticMarker::UnseenCall` statement
 where such a call runs: after the call's own head, ahead of a statement whose
 `[…]` substitution runs one (asked in Tcl's evaluation order, under the
 bindings the earlier substitutions leave; the body of a `catch` a substitution
@@ -104,6 +107,19 @@ code may read it, so O109 keeps a store to a recorded version, as it does for a
 `::`-qualified spelling. The existence rung treats the marker as a clobber of
 every place, so `[info exists]` after it decides nothing. A use before the call
 keeps its value, and a definition made after the call is decided again.
+
+A computed head that is a variable holding a widget path is not such a call
+where the CFG builder can prove what it reaches (`cfg_builder/receiver_calls.rs`,
+#2324). On every path to `$e get`, the last write of `e` must be
+`[ttk::entry .e …]`: a registry constructor the module does not rebind, with a
+literal path the module binds no other command to. The method must be one the
+registry states is pure and runs no script, or the query form of `configure`
+or `cget`. The marker then comes out, with the barrier beside it and the
+function's share of the caller-frame barrier. The variable must be an unlinked
+local of a procedure, or at the top level a name no callback or trace may
+write. A setting form (`$e configure -text x`), a method that may run a
+callback (`validate`, `insert`), a computed path, and a method or `namespace
+eval` body all keep the marker.
 
 ### Command values: the registry's routes
 
@@ -182,6 +198,17 @@ beside the value (`h#1 = const('ABCDEF')` · `type: bytearray
 - **Unbraced expressions**: `ExprNode::Raw` — no AST to fold
 - **Variable traces**: tclsh does not fold through variables (observable side
   effects), so our bytecode matches the non-folded output
+
+### The spelling of a result
+
+Tcl reads the result of an `expr` as a number once more unless an operator
+computed it, so `expr {5.}` is `5.0`. `CompileExprTree` carries this as one flag
+through the expression: from 8.5 `$a ? (5.) : -$b` and `$a == 1 ? 5. : -$b`
+return `5.` as written, and `$a ? 5. : -$b` returns `5.0`.
+`ExprNode::is_computed` follows that flag, and
+`parse_result_expr_for_profile` keeps a grouped constant as a word. A fold is
+declined, and a simplification is not made, where a result would be spelled
+otherwise (#3666).
 
 ### Execution traces
 

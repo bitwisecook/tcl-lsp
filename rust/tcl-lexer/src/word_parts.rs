@@ -93,7 +93,8 @@ use std::borrow::Cow;
 
 use tcl_dialect::{EscapeSyntax, TclVersion};
 
-use crate::lexer::LexerConfig;
+use crate::lexer::{LexerConfig, is_separator_byte};
+use crate::parse_cut::EXTRA_AFTER_CLOSE_QUOTE;
 use crate::ranges::{
     INVALID_CHARACTER_IN_ARRAY_INDEX, MISSING_CLOSE_BRACE_FOR_VAR, VarRefFault, close_quote_offset,
     command_substitution_end_bytes,
@@ -352,6 +353,17 @@ pub fn decompose_spanned(
     config: LexerConfig,
 ) -> Vec<SpannedPart<'_>> {
     decompose_at_depth(src, flags, config, 0)
+}
+
+/// [`decompose_spanned`] with the index of each `$arr(index)` left as one text
+/// run of its source, for a caller that decomposes the index itself.
+#[must_use]
+pub fn decompose_spanned_raw_indices(
+    src: &[u8],
+    flags: SubstFlags,
+    config: LexerConfig,
+) -> Vec<SpannedPart<'_>> {
+    decompose_at_depth(src, flags, config, MAX_INDEX_DEPTH)
 }
 
 /// C's `TCL_TOKEN_SIMPLE_WORD` collapse. A span whose only component is one
@@ -749,14 +761,21 @@ fn error_inside_unterminated(
             b'"' if !in_word => match close_quote_offset_bytes(src, i, config) {
                 Ok(end) => {
                     i = end + 1;
+                    if config.quote_termination.is_strict() && !word_may_end(src, i, config) {
+                        return Some(ParseFault::at(EXTRA_AFTER_CLOSE_QUOTE, i));
+                    }
                     command_position = false;
                     in_word = true;
                 }
                 Err(fault) => return Some(fault),
             },
+            b'{' if !in_word && expands(&src[i..], config) => i += 3,
             b'{' if !in_word => match brace_word_close(src, i) {
                 Some(end) => {
                     i = end + 1;
+                    if !word_may_end(src, i, config) {
+                        return Some(ParseFault::at(EXTRA_AFTER_CLOSE_BRACE, i));
+                    }
                     command_position = false;
                     in_word = true;
                 }
@@ -779,6 +798,23 @@ fn error_inside_unterminated(
         }
     }
     pending
+}
+
+/// Whether a word of a substituted script may end before `at`: a separator, a
+/// command's end or the closing bracket follows it, or the dialect starts a
+/// word there.
+fn word_may_end(src: &[u8], at: usize, config: LexerConfig) -> bool {
+    config.irules_brace_separator
+        || src.get(at).is_none_or(|&byte| match byte {
+            b']' => true,
+            b'\\' => src.get(at + 1) == Some(&b'\n'),
+            _ => is_separator_byte(byte, config.word_separators),
+        })
+}
+
+/// Whether `word` starts with a `{*}` that expands the word after it.
+fn expands(word: &[u8], config: LexerConfig) -> bool {
+    config.expand_syntax && word.starts_with(b"{*}") && !word_may_end(word, 3, config)
 }
 
 /// Whether the `$` at `at` opens a variable reference under `flags`.
@@ -916,6 +952,9 @@ mod tests {
         };
         assert_eq!(err(br#"[list "abc"#), Some(MISSING_QUOTE));
         assert_eq!(err(b"[list {abc"), Some(MISSING_CLOSE_BRACE));
+        assert_eq!(err(b"[list {a}{b"), Some(EXTRA_AFTER_CLOSE_BRACE));
+        assert_eq!(err(br#"[list "a"b"#), Some(EXTRA_AFTER_CLOSE_QUOTE));
+        assert_eq!(err(b"[list {*}{a} {b}"), Some(MISSING_CLOSE_BRACKET));
         assert_eq!(err(b"$a([foo)"), Some(MISSING_CLOSE_BRACKET));
         // A bracket whose words all close still reports the missing bracket,
         // and a closed one is no error at all.
@@ -1442,6 +1481,25 @@ mod tests {
             assert_eq!(name(legacy), old, "{source}");
             assert_eq!(name(modern), new, "{source}");
         }
+    }
+
+    #[test]
+    fn raw_indices_keep_the_source_of_each_index() {
+        let config = LexerConfig::default();
+        let parts =
+            decompose_spanned_raw_indices(b"x$a($b([c])\\n)y", SubstFlags::default(), config);
+        assert_eq!(parts.len(), 3);
+        assert_eq!(
+            parts[1],
+            SpannedPart {
+                part: WordPart::Variable(VarRef {
+                    name: b"a",
+                    index: Some(vec![text(b"$b([c])\\n")]),
+                }),
+                start: 1,
+                end: 14,
+            }
+        );
     }
 
     #[test]

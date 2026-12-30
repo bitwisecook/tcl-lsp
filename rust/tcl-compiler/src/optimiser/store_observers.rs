@@ -53,15 +53,40 @@ pub(crate) fn root_frame_peers(
     ssa: &SsaFunction,
     registry: &CommandRegistry,
 ) -> HashSet<String> {
-    if !cfg.root_frame {
+    if !cfg.in_root_frame() {
         return HashSet::new();
     }
-    let names = ssa.var_names();
     let linked = crate::var_observability::root_link_targets(cfg, registry);
+    peers_of(ssa, &linked, &HashSet::new())
+}
+
+/// Those of [`root_frame_peers`] the body also spells absolutely, and all of
+/// them, where a spelling in `elsewhere` does not count.
+#[must_use]
+pub(crate) fn spelled_frame_peers(
+    cfg: &CfgFunction,
+    ssa: &SsaFunction,
+    registry: &CommandRegistry,
+    elsewhere: &HashSet<String>,
+) -> (HashSet<String>, HashSet<String>) {
+    if !cfg.in_root_frame() {
+        return (HashSet::new(), HashSet::new());
+    }
+    let linked = crate::var_observability::root_link_targets(cfg, registry);
+    (
+        peers_of(ssa, &[], elsewhere),
+        peers_of(ssa, &linked, elsewhere),
+    )
+}
+
+/// The relative names of `ssa` that a name it spells absolutely, or one of
+/// `linked`, also reaches. A spelling in `but` does not count.
+fn peers_of(ssa: &SsaFunction, linked: &[String], but: &HashSet<String>) -> HashSet<String> {
+    let names = ssa.var_names();
     let absolute: HashSet<String> = names
         .iter()
-        .filter(|name| name.starts_with("::"))
-        .chain(&linked)
+        .filter(|name| name.starts_with("::") && !but.contains(*name))
+        .chain(linked)
         .map(|name| crate::naming::split_array_name_braced(name, true).0)
         .map(crate::naming::normalise_qualified_name)
         .collect();

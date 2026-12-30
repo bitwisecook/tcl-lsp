@@ -40,7 +40,7 @@ fn exec_runs_on_native_host() {
         &host,
         &args,
         TclVersion::V9_1,
-        SystemEncoding::Utf8,
+        SystemEncoding::Utf8.into(),
     )
     .expect("native host should run exec");
     assert_eq!(&*result.to_str(), "hello");
@@ -57,7 +57,7 @@ fn exec_ignorestderr_lets_stderr_output_pass() {
         &host,
         &plain,
         TclVersion::V9_1,
-        SystemEncoding::Utf8,
+        SystemEncoding::Utf8.into(),
     )
     .expect_err("stderr output is an error by default");
     assert_eq!((err.message(), err.error_code()), ("out\nerr", None));
@@ -70,7 +70,7 @@ fn exec_ignorestderr_lets_stderr_output_pass() {
         &host,
         &ignoring,
         TclVersion::V9_1,
-        SystemEncoding::Utf8,
+        SystemEncoding::Utf8.into(),
     )
     .expect("-ignorestderr accepts stderr output");
     assert_eq!(&*result.to_str(), "out");
@@ -79,7 +79,7 @@ fn exec_ignorestderr_lets_stderr_output_pass() {
         &host,
         &ignoring,
         TclVersion::V8_4,
-        SystemEncoding::Utf8,
+        SystemEncoding::Utf8.into(),
     )
     .expect_err("8.4 has no -ignorestderr");
     assert_eq!(
@@ -100,7 +100,7 @@ fn exec_unsupported_on_sandboxed_host() {
         &host,
         &args,
         TclVersion::V9_1,
-        SystemEncoding::Utf8,
+        SystemEncoding::Utf8.into(),
     )
     .expect_err("a sandboxed host has no subprocess");
     assert!(
@@ -426,7 +426,7 @@ fn exec_ignorestderr_does_not_wait_for_stderr_to_close() {
         &host,
         &args,
         TclVersion::V9_1,
-        SystemEncoding::Utf8,
+        SystemEncoding::Utf8.into(),
     )
     .expect("the child exits cleanly");
     assert!(

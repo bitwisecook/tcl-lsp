@@ -606,7 +606,7 @@ fn eval_under(
         is_irules: policy.is_irules,
         word_rules: policy.word_rules,
     };
-    if !operators_in_release(node, policy) {
+    if !operators_in_release(node, policy) || keeps_a_grouped_spelling(node) {
         return None;
     }
     // The final value must reduce to a number (a bare string like `expr {"x"}`
@@ -2288,15 +2288,42 @@ fn unanimous_answer(
 
 /// Whether `node` may be a lone number in parentheses that prints another
 /// spelling: compiled `expr {(0x10)}` is `0x10` under tclsh 8.5 to 9.1, and
-/// `expr {0x10}` is `16`. The tree has no parentheses, but the number does
-/// not start the text.
+/// `expr {0x10}` is `16`. The result of an `expr` command has it as a word
+/// ([`tcl_syntax::expr::parser::keep_grouped_spellings`]); any other tree has
+/// no parentheses, but the number does not start the text.
 fn may_keep_its_spelling(node: &ExprNode) -> bool {
+    if keeps_a_grouped_spelling(node) {
+        return true;
+    }
     let (ExprNode::Literal { text, start, .. } | ExprNode::String { text, start, .. }) = node
     else {
         return false;
     };
     let spelling = text.trim_matches(['"', '{', '}']);
     *start > 0 && parse_literal(spelling).is_some_and(|value| format_tcl_value(&value) != spelling)
+}
+
+/// Whether a result of `node` is a constant that a release may return as it
+/// was written: one in parentheses, or any where the choice converts none.
+fn keeps_a_grouped_spelling(node: &ExprNode) -> bool {
+    fn any_respelled(node: &ExprNode, converted: bool) -> bool {
+        match node {
+            ExprNode::CompiledWord { text, .. } => tcl_syntax::expr::parser::is_respelled(text),
+            ExprNode::Literal { text, .. } | ExprNode::String { text, .. } => {
+                !converted
+                    && tcl_syntax::expr::parser::is_respelled(text.trim_matches(['"', '{', '}']))
+            }
+            ExprNode::Ternary {
+                true_branch,
+                false_branch,
+                ..
+            } => [true_branch, false_branch]
+                .into_iter()
+                .any(|branch| any_respelled(branch, converted)),
+            _ => false,
+        }
+    }
+    any_respelled(node, !node.is_computed())
 }
 
 fn evaluate_under_policy(
@@ -2593,6 +2620,95 @@ pub(crate) fn condition_edge_facts(node: &ExprNode, reading: ConditionReading<'_
             |(name, kind)| query_facts(&name, kind),
         ),
         _ => EdgeFacts::default(),
+    }
+}
+
+/// What a condition says of one place's binding: [`changes_no_place`], and
+/// whether [`condition_edge_facts`] proves the place bound on each edge.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct PlaceBinding {
+    /// Evaluating the condition changes no place.
+    pub(crate) stable: bool,
+    /// The place is bound where the condition is true.
+    pub(crate) on_true: bool,
+    /// The place is bound where the condition is false.
+    pub(crate) on_false: bool,
+}
+
+/// [`PlaceBinding`] of one place over the nodes of one expression, each
+/// derived once. A walk asks at every operator of a `&&` or `||` chain, and
+/// each answer is made of the operands' (#2963).
+pub(crate) struct PlaceBindings<'a> {
+    name: &'a str,
+    reading: ConditionReading<'a>,
+    /// By node address: the expression outlives the walk that asks.
+    known: std::cell::RefCell<rustc_hash::FxHashMap<usize, PlaceBinding>>,
+}
+
+impl<'a> PlaceBindings<'a> {
+    pub(crate) fn new(name: &'a str, reading: ConditionReading<'a>) -> Self {
+        Self {
+            name,
+            reading,
+            known: std::cell::RefCell::default(),
+        }
+    }
+
+    pub(crate) fn of(&self, node: &ExprNode) -> PlaceBinding {
+        let key = std::ptr::from_ref(node) as usize;
+        if let Some(&known) = self.known.borrow().get(&key) {
+            return known;
+        }
+        let binding = self.derive(node);
+        self.known.borrow_mut().insert(key, binding);
+        binding
+    }
+
+    fn derive(&self, node: &ExprNode) -> PlaceBinding {
+        match node {
+            ExprNode::Unary {
+                op: UnaryOp::Not | UnaryOp::WordNot,
+                operand,
+            } => {
+                let operand = self.of(operand);
+                PlaceBinding {
+                    stable: operand.stable,
+                    on_true: operand.on_false,
+                    on_false: operand.on_true,
+                }
+            }
+            ExprNode::Binary {
+                op: op @ (BinOp::And | BinOp::WordAnd | BinOp::Or | BinOp::WordOr),
+                left,
+                right,
+            } => {
+                let (left, right) = (self.of(left), self.of(right));
+                let both = |left: bool, right_edge: bool| right_edge || (right.stable && left);
+                let and = matches!(op, BinOp::And | BinOp::WordAnd);
+                PlaceBinding {
+                    stable: left.stable && right.stable,
+                    on_true: and && both(left.on_true, right.on_true),
+                    on_false: !and && both(left.on_false, right.on_false),
+                }
+            }
+            _ => {
+                let binds = |facts: Vec<PlaceFact>| {
+                    facts.into_iter().any(|fact| {
+                        fact.place == self.name
+                            && matches!(
+                                fact.fact,
+                                FactView::Domain(DomainFact::Existence(Existence::Bound(_)))
+                            )
+                    })
+                };
+                let facts = condition_edge_facts(node, self.reading);
+                PlaceBinding {
+                    stable: changes_no_place(node, self.reading),
+                    on_true: binds(facts.on_true),
+                    on_false: binds(facts.on_false),
+                }
+            }
+        }
     }
 }
 
@@ -3019,6 +3135,67 @@ mod tests {
 
     use super::*;
     use crate::expr_parser::parse_expr;
+
+    /// [`PlaceBindings`] is [`condition_edge_facts`] and [`changes_no_place`]
+    /// read for one place, whatever the operators around them.
+    #[test]
+    fn place_bindings_agree_with_the_edge_facts() {
+        let registry = tcl_registry::default_registry();
+        let trusted = |_: &str| true;
+        let reading = ConditionReading {
+            registry,
+            config: tcl_lexer::LexerConfig::default(),
+            policy: FoldPolicy::from_registry(registry),
+            trusted: &trusted,
+        };
+        let leaves = [
+            "[info exists a]",
+            "![info exists a]",
+            "[info exists a(k)]",
+            "[info exists a($k)]",
+            "[array exists a]",
+            "[info exists b]",
+            "[f]",
+            "$a",
+            "$a == 1",
+            "[string is integer $a]",
+        ];
+        let mut conditions: Vec<String> = leaves.iter().map(|&leaf| leaf.to_owned()).collect();
+        for op in ["&&", "||", "=="] {
+            for left in leaves {
+                for right in leaves {
+                    conditions.push(format!("({left}) {op} ({right})"));
+                    conditions.push(format!("!(({left}) {op} ({right})) && [info exists b]"));
+                    conditions.push(format!("$c ? ({left}) : ({right})"));
+                }
+            }
+        }
+        let bound = |facts: &[PlaceFact], name: &str| {
+            facts.iter().any(|fact| {
+                fact.place == name
+                    && matches!(
+                        fact.fact,
+                        FactView::Domain(DomainFact::Existence(Existence::Bound(_)))
+                    )
+            })
+        };
+        let mut proved = 0;
+        for condition in &conditions {
+            let expr = parse_expr(condition, None);
+            let facts = condition_edge_facts(&expr, reading);
+            for name in ["a", "a(k)", "b"] {
+                let expected = PlaceBinding {
+                    stable: changes_no_place(&expr, reading),
+                    on_true: bound(&facts.on_true, name),
+                    on_false: bound(&facts.on_false, name),
+                };
+                let bindings = PlaceBindings::new(name, reading);
+                assert_eq!(bindings.of(&expr), expected, "{condition} for {name}");
+                proved += usize::from(expected.on_true) + usize::from(expected.on_false);
+            }
+        }
+        assert!(proved > 100, "{proved}");
+    }
 
     /// tclsh 8.4.20–9.1.0: `ParseBoolean` matches a word untrimmed
     /// (`if {"yes "} {}` is `expected boolean value but got "yes "`); a
@@ -3668,6 +3845,10 @@ mod tests {
     #[test]
     fn pow_integer() {
         assert_eq!(eval_str("2 ** 10"), Some(TclValue::Int(1024)));
+        // An integer to the first power keeps its spelling, which a folded
+        // number has not (tclsh 8.5 to 9.1: `0x10`, `010`).
+        assert_eq!(eval_str("0x10 ** 1"), None);
+        assert_eq!(eval_str("(0x10 + 0) ** 1"), Some(TclValue::Int(16)));
         assert_eq!(eval_str("2 ** 0"), Some(TclValue::Int(1)));
         assert_eq!(eval_str("0 ** 5"), Some(TclValue::Int(0)));
         assert_eq!(eval_str("(-1) ** 3"), Some(TclValue::Int(-1)));

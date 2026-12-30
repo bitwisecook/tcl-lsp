@@ -70,8 +70,9 @@ impl Host for CaptureHost {
         self.native.env()
     }
 
+    /// The locale each reference `tclsh` ran under.
     fn system_encoding(&self) -> tcl_platform::SystemEncoding {
-        self.native.system_encoding()
+        tcl_platform::SystemEncoding::Utf8
     }
 
     fn filesystem(&self) -> Option<&dyn Filesystem> {
@@ -111,9 +112,10 @@ fn expected(name: &str, release: TclVersion, entry: Entry) -> String {
     };
     let header = format!("==== {} {entry} ====\n", release.version_string());
     let start = text.find(&header).expect("section") + header.len();
-    let end = text[start..]
+    // The header's own newline ends an empty section.
+    let end = text[start - 1..]
         .find("\n==== ")
-        .map_or(text.len(), |at| start + at + 1);
+        .map_or(text.len(), |at| start + at);
     text[start..end].to_owned()
 }
 
@@ -127,6 +129,8 @@ fn vectors() -> Vec<(String, String)> {
             let name = entry.ok()?.file_name().into_string().ok()?;
             name.strip_suffix(".tcl").map(str::to_owned)
         })
+        // These use Unix modes, links and `/tmp`.
+        .filter(|name| cfg!(unix) || !name.starts_with("disk_"))
         .filter(|name| !skip.lines().any(|line| line.trim() == name))
         .collect();
     names.sort();
@@ -162,7 +166,7 @@ fn runtime_output(script: &str, release: TclVersion, entry: Entry) -> String {
     let tail = match entry {
         Entry::File => {
             let completion = interp.eval_script_file_completion(script.as_bytes(), b"parity.tcl");
-            if completion.code == CompletionCode::Ok {
+            if completion.code == CompletionCode::Ok || interp.take_exit().is_some() {
                 String::new()
             } else {
                 format!("{}\n", error_info(&completion.options))

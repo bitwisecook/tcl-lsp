@@ -1409,7 +1409,7 @@ impl<'a> Lowerer<'a> {
             // A word already reduced to its value: no delimiters to strip, and
             // a live substitution means the value is not known here.
             ExprNode::CompiledWord { text, braced } => {
-                if *braced || !(text.contains("${") || text.contains('[')) {
+                if *braced || !(text.contains("${") || text.contains(['[', '\\'])) {
                     Ok(self.lower_literal(text))
                 } else {
                     // The same decline a substituted string operand takes.

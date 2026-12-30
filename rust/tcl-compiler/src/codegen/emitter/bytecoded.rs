@@ -79,7 +79,7 @@ pub fn try_bytecoded_with_tokens(
     // Some typed inline hooks are shared with value position. Their command
     // statement bridge owns the narrower applicability check and trailing
     // result discard; unsupported hook variants safely fall through here.
-    ctx.try_inline_statement_codegen(cmd, args, tokens, used_generic_invoke)
+    ctx.try_inline_statement_codegen(cmd, args, tokens)
 }
 
 /// Return the registry hook and binding identity available to the bytecode
@@ -117,6 +117,13 @@ fn registry_codegen_hook(
         .registry
         .resolve_call(cmd, &arg_refs, ctx.registry.own_surface_query())?;
     let hook = resolved.codegen_hook?;
+    if ctx.release_invokes_builtin(
+        resolved.spec.name,
+        resolved.sub.map(|sub| sub.name),
+        args.len(),
+    ) {
+        return None;
+    }
     // The builtin a pack command is, when the hook is that builtin's own
     // (`alias_of`, the one admissible source): the VM's alias hop resolves
     // the pack name to the target, so recording the target is what lets the
@@ -124,6 +131,7 @@ fn registry_codegen_hook(
     // claim travel with it. Everything else records its own name.
     let site = ctx.stamped_binding(
         cmd,
+        &arg_refs,
         &resolved,
         tcl_registry::codegen_stamp::CodegenStamp::Codegen(hook),
     );
@@ -227,7 +235,7 @@ fn lassign(ctx: &mut CodegenCtx, args: &[String]) -> bool {
         ctx.emit_word_arg(i + 1, var);
         ctx.emit(Op::OVER, vec![Operand::Imm(1)]);
         ctx.emit(Op::LIST_INDEX_IMM, vec![Operand::Imm(bytecode_imm(i))]);
-        ctx.emit(Op::STORE_STK, vec![]);
+        ctx.emit(named_target_op(ctx, i + 1, var, Op::STORE_STK), vec![]);
         ctx.emit(Op::POP, vec![]);
     }
     ctx.emit(
@@ -239,6 +247,18 @@ fn lassign(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     );
     ctx.emit(Op::POP, vec![]);
     true
+}
+
+/// The instruction for `general` on the variable the word `word`, at `index`,
+/// names on the stack.
+fn named_target_op(ctx: &CodegenCtx, index: usize, word: &str, general: Op) -> Op {
+    let literal = ctx.cmd_arg_braced.get(index).copied().unwrap_or(false)
+        || !(tcl_syntax::naming::word_is_dynamic(word, false) || word.contains('\\'));
+    if literal && !crate::codegen::values::is_array_ref(word) {
+        ctx.named_scalar_op(general)
+    } else {
+        general
+    }
 }
 
 /// `lrange list first last` — emits `LIST_RANGE_IMM` when both
@@ -269,6 +289,18 @@ fn lrange(ctx: &mut CodegenCtx, args: &[String]) -> bool {
 fn linsert(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     if args.len() < 2 {
         return false;
+    }
+    if ctx.vm_release().splices_linsert() {
+        let Some(at) = ctx.linsert_splice_index(&args[1]) else {
+            return false;
+        };
+        ctx.emit_word_arg(0, &args[0]);
+        for (i, a) in args.iter().enumerate().skip(2) {
+            ctx.emit_word_arg(i, a);
+        }
+        ctx.emit_linsert_splice(at, args.len() - 2);
+        ctx.emit(Op::POP, vec![]);
+        return true;
     }
     let respelt = ctx.compiled_index_words(
         tcl_cmd_core::index::IndexCompiler::Linsert,
@@ -348,7 +380,7 @@ fn lset(ctx: &mut CodegenCtx, args: &[String]) -> bool {
             ctx.emit_word_arg(i, word);
         }
         ctx.emit(Op::OVER, vec![Operand::Imm(bytecode_imm(index_count + 1))]);
-        ctx.emit(Op::LOAD_STK, vec![]);
+        ctx.emit(named_target_op(ctx, 0, var_name, Op::LOAD_STK), vec![]);
         if index_count >= 2 {
             ctx.emit(
                 Op::LSET_FLAT,
@@ -357,7 +389,7 @@ fn lset(ctx: &mut CodegenCtx, args: &[String]) -> bool {
         } else {
             ctx.emit(Op::LSET_LIST, vec![]);
         }
-        ctx.emit(Op::STORE_STK, vec![]);
+        ctx.emit(named_target_op(ctx, 0, var_name, Op::STORE_STK), vec![]);
     }
     ctx.emit(Op::POP, vec![]);
     true
@@ -379,7 +411,13 @@ fn dict(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     if args.len() < 2 {
         return false;
     }
-    let sub = args[0].as_str();
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    // The member an abbreviation selects.
+    let sub = ctx
+        .registry
+        .resolve_call("dict", &words, ctx.registry.own_surface_query())
+        .and_then(|resolved| resolved.sub)
+        .map_or(words[0], |sub| sub.name);
     let rest = &args[1..];
 
     // Non-proc (or qualified-var) mutating `dict` subcommand → the top-level
@@ -387,6 +425,9 @@ fn dict(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     // proc-local scalar path below keeps its specialised `DICT_*` opcodes.
     let local = scalar_target(ctx, 1, &rest[0]);
     if local.is_none() && matches!(sub, "set" | "unset" | "incr" | "append" | "lappend") {
+        if !ctx.vm_release().has_invoke_replace() {
+            return false;
+        }
         dict_ensemble(ctx, sub, rest);
         return true;
     }
@@ -402,6 +443,10 @@ fn dict(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     let last = args.len() - 1;
     let script_is_literal = ctx.cmd_arg_braced.get(last).copied().unwrap_or(false)
         || !(tcl_syntax::naming::word_is_dynamic(&args[last], false) || args[last].contains('\\'));
+    let discard = |ctx: &mut CodegenCtx| {
+        ctx.emit(Op::POP, vec![]);
+        true
+    };
     match sub {
         "set" if rest.len() >= 3 => dict_set(ctx, var_name, rest),
         "unset" if rest.len() >= 2 => dict_unset(ctx, var_name, rest),
@@ -423,10 +468,15 @@ fn dict(ctx: &mut CodegenCtx, args: &[String]) -> bool {
                     scalar_target(ctx, i + 1, &rest[i]).as_deref() == Some(rest[i].as_str())
                 }) =>
         {
-            ctx.emit_dict_update(rest)
+            ctx.emit_dict_update(rest) && discard(ctx)
         }
-        "with" if script_is_literal && rest.len() == 2 && var_name == rest[0] => {
-            ctx.emit_dict_with(&rest[0], &rest[1])
+        "with"
+            if script_is_literal
+                && rest.len() == 2
+                && var_name == rest[0]
+                && ctx.vm_release() >= tcl_dialect::TclVersion::V8_6 =>
+        {
+            ctx.emit_dict_with(&rest[0], &rest[1]) && discard(ctx)
         }
         _ => false,
     }
@@ -559,7 +609,10 @@ fn namespace_cmd(ctx: &mut CodegenCtx, args: &[String], used_generic_invoke: &mu
     // the ensemble-rewrite form for the `eval` subcommand with a namespace and
     // at least one body word, whether the body is a braced literal, a dynamic
     // `$body`, or several words concatenated into the script.
-    if args.first().map(String::as_str) != Some("eval") || args.len() < 3 {
+    if !ctx.vm_release().has_invoke_replace()
+        || args.first().map(String::as_str) != Some("eval")
+        || args.len() < 3
+    {
         return false;
     }
     ctx.push_lit("namespace");
@@ -940,9 +993,15 @@ fn lappend_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
 /// (compiled locals) or `unsetStk` (qualified / dynamic names); the command's
 /// empty-string result is then `push ""; pop` (folded to `nop`s mid-body, or
 /// the bare `push ""` return in tail position). Mirrors C Tcl's
-/// `TclCompileUnsetCmd`. Toplevel falls back to the generic invoke.
+/// `TclCompileUnsetCmd`, which before 9.0 compiles none outside a procedure
+/// body. There, only one that names an element, which a trace callback sees
+/// split, departs from the generic invoke.
 fn unset_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
-    if !ctx.compiles_locals() {
+    if !ctx.compiles_locals()
+        && (ctx.in_direct_command()
+            || ctx.vm_release() < tcl_dialect::TclVersion::V9_0
+            || !(0..args.len()).any(|i| literal_element(ctx, i, &args[i]).is_some()))
+    {
         return false;
     }
     // A leading word built at run time may turn out to be an option.
@@ -990,6 +1049,9 @@ fn unset_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
                     &format!("var \"{name}\""),
                 );
             }
+        } else if let Some((name, key_is_literal)) = literal_element(ctx, i, word) {
+            ctx.push_name_halves(&name, key_is_literal);
+            ctx.emit(Op::UNSET_ARRAY_STK, vec![Operand::Imm(flags)]);
         } else {
             // Qualified or dynamic name: push it and use the stack form.
             ctx.emit_word_arg(i, word);
@@ -999,6 +1061,23 @@ fn unset_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     ctx.push_lit("");
     ctx.emit(Op::POP, vec![]);
     true
+}
+
+/// The element of a literally named array that `word`, argument `index`,
+/// spells, with whether its key is literal too. As C divides the written
+/// word, an escaped parenthesis divides it only once it is built.
+pub(in crate::codegen) fn literal_element(
+    ctx: &CodegenCtx,
+    index: usize,
+    word: &str,
+) -> Option<(String, bool)> {
+    let braced = ctx.cmd_arg_braced.get(index).copied().unwrap_or(false);
+    let (base, key) = split_array_ref(word)?;
+    if !braced && (base.contains('\\') || key.ends_with('\\') || ctx.has_unescaped_subst(base)) {
+        return None;
+    }
+    let target = ctx.store_target(word, braced);
+    Some((target.name, target.key_is_literal))
 }
 
 // tailcall

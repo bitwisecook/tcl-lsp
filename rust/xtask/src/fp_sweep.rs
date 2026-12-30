@@ -352,7 +352,7 @@ fn read_corpus_documents(inputs: &[PathBuf]) -> Result<CorpusDocuments> {
 
     if !native_paths.is_empty() {
         let native_inputs: Vec<PathBuf> = native_paths.into_iter().collect();
-        let documents = read_input_documents(&native_inputs, &[], false)
+        let documents = read_input_documents(&native_inputs, &[], false, None)
             .map_err(|e| anyhow::anyhow!("{e}"))
             .with_context(|| format!("reading native corpus from {inputs:?}"))?;
         corpus
@@ -528,6 +528,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
             external_call_sites: None,
             source_binding_files: None,
             declared_commands: Some(&declared),
+            other_irules: None,
         },
     ));
     let mut analyser = Analyser::new().with_file_path(doc_path.clone());
@@ -551,6 +552,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
             external_call_sites: None,
             source_binding_files: None,
             declared_commands: Some(&declared),
+            other_irules: None,
         },
     )
     .with_interprocedural(registry, dialect_opt);

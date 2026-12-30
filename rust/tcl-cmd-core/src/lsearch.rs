@@ -46,6 +46,7 @@
 )]
 
 use core::cmp::Ordering;
+use std::borrow::Cow;
 
 use tcl_dialect::TclVersion;
 use tcl_syntax::value::{ValueError, ValueOps};
@@ -54,7 +55,7 @@ use tcl_syntax::list::split_list;
 
 use crate::index;
 use crate::prefix::OptionTable;
-use crate::regex::{RegexEngine, RegexFlags, decode_utf8};
+use crate::regex::{RegexEngine, RegexFlags, compile_error, decode_utf8};
 use crate::sort::{self, SortMode};
 
 // C's `options[]` in `Tcl_LsearchObjCmd` (`tclCmdIL.c`) for each release,
@@ -175,7 +176,9 @@ enum SearchMode {
 /// WASM runtime sets it; the VM ignores it).
 pub struct LsearchError {
     pub message: Vec<u8>,
-    pub code: Option<&'static [u8]>,
+    pub code: Option<Cow<'static, [u8]>>,
+    /// An extra `errorInfo` line, without its parentheses.
+    pub frame: Option<String>,
 }
 
 impl LsearchError {
@@ -183,12 +186,14 @@ impl LsearchError {
         Self {
             message: m.into(),
             code: None,
+            frame: None,
         }
     }
     fn coded(m: impl Into<Vec<u8>>, code: &'static [u8]) -> Self {
         Self {
             message: m.into(),
-            code: Some(code),
+            code: Some(code.into()),
+            frame: None,
         }
     }
 }
@@ -198,7 +203,8 @@ impl From<ValueError> for LsearchError {
     fn from(error: ValueError) -> Self {
         Self {
             message: error.message().into_bytes(),
-            code: error.error_code().map(str::as_bytes),
+            code: error.error_code().map(|code| code.as_bytes().into()),
+            frame: None,
         }
     }
 }
@@ -208,7 +214,8 @@ impl From<index::IndexPathError> for LsearchError {
     fn from(error: index::IndexPathError) -> Self {
         Self {
             message: error.message,
-            code: error.code,
+            code: error.code.map(Into::into),
+            frame: error.frame,
         }
     }
 }
@@ -217,14 +224,19 @@ const BADSTRIDE: &[u8] = b"TCL OPERATION LSEARCH BADSTRIDE";
 
 fn bad_index(spec: &[u8]) -> LsearchError {
     let (message, code) = index::bad_index_parts(spec);
-    LsearchError { message, code }
+    LsearchError {
+        frame: None,
+        message,
+        code: code.map(Into::into),
+    }
 }
 
 impl From<sort::RealKeyError> for LsearchError {
     fn from(error: sort::RealKeyError) -> Self {
         Self {
             message: error.message,
-            code: error.code,
+            code: error.code.map(Into::into),
+            frame: None,
         }
     }
 }
@@ -337,7 +349,7 @@ pub fn lsearch<O: ValueOps, E: RegexEngine>(
                     ));
                 }
                 o.index_path = split_index(&ops.as_bytes(&args[i + 1]))?;
-                validate_index_path(&o.index_path)?;
+                validate_index_path(&o.index_path, version)?;
                 i += 1;
             }
             _ => unreachable!("the option table is closed"),
@@ -421,10 +433,13 @@ pub fn lsearch<O: ValueOps, E: RegexEngine>(
             nocase: o.nocase,
             ..RegexFlags::for_release(version)
         };
-        Some(E::compile(&pattern, flags).map_err(|d| {
-            let mut m = version.regex_compile_error_prefix().as_bytes().to_vec();
-            m.extend_from_slice(&d);
-            LsearchError::msg(m)
+        Some(E::compile(&pattern, flags).map_err(|detail| {
+            let error = compile_error(version, &detail);
+            LsearchError {
+                message: error.message,
+                code: error.code.map(|code| code.into_bytes().into()),
+                frame: None,
+            }
         })?)
     } else {
         None
@@ -710,8 +725,8 @@ fn split_index(arg: &[u8]) -> Result<Vec<Vec<u8>>, LsearchError> {
 
 /// Validate each `-index` value's scale at parse time (`TclIndexEncode`): a
 /// syntactically-bad spec is `bad index`, an unencodable one `out of range`.
-fn validate_index_path(path: &[Vec<u8>]) -> Result<(), LsearchError> {
-    Ok(index::check_index_path(path)?)
+fn validate_index_path(path: &[Vec<u8>], release: TclVersion) -> Result<(), LsearchError> {
+    Ok(index::check_index_path(path, release)?)
 }
 
 /// `&[u8]` → owned `String` (lossy-safe: index/option specs are ASCII).
@@ -752,11 +767,11 @@ mod tests {
     fn validate_index_path_classifies_specs() {
         // Parse-time `TclIndexEncode` validation: encodable → Ok, negative /
         // `end+N` → out of range, garbage → bad index.
-        assert!(validate_index_path(&[b"0".to_vec(), b"1".to_vec()]).is_ok());
-        assert!(validate_index_path(&[b"end".to_vec()]).is_ok());
-        assert!(validate_index_path(&[b"-1".to_vec()]).is_err()); // out of range
-        assert!(validate_index_path(&[b"end+1".to_vec()]).is_err()); // out of range
-        assert!(validate_index_path(&[b"bad".to_vec()]).is_err()); // bad index
+        assert!(validate_index_path(&[b"0".to_vec(), b"1".to_vec()], TclVersion::V9_0).is_ok());
+        assert!(validate_index_path(&[b"end".to_vec()], TclVersion::V9_0).is_ok());
+        assert!(validate_index_path(&[b"-1".to_vec()], TclVersion::V9_0).is_err()); // out of range
+        assert!(validate_index_path(&[b"end+1".to_vec()], TclVersion::V9_0).is_err()); // out of range
+        assert!(validate_index_path(&[b"bad".to_vec()], TclVersion::V9_0).is_err()); // bad index
     }
 
     /// A throwaway string-only `ValueOps`, as `switch`/`string` keep for their
@@ -815,7 +830,7 @@ mod tests {
         }
         fn exec(
             _re: &mut (),
-            _cps: &[i32],
+            _cps: &[u32],
             _offset: usize,
             _notbol: bool,
         ) -> crate::regex::RegexpPrecision<RegMatch> {

@@ -1,0 +1,183 @@
+ByteCode ::top, 54 instructions, 99 bytes, 20 literals, 0 variables
+  Literals:
+    0: "proc"
+    1: "one"
+    2: "x"
+    3: "try {foo $x} on error {m o} {bar $m $o}"
+    4: "several"
+    5: "try {foo $x} on error {m} {return 1} ..."
+    6: "falls"
+    7: "try {foo $x} on error {m} - on return..."
+    8: "ok"
+    9: "try {foo $x} on ok {r} {bar $r} on er..."
+    10: "same"
+    11: "try {foo $x} on error {} {bar} on err..."
+    12: "none"
+    13: "try {foo $x}"
+    14: "empty"
+    15: "try {foo $x} on error {} {}"
+    16: "last"
+    17: "try {foo $x} on error {} -"
+    18: "element"
+    19: "try {foo $x} on error {a(1)} {bar}"
+  Instructions:
+    (0) push1 0	# "proc"
+    (2) push1 1	# "one"
+    (4) push1 2	# "x"
+    (6) push1 3	# "try {foo $x} on error {m o} {bar $m $o}"
+    (8) invokeStk1 4	# proc
+    (10) pop
+    (11) push1 0	# "proc"
+    (13) push1 4	# "several"
+    (15) push1 2	# "x"
+    (17) push1 5	# "try {foo $x} on error {m} {return 1} ..."
+    (19) invokeStk1 4	# proc
+    (21) pop
+    (22) push1 0	# "proc"
+    (24) push1 6	# "falls"
+    (26) push1 2	# "x"
+    (28) push1 7	# "try {foo $x} on error {m} - on return..."
+    (30) invokeStk1 4	# proc
+    (32) pop
+    (33) push1 0	# "proc"
+    (35) push1 8	# "ok"
+    (37) push1 2	# "x"
+    (39) push1 9	# "try {foo $x} on ok {r} {bar $r} on er..."
+    (41) invokeStk1 4	# proc
+    (43) pop
+    (44) push1 0	# "proc"
+    (46) push1 10	# "same"
+    (48) push1 2	# "x"
+    (50) push1 11	# "try {foo $x} on error {} {bar} on err..."
+    (52) invokeStk1 4	# proc
+    (54) pop
+    (55) push1 0	# "proc"
+    (57) push1 12	# "none"
+    (59) push1 2	# "x"
+    (61) push1 13	# "try {foo $x}"
+    (63) invokeStk1 4	# proc
+    (65) pop
+    (66) push1 0	# "proc"
+    (68) push1 14	# "empty"
+    (70) push1 2	# "x"
+    (72) push1 15	# "try {foo $x} on error {} {}"
+    (74) invokeStk1 4	# proc
+    (76) pop
+    (77) push1 0	# "proc"
+    (79) push1 16	# "last"
+    (81) push1 2	# "x"
+    (83) push1 17	# "try {foo $x} on error {} -"
+    (85) invokeStk1 4	# proc
+    (87) pop
+    (88) push1 0	# "proc"
+    (90) push1 18	# "element"
+    (92) push1 2	# "x"
+    (94) push1 19	# "try {foo $x} on error {a(1)} {bar}"
+    (96) invokeStk1 4	# proc
+    (98) done
+
+ByteCode ::element, 4 instructions, 7 bytes, 1 literals, 1 variables
+  Literals:
+    0: "foo"
+  Local variables:
+    %v0: "x"
+  Instructions:
+    (0) push1 0	# "foo"
+    (2) loadScalar1 %v0	# var "x"
+    (4) invokeStk1 2	# foo
+    (6) done
+
+ByteCode ::empty, 4 instructions, 7 bytes, 1 literals, 1 variables
+  Literals:
+    0: "foo"
+  Local variables:
+    %v0: "x"
+  Instructions:
+    (0) push1 0	# "foo"
+    (2) loadScalar1 %v0	# var "x"
+    (4) invokeStk1 2	# foo
+    (6) done
+
+ByteCode ::falls, 4 instructions, 7 bytes, 1 literals, 3 variables
+  Literals:
+    0: "foo"
+  Local variables:
+    %v0: "x"
+    %v1: "m"
+    %v2: "r"
+  Instructions:
+    (0) push1 0	# "foo"
+    (2) loadScalar1 %v0	# var "x"
+    (4) invokeStk1 2	# foo
+    (6) done
+
+ByteCode ::last, 4 instructions, 7 bytes, 1 literals, 1 variables
+  Literals:
+    0: "foo"
+  Local variables:
+    %v0: "x"
+  Instructions:
+    (0) push1 0	# "foo"
+    (2) loadScalar1 %v0	# var "x"
+    (4) invokeStk1 2	# foo
+    (6) done
+
+ByteCode ::none, 4 instructions, 7 bytes, 1 literals, 1 variables
+  Literals:
+    0: "foo"
+  Local variables:
+    %v0: "x"
+  Instructions:
+    (0) push1 0	# "foo"
+    (2) loadScalar1 %v0	# var "x"
+    (4) invokeStk1 2	# foo
+    (6) done
+
+ByteCode ::ok, 4 instructions, 7 bytes, 1 literals, 3 variables
+  Literals:
+    0: "foo"
+  Local variables:
+    %v0: "x"
+    %v1: "r"
+    %v2: "e"
+  Instructions:
+    (0) push1 0	# "foo"
+    (2) loadScalar1 %v0	# var "x"
+    (4) invokeStk1 2	# foo
+    (6) done
+
+ByteCode ::one, 4 instructions, 7 bytes, 1 literals, 3 variables
+  Literals:
+    0: "foo"
+  Local variables:
+    %v0: "x"
+    %v1: "m"
+    %v2: "o"
+  Instructions:
+    (0) push1 0	# "foo"
+    (2) loadScalar1 %v0	# var "x"
+    (4) invokeStk1 2	# foo
+    (6) done
+
+ByteCode ::same, 4 instructions, 7 bytes, 1 literals, 1 variables
+  Literals:
+    0: "foo"
+  Local variables:
+    %v0: "x"
+  Instructions:
+    (0) push1 0	# "foo"
+    (2) loadScalar1 %v0	# var "x"
+    (4) invokeStk1 2	# foo
+    (6) done
+
+ByteCode ::several, 4 instructions, 7 bytes, 1 literals, 2 variables
+  Literals:
+    0: "foo"
+  Local variables:
+    %v0: "x"
+    %v1: "m"
+  Instructions:
+    (0) push1 0	# "foo"
+    (2) loadScalar1 %v0	# var "x"
+    (4) invokeStk1 2	# foo
+    (6) done

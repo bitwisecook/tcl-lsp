@@ -539,6 +539,8 @@ pub struct CommandRegistry {
     effective_semantics: OnceLock<Arc<EffectiveRegistrySemantics>>,
     /// Last-registered specs that can classify constructor invocations.
     construction_specs: OnceLock<Vec<&'static CommandSpec>>,
+    /// The specs behind [`Self::object_command_method`].
+    object_surface_specs: OnceLock<Vec<&'static CommandSpec>>,
     /// See [`Self::rebinding_commands`].
     rebinding_commands: OnceLock<Vec<(&'static str, &'static CommandSpec)>>,
     availability_windows: tcl_dialect::model::AvailabilityWindows,
@@ -690,7 +692,16 @@ impl NamespaceTopology {
         commands: &FxHashMap<&'static str, EffectiveCommandSemantics>,
         query: Option<&SurfaceQuery<'_>>,
     ) {
-        use crate::private_tcl_namespaces::{NESTED_CORE_ENSEMBLES, PRIVATE_TCL_NAMESPACES};
+        use crate::private_tcl_namespaces::{
+            NESTED_CORE_ENSEMBLES, OTHER_CORE_NAMESPACES, PRIVATE_TCL_NAMESPACES,
+        };
+        if commands.contains_key("namespace") {
+            for (namespace, surface) in OTHER_CORE_NAMESPACES {
+                if surface_admits(surface, query) {
+                    self.add_namespace(namespace);
+                }
+            }
+        }
         for private in PRIVATE_TCL_NAMESPACES {
             if !commands.contains_key(private.namespace) {
                 continue;
@@ -1178,6 +1189,39 @@ pub(crate) fn sort_role_table(roles: &mut Vec<(usize, ArgRole)>) {
         )
     });
     roles.dedup();
+}
+
+/// Whether an option of `options` gives its value `role`.
+fn options_may_have_role(options: &[crate::hover::OptionSpec], role: ArgRole) -> bool {
+    options
+        .iter()
+        .any(|option| option.value_role() == Some(role) || option.value_also_role() == Some(role))
+}
+
+/// Whether `spec`'s own layouts, its subcommands' aside, can assign `role`.
+fn spec_may_have_arg_role(spec: &CommandSpec, role: ArgRole) -> bool {
+    spec.arg_role_resolver_roles.contains(&role)
+        || spec.arg_roles.iter().any(|(_, found)| *found == role)
+        || spec
+            .clause_grammar
+            .is_some_and(|grammar| grammar.may_assign(role))
+        || spec.repeated_args.iter().any(|layout| layout.role == role)
+        || options_may_have_role(spec.options, role)
+        || spec.command_forms.iter().any(|form| {
+            form.arg_roles.iter().any(|(_, found)| *found == role)
+                || options_may_have_role(form.options, role)
+        })
+}
+
+/// Whether a layout of `sub` can assign `role`.
+fn subcommand_may_have_arg_role(sub: &crate::spec::SubCommand, role: ArgRole) -> bool {
+    sub.arg_role_resolver_roles.contains(&role)
+        || sub.arg_roles.iter().any(|(_, found)| *found == role)
+        || sub
+            .clause_grammar
+            .is_some_and(|grammar| grammar.may_assign(role))
+        || sub.repeated_args.iter().any(|layout| layout.role == role)
+        || options_may_have_role(sub.options, role)
 }
 
 /// The `(position, role)` pairs one call to `spec` carries, for every role
@@ -1670,6 +1714,7 @@ impl CommandRegistry {
             document_grammar: None,
             effective_semantics: OnceLock::new(),
             construction_specs: OnceLock::new(),
+            object_surface_specs: OnceLock::new(),
             rebinding_commands: OnceLock::new(),
             availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: None,
@@ -2013,6 +2058,7 @@ impl CommandRegistry {
             document_grammar: overlaid.document_grammar,
             effective_semantics: OnceLock::new(),
             construction_specs: OnceLock::new(),
+            object_surface_specs: OnceLock::new(),
             rebinding_commands: OnceLock::new(),
             availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: overlaid.overlay,
@@ -2483,7 +2529,9 @@ impl CommandRegistry {
     ) -> bool {
         let (visible, declared) = self.lookup_for_surface(name, dialect);
         if declared || visible.is_some() {
-            return visible.is_some();
+            // A command the library loads on first use is not built in.
+            return visible
+                .is_some_and(|spec| !spec.traits.contains(Traits::AUTOLOADED_LIBRARY_PROC));
         }
         let Some((ensemble, member, member_surface)) =
             crate::commands::tcl::release_gated_runtime_member(name)
@@ -2742,13 +2790,16 @@ impl CommandRegistry {
     /// accidental duplicate is treated conservatively as no unique answer.
     #[must_use]
     pub fn object_command_method(&self, word: &str) -> Option<&SubCommand> {
-        let mut matches = self.by_name.values().filter_map(|specs| {
-            let spec = specs.last()?;
-            spec.traits
-                .contains(Traits::OBJECT_COMMAND_SURFACE)
-                .then_some(spec)?
-                .resolve_subcommand(word)
+        let specs = self.object_surface_specs.get_or_init(|| {
+            self.by_name
+                .values()
+                .filter_map(|specs| specs.last().copied())
+                .filter(|spec| spec.traits.contains(Traits::OBJECT_COMMAND_SURFACE))
+                .collect()
         });
+        let mut matches = specs
+            .iter()
+            .filter_map(|spec| spec.resolve_subcommand(word));
         let method = matches.next()?;
         matches.next().is_none().then_some(method)
     }
@@ -3225,6 +3276,7 @@ impl CommandRegistry {
     fn invalidate_effective_semantics(&mut self) {
         self.effective_semantics = OnceLock::new();
         self.construction_specs = OnceLock::new();
+        self.object_surface_specs = OnceLock::new();
         self.rebinding_commands = OnceLock::new();
         self.generation = next_registry_generation();
     }
@@ -5876,29 +5928,53 @@ impl CommandRegistry {
         let Some(spec) = self.get(name) else {
             return false;
         };
-        let options_have = |options: &[crate::hover::OptionSpec]| {
-            options.iter().any(|option| {
-                option.value_role() == Some(role) || option.value_also_role() == Some(role)
-            })
-        };
-        spec.arg_role_resolver_roles.contains(&role)
-            || spec.arg_roles.iter().any(|(_, found)| *found == role)
+        spec_may_have_arg_role(spec, role)
             || spec
-                .clause_grammar
-                .is_some_and(|grammar| grammar.may_assign(role))
-            || spec.repeated_args.iter().any(|layout| layout.role == role)
-            || options_have(spec.options)
-            || spec.command_forms.iter().any(|form| {
-                form.arg_roles.iter().any(|(_, found)| *found == role) || options_have(form.options)
+                .subcommands
+                .iter()
+                .any(|sub| subcommand_may_have_arg_role(sub, role))
+    }
+
+    /// Whether some call of `name` runs a script, a template or an expression
+    /// it is given in the caller's frame, for a consumer that cannot tell
+    /// which word holds it (`if {*}$words`). `subcommand` is the first
+    /// argument where it is known.
+    #[must_use]
+    pub fn may_evaluate_in_caller_frame(&self, name: &str, subcommand: Option<&str>) -> bool {
+        use crate::frame_effect::FrameArgLayout;
+        let Some(spec) = self.get(name) else {
+            return false;
+        };
+        let assembles = Traits::PERFORMS_SUBSTITUTION | Traits::EXPR_CONCATENATES_ARGS;
+        if spec.case_list.is_some()
+            || spec.traits.intersects(assembles)
+            || spec.frame_effect.is_some_and(|effect| {
+                matches!(
+                    effect.layout,
+                    FrameArgLayout::ScriptInCurrentFrame | FrameArgLayout::ScriptInSelectedFrame
+                )
             })
-            || spec.subcommands.iter().any(|sub| {
-                sub.arg_role_resolver_roles.contains(&role)
-                    || sub.arg_roles.iter().any(|(_, found)| *found == role)
-                    || sub
-                        .clause_grammar
-                        .is_some_and(|grammar| grammar.may_assign(role))
-                    || sub.repeated_args.iter().any(|layout| layout.role == role)
-                    || options_have(sub.options)
+        {
+            return true;
+        }
+        let evaluated = |body_kind, may_have: &dyn Fn(ArgRole) -> bool| {
+            may_have(ArgRole::Expr)
+                || (body_kind == crate::body_kind::BodyKind::Plain && may_have(ArgRole::Body))
+        };
+        if evaluated(spec.body_kind, &|role| spec_may_have_arg_role(spec, role)) {
+            return true;
+        }
+        // A subcommand that isn't known here is as any unknown command.
+        let selected = subcommand.map(|word| spec.resolve_subcommand(word));
+        spec.subcommands
+            .iter()
+            .filter(|sub| {
+                selected.is_none_or(|found| found.is_some_and(|found| found.name == sub.name))
+            })
+            .any(|sub| {
+                evaluated(sub.body_kind, &|role| {
+                    subcommand_may_have_arg_role(sub, role)
+                })
             })
     }
 
@@ -7309,6 +7385,10 @@ impl std::fmt::Debug for CommandRegistry {
             .field(
                 "construction_specs_cached",
                 &self.construction_specs.get().is_some(),
+            )
+            .field(
+                "object_surface_specs_cached",
+                &self.object_surface_specs.get().is_some(),
             )
             .field(
                 "rebinding_commands_cached",
@@ -11466,6 +11546,29 @@ mod tests {
         for cmd in ["set", "unset", "puts", "nosuchcmd"] {
             assert!(!reg.rmw_first_arg_variable(cmd), "{cmd} must not match");
         }
+    }
+
+    /// The memo behind `object_command_method` must not outlive the command
+    /// table it was read from.
+    #[test]
+    fn object_command_methods_follow_an_inserted_surface() {
+        let mut registry = CommandRegistry::build_default();
+        assert!(registry.is_destructive_object_method("destroy"));
+        let surface = registry
+            .by_name
+            .values()
+            .filter_map(|specs| specs.last())
+            .find(|spec| spec.traits.contains(Traits::OBJECT_COMMAND_SURFACE))
+            .copied()
+            .expect("an object-command surface");
+        registry.insert(CommandSpec {
+            name: "::another::surface",
+            ..surface.clone()
+        });
+        assert!(
+            registry.object_command_method("destroy").is_none(),
+            "two surfaces declare it, so the word names neither"
+        );
     }
 
     #[test]

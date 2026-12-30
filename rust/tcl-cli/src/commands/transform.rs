@@ -20,20 +20,24 @@
 //!
 //! Drive the formatter / minifier engines in `tcl-lsp-core`.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::Context;
 use tcl_cli_support::{
-    OutputTarget, combine_sources, combine_texts, combined_effective_dialect,
-    combined_rewrite_dialect, read_input_documents, registry_for_dialect, write_highlighted_output,
+    InputDocument, OutputTarget, combine_sources, combine_texts, combined_effective_dialect,
+    combined_rewrite_dialect, read_diagnostic_documents, registry_for_dialect, write_source_output,
     write_text_output,
 };
+use tcl_compiler::other_irules::OtherIrules;
+use tcl_dialect::{DeclaredEncoding, DialectProfile};
+use tcl_lsp_core::bigip::{irules_in, is_bigip_dialect};
 use tcl_lsp_core::formatting::{FormatterConfig, IndentStyle, formatting_with};
 use tcl_lsp_core::minify::{
     SymbolMap, minify_tcl, minify_tcl_aggressive_with, minify_tcl_compact, remap_line_references,
     unminify_error,
 };
 
+use tcl_compiler::optimiser::DocumentFacts;
 use tcl_compiler::optimiser::profiles::OptimisationProfile;
 use tcl_lsp_core::diagnostic_report::optimise_under_policy;
 
@@ -92,7 +96,7 @@ pub fn run_format(
     max_line_length: Option<usize>,
     colour: &ColourArgs,
 ) -> anyhow::Result<u8> {
-    let documents = read_input_documents(&input.inputs, &input.source, !input.no_recursive)?;
+    let documents = input.read_documents()?;
     let dialect = combined_effective_dialect(&documents, input.dialect_profile()?);
     let source = combine_sources(&documents);
     let registry = registry_for_dialect(dialect.name);
@@ -109,8 +113,89 @@ pub fn run_format(
 
     let target = OutputTarget::from_arg(input.output.as_deref());
     let use_colour = tcl_cli_support::resolve_use_colour(colour.colour, colour.no_colour, &target);
-    write_highlighted_output(&target, &formatted, use_colour, DEFAULT_TAB_WIDTH, dialect)?;
+    write_source_output(
+        &target,
+        &formatted,
+        use_colour,
+        DEFAULT_TAB_WIDTH,
+        dialect,
+        input.declared_encoding(),
+    )?;
     Ok(0)
+}
+
+/// The iRules that `--all-irules` names, or `None` without the option.
+fn read_all_irules(
+    paths: &[String],
+    recursive: bool,
+    encoding: Option<DeclaredEncoding>,
+) -> anyhow::Result<Option<Vec<String>>> {
+    if paths.is_empty() {
+        return Ok(None);
+    }
+    let mut files: Vec<PathBuf> = Vec::new();
+    for path in paths {
+        let Some(list) = path.strip_prefix('@') else {
+            files.push(path.into());
+            continue;
+        };
+        let text = std::fs::read_to_string(list)
+            .with_context(|| format!("failed to read the iRule list {list}"))?;
+        let base = Path::new(list).parent().unwrap_or(Path::new(""));
+        files.extend(
+            text.lines()
+                .map(str::trim)
+                .filter(|line| !line.is_empty() && !line.starts_with('#'))
+                .map(|line| base.join(line)),
+        );
+    }
+    // The reader takes standard input for an empty list.
+    anyhow::ensure!(!files.is_empty(), "--all-irules names no iRules");
+    if let Some(missing) = files.iter().find(|file| !file.exists()) {
+        anyhow::bail!(
+            "--all-irules: no such file or directory: {}",
+            missing.display()
+        );
+    }
+    // A configuration may have any name.
+    let bigip = Some(tcl_lsp_core::profile_for_dialect("f5-bigip"));
+    let mut irules = Vec::new();
+    for document in read_diagnostic_documents(&files, &[], recursive, &[], encoding, bigip)? {
+        let source = document.analysis_source();
+        if let Some(rules) = irules_in(&source) {
+            irules.extend(rules);
+        } else if !is_bigip_dialect(document.effective_dialect(None).name) {
+            irules.push(source.into_owned());
+        }
+    }
+    Ok(Some(irules))
+}
+
+/// The iRules beside the input at `index`: the other inputs and the `listed`
+/// ones, less the one copy of the input itself that the list may hold.
+fn irules_beside(
+    index: usize,
+    inputs: &[InputDocument],
+    listed: Option<&[String]>,
+    registry: &tcl_registry::CommandRegistry,
+    dialect: &'static DialectProfile,
+) -> OtherIrules {
+    let Some(listed) = listed else {
+        return OtherIrules::Unknown;
+    };
+    let mut listed: Vec<&str> = listed.iter().map(String::as_str).collect();
+    let mut beside = Vec::new();
+    for (at, input) in inputs.iter().enumerate() {
+        let source = input.analysis_source();
+        if let Some(copy) = listed.iter().position(|text| text.trim() == source.trim()) {
+            listed.swap_remove(copy);
+        }
+        if at != index {
+            beside.push(source.into_owned());
+        }
+    }
+    beside.extend(listed.into_iter().map(str::to_owned));
+    OtherIrules::all(beside, registry, dialect)
 }
 
 /// `tcl opt` — run the optimiser and emit rewritten Tcl.
@@ -151,9 +236,11 @@ pub fn run_opt(
     profile: Option<&str>,
     disable: &[String],
     enable: &[String],
+    all_irules: &[String],
     colour: &ColourArgs,
 ) -> anyhow::Result<u8> {
-    let documents = read_input_documents(&input.inputs, &input.source, !input.no_recursive)?;
+    let documents = input.read_documents()?;
+    let listed = read_all_irules(all_irules, !input.no_recursive, input.declared_encoding())?;
     let explicit_dialect = input.dialect_profile()?;
 
     let requested = profile.map(OptimisationProfile::parse);
@@ -178,7 +265,7 @@ pub fn run_opt(
     let mut per_file: Vec<(String, Vec<String>)> = Vec::with_capacity(documents.len());
     let mut total_rewrites = 0usize;
 
-    for document in &documents {
+    for (index, document) in documents.iter().enumerate() {
         let dialect = document.rewrite_dialect(explicit_dialect);
         let registry = registry_for_dialect(dialect.name);
         let source = document.analysis_source();
@@ -195,9 +282,14 @@ pub fn run_opt(
         let file_path = document.path.as_deref().map(|p| p.display().to_string());
         let (sidecar, _) =
             tcl_compiler::analyser::utils::scan_sidecar_stubs(file_path.as_deref(), dialect.name);
+        let beside = irules_beside(index, &documents, listed.as_deref(), &registry, dialect);
         let out = optimise_under_policy(
             &source,
-            &sidecar,
+            DocumentFacts {
+                sidecar: &sidecar,
+                other_irules: Some(&beside),
+                source_encoding: document.decode.declared,
+            },
             &registry,
             Some(dialect),
             policy.optimiser.profile.max_iterations(),
@@ -214,7 +306,7 @@ pub fn run_opt(
             document.label.clone(),
             out.applied
                 .iter()
-                .map(|o| format!("# {}  {}", o.code, o.message))
+                .map(|o| comment_line(&format!("{}  {}", o.code, o.message)))
                 .collect(),
         ));
         sections.push(ending_in_a_whole_word(out.text));
@@ -240,7 +332,7 @@ pub fn run_opt(
                 continue;
             }
             if multi_file {
-                lines.push(format!("# file: {label}"));
+                lines.push(comment_line(&format!("file: {label}")));
             }
             lines.extend(entries.iter().cloned());
         }
@@ -257,7 +349,14 @@ pub fn run_opt(
     // fine even when the inputs' own dialects differ.
     let dialect = combined_effective_dialect(&documents, explicit_dialect);
     let use_colour = tcl_cli_support::resolve_use_colour(colour.colour, colour.no_colour, &target);
-    write_highlighted_output(&target, &rendered, use_colour, DEFAULT_TAB_WIDTH, dialect)?;
+    write_source_output(
+        &target,
+        &rendered,
+        use_colour,
+        DEFAULT_TAB_WIDTH,
+        dialect,
+        input.declared_encoding(),
+    )?;
 
     if !target.is_stdout() {
         eprintln!(
@@ -343,7 +442,7 @@ pub fn run_minify(
         abbreviations,
         isolated,
     } = options;
-    let documents = read_input_documents(&input.inputs, &input.source, !input.no_recursive)?;
+    let documents = input.read_documents()?;
     let dialect = combined_rewrite_dialect(&documents, input.dialect_profile()?);
     let source = combine_sources(&documents);
     let registry = registry_for_dialect(dialect.name);
@@ -364,7 +463,14 @@ pub fn run_minify(
         MinifyTier::Default => (minify_tcl(&source, dialect, &registry), None),
     };
 
-    write_highlighted_output(&target, &rendered, use_colour, DEFAULT_TAB_WIDTH, dialect)?;
+    write_source_output(
+        &target,
+        &rendered,
+        use_colour,
+        DEFAULT_TAB_WIDTH,
+        dialect,
+        input.declared_encoding(),
+    )?;
 
     if let Some(path) = symbol_map {
         // Always honour `--symbol-map FILE`, even for plain minify (which does
@@ -421,9 +527,36 @@ pub fn run_unminify_error(
     Ok(0)
 }
 
+/// `text` as one Tcl comment line. A line break would end the comment, and a
+/// lone `\` at the end would continue it (#3531).
+fn comment_line(text: &str) -> String {
+    let mut line = String::from("# ");
+    for c in text.chars() {
+        if c.is_control() {
+            line.extend(c.escape_default());
+        } else {
+            line.push(c);
+        }
+    }
+    let backslashes = line.len() - line.trim_end_matches('\\').len();
+    if backslashes % 2 == 1 {
+        line.push(' ');
+    }
+    line
+}
+
 #[cfg(test)]
 mod tests {
-    use super::format_config;
+    use super::{comment_line, format_config};
+
+    #[test]
+    fn a_comment_line_stays_one_line() {
+        assert_eq!(comment_line("O112  a\nputs b"), r"# O112  a\nputs b");
+        assert_eq!(comment_line("a\r\tb"), r"# a\r\tb");
+        assert_eq!(comment_line(r"ends in \"), "# ends in \\ ");
+        assert_eq!(comment_line(r"ends in \\"), r"# ends in \\");
+        assert_eq!(comment_line("naïve"), "# naïve");
+    }
 
     /// `tcl format` must resolve the document's dialect onto the formatter,
     /// not format everything as modern Tcl. `}{` is the discriminator: TMM

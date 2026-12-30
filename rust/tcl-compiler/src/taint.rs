@@ -700,49 +700,53 @@ pub(crate) fn local_instance_classes_with_initial(
     initial: &InstanceClassState,
 ) -> LocalInstanceClasses {
     let predecessors = cfg.predecessors();
-    let mut outputs: HashMap<crate::cfg::BlockId, InstanceClassState> = HashMap::new();
-    let mut changed = true;
-    while changed {
-        changed = false;
-        for (&block_id, block) in &cfg.blocks {
-            let mut state = if block_id == cfg.entry {
-                initial.clone()
-            } else {
-                let Some(joined) = join_instance_predecessors(
-                    predecessors
-                        .get(&block_id)
-                        .into_iter()
-                        .flatten()
-                        .filter_map(|pred| outputs.get(pred)),
-                ) else {
-                    continue;
-                };
-                joined
+    let entry_state = |block: BlockId, outputs: &HashMap<BlockId, InstanceClassState>| {
+        if block == cfg.entry {
+            return Some(initial.clone());
+        }
+        join_instance_predecessors(
+            predecessors
+                .get(&block)
+                .into_iter()
+                .flatten()
+                .filter_map(|pred| outputs.get(pred)),
+        )
+    };
+    let mut inputs: HashMap<BlockId, InstanceClassState> = HashMap::new();
+    let mut outputs: HashMap<BlockId, InstanceClassState> = HashMap::new();
+    let order = cfg.reverse_postorder();
+    let mut pending: HashSet<BlockId> = order.iter().copied().collect();
+    while !pending.is_empty() {
+        for &block_id in &order {
+            if !pending.remove(&block_id) {
+                continue;
+            }
+            let (Some(block), Some(mut state)) =
+                (cfg.blocks.get(&block_id), entry_state(block_id, &outputs))
+            else {
+                continue;
             };
+            // A rename can turn a lost fact into a new one, so the incoming
+            // facts must only ever weaken or a loop never settles.
+            if let Some(joined) =
+                join_instance_predecessors(inputs.get(&block_id).into_iter().chain([&state]))
+            {
+                state = joined;
+            }
+            inputs.insert(block_id, state.clone());
             for statement in &block.statements {
                 transfer_instance_statement(&mut state, statement, registry);
             }
             if outputs.get(&block_id) != Some(&state) {
                 outputs.insert(block_id, state);
-                changed = true;
+                pending.extend(cfg.block_successors(block_id));
             }
         }
     }
 
     let mut classes = LocalInstanceClasses::default();
     for (&block_id, block) in &cfg.blocks {
-        let mut state = if block_id == cfg.entry {
-            initial.clone()
-        } else {
-            join_instance_predecessors(
-                predecessors
-                    .get(&block_id)
-                    .into_iter()
-                    .flatten()
-                    .filter_map(|pred| outputs.get(pred)),
-            )
-            .unwrap_or_default()
-        };
+        let mut state = inputs.remove(&block_id).unwrap_or_default();
         for statement in &block.statements {
             classes.at.insert(statement.span().start(), state.clone());
             transfer_instance_statement(&mut state, statement, registry);
@@ -1357,23 +1361,118 @@ fn read_taint<S: std::hash::BuildHasher>(
     var_taint(name, uses, taints, ctx.ssa)
 }
 
-/// Look up taint for a named variable at its current SSA version. A name not
-/// interned in `ssa` is not a tracked SSA variable, so it is clean.
+/// What a statement's words answer for each name it defines, read once.
+#[derive(Default)]
+struct StatementWords {
+    /// The taint its command stores.
+    stored: Option<TaintLattice>,
+    nested: Option<NestedWrites>,
+}
+
+/// The writes of the commands in a statement's words, apart from its own.
+#[derive(Default)]
+struct NestedWrites {
+    /// The names that `[incr n 64]` and the like leave a number in.
+    counted: HashSet<String>,
+    /// The other names they write.
+    written: HashSet<String>,
+    /// The names the statement's own command writes.
+    own: HashSet<String>,
+    /// The names could not all be told.
+    unknown: bool,
+}
+
+impl NestedWrites {
+    fn of(stmt: &Statement, registry: &CommandRegistry) -> Self {
+        let mut writes = Self::default();
+        let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+        for words in embedded.all_commands() {
+            let effects =
+                crate::ir_helpers::variable_write_effects_from_commands([words], registry);
+            writes.unknown |= effects.opaque;
+            let names = if stores_a_number(words, registry) {
+                &mut writes.counted
+            } else {
+                &mut writes.written
+            };
+            names.extend(effects.names);
+            writes.written.extend(
+                crate::ir_helpers::bound_variables(words, registry)
+                    .into_iter()
+                    .flatten(),
+            );
+        }
+        if writes.counted.is_empty() && writes.written.is_empty() {
+            return writes;
+        }
+        match crate::cell_reads::own_writes(stmt, registry) {
+            Some(own) => writes.own.extend(own),
+            None => writes.unknown = true,
+        }
+        writes
+    }
+
+    /// Whether `name` holds what it did, or a number counted up from that.
+    fn keep(&self, name: &str) -> bool {
+        use tcl_syntax::naming::{ElementKey, source_element_key};
+        if self.unknown || self.own.contains(name) || self.written.contains(name) {
+            return false;
+        }
+        if self.counted.contains(name) {
+            return true;
+        }
+        let array = match source_element_key(name) {
+            Some(ElementKey::Literal { array, .. }) => array,
+            Some(_) => return false,
+            None => name,
+        };
+        let is_other = |written: &String| {
+            matches!(source_element_key(written),
+                Some(ElementKey::Literal { array: other, .. }) if other == array)
+        };
+        !self.own.contains(array)
+            && !self.written.contains(array)
+            && !self.counted.contains(array)
+            && self.written.iter().chain(&self.counted).any(is_other)
+    }
+}
+
+/// Whether the command stores the number it gives: `incr n 64`.
+fn stores_a_number(words: &[crate::ir_helpers::CommandWord], registry: &CommandRegistry) -> bool {
+    let Some((head, args)) = words.split_first() else {
+        return false;
+    };
+    let args: Vec<&str> = args.iter().map(|word| word.text.as_str()).collect();
+    let stores_result = registry
+        .get(&head.text)
+        .is_some_and(|spec| spec.assigns_variable_at == Some(0));
+    stores_result && is_sanitiser(registry, &head.text, &args)
+}
+
+/// Look up taint for a named variable at its current SSA version, joined with
+/// that of each of its elements the statement uses: `$a(k)` is a use of
+/// `a(k)`. A name not interned in `ssa` is not a tracked SSA variable, so it
+/// is clean.
 fn var_taint<S: std::hash::BuildHasher>(
     name: &str,
     uses: &HashMap<Symbol, u32>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     ssa: &SsaFunction,
 ) -> TaintLattice {
-    let Some(sym) = ssa.var_symbol(name) else {
-        return TaintLattice::clean();
-    };
     // Version 0 means the variable may be read from enclosing scope.
-    let ver = uses.get(&sym).copied().unwrap_or(0);
-    taints
-        .get(&(sym, ver))
-        .copied()
-        .unwrap_or(TaintLattice::clean())
+    let whole = ssa
+        .var_symbol(name)
+        .map(|sym| (sym, uses.get(&sym).copied().unwrap_or(0)));
+    uses.iter()
+        .filter(|(sym, _)| {
+            ssa.var_name(**sym)
+                .strip_prefix(name)
+                .is_some_and(|element| element.starts_with('('))
+        })
+        .map(|(&sym, &ver)| (sym, ver))
+        .chain(whole)
+        .filter_map(|key| taints.get(&key))
+        .fold(TaintLattice::clean(), |joined, &taint| joined.join(taint))
 }
 
 /// Join the taint contributed by every command substitution embedded in an
@@ -1476,18 +1575,67 @@ fn expr_yields_boolean(expr: &ExprNode) -> bool {
 }
 
 /// Whether the call keeps what the variable `name` held in the value it
-/// stores there (`append`, `lappend`). A subcommand (`dict set`) changes one
-/// part of a value read by its parts, so outside a nested script it counts as
-/// a new value: one tainted key does not taint the others.
+/// stores there (`append`, `lappend`), or may leave it there.
 fn adds_to(ctx: TaintCtx<'_>, command: &str, args: &[&str], name: &str) -> bool {
-    let registry = ctx.registry;
+    ctx.registry
+        .arg_indices_for_role(command, args, ArgRole::VarWrite)
+        .iter()
+        .any(|&index| {
+            args.get(index) == Some(&name)
+                && leaves_old_value(ctx.registry, (command, args), index, ctx.depth > 0)
+        })
+}
+
+/// Whether the variable that the word at `index` names can hold its old value,
+/// or a part of it, after the call.
+///
+/// A subcommand of the language (`dict set`) changes one part of a value read
+/// by its parts, so outside a nested script it counts as a new value: one
+/// tainted key does not taint the others. Of a package's command the registry
+/// says which variables it writes and not what with, so the old value is gone
+/// only where the command always writes the variable and never reads it.
+fn leaves_old_value(
+    registry: &CommandRegistry,
+    (command, args): (&str, &[&str]),
+    index: usize,
+    is_nested: bool,
+) -> bool {
+    let traits = registry.call_traits(command, args);
+    let reads = traits.contains(Traits::READS_BEFORE_WRITE);
+    if !is_of_a_package(registry, command) {
+        return reads && (index == 0 || is_nested);
+    }
+    reads
+        || !traits.contains(Traits::UNCONDITIONAL_VARIABLE_WRITE)
+        || registry
+            .arg_indices_for_role(command, args, ArgRole::VarRead)
+            .contains(&index)
+}
+
+fn is_of_a_package(registry: &CommandRegistry, command: &str) -> bool {
     registry
-        .call_traits(command, args)
-        .contains(Traits::READS_BEFORE_WRITE)
-        && registry
-            .arg_indices_for_role(command, args, ArgRole::VarWrite)
-            .iter()
-            .any(|&index| args.get(index) == Some(&name) && (index == 0 || ctx.depth > 0))
+        .get(command)
+        .is_some_and(|spec| spec.tcllib_package.is_some())
+}
+
+/// The taint of the variables that a package's command reads by name: what it
+/// writes to its other variables can come from there (`cmdline::getopt argv`).
+fn named_reads_taint<S: std::hash::BuildHasher>(
+    (command, args): (&str, &[&str]),
+    uses: &HashMap<Symbol, u32>,
+    taints: &HashMap<ValueKey, TaintLattice, S>,
+    ctx: TaintCtx<'_>,
+) -> TaintLattice {
+    if !is_of_a_package(ctx.registry, command) {
+        return TaintLattice::clean();
+    }
+    ctx.registry
+        .arg_indices_for_role(command, args, ArgRole::VarRead)
+        .iter()
+        .filter_map(|&index| args.get(index))
+        .fold(TaintLattice::clean(), |taint, name| {
+            taint.join(read_taint(name, uses, taints, ctx))
+        })
 }
 
 /// Determine the taint produced by a statement's definition(s).
@@ -1498,9 +1646,21 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
     taints: &HashMap<ValueKey, TaintLattice, S>,
     ctx: TaintCtx<'_>,
     ssa: &SsaFunction,
-    shared: &mut Option<TaintLattice>,
+    shared: &mut StatementWords,
 ) -> TaintLattice {
     let ctx = ctx.at(stmt.span().start());
+    if matches!(
+        stmt,
+        Statement::AssignValue { .. } | Statement::AssignExpr { .. } | Statement::Call { .. }
+    ) {
+        let nested = shared
+            .nested
+            .get_or_insert_with(|| NestedWrites::of(stmt, ctx.registry));
+        let name = ssa.var_name(defined_var);
+        if nested.keep(name) {
+            return var_taint(name, uses, taints, ssa);
+        }
+    }
     match stmt {
         // Expression: join taint from all used variables AND from any command
         // substitution embedded in the expression AST. `join_uses` only sees
@@ -1552,7 +1712,7 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
             {
                 return var_taint(defined_name, uses, taints, ssa);
             }
-            let stored = *shared.get_or_insert_with(|| {
+            let stored = *shared.stored.get_or_insert_with(|| {
                 call_result_taint((command, args, &arg_refs), uses, taints, ctx)
             });
             if adds_to(ctx, command, &arg_refs, defined_name) {
@@ -1565,7 +1725,7 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
         // Barrier has unknown semantics — propagate taint conservatively
         // from its arguments so attacker-influenced data flowing through
         // an opaque command taints any output variables it defines.
-        Statement::Barrier { args, .. } => *shared.get_or_insert_with(|| {
+        Statement::Barrier { args, .. } => *shared.stored.get_or_insert_with(|| {
             args.iter().fold(TaintLattice::clean(), |t, arg| {
                 t.join(word_taint(arg, uses, taints, ctx))
             })
@@ -1589,9 +1749,11 @@ fn call_result_taint<S: std::hash::BuildHasher>(
     ctx: TaintCtx<'_>,
 ) -> TaintLattice {
     call_own_taint((command, args, arg_refs), uses, taints, ctx).unwrap_or_else(|| {
-        args.iter().fold(TaintLattice::clean(), |t, arg| {
-            t.join(word_taint(arg, uses, taints, ctx))
-        })
+        args.iter()
+            .fold(TaintLattice::clean(), |t, arg| {
+                t.join(word_taint(arg, uses, taints, ctx))
+            })
+            .join(named_reads_taint((command, arg_refs), uses, taints, ctx))
     })
 }
 
@@ -2001,16 +2163,17 @@ fn solve_taints(
     rendered_props: Option<&HashMap<ValueKey, RenderedValueProps>>,
     taints: &mut HashMap<ValueKey, TaintLattice>,
 ) {
+    let (blocks, edges) = sccp.taken_edges(cfg.entry);
     let mut solve = TaintSolve::new(taints, index, ssa);
     while std::mem::take(&mut solve.changed) {
         for bn in &index.order {
-            if !sccp.executable_blocks.contains(bn) {
+            if !blocks.contains(bn) {
                 continue;
             }
             let Some(ssa_block) = ssa.blocks.get(bn) else {
                 continue;
             };
-            propagate_phi_taints(&mut solve, ssa_block, *bn, sccp);
+            propagate_phi_taints(&mut solve, ssa_block, *bn, &edges);
             propagate_statement_taints(
                 &mut solve,
                 ssa_block,
@@ -2126,7 +2289,7 @@ fn propagate_phi_taints(
     solve: &mut TaintSolve<'_>,
     ssa_block: &crate::ssa::SsaBlock,
     bn: BlockId,
-    sccp: &SccpResult,
+    edges: &HashSet<(BlockId, BlockId)>,
 ) {
     // Phi nodes: join taint from edge-executable predecessors only.
     // Using executable_edges (not just executable_blocks) ensures
@@ -2134,7 +2297,7 @@ fn propagate_phi_taints(
     for phi in &ssa_block.phis {
         let exec_preds = solve.index.preds.get(&bn).map_or_default(|ps| {
             ps.iter()
-                .filter(|p| sccp.executable_edges.contains(&(**p, bn)))
+                .filter(|p| edges.contains(&(**p, bn)))
                 .collect::<Vec<_>>()
         });
 
@@ -2189,7 +2352,7 @@ fn propagate_statement_taints(
         let ssa_stmt = &*ssa.cell_view(bn, index, ssa_stmt);
         let stmt = &ssa_stmt.statement;
         // A statement may write thousands of places; its words are read once.
-        let mut shared = None;
+        let mut shared = StatementWords::default();
         let host = nested::Host {
             cfg,
             ssa,
@@ -2248,12 +2411,13 @@ fn propagate_statement_taints(
             solve.join(key, inferred);
         }
     }
+    propagate_cell_read_taints(solve, ssa, bn, ssa_block.statements.len());
 }
 
 /// Give each read at statement `index` of `bn` of a cell another spelling
 /// may have written ([`crate::cell_reads`]) the join of its own SSA value
-/// (bar the synthetic global seed) and the writes that may supply it, under
-/// the read's view version.
+/// (bar the synthetic global seed, and where no write supplies it) and the
+/// writes that may supply it, under the read's view version.
 fn propagate_cell_read_taints(
     solve: &mut TaintSolve<'_>,
     ssa: &SsaFunction,
@@ -2273,7 +2437,7 @@ fn propagate_cell_read_taints(
         }
         // The conservative global-write seed is no taint of its own: a sink
         // never reports it ([`is_seeded_global_v0`]), so a view must not either.
-        if !is_seeded_global_v0(ssa.var_name(read.symbol), read.version) {
+        if read.own && !is_seeded_global_v0(ssa.var_name(read.symbol), read.version) {
             taint = taint.join(
                 solve
                     .taints
@@ -3075,11 +3239,7 @@ fn find_taint_warnings_for_cu_base_with_external_variable_seeds(
         },
     );
     let proc_qnames: HashSet<&str> = cu.procedures.keys().map(String::as_str).collect();
-    let module_traces = crate::compilation_unit::ModuleTraceFacts {
-        traced_variables: &cu.ir_module.traced_variables,
-        has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
-        deferred_writes: &cu.ir_module.deferred_writes,
-    };
+    let module_traces = crate::compilation_unit::ModuleTraceFacts::of(&cu.ir_module);
     let identities = crate::realm::document_realm_bindings_with_config(
         &cu.source,
         dialect.map_or_else(tcl_lexer::LexerConfig::default, |profile| {
@@ -4114,7 +4274,7 @@ fn find_taint_warnings_impl<
             }
         }
         let branch_ctx = BranchTaintCtx {
-            ssa_block,
+            block: bn,
             ssa,
             taints,
             registry: context.registry,
@@ -5541,9 +5701,9 @@ fn emit_numeric_coercion_warnings<S: std::hash::BuildHasher>(
 /// stay under the 7-argument clippy limit — mirrors [`TaintScan`] /
 /// [`SinkCall`] elsewhere in this module.
 struct BranchTaintCtx<'a, S> {
-    /// The condition's own block — `exit_versions` gives the SSA version of
-    /// each condition variable reaching the terminator.
-    ssa_block: &'a crate::ssa::SsaBlock,
+    /// The condition's own block: [`SsaFunction::exit_version`] gives the
+    /// version of each condition variable reaching the terminator.
+    block: BlockId,
     ssa: &'a SsaFunction,
     taints: &'a HashMap<ValueKey, TaintLattice, S>,
     registry: &'a CommandRegistry,
@@ -5589,7 +5749,7 @@ fn emit_branch_condition_warnings<S: std::hash::BuildHasher>(
     };
     let resolve = |name: &str| {
         let sym = ctx.ssa.var_symbol(name)?;
-        let ver = ctx.ssa_block.exit_versions.get(&sym).copied().unwrap_or(0);
+        let ver = ctx.ssa.exit_version(ctx.block, sym);
         Some((sym, ver))
     };
     emit_expr_coercion_warnings(
@@ -5653,7 +5813,7 @@ fn emit_branch_condition_nested_command_warnings<S: std::hash::BuildHasher>(
                 continue;
             }
             if let Some(sym) = ctx.ssa.var_symbol(&name) {
-                let ver = ctx.ssa_block.exit_versions.get(&sym).copied().unwrap_or(0);
+                let ver = ctx.ssa.exit_version(ctx.block, sym);
                 uses.insert(sym, ver);
             }
         }
@@ -6671,12 +6831,14 @@ mod tests {
             value_entries: HashMap::new(),
             query_places: Vec::new(),
             existence_guards: Vec::new(),
+            unseen_unset_arms: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
             completion: crate::sccp::RunCompletion::default(),
             values: HashMap::new(),
             executable_blocks: blocks.iter().copied().collect(),
             executable_edges: HashSet::new(),
+            never_taken: HashSet::new(),
             constant_branches: Vec::new(),
         }
     }
@@ -6699,6 +6861,34 @@ mod tests {
             None,
             &instance_classes,
         )
+    }
+
+    /// The classes known for `receiver` where `marker` starts in `source`.
+    fn classes_at(source: &str, marker: &str, receiver: &str) -> Option<HashSet<String>> {
+        let registry = tcl_registry::default_registry();
+        let cu = crate::compilation_unit::CompilationUnit::build_for(source, registry, false);
+        let at = u32::try_from(source.find(marker).unwrap()).unwrap();
+        let classes = local_instance_classes(&cu.top_level.cfg, registry);
+        classes.at.get(&at)?.get(receiver).cloned()
+    }
+
+    /// The first pass alone sees `.k`; the swap then used to pass its class
+    /// between `.a` and `.b` for ever.
+    #[test]
+    fn a_loop_that_swaps_widget_commands_settles() {
+        let swap = "rename .a .t\nrename .b .a\nrename .t .b\nrename .k .a\n";
+        for head in ["foreach x $l", "while {$more}"] {
+            let source = format!("entry .a\ntext .b\nlistbox .k\n{head} {{\n{swap}}}\nputs done\n");
+            assert_eq!(classes_at(&source, "puts done", ".k"), None);
+        }
+    }
+
+    #[test]
+    fn a_loop_keeps_the_class_of_a_widget_it_leaves_alone() {
+        let source = "entry .a\nlistbox .k\nforeach x $l {\nputs body\nrename .k .m\n}\n";
+        let entry = Some(HashSet::from(["entry".to_owned()]));
+        assert_eq!(classes_at(source, "puts body", ".a"), entry);
+        assert_eq!(classes_at(source, "puts body", ".k"), None);
     }
 
     #[test]

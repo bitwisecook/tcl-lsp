@@ -221,6 +221,12 @@ const SUBCOMMANDS: &[SubCommand] = &[
         semantics: SemanticsDeclaration::Declared(
             &crate::value_transfer::builtins::ROUTE_UNAUTHORED,
         ),
+        // Rewrites the list variable it names.
+        arg_roles: &[(0, ArgRole::VarWrite)],
+        traits: Traits::READS_BEFORE_WRITE,
+        // It raises an error where the variable is not set.
+        safe_on_uninit: Some(&[]),
+        mutator: true,
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -255,6 +261,8 @@ const SUBCOMMANDS: &[SubCommand] = &[
         semantics: SemanticsDeclaration::Declared(
             &crate::value_transfer::builtins::ROUTE_UNAUTHORED,
         ),
+        arg_roles: &[(2, ArgRole::VarWrite), (3, ArgRole::VarWrite)],
+        traits: Traits::UNCONDITIONAL_VARIABLE_WRITE,
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -265,6 +273,12 @@ const SUBCOMMANDS: &[SubCommand] = &[
         semantics: SemanticsDeclaration::Declared(
             &crate::value_transfer::builtins::ROUTE_UNAUTHORED,
         ),
+        // Rewrites the list variable it names.
+        arg_roles: &[(0, ArgRole::VarWrite)],
+        traits: Traits::READS_BEFORE_WRITE,
+        // It raises an error where the variable is not set.
+        safe_on_uninit: Some(&[]),
+        mutator: true,
         ..SubCommand::DEFAULT
     },
     SubCommand {

@@ -89,15 +89,16 @@ where
     // `clock` is an ensemble, so an exact name wins and a unique prefix
     // resolves (`clock se` → `seconds`); the whole miss sentence — including
     // the ensemble's comma before `or` — belongs to `crate::ensemble`.
+    if release == TclVersion::V8_4 {
+        // 8.4's `clock` is one command with an option table.
+        SUBS_8_4.index_of_in(word.as_bytes(), release)?;
+    }
     let Some(index) = crate::ensemble::resolve_subcommand(CLOCK_SUBS, word.as_bytes(), true) else {
-        return Err(CmdError::new(
-            String::from_utf8_lossy(&crate::ensemble::unknown_subcommand_message(
-                CLOCK_SUBS,
-                word.as_bytes(),
-                true,
-                b"::tcl::clock",
-            ))
-            .into_owned(),
+        return Err(crate::ensemble::shipped_subcommand_error(
+            "clock",
+            CLOCK_SUBS,
+            word.as_bytes(),
+            release,
         ));
     };
     match CLOCK_SUBS[index] {
@@ -124,6 +125,9 @@ const CLOCK_SUBS: &[&str] = &[
     "scan",
     "seconds",
 ];
+
+const SUBS_8_4: OptionTable =
+    OptionTable::abbreviating("option", &["clicks", "format", "scan", "seconds"]);
 
 /// A no-argument time readout (`clock seconds`/`milliseconds`/`microseconds`).
 fn nullary<O, V>(ops: &mut O, rest: &[V], name: &str, val: i64) -> Result<V, CmdError>
@@ -180,7 +184,13 @@ where
             0 => now.millis,
             _ => now.micros,
         },
-        _ => return Err(CmdError::wrong_args("clock clicks ?-switch?")),
+        _ => {
+            return Err(CmdError::wrong_args(match release {
+                TclVersion::V8_4 => "clock clicks ?-milliseconds?",
+                TclVersion::V8_5 => "clock clicks ?option?",
+                _ => "clock clicks ?-switch?",
+            }));
+        }
     };
     Ok(ops.new_int(val))
 }
@@ -202,20 +212,41 @@ enum ClockOp {
 
 impl ClockOp {
     /// The usage `Tcl_WrongNumArgs` reports (with `CLOCK wrongNumArgs`).
-    fn usage(self) -> &'static str {
+    fn usage(self, release: TclVersion, bare: bool) -> &'static str {
+        let native = release >= TclVersion::V9_0;
         match self {
-            ClockOp::Format => {
+            ClockOp::Format if native => {
                 "clock format clockval|now ?-format string? ?-gmt boolean? \
                  ?-locale LOCALE? ?-timezone ZONE?"
             }
-            ClockOp::Scan => {
+            ClockOp::Format if release == TclVersion::V8_4 => {
+                "clock format clockval ?-format string? ?-gmt boolean?"
+            }
+            ClockOp::Format => {
+                "clock format clockval ?-format string? ?-gmt boolean? \
+                 ?-locale LOCALE? ?-timezone ZONE?"
+            }
+            ClockOp::Scan if native => {
                 "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? \
                  ?-locale LOCALE? ?-timezone ZONE? ?-validate boolean?"
             }
-            ClockOp::Add => {
+            ClockOp::Scan if release == TclVersion::V8_4 => {
+                "clock scan dateString ?-base clockValue? ?-gmt boolean?"
+            }
+            ClockOp::Scan => {
+                "clock scan string ?-base seconds? ?-format string? ?-gmt boolean? \
+                 ?-locale LOCALE? ?-timezone ZONE?"
+            }
+            ClockOp::Add if native => {
                 "clock add clockval|now ?number units?...?-gmt boolean? \
                  ?-locale LOCALE? ?-timezone ZONE?"
             }
+            ClockOp::Add if !bare => {
+                "clock add clockval ?number units?... ?-gmt boolean? \
+                 ?-locale LOCALE? ?-timezone ZONE?"
+            }
+            ClockOp::Add if release == TclVersion::V8_6 => "clock add clockval ?arg ...?",
+            ClockOp::Add => "clock add clockval ...",
         }
     }
 
@@ -343,7 +374,10 @@ where
 {
     if rest.len().is_multiple_of(2) {
         return Err(CmdError::with_error_code(
-            format!("wrong # args: should be \"{}\"", op.usage()),
+            format!(
+                "wrong # args: should be \"{}\"",
+                op.usage(release, rest.is_empty())
+            ),
             "CLOCK wrongNumArgs",
         ));
     }

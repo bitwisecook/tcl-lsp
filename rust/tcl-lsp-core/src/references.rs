@@ -379,7 +379,10 @@ fn invocation_references_via_wildcard_import(
     def_name: &str,
     def_qualified: &str,
 ) -> bool {
-    if tcl_syntax::naming::key_tail(&inv.name) != def_name {
+    // An alias or a rename of the import runs what the import names (#3196).
+    let moved = moved_onto_an_import(analysis, inv);
+    let word = moved.as_deref().unwrap_or(&inv.name);
+    if tcl_syntax::naming::key_tail(word) != def_name {
         return false;
     }
     let target_ns = def_qualified
@@ -391,8 +394,36 @@ fn invocation_references_via_wildcard_import(
         inv.range.start(),
         &analysis.namespace_overrides,
     );
-    crate::definition::import_chain_target(analysis, ctx, &call_ns, &inv.name, inv.range.start())
+    crate::definition::import_chain_target(analysis, ctx, &call_ns, word, inv.range.start())
         .is_some_and(|source_ns| source_ns.trim_start_matches("::") == target_ns)
+}
+
+/// The command that `inv` reaches through this document's `interp alias` and
+/// `rename` when no procedure or class of that name is declared.
+fn moved_onto_an_import(
+    analysis: &AnalysisResult,
+    inv: &tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+) -> Option<String> {
+    if analysis.namespace_imports.is_empty()
+        || (analysis.command_aliases.is_empty() && analysis.renamed_commands.is_empty())
+    {
+        return None;
+    }
+    let candidates = inv.resolution_candidates.iter().map(String::as_str);
+    candidates
+        .chain(std::iter::once(inv.name.as_str()))
+        .find_map(|name| {
+            tcl_compiler::analyser::indirection::walk(
+                analysis,
+                &tcl_syntax::naming::normalise_qualified_name(name),
+                inv.range.start(),
+                &tcl_syntax::naming::normalise_qualified_name,
+            )
+        })
+        .map(|hop| hop.target)
+        .filter(|target| {
+            !analysis.all_procs.contains_key(target) && !analysis.all_classes.contains_key(target)
+        })
 }
 
 /// Whether a single call site `inv` references a named proc/class
@@ -579,7 +610,92 @@ pub(crate) fn invocation_references_proc(
         qname,
         &proc_def.name,
         &proc_def.qualified_name,
-    )
+    ) && NameLives::of(analysis, &proc_def.qualified_name)
+        .is_none_or(|lives| !lives.another_proc_at(proc_def, inv.range.start()))
+}
+
+/// The name word of every declaration of `def`'s procedure, `def`'s own first:
+/// calls before a redefinition run an earlier one.
+pub(crate) fn declarations_of(
+    analysis: &AnalysisResult,
+    def: &tcl_compiler::analyser::ProcDef,
+) -> Vec<tcl_lexer::Span> {
+    let lives = NameLives::of(analysis, &def.qualified_name);
+    let mut spans = vec![def.name_span];
+    for (name, span) in &analysis.proc_declaration_sites {
+        if *name == def.qualified_name
+            && !spans.contains(span)
+            && lives
+                .as_ref()
+                .is_none_or(|lives| lives.same(def.name_span.start(), span.start()))
+        {
+            spans.push(*span);
+        }
+    }
+    spans
+}
+
+/// The successive commands one name has stood for: a load-level `rename` that
+/// moves or deletes the command ends one, and a later `proc` starts another.
+pub(crate) struct NameLives<'a> {
+    analysis: &'a AnalysisResult,
+    qualified: &'a str,
+    /// Offsets just past each command that took the name away.
+    ends: Vec<u32>,
+}
+
+impl<'a> NameLives<'a> {
+    /// `None` when `qualified` stands for one command all along.
+    pub(crate) fn of(analysis: &'a AnalysisResult, qualified: &'a str) -> Option<Self> {
+        let retired = analysis.retired_commands.get(qualified)?;
+        if !analysis.superseded_procs.contains_key(qualified) {
+            return None;
+        }
+        let ends = retired
+            .iter()
+            .map(|&at| {
+                analysis
+                    .command_invocations
+                    .iter()
+                    .filter(|inv| inv.range.start() == at)
+                    .find_map(|inv| inv.command_end)
+                    .unwrap_or(at)
+            })
+            .collect();
+        Some(Self {
+            analysis,
+            qualified,
+            ends,
+        })
+    }
+
+    /// Which command the name stands for at `at`. A body runs once the file
+    /// has loaded.
+    fn index(&self, at: u32) -> usize {
+        if self.analysis.offset_is_inside_any_definition_body(at) {
+            return self.ends.len();
+        }
+        self.ends.iter().filter(|&&end| end <= at).count()
+    }
+
+    fn same(&self, one: u32, other: u32) -> bool {
+        self.index(one) == self.index(other)
+    }
+
+    /// The last declaration of the command the name stands for at `at`.
+    pub(crate) fn proc_at(&self, at: u32) -> Option<&'a tcl_compiler::analyser::ProcDef> {
+        let earlier = self.analysis.superseded_procs.get(self.qualified);
+        earlier
+            .into_iter()
+            .flatten()
+            .chain(self.analysis.all_procs.get(self.qualified))
+            .rfind(|def| self.same(def.name_span.start(), at))
+    }
+
+    /// Whether the name stands for a procedure other than `def`'s at `at`.
+    fn another_proc_at(&self, def: &tcl_compiler::analyser::ProcDef, at: u32) -> bool {
+        !self.same(def.name_span.start(), at) && self.proc_at(at).is_some()
+    }
 }
 
 /// [`invocation_references_named`] specialised for a [`ClassDef`](tcl_compiler::analyser::ClassDef).
@@ -1086,6 +1202,26 @@ pub(crate) fn class_reference_spans(
         .collect()
 }
 
+/// The words naming `qualified` in this document's own exact `namespace
+/// import`s, which the workspace pass leaves to this one (#3109, #3196).
+fn exact_import_words<'a>(
+    analysis: &'a AnalysisResult,
+    qualified: &'a str,
+) -> impl Iterator<Item = tcl_lexer::Span> + 'a {
+    let target = qualified.trim_start_matches("::");
+    analysis
+        .namespace_imports
+        .iter()
+        .filter(move |import| {
+            !import.conjectured
+                && !import.pattern.contains(['*', '?', '['])
+                && tcl_syntax::naming::normalise_qualified_name(&import.pattern)
+                    .trim_start_matches("::")
+                    == target
+        })
+        .map(|import| import.range)
+}
+
 /// Build references for a class name at the cursor (constructor invocations
 /// plus `superclass`/`mixin` usages across every class body).  Prefers the
 /// class whose declaration name span covers the cursor (so `Widget` at the
@@ -1119,6 +1255,9 @@ fn class_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>> {
     // in this document and, via the workspace index, across files.  Rename and
     // the code-lens count read the same collection, so the three never diverge.
     for span in class_reference_spans(analysis, ctx.resolution, qname, class_def) {
+        out.push(span_to_range(source, line_index, span));
+    }
+    for span in exact_import_words(analysis, &class_def.qualified_name) {
         out.push(span_to_range(source, line_index, span));
     }
     dedup_ranges(&mut out);
@@ -1157,22 +1296,17 @@ fn proc_references(ctx: &RefCtx<'_>, word: &str) -> Option<Vec<LspRange>> {
     )?;
     let mut out = Vec::new();
     if include_declaration {
-        out.push(span_to_range(source, line_index, proc_def.name_span));
+        out.extend(
+            declarations_of(analysis, proc_def)
+                .into_iter()
+                .map(|span| span_to_range(source, line_index, span)),
+        );
     }
     for span in proc_reference_spans(analysis, ctx.resolution, qname, proc_def) {
         out.push(span_to_range(source, line_index, span));
     }
-    // The word naming it in this document's own exact `namespace import`,
-    // which the workspace pass leaves to this one (#3109).
-    let target = proc_def.qualified_name.trim_start_matches("::");
-    for imp in &analysis.namespace_imports {
-        if !imp.conjectured
-            && !imp.pattern.contains(['*', '?', '['])
-            && tcl_syntax::naming::normalise_qualified_name(&imp.pattern).trim_start_matches("::")
-                == target
-        {
-            out.push(span_to_range(source, line_index, imp.range));
-        }
+    for span in exact_import_words(analysis, &proc_def.qualified_name) {
+        out.push(span_to_range(source, line_index, span));
     }
     dedup_ranges(&mut out);
     Some(out)
@@ -4692,6 +4826,7 @@ pub(crate) const MAX_DISPATCH_SCAN_DEPTH: tcl_core_types::RecursionLimit =
 /// registry-driven, so it needs no per-command-name branch
 /// here and covers any command whose spec declares a `Plain` body role, not
 /// just the control-flow keywords a hand-written list would enumerate.
+#[cfg(test)]
 pub(crate) fn nested_dispatch_regions(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
@@ -4982,13 +5117,48 @@ pub(crate) fn frame_shifted_dispatch_regions(
 /// and a hazard written inside a `namespace eval` / `uplevel` / `apply` body
 /// is every bit as unrewritable as one written beside it.
 pub(crate) fn dispatch_scan_regions(
-    source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
+    document: &DispatchScan<'_>,
     cmd: &tcl_compiler::segmenter::SegmentedCommand,
 ) -> Vec<(usize, usize)> {
-    let mut regions = nested_dispatch_regions(source, dialect, cmd);
+    let &DispatchScan {
+        source,
+        dialect,
+        registry,
+        ref identities,
+    } = document;
+    let mut regions =
+        nested_dispatch_regions_with_identities(source, dialect, registry, identities, cmd);
     regions.extend(frame_shifted_dispatch_regions(source, dialect, cmd));
     regions
+}
+
+/// What [`dispatch_scan_regions`] reads of a document, built once for all its
+/// commands: the identities take a walk of the whole text.
+pub(crate) struct DispatchScan<'a> {
+    pub(crate) source: &'a str,
+    pub(crate) dialect: &'static tcl_dialect::DialectProfile,
+    registry: &'static tcl_registry::CommandRegistry,
+    identities: tcl_compiler::realm::CommandBindingRealm,
+}
+
+#[cfg(test)]
+std::thread_local! {
+    static DISPATCH_SCANS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+impl<'a> DispatchScan<'a> {
+    pub(crate) fn new(source: &'a str, dialect: &'static tcl_dialect::DialectProfile) -> Self {
+        #[cfg(test)]
+        DISPATCH_SCANS.with(|scans| scans.set(scans.get() + 1));
+        let registry = crate::registry_for_dialect_profile(dialect);
+        let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
+        Self {
+            source,
+            dialect,
+            registry,
+            identities,
+        }
+    }
 }
 
 /// Every word inside `class_def`'s definition body that **references**
@@ -5721,6 +5891,25 @@ mod tests {
     fn analyse(source: &str) -> AnalysisResult {
         let mut a = Analyser::new();
         a.analyse(source, "tcl8.6").clone()
+    }
+
+    /// The document's command identities take a walk of its whole text, so a
+    /// scan of every command reads them once, however many methods there are.
+    #[test]
+    fn a_method_scan_reads_the_document_identities_once_3552() {
+        let methods: Vec<String> = (0..50)
+            .map(|i| format!("method m{i} {{}} {{ if {{1}} {{ C target }} }}\n"))
+            .collect();
+        let methods = methods.concat();
+        let source = format!("oo::class create D {{\n{methods}}}\n");
+        let dialect = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
+        let analysis = analyse(&source);
+        DISPATCH_SCANS.with(|scans| scans.set(0));
+        let calls = calls_defined_elsewhere(&source, dialect, &analysis, "target", &|name, _| {
+            (name == "::C").then_some(crate::definition::WorkspaceCommand::Other)
+        });
+        assert_eq!(calls.len(), 50);
+        assert_eq!(DISPATCH_SCANS.with(std::cell::Cell::get), 1);
     }
 
     #[test]
@@ -6649,30 +6838,41 @@ mod tests {
         );
     }
 
-    /// TN for the above — a `-map` built by `[list …]` is not a literal
-    /// mapping, so no `show -> ::app::widget::Show` fact exists and the
-    /// dispatch site must stay unattributed rather than guessed at.
+    /// TN for the above — a `-map` whose value is computed gives no `show ->
+    /// ::app::widget::Show` fact, so the dispatch site stays unattributed. One
+    /// that `[list …]` or `[dict create …]` builds from literal words does.
     #[test]
     fn a_dynamic_ensemble_map_yields_no_call_site_reference_923_idx85() {
-        let src = "proc ::app::widget::Setup {} {\n    \
-                   namespace ensemble create -map [list show ::app::widget::Show]\n}\n\
-                   proc ::app::widget::Show {} {}\n\
-                   ::app::widget::Setup\n\
-                   ::app::widget show\n";
-        let analysis = analyse(src);
-        // Cursor on `Show` in its declaration (line 3, column 20).
-        let refs = references(
-            src,
-            tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-            3,
-            21,
-            &analysis,
-            true,
-        );
-        assert!(
-            !refs.iter().any(|r| r.start_line == 5),
-            "a dynamic -map must not manufacture a navigation edge: {refs:?}",
-        );
+        for (map, known) in [
+            ("$map", false),
+            ("[build ::app::widget::Show]", false),
+            ("[list show [pick ::app::widget::Show]]", false),
+            ("[list show ::app::widget::Show]", true),
+            ("[dict create show ::app::widget::Show]", true),
+        ] {
+            let src = format!(
+                "proc ::app::widget::Setup {{map}} {{\n    \
+                 namespace ensemble create -map {map}\n}}\n\
+                 proc ::app::widget::Show {{}} {{}}\n\
+                 ::app::widget::Setup x\n\
+                 ::app::widget show\n"
+            );
+            let analysis = analyse(&src);
+            // Cursor on `Show` in its declaration (line 3, column 20).
+            let refs = references(
+                &src,
+                tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
+                3,
+                21,
+                &analysis,
+                true,
+            );
+            assert_eq!(
+                refs.iter().any(|r| r.start_line == 5),
+                known,
+                "{map}: {refs:?}"
+            );
+        }
     }
 
     #[test]
