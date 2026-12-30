@@ -199,6 +199,17 @@ beside the value (`h#1 = const('ABCDEF')` · `type: bytearray
 - **Variable traces**: tclsh does not fold through variables (observable side
   effects), so our bytecode matches the non-folded output
 
+### The spelling of a result
+
+Tcl reads the result of an `expr` as a number once more unless an operator
+computed it, so `expr {5.}` is `5.0`. `CompileExprTree` carries this as one flag
+through the expression: from 8.5 `$a ? (5.) : -$b` and `$a == 1 ? 5. : -$b`
+return `5.` as written, and `$a ? 5. : -$b` returns `5.0`.
+`ExprNode::is_computed` follows that flag, and
+`parse_result_expr_for_profile` keeps a grouped constant as a word. A fold is
+declined, and a simplification is not made, where a result would be spelled
+otherwise (#3666).
+
 ### Execution traces
 
 A callback added with `trace add execution` runs with each call of the command,
