@@ -284,3 +284,58 @@ fn a_wrong_property_of_an_object() {
         []
     );
 }
+
+#[test]
+fn a_member_that_unread_code_may_define() {
+    let class = "oo::class create K {method m {} {return m}}\n";
+    for definition in [
+        "foreach n {p q} {oo::define K method $n {} {}}",
+        "proc add {c n} {oo::define $c method $n {} {}}\nadd K p",
+        "proc ext {name body} {oo::define $name $body}\next K {method p {} {}}",
+        "interp alias {} defK {} oo::define K\ndefK {method p {} {}}",
+        "source more.tcl",
+    ] {
+        silent(&format!(
+            "{class}{definition}\noo::define K deletemethod p\n"
+        ));
+        silent(&format!(
+            "{class}{definition}\noo::define K renamemethod p q2\n"
+        ));
+    }
+    reports(
+        &format!("source more.tcl\n{class}oo::define K deletemethod p\n"),
+        &["tcl8.6", "tcl9.0"],
+        "W315",
+        "p",
+    );
+    let class = "oo::configurable create K {property a}\n";
+    for definition in [
+        "foreach n {b c} {oo::define K property $n}",
+        "proc add {c n} {oo::define $c property $n}\nadd K b",
+        "interp alias {} defK {} oo::define K\ndefK {property b}",
+    ] {
+        assert!(
+            marks(
+                &format!("{class}{definition}\n[K new] configure -b 1\n"),
+                "tcl9.0"
+            )
+            .is_empty(),
+            "{definition}"
+        );
+    }
+    assert!(
+        marks(
+            "oo::configurable create K {property a; method configure args {next {*}$args}}\n[K new] configure -a 1\n",
+            "tcl9.0"
+        )
+        .is_empty()
+    );
+}
+
+#[test]
+fn a_name_that_a_method_frees() {
+    silent("oo::class create K {method done {} {my destroy}}\nK create o\no done\nK create o\n");
+    silent(
+        "oo::class create K {self method reset {} {foreach o [info class instances [self]] {$o destroy}}}\nK create o\nK reset\nK create o\n",
+    );
+}

@@ -147,7 +147,11 @@ impl Analyser {
             _ => return None,
         };
         pairs.into_iter().find_map(|((word, span), write)| {
+            let unread = hierarchy.mro_or_self(class_q).iter().any(|class| {
+                self.unread_code_may_define_member(class, word.trim_start_matches('-'))
+            });
             Self::property_word_diagnostic(&props, class_q, (word, *span), write)
+                .filter(|_| !unread)
         })
     }
 

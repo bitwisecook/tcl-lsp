@@ -107,18 +107,21 @@ impl Analyser {
     /// command, or run code that this document does not show.
     fn may_remove_commands_unseen(&self, registry: &CommandRegistry) -> bool {
         let result = &self.result;
-        !result.retired_commands.is_empty()
+        // `my destroy`, and `$o destroy` in a computed place.
+        let names_destruction = self
+            .source
+            .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+            .any(|word| {
+                registry
+                    .object_command_method(word)
+                    .is_some_and(|method| method.destructive)
+            });
+        names_destruction
+            || !result.retired_commands.is_empty()
             || result.command_invocations.iter().any(|call| {
                 let word = call
                     .subcommand_word
                     .and_then(|span| self.source.get(span.start() as usize..span.end() as usize));
-                if word.is_some_and(|word| {
-                    registry
-                        .object_command_method(word)
-                        .is_some_and(|method| method.destructive)
-                }) {
-                    return true;
-                }
                 if crate::naming::is_dynamic_word(&call.name) {
                     return word.is_none_or(crate::naming::is_dynamic_word);
                 }

@@ -3866,6 +3866,7 @@ impl Analyser {
         self.flush_gated_arity_calls();
         self.flush_gated_bare_ensembles();
         self.flush_arity_diagnostics();
+        self.flush_definition_aborts();
         self.emit_w159_nothing_to_call_next();
         self.emit_tcloo_load_errors();
         self.flush_ctor_arity_diagnostics();

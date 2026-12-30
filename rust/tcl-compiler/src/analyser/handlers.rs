@@ -2062,7 +2062,11 @@ impl Analyser {
     /// no outline at all in real Tcl, but degrading navigation to nothing is
     /// worse than describing what the author meant, the same judgement parse
     /// errors already get.
-    pub(super) fn emit_w315_definition_cannot_run(&mut self, class: &mut super::types::ClassDef) {
+    pub(super) fn emit_w315_definition_cannot_run(
+        &mut self,
+        class: &mut super::types::ClassDef,
+        extends: bool,
+    ) {
         let mut aborts = core::mem::take(&mut class.definition_aborts);
         if class.via_define {
             // A cross-file extension stub knows nothing about the class's real
@@ -2084,6 +2088,39 @@ impl Analyser {
                 })
             });
         }
+        if extends {
+            // Code further on, or in a computed form, may tell more about the
+            // members: `flush_definition_aborts` decides at the end.
+            let (refused, open): (Vec<_>, Vec<_>) = aborts
+                .into_iter()
+                .partition(|abort| abort.kind == super::types::DefinitionAbortKind::RefusedWord);
+            aborts = refused;
+            class.definition_aborts = open;
+        }
+        self.report_definition_aborts(&aborts);
+    }
+
+    /// Report the aborts of `oo::define` that nothing unread can explain.
+    pub(super) fn flush_definition_aborts(&mut self) {
+        let mut open = Vec::new();
+        for (name, class) in &mut self.result.all_classes {
+            for abort in core::mem::take(&mut class.definition_aborts) {
+                open.push((name.clone(), abort));
+            }
+        }
+        open.sort_by_key(|(_, abort)| abort.span.start());
+        let certain: Vec<_> = open
+            .into_iter()
+            .filter(|(class, abort)| {
+                !self.unread_code_may_define_member(class, &abort.member)
+                    && !self.loads_a_file_before(class, abort.span.start())
+            })
+            .map(|(_, abort)| abort)
+            .collect();
+        self.report_definition_aborts(&certain);
+    }
+
+    fn report_definition_aborts(&mut self, aborts: &[super::types::DefinitionAbort]) {
         for abort in aborts {
             self.result
                 .diagnostics
@@ -12011,7 +12048,7 @@ impl Analyser {
         // **W315** — a retraction the body could not legally make. Drained
         // here, after the whole body walk, so a class extended by several
         // `oo::define` blocks reports each block's own aborts once.
-        self.emit_w315_definition_cannot_run(&mut class);
+        self.emit_w315_definition_cannot_run(&mut class, false);
         // Is the class we just recorded *itself* a class factory?  Answered
         // here, once, so every later `ThisClass create …` — in this file or,
         // via the workspace factory index, in another — reads a derived fact
@@ -12160,7 +12197,7 @@ impl Analyser {
         // **W315** — as on the creation path, except that a `via_define` stub's
         // aborts are dropped rather than reported: a class created in another
         // file leaves this record with no member tables to judge against.
-        self.emit_w315_definition_cannot_run(&mut class_def);
+        self.emit_w315_definition_cannot_run(&mut class_def, true);
         // `oo::define C { superclass oo::class }` turns an ordinary class into
         // a factory, and `self method create …` changes the shape of the
         // classes it makes, so the derived factory record is recomputed here

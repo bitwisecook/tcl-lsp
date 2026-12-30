@@ -146,6 +146,7 @@ impl Analyser {
         if self.is_created_twice(heir, hierarchy)
             || self.method_set_unknowable(heir, Some(hierarchy), MethodReach::SelfDispatch)
             || self.instances_are_classes(heir, Some(hierarchy))
+            || hierarchy.is_property_accessor(self.registry.as_deref(), heir, member)
         {
             return false;
         }

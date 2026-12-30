@@ -2853,6 +2853,60 @@ impl Analyser {
             })
     }
 
+    /// Whether a definition that this document computes may give `class` the
+    /// method or property `member`: `oo::define $c …`, a computed member word,
+    /// or an alias of the definer.
+    pub(in crate::analyser) fn unread_code_may_define_member(
+        &self,
+        class: &str,
+        member: &str,
+    ) -> bool {
+        let unread = |name: &str, def: &super::types::ClassDef| {
+            def.member_set_incomplete
+                || crate::naming::key_tail(name).starts_with(super::state::DYNAMIC_CLASS_MARKER)
+                    && (def.inheritance_unknown
+                        || def.methods.contains_key(member)
+                        || def.class_methods.contains_key(member)
+                        || def
+                            .properties
+                            .keys()
+                            .any(|name| name == member || crate::naming::is_dynamic_word(name)))
+        };
+        let is_open = |name: &str| {
+            name == class
+                || crate::naming::key_tail(name).starts_with(super::state::DYNAMIC_CLASS_MARKER)
+        };
+        self.result
+            .all_classes
+            .iter()
+            .any(|(name, def)| is_open(name) && unread(name, def))
+            || self
+                .result
+                .command_aliases
+                .values()
+                .any(|alias| self.definition_grammar(&alias.target).is_some())
+    }
+
+    /// Whether a file is loaded between the creation of `class` and `offset`:
+    /// its code may define the class too.
+    pub(in crate::analyser) fn loads_a_file_before(&self, class: &str, offset: u32) -> bool {
+        let Some((registry, class)) = self
+            .registry
+            .as_deref()
+            .zip(self.result.all_classes.get(class))
+        else {
+            return false;
+        };
+        let between = class.name_span.end()..offset;
+        self.result.command_invocations.iter().any(|call| {
+            between.contains(&call.range.start())
+                && registry.get(&call.name).is_some_and(|spec| {
+                    spec.traits
+                        .contains(tcl_registry::Traits::LOADS_EXTERNAL_UNIT)
+                })
+        })
+    }
+
     /// Whether some `oo::objdefine` may add `method` to an object that this
     /// document also reaches by another variable: any block that names the
     /// method, or an unreadable one in a procedure.
