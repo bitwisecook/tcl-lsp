@@ -374,6 +374,16 @@ mod t100_sink_family {
     use super::*;
 
     #[test]
+    fn the_warnings_of_one_call_are_in_the_order_of_the_text() {
+        let source = "set z [gets $f]\nset y [gets $f]\nset x [gets $f]\nset w [gets $f]\nexec echo a$y$w b$z$x";
+        for _ in 0..8 {
+            let found = of_code(source, D, "T100");
+            let names: Vec<&str> = found.iter().map(|w| w.variable.as_str()).collect();
+            assert_eq!(names, ["y", "w", "z", "x"]);
+        }
+    }
+
+    #[test]
     fn eval_embedded_in_assignment_rhs_fires() {
         // `set out [eval $x]` — the sink (`eval`) is a command substitution on
         // the RHS of an assignment, not a bare Call. The AssignValue branch of
