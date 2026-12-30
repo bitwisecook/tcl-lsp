@@ -1,0 +1,1 @@
+$ (cd run/wlink; python3 p.py 8.6 p7k p7z)

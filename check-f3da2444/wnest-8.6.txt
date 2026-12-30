@@ -1,0 +1,8 @@
+$ (cd run/wnest; python3 p.py 8.6 p5oc p7z)
+8.6 6162 {'runs': 1560, 'raises': 4602}
+p5oc false 135 silent 1378
+p7z false 142 silent 1378
+vs p7z raises LOST 0 {} [] NEW 0 {} []
+vs p7z runs LOST 7 {'2.top.pq-cu': 4, '1.top.cu': 3} ['1.top.cu.ca.c', '1.top.cu.ca.p', '1.top.cu.ca.x', '2.top.pq-cu.fa-ca.1572', '2.top.pq-cu.fa-ca.2232', '2.top.pq-cu.fa-ca.252', '2.top.pq-cu.fa-ca.912'] NEW 0 {} []
+vs p7z other LOST 0 {} [] NEW 0 {} []
+[exit 0, 594 s]
