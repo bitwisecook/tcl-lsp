@@ -120,14 +120,19 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
     use std::collections::HashMap;
     // symbol → (all-versions-numeric, all-versions-integer).
     let mut acc: HashMap<crate::ssa::Symbol, (bool, bool)> = HashMap::new();
-    // NaN is typed as a double, and a copy of it is too.
-    let holds_nan = fu.sccp.values.values().any(|value| {
-        matches!(value, crate::analyses::LatticeValue::Const(constant)
-            if super::literals::format_constant(constant)
-                .is_some_and(|text| is_nan_string_in_any_release(&text)))
-    });
+    let holds = |found: fn(&str) -> bool| {
+        fu.sccp.values.values().any(|value| {
+            matches!(value, crate::analyses::LatticeValue::Const(constant)
+                if super::literals::format_constant(constant).is_some_and(|text| found(&text)))
+        })
+    };
+    // NaN is typed as a double and `true` as a boolean, and a copy is too.
+    let holds_nan = holds(is_nan_string_in_any_release);
+    let holds_word = holds(tcl_syntax::boolean::is_boolean_word);
     for ((sym, _ver), lattice) in fu.types.iter() {
-        let is_num = lattice_is_numeric(lattice) && (!holds_nan || lattice_is_integer(lattice));
+        let is_num = lattice_is_numeric(lattice)
+            && (!holds_nan || lattice_is_integer(lattice))
+            && !(holds_word && lattice.tcl_type() == Some(TclType::Boolean));
         let is_int = lattice_is_integer(lattice);
         acc.entry(*sym)
             .and_modify(|v| {
