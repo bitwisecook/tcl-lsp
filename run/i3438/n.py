@@ -1,0 +1,39 @@
+# n.py V bins...: new programs around #3438's optimiser issues; original against optimised (default and full), output of tclsh V
+import subprocess,sys,os,itertools
+from concurrent.futures import ThreadPoolExecutor
+P={}
+def a(k,s):P[k]=s
+RD={'n':'proc g nm {upvar 1 $nm v; return $v}\n','ev':'proc g nm {eval [list upvar 1 $nm v]; return $v}\n','q':'proc g nm {eval "upvar 1 $nm v"; return $v}\n','ul0':'proc g nm {uplevel 0 [list upvar 1 $nm v]; return $v}\n','sv':'proc g nm {set s [list upvar 1 $nm v]; eval $s; return $v}\n','ex':'proc g nm {set s [list upvar 1 $nm v]; {*}$s; return $v}\n','c':'proc g nm {set c upvar; $c 1 $nm v; return $v}\n','if':'proc g nm {if 1 "upvar 1 $nm v"; return $v}\n','up':'proc g nm {uplevel 1 [list set $nm]}\n','upq':'proc g nm {uplevel 1 "set $nm"}\n','run':'proc run s {uplevel 1 $s}\nproc g nm {run "upvar 1 $nm v"; return $v}\n','sub':'proc g nm {uplevel 1 [list subst \\$$nm]}\n','ca':'proc g nm {catch {upvar 1 $nm v}; return $v}\n','ap':'proc g nm {apply {n {upvar 2 $n v; set v}} $nm}\n','def':'proc g {{nm loc}} {upvar $nm v; return $v}\n'}
+US={'lit':'set loc 5\nputs [g loc]','var':'set k loc\nset loc 5\nputs [g $k]','cat':'set k lo\nset loc 5\nputs [g ${k}c]','lst':'set l [list loc]\nset loc 5\nputs [g {*}$l]','cond':'set loc 1\nset loc 5\nif {[g loc]>3} {puts big}\nset loc 7\nputs $loc','lp':'set loc 0\nforeach i {1 2 3} {incr loc $i; append o [g loc] ,}\nputs $o','sort':'set loc 3\nputs [lsort -command {apply {{a b} {upvar 1 loc z; expr {$z>2 ? [string compare $b $a] : [string compare $a $b]}}}} {a c b}]','twice':'set loc 5\nset r [g loc]\nset loc 6\nputs $r[g loc]','br':'if {$x} {set loc 5} else {set loc 6}\nputs [g loc]'}
+for (r,rr),(u,uu) in itertools.product(RD.items(),US.items()):a(f'rd.{r}.{u}',rr+'proc p x {\n'+uu+'\n}\np 1\np 0\n')
+WR={'n':'proc w nm {upvar 1 $nm v; set v 9; return 1}\n','un':'proc w nm {uplevel 1 [list unset -nocomplain $nm]; return 1}\n','ln':'proc w nm {uplevel 1 [list upvar 0 other $nm]; return 1}\n','ev':'proc w nm {uplevel 1 "set $nm 9"; return 1}\n','sw':'proc w nm {uplevel 1 [list switch a [list a [list set $nm 9]]]; return 1}\n','ex':'proc w nm {uplevel 1 [list expr "\\[set $nm 9\\]"]; return 1}\n','gl':'proc w nm {set ::$nm 9; return 1}\n','tr':'proc w nm {uplevel 1 [list trace add variable $nm read cb]; return 1}\nproc cb {n e o} {upvar 1 $n v; set v 8}\n'}
+UW={'a':'set loc 5\nif {[w loc]} {catch {puts $loc} m; puts $m}\ncatch {puts $loc} m; puts $m','b':'set loc 5\nw loc\ncatch {puts [expr {$loc+1}]} m; puts $m','c':'set q 4\nset loc 5\nif {[w loc]&&$q} {puts q$q}\nset loc 2\nputs $loc','d':'set other 3\nset loc 5\nwhile {[w loc] && $x} {incr x -1}\ncatch {puts $loc} m; puts $m$x$other','e':'set loc 5\nset y [w loc]$x\ncatch {set loc} m\nputs $m$y'}
+for (r,rr),(u,uu),t in itertools.product(WR.items(),UW.items(),('p','top')):a(f'wr.{r}.{u}.{t}',rr+(('proc p x {\n'+uu+'\n}\np 1\np 0\n') if t=='p' else 'set x 1\n'+uu+'\n'))
+CM={'co':'coroutine NM gen','coq':'coroutine ::NM gen','ip':'interp create NM','al2':'interp alias {} NM {} f1\ninterp alias {} NM {} f2','alp':'interp alias {} NM {} f1\nproc NM args {return new}','imp':'namespace eval zz {namespace export NM; proc NM args {return zz}}\nnamespace import -force zz::NM','rn':'rename NM old\nproc NM args {return r[llength $args]}','nsal':'interp alias {} NM {} f1\nrename NM q1\nproc NM args {return z}'}
+for (c,cc),n,(u,uu) in itertools.product(CM.items(),('abs','lindex','string','own','llength'),{'e':'puts [catch {NM 3} m]:$m','b':'puts [catch {NM length abc} m]:$m','if':'if {[catch {NM 1 0} m]} {puts E$m} else {puts $m}','p':'proc p {} {return [NM 7]}\nputs [catch p m]:$m','pp':'proc p {} {set a 3; catch {NM $a} m; return $m}\nputs [p]'}.items()):
+    a(f'cm.{c}.{n}.{u}',('proc gen {} {set r 0; while 1 {set r [yield y$r]}}\nproc f1 args {return one}\nproc f2 args {return two}\nproc own args {return own$args}\n'+cc+'\n'+uu+'\n').replace('NM',n))
+TR={'ex':'trace add execution f enter tr','exl':'trace add execution f leave tr','st':'trace add execution f enterstep tr','if':'trace add execution if enter tr','sw':'trace add execution switch enter tr','q':'uplevel #0 [list trace add execution f enter tr]','v':'set c trace; $c add execution f enter tr','while':'trace add execution while enter tr'}
+for (t,tt),(u,uu) in itertools.product(TR.items(),{'a':'f 1','b':'set z [f 2]; puts $z','c':'proc p {} {f 1; return 3}\nputs [p]','d':'if {0} {puts n}','e':'switch a {b {puts n}}','g':'while {0} {puts n}','h':'if {1} {puts [f 3]}','i':'proc p {} {if {0} {puts n}; switch x {y {}}; while 0 {}; return [f 4]}\nputs [p]'}.items()):a(f'tr.{t}.{u}','proc tr args {puts "T[llength $args]"}\nproc f x {return [expr {$x+1}]}\n'+tt+'\n'+uu+'\n')
+VT={'d':'trace add variable n write cb','q':'uplevel #0 [list trace add variable n write cb]','h':'proc ins v {uplevel 1 [list trace add variable $v write cb]}\nins n','hh':'proc ins v {uplevel #0 [list trace add variable $v write cb]}\nins n','r':'rename trace tt; tt add variable n write cb','rd':'trace add variable n read cb','old':'trace variable n w cb','al':'interp alias {} tw {} trace add variable\ntw n write cb'}
+for (t,tt),(u,uu) in itertools.product(VT.items(),{'a':'set n 5\nputs $n','b':'set n 5\nputs [expr {$n*2}]','c':'set n 1\nincr n\nif {$n==2} {puts two} else {puts $n}','d':'foreach n {1 2} {puts $n}'}.items()):a(f'vt.{t}.{u}','proc cb {nm e o} {upvar 1 $nm v; set v 77}\nset n 0\n'+tt+'\n'+uu+'\n')
+for k,s in {'l':'switch a [list a {puts hit}]','q':'switch a "a {puts \\$x}"','v':'set cl [list a {puts v} default {puts d}]\nswitch a $cl','vb':'set b {puts body}\nswitch b [list a {puts n} b $b]','vc':'set k a\nswitch a [list $k {puts k} default {puts d}]','n':'switch z [list a {puts n}]','r':'puts [switch a [list a {set q 4}]]','ex':'switch -exact -- a [list a {puts hit}]','gl':'switch -glob abc [list a* {puts glob}]','ft':'switch a [list a - b {puts ft}]'}.items():
+    a(f'sw.{k}.t','set x 3\n'+s+'\n');a(f'sw.{k}.p','proc p x {'+s+'}\np 3\n')
+for i,(x,y) in enumerate(itertools.product(('$x==1','[f 1]','{$x==1}','$x','"$x>1"','[incr x]','1','0'),('$y==2','[f 0]','{[f 1]}','[incr y]','$u','1','[error e]'))):
+    a(f'el.{i}',f'proc f v {{puts f$v; return $v}}\nproc p {{x y}} {{if {x} {{puts a}} elseif {y} {{puts b}} else {{puts c}}; return $x$y}}\nforeach {{q r}} {{1 2 0 2 2 1 5 5}} {{puts [catch {{p $q $r}} m]:$m}}\n')
+for k,s in {'a':'set n f; proc $n x {if {$x>3} {return done}; proc $::n x {return new$x}; f [expr {$x+1}]}; puts [f 1]','b':'proc f x {if {$x>3} {return done}; rename f g; proc f y {return n$y}; f [expr {$x+1}]}; puts [f 1]','c':'proc f x {if {$x>3} {return done}; eval "proc f y {return e\\$y}"; return [f [incr x]]}; puts [f 1]','d':'proc f x {if {$x>3} {return done$x}; return [f [incr x]]}; puts [f 1]','e':'proc f x {if {$x>3} {return d}; interp alias {} f {} string length; f [incr x]}; puts [f 1]'}.items():a(f'rc.{k}',s+'\n')
+V=sys.argv[1];os.makedirs('n',exist_ok=True);K=sorted(P)
+for k in K:open(f'n/{k}.tcl','w').write(P[k])
+def run(f):
+    try:r=subprocess.run(['tclsh'+V,f],capture_output=True,text=True,timeout=6,stdin=subprocess.DEVNULL);return r.returncode,r.stdout,r.stderr.split('\n')[0]
+    except subprocess.TimeoutExpired:return 'hang'
+def one(x):
+    b,k=x;out=[]
+    for m in ([],['--profile','full']):
+        r=subprocess.run(['nice','../../bin/tcl-'+b,'opt','--dialect','tcl'+V]+m+[f'n/{k}.tcl'],capture_output=True,text=True)
+        f=f'n/{b}{len(m)}{V}-{k}.o';open(f,'w').write(r.stdout);out.append(run(f)==O[k] and not r.returncode)
+    return k,all(out)
+with ThreadPoolExecutor(6) as e:
+    O=dict(zip(K,e.map(run,[f'n/{k}.tcl' for k in K])))
+    import collections
+    for b in sys.argv[2:]:
+        bad=[k for k,ok in e.map(one,[(b,k) for k in K]) if not ok];print(V,b,len(K),'wrong',len(bad),dict(collections.Counter('.'.join(k.split('.')[:2]) for k in bad)))

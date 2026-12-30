@@ -1,0 +1,11 @@
+# E002/E003 of core commands with options: tclsh says "wrong # args" / bad option or not
+import subprocess,itertools,sys
+C=["socket -myaddr h -server cmd port","socket -server cmd port","socket -server cmd","socket -myaddr h 1","socket -myaddr","socket h","socket","socket -async h 80","socket -server c -myaddr h","lsort -index 0 {a b}","lsort -index 0","lsort -index","lsearch -index 0 a","lsearch -start 1 {a b}","lsearch -start 1 {a b} b","regexp -start 1 a","regexp -start 1 a b","regexp -start","regsub -start 1 a b","regsub -start 1 a b c","switch -matchvar m a","switch -regexp -matchvar m a {a {}}","glob -directory /tmp","glob -directory /tmp *","glob -directory","fconfigure","fconfigure stdout -buffering","fcopy stdin stdout -size","string map -nocase {a b}","string match -nocase a","string compare -length 3 a","string compare -length 3 a b","string equal -length 3 a","clock format 0 -format","clock format","clock scan","unset -nocomplain","subst -novariables","subst","exec -ignorestderr","exec","puts -nonewline","puts -nonewline stdout","lsort","source -encoding utf-8","interp create -safe --","package require -exact Tcl","package require -exact","namespace import -force","array names","file delete -force --","open","chan copy stdin","binary scan a","dict merge","string is -strict a","string is integer -strict","lreplace a 1","return -code","try","trace add variable x","after","after cancel","vwait","encoding convertto","info args","scan a","format","split","join","lrange a 1","lindex","incr","append","set","expr","proc a {}","rename a","uplevel","upvar a","global","variable","catch","error","while 1","for {} {}","foreach a b","if"]
+bins=sys.argv[1:]
+for c in C:
+    r=subprocess.run(["tclsh8.6"],input="puts [catch {%s} m]:$m\n"%c.replace("socket ","socket " ),capture_output=True,text=True,timeout=8).stdout if not c.startswith(("vwait",)) else ""
+    w="wrong # args" in r or "wrong#" in r
+    o=[]
+    for b in bins:
+        d=subprocess.run(["../../bin/tcl-"+b,"diag","--dialect","tcl8.6","--source",c],capture_output=True,text=True).stdout;o.append(any(x in d for x in("E002","E003","E005")))
+    if any(x!=w for x in o) : print(repr(c),"tcl wrong#args" if w else "tcl ok/other",o,r.strip()[:80])
