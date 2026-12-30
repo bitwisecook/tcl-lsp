@@ -1,0 +1,11 @@
+$ (cd run/w3594; python3 p.py 8.6 p5h p4q)
+8.6 1266 programs, 1242 run
+  p5h {'format': 4, 'minify': 4}
+    format 4 {'brace': 4} ['cat.brace', 'cat.bracel', 'ev.brace', 'ev.bracel']
+    minify 4 {'brace': 4} ['cat.brace', 'cat.bracel', 'ev.brace', 'ev.bracel']
+    twice 0 {} []
+  p4q {'format': 4, 'minify': 4}
+    format 4 {'brace': 4} ['cat.brace', 'cat.bracel', 'ev.brace', 'ev.bracel']
+    minify 4 {'brace': 4} ['cat.brace', 'cat.bracel', 'ev.brace', 'ev.bracel']
+    twice 0 {} []
+[exit 0, 533 s]

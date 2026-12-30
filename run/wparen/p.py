@@ -45,12 +45,14 @@ for i in range(int(os.environ.get('N','1000'))):
     x=e2();b=R.choice(['5','0x1F','abc','{a b}','1.50','08','-3','{}','true']);y=R.choice(['1','q','2.5']);r=R.random()
     if '$b' not in x:x=R.choice([f'$x > $b ? {x} : {lit()}',f'$x eq $b ? {lit()} : {x}',f'$b ne "z" && ({x}) ne "k"' ])
     s='set c [expr {%s}]; return <$c$x>'%x if r<.45 else 'return [expr {%s}]'%x if r<.6 else 'if {%s} {return y$b} else {return n}'%x if r<.72 else 'set c [expr {%s}]; append c $b; return $c'%x if r<.82 else 'set r {}; while {%s} {append r w; set b 9; if {[string length $r]>3} break}; return $r'%x if r<.9 else 'return [list [expr {%s}] $b]'%x
-    P[f'{i:05}']='proc p {x} {set b %s; set y %s; %s}\nputs [catch {p 1} m]:$m\nputs [catch {p a} m]:$m\n'%(b,y,s)
+    P[f'{i:05}']='proc p {x} {set b %s; set y %s; %s}\n'%(b,y,s)+''.join('if {[catch {p %s} m]} {puts "1:$errorCode|[string map {\\n { }} $m]"} else {puts 0:$m}\n'%q for q in'1a')
 i,n=map(int,os.environ.get('SHARE','1/1').split('/'));K=sorted(P)[i-1::n]
 for k in K:open(f't/{V}.{k}.tcl','w').write(f'# @@{k}@@\n'+P[k])
 def run(f):
     try:r=subprocess.run(['tclsh'+V,f],capture_output=True,timeout=20,stdin=subprocess.DEVNULL);return r.returncode,r.stdout
     except subprocess.TimeoutExpired:return 'T',b''
+# steward: another text of the same error (same errorCode) isn't wrong; it is counted apart as `text only`
+nt=lambda w:(w[0],re.sub(rb'(?m)^(1:[^|\n]*)\|.*$',rb'\1',w[1]))
 def opt(a):
     b,h,L=a
     if h=='minify':return b,h,{k:subprocess.run(['../../bin/tcl-'+b,'minify','--dialect','tcl'+V,f't/{V}.{k}.tcl'],capture_output=True,text=True).stdout for k in L}
@@ -62,17 +64,18 @@ def opt(a):
     if set(o)!=set(L):print('PANIC',b,h,L,r.stderr[:200].replace('\n',' '));return b,h,{L[0]:'PANIC'}
     return b,h,o
 def chk(a):
-    b,h,k,t=a;g=f't/{V}.{k}.{b}.{h.replace(" ","")}.out';open(g,'w').write(t);return b,h,k,run(g)==W[k],t.strip()!=(f'# @@{k}@@\n'+P[k]).strip()
+    b,h,k,t=a;g=f't/{V}.{k}.{b}.{h.replace(" ","")}.out';open(g,'w').write(t);w=run(g);return b,h,k,nt(w)==nt(W[k]),w!=W[k],t.strip()!=(f'# @@{k}@@\n'+P[k]).strip()
 with ThreadPoolExecutor(5) as e:
     W=dict(zip(K,e.map(run,[f't/{V}.{k}.tcl' for k in K])));H=('opt','opt --profile full','minify');J=[]
     for b,h,o in e.map(opt,[(b,h,K[j:j+60]) for b in B for h in H for j in range(0,len(K),60)]):J+=[(b,h,k,t) for k,t in o.items()]
     X=list(e.map(chk,J))
-bad=collections.defaultdict(set)
-for b,h,k,ok,c in X:
+bad=collections.defaultdict(set);txt=collections.Counter()
+for b,h,k,ok,d,c in X:
     if not ok:bad[b,h].add(k)
+    elif d:txt[b,h]+=1
 print(V,len(K),'programs, tclsh errors',sum(w[1].startswith(b'1:') for w in W.values()))
 for b in B:
-    for h in H:print(b,h,'changed',sum(c for x,y,_,_,c in X if (x,y)==(b,h)),'wrong',len(bad[b,h]),sorted(bad[b,h])[:10])
+    for h in H:print(b,h,'changed',sum(c for x,y,_,_,_,c in X if (x,y)==(b,h)),'wrong',len(bad[b,h]),sorted(bad[b,h])[:10],'text only',txt[b,h])
 for o in B[1:]:
     for h in H:
         l=sorted(bad[B[0],h]-bad[o,h]);print('vs',o,h,'WORSE',len(l),l[:30],'better',len(bad[o,h]-bad[B[0],h]))

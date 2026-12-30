@@ -1,0 +1,1 @@
+$ (cd run/w3594; python3 p.py 9.0 p5h p4q)
