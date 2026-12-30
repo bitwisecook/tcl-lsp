@@ -484,7 +484,8 @@ fn registered_keys(qname: &str) -> Vec<String> {
 /// (`variable n` gives `n`), so a caller's local of that spelling is the
 /// same cell only through a link of the caller's own. This is the same
 /// flow-insensitive scan the summary makes of the callee, over a `body` that
-/// holds the scripts its commands run ([`with_called_bodies`]).
+/// holds the scripts its commands run ([`with_called_bodies`]), without those
+/// that link in another frame ([`runs_in_another_frame`]).
 pub(super) fn linked_locals(
     body: &Script,
     registry: &tcl_registry::CommandRegistry,
@@ -500,6 +501,7 @@ pub(super) fn linked_locals(
         &mut BodySubstitutions::new(registry),
         aliases,
         namespace,
+        true,
     );
     if renamed_aliases.dynamic_local_opaque || !renamed_aliases.dynamic_local_targets.is_empty() {
         return None;
@@ -747,6 +749,7 @@ fn own_body_global_writes(
         substitutions,
         aliases,
         &execution_namespace,
+        false,
     );
 
     let mut info = GlobalWriteInfo::default();
@@ -1103,6 +1106,27 @@ fn record_global_frame_write(name: &str, info: &mut GlobalWriteInfo) {
     }
 }
 
+/// Whether `stmt` runs its script in a frame that cannot be the one of the
+/// procedure it stands in: `uplevel #0 {…}` or `uplevel 1 {…}`. A script in it
+/// may select the procedure's frame again by its number.
+pub(super) fn runs_in_another_frame(stmt: &Statement) -> bool {
+    let Statement::UpFrame {
+        absolute,
+        frame_shift,
+        body,
+        ..
+    } = stmt
+    else {
+        return false;
+    };
+    let mut selects_again = false;
+    crate::ir::for_each_statement(body, &mut |inner| {
+        selects_again |= matches!(inner, Statement::UpFrame { .. });
+    });
+    let level = ir_frame_level(*absolute, *frame_shift);
+    !selects_again && (level.is_global_frame() || matches!(level, FrameLevel::Relative(1..)))
+}
+
 fn accumulate_state(
     script: &Script,
     state: &mut State,
@@ -1110,6 +1134,7 @@ fn accumulate_state(
     substitutions: &mut BodySubstitutions<'_>,
     aliases: &ModuleCommandBindings,
     namespace: &ExecutionNamespace,
+    own_frame: bool,
 ) {
     let registry = substitutions.registry;
     for stmt in &script.statements {
@@ -1138,6 +1163,9 @@ fn accumulate_state(
                 collect_renamed_outer_alias_facts(&facts, renamed_aliases, registry);
             }
         }
+        if own_frame && runs_in_another_frame(stmt) {
+            continue;
+        }
         for (body, body_namespace) in nested_execution_bodies(stmt, namespace) {
             accumulate_state(
                 body,
@@ -1146,6 +1174,7 @@ fn accumulate_state(
                 substitutions,
                 aliases,
                 &body_namespace,
+                own_frame,
             );
         }
     }

@@ -23,7 +23,7 @@ per-diagnostic quick fix would be either unsafe or redundant.
 is fine for a hint, but not for an automatic edit: a trailing space at
 the end of a line *inside* a multi-line braced or quoted word is string
 data, and deleting it changes the program's values. The formatter's
-trailing-whitespace pass (`trim_trailing_ws_preserving_literals`, on by
+trailing-whitespace pass (`trim_line_ends`, on by
 default via `trim_trailing_whitespace`) carries a cross-line brace,
 quote, and backslash scan precisely so it never trims those lines.
 A safe per-diagnostic fix would have to duplicate
