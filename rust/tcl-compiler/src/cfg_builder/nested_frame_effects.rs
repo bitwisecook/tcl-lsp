@@ -140,7 +140,12 @@ impl CfgBuilder<'_> {
         effects.unseen |= computed;
         for prefix in prefixes {
             if prefix.at_global_frame() {
-                self.add_script_effects(&prefix.script(), ScriptFrame::Global, effects, depth);
+                let script = prefix.script();
+                self.add_script_effects(&script, ScriptFrame::Global, effects, depth);
+                // A script among its words (`coroutine c eval {puts $n}`) runs
+                // in the global frame too.
+                let names = crate::var_refs::names_after_dollars(&script).map(str::to_owned);
+                self.touch(names, ScriptFrame::Global, effects);
                 continue;
             }
             for words in tokenise_command_words(&prefix.script(), self.config) {

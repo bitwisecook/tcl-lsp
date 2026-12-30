@@ -1246,7 +1246,7 @@ enum RefForms {
 
 /// Every name that follows a `$` in text nested too deeply to tokenise. It may
 /// name a literal's text too, which keeps a store and never loses a read.
-fn names_after_dollars(text: &str) -> impl Iterator<Item = &str> {
+pub(crate) fn names_after_dollars(text: &str) -> impl Iterator<Item = &str> {
     text.split('$').skip(1).filter_map(|rest| {
         let name = rest.strip_prefix('{').map_or_else(
             || {

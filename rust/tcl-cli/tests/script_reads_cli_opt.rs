@@ -478,9 +478,35 @@ fn a_name_that_only_an_expansion_spells_is_read() {
         let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "tcl8.6"]);
         assert!(optimised.contains("set n abc"), "{source}\n{optimised}");
     }
+    for word in [
+        "[list [incr {*}{n 3}]]",
+        "a[list [append {*}{n 3}]]",
+        "[return [incr {*}{n 3}]]",
+    ] {
+        let source =
+            format!("proc p {{}} {{set n 41; puts {word}; set n 9; return $n}}\nputs [p]\n");
+        let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "tcl8.6"]);
+        assert!(optimised.contains("set n 41"), "{source}\n{optimised}");
+    }
     let source = "proc p {} {set n abc; puts {*}{n}; set n 9; return $n}\n";
     let optimised = run_tcl(&["opt", "--source", source, "--dialect", "tcl8.6"]);
     assert!(!optimised.contains("set n abc"), "{source}\n{optimised}");
+}
+
+/// A coroutine runs its command in the global frame, and a script among that
+/// command's words with it.
+#[test]
+fn a_script_that_a_nested_coroutine_runs_reads_globals() {
+    for command in [
+        "eval {puts $n}",
+        "if 1 {puts $n}",
+        "catch {puts $n}",
+        "subst {$n}",
+    ] {
+        let source = format!("set n abc\nset r [coroutine c {command}]\nset n 41\nputs $n$r\n");
+        let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "tcl8.6"]);
+        assert!(optimised.contains("set n abc"), "{source}\n{optimised}");
+    }
 }
 
 /// Tcl 8.4 raises an error for a variable that holds `Inf` or `NaN` as a
