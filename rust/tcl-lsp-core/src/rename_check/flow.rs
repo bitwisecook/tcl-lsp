@@ -45,7 +45,7 @@ pub(super) type Scope = (usize, u32);
 pub(super) const TOP: Scope = (usize::MAX, 0);
 
 #[derive(Clone, PartialEq, Eq, Hash)]
-enum Node {
+pub(super) enum Node {
     /// The value of one word: file, statement, word.
     Word(usize, usize, usize),
     /// A variable by the last part of its name; without a scope it is one for
@@ -114,6 +114,8 @@ pub(super) struct Flow<'p, 'a> {
     edges: HashMap<Node, Vec<Node>>,
     /// What gets the name of a method or a class from the language.
     told: Vec<Node>,
+    /// The same, with the file and the statement that asks for it.
+    pub(super) asked: Vec<(usize, usize, Node)>,
     /// Whether some word is used as a name or run at all.
     uses: bool,
 }
@@ -134,6 +136,7 @@ impl<'p, 'a> Flow<'p, 'a> {
             variables: HashSet::new(),
             edges: HashMap::new(),
             told: Vec::new(),
+            asked: Vec::new(),
             uses: false,
         };
         for file in 0..program.files.len() {
@@ -329,7 +332,7 @@ impl<'p, 'a> Flow<'p, 'a> {
         self.reached([start]).contains(&Node::Used)
     }
 
-    fn reached(&self, start: impl IntoIterator<Item = Node>) -> HashSet<Node> {
+    pub(super) fn reached(&self, start: impl IntoIterator<Item = Node>) -> HashSet<Node> {
         let mut open: Vec<Node> = start.into_iter().collect();
         let mut seen: HashSet<Node> = open.iter().cloned().collect();
         while let Some(node) = open.pop() {
@@ -453,6 +456,9 @@ impl<'p, 'a> Flow<'p, 'a> {
             if scan.tells_a_name(&statements[index]) {
                 self.told.push(result.clone());
                 let in_word = outer.map(|(outer, word)| Node::Word(file, outer, word));
+                for node in std::iter::once(result.clone()).chain(in_word.clone()) {
+                    self.asked.push((file, index, node));
+                }
                 self.told.extend(in_word);
             }
             if statements[index].definition.is_none() {

@@ -216,7 +216,7 @@ impl<'p> Scan<'p, '_> {
     }
 
     /// The word at `index` as the text of the file writes it.
-    fn word(statement: &Statement, index: usize) -> &str {
+    pub(super) fn word(statement: &Statement, index: usize) -> &str {
         statement
             .command
             .texts
@@ -1054,7 +1054,7 @@ pub(super) fn is_object_word(kind: TokenType) -> bool {
     matches!(kind, TokenType::Var | TokenType::Cmd)
 }
 
-fn arguments(statement: &Statement) -> Vec<&str> {
+pub(super) fn arguments(statement: &Statement) -> Vec<&str> {
     statement
         .command
         .texts

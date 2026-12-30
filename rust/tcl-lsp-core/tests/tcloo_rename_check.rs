@@ -640,3 +640,15 @@ fn a_computed_call_on_a_variable_that_gets_an_object_twice() {
                    set o [E new]\nforeach m {~work} {$o $m}\n[C new] work\n";
     changes(program, "work", "wait");
 }
+
+#[test]
+fn a_length_of_the_running_methods_name() {
+    let program = "oo::class create C {\n method |sum {} {puts [string length [self method]]}\n\
+                   method go {} {puts [self method]}\n}\n[C new] sum\n[C new] go\n";
+    refused(program, "total", "line 2");
+    let program = "oo::class create C {\n method sum {} {puts [string length [self method]]}\n\
+                   method |go {} {set m [self method]; puts $m}\n}\n[C new] sum\n[C new] go\n";
+    changes(program, "go", "run");
+    let program = "oo::class create C {\n method |go {} {set m [self method]\nputs [string length $m]}\n}\n[C new] go\n";
+    refused(program, "run", "line 3");
+}
