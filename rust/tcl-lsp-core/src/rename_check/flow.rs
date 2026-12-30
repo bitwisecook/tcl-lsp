@@ -685,7 +685,7 @@ impl<'p, 'a> Flow<'p, 'a> {
                     .iter()
                     .zip(&texts[1..])
                     .filter(move |(name, _)| {
-                        let name = (file, (file, start), (**name).to_owned());
+                        let name = (file, (file, start), (**name).clone());
                         by_name.contains(&name)
                     })
                     .map(|(_, word)| word.as_str())
