@@ -1,0 +1,2 @@
+p6n diag programs 1200 runs 2400 hung programs 3 runs 5 [('2.821.tcl', 2), ('2.896.tcl', 2), ('2.787.tcl', 1)]
+p6n opt programs 500 runs 500 hung programs 4 runs 4 [('3.93.tcl', 1), ('3.187.tcl', 1), ('3.234.tcl', 1), ('3.475.tcl', 1)]

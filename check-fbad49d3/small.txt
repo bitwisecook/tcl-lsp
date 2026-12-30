@@ -1,0 +1,28 @@
+== s
+TOTAL 18 programs {'ok': 10, 'refused': 30, 'none': 8}
+REFUSED to a free name; True: a plain replacement of the word everywhere keeps the output
+{True: 16, False: 0}
+9 True LSP error -N: cannot rename Q to Q: the old name stands in a text that the program can compare with the name of a class or method (main.tcl, line N). | selfclass-eq C main.tcl:1:18 LSP error -32600: cannot rename `C` to `Zfresh`: the old name stands in a text that the program can compare with the name of a class or method (main.tcl, line 1
+3 True LSP error -N: cannot rename Q: nothing proves which class Q has, so this call may run the method. | copy-direct work main.tcl:1:28 LSP error -32600: cannot rename `work`: nothing proves which class `[oo::copy [C new]]` has, so this call may run the method.
+3 True LSP error -N: cannot rename Q to Q: the old name stands in a text that the program runs (main.tcl, line N). | selfclass-sw C main.tcl:1:18 LSP error -32600: cannot rename `C` to `Zfresh`: the old name stands in a text that the program runs (main.tcl, line 3).
+1 True LSP error -N: cannot rename Q: Q is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches Q nor  | copy-new work main.tcl:1:28 LSP error -32600: cannot rename `work`: `work` is dispatched here on a receiver whose class is not tracked, so the rename can neither prove this call reaches `w
+== s2
+TOTAL 9 programs {'refused': 21, 'none': 3, 'ok': 1}
+REFUSED to a free name; True: a plain replacement of the word everywhere keeps the output
+{True: 21, False: 0}
+13 True LSP error -N: cannot rename Q to Q: nothing proves that this call always reaches the renamed method (main.tcl, line N). | copy-e work main.tcl:3:28 LSP error -32600: cannot rename `work` to `zfresh`: nothing proves that this call always reaches the renamed method (main.tcl, line 7).
+8 True LSP error -N: cannot rename Q to Q: nothing proves that this call reaches another method (main.tcl, line N). | copy-a work main.tcl:1:28 LSP error -32600: cannot rename `work` to `zfresh`: nothing proves that this call reaches another method (main.tcl, line 6).
+== s3
+TOTAL 9 programs {'refused': 14, 'none': 8, 'ok': 1}
+REFUSED to a free name; True: a plain replacement of the word everywhere keeps the output
+{True: 10, False: 4}
+9 True LSP error -N: cannot rename Q to Q: this statement names the method too, and the rename does not change it (main.tcl, line N). | plain Hid main.tcl:2:9 LSP error -32600: cannot rename `Hid` to `Zfresh`: this statement names the method too, and the rename does not change it (main.tcl, line 6).
+3 False LSP error -N: cannot rename Q to Q: Tcl hides a method whose name does not start with a small letter, and this place uses it from outside its object ( | mixinplain go main.tcl:3:9 LSP error -32600: cannot rename `go` to `Zfresh`: Tcl hides a method whose name does not start with a small letter, and this place uses it from outside its obje
+1 True LSP error -N: cannot rename Q to Q: nothing proves that this call reaches another method (main.tcl, line N). | two Hid main.tcl:2:9 LSP error -32600: cannot rename `Hid` to `Zfresh`: nothing proves that this call reaches another method (main.tcl, line 8).
+1 False LSP error -N: cannot rename Q to Q: nothing proves that this call reaches another method (main.tcl, line N). | twoplain go main.tcl:3:9 LSP error -32600: cannot rename `go` to `Zfresh`: nothing proves that this call reaches another method (main.tcl, line 7).
+== s4
+BREAK error-text Hid case=zfresh main.tcl:2:9 (('8.6', '54\n'), ['main.tcl:2:9'])
+BREAK error-text go case=Zfresh main.tcl:3:9 (('8.6', '40\n'), ['main.tcl:3:9'])
+TOTAL 6 programs {'refused': 10, 'BREAK': 2}
+== s5
+TOTAL 12 programs {'refused': 24, 'none': 3}

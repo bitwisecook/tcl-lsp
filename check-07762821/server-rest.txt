@@ -1,0 +1,44 @@
+8.5.00281.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00282.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00283.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00284.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00285.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00286.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00287.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00288.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00289.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00290.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00291.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+Exception ignored while finalizing file <_io.BufferedWriter name=4>:
+Traceback (most recent call last):
+  File "/mnt/attach/project-files/release-2.2.8/wtst/hang/files/../srv.py", line 35, in <lambda>
+    with ThreadPoolExecutor(3) as e:r=list(e.map(lambda _:one(f),range(N)))
+BrokenPipeError: [Errno 32] Broken pipe
+8.5.00292.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00293.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00294.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00295.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00296.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00297.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00298.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00299.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00300.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00301.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00302.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00303.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00304.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00305.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00306.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00307.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00308.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00309.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00310.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00311.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00312.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00313.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00314.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00315.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00316.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00317.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00318.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0
+8.5.00319.tcl p6n runs 200 no init 0 no diagnostics 0 no answer 0

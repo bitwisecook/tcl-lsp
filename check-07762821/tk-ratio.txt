@@ -1,0 +1,13 @@
+122 files, total {'p6n': 142.9, 'p5h': 86.3}
+over twice p5h : 11
+  text.test            p6n 17.46 p5h 1.61  x10.8
+  textDisp.test        p6n 7.23 p5h 2.27  x3.2
+  entry.test           p6n 4.98 p5h 1.00  x5.0
+  spinbox.test         p6n 4.81 p5h 1.03  x4.7
+  bind.test            p6n 3.97 p5h 1.55  x2.6
+  button.test          p6n 3.13 p5h 1.00  x3.1
+  menu.test            p6n 3.07 p5h 1.11  x2.8
+  panedwindow.test     p6n 3.06 p5h 1.34  x2.3
+  listbox.test         p6n 3.00 p5h 1.14  x2.6
+  font.test            p6n 2.23 p5h 0.99  x2.3
+  scale.test           p6n 1.85 p5h 0.79  x2.3

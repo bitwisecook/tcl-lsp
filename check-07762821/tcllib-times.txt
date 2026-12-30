@@ -1,0 +1,14 @@
+src 882 files {'p6n': 812.3, 'p5h': 781.0} against p5h {'p6n': '+4.0%', 'p5h': '-0.0%'}
+   pki/pki.tcl {'p6n': 5.29, 'p5h': 4.16}
+   snit/main1.tcl {'p6n': 5.78, 'p5h': 4.65}
+   mime/mime.tcl {'p6n': 5.69, 'p5h': 4.66}
+   des/tcldes.tcl {'p6n': 2.91, 'p5h': 1.99}
+   des/tcldesjr.tcl {'p6n': 2.6, 'p5h': 1.72}
+   snit/main2.tcl {'p6n': 5.61, 'p5h': 4.76}
+wide 780 files {'p6n': 548.7, 'p5h': 556.1} against p5h {'p6n': '-1.3%', 'p5h': '+0.0%'}
+   amazon-s3/S3.test.tcl {'p6n': 1.66, 'p5h': 1.13}
+   map/map_slippy.testsuite.tcl {'p6n': 1.14, 'p5h': 0.7}
+   math/exact.test.tcl {'p6n': 1.29, 'p5h': 0.85}
+   /tmp/steward/tcllib-wide/examples/nntp/postmsg.tcl {'p6n': 1.13, 'p5h': 0.71}
+   math/calculus.test.tcl {'p6n': 1.31, 'p5h': 0.89}
+   /tmp/steward/tcllib-wide/examples/ldap/ldapChangeTest.tcl {'p6n': 0.98, 'p5h': 0.61}
