@@ -212,6 +212,7 @@ namespace eval ::tmm {
         ::tcl::mathop::~
         ::tcl::prefix
         ::tcl::process
+        ::tcl::registry
         ::tcl::unsupported::corotype
         ::tcl::unsupported::grapheme
         ::tcl::unsupported::representation

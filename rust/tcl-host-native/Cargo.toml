@@ -46,5 +46,9 @@ tcl-host-c-abi = { path = "../tcl-host-c-abi" }
 [target.'cfg(unix)'.dependencies]
 nix = { version = "0.32", default-features = false, features = ["fs", "signal", "user"] }
 
+# `GetFileInformationByHandle`, safely wrapped: which file a name reaches.
+[target.'cfg(windows)'.dependencies]
+winapi-util = "0.1.11"
+
 [lints]
 workspace = true

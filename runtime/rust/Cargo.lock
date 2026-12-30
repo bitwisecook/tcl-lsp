@@ -741,6 +741,7 @@ dependencies = [
  "libc",
  "sha2",
  "tcl-platform",
+ "windows-sys",
 ]
 
 [[package]]
@@ -751,6 +752,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-host-c-abi",
  "tcl-platform",
+ "winapi-util",
 ]
 
 [[package]]
@@ -2619,10 +2621,28 @@ name = "unicode-segmentation"
 version = "1.13.3"
 
 [[package]]
+name = "winapi-util"
+version = "0.1.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
+dependencies = [
+ "windows-sys",
+]
+
+[[package]]
 name = "windows-link"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
+
+[[package]]
+name = "windows-sys"
+version = "0.61.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
+dependencies = [
+ "windows-link",
+]
 
 [[package]]
 name = "zmij"

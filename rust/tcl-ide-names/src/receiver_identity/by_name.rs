@@ -23,9 +23,10 @@
 mod object_methods;
 mod workspace_methods;
 
-use tcl_binding::declarations::ClassDef;
+use tcl_binding::declarations::{ClassDef, MethodDef};
 use tcl_diagnostics::analyser::indirection::in_effect;
 use tcl_diagnostics::analyser::{AnalysisResult, Scope};
+use tcl_ide_model::dispatch_regions::strip_outer_braces;
 use tcl_lexer::{LexerConfig, SourceImage, Span, Token, TokenType};
 use tcl_model::class_members::MemberSide;
 use tcl_model::scope::VarDef;
@@ -46,7 +47,8 @@ pub use object_methods::{
 pub use workspace_methods::{
     ConstructedReceiver, MadeInstances, ReplacedManufacturers, WorkspaceCommands,
     WorkspaceMethodWord, WorkspaceMethodWords, class_object_calls, constructed_receiver,
-    constructor_call_at, made_instances, selector_at, workspace_method_words,
+    constructor_call_at, made_instances, selector_at, workspace_dispatch_at_command,
+    workspace_method_words,
 };
 
 /// The class and member table a written receiver dispatches on.
@@ -77,6 +79,81 @@ pub(super) fn dispatched_method<'a>(
     command: &SegmentedCommand,
 ) -> Option<RetainedReceiverMethod<'a>> {
     NamedScan::new(analysis, source)?.method_at_word(command, 0)
+}
+
+/// The class of the object that `command` calls a literal method on, read by
+/// name. `None` for a class's own command and for `my`.
+#[must_use]
+pub fn named_instance_class<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    command: &SegmentedCommand,
+) -> Option<&'a ClassDef> {
+    let scan = NamedScan::new(analysis, source)?;
+    let selector = sole_token(command, 1)?;
+    let head = sole_token(command, 0)?;
+    let name = command.texts.get(1)?;
+    (matches!(selector.kind, TokenType::Esc | TokenType::Str) && !scan.object_overrides(head, name))
+        .then(|| scan.receiver(head))
+        .flatten()
+        .filter(|object| object.side == MemberSide::Instance && !object.internal)
+        .map(|object| object.class)
+}
+
+/// What a call dispatches on, before its method word is written.
+pub struct NamedDispatch<'a> {
+    /// The class of the object, or the class itself.
+    pub class: &'a ClassDef,
+    /// Whose methods answer: those of the instance or of the class object.
+    pub side: MemberSide,
+    /// Unexported methods answer too.
+    pub internal: bool,
+}
+
+/// The object or class that `command` calls, read by name.
+#[must_use]
+pub fn dispatch_at_command<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    command: &SegmentedCommand,
+) -> Option<NamedDispatch<'a>> {
+    let scan = NamedScan::new(analysis, source)?;
+    let head = sole_token(command, 0)?;
+    let receiver = scan
+        .receiver(head)
+        .or_else(|| scan.procedure_result(head))?;
+    Some(NamedDispatch {
+        class: receiver.class,
+        side: receiver.side,
+        internal: receiver.internal,
+    })
+}
+
+/// Whether the call at `cursor` names a method that its object has and does not
+/// export, so that Tcl answers `unknown method`.
+#[must_use]
+pub fn calls_unexported_method(analysis: &AnalysisResult, source: &str, cursor: u32) -> bool {
+    let view = analysis.for_name_advice();
+    let Some(scan) = NamedScan::new(&view, source) else {
+        return false;
+    };
+    let mut hidden = false;
+    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
+        source,
+        &view,
+        &mut |command, _, _| {
+            let callbacks = scan.callback_prefixes(command);
+            hidden = std::iter::once((command, 0))
+                .chain(
+                    callbacks
+                        .iter()
+                        .map(|(prefix, receiver)| (prefix, *receiver)),
+                )
+                .any(|(prefix, receiver)| scan.names_unexported_method(prefix, receiver, cursor));
+            hidden
+        },
+    );
+    hidden
 }
 
 /// The methods the callback words of `command` name, read by name: `after 10
@@ -131,8 +208,13 @@ impl<'a, 's> NamedScan<'a, 's> {
         if self.object_overrides(receiver, name) {
             return None;
         }
-        let target = self.receiver(receiver)?;
-        let (class, metadata) = self.provider(&target, name)?;
+        let mut target = self.receiver(receiver)?;
+        match self.object_exports(receiver, name) {
+            Some(false) if !target.internal => return None,
+            Some(true) => target.internal = true,
+            _ => {}
+        }
+        let (class, method, metadata) = self.provider(&target, name)?;
         let image = SourceImage::document(self.source);
         let selector_input = self
             .analysis
@@ -145,11 +227,14 @@ impl<'a, 's> NamedScan<'a, 's> {
                 )
             })
             // An unread body keeps no words; the declaration spells the same.
-            .unwrap_or_else(|| metadata.original_name_input().clone());
+            .or_else(|| {
+                (method.name == metadata.metadata().name)
+                    .then(|| metadata.original_name_input().clone())
+            })?;
         Some(RetainedReceiverMethod {
             class,
             receiver_class: target.class,
-            method: metadata.metadata(),
+            method,
             metadata,
             own_entry: None,
             receiver: match target.side {
@@ -160,6 +245,60 @@ impl<'a, 's> NamedScan<'a, 's> {
             editable_selector: self.text(selector) == Some(name.as_str()),
             selector_input,
         })
+    }
+
+    fn names_unexported_method(
+        &self,
+        command: &SegmentedCommand,
+        receiver: usize,
+        cursor: u32,
+    ) -> bool {
+        let words = sole_token(command, receiver).zip(sole_token(command, receiver + 1));
+        let Some((receiver_word, _)) = words.filter(|(_, selector)| {
+            selector.span.start() <= cursor && cursor <= selector.span.end()
+        }) else {
+            return false;
+        };
+        let name = &command.texts[receiver + 1];
+        if self.object_overrides(receiver_word, name)
+            || self.object_exports(receiver_word, name) == Some(true)
+        {
+            return false;
+        }
+        self.receiver(receiver_word).is_some_and(|target| {
+            let answers = |external| {
+                self.analysis
+                    .class_hierarchy()
+                    .dispatch_provider(&target.class.qualified_name, name, external, target.side)
+                    .is_some()
+            };
+            !target.internal && !answers(true) && answers(false)
+        })
+    }
+
+    /// Whether an earlier `oo::objdefine $object export|unexport name` lets a
+    /// caller reach `name` on the object in `receiver`. `None` without one.
+    fn object_exports(&self, receiver: Token, name: &str) -> Option<bool> {
+        let variable = whole_variable(self.text(receiver)?, self.config)?;
+        let offset = receiver.span.start();
+        let frame = source_frame_extent(self.analysis, offset);
+        let mut states = self
+            .analysis
+            .object_member_state
+            .get(variable)?
+            .iter()
+            .filter(|state| source_frame_extent(self.analysis, state.anchor_offset) == frame);
+        let (Some(state), None) = (states.next(), states.next()) else {
+            return None;
+        };
+        if state.conditional || state.anchor_offset > offset {
+            return None;
+        }
+        match (state.exports.contains(name), state.unexports.contains(name)) {
+            (true, false) => Some(true),
+            (false, true) => Some(false),
+            _ => None,
+        }
     }
 
     fn receiver(&self, token: Token) -> Option<NamedReceiver<'a>> {
@@ -206,9 +345,20 @@ impl<'a, 's> NamedScan<'a, 's> {
 
     fn variable_class(&self, name: &str, offset: u32) -> Option<&'a String> {
         lattice_singleton_class(self.analysis, name, offset).or_else(|| {
-            (!self.analysis.ambiguous_instance_names.contains(name))
-                .then(|| self.analysis.instance_classes.get(name))
-                .flatten()
+            (!self.analysis.ambiguous_instance_names.contains(name)
+                && !self.holds_only_literals(name, offset))
+            .then(|| self.analysis.instance_classes.get(name))
+            .flatten()
+        })
+    }
+
+    /// Whether every write of the variable in the frame of `offset` stores a
+    /// literal. The record of an object is then of another frame's variable.
+    fn holds_only_literals(&self, name: &str, offset: u32) -> bool {
+        self.written_values(name, offset).is_some_and(|values| {
+            values
+                .iter()
+                .all(|value| matches!(value.kind, TokenType::Esc | TokenType::Str))
         })
     }
 
@@ -216,6 +366,13 @@ impl<'a, 's> NamedScan<'a, 's> {
     /// every write of the variable stores a command substitution. An unproved
     /// construction leaves the variable without a recorded class.
     fn stored_substitutions(&self, name: &str, offset: u32) -> Option<Vec<Token>> {
+        self.written_values(name, offset)
+            .filter(|values| values.iter().all(|value| value.kind == TokenType::Cmd))
+    }
+
+    /// The value word of each `set name value` in the frame of `offset`, when
+    /// the variable has no other write there.
+    fn written_values(&self, name: &str, offset: u32) -> Option<Vec<Token>> {
         let frame = source_frame_extent(self.analysis, offset);
         let variable = innermost_variable(&self.analysis.global_scope, name, offset)?;
         if variable.link_target.is_some()
@@ -248,7 +405,7 @@ impl<'a, 's> NamedScan<'a, 's> {
                 .into_iter()
                 .next()?;
                 let value = sole_token(&written, 1)?;
-                (written.texts.len() == 2 && value.kind == TokenType::Cmd).then_some(value)
+                (written.texts.len() == 2).then_some(value)
             })
             .collect()
     }
@@ -265,6 +422,15 @@ impl<'a, 's> NamedScan<'a, 's> {
         })
     }
 
+    /// Tcl 9.0 puts `myclass` in every object's namespace. A document may be
+    /// for any release.
+    fn has_own_class_command(&self) -> bool {
+        self.analysis
+            .resolved_profile()
+            .and_then(|profile| profile.effective_tcl_version(None))
+            .is_none_or(|version| version >= tcl_dialect::TclVersion::V9_0)
+    }
+
     fn command_receiver(&self, word: &str, offset: u32) -> Option<NamedReceiver<'a>> {
         if self.registry.method_dispatch_keyword(word) == Some(MethodDispatchKind::SelfDispatch)
             || self
@@ -274,6 +440,14 @@ impl<'a, 's> NamedScan<'a, 's> {
                 && self.has_command(word)
         {
             return self.enclosing_object(offset).map(|object| NamedReceiver {
+                internal: true,
+                ..object
+            });
+        }
+        if word == tcl_registry::definer::TCLOO_OWN_CLASS_COMMAND && self.has_own_class_command() {
+            let object = self.enclosing_object(offset)?;
+            return (object.side == MemberSide::Instance).then_some(NamedReceiver {
+                side: MemberSide::ClassObject,
                 internal: true,
                 ..object
             });
@@ -534,6 +708,45 @@ impl<'a, 's> NamedScan<'a, 's> {
         })
     }
 
+    /// The object that `[NAME …]` returns, where the body of the procedure
+    /// `NAME` only makes and returns one.
+    fn procedure_result(&self, token: Token) -> Option<NamedReceiver<'a>> {
+        let inner = self.sole_substitution(token)?;
+        let head = sole_token(&inner, 0).filter(|head| head.kind == TokenType::Esc)?;
+        let namespace = namespace_context_at(
+            &self.analysis.global_scope,
+            token.span.start(),
+            &self.analysis.namespace_overrides,
+        );
+        let procedure =
+            tcl_syntax::naming::command_resolution_candidates_from_namespace_keys::<&str>(
+                &namespace,
+                &[],
+                self.text(head)?,
+            )
+            .iter()
+            .find_map(|name| self.analysis.all_procs.get(name))?;
+        self.receiver(self.returned_word(procedure.body_span)?)
+    }
+
+    /// The one word that a body of a single `return WORD` returns.
+    fn returned_word(&self, body: Span) -> Option<Token> {
+        let (start, end) = strip_outer_braces(self.source, body);
+        let commands = segment_commands_with_offset_and_config(
+            self.source.get(start..end)?,
+            u32::try_from(start).ok()?,
+            self.config.nested(),
+        );
+        let [command] = commands.as_slice() else {
+            return None;
+        };
+        let returns = self.registry.get(command.texts.first()?)?.lowering_hook
+            == Some(tcl_registry::hooks::LoweringHookId::Return);
+        (returns && command.texts.len() == 2)
+            .then(|| sole_token(command, 1))
+            .flatten()
+    }
+
     /// Whether the class that made `class` has its own method `word`, or a
     /// mixin or filter that may answer it.
     fn metaclass_answers(&self, class: &ClassDef, word: &str) -> bool {
@@ -581,6 +794,7 @@ impl<'a, 's> NamedScan<'a, 's> {
         name: &str,
     ) -> Option<(
         &'a ClassDef,
+        &'a MethodDef,
         &'a tcl_binding::declarations::OriginalSourceMethodMetadata,
     )> {
         let hierarchy = self.analysis.class_hierarchy();
@@ -591,11 +805,26 @@ impl<'a, 's> NamedScan<'a, 's> {
             target.side,
         )?;
         let class = self.analysis.all_classes.get(class)?;
-        let declaration = class.original_members.declarations().find(|declaration| {
-            declaration.side() == target.side
-                && declaration.metadata().name_span == method.name_span
+        let declared = |matches: &dyn Fn(&MethodDef) -> bool| {
+            class.original_members.declarations().find(|declaration| {
+                declaration.side() == target.side && matches(declaration.metadata())
+            })
+        };
+        if let Some(declaration) =
+            declared(&|declaration| declaration.name_span == method.name_span)
+        {
+            return Some((class, declaration.metadata(), declaration));
+        }
+        // `renamemethod old new` moves the body of `old` to a new name word.
+        let table = match target.side {
+            MemberSide::Instance => &class.methods,
+            MemberSide::ClassObject => &class.class_methods,
+        };
+        let moved = table.get(name)?;
+        let declaration = declared(&|declaration| {
+            !moved.body_span.is_empty() && declaration.body_span == moved.body_span
         })?;
-        Some((class, declaration))
+        Some((class, moved, declaration))
     }
 
     fn callback_methods(&self, command: &SegmentedCommand) -> Vec<RetainedReceiverMethod<'a>> {

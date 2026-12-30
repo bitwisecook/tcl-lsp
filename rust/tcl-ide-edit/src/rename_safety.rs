@@ -378,6 +378,10 @@ fn unproved_callback_method_selector(
     target: MethodRenameTarget<'_>,
     line_index: &LineIndex,
 ) -> Option<RenameRefusal> {
+    // A caller editing by name checks every written mention of the member.
+    if analysis.is_name_advice() {
+        return None;
+    }
     let span =
         references::unproved_callback_method_selector(source, dialect, analysis, target.method)?;
     Some(refusal_at(
@@ -1036,7 +1040,6 @@ pub fn namespace_variable_rename_hazard(
             analysis.resolved_profile(),
         )
     });
-    let purpose = tcl_binding::dynamic_names::SourceNamePatternPurpose::VariableRoot;
     let mut hazard: Option<(Span, bool)> = None;
     let mut visit = |cmd: &SegmentedCommand| {
         if hazard.is_some() {
@@ -1088,16 +1091,9 @@ pub fn namespace_variable_rename_hazard(
                 None => true,
             };
             if !unknown
-                && (tcl_binding::dynamic_names::source_name_word_is_dynamic(
-                    word, purpose, metadata,
-                ) == Some(false)
-                    || tcl_binding::dynamic_names::source_name_pattern_can_spell(
-                        word, cell, purpose, metadata,
-                    ) == Some(false))
+                && (variable_word_cannot_spell(word, cell, metadata, config)
+                    || site_resolution_rules_out(source, analysis, tok.span, cell, dialect))
             {
-                continue;
-            }
-            if !unknown && site_resolution_rules_out(source, analysis, tok.span, cell, dialect) {
                 continue;
             }
             hazard = Some((tok.span, unknown));
@@ -1117,6 +1113,20 @@ pub fn namespace_variable_rename_hazard(
         return Some(incomplete_hazard_census(source, line_index, cell));
     }
     namespace_variable_hazard_refusal(source, line_index, cell, hazard)
+}
+
+/// Whether no value of the computed `word` names the variable `cell`.
+fn variable_word_cannot_spell(
+    word: &str,
+    cell: &str,
+    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
+    config: tcl_lexer::LexerConfig,
+) -> bool {
+    use tcl_binding::dynamic_names as names;
+    let purpose = names::SourceNamePatternPurpose::VariableRoot;
+    names::source_name_word_is_dynamic(word, purpose, metadata) == Some(false)
+        || names::source_name_pattern_can_spell(word, cell, purpose, metadata) == Some(false)
+        || names::computed_variable_name_cannot_spell(word, &[cell], config)
 }
 
 /// Whether the command at `command` calls a procedure this document declares.

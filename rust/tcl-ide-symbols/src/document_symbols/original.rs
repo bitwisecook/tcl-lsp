@@ -20,8 +20,8 @@
 //! retained bytes; ranges describe declarations, never execution or liveness.
 
 use super::{
-    DocumentSymbol, SymbolKind, class_member_symbols, format_param_list, merge_ranges,
-    nest_by_containment, span_to_range,
+    DocumentSymbol, LineRange, SymbolKind, class_member_symbols, format_param_list, merge_ranges,
+    nest_by_containment, span_to_range, strictly_contains,
 };
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_diagnostics::analyser::AnalysisResult;
@@ -222,10 +222,8 @@ fn extend_vendor_outline(
                 home: None,
             });
         }
-        for advice in analysis
-            .original_vendor_variable_advice()
-            .filter(|advice| advice.is_source_root())
-        {
+        let mut handler_variables = Vec::new();
+        for advice in analysis.original_vendor_variable_advice() {
             let input = advice.input().original_occurrence().name_input();
             if !input.matches_source(image, config) {
                 continue;
@@ -239,6 +237,13 @@ fn extend_vendor_outline(
                 continue;
             };
             let range = span_to_range(source, index, advice.span());
+            if !advice.is_source_root() {
+                let row = event_handler_at(range, nodes).map(|handler| (handler, name.clone()));
+                if row.is_none() || handler_variables.contains(&row) {
+                    continue;
+                }
+                handler_variables.push(row);
+            }
             nodes.push(Node {
                 symbol: DocumentSymbol {
                     name,
@@ -587,6 +592,15 @@ fn extend_write_outline<'a>(
             home: None,
         });
     }
+}
+
+/// The node of the event handler whose body holds `range`. A handler's
+/// variables last as long as the connection, so its card lists them; a
+/// procedure's are its own.
+fn event_handler_at(range: LineRange, nodes: &[Node]) -> Option<usize> {
+    nodes.iter().position(|node| {
+        node.symbol.kind == SymbolKind::Event && strictly_contains(node.symbol.range, range)
+    })
 }
 
 fn command_home(

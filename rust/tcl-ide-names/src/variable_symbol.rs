@@ -23,6 +23,7 @@
 //! naming policy. These helpers issue no cell lifetime, current value, alias
 //! execution, normal-completion or native-compilation capability.
 
+use crate::instance_variables::InstanceVariable;
 use crate::named_variables::named_occurrences;
 use std::ops::ControlFlow;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
@@ -91,6 +92,11 @@ pub enum NavigationVariable<'a> {
     Named(Box<SignatureSourceVariableOccurrence>),
     LogicalRootSourceReference(LogicalRootSourceReference<'a>),
     NativeRootSourceReference(NativeRootSourceReference<'a>),
+    /// A variable of the objects of a class, with the words that declare it.
+    Instance {
+        variable: InstanceVariable,
+        declarations: Vec<Span>,
+    },
     Alias(Box<OriginalVariableAliasTemplate>),
     LogicalFormal {
         procedure: Box<
@@ -138,6 +144,7 @@ impl NavigationVariable<'_> {
             Self::Named(occurrence) => declaration_spans(analysis, occurrence.symbol()),
             Self::LogicalRootSourceReference(_) | Self::NativeRootSourceReference(_) => Vec::new(),
             Self::Alias(template) => declaration_spans(analysis, template.target_symbol()),
+            Self::Instance { declarations, .. } => declarations.clone(),
             Self::LogicalFormal { procedure, ordinal } => {
                 vec![procedure.formals()[*ordinal].declaration_span()]
             }
@@ -172,6 +179,14 @@ impl NavigationVariable<'_> {
                 template.target_symbol(),
                 include_declaration,
             ),
+            Self::Instance {
+                variable,
+                declarations,
+            } => variable
+                .words(source, analysis)
+                .into_iter()
+                .filter(|span| include_declaration || !declarations.contains(span))
+                .collect(),
             Self::LogicalFormal { procedure, ordinal } => {
                 let formal = &procedure.formals()[*ordinal];
                 let mut spans = formal.references().iter().map(tcl_binding::registry_invocation::logical_formals::OriginalLogicalFormalReference::name_span).collect::<Vec<_>>();
@@ -203,6 +218,15 @@ impl NavigationVariable<'_> {
             Self::Original(occurrence) => hover_text(analysis, occurrence),
             Self::Named(occurrence) => hover_text(analysis, occurrence),
             Self::LogicalRootSourceReference(_) | Self::NativeRootSourceReference(_) => None,
+            Self::Instance { variable, .. } => Some(format!(
+                "**Variable** `{}`\n\nInstance variable of {}",
+                variable.name(),
+                variable
+                    .classes()
+                    .map(|class| format!("`{class}`"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )),
             Self::Alias(template) => Some(format!(
                 "**Variable** `{}`\n\nConditional variable alias → `{}`. The original declaration relates these names. Target element, successful alias and binding continuity are unproved.",
                 tcl_syntax::native_string::resident_name_label(template.local_name().as_bytes()),
@@ -248,13 +272,75 @@ pub fn select_navigation<'a>(
     character: u32,
     resolution: crate::call_resolution::CallResolution<'_>,
 ) -> ControlFlow<Option<NavigationVariable<'a>>> {
+    if let Some(variable) = instance_navigation(source, analysis, line, character) {
+        return ControlFlow::Break(Some(variable));
+    }
     let proved = select_proved_navigation(source, analysis, line, character, resolution);
     if matches!(proved, ControlFlow::Break(Some(_))) {
         return proved;
     }
-    named_occurrence_at(source, analysis, line, character).map_or(proved, |occurrence| {
-        ControlFlow::Break(Some(NavigationVariable::Named(Box::new(occurrence))))
+    named_occurrence_at(source, analysis, line, character)
+        .map(|occurrence| NavigationVariable::Named(Box::new(occurrence)))
+        .or_else(|| named_caller_binding(source, analysis, line, character, resolution))
+        .map_or(proved, |variable| ControlFlow::Break(Some(variable)))
+}
+
+/// The calls that create the `$name` under the cursor through a callee's
+/// `upvar`, with the callee read by name.
+fn named_caller_binding<'a>(
+    source: &str,
+    analysis: &AnalysisResult,
+    line: u32,
+    character: u32,
+    resolution: crate::call_resolution::CallResolution<'_>,
+) -> Option<NavigationVariable<'a>> {
+    let offset = byte_position(source, analysis, line, character)?;
+    let reference =
+        tcl_ide_model::source_structure::original_variable_reference_at(source, analysis, offset)?;
+    let name = reference.root().to_owned();
+    let bindings = crate::caller_frame::caller_frame_bindings(
+        &analysis.for_name_advice(),
+        source,
+        analysis.resolved_profile()?,
+        resolution,
+        offset,
+        &name,
+    );
+    (!bindings.is_empty()).then_some(NavigationVariable::Caller {
+        name,
+        offset,
+        bindings,
     })
+}
+
+/// The instance variable of a class that the cursor names. The analysis holds
+/// each method's words as that body's own, so this comes before its answer.
+#[must_use]
+pub fn instance_navigation<'a>(
+    source: &str,
+    analysis: &AnalysisResult,
+    line: u32,
+    character: u32,
+) -> Option<NavigationVariable<'a>> {
+    let offset = byte_position(source, analysis, line, character)?;
+    let variable = InstanceVariable::at(source, analysis, offset)?;
+    let declarations = variable.declarations(source, analysis);
+    Some(NavigationVariable::Instance {
+        variable,
+        declarations,
+    })
+}
+
+fn byte_position(
+    source: &str,
+    analysis: &AnalysisResult,
+    line: u32,
+    character: u32,
+) -> Option<u32> {
+    tcl_ide_model::original_context::CurrentSourcePosition::capture_variable(
+        source, analysis, line, character,
+    )
+    .map(|position| position.offset())
 }
 
 /// The by-name occurrence under the cursor whose variable this document
@@ -265,10 +351,7 @@ fn named_occurrence_at(
     line: u32,
     character: u32,
 ) -> Option<SignatureSourceVariableOccurrence> {
-    let offset = tcl_ide_model::original_context::CurrentSourcePosition::capture_variable(
-        source, analysis, line, character,
-    )?
-    .offset();
+    let offset = byte_position(source, analysis, line, character)?;
     let named = named_occurrences(analysis);
     // Only a named word can declare a variable the proved lookup left out.
     if !named

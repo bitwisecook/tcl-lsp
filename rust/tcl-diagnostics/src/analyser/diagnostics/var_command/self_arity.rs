@@ -83,8 +83,9 @@ impl Analyser {
             return None;
         }
         let external = reach == MethodReach::ObjectCommand;
-        let (provider, _) =
-            hierarchy.dispatch_provider(class_q, method, external, MemberSide::Instance)?;
+        let provider = hierarchy
+            .dispatch_provider(class_q, method, external, MemberSide::Instance)
+            .map(|(provider, _)| provider);
         if self.method_overridden_below(class_q, method, provider, external, hierarchy) {
             return None;
         }
@@ -99,7 +100,7 @@ impl Analyser {
         &self,
         class_q: &str,
         method: &str,
-        provider: &str,
+        provider: Option<&str>,
         external: bool,
         hierarchy: &ClassHierarchy,
     ) -> bool {
@@ -109,7 +110,7 @@ impl Analyser {
                 && hierarchy
                     .dispatch_provider(cls, method, external, MemberSide::Instance)
                     .map(|(p, _)| p)
-                    != Some(provider)
+                    != provider
         });
         local
             || self

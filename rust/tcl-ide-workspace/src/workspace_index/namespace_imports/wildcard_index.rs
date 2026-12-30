@@ -27,7 +27,7 @@ use super::{
     CallSite, GlobImportRow, ImportSite, NamespaceImports, WildcardImportIndex, exact_import_site,
     export_events, exported_at_site, glob_import_site, importing_namespace_of, ns_eq,
 };
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata as Declared;
 use tcl_ide_names::namespace_import::ExportVerdict;
 use tcl_ide_names::source_graph::RunPoint;
@@ -70,13 +70,15 @@ pub(in super::super) struct ExportQuery<'p, 's, 'n> {
         Option<&'p tcl_binding::signature_scan::original_name::SourceNamespacePattern>,
     pub(super) subjects: &'s [&'n tcl_binding::signature_scan::scope::SignatureSourceCommand],
     source_known: bool,
+    /// Whether the source namespace imports names of its own.
+    pub(super) reexports: bool,
 }
 
 impl<'a> ExportGate<'a> {
     /// The gate for `source_ns` as seen from the import at `site`, or an empty
     /// gate when the namespace has no export rows at all.
     pub(in super::super) fn decide(
-        exports_by_ns: &std::collections::HashMap<&'a str, Vec<&'a WorkspaceNamespaceExport>>,
+        exports_by_ns: &HashMap<&'a str, Vec<&'a WorkspaceNamespaceExport>>,
         order: &tcl_ide_names::source_graph::RunOrder,
         source_ns: &str,
         site: ImportSite<'_>,
@@ -87,6 +89,7 @@ impl<'a> ExportGate<'a> {
             pattern: original,
             subjects,
             source_known: native_source_known,
+            reexports,
         } = query;
         if let Some(original) = original {
             if tcl_syntax::native_glob::NativeGlobProtocol::from_name_policy(
@@ -137,30 +140,26 @@ impl<'a> ExportGate<'a> {
                     std::str::from_utf8(original.matched_imported_command_tail(name)?).ok()
                 })
                 .collect();
+            // A name the source namespace imports has no declaration of its own
+            // here. The next hop of the chain checks that import.
+            let globs = if reexports {
+                surviving_patterns(exports_by_ns, order, source_ns, site, purpose, |_| true)
+            } else {
+                Vec::new()
+            };
             return Self {
                 literal,
-                globs: Vec::new(),
+                globs,
                 original_tail_matched: true,
             };
         }
         if native_source_known {
             return Self::default();
         }
-        let Some(exports) = exports_by_ns.get(source_ns) else {
-            return Self::default();
-        };
-        let mut events = export_events(
-            exports
-                .iter()
-                .copied()
-                .filter(|event| event.original.is_none() && !event.unknown),
-        );
-        let surviving = tcl_ide_names::namespace_import::export_patterns_for_purpose(
-            &mut events,
-            order,
-            site.point(),
-            purpose,
-        );
+        let surviving =
+            surviving_patterns(exports_by_ns, order, source_ns, site, purpose, |event| {
+                event.original.is_none()
+            });
         let (literal, globs) = surviving
             .into_iter()
             .partition::<Vec<_>, _>(|p| tcl_syntax::glob::is_literal(p));
@@ -181,6 +180,30 @@ impl<'a> ExportGate<'a> {
                 .iter()
                 .any(|pattern| tcl_syntax::glob::string_match(pattern, name))
     }
+}
+
+/// The export patterns of `ns` that still hold at an import site.
+fn surviving_patterns<'a>(
+    exports_by_ns: &HashMap<&'a str, Vec<&'a WorkspaceNamespaceExport>>,
+    order: &tcl_ide_names::source_graph::RunOrder,
+    ns: &str,
+    site: ImportSite<'_>,
+    purpose: tcl_ide_names::namespace_import::NamespaceStatementPurpose,
+    admits: impl Fn(&WorkspaceNamespaceExport) -> bool,
+) -> Vec<&'a str> {
+    let exports = exports_by_ns.get(ns).map_or(&[][..], Vec::as_slice);
+    let mut events = export_events(
+        exports
+            .iter()
+            .copied()
+            .filter(|event| !event.unknown && admits(event)),
+    );
+    tcl_ide_names::namespace_import::export_patterns_for_purpose(
+        &mut events,
+        order,
+        site.point(),
+        purpose,
+    )
 }
 
 impl<'a> NamespaceImports<'a> {
@@ -293,9 +316,22 @@ impl<'a> ExactImportRow<'a> {
 }
 
 pub(in super::super) type CommandDeletionsByName<'a> =
-    std::collections::HashMap<&'a str, Vec<&'a WorkspaceCommandDeletion>>;
+    HashMap<&'a str, Vec<&'a WorkspaceCommandDeletion>>;
 
-type DeclarationSitesByName<'a> = std::collections::HashMap<&'a str, Vec<(&'a str, u32)>>;
+type DeclarationSitesByName<'a> = HashMap<&'a str, Vec<(&'a str, u32)>>;
+
+/// The namespaces that import any command, whose exports may be of an import.
+fn importing_namespaces(index: &WorkspaceIndex) -> std::collections::HashSet<&str> {
+    let gated = index
+        .command_links()
+        .filter(|link| link.import_gate.is_some())
+        .map(|link| importing_namespace_of(&link.linked_qname));
+    index
+        .glob_imports()
+        .map(|import| import.ns.as_str())
+        .chain(gated)
+        .collect()
+}
 
 impl<'a> WildcardImportIndex<'a> {
     pub(in super::super) fn build(index: &'a WorkspaceIndex) -> Self {
@@ -311,8 +347,7 @@ impl<'a> WildcardImportIndex<'a> {
     ) -> Self {
         // Exports first: every import row's gate is decided against them here,
         // once, instead of once per call site.
-        let mut exports_by_ns: std::collections::HashMap<&str, Vec<&WorkspaceNamespaceExport>> =
-            std::collections::HashMap::new();
+        let mut exports_by_ns: HashMap<&str, Vec<&WorkspaceNamespaceExport>> = HashMap::new();
         for exp in index.namespace_exports() {
             exports_by_ns.entry(exp.ns.as_str()).or_default().push(exp);
         }
@@ -327,8 +362,8 @@ impl<'a> WildcardImportIndex<'a> {
                     .chain(doc.original_classes.iter().map(Declared::name))
             })
             .collect::<Vec<_>>();
-        let mut rows_by_ns: std::collections::HashMap<&str, Vec<GlobImportRow<'a>>> =
-            std::collections::HashMap::new();
+        let importers = importing_namespaces(index);
+        let mut rows_by_ns: HashMap<&str, Vec<GlobImportRow<'a>>> = HashMap::new();
         for imp in index.glob_imports() {
             rows_by_ns
                 .entry(imp.ns.as_str())
@@ -344,14 +379,14 @@ impl<'a> WildcardImportIndex<'a> {
                             pattern: imp.original_pattern.as_ref(),
                             subjects: &original_subjects,
                             source_known: imp.native_source.is_some(),
+                            reexports: importers.contains(imp.source_ns.as_str()),
                         },
                         purpose,
                     ),
                     registry: index.registry_for(&imp.uri),
                 });
         }
-        let mut exact_by_ns: std::collections::HashMap<&str, Vec<ExactImportRow<'a>>> =
-            std::collections::HashMap::new();
+        let mut exact_by_ns: HashMap<&str, Vec<ExactImportRow<'a>>> = HashMap::new();
         for link in index.command_links() {
             if let Some(gate) = link.import_gate.as_ref() {
                 let uri = link.uri.as_str();
@@ -370,14 +405,14 @@ impl<'a> WildcardImportIndex<'a> {
                                 pattern: gate.original_pattern.as_ref(),
                                 subjects: &original_subjects,
                                 source_known: gate.native_source.is_some(),
+                                reexports: importers.contains(gate.source_ns.as_str()),
                             },
                             purpose,
                         ),
                     });
             }
         }
-        let mut forgets_by_ns: std::collections::HashMap<&str, Vec<&WorkspaceNamespaceForget>> =
-            std::collections::HashMap::new();
+        let mut forgets_by_ns: HashMap<&str, Vec<&WorkspaceNamespaceForget>> = HashMap::new();
         for fgt in index.namespace_forgets() {
             forgets_by_ns.entry(fgt.ns.as_str()).or_default().push(fgt);
         }
@@ -414,8 +449,7 @@ impl<'a> WildcardImportIndex<'a> {
     pub(in super::super) fn deletions_by_name(
         index: &'a WorkspaceIndex,
     ) -> CommandDeletionsByName<'a> {
-        let mut deletions_by_name: std::collections::HashMap<&str, Vec<&WorkspaceCommandDeletion>> =
-            std::collections::HashMap::new();
+        let mut deletions_by_name: HashMap<&str, Vec<&WorkspaceCommandDeletion>> = HashMap::new();
         for del in index.command_deletions() {
             deletions_by_name
                 .entry(del.qualified_name.as_str())
@@ -426,8 +460,7 @@ impl<'a> WildcardImportIndex<'a> {
     }
 
     fn declaration_sites_by_name(index: &'a WorkspaceIndex) -> DeclarationSitesByName<'a> {
-        let mut declarations_by_qname: std::collections::HashMap<&str, Vec<(&str, u32)>> =
-            std::collections::HashMap::new();
+        let mut declarations_by_qname: HashMap<&str, Vec<(&str, u32)>> = HashMap::new();
         for (qname, uri, at) in index
             .procs()
             .map(|p| {
@@ -938,12 +971,14 @@ impl<'a> WildcardImportIndex<'a> {
                 site.point(),
             ) == ExportVerdict::Exported;
         }
+        // An imported name has no declaration in the namespace that exports it.
+        let reexports = self.imports_by_ns.contains_key(ns) || self.exact_by_ns.contains_key(ns);
         self.exports_by_ns.get(ns).is_some_and(|exports| {
             exported_at_site(
                 exports
                     .iter()
                     .copied()
-                    .filter(|event| event.original.is_none() && !event.unknown),
+                    .filter(|event| (reexports || event.original.is_none()) && !event.unknown),
                 name,
                 &self.order,
                 site.point(),

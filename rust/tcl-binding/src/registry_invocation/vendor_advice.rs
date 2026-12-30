@@ -124,7 +124,8 @@ impl VendorRegistryInvocationShape {
 
     /// Authored transition intentions at these exact source operands. These
     /// are source-schema barriers only, without execution or commit authority.
-    pub(crate) fn source_transitions(&self) -> Option<&tcl_registry::StateTransitions> {
+    #[must_use]
+    pub fn source_transitions(&self) -> Option<&tcl_registry::StateTransitions> {
         self.source_transitions.as_ref()
     }
 

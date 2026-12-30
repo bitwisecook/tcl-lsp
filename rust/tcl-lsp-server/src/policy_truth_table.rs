@@ -28,12 +28,13 @@ use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{
 };
 use tower_lsp_server::LanguageServer;
 use tower_lsp_server::ls_types::{
-    CodeActionContext, CodeActionOrCommand, CodeActionParams, PartialResultParams, Position, Range,
-    TextDocumentIdentifier, Uri, WorkDoneProgressParams,
+    CodeActionContext, CodeActionOrCommand, CodeActionParams, DidOpenTextDocumentParams,
+    DocumentChanges, OneOf, PartialResultParams, Position, Range, TextDocumentIdentifier,
+    TextDocumentItem, Uri, WorkDoneProgressParams,
 };
 
 use crate::tests::test_backend;
-use crate::{Backend, DocumentState, PolicyLayers};
+use crate::{Backend, PolicyLayers};
 
 /// The row's three layers as the session's, the slot as the editor layer.
 fn session_layers(row: &Row) -> PolicyLayers {
@@ -52,14 +53,19 @@ async fn backend_holding(row: &Row, layers: &PolicyLayers) -> (Backend, Uri, Str
     backend.apply_session_layers(layers).await.unwrap();
     let uri = Uri::from_str(&format!("file:///truth/{}.tcl", row.name)).expect("a file URI");
     let (text, decode) = row.text();
-    let mut doc = DocumentState::new(text.clone(), row.dialect.to_owned());
-    doc.decode_report = decode;
+    row.dialect
+        .clone_into(&mut *backend.session.dialects.default_dialect.lock().await);
+    let item = TextDocumentItem::new(uri.clone(), "tcl".to_owned(), 1, text.clone());
     backend
-        .session
-        .documents
-        .lock("truth-table")
-        .await
-        .insert(uri.clone(), doc);
+        .did_open(DidOpenTextDocumentParams {
+            text_document: item,
+        })
+        .await;
+    let mut documents = backend.session.documents.lock("truth-table").await;
+    let doc = documents.get_mut(&uri).expect("the opened document");
+    assert_eq!(doc.dialect, row.dialect, "row `{}`", row.name);
+    doc.decode_report = decode;
+    drop(documents);
     (backend, uri, text)
 }
 
@@ -95,10 +101,18 @@ async fn every_row_offers_fixes_for_shown_findings_only() {
                 edits: action
                     .edit
                     .as_ref()
-                    .and_then(|edit| edit.changes.as_ref())
-                    .and_then(|changes| changes.get(&uri))
+                    .and_then(|edit| edit.document_changes.as_ref())
                     .into_iter()
-                    .flatten()
+                    .flat_map(|changes| match changes {
+                        DocumentChanges::Edits(edits) => edits.as_slice(),
+                        DocumentChanges::Operations(_) => &[],
+                    })
+                    .filter(|change| change.text_document.uri == uri)
+                    .flat_map(|change| &change.edits)
+                    .filter_map(|edit| match edit {
+                        OneOf::Left(edit) => Some(edit),
+                        OneOf::Right(_) => None,
+                    })
                     .map(|edit| (edit.range.start.line + 1, edit.new_text.as_str()))
                     .collect(),
             })

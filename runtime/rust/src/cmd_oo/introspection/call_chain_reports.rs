@@ -18,6 +18,7 @@
 
 //! `info object call` and `info class call`: selecting the call-chain records and rendering them.
 
+use super::super::engine::provider_is_open;
 use super::super::{native_context, native_method_cache, wrong_args, CallStep};
 use super::object_info::original_info_target;
 use crate::interp::{Code, Interp};
@@ -72,26 +73,18 @@ fn build_call_chain(
         interp.method_chain_faceted(id)
     };
     let mut steps = interp.active_filters(&providers);
-    let exported = providers.iter().any(|&(provider, is_object)| {
-        let state = interp.oo.borrow();
-        if is_object {
-            state
-                .objects
-                .get(&provider)
-                .is_some_and(|owner| owner.exported.contains(method))
-        } else {
-            state
-                .classes
-                .get(&provider)
-                .is_some_and(|owner| owner.exported.contains(method))
-        }
-    });
+    let reach = if class {
+        interp.external_class_reach(id, method)
+    } else {
+        interp.external_object_reach(id, method)
+    };
     let mut target_steps = Vec::new();
     for &(provider, is_object) in &providers {
+        if !provider_is_open(Some(&reach), (provider, is_object)) {
+            continue;
+        }
         if interp.oo_has_method(provider, method, is_object) {
-            if interp.method_is_private(provider, method, is_object)
-                || (!exported && interp.method_unexported(provider, method, is_object))
-            {
+            if interp.method_is_private(provider, method, is_object) {
                 continue;
             }
             target_steps.push(CallStep {
@@ -105,14 +98,6 @@ fn build_call_chain(
             });
         } else if !is_object {
             if let Some(descriptor) = original_core_report_type(interp, provider, method) {
-                let NativeTclooMethodPayloadType::Core(core) = descriptor else {
-                    unreachable!("stock core fallback descriptor");
-                };
-                if !exported
-                    && (!core.public() || interp.method_unexported(provider, method, false))
-                {
-                    continue;
-                }
                 target_steps.push(CallStep {
                     method_owner: None,
                     provider,

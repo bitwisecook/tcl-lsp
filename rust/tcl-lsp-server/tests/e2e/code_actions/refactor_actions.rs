@@ -210,9 +210,18 @@ fn test_extract_proc_attaches_rename_command() {
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default();
-    let line = args[0].as_i64().unwrap();
-    let start = args[1].as_i64().unwrap();
-    let end = args[2].as_i64().unwrap();
+    // The client renames only in the source that the edit was planned to give.
+    let [source, name, line, start, end] = &args[..] else {
+        panic!("{args:?}");
+    };
+    assert!(
+        source
+            .as_str()
+            .unwrap()
+            .contains("proc extracted_proc {value}")
+    );
+    assert_eq!(name, "extracted_proc");
+    let [line, start, end] = [line, start, end].map(|value| value.as_i64().unwrap());
     // The definition is inserted above the selection (line 1), not at line 0:
     // placing it at the top of the file would put it before any `package
     // require` / `namespace` prologue.

@@ -193,6 +193,38 @@ fn an_expression_function_that_tcl_does_not_have_is_reported_in_an_irule() {
 }
 
 #[test]
+fn a_function_after_a_measured_failure_is_still_reported() {
+    let handler = "when LB_SELECTED {\n    if {sin(0.0) == 0.0} { set value true }\n    set value [expr {set(1)}]\n    set value [expr {some_other_math_function(1)}]\n}\n";
+    for (version, module, expected) in [
+        (
+            MEASURED,
+            GTM,
+            &["sin", "set", "some_other_math_function"][..],
+        ),
+        (
+            MEASURED,
+            LTM,
+            &["sin", "set", "some_other_math_function"][..],
+        ),
+        (
+            Some("17.1.0"),
+            GTM,
+            &["set", "some_other_math_function"][..],
+        ),
+    ] {
+        for before in ["", "proc helper {} { set value 1 }\n"] {
+            let source = format!("{before}{handler}");
+            let found = findings(&source, version, module, DiagCode::W123);
+            let names: Vec<_> = found
+                .iter()
+                .map(|finding| &source[finding.span.as_range()])
+                .collect();
+            assert_eq!(names, expected, "{version:?} {module:?} {before}");
+        }
+    }
+}
+
+#[test]
 fn the_normalised_form_is_advised_only_where_the_release_has_it() {
     let source = "when HTTP_REQUEST {\n    set q [URI::query [HTTP::path -normalized]]\n    set p [HTTP::path]\n    pool $p\n}\n";
     for (version, expected) in [

@@ -37,9 +37,12 @@ use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::executable_regions::visit_analysis_executable_commands;
 use tcl_ide_model::positions::{TextEdit, span_to_range};
 use tcl_ide_names::call_resolution::CallResolution;
+use tcl_ide_names::instance_variables::InstanceVariable;
 use tcl_ide_names::named_variables::named_occurrences;
 use tcl_ide_names::variable_queries::source_frame_extent;
-use tcl_ide_names::variable_symbol::{NavigationVariable, reference_spans, select_navigation};
+use tcl_ide_names::variable_symbol::{
+    NavigationVariable, instance_navigation, reference_spans, select_navigation,
+};
 use tcl_lexer::{LineIndex, SourceImage, Span};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::{ArgRole, FrameLevel};
@@ -51,13 +54,16 @@ use crate::RenameRefusal;
 pub const UNSELECTED: &str = "cannot prove the original variable selected by this occurrence";
 pub const UNACCOUNTED: &str =
     "cannot account for every original variable name, alias target and read in this document";
+/// Only version-less documents are analysed again after the edit, and one name
+/// computed anywhere in them ends that comparison.
+pub const UNCONFIRMED: &str = "the generated rename does not preserve its complete original source occurrence, alias, scope and formal topology";
 
 pub const TAKEN: &str = "the replacement names another variable in this document";
 
 /// Whether a proved variable plan refused for want of coverage.
 #[must_use]
 pub fn refused_for_coverage(refusal: &RenameRefusal) -> bool {
-    [UNSELECTED, UNACCOUNTED].contains(&refusal.reason.as_str())
+    [UNSELECTED, UNACCOUNTED, UNCONFIRMED].contains(&refusal.reason.as_str())
 }
 
 /// The offsets of each word, in source order.
@@ -66,10 +72,18 @@ type Words = BTreeSet<(u32, u32)>;
 /// A variable as its names relate it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NamedVariable {
-    symbol: SignatureSourceVariableSymbol,
-    /// The frame of an alias that has a name of its own.
-    alias_frame: Option<SourceOriginalVariableFrame>,
+    cell: Cell,
     name: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Cell {
+    Symbol {
+        symbol: Box<SignatureSourceVariableSymbol>,
+        /// The frame of an alias that has a name of its own.
+        alias_frame: Option<SourceOriginalVariableFrame>,
+    },
+    Instance(InstanceVariable),
 }
 
 impl NamedVariable {
@@ -90,48 +104,102 @@ impl NamedVariable {
                 Self::of_symbol(occurrence.symbol().clone())
             }
             NavigationVariable::Named(occurrence) => Self::of_symbol(occurrence.symbol().clone()),
+            NavigationVariable::Instance { variable, .. } => Some(Self::of_instance(variable)),
             NavigationVariable::Alias(template) => {
                 let symbol = template.target_symbol().clone();
                 let local = template.local_name().as_bytes();
                 Some(Self {
                     name: String::from_utf8(local.to_vec()).ok()?,
-                    alias_frame: (symbol.rename_tail() != Some(local))
-                        .then(|| template.original_frame().clone()),
-                    symbol,
+                    cell: Cell::Symbol {
+                        alias_frame: (symbol.rename_tail() != Some(local))
+                            .then(|| template.original_frame().clone()),
+                        symbol: Box::new(symbol),
+                    },
                 })
             }
             _ => None,
         }
     }
 
-    fn of_symbol(symbol: SignatureSourceVariableSymbol) -> Option<Self> {
+    /// The variable a proved occurrence names.
+    #[must_use]
+    pub fn of_symbol(symbol: SignatureSourceVariableSymbol) -> Option<Self> {
         Some(Self {
             name: String::from_utf8(symbol.rename_tail()?.to_vec()).ok()?,
-            symbol,
-            alias_frame: None,
+            cell: Cell::Symbol {
+                symbol: Box::new(symbol),
+                alias_frame: None,
+            },
         })
+    }
+
+    fn of_instance(variable: InstanceVariable) -> Self {
+        Self {
+            name: variable.name().to_owned(),
+            cell: Cell::Instance(variable),
+        }
+    }
+
+    /// The instance variable of a class that the word at the cursor names.
+    #[must_use]
+    pub fn instance_at(
+        source: &str,
+        analysis: &AnalysisResult,
+        line: u32,
+        character: u32,
+    ) -> Option<Self> {
+        match instance_navigation(source, analysis, line, character)? {
+            NavigationVariable::Instance { variable, .. } => Some(Self::of_instance(variable)),
+            _ => None,
+        }
+    }
+
+    /// Takes in the classes of another document that share an instance
+    /// variable, and tells whether there were any.
+    pub fn widen(&mut self, source: &str, analysis: &AnalysisResult) -> bool {
+        match &mut self.cell {
+            Cell::Instance(variable) => variable.widen(source, analysis),
+            Cell::Symbol { .. } => false,
+        }
     }
 
     /// Whether other documents can name this variable.
     #[must_use]
     pub const fn is_shared(&self) -> bool {
-        self.alias_frame.is_none() && self.symbol.is_namespace()
+        match &self.cell {
+            Cell::Symbol {
+                symbol,
+                alias_frame,
+            } => alias_frame.is_none() && symbol.is_namespace(),
+            Cell::Instance(_) => true,
+        }
     }
 
-    /// The variable's symbol.
-    #[must_use]
-    pub const fn symbol(&self) -> &SignatureSourceVariableSymbol {
-        &self.symbol
+    /// The namespace variable this is, if it is one.
+    fn namespace_key(&self) -> Option<String> {
+        match &self.cell {
+            Cell::Symbol { symbol, .. } if self.is_shared() => symbol.checked_c_namespace_key(),
+            _ => None,
+        }
     }
 
     fn renamed(&self, new_name: &str) -> Option<Self> {
-        Some(Self {
-            symbol: if self.alias_frame.is_some() {
-                self.symbol.clone()
-            } else {
-                self.symbol.renamed(new_name.as_bytes())?
+        let cell = match &self.cell {
+            Cell::Symbol {
+                symbol,
+                alias_frame,
+            } => Cell::Symbol {
+                symbol: if alias_frame.is_some() {
+                    symbol.clone()
+                } else {
+                    Box::new(symbol.renamed(new_name.as_bytes())?)
+                },
+                alias_frame: alias_frame.clone(),
             },
-            alias_frame: self.alias_frame.clone(),
+            Cell::Instance(variable) => Cell::Instance(variable.renamed(new_name)),
+        };
+        Some(Self {
+            cell,
             name: new_name.to_owned(),
         })
     }
@@ -139,6 +207,17 @@ impl NamedVariable {
     /// The simple name in every word of `source` that names the variable, or
     /// the word whose spelling hides it.
     fn words(&self, source: &str, analysis: &AnalysisResult) -> Result<Words, Span> {
+        let tail = |span| written_tail(source, span, &self.name).ok_or(span);
+        let (symbol, alias_frame) = match &self.cell {
+            Cell::Symbol {
+                symbol,
+                alias_frame,
+            } => (symbol.as_ref(), alias_frame),
+            Cell::Instance(variable) => {
+                let words = variable.words(source, analysis);
+                return words.into_iter().map(tail).collect();
+            }
+        };
         let aliases = analysis
             .body_lexer_config
             .and_then(|config| {
@@ -149,18 +228,17 @@ impl NamedVariable {
             })
             .unwrap_or_default();
         let aliases = aliases.iter().filter(|template| {
-            template.target_symbol() == &self.symbol
+            template.target_symbol() == symbol
                 && template.local_name().as_bytes() == self.name.as_bytes()
-                && self
-                    .alias_frame
+                && alias_frame
                     .as_ref()
                     .is_none_or(|frame| template.original_frame() == frame)
         });
-        reference_spans(analysis, &self.symbol, true)
+        reference_spans(analysis, symbol, true)
             .into_iter()
-            .filter(|_| self.alias_frame.is_none())
+            .filter(|_| alias_frame.is_none())
             .chain(aliases.map(OriginalVariableAliasTemplate::span))
-            .map(|span| written_tail(source, span, &self.name).ok_or(span))
+            .map(tail)
             .collect()
     }
 
@@ -201,10 +279,7 @@ impl NamedVariable {
                 Some(span),
             )
         })?;
-        if let Some(cell) = self
-            .symbol
-            .checked_c_namespace_key()
-            .filter(|_| self.is_shared())
+        if let Some(cell) = self.namespace_key()
             && let Some(profile) = analysis.resolved_profile()
             && let Some(hazard) = crate::rename_safety::namespace_variable_rename_hazard(
                 source, profile, analysis, &cell, &index,
@@ -245,7 +320,13 @@ impl NamedVariable {
         {
             return Err(refuse(TAKEN.to_owned(), None));
         }
-        if name_is_taken(source, analysis, &self.symbol, &words, new_name) {
+        let taken = match &self.cell {
+            Cell::Symbol { symbol, .. } => {
+                name_is_taken(source, analysis, symbol, &words, new_name)
+            }
+            Cell::Instance(_) => local_is_taken(source, analysis, &words, new_name),
+        };
+        if taken {
             return Err(refuse(TAKEN.to_owned(), None));
         }
         if !renamed.reads_back(source, analysis, &words, analyse) {
@@ -381,6 +462,14 @@ impl NamedVariable {
         if !self.is_shared() {
             frames.extend(formal_frames(analysis, words.iter().copied()).map(Some));
         }
+        if matches!(self.cell, Cell::Instance(_)) {
+            // A class definition's own word is in no frame.
+            frames.remove(&None);
+        }
+        let unread = match &self.cell {
+            Cell::Instance(variable) => variable.unread_bodies(analysis),
+            Cell::Symbol { .. } => Vec::new(),
+        };
         for (at, _) in source.match_indices(self.name.as_str()) {
             let (before, after) = (&source[..at], &source[at + self.name.len()..]);
             let line = before.rsplit('\n').next().unwrap_or(before).trim_start();
@@ -391,7 +480,12 @@ impl NamedVariable {
                 continue;
             }
             let read = before.ends_with('$') || before.ends_with("${");
-            if read && frames.contains(&source_frame_extent(analysis, start))
+            let whole = !before.ends_with(is_name_character);
+            if whole
+                && unread
+                    .iter()
+                    .any(|body| body.start() <= start && start < body.end())
+                || read && frames.contains(&source_frame_extent(analysis, start))
                 || naming::ends_with_separator(before.as_bytes())
                     && self.is_shared()
                     && self.is_qualified_mention(before, after)
@@ -402,19 +496,26 @@ impl NamedVariable {
                 ));
             }
         }
+        if let Cell::Instance(variable) = &self.cell {
+            frames.extend(variable.body_extents(analysis).into_iter().map(Some));
+        }
         self.name_passed_or_computed(source, analysis, &known, &frames)
     }
 
     /// Whether the text around a qualified spelling writes this variable's
     /// namespace and is not a command.
     fn is_qualified_mention(&self, before: &str, after: &str) -> bool {
-        let Some(key) = self.symbol.checked_c_namespace_key() else {
+        let start = before
+            .rfind(|c: char| !is_name_character(c) && c != ':')
+            .map_or(before, |end| &before[end..]);
+        if matches!(self.cell, Cell::Instance(_)) {
+            // An object's namespace is only ever computed.
+            return start.starts_with(['$', '}', ']']);
+        }
+        let Some(key) = self.namespace_key() else {
             return true;
         };
-        let written = before
-            .rfind(|c: char| !is_name_character(c) && c != ':')
-            .map_or(before, |end| &before[end..])
-            .trim_start_matches(|c: char| !is_name_character(c) && c != ':');
+        let written = start.trim_start_matches(|c: char| !is_name_character(c) && c != ':');
         let holder = key.strip_suffix(self.name.as_str()).unwrap_or(&key);
         let written = naming::without_leading_colons(written);
         !naming::is_absolute(after)
@@ -493,6 +594,22 @@ pub fn name_is_taken(
     new_name: &str,
 ) -> bool {
     let formals = words.iter().copied().filter(|_| !symbol.is_namespace());
+    frames_hold(source, analysis, words, formals, new_name)
+}
+
+/// Whether a method body that holds one of `words` has a local named
+/// `new_name`.
+fn local_is_taken(source: &str, analysis: &AnalysisResult, words: &Words, new_name: &str) -> bool {
+    frames_hold(source, analysis, words, std::iter::empty(), new_name)
+}
+
+fn frames_hold(
+    source: &str,
+    analysis: &AnalysisResult,
+    words: &Words,
+    formals: impl Iterator<Item = (u32, u32)>,
+    new_name: &str,
+) -> bool {
     let frames: BTreeSet<_> = words
         .iter()
         .filter_map(|&(start, _)| source_frame_extent(analysis, start))

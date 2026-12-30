@@ -32,7 +32,8 @@ use tcl_model::class_members::{
 };
 use tcl_registry::arg_role::ArgRole;
 use tcl_registry::definer::{
-    DefinitionBodyGrammar, MemberEffect, MemberSpec, MemberVisibility, RelationSlot, SlotOp,
+    DeclaredMemberVisibility, DefinitionBodyGrammar, MemberEffect, MemberSpec, MemberVisibility,
+    RelationSlot, SlotOp,
 };
 
 /// Apply a *retracting* member word (`deletemethod m`, `self renamemethod old
@@ -506,6 +507,14 @@ pub(in super::super) fn apply_oo_subcommand_in(
         // variable of the class.
         MemberLanding::State(_) if side == MemberSide::Instance => {
             apply_slot_member(Some(member), words, &mut class_def.variables);
+            if statement.row.visibility != DeclaredMemberVisibility::Private {
+                let named = words.iter().zip(tokens);
+                class_def.variable_words.extend(
+                    named
+                        .filter(|(word, _)| !word.starts_with('-'))
+                        .map(|(word, token)| (word.clone(), token.span)),
+                );
+            }
         }
         MemberLanding::Relation(slot) => {
             apply_relation_member(&statement, slot, class_def, side);

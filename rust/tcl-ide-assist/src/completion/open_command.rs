@@ -16,9 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Completion inside a command substitution whose `]` is not written yet.
+//! Completion inside a command substitution whose `]`, or a body whose `}`, is
+//! not written yet.
 //!
-//! An unclosed bracket swallows the rest of its script, so no script region
+//! An unclosed delimiter swallows the rest of its script, so no script region
 //! reaches the cursor. The request is answered over the source with the
 //! missing delimiters written at the cursor; every position up to it stays.
 
@@ -28,7 +29,8 @@ use tcl_lexer::{
 };
 
 /// The source with the delimiters open at `cursor` closed there, and its
-/// analysis. `None` when no `[` is open at the cursor.
+/// analysis. `None` when no `[` is open at the cursor and the source is complete,
+/// or when `analysis` is of another text.
 pub(super) fn closed_at(
     source: &str,
     analysis: &AnalysisResult,
@@ -36,11 +38,13 @@ pub(super) fn closed_at(
 ) -> Option<(String, AnalysisResult)> {
     let (before, after) = source.split_at_checked(cursor as usize)?;
     let input = analysis.resolved_input.as_ref()?;
+    let analysed = analysis.retained_command_realm()?.original_source_image()?;
+    // An analysis of older text answers nothing.
+    (analysed.bytes() == source.as_bytes()).then_some(())?;
     let closers = open_closers(before, input.lexer_config());
-    let bracket = closers.iter().position(|&closer| closer == ']')?;
     // The text after the cursor may already hold the outer delimiters, as it
     // does in an editor that writes closing quotes and braces.
-    let parses = |closed: &String| {
+    let parses = |closed: &str| {
         u32::try_from(closed.len()).is_ok_and(|end| {
             tcl_lexer::native_script_words_in(
                 SourceImage::document(closed),
@@ -50,11 +54,16 @@ pub(super) fn closed_at(
             .is_ok_and(|plan| plan.fatal_tail.is_none())
         })
     };
+    let first = match closers.iter().position(|&closer| closer == ']') {
+        Some(bracket) => bracket + 1,
+        None if parses(source) => return None,
+        None => 1,
+    };
     let written = |count: usize| {
         let written: String = closers[..count].iter().collect();
         format!("{before}{written}{after}")
     };
-    let counts = bracket + 1..=closers.len();
+    let counts = first..=closers.len();
     // A bracket left open inside a braced body is no error of the script around
     // it, so prefer the count whose other delimiters the text after can supply.
     let closed = counts
@@ -62,7 +71,7 @@ pub(super) fn closed_at(
         .filter(|&count| supplies(after, &closers[count..]))
         .chain(counts)
         .map(written)
-        .find(parses)?;
+        .find(|closed| parses(closed))?;
     let result = Analyser::new()
         .with_resolved_input(input.clone())
         .analyse(&closed, analysis.resolved_profile()?.name);

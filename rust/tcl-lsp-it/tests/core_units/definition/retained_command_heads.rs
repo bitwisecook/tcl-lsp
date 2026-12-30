@@ -134,9 +134,17 @@ fn retained_loaded_indirect_definition_does_not_use_a_local_qname_decoy() {
         );
     }
     let pos = LineIndex::new(source).position_at_utf16(offset, source);
+    // The word reads `cmd`, so its assignment answers, and never the local
+    // procedure of the loaded one's name.
+    let assigned = LineIndex::new(source).position_at_utf16(
+        u32::try_from(source.find("cmd greet").unwrap()).unwrap(),
+        source,
+    );
+    let found = definition(source, pos.line, pos.character.get(), &analysis);
+    assert_eq!(found.len(), 1, "{found:?}");
     assert_eq!(
-        definition(source, pos.line, pos.character.get(), &analysis),
-        [] as [tcl_ide_model::positions::LspRange; 0]
+        (found[0].start_line, found[0].start_character),
+        (assigned.line, assigned.character.get())
     );
 }
 

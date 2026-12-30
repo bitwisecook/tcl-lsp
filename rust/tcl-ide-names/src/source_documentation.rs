@@ -21,25 +21,82 @@
 use tcl_binding::declarations::{ClassDef, ProcDef};
 use tcl_diagnostics::analyser::AnalysisResult;
 
-/// Render a procedure declaration and its harvested documentation.
-#[must_use]
-pub fn proc_hover_text(proc_def: &ProcDef) -> String {
-    let params: Vec<String> = proc_def
-        .params
+use crate::written_call::{WrittenPlace, WrittenScript};
+
+fn formal_words(params: &[tcl_model::procedure::ParamDef]) -> String {
+    let words: Vec<String> = params
         .iter()
         .map(|p| {
             if p.has_default {
-                let default = p.default_value.as_deref().unwrap_or("");
-                format!("{{{} {}}}", p.name, default)
+                format!(
+                    "{{{} {}}}",
+                    p.name,
+                    p.default_value.as_deref().unwrap_or("")
+                )
             } else {
                 p.name.clone()
             }
         })
         .collect();
+    words.join(" ")
+}
+
+/// The comment above the command that declares `member` in `source`.
+fn member_comment(
+    source: &str,
+    analysis: &AnalysisResult,
+    member: &tcl_binding::declarations::MethodDef,
+) -> Option<String> {
+    let script = WrittenScript {
+        source,
+        registry: analysis.resolved_registry()?,
+        config: analysis.body_lexer_config?,
+    };
+    match script.place_at(member.name_span.start())? {
+        WrittenPlace::Call(call) => call.command.preceding_comment,
+        WrittenPlace::Member(_) => None,
+    }
+}
+
+/// The declaration and comment of a class member of the document `source`,
+/// below its card's heading.
+#[must_use]
+pub fn member_declaration_text(
+    keyword: &str,
+    member: &tcl_binding::declarations::MethodDef,
+    (source, analysis): (&str, &AnalysisResult),
+) -> String {
+    let mut text = String::new();
+    if !member.params_computed {
+        let name = if member.name.is_empty() || member.is_declared_by_keyword(keyword) {
+            String::new()
+        } else {
+            format!(" {}", member.name)
+        };
+        text = format!(
+            "\n\n```tcl\n{keyword}{name} {{{}}} {{...}}\n```",
+            formal_words(&member.params)
+        );
+    }
+    let comment = if member.doc.is_empty() {
+        member_comment(source, analysis, member)
+    } else {
+        Some(member.doc.clone())
+    };
+    if let Some(comment) = comment {
+        text.push_str("\n\n");
+        text.push_str(&format_docstring(&comment));
+    }
+    text
+}
+
+/// Render a procedure declaration and its harvested documentation.
+#[must_use]
+pub fn proc_hover_text(proc_def: &ProcDef) -> String {
     let sig = format!(
         "proc {} {{{}}} {{...}}",
         proc_def.qualified_name,
-        params.join(" ")
+        formal_words(&proc_def.params)
     );
     let mut parts = vec![format!("```tcl\n{sig}\n```")];
     if !proc_def.doc.is_empty() {

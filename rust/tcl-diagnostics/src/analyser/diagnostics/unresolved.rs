@@ -21,14 +21,16 @@
 //! W123 consumes the shared source owner's exact selected-slot presence. Its
 //! suggestions may use catalogue metadata, but metadata never proves dispatch.
 //! Default autoloading remains possible; custom or uncertain fallback handlers
-//! suppress absence advice. Missing-package advice uses its separate surface.
+//! suppress absence advice. After a call the walk cannot follow, a name that the
+//! file writes only as a command head is absent by name. Missing-package advice
+//! uses its separate surface.
 
 use rustc_hash::FxHashSet;
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 
 use tcl_binding::command_binding::SourceCommandSlotPresence;
-use tcl_binding::signature_scan::types::SignatureCommandLookup;
+use tcl_binding::signature_scan::types::{SignatureCommandInvocation, SignatureCommandLookup};
 
 use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
@@ -36,6 +38,14 @@ use crate::analyser::types::Severity;
 /// Advisory suggestion candidates, independent of positioned command presence.
 pub(crate) struct CommandExistenceOracle {
     known: KnownNameTiers,
+}
+
+/// What [`Analyser::is_absent_by_name`] answered for each name of one pass.
+struct AbsentByName<'a> {
+    settled: bool,
+    answers: HashMap<&'a str, bool>,
+    invocations: &'a [SignatureCommandInvocation],
+    registry: tcl_registry::facts::FactView<'a>,
 }
 
 struct KnownNameTiers {
@@ -359,6 +369,21 @@ impl Analyser {
         })
     }
 
+    /// Whether the call names an object that a package's constructor made:
+    /// `::struct::graph g`, `g nodes`. No proof follows the package's code.
+    fn is_package_object(
+        &self,
+        invocation: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
+    ) -> bool {
+        invocation.lookup == SignatureCommandLookup::InvocationHead
+            && tcl_binding::registry_invocation::source_structure::source_registered_instance_words_at(
+                &self.source,
+                &self.result,
+                invocation.range.start(),
+            )
+            .is_some()
+    }
+
     /// E004 for a braced word that is really the script the command before it
     /// needs. A script's arguments can hold `::`, which leaves the whole word
     /// undecided as a command name.
@@ -386,6 +411,131 @@ impl Analyser {
                 Severity::Error,
             ));
         true
+    }
+
+    /// Whether every command of this file comes from the file itself or from
+    /// the registry: nothing loads other code or answers unknown names. Jim's
+    /// references and class procedures make commands that no name shows.
+    pub(super) fn names_are_settled(&self) -> bool {
+        self.profile.runtime_core_family() != Some(tcl_dialect::model::Family::Jim)
+            && !["auto_index", "namespace unknown"]
+                .iter()
+                .any(|resolver| self.source.contains(resolver))
+            && self.result.package_requires.is_empty()
+            && self.result.source_targets.is_empty()
+            && !self.result.has_dynamic_providers
+            && self.result.unknown_proc_info.is_none()
+    }
+
+    /// Whether an import from a computed namespace, or from one of which this
+    /// file declares nothing, has a pattern that takes in `name`.
+    fn may_be_imported(&self, name: &str) -> bool {
+        self.result.namespace_imports.iter().any(|import| {
+            import.source.as_ref().is_none_or(|source| {
+                tcl_syntax::glob::string_match(&source.tail_pattern, name)
+                    && !self
+                        .result
+                        .all_procs
+                        .keys()
+                        .chain(self.result.all_classes.keys())
+                        .any(|declared| {
+                            let (holder, _) = tcl_syntax::naming::key_holder_and_tail(declared);
+                            tcl_registry::rooted_command_descriptor_label(holder)
+                                == tcl_registry::rooted_command_descriptor_label(&source.namespace)
+                        })
+            })
+        })
+    }
+
+    /// Whether nothing in the file can give `name` a command. It serves the
+    /// calls after one that the walk cannot follow, such as `after` or
+    /// `coroutine`. A name that the file writes anywhere but as a command head
+    /// may be created there.
+    fn is_absent_by_name(
+        &self,
+        name: &str,
+        invocations: &[SignatureCommandInvocation],
+        registry: tcl_registry::facts::FactView<'_>,
+    ) -> bool {
+        let word = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'_';
+        // `sin` and `eq` are commands inside `::tcl::mathfunc` and
+        // `::tcl::mathop`, which a caller may be in.
+        if !name.bytes().all(word)
+            || registry.math_function_spec(name, self.profile).is_some()
+            || registry.get(&format!("::tcl::mathop::{name}")).is_some()
+            || self.extra_commands.contains(name)
+            || self
+                .result
+                .stub_commands
+                .iter()
+                .any(|stub| stub.name == name)
+            || (registry.known_in_any_dialect(name) || registry.get(name).is_some())
+                && !self.profile_lacks(name, registry)
+        {
+            return false;
+        }
+        let source = self.source.as_bytes();
+        let written = self
+            .source
+            .match_indices(name)
+            .filter(|(at, _)| {
+                (*at == 0 || !word(source[at - 1]))
+                    && source.get(at + name.len()).is_none_or(|next| !word(*next))
+            })
+            .count();
+        let called = invocations
+            .iter()
+            .filter(|call| {
+                call.name == name && call.lookup == SignatureCommandLookup::InvocationHead
+            })
+            .map(|call| call.range)
+            .collect::<HashSet<_>>()
+            .len();
+        written == called
+    }
+
+    /// Whether the catalogue has `name` only for other profiles, and no
+    /// package adds it to this one: `lmap` in an iApp.
+    fn profile_lacks(&self, name: &str, registry: tcl_registry::facts::FactView<'_>) -> bool {
+        self.analysis_context()
+            .context()
+            .resolve_spec(registry, name)
+            .is_none()
+            && registry
+                .get(name)
+                .is_none_or(|spec| spec.required_package.is_none() && spec.tcllib_package.is_none())
+    }
+
+    /// Whether no command answers `inv`, by proof or, where the proof is
+    /// open and the file changes no names, by the names it writes.
+    fn calls_an_absent_command<'a, T>(
+        &self,
+        inv: &'a SignatureCommandInvocation,
+        presence: &tcl_core_types::Knowledge<T>,
+        by_name: &mut AbsentByName<'a>,
+    ) -> bool {
+        let name = &inv.name;
+        let absent = match presence {
+            tcl_core_types::Knowledge::Absent => true,
+            tcl_core_types::Knowledge::Unknown(_) => {
+                let (invocations, registry) = (by_name.invocations, by_name.registry);
+                by_name.settled
+                    && inv.lookup == SignatureCommandLookup::InvocationHead
+                    && !inv.is_mathfunc_call
+                    && !inv.resolved_user_definition
+                    && !self.is_scoped_command_resolved(name, inv.range)
+                    && !self.load_creation_proved_unreached(name, inv.range.start())
+                    && *by_name
+                        .answers
+                        .entry(name.as_str())
+                        .or_insert_with(|| self.is_absent_by_name(name, invocations, registry))
+            }
+            _ => false,
+        };
+        absent
+            && !self.is_package_object(inv)
+            && !self.may_be_imported(name)
+            && !self.calls_own_class(name, inv.range.start())
     }
 
     /// Walk every recorded command invocation, record the ones the oracle
@@ -422,6 +572,12 @@ impl Analyser {
         let invocations = std::mem::take(&mut self.result.command_invocations);
         #[cfg(debug_assertions)]
         self.trace_unresolved_math_invocations(&invocations);
+        let mut by_name = AbsentByName {
+            settled: self.names_are_settled(),
+            answers: HashMap::new(),
+            invocations: &invocations,
+            registry,
+        };
         for inv in &invocations {
             let name = &inv.name;
             // An existence probe (`namespace which -command NAME`, exact
@@ -447,7 +603,7 @@ impl Analyser {
             if self.report_detached_braced_body(inv, &presence) {
                 continue;
             }
-            if presence != tcl_core_types::Knowledge::Absent {
+            if !self.calls_an_absent_command(inv, &presence, &mut by_name) {
                 continue;
             }
 
@@ -555,10 +711,7 @@ impl Analyser {
     }
 
     #[cfg(debug_assertions)]
-    fn trace_unresolved_math_invocations(
-        &self,
-        invocations: &[tcl_binding::signature_scan::types::SignatureCommandInvocation],
-    ) {
+    fn trace_unresolved_math_invocations(&self, invocations: &[SignatureCommandInvocation]) {
         if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_ORIGINAL_MATH_SUBJECT").is_some() {
             for invocation in invocations {
                 eprintln!(
@@ -667,6 +820,23 @@ impl Analyser {
         })
     }
 
+    /// Whether `name` at `offset` is a command of a scoped environment, which
+    /// hides the builtin of that name: `package` in a `tclpkg.tcl` manifest.
+    pub(in crate::analyser) fn runs_scoped_command(&self, name: &str, offset: u32) -> bool {
+        self.result
+            .scoped_command_regions
+            .iter()
+            .any(|region| region.contains(offset) && region.env.is_command(name))
+    }
+
+    /// Whether the file's own environment, chosen by its name, has `name`.
+    pub(in crate::analyser) fn runs_file_scoped_command(&self, name: &str) -> bool {
+        self.file_path
+            .as_deref()
+            .and_then(tcl_registry::scoped::file_scope_env)
+            .is_some_and(|env| env.is_command(name))
+    }
+
     /// Original source selections for package advice, using immutable whole
     /// vectors and current full context rather than invocation reporting names.
     fn original_package_advice_invocations(
@@ -684,6 +854,7 @@ impl Analyser {
                 !invocation.existence_probe
                     && !invocation.is_mathfunc_call
                     && invocation.lookup == SignatureCommandLookup::InvocationHead
+                    && !self.runs_scoped_command(&invocation.name, invocation.range.start())
             })
             .filter_map(|invocation| invocation.lookup.offset(invocation.range))
             .filter(|offset| offsets.insert(*offset))

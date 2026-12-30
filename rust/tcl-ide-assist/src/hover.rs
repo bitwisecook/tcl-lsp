@@ -76,8 +76,9 @@ mod variables;
 
 use builtin_commands::{EventRelease, append_command_event_metadata};
 use class_members::{
-    class_member_hover_text, declared_class_hover, method_dispatch_hover, named_method_hover,
-    original_linked_member_hover_text, source_constructor_hover,
+    called_constructor_hover, class_member_hover_text, declared_class_hover, method_dispatch_hover,
+    named_method_hover, original_linked_member_hover_text, receiver_method_hover,
+    source_constructor_hover,
 };
 pub use class_members::{cross_document_method_hover, declared_member_hover};
 use classes::{
@@ -295,6 +296,47 @@ pub fn qualified_symbol_hover(
         defining_analysis,
         class_def,
     )))
+}
+
+/// The card of the procedure, class or method whose name is declared at
+/// `offset`: what a use of it in another document shows.
+#[must_use]
+pub fn declared_symbol_hover(
+    source: &str,
+    defining_analysis: &AnalysisResult,
+    offset: u32,
+) -> Option<Hover> {
+    let named =
+        |span: tcl_lexer::Span| !span.is_empty() && span.start() <= offset && offset < span.end();
+    if let Some(procedure) = defining_analysis
+        .all_procs
+        .values()
+        .find(|procedure| named(procedure.name_span))
+    {
+        return Some(Hover::markdown(proc_hover_text(procedure)));
+    }
+    if let Some(class) = defining_analysis
+        .all_classes
+        .values()
+        .find(|class| named(class.name_span))
+    {
+        return Some(Hover::markdown(class_hover_text(defining_analysis, class)));
+    }
+    defining_analysis.all_classes.values().find_map(|class| {
+        let provider = &class.qualified_name;
+        [(&class.methods, false), (&class.class_methods, true)]
+            .into_iter()
+            .find_map(|(methods, class_side)| {
+                let method = methods.values().find(|method| named(method.name_span))?;
+                Some(cross_document_method_hover(
+                    provider,
+                    provider,
+                    method,
+                    class_side,
+                    (source, defining_analysis),
+                ))
+            })
+    })
 }
 
 /// Hover for a **namespace variable** declared in another document, rendered
@@ -526,7 +568,8 @@ fn source_role_hover(
                             ctx.registry?,
                         )
                     })
-                    .or_else(|| declared_class_hover(source, analysis, cursor_offset)),
+                    .or_else(|| declared_class_hover(source, analysis, cursor_offset))
+                    .or_else(|| receiver_method_hover(source, analysis, ctx, cursor_offset)),
             );
         }
         std::ops::ControlFlow::Continue(()) => {}
@@ -603,7 +646,7 @@ fn class_and_remaining_hover(
         return Some(Hover::markdown(text));
     }
 
-    None
+    original_registry::imported_command_hover(analysis, ctx, cursor_offset, word)
 }
 
 /// The answer under a native recipe: the proof answer, an address literal, then
@@ -619,9 +662,10 @@ fn native_hover(
     // Registry operands may have their own genuine expansion/list-child
     // geometry. A standalone static-word label is not their prerequisite.
     original_hover(source, (line, character), analysis, ctx)
-        .or_else(|| named_method_hover(source, analysis, cursor_offset))
+        .or_else(|| named_method_hover(source, analysis, ctx, cursor_offset))
         .or_else(|| word.and_then(ip_address_hover_text).map(Hover::markdown))
         .or_else(|| lenient_declared_procedure_hover(analysis, source, cursor_offset, word?, ctx))
+        .or_else(|| original_registry::imported_command_hover(analysis, ctx, cursor_offset, word?))
 }
 
 /// The body of [`hover_with_profile`] / [`hover_in_program`], stated once over
@@ -757,6 +801,10 @@ fn hover_impl(
         return native_hover(source, (line, character), analysis, ctx, word.as_deref());
     }
     let word = word?;
+
+    if let Some(hover) = called_constructor_hover(source, analysis, ctx, cursor_offset) {
+        return Some(hover);
+    }
 
     // `$obj m` / `my m` method-dispatch hover, including the per-object
     // visibility mask — `Break(None)` is a definitive

@@ -20,7 +20,9 @@
 
 use super::CallResolution;
 use super::called_procedure::same_namespace;
-use super::namespace_imports::{ImportQuery, export_verdict, export_verdict_for_slot_in};
+use super::namespace_imports::{
+    ImportQuery, export_verdict, export_verdict_for_slot_in, is_library_command,
+};
 use crate::namespace_import::ExportVerdict;
 use crate::source_graph::{RunOrder, RunPoint};
 use tcl_diagnostics::analyser::{AnalysisResult, indirection};
@@ -410,7 +412,8 @@ fn slot_events<'a>(
                 input.len()
             );
         }
-        if !query.installs(verdict) {
+        let library = verdict == ExportVerdict::Unknown && is_library_command(ctx, source_ns, word);
+        if !library && !query.installs(verdict) {
             continue;
         }
         let source = tcl_syntax::naming::qualify(source_ns, word);

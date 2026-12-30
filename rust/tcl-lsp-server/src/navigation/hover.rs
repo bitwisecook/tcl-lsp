@@ -25,6 +25,7 @@ use std::sync::Arc;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_assist::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
 use tcl_ide_f5::ilx_navigation as core_ilx;
+use tcl_ide_names::object_dispatch::ExternalObjectDispatchMask;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Hover, Position, Uri};
@@ -36,7 +37,7 @@ use crate::documents::DocumentSourceResult;
 use crate::{Backend, DocumentState};
 use tcl_lsp_navigation::responses::lift_hover;
 use tcl_lsp_session::document_path::DocumentPath as _;
-use tcl_lsp_session::positions::line_col_to_byte_offset_indexed;
+use tcl_lsp_session::positions::{line_col_to_byte_offset, line_col_to_byte_offset_indexed};
 
 impl Backend {
     /// Rejoin every declaring source before presenting conditional factory syntax.
@@ -461,15 +462,31 @@ impl Backend {
         // of the class chain, so it is a *definitive* no-hover and must not
         // fall through to the cross-file method tier — the same gate
         // `compute_definition` applies ahead of its own.
-        if tcl_ide_names::object_dispatch::object_dispatch_mask(
-            analysis,
-            &doc.text,
-            pos.line,
-            pos.character,
-        )
-        .withholds_workspace_fallback()
-        {
-            return Ok(None);
+        let mask = |view: &AnalysisResult| {
+            tcl_ide_names::object_dispatch::object_dispatch_mask(
+                view,
+                &doc.text,
+                pos.line,
+                pos.character,
+            )
+        };
+        let masked = match mask(analysis) {
+            // No proof follows this call; the names may still answer it.
+            ExternalObjectDispatchMask::Unavailable => mask(&analysis.for_name_advice()),
+            known => known,
+        };
+        match masked {
+            ExternalObjectDispatchMask::Clear => {}
+            // Go-to-definition tells `my m` from a call it cannot follow.
+            ExternalObjectDispatchMask::Unavailable => {
+                return Ok(self
+                    .hover_of_definition(uri, doc, analysis, pos)
+                    .await?
+                    .map(lift_hover));
+            }
+            ExternalObjectDispatchMask::Native | ExternalObjectDispatchMask::ConditionalSource => {
+                return Ok(None);
+            }
         }
         // A `my method` / `$obj method` dispatch whose provider class lives
         // in a sibling document.  Answered before the
@@ -492,13 +509,59 @@ impl Backend {
         // If the word is a command head, resolve it the way go-to-definition
         // does — across the workspace, then through the autoload / package
         // database.
-        if !on_command_head {
-            return Ok(None);
+        if on_command_head
+            && let Some(hover) = self
+                .cross_document_hover(uri, &doc.text, pos, analysis)
+                .await?
+        {
+            return Ok(Some(lift_hover(hover)));
         }
         Ok(self
-            .cross_document_hover(uri, &doc.text, pos, analysis)
+            .hover_of_definition(uri, doc, analysis, pos)
             .await?
             .map(lift_hover))
+    }
+
+    /// The card of the one other declaration that go-to-definition reaches
+    /// from `pos`: a callback word's procedure, or a name in another document.
+    async fn hover_of_definition(
+        &self,
+        uri: &Uri,
+        source: &DocumentState,
+        analysis: &AnalysisResult,
+        pos: Position,
+    ) -> jsonrpc::Result<Option<CoreHover>> {
+        let locations = Box::pin(self.compute_definition(uri, pos)).await?;
+        let [target] = locations.as_slice() else {
+            return Ok(None);
+        };
+        let here = target.uri == *uri;
+        if here && target.range.start <= pos && pos <= target.range.end {
+            return Ok(None);
+        }
+        let advice = analysis.for_name_advice();
+        if !here
+            && let Some(card) =
+                Box::pin(self.dispatched_method_hover(uri, source, &advice, pos)).await?
+        {
+            return Ok(Some(card));
+        }
+        let Some(doc) = self.read_document(&target.uri).await? else {
+            return Ok(None);
+        };
+        let start = target.range.start;
+        let Some(offset) = line_col_to_byte_offset(&doc.text, start.line, start.character)
+            .and_then(|offset| u32::try_from(offset).ok())
+        else {
+            return Ok(None);
+        };
+        let analysis = self
+            .analysis_for(&target.uri, doc.text.clone(), doc.dialect.clone())
+            .await?
+            .for_name_advice();
+        Ok(core_hover::declared_symbol_hover(
+            &doc.text, &analysis, offset,
+        ))
     }
 }
 

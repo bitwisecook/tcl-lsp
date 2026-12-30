@@ -161,6 +161,67 @@ pub(super) fn insert_object_method_overrides(
     classes: Option<&ClassHierarchy>,
     overrides: &mut FxHashMap<u32, ArgOverride>,
 ) {
+    insert_selected_method(ctx, seg, classes, overrides);
+    let selector = seg.argv.get(1).map(|word| word.span.start());
+    if selector.is_some_and(|selector| !overrides.contains_key(&selector))
+        && let Some(hierarchy) = classes
+    {
+        insert_named_receiver_method(ctx, seg, hierarchy, overrides);
+    }
+}
+
+/// `$o m` where no proof followed `$o`: the class its construction names.
+fn insert_named_receiver_method(
+    ctx: ScriptCtx<'_>,
+    seg: &tcl_source::segment::SegmentedCommand,
+    hierarchy: &ClassHierarchy,
+    overrides: &mut FxHashMap<u32, ArgOverride>,
+) {
+    let (Some(analysis), Some(method)) = (ctx.analysis, seg.texts.get(1)) else {
+        return;
+    };
+    let answers = |class: &str| user_class_provides_method(hierarchy, ctx.registry, class, method);
+    // Reading the receiver costs more than asking whether any class has `m`.
+    if !analysis.all_classes.keys().any(|class| answers(class)) {
+        return;
+    }
+    if let Some(class) =
+        tcl_ide_names::receiver_identity::named_instance_class(analysis, ctx.full_source, seg)
+        && answers(&class.qualified_name)
+        && !is_defined_later(analysis, class, method, seg.span.start())
+    {
+        mark_method_word(seg, overrides);
+        insert_user_configure_options(
+            seg,
+            hierarchy,
+            ctx.registry,
+            &class.qualified_name,
+            method,
+            overrides,
+        );
+    }
+}
+
+/// Whether a call outside any body runs before `class` is given `method`.
+fn is_defined_later(
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
+    class: &tcl_binding::declarations::ClassDef,
+    method: &str,
+    call: u32,
+) -> bool {
+    class
+        .methods
+        .get(method)
+        .is_some_and(|definition| definition.name_span.start() > call)
+        && tcl_ide_names::variable_queries::source_frame_extent(analysis, call).is_none()
+}
+
+fn insert_selected_method(
+    ctx: ScriptCtx<'_>,
+    seg: &tcl_source::segment::SegmentedCommand,
+    classes: Option<&ClassHierarchy>,
+    overrides: &mut FxHashMap<u32, ArgOverride>,
+) {
     if classes.is_some()
         && let Some(providers) = ctx.project_classes
         && receiver_source::insert_project_method(ctx, seg, providers, overrides)

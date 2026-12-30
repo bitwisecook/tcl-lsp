@@ -195,14 +195,14 @@ impl LanguageServer for Backend {
         &self,
         params: CallHierarchyIncomingCallsParams,
     ) -> jsonrpc::Result<Option<Vec<CallHierarchyIncomingCall>>> {
-        self.serve_incoming_calls(params).await
+        Box::pin(self.serve_incoming_calls(params)).await
     }
 
     async fn outgoing_calls(
         &self,
         params: CallHierarchyOutgoingCallsParams,
     ) -> jsonrpc::Result<Option<Vec<CallHierarchyOutgoingCall>>> {
-        self.serve_outgoing_calls(params).await
+        Box::pin(self.serve_outgoing_calls(params)).await
     }
 
     async fn prepare_type_hierarchy(

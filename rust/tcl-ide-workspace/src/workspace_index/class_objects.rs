@@ -21,12 +21,53 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-use tcl_ide_names::receiver_identity::{MadeInstances, ReplacedManufacturers};
+use tcl_ide_names::receiver_identity::{MadeInstances, ReplacedManufacturers, WorkspaceCommands};
 use tcl_syntax::naming;
 
 use super::{WorkspaceClass, WorkspaceIndex};
 
 impl WorkspaceIndex {
+    /// The commands the workspace's files create.
+    #[must_use]
+    pub fn commands(&self, registry: tcl_registry::facts::FactView<'_>) -> WorkspaceCommands {
+        WorkspaceCommands {
+            classes: self.all_class_qnames(),
+            procedures: self
+                .live_procs()
+                .map(|procedure| procedure.qualified_name.clone())
+                .collect(),
+            exported: self.exported_classes(),
+            methods: self
+                .classes()
+                .flat_map(|class| {
+                    let members = class.methods.iter().map(|method| &method.name);
+                    members.chain(&class.object_methods).cloned()
+                })
+                .collect(),
+            unrelated: std::collections::HashSet::new(),
+            replaced: self.replaced_manufacturers(|word| registry.is_manufacturer_method(word)),
+        }
+    }
+
+    /// The constructor that an instance of `class` runs, or with `after` the one
+    /// that `next` in the constructor of that class runs: its document and name.
+    #[must_use]
+    pub fn constructor_declaration(
+        &self,
+        class: &str,
+        after: Option<&str>,
+    ) -> Option<(String, tcl_lexer::Span)> {
+        let mut classes = self.class_linearisation(class);
+        if let Some(own) = after {
+            let own = classes.iter().position(|class| class == own)?;
+            classes.drain(..=own);
+        }
+        classes
+            .iter()
+            .flat_map(|class| self.class_records(class))
+            .find_map(|record| Some((record.uri.clone(), *record.constructor_spans.last()?)))
+    }
+
     /// The classes that replace or hide a manufacturer word: by a class-side
     /// member or `unexport`, by `oo::objdefine CLS method`, or by a method of
     /// their metaclass. A class-side mixin or filter, or one in the metaclass

@@ -157,6 +157,15 @@ impl AnalysisResult {
             .any(|span| span.start() <= off && off < span.end())
     }
 
+    /// The heads of the calls reported as commands the dialect lacks (W002).
+    /// Like [`Self::unresolved_command_sites`], another document may define them.
+    pub fn disabled_command_sites(&self) -> impl Iterator<Item = Span> + '_ {
+        self.diagnostics
+            .iter()
+            .filter(|diagnostic| diagnostic.command_availability().is_some())
+            .map(|diagnostic| diagnostic.span)
+    }
+
     /// Every declaration of `qualified` in this document, in source order —
     /// the definitions a later same-named `proc` displaced
     /// ([`Self::superseded_procs`]) followed by the winner

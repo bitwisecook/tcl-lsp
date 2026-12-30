@@ -561,3 +561,54 @@ fn a_parameter_copied_after_a_computed_upvar_is_clean() {
     check(&copies("$param"), &[]);
     check_line(&copies("[gets stdin]"), "20");
 }
+
+/// SSA keeps the arms of a `switch -glob` inside one statement.
+#[test]
+fn a_value_an_opaque_switch_arm_sets_is_followed() {
+    let program = |arm: &str, read: &str| {
+        format!(
+            "proc p {{c}} {{\nset s [gets stdin]\nset a 0\n\
+             switch -glob -- $c {{ q* {{ {arm} }} }}\n{read}\n}}\n"
+        )
+    };
+    for read in ["if {$a} {puts x}", "eval $a"] {
+        for arm in [
+            "set a 1",
+            "set a $c",
+            "append a x",
+            "set a [string length $s]",
+        ] {
+            check(&program(arm, read), &[]);
+        }
+        for arm in [
+            "set a [gets stdin]",
+            "gets stdin a",
+            "set a $s",
+            "append a $s",
+        ] {
+            check_line(&program(arm, read), "5");
+        }
+    }
+}
+
+#[test]
+fn a_value_held_when_an_opaque_switch_arm_ends_early_is_kept() {
+    let program = |around: &str, arm: &str| {
+        format!(
+            "proc p {{c d}} {{\nset s [gets stdin]\nset a clean\n\
+             {around} {{ switch -glob -- $c {{ q* {{ {arm} }} }} }}\neval $a\n}}\n"
+        )
+    };
+    for (around, arm) in [
+        ("foreach i {1}", "set a $s; break; set a clean"),
+        ("foreach i {1}", "set a $s; continue; set a clean"),
+        ("foreach i {1}", "set a $s; if {$d} {break}; set a clean"),
+        ("catch", "set a $s; error x; set a clean"),
+        ("catch", "set a $s; incr d; set a clean"),
+    ] {
+        check_line(&program(around, arm), "5");
+    }
+    for around in ["foreach i {1}", "catch"] {
+        check(&program(around, "set a $s; set a clean"), &[]);
+    }
+}

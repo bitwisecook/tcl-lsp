@@ -189,8 +189,13 @@ impl Analyser {
         let call_off = site.cmd_span.start();
         // SCCP concrete evidence the value IS a known command — suppress.
         if effective.is_some_and(|v| {
-            !v.is_empty() && v.iter().all(|x| self.command_slot_is_present(x, call_off))
+            !v.is_empty()
+                && (v.iter().all(|x| self.command_slot_is_present(x, call_off))
+                    || v.iter().all(|x| self.is_created_by_name(x, call_off)))
         }) {
+            return true;
+        }
+        if effective.is_none() && self.walks_objects_created_by_name(&site.var_name, call_off) {
             return true;
         }
         // Closed absence advice for every feasible literal overrides the

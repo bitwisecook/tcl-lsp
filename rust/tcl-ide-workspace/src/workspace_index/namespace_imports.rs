@@ -142,6 +142,20 @@ impl WorkspaceIndex {
             .map(str::to_owned)
     }
 
+    /// Whether a `namespace import NS::PATTERN` anywhere could give one of
+    /// `resolution_candidates` the tail `word`, in effect or not.
+    #[must_use]
+    pub fn pattern_imports_cover(&self, word: &str, resolution_candidates: &[String]) -> bool {
+        self.glob_imports().any(|import| {
+            tcl_syntax::glob::string_match(&import.tail_pattern, word)
+                && resolution_candidates.iter().any(|candidate| {
+                    let (holder, tail) = tcl_syntax::naming::key_holder_and_tail(candidate);
+                    let holder = if holder.is_empty() { "::" } else { holder };
+                    tail == word && holder == import.ns
+                })
+        })
+    }
+
     /// Existing binding/edit interpretation, independently retaining modeled
     /// exclusion guards. Conditional report advice cannot enter this path.
     #[must_use]

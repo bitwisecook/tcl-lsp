@@ -60,6 +60,9 @@ struct ConsumerScan {
     classmethod_cmd_names: Vec<String>,
     /// The commands the workspace's files create.
     commands: std::sync::Arc<tcl_ide_names::receiver_identity::WorkspaceCommands>,
+    /// The family classes on whose objects another caller's `m` does not run
+    /// the declaration that the seed names: an override answers, or none does.
+    answered_elsewhere: std::collections::HashSet<String>,
 }
 
 /// The document-local inputs [`family_spans_in_document`] scans one document

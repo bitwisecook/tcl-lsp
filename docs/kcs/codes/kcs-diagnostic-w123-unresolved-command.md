@@ -63,6 +63,20 @@ oo::class create C { methodd m {} {} }
 
 A shortened word that Tcl accepts, such as `meth`, draws no warning.
 
+Some calls, such as `after`, `coroutine` or `interp create`, may change which
+commands exist. After one of them the analyser still reports a name when the
+file uses it only to call it, and loads no package, no other file and no
+`unknown` handler:
+
+```tcl
+after 100 refresh
+frobnicate 1
+```
+
+The analyser reports **`W123`** on `frobnicate`, but not on `refresh`. In a
+file for a product with an older Tcl, such as an iApp, it also reports a
+command that only later releases have, such as `lmap`.
+
 ## Expression functions in an iRule
 
 BIG-IP can load a rule that calls an expression function it does not have. The

@@ -262,11 +262,12 @@ pub use property_accessors::{
     SourcePropertyAccessorAdvice, SourcePropertyAccessorLayout, SourcePropertyAccessorMode,
     SourcePropertyCompletionRole, SourcePropertyDeclaration, TclOoPropertyKind,
     TclOoPropertyOption, resolve_tcloo_property_kind, resolve_tcloo_property_option,
+    tcloo_property_fault,
 };
-pub use slots::{SlotOp, SlotSpec};
+pub use slots::{SlotOp, SlotSpec, tcloo_variable_name_fault};
 pub use tcloo::{
-    TCLOO_MEMBER_BODY_NAMESPACE_PATH, TCLOO_METHOD_VISIBILITY_ARGUMENT,
-    TCLOO_RECEIVER_NAMESPACE_COMMANDS, TclOoDefinitionSide,
+    TCLOO_MEMBER_BODY_NAMESPACE_PATH, TCLOO_METHOD_VISIBILITY_ARGUMENT, TCLOO_OWN_CLASS_COMMAND,
+    TCLOO_RECEIVER_NAMESPACE_COMMANDS, TclOoDefinitionSide, tcloo_instance_creators,
 };
 
 /// Look up a named definition grammar in the installed command surfaces.

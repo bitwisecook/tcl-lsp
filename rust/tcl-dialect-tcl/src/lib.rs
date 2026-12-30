@@ -204,6 +204,7 @@ mod tcl__build_info;
 mod tcl_findlibrary;
 mod tcl_idna;
 mod tcl_process;
+mod tcl_registry_command;
 mod tcl_unsupported_corotype;
 mod tcl_unsupported_grapheme;
 mod tcl_unsupported_representation;
@@ -436,6 +437,8 @@ fn tcl_specs_m_through_z() -> Vec<CommandSpec> {
         tcl_idna::spec_qualified(),
         tcl_process::spec(),
         tcl_process::spec_qualified(),
+        tcl_registry_command::spec(),
+        tcl_registry_command::spec_qualified(),
         tcl_unsupported_corotype::spec(),
         tcl_unsupported_corotype::spec_qualified(),
         tcl_unsupported_grapheme::spec(),

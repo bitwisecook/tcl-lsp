@@ -123,6 +123,14 @@ impl SlotOp {
             .map(|entry| entry.operation)
     }
 
+    /// The slot-operation words of `version`.
+    pub fn words(version: TclVersion) -> impl Iterator<Item = &'static str> {
+        TCLOO_SLOT_OPERATIONS
+            .iter()
+            .filter(move |entry| !entry.since_9 || version >= TclVersion::V9_0)
+            .map(|entry| entry.name)
+    }
+
     /// Resolve an exact runtime slot method for `version`.
     ///
     /// `TclOO` slot methods do not abbreviate. The miss message uses `TclOO`'s
@@ -271,4 +279,20 @@ impl SlotSpec {
             }
         }
     }
+}
+
+/// Why Tcl refuses `name` as a declared `TclOO` variable, or `None`. The same
+/// words on tclsh 8.6.18 and 9.0.5; `a(` and `a(b` are ordinary names.
+#[must_use]
+pub fn tcloo_variable_name_fault(name: &str) -> Option<String> {
+    let reason = if tcl_syntax::naming::is_qualified(name.as_bytes()) {
+        "must not contain namespace separators"
+    } else if tcl_syntax::naming::split_element_ref(name).is_some() {
+        "must not refer to an array element"
+    } else {
+        return None;
+    };
+    Some(format!(
+        "invalid declared variable name \"{name}\": {reason}"
+    ))
 }

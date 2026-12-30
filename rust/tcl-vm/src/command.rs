@@ -410,6 +410,9 @@ pub(crate) fn register_builtins_with_native_core(
     crate::cmd_info::register(vm);
     crate::cmd_math::register(vm, native);
     crate::cmd_unicode::register(vm);
+    if vm.host().registry().is_some() {
+        vm.register_stock_builtin("::tcl::registry", cmd_registry);
+    }
     if native.registers_core_binary() {
         crate::cmd_binary::register(vm);
     }
@@ -434,6 +437,25 @@ pub(crate) fn register_builtins_with_native_core(
     // With the command table complete, attach the registry's identities to the
     // builtins in it.
     vm.attach_identities();
+}
+
+/// `tcl::registry`: the Windows registry.
+fn cmd_registry(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let host = vm.host_rc();
+    let answer = match host.registry() {
+        Some(registry) => {
+            let command = invoked_usage_name(vm, "::tcl::registry");
+            let release = vm.runtime_version();
+            tcl_cmd_core::registry::registry(vm, registry, &command, args, release)
+        }
+        None => Err(tcl_cmd_core::CmdError::new(
+            "this host has no Windows registry",
+        )),
+    };
+    match answer {
+        Ok(value) => ok(value),
+        Err(error) => completion_from_cmd_error(vm, error),
+    }
 }
 
 /// `exit ?returnCode?` — request process termination with `returnCode`

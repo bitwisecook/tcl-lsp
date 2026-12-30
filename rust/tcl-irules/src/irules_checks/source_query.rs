@@ -277,6 +277,9 @@ impl<'a> IrulesSourceQuery<'a> {
                     output.handler_flow_commands.push(command);
                 }
                 for candidate in &possible.candidates {
+                    if expression_may_hold_commands(candidate, token) {
+                        return None;
+                    }
                     let completion = candidate.with_possible_source_schema(
                         self.registry,
                         input.metadata,
@@ -403,6 +406,30 @@ impl<'a> IrulesSourceQuery<'a> {
     }
 }
 
+/// Whether an expression operand has brackets or is not written out. The census
+/// does not list the commands that such an expression runs.
+fn expression_may_hold_commands(
+    candidate: &tcl_binding::registry_invocation::RegistryInvocationShape,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+) -> bool {
+    candidate
+        .roles
+        .iter()
+        .filter(|(_, role)| *role == tcl_registry::ArgRole::Expr)
+        .any(|(argument, _)| {
+            candidate
+                .effective
+                .written_argument(candidate.argument_offset + usize::from(*argument))
+                .is_none_or(|written| {
+                    !tokens.arg_is_braced_literal(written)
+                        || tokens
+                            .argv_texts
+                            .get(written + 1)
+                            .is_none_or(|text| text.contains('['))
+                })
+        })
+}
+
 pub(super) fn leaf_handler_source_completion(
     schema: &tcl_registry::ResolvedInvocation<'_, '_>,
 ) -> Option<tcl_registry::registry::InvocationCompletion> {
@@ -416,7 +443,8 @@ pub(super) fn leaf_handler_source_completion(
     }
     let scripts = schema.authored_source_script_arguments()?;
     let prefixes = schema.authored_source_command_prefix_arguments()?;
-    let expressions = schema.authored_source_expression_arguments()?;
-    (scripts.is_empty() && prefixes.is_empty() && expressions.arguments.is_empty())
+    // The caller declines an expression that may run commands of its own.
+    schema.authored_source_expression_arguments()?;
+    (scripts.is_empty() && prefixes.is_empty())
         .then(|| schema.authored_source_invocation_completion())
 }

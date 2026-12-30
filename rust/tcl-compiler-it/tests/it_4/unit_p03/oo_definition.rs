@@ -203,7 +203,7 @@ fn definition_prefixes_resolve_in_the_selected_namespace() {
     assert_eq!(w123(source, "tcl8.6")[0].1, 14);
     let result = Analyser::new().analyse(source, "tcl9.0");
     assert!(result.diagnostics.iter().any(|d| d.code.as_str() == "E005"));
-    assert!(w123(source, "tcl9.0").is_empty());
+    assert_eq!(w123(source, "tcl9.0"), []);
 }
 
 #[test]
@@ -215,7 +215,7 @@ fn words_the_definition_lookup_accepts_are_not_reported() {
         &[],
     );
     let source = "oo::configurable create P { properties x }\n";
-    assert!(w123(source, "tcl9.0").is_empty());
+    assert_eq!(w123(source, "tcl9.0"), []);
     // tclsh 9.0.4: invalid command name "meth"
     let source = "oo::configurable create P { meth x {} {} }\n";
     assert_eq!(w123(source, "tcl9.0").len(), 1);

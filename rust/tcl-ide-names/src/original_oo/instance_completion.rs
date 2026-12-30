@@ -127,14 +127,7 @@ impl<'a> InstanceCompletionSource<'a> {
             .is_some_and(|word| word.word_span().start() <= cursor)
         {
             let input = self.argument_input(0)?;
-            let edits = crate::original_name_edit::original_name_input_edits(
-                &image,
-                &[(input, tcl_core_types::NameBytes::from(wanted))],
-            )?;
-            let [edit] = edits.as_slice() else {
-                return None;
-            };
-            return Some((edit.span(), edit.text().to_owned()));
+            return crate::original_name_edit::completed_name_edit(&image, input, wanted);
         }
         Some((
             Span::empty(cursor),

@@ -40,7 +40,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use serde_json::json;
+use serde_json::{Value, json};
 use tcl_spec_studio::store::{Builtins, PackStore, Resolution, WriteBack};
 
 fn examples() -> Vec<(String, String)> {
@@ -480,4 +480,49 @@ fn draft_named(name: &str) -> tcl_spec_studio::draft::Draft {
     let mut draft = tcl_spec_studio::draft::default_command_draft();
     draft.insert("name".to_owned(), json!(name));
     draft
+}
+
+/// The bug this exists to stop: a form edit deleting the author's Tcl.
+///
+/// A hook body loads into a function pointer, so the draft the form holds
+/// records only "set, expression not recovered" — render that back and the
+/// body is gone. The write-back has to carry the original statement across
+/// verbatim.
+#[test]
+fn a_form_edit_does_not_delete_a_hook_body_it_cannot_re_render() {
+    crate::install_surfaces();
+    let source = "speclib demo 1.0 {\n\
+                      command greet {\n\
+                      \x20   arity 1..2\n\
+                      \x20   arg_role_resolver {words ctx} {\n\
+                      \x20       role 1 Body\n\
+                      \x20   }\n\
+                      }\n}\n";
+    let mut store = PackStore::from_source(source);
+    let mut edited = store.draft("greet").expect("greet").clone();
+    edited.insert("return_type".to_owned(), json!("String"));
+
+    let write = store.set_command("greet", &edited, false);
+    assert_eq!(write.how, WriteBack::Spliced);
+    assert_eq!(write.dropped, Vec::<String>::new(), "{}", store.source());
+    assert!(
+        store.source().contains("arg_role_resolver {words ctx} {"),
+        "the hook body must survive a form edit:\n{}",
+        store.source()
+    );
+    assert!(
+        store.source().contains("role 1 Body"),
+        "the hook body's own text, verbatim:\n{}",
+        store.source()
+    );
+    assert!(store.source().contains("return_type"), "{}", store.source());
+    // And it is still a *live* hook after the round trip, not just text.
+    assert!(
+        store
+            .draft("greet")
+            .and_then(|d| d.get(tcl_spec_studio::draft::UNRENDERABLE_KEY))
+            .and_then(Value::as_array)
+            .is_some_and(|lost| lost.iter().any(|k| k == "arg_role_resolver")),
+        "the reloaded command should carry the resolver again"
+    );
 }

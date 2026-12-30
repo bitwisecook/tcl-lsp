@@ -939,3 +939,43 @@ fn issue_3421_a_coroutine_takes_the_name_of_a_builtin() {
         "'llength'",
     );
 }
+
+/// Each program calls a method that tclsh 8.6 and 9.0 find.
+#[test]
+fn issue_3616_methods_defined_out_of_sight_are_not_unknown() {
+    let class = "oo::class create C {method a {} {}}\n";
+    for definition in [
+        "foreach n {red green} { oo::define C method $n {} [list return $n] }",
+        "set words {method red {} {return 1}}\noo::define C {*}$words",
+        "proc add {cls n} { oo::define $cls method $n {} {return 1} }\nadd C red",
+        "proc add {cls} { oo::define $cls method red {} {return 1} }\nadd ::C",
+        "proc add {cls body} { oo::define $cls $body }\nadd C {method red {} {return 1}}",
+        "oo::define C constructor {} { oo::define [self class] method red {} {return 1} }",
+        "oo::define C constructor {} {\n    \
+             oo::define [info object class [self]] method red {} {return 1}\n}",
+    ] {
+        for call in ["puts [[C new] red]", "set c [C new]\nputs [$c red]"] {
+            let source = format!("{class}{definition}\n{call}\n");
+            for dialect in ["tcl8.6", "tcl9.0"] {
+                assert_silent(dialect, &source, &["W308"]);
+            }
+        }
+    }
+}
+
+/// A definition that names its method tells what it adds, and a member that
+/// adds no method hides nothing.
+#[test]
+fn issue_3616_an_unknown_method_beside_a_helper_is_still_reported() {
+    for helper in [
+        "proc add {cls} { oo::define $cls method red {} {return 1} }\nadd C",
+        "proc add {cls} { oo::define $cls variable v }\nadd C",
+        "oo::define C method red {} {return 1}",
+    ] {
+        let source =
+            format!("oo::class create C {{method a {{}} {{}}}}\n{helper}\nputs [[C new] blue]\n");
+        for dialect in ["tcl8.6", "tcl9.0"] {
+            assert_reported(dialect, &source, "W308", "blue");
+        }
+    }
+}

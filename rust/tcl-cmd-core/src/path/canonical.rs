@@ -20,16 +20,61 @@
 //! dropped by `TclFSNormalizeAbsolutePath`, then the longest existing
 //! prefix of the result made canonical by `TclpObjNormalizePath`.
 //!
-//! One simplification: symbolic links are not followed. Where C asks
-//! `realpath` for a prefix that exists, this reads the prefix with its
-//! repeated separators collapsed and its `.` and `..` elements resolved
-//! lexically (`//tmp` is `/tmp`), and C's `readlink` before a `..` always
-//! answers that the name is not a link. `exists` is handed each prefix as C
-//! hands it to `access` and `realpath`, separators doubled as they stand. A
-//! relative prefix (8.4 and 8.5 translate `~/~a/b` to `~a/b`) is never
-//! made canonical, where C would read it against the process's directory.
+//! [`Entries`] is handed each prefix as C hands it to `access`, `readlink` and
+//! `realpath`, separators doubled as they stand. A relative prefix (8.4 and 8.5
+//! translate `~/~a/b` to `~a/b`) is never made canonical, where C would read it
+//! against the process's directory.
 
-use super::{PathReading, PathType, ZIPFS_VOLUME, join, path_type, split};
+use tcl_platform::{Filesystem, HostError};
+
+use super::{PathReading, PathType, ZIPFS_VOLUME, join, path_type, split, windows};
+
+/// What normalising a name asks a filesystem. A runtime without one has no
+/// entries.
+pub(super) trait Entries {
+    /// Whether the name exists (`access`).
+    fn exists(&self, name: &[u8]) -> bool;
+
+    /// `realpath` of an existing name.
+    fn canonical(&self, name: &[u8]) -> Option<Vec<u8>> {
+        self.exists(name).then(|| lexical_path(name))
+    }
+
+    /// What the link of this name holds; `None` where it is no link.
+    fn link(&self, _name: &[u8]) -> Option<Vec<u8>> {
+        None
+    }
+
+    /// The name's last element as its directory spells it, where the
+    /// filesystem finds one in another case.
+    fn stored_name(&self, _name: &[u8]) -> Option<Vec<u8>> {
+        None
+    }
+}
+
+impl Entries for Option<&dyn Filesystem> {
+    fn exists(&self, name: &[u8]) -> bool {
+        self.is_some_and(|fs| fs.exists(&String::from_utf8_lossy(name)))
+    }
+
+    fn canonical(&self, name: &[u8]) -> Option<Vec<u8>> {
+        match (*self)?.canonical(&String::from_utf8_lossy(name)) {
+            Ok(real) => Some(real.into_bytes()),
+            Err(HostError::Unsupported) => self.exists(name).then(|| lexical_path(name)),
+            Err(_) => None,
+        }
+    }
+
+    fn link(&self, name: &[u8]) -> Option<Vec<u8>> {
+        let target = (*self)?.readlink(&String::from_utf8_lossy(name)).ok()?;
+        Some(target.into_bytes())
+    }
+
+    fn stored_name(&self, name: &[u8]) -> Option<Vec<u8>> {
+        let stored = (*self)?.stored_name(&String::from_utf8_lossy(name))?;
+        Some(stored.into_bytes())
+    }
+}
 
 /// `file normalize` of `translated`, the name as `file nativename` gives it:
 /// the empty name stays empty, a relative name is joined to `cwd` (the
@@ -37,25 +82,21 @@ use super::{PathReading, PathType, ZIPFS_VOLUME, join, path_type, split};
 /// and the result goes through [`normalize_absolute`]. To 8.x a translated
 /// name `~user` (8.4 and 8.5 give `~a` for `~/~a`) is absolute and is not
 /// joined.
-///
-/// `exists` answers whether a name exists on the host; it stands in for
-/// `access` and `realpath`, and a runtime without a filesystem answers
-/// `false` for every name.
 #[must_use]
 pub(super) fn normalize_translated(
     translated: &[u8],
     cwd: &[u8],
     reading: PathReading,
-    exists: &dyn Fn(&[u8]) -> bool,
+    entries: &dyn Entries,
 ) -> Vec<u8> {
     if translated.is_empty() {
         return Vec::new();
     }
     if path_type(translated, reading) == PathType::Relative {
         let absolute = join(&[cwd, translated], reading);
-        return normalize_absolute(&absolute, reading, exists);
+        return normalize_absolute(&absolute, reading, entries);
     }
-    normalize_absolute(translated, reading, exists)
+    normalize_absolute(translated, reading, entries)
 }
 
 /// `file normalize` of an already-translated name on Unix, `path` being
@@ -78,17 +119,17 @@ pub(super) fn normalize_translated(
 pub(super) fn normalize_absolute(
     path: &[u8],
     reading: PathReading,
-    exists: &dyn Fn(&[u8]) -> bool,
+    entries: &dyn Entries,
 ) -> Vec<u8> {
     let collapsed = if reading == PathReading::Tcl84 {
         drop_dots_by_elements(path)
     } else {
-        drop_dots_in_place(path, reading)
+        drop_dots_in_place(path, reading, entries)
     };
     if reading == PathReading::Tcl9 && is_virtual(&collapsed) {
         return collapsed;
     }
-    canonical_prefix(collapsed, exists)
+    canonical_prefix(collapsed, entries)
 }
 
 /// 8.4's `TclFSNormalizeAbsolutePath`: split, drop `.` and `..` (a `..`
@@ -120,20 +161,27 @@ fn zipfs_volume_len(path: &[u8]) -> Option<usize> {
     matches.then_some(ZIPFS_VOLUME.len())
 }
 
-/// `TclFSNormalizeAbsolutePath` from 8.5 on Unix, where no name is a link.
+/// `TclFSNormalizeAbsolutePath` from 8.5.
 ///
 /// `sep` walks from one separator to the next; `out` is the result once it
 /// differs from `path` (C's `retVal`, `None` while it is still `path`).
-fn drop_dots_in_place(path: &[u8], reading: PathReading) -> Vec<u8> {
+pub(super) fn drop_dots_in_place(
+    path: &[u8],
+    reading: PathReading,
+    entries: &dyn Entries,
+) -> Vec<u8> {
     let at = |index: usize| path.get(index).copied();
-    let ends_element = |index: usize| matches!(at(index), None | Some(b'/'));
-    let volume = if reading == PathReading::Tcl9 {
+    let ends_element = |index: usize| at(index).is_none_or(|byte| reading.separates(byte));
+    let volume = if reading.has_zipfs() {
         zipfs_volume_len(path)
     } else {
         None
     };
     let floor = volume.map_or(0, |len| len - 1);
-    let mut sep = floor;
+    let mut sep = match volume {
+        None if reading.is_windows() => windows::network_start(path),
+        _ => floor,
+    };
     let mut first = true;
     let mut out: Option<Vec<u8>> = None;
     'scan: while sep < path.len() {
@@ -143,7 +191,7 @@ fn drop_dots_in_place(path: &[u8], reading: PathReading) -> Vec<u8> {
         }
         sep += path[sep..]
             .iter()
-            .position(|&byte| byte == b'/')
+            .position(|&byte| reading.separates(byte))
             .unwrap_or(path.len() - sep);
         if sep + 1 >= path.len() {
             if let Some(out) = out.as_mut() {
@@ -169,10 +217,13 @@ fn drop_dots_in_place(path: &[u8], reading: PathReading) -> Vec<u8> {
                     if out.is_empty() {
                         out.push(path[sep]);
                     }
-                    let cut = out[floor..]
-                        .iter()
-                        .rposition(|&byte| byte == b'/')
-                        .map(|cut| cut + floor);
+                    let mut cut = None;
+                    if !first || !reading.is_windows() {
+                        if volume.is_none() {
+                            follow_link(out, reading, entries);
+                        }
+                        cut = last_separator(&out[floor..], reading).map(|cut| cut + floor);
+                    }
                     if let Some(cut) = cut {
                         out.truncate(cut.max(1));
                     }
@@ -195,16 +246,35 @@ fn drop_dots_in_place(path: &[u8], reading: PathReading) -> Vec<u8> {
         }
     }
     let mut out = out.unwrap_or_else(|| path.to_vec());
-    if volume.is_some_and(|len| out.len() == len - 1) {
+    let bare_drive = reading.is_windows() && matches!(*out, [_, b':']);
+    if volume.map_or(bare_drive, |len| out.len() == len - 1) {
         out.push(b'/');
     }
     out
 }
 
+fn last_separator(name: &[u8], reading: PathReading) -> Option<usize> {
+    name.iter().rposition(|&byte| reading.separates(byte))
+}
+
+/// Puts in place of `name` what it links to, a relative target counted from the
+/// link's directory.
+fn follow_link(name: &mut Vec<u8>, reading: PathReading, entries: &dyn Entries) {
+    let Some(target) = entries.link(name) else {
+        return;
+    };
+    if !reading.is_windows() && path_type(&target, reading) == PathType::Relative {
+        name.truncate(last_separator(name, reading).map_or(0, |at| at + 1));
+        name.extend_from_slice(&target);
+    } else {
+        *name = target;
+    }
+}
+
 /// Whether 9.x leaves `path` to a virtual filesystem
 /// (`TclFSNormalizeToUniquePath`): it starts with two separators and the
 /// name up to the next ends in `:`.
-fn is_virtual(path: &[u8]) -> bool {
+pub(super) fn is_virtual(path: &[u8]) -> bool {
     let [lead @ (b'/' | b'\\'), second, rest @ ..] = path else {
         return false;
     };
@@ -218,12 +288,9 @@ fn is_virtual(path: &[u8]) -> bool {
     end > 0 && rest[end - 1] == b':'
 }
 
-/// `realpath` of `prefix` without links: where it is absolute and exists,
-/// its elements with repeated separators, `.` and `..` resolved.
-fn real_path(prefix: &[u8], exists: &dyn Fn(&[u8]) -> bool) -> Option<Vec<u8>> {
-    if prefix.first() != Some(&b'/') || !exists(prefix) {
-        return None;
-    }
+/// The absolute `prefix` with its repeated separators, `.` and `..` resolved,
+/// reading no element as a link.
+fn lexical_path(prefix: &[u8]) -> Vec<u8> {
     let mut elements: Vec<&[u8]> = Vec::new();
     for element in prefix.split(|&byte| byte == b'/') {
         match element {
@@ -242,24 +309,29 @@ fn real_path(prefix: &[u8], exists: &dyn Fn(&[u8]) -> bool) -> Option<Vec<u8>> {
     if out.is_empty() {
         out.push(b'/');
     }
-    Some(out)
+    out
+}
+
+/// `realpath` of an absolute `prefix` that exists.
+fn real_path(prefix: &[u8], entries: &dyn Entries) -> Option<Vec<u8>> {
+    (prefix.first() == Some(&b'/')).then(|| entries.canonical(prefix))?
 }
 
 /// `TclpObjNormalizePath` from offset 0: the part before the last separator
 /// made canonical where it exists, else the longest prefix ending before a
 /// separator that does.
-fn canonical_prefix(mut path: Vec<u8>, exists: &dyn Fn(&[u8]) -> bool) -> Vec<u8> {
+fn canonical_prefix(mut path: Vec<u8>, entries: &dyn Entries) -> Vec<u8> {
     let from = usize::from(path.first() == Some(&b'/'));
     let last_dir = path[from..]
         .iter()
         .rposition(|&byte| byte == b'/')
         .map(|index| index + from);
-    let mut resolved = last_dir.and_then(|end| Some((end, real_path(&path[..end], exists)?)));
+    let mut resolved = last_dir.and_then(|end| Some((end, real_path(&path[..end], entries)?)));
     if resolved.is_none() {
         let mut checkpoint = 0;
         for index in from..path.len() {
             if path[index] == b'/' {
-                if !exists(&path[..index]) {
+                if !entries.exists(&path[..index]) {
                     break;
                 }
                 checkpoint = index;
@@ -268,7 +340,7 @@ fn canonical_prefix(mut path: Vec<u8>, exists: &dyn Fn(&[u8]) -> bool) -> Vec<u8
         if checkpoint == 0 {
             return path;
         }
-        resolved = real_path(&path[..checkpoint], exists).map(|real| (checkpoint, real));
+        resolved = real_path(&path[..checkpoint], entries).map(|real| (checkpoint, real));
     }
     if let Some((end, real)) = resolved
         && real != path[..end]
@@ -299,8 +371,16 @@ mod tests {
 
     /// Whether `name`, read without links, is one of [`HOST`]'s names.
     fn exists(name: &[u8]) -> bool {
-        real_path(name, &|_| true)
-            .is_some_and(|real| HOST.iter().any(|known| known.as_bytes() == real))
+        let real = lexical_path(name);
+        name.starts_with(b"/") && HOST.iter().any(|known| known.as_bytes() == real)
+    }
+
+    struct Known(fn(&[u8]) -> bool);
+
+    impl Entries for Known {
+        fn exists(&self, name: &[u8]) -> bool {
+            (self.0)(name)
+        }
     }
 
     const READINGS: [PathReading; 4] = [
@@ -530,7 +610,7 @@ mod tests {
 
     fn normalised(name: &str, reading: PathReading) -> String {
         let translated = join(&[name], reading);
-        let got = normalize_translated(&translated, b"/tmp", reading, &exists);
+        let got = normalize_translated(&translated, b"/tmp", reading, &Known(exists));
         String::from_utf8(got).expect("ASCII")
     }
 
@@ -553,7 +633,7 @@ mod tests {
             }
         }
         for &(reading, translated, expected) in NORMALISED_TRANSLATED {
-            let got = normalize_translated(translated.as_bytes(), b"/tmp", reading, &exists);
+            let got = normalize_translated(translated.as_bytes(), b"/tmp", reading, &Known(exists));
             assert_eq!(
                 got,
                 expected.as_bytes(),
@@ -564,7 +644,7 @@ mod tests {
 
     #[test]
     fn a_host_without_a_filesystem_leaves_every_prefix_as_it_is() {
-        let none = |_: &[u8]| false;
+        let none = Known(|_| false);
         for (name, expected) in [
             ("/./tmp/x", "//tmp/x"),
             ("//tmp", "//tmp"),

@@ -179,6 +179,28 @@ pub fn original_static_name_value_span(
     ))
 }
 
+/// The replacement that turns a written name into `wanted`. A name that
+/// already spells `wanted` is replaced by itself, so that completion still
+/// offers it.
+pub(crate) fn completed_name_edit(
+    image: &SourceImage,
+    input: SignatureSourceNameInput,
+    wanted: &[u8],
+) -> Option<(Span, String)> {
+    if let SignatureSourceNameInput::OriginalWord(key) = &input
+        && input.bytes() == wanted
+    {
+        let span = key.original_word().span();
+        let written = image.try_text().ok()?.get(span.as_range())?;
+        return Some((span, written.to_owned()));
+    }
+    let edits = original_name_input_edits(image, &[(input, NameBytes::from(wanted))])?;
+    let [edit] = edits.as_slice() else {
+        return None;
+    };
+    Some((edit.span, edit.text.clone()))
+}
+
 /// One atomic source replacement, independently of LSP coordinate rendering.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OriginalNameSourceEdit {

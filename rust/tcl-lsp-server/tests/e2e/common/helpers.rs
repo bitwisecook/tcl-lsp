@@ -145,6 +145,15 @@ pub fn completion_labels(result: &Value) -> Vec<String> {
         .collect()
 }
 
+/// The count a resolved lens names. The server writes "at least N" where some
+/// call of the document cannot be followed.
+pub fn lens_title(command: &Value) -> &str {
+    command["title"]
+        .as_str()
+        .unwrap_or_default()
+        .trim_start_matches("at least ")
+}
+
 /// Depth-first flatten of a hierarchical `DocumentSymbol` tree.
 pub fn flatten_symbols(symbols: &Value) -> Vec<Value> {
     fn walk(items: &Value, out: &mut Vec<Value>) {

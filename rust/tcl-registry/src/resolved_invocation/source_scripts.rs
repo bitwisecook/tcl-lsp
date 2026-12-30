@@ -231,6 +231,32 @@ impl ResolvedInvocation<'_, '_> {
         self.semantics.script_metadata.timing_at(self, argument)
     }
 
+    /// The scripts a captured lifecycle takes from one option-list argument:
+    /// `test name description {-setup {…} -body {…}}` (#3601). Empty for
+    /// options written as separate words, whose scripts are ordinary roles.
+    #[must_use]
+    pub fn authored_source_option_list_bodies(&self) -> Vec<crate::body_execution::BodyOperand> {
+        use crate::body_execution::{BodyExecutionSelection, BodyExecutionSpec};
+        let offset = self.semantics.argument_offset;
+        let Some(BodyExecutionSpec::CapturedLifecycle(spec)) = self.semantics.body_execution else {
+            return Vec::new();
+        };
+        let BodyExecutionSelection::CapturedLifecycle(selected) =
+            spec.select(self.words.arguments().slice_from(offset))
+        else {
+            return Vec::new();
+        };
+        [selected.setup, selected.body, selected.cleanup]
+            .into_iter()
+            .flatten()
+            .filter(|operand| operand.list_element.is_some())
+            .map(|operand| crate::body_execution::BodyOperand {
+                argument: operand.argument + offset,
+                ..operand
+            })
+            .collect()
+    }
+
     /// Variable-name option scope at an original effective argument ordinal.
     /// The selected availability, prefix grammar and value widths are shared
     /// with roles; computed options or incomplete layouts refuse the query.

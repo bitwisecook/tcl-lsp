@@ -407,6 +407,13 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     defaultEnabled: true,
   },
   {
+    code: "W159",
+    section: "warning",
+    description:
+      "TclOO operation that Tcl refuses every time — a class among its own superclasses or mixins, a superclass that is not a class, a name that is already in use, a bad slot operation, variable or property declaration, a call after `destroy`, or a `next` with nothing left to call.",
+    defaultEnabled: true,
+  },
+  {
     code: "W200",
     section: "warning",
     description:

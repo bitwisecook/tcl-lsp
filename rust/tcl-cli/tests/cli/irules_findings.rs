@@ -346,3 +346,43 @@ when MR_INGRESS {
         ]
     );
 }
+
+#[test]
+fn ordinary_commands_before_a_response_keep_the_flow_checks() {
+    let codes = |line: &str, rest: &str| {
+        let source = format!("when HTTP_REQUEST {{\n{line}\n{rest}\n}}");
+        diagnose("f5-irules", &source, &[])
+            .iter()
+            .filter_map(|row| row["code"].as_str().map(str::to_owned))
+            .filter(|code| ["IRULE1201", "IRULE1202", "IRULE5002"].contains(&code.as_str()))
+            .collect::<Vec<_>>()
+    };
+    for line in [
+        "set a 0",
+        "incr a",
+        "set n [expr {$b + 1}]",
+        "expr {$b + 1}",
+        "switch -glob [HTTP::uri] { a* { set a 1 } }",
+        "foreach x $list { set y $x }",
+        "if {$b} { foreach x $list {} }",
+        "catch { set b 1 } err",
+        "set d [class match [HTTP::uri] equals names]",
+        "after 10",
+    ] {
+        assert_eq!(
+            codes(line, "HTTP::respond 403\nHTTP::uri"),
+            ["IRULE1201"],
+            "{line}"
+        );
+        assert_eq!(
+            codes(line, "HTTP::respond 403\nHTTP::respond 200"),
+            ["IRULE1202"],
+            "{line}"
+        );
+        assert_eq!(codes(line, "drop"), ["IRULE5002"], "{line}");
+    }
+    assert_eq!(
+        codes("foreach x [HTTP::respond 200] {}", "HTTP::uri"),
+        ["IRULE1201"]
+    );
+}

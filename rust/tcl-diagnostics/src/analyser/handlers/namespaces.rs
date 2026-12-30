@@ -607,6 +607,10 @@ impl Analyser {
             .get(1)
             .and_then(|token| self.original_source_namespace_operand(token.span, scope_path))
         else {
+            // A computed first pattern may import any name.
+            if args.get(1).is_some_and(|word| word.contains(['$', '['])) {
+                self.result.record_unresolved_provider_effect();
+            }
             return;
         };
         let first_bytes = [first.name_input().bytes()];

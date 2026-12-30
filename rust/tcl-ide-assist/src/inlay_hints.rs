@@ -831,10 +831,15 @@ fn emit_original_builtin_hints(
             };
             let arguments = schema.words.arguments();
             let first = schema.semantics.argument_offset;
-            let options = schema
-                .semantics
-                .options
-                .prefix_occurrences(arguments.slice_from(first))?;
+            // `puts $chan text`: a computed first word is read as an operand.
+            let options = if arguments.literal_at(first).is_some() {
+                schema
+                    .semantics
+                    .options
+                    .prefix_occurrences(arguments.slice_from(first))?
+            } else {
+                Vec::new()
+            };
             let positions = (first..arguments.exact_argv_len()?)
                 .filter(|&ordinal| {
                     !options.iter().any(|option| {

@@ -184,6 +184,9 @@ pub struct ClassDef<R: ClassReceipts> {
     pub destructor: Option<MethodDef<R>>,
     /// Class-level instance variables declared via ``variable``.
     pub variables: Vec<String>,
+    /// The words that declare [`Self::variables`], in source order, each with
+    /// its name. A `private variable` is another cell and is left out.
+    pub variable_words: Vec<(String, Span)>,
     /// Configurable properties keyed by name.
     pub properties: HashMap<String, PropertyDef>,
     /// **Instance-side** method filters declared via an unwrapped (or
@@ -532,6 +535,7 @@ impl<R: ClassReceipts> ClassDef<R> {
             constructors,
             destructor,
             variables,
+            variable_words,
             properties,
             filters,
             class_filters,
@@ -605,6 +609,7 @@ impl<R: ClassReceipts> ClassDef<R> {
 
         append_missing(&mut self.retracted_members, retracted_members);
         append_missing(&mut self.renamed_members, renamed_members);
+        append_missing(&mut self.variable_words, variable_words);
         if other_ran_second {
             self.apply_retractions(retracted_members);
         }
@@ -766,6 +771,7 @@ impl<R: ClassReceipts> Default for ClassDef<R> {
             constructors: Vec::new(),
             destructor: None,
             variables: Vec::new(),
+            variable_words: Vec::new(),
             properties: HashMap::new(),
             filters: Vec::new(),
             class_filters: Vec::new(),

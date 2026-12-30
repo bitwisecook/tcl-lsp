@@ -16,8 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The workspace refinement of W123 and the cross-file argument-count check.
+//! The workspace refinement of W123 and W002, and the cross-file argument-count check.
 
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use crate::package_refinement::SourceInheritance;
@@ -69,6 +70,7 @@ fn refine_original_w123_diagnostics(
     resolver: &PackageResolver,
     sources: &provider_source::ProviderSourceAccess<'_>,
     dialect: &'static tcl_dialect::DialectProfile,
+    calls: &AnalysisResult,
 ) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
     use tcl_ide_workspace::package_resolver::{
         PackageRequirementAdvice as Requirement, PackageRequirementAdviceKey as Key,
@@ -113,6 +115,10 @@ fn refine_original_w123_diagnostics(
             }
         },
     );
+    let mut command_names = HashSet::new();
+    for command in &commands {
+        command_names.extend(command.reported_full_name());
+    }
     diags
         .into_iter()
         .filter(|diagnostic| {
@@ -120,6 +126,9 @@ fn refine_original_w123_diagnostics(
                 return true;
             }
             if incomplete.get() {
+                return false;
+            }
+            if library_command_by_name(diagnostic, calls, resolver, &command_names) {
                 return false;
             }
             let Some(subject) = diagnostic.unresolved_command() else {
@@ -133,6 +142,34 @@ fn refine_original_w123_diagnostics(
                 ))
         })
         .collect()
+}
+
+/// Whether `auto_path` or one of `commands` supplies the command that the
+/// call under `diagnostic` spells. An earlier unresolved call leaves the later
+/// ones without an exact subject; `auto_load` reads only the name.
+fn library_command_by_name(
+    diagnostic: &tcl_diagnostics::analyser::Diagnostic,
+    analysis: &AnalysisResult,
+    resolver: &PackageResolver,
+    commands: &HashSet<String>,
+) -> bool {
+    let Some(call) = analysis.command_invocations.iter().find(|call| {
+        call.range == diagnostic.span && !call.is_mathfunc_call && !call.name.is_empty()
+    }) else {
+        return false;
+    };
+    let namespace = tcl_ide_names::call_resolution::namespace_context_at(
+        &analysis.global_scope,
+        call.range.start(),
+        &analysis.namespace_overrides,
+    );
+    !resolver
+        .resolve_auto_command(&call.name, &namespace)
+        .is_empty()
+        || call
+            .resolution_candidates
+            .iter()
+            .any(|candidate| commands.contains(candidate))
 }
 
 /// Render a compact argument-count union for the E005 gap verdict.
@@ -243,20 +280,17 @@ fn argument_span(
     found
 }
 
-/// Drop each W123 whose call another workspace document answers. A bare-tail
-/// match is no answer.
+/// Drop each W123, and each W002 about a whole command, whose call another
+/// workspace document answers. A bare-tail match is no answer.
 #[must_use]
-pub fn refine_workspace_index_w123(
+pub fn refine_workspace_index_commands(
     diags: Vec<tcl_diagnostics::analyser::Diagnostic>,
     settled: &CrossFileCalls,
 ) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
-    if !diags.iter().any(|d| d.code == DiagCode::W123) {
-        return diags;
-    }
     diags
         .into_iter()
         .filter(|d| {
-            if d.code != DiagCode::W123 {
+            if d.code != DiagCode::W123 && d.command_availability().is_none() {
                 return true;
             }
             let span = (d.span.start(), d.span.end());
@@ -320,6 +354,7 @@ pub async fn refine_workspace_w123(
             &resolver,
             sources,
             dialect,
+            analysis,
         );
     }
     // The legacy metadata path below has only package-name strings. Keep a
@@ -352,5 +387,12 @@ pub async fn refine_workspace_w123(
             )
         })
         .collect::<Vec<_>>();
-    refine_original_w123_diagnostics(analyser_diags, &roots, &resolver, sources, dialect)
+    refine_original_w123_diagnostics(
+        analyser_diags,
+        &roots,
+        &resolver,
+        sources,
+        dialect,
+        analysis,
+    )
 }
