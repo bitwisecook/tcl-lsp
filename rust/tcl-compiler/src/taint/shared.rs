@@ -87,7 +87,7 @@ pub(crate) struct SharedNames {
     places: FxHashMap<Symbol, Vec<Place>>,
     /// The statements after which a name holds what other functions stored.
     refreshing: FxHashSet<(BlockId, usize)>,
-    /// The names that alone stand for one variable, and no element.
+    /// The names that alone stand for one variable or one element.
     sole: FxHashSet<Symbol>,
     /// The definitions whose value another function may read.
     left: BTreeSet<(Symbol, Version)>,
@@ -127,7 +127,7 @@ impl SharedNames {
         if places.is_empty() {
             return None;
         }
-        let sole = sole_names(&places);
+        let sole = sole_names(&places, ssa);
         let mut running: FxHashSet<(BlockId, usize)> = FxHashSet::default();
         for (&id, block) in &ssa.blocks {
             for (index, stmt) in block.statements.iter().enumerate() {
@@ -385,7 +385,7 @@ impl SharedTaints<'_> {
             })
     }
 
-    /// Whether the variable is a scalar that only the script itself taints,
+    /// Whether it is a scalar or an element that only the script itself taints,
     /// under this one name: a procedure that runs leaves in it what it held.
     pub(super) fn is_own_scalar(self, var: Symbol) -> bool {
         self.names.sole.contains(&var) && self.is_own(var) && !self.is_array(var)
@@ -433,19 +433,25 @@ impl SharedTaints<'_> {
     }
 }
 
-/// The names that alone stand for one variable, and no element of it.
-fn sole_names(places: &FxHashMap<Symbol, Vec<Place>>) -> FxHashSet<Symbol> {
-    let mut named: FxHashMap<&str, usize> = FxHashMap::default();
-    for place in places.values().flatten() {
-        *named.entry(&place.variable).or_default() += 1;
+/// The names that alone stand for one variable, or for one element of an array
+/// that the function calls by one name.
+fn sole_names(places: &FxHashMap<Symbol, Vec<Place>>, ssa: &SsaFunction) -> FxHashSet<Symbol> {
+    let array_of = |var| ssa.var_name(var).split('(').next().unwrap_or_default();
+    let mut by_variable: FxHashMap<&str, Vec<Symbol>> = FxHashMap::default();
+    for (&var, places) in places {
+        for place in places {
+            by_variable.entry(&place.variable).or_default().push(var);
+        }
     }
-    let is_sole = |places: &[Place]| {
+    let is_sole = |var: Symbol, places: &[Place]| {
         let [place] = places else {
             return false;
         };
-        place.element.is_none() && named[&*place.variable] == 1
+        let names = &by_variable[&*place.variable];
+        let is_same_array = || names.iter().all(|&name| array_of(name) == array_of(var));
+        names.len() == 1 || (place.element.is_some() && is_same_array())
     };
-    let sole = places.iter().filter(|(_, places)| is_sole(places));
+    let sole = places.iter().filter(|&(&var, places)| is_sole(var, places));
     sole.map(|(&var, _)| var).collect()
 }
 
