@@ -417,6 +417,32 @@ fn arithmetic_on_a_boolean_word_keeps_its_error_3682() {
     assert_alike(&programs);
 }
 
+/// `&&`, `||` and `!!` give `0` or `1`, never the word they test (#3691).
+#[test]
+fn a_logical_operator_on_a_boolean_word_gives_a_number() {
+    let mut programs: Vec<String> = Vec::new();
+    for word in ["true", "yes", "on", "false", "no", "off", "tru", "Yes"] {
+        for form in [
+            "@ && 1",
+            "1 && @",
+            "@ || 0",
+            "0 || @",
+            "!!@",
+            "!(!@)",
+            "(@ && 1) + 1",
+        ] {
+            let form = form.replace('@', word);
+            programs.push(format!(
+                "proc p {{x}} {{return [expr {{{form}}}]}}\nputs [catch {{p a}} m]:$m\n\
+                 proc q {{x}} {{set c [expr {{{form}}}]; append c $x; return $c}}\n\
+                 puts [catch {{q a}} m]:$m\n"
+            ));
+        }
+    }
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike(&programs);
+}
+
 /// A constant condition of an inner choice has the outer choice return its
 /// grouped constant as written, so the condition stays a variable (#3678).
 #[test]
@@ -452,11 +478,15 @@ fn a_known_inner_condition_leaves_the_other_result_converted_3678() {
 #[test]
 fn a_choice_with_a_grouped_number_is_left_as_written_3691() {
     let mut choices: Vec<String> = Vec::new();
-    for number in ["1e3", "\"1e3\"", "\"010\"", "\"0x1F\"", "{0x1F}", "\"\\$y\""] {
+    for number in [
+        "1e3", "\"1e3\"", "\"010\"", "\"0x1F\"", "{0x1F}", "\"\\$y\"",
+    ] {
         for condition in ["0x1F", "1.5", "(1.50)", "$b"] {
             for other in ["$b > 1", "1 - 3", "$b", "7"] {
                 choices.push(format!("$x ? {condition} ? ({number}) : {other} : (1.0)"));
-                choices.push(format!("{condition} ? ( {number} ) : (({{}})) ? $b : {other}"));
+                choices.push(format!(
+                    "{condition} ? ( {number} ) : (({{}})) ? $b : {other}"
+                ));
             }
         }
     }

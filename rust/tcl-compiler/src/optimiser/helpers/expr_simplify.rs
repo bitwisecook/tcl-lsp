@@ -1822,6 +1822,10 @@ fn evaluates_as_boolean(node: &ExprNode, numeric: NumericCtx<'_>) -> bool {
 fn normalise_bool(node: &ExprNode, bool_context: bool) -> ExprNode {
     if bool_context || is_boolean_expr(node) {
         node.clone()
+    } else if let ExprNode::Literal { text, .. } = node
+        && let Some(truth) = tcl_syntax::boolean::parse_boolean_word(text.trim())
+    {
+        make_int_literal(i64::from(truth))
     } else {
         boolify(node)
     }
@@ -1840,17 +1844,15 @@ fn boolify(node: &ExprNode) -> ExprNode {
 }
 
 /// Whether `node` is known to produce a boolean (`0`/`1`) result — a
-/// comparison / logical operator, a logical negation, or a boolean
-/// literal.
+/// comparison / logical operator, a logical negation, or one of the two
+/// numbers. A word such as `true` is returned as it is written.
 fn is_boolean_expr(node: &ExprNode) -> bool {
     match node {
         ExprNode::Binary { op, .. } => op.yields_boolean(),
         ExprNode::Unary { op, .. } => op.yields_boolean(),
         ExprNode::Literal { text, .. } => {
             let t = text.trim();
-            // Full spellings only, deliberately conservative for rewrite
-            // safety — the canonical vocabulary, not a private word list.
-            t == "0" || t == "1" || tcl_syntax::boolean::is_boolean_full_word(t)
+            t == "0" || t == "1"
         }
         _ => false,
     }
