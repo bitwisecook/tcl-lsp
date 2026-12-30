@@ -132,8 +132,12 @@ fn foreach_header_tokens(
 /// from any real source condition; SCCP folds it so the zero-iteration
 /// guard→exit edge is pruned.
 fn literal_true_expr() -> ExprNode {
+    literal_expr("1")
+}
+
+fn literal_expr(text: &str) -> ExprNode {
     ExprNode::Literal {
-        text: "1".into(),
+        text: text.into(),
         start: 0,
         end: 0,
     }
@@ -809,14 +813,20 @@ impl CfgBuilder<'_> {
 
         self.block_mut(&header).statements.push(var_def);
 
-        // Opaque condition: non-deterministic branch.
+        // Opaque condition: non-deterministic branch, bar over an empty list.
+        // That one has no span, as the entry guard above has none.
+        let never = self.faithful_exceptions && crate::cfg_builder::foreach_never_runs(stmt);
         self.block_mut(&header).terminator = Some(Terminator::Branch {
-            condition: ExprNode::Raw {
-                text: crate::cfg::FOREACH_HAS_NEXT.into(),
+            condition: if never {
+                literal_expr("0")
+            } else {
+                ExprNode::Raw {
+                    text: crate::cfg::FOREACH_HAS_NEXT.into(),
+                }
             },
             true_target: body_id,
             false_target: end_id,
-            span: Some(*span),
+            span: (!never).then_some(*span),
             condition_base: None,
         });
 
@@ -1847,11 +1857,18 @@ impl CfgBuilder<'_> {
             handlers,
             finally_body,
             finally_span,
+            raw_args,
             ..
         } = stmt
         else {
             unreachable!("lower_try called with non-Try");
         };
+        self.observe_scalars_of_bound_elements(
+            handlers
+                .iter()
+                .flat_map(|handler| handler.var_name.iter().chain(&handler.options_var)),
+            raw_args,
+        );
 
         let body_block = self.new_block("try_body");
         let end_block = self.new_block("try_end");
@@ -2461,6 +2478,22 @@ impl CfgBuilder<'_> {
         self.end_flattened_catch(stmt, (block_name, &end_block));
 
         end_block
+    }
+
+    /// Binding an element (`catch … k(1)`) fails where its array is a scalar,
+    /// so it observes the store that made it one (#3521). The statements hold
+    /// the array's name alone: the words say whether an element is bound.
+    pub(super) fn observe_scalars_of_bound_elements<'n>(
+        &mut self,
+        names: impl Iterator<Item = &'n String>,
+        words: &[String],
+    ) {
+        for name in names {
+            let element = format!("{name}(");
+            if words.iter().any(|word| word.contains(&element)) {
+                self.alias_observations.names.insert(name.clone());
+            }
+        }
     }
 
     /// The statement that ends a flattened `catch` region: it defines the

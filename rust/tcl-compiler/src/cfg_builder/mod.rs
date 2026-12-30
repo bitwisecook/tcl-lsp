@@ -669,6 +669,11 @@ pub(crate) struct CfgBuilder<'a> {
     caller_frame_unspelled_writes: bool,
     /// See [`crate::cfg::Function::callee_reads_by_value`].
     callee_reads_by_value: bool,
+    /// [`crate::cfg::Function::caller_frame_barrier_blocks`], by name.
+    caller_frame_barrier_blocks: Option<BTreeSet<String>>,
+    /// The commands read since the last [`Self::placing_barrier`] raised a
+    /// write or a destroy.
+    barrier_unplaced: bool,
     /// Caller-frame names a callee may touch through an `upvar` alias or
     /// `uplevel` write — see [`CfgBuilder::record_alias_observed`].  Drained
     /// into [`crate::cfg::Function::alias_observations`].
@@ -840,6 +845,8 @@ impl<'a> CfgBuilder<'a> {
                 crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_unspelled_writes: false,
             callee_reads_by_value: false,
+            caller_frame_barrier_blocks: Some(BTreeSet::new()),
+            barrier_unplaced: false,
             alias_observations: AliasObservations::default(),
             receiver_calls: ReceiverCalls::default(),
             unseen_writers: None,
@@ -1461,9 +1468,30 @@ impl<'a> CfgBuilder<'a> {
         (!links.is_empty()).then(|| crate::var_observability::script_links_marker(span, links))
     }
 
+    /// Run `read`, which reads commands `block` holds, and name the block in
+    /// [`Self::caller_frame_barrier_blocks`] if they raise the barrier. One
+    /// raised outside any such run has no block, so then none is named.
+    fn placing_barrier<T>(&mut self, block: &str, read: impl FnOnce(&mut Self) -> T) -> T {
+        self.settle_unplaced_barrier();
+        let out = read(self);
+        if std::mem::take(&mut self.barrier_unplaced)
+            && let Some(blocks) = &mut self.caller_frame_barrier_blocks
+        {
+            blocks.insert(block.to_owned());
+        }
+        out
+    }
+
+    fn settle_unplaced_barrier(&mut self) {
+        if std::mem::take(&mut self.barrier_unplaced) {
+            self.caller_frame_barrier_blocks = None;
+        }
+    }
+
     /// Record the names a builtin reached under another name computes, which
     /// a scan of the written commands ([`crate::dynamic_names`]) cannot see.
     fn record_rebound_barrier(&mut self, barrier: crate::dynamic_names::DynamicNameBarrier) {
+        self.barrier_unplaced |= barrier.writes || barrier.destroys;
         self.caller_frame_barrier = self.caller_frame_barrier.union(barrier);
         self.caller_frame_barrier_except_computed_heads = self
             .caller_frame_barrier_except_computed_heads
@@ -2428,6 +2456,11 @@ impl<'a> CfgBuilder<'a> {
             reads: false,
         };
         let frame = direct.frame_barrier.union(embedded.frame_barrier);
+        self.barrier_unplaced |= embedded_opaque
+            || direct.opaque_arguments
+            || embedded.opaque_arguments
+            || frame.writes
+            || frame.destroys;
         self.caller_frame_barrier_except_computed_heads =
             self.caller_frame_barrier_except_computed_heads.union(frame);
         if embedded_opaque {
@@ -3335,7 +3368,7 @@ impl<'a> CfgBuilder<'a> {
             unseen,
             passed_names,
             links,
-        } = self.condition_out_vars(condition, span);
+        } = self.placing_barrier(block, |this| this.condition_out_vars(condition, span));
         self.block_mut(block).statements.extend(links);
         if !passed_names.is_empty() {
             self.block_mut(block)
@@ -3522,7 +3555,9 @@ impl<'a> CfgBuilder<'a> {
     /// builds, `tailcall`) to a `Return` terminator so any following statements
     /// become dead code (mirrors the `TERMINATES_BLOCK` registry trait).
     fn push_plain_statement(&mut self, current: &str, stmt: &Statement) {
-        for s in self.apply_upvar_invalidation(stmt.clone()) {
+        let effects =
+            self.placing_barrier(current, |this| this.apply_upvar_invalidation(stmt.clone()));
+        for s in effects {
             self.block_mut(current).statements.push(s);
         }
         if self.plain_command_dispatch {
@@ -3776,7 +3811,9 @@ impl<'a> CfgBuilder<'a> {
         func.alias_observations = std::mem::take(&mut self.alias_observations);
         self.settle_receiver_calls(&mut func, script);
         if let Some(timeline) = self.source_binding_timeline.take() {
-            func.procedure_calls = std::sync::Arc::new(timeline.into_procedure_calls());
+            let [exact, observed] = timeline.into_procedure_calls().map(std::sync::Arc::new);
+            func.procedure_calls = exact;
+            func.observed_procedure_calls = observed;
         }
         func
     }
@@ -3818,6 +3855,11 @@ impl<'a> CfgBuilder<'a> {
             self.caller_frame_barrier_except_computed_heads;
         func.caller_frame_unspelled_writes = self.caller_frame_unspelled_writes;
         func.callee_reads_by_value = self.callee_reads_by_value;
+        self.settle_unplaced_barrier();
+        func.caller_frame_barrier_blocks = self
+            .caller_frame_barrier_blocks
+            .take()
+            .map(|blocks| blocks.iter().map(|block| self.bid(block)).collect());
         func.opaque_scripts = std::mem::take(&mut self.opaque_scripts);
         func.declared_frame_effects = self.command_bindings.declared_frame_effects();
         func.rebound_builtins = self.command_bindings.rebound_builtins();
@@ -4159,6 +4201,17 @@ impl<'a> CfgBuilder<'a> {
     /// with an edge for each jump of the loop around it they may make.
     /// Returns the block the statement goes on in.
     fn push_embedded_control_effects(
+        &mut self,
+        stmt: &Statement,
+        current: &str,
+        opaque_reason: &str,
+    ) -> String {
+        self.placing_barrier(current, |this| {
+            this.read_embedded_control_effects(stmt, current, opaque_reason)
+        })
+    }
+
+    fn read_embedded_control_effects(
         &mut self,
         stmt: &Statement,
         current: &str,
@@ -4824,6 +4877,7 @@ impl<'a> CfgBuilder<'a> {
         }
         self.record_caught_steps(stmt);
         let mut catch_defs: Vec<String> = result_var.iter().chain(options_var).cloned().collect();
+        self.observe_scalars_of_bound_elements(catch_defs.iter(), raw_args);
         dedup_preserve_order(&mut catch_defs);
         // Preserve ``tokens`` on the synthetic ``Statement::Call``
         // so the codegen's eval-fallback can detect the braced
@@ -6755,6 +6809,21 @@ fn list_literal_nonempty(
         return false;
     }
     !crate::tcl_expr_eval::split_tcl_list(text, rules).is_empty()
+}
+
+/// Whether a `foreach` or `lmap` surely never runs its body: each of its lists
+/// is written empty.
+pub(crate) fn foreach_never_runs(stmt: &Statement) -> bool {
+    matches!(stmt, Statement::Foreach {
+        iterators,
+        is_array_iteration: false,
+        is_file_iteration: false,
+        ..
+    } if !iterators.is_empty() && iterators.iter().all(|it| {
+        it.list_arg
+            .bytes()
+            .all(|byte| matches!(byte, b' ' | b'\t'..=b'\r'))
+    }))
 }
 
 /// True when a `foreach`/`lmap` provably iterates ≥1 time.

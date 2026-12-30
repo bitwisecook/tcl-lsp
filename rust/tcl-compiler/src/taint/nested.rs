@@ -1063,8 +1063,16 @@ impl NestedScript {
         }
         let mut ssa = crate::ssa::build_ssa_for_entry(&cfg, registry, config, None);
         let entered = known.on_entry(&ssa);
-        let sccp = solve_constants(&module, (&cfg, &ssa), &entered, registry, config);
-        crate::cell_reads::restrict_to_edges(&cfg, &mut ssa, registry, &sccp.executable_edges);
+        let mutations = crate::command_binding::scan_module_command_mutations(&module, registry);
+        let sccp = solve_constants(
+            (&module, &mutations),
+            (&cfg, &ssa),
+            &entered,
+            registry,
+            config,
+        );
+        let (_, taken) = sccp.taken_edges(cfg.entry);
+        crate::cell_reads::restrict_to_edges(&cfg, &mut ssa, registry, &taken, &mutations);
         let rendered =
             crate::rendered_properties::propagate_rendered_props(&cfg, &ssa, &sccp, registry);
         let end = u32::try_from(text.len() + 2).unwrap_or(u32::MAX);
@@ -1281,7 +1289,10 @@ pub(crate) type EntryFacts = (
 /// The constants and reachable code of a nested script, entered with the
 /// `constants` and the set or unset `places` known where it starts.
 pub(crate) fn solve_constants(
-    module: &crate::ir::Module,
+    (module, mutations): (
+        &crate::ir::Module,
+        &crate::command_binding::ModuleCommandMutations,
+    ),
     (cfg, ssa): (&CfgFunction, &SsaFunction),
     (constants, places): &EntryFacts,
     registry: &CommandRegistry,
@@ -1293,7 +1304,6 @@ pub(crate) fn solve_constants(
         registry,
         config,
     );
-    let mutations = crate::command_binding::scan_module_command_mutations(module, registry);
     crate::sccp::sccp_with_builtin_folds(
         cfg,
         ssa,
@@ -1321,7 +1331,7 @@ pub(crate) fn solve_constants(
         },
         Some(crate::sccp::BuiltinFoldInputs {
             registry,
-            mutations: &mutations,
+            mutations,
             dialect: None,
             defining_class: None,
             registry_engine: false,

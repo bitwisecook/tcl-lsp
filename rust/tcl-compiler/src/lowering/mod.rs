@@ -52,6 +52,7 @@ use tcl_dialect::model::surface_admits;
 use tcl_syntax::word_rules::WordValueRules;
 
 pub(crate) mod hooks;
+mod loop_constants;
 // `pub(crate)` for one item: `structured::parse_switch_options`, which the
 // dispatch chain's lowering asks where a `switch`'s options end, and whether
 // `--` closed them, rather than carrying a second copy of that rule.
@@ -1760,17 +1761,17 @@ impl<'r> Lowerer<'r> {
         ) else {
             return;
         };
-        match crate::cell_reads::linked_names(stmt, self.registry) {
-            Some(names) => {
-                for name in names {
-                    let name = normalise_var_name(&name);
-                    scope.remove(name);
-                    if let Some(aliases) = aliases.as_mut() {
-                        aliases.insert(name.to_owned());
+        if let Some(tied) = aliases.as_mut() {
+            match crate::cell_reads::linked_names(stmt, self.registry) {
+                Some(names) => {
+                    for name in names {
+                        let name = normalise_var_name(&name);
+                        scope.remove(name);
+                        tied.insert(name.to_owned());
                     }
                 }
+                None => *aliases = None,
             }
-            None => *aliases = None,
         }
 
         if let Some((name, value)) = set_literal_body(seg) {
@@ -1786,6 +1787,13 @@ impl<'r> Lowerer<'r> {
         invalidate_const_map_for(stmt, scope);
         if aliases.is_none() {
             scope.clear();
+        }
+    }
+
+    /// Forget each literal the loop `seg` may replace before it runs again.
+    fn enter_loop(&mut self, seg: &SegmentedCommand) {
+        if let Some(scope) = self.const_map_stack.last_mut() {
+            loop_constants::forget_written(scope, seg.args(), self.registry, self.config);
         }
     }
 

@@ -1361,23 +1361,30 @@ fn read_taint<S: std::hash::BuildHasher>(
     var_taint(name, uses, taints, ctx.ssa)
 }
 
-/// Look up taint for a named variable at its current SSA version. A name not
-/// interned in `ssa` is not a tracked SSA variable, so it is clean.
+/// Look up taint for a named variable at its current SSA version, joined with
+/// that of each of its elements the statement uses: `$a(k)` is a use of
+/// `a(k)`. A name not interned in `ssa` is not a tracked SSA variable, so it
+/// is clean.
 fn var_taint<S: std::hash::BuildHasher>(
     name: &str,
     uses: &HashMap<Symbol, u32>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
     ssa: &SsaFunction,
 ) -> TaintLattice {
-    let Some(sym) = ssa.var_symbol(name) else {
-        return TaintLattice::clean();
-    };
     // Version 0 means the variable may be read from enclosing scope.
-    let ver = uses.get(&sym).copied().unwrap_or(0);
-    taints
-        .get(&(sym, ver))
-        .copied()
-        .unwrap_or(TaintLattice::clean())
+    let whole = ssa
+        .var_symbol(name)
+        .map(|sym| (sym, uses.get(&sym).copied().unwrap_or(0)));
+    uses.iter()
+        .filter(|(sym, _)| {
+            ssa.var_name(**sym)
+                .strip_prefix(name)
+                .is_some_and(|element| element.starts_with('('))
+        })
+        .map(|(&sym, &ver)| (sym, ver))
+        .chain(whole)
+        .filter_map(|key| taints.get(&key))
+        .fold(TaintLattice::clean(), |joined, &taint| joined.join(taint))
 }
 
 /// Join the taint contributed by every command substitution embedded in an
@@ -2005,16 +2012,17 @@ fn solve_taints(
     rendered_props: Option<&HashMap<ValueKey, RenderedValueProps>>,
     taints: &mut HashMap<ValueKey, TaintLattice>,
 ) {
+    let (blocks, edges) = sccp.taken_edges(cfg.entry);
     let mut solve = TaintSolve::new(taints, index, ssa);
     while std::mem::take(&mut solve.changed) {
         for bn in &index.order {
-            if !sccp.executable_blocks.contains(bn) {
+            if !blocks.contains(bn) {
                 continue;
             }
             let Some(ssa_block) = ssa.blocks.get(bn) else {
                 continue;
             };
-            propagate_phi_taints(&mut solve, ssa_block, *bn, sccp);
+            propagate_phi_taints(&mut solve, ssa_block, *bn, &edges);
             propagate_statement_taints(
                 &mut solve,
                 ssa_block,
@@ -2130,7 +2138,7 @@ fn propagate_phi_taints(
     solve: &mut TaintSolve<'_>,
     ssa_block: &crate::ssa::SsaBlock,
     bn: BlockId,
-    sccp: &SccpResult,
+    edges: &HashSet<(BlockId, BlockId)>,
 ) {
     // Phi nodes: join taint from edge-executable predecessors only.
     // Using executable_edges (not just executable_blocks) ensures
@@ -2138,7 +2146,7 @@ fn propagate_phi_taints(
     for phi in &ssa_block.phis {
         let exec_preds = solve.index.preds.get(&bn).map_or_default(|ps| {
             ps.iter()
-                .filter(|p| sccp.executable_edges.contains(&(**p, bn)))
+                .filter(|p| edges.contains(&(**p, bn)))
                 .collect::<Vec<_>>()
         });
 
@@ -2252,12 +2260,13 @@ fn propagate_statement_taints(
             solve.join(key, inferred);
         }
     }
+    propagate_cell_read_taints(solve, ssa, bn, ssa_block.statements.len());
 }
 
 /// Give each read at statement `index` of `bn` of a cell another spelling
 /// may have written ([`crate::cell_reads`]) the join of its own SSA value
-/// (bar the synthetic global seed) and the writes that may supply it, under
-/// the read's view version.
+/// (bar the synthetic global seed, and where no write supplies it) and the
+/// writes that may supply it, under the read's view version.
 fn propagate_cell_read_taints(
     solve: &mut TaintSolve<'_>,
     ssa: &SsaFunction,
@@ -2277,7 +2286,7 @@ fn propagate_cell_read_taints(
         }
         // The conservative global-write seed is no taint of its own: a sink
         // never reports it ([`is_seeded_global_v0`]), so a view must not either.
-        if !is_seeded_global_v0(ssa.var_name(read.symbol), read.version) {
+        if read.own && !is_seeded_global_v0(ssa.var_name(read.symbol), read.version) {
             taint = taint.join(
                 solve
                     .taints
@@ -4114,7 +4123,7 @@ fn find_taint_warnings_impl<
             }
         }
         let branch_ctx = BranchTaintCtx {
-            ssa_block,
+            block: bn,
             ssa,
             taints,
             registry: context.registry,
@@ -5541,9 +5550,9 @@ fn emit_numeric_coercion_warnings<S: std::hash::BuildHasher>(
 /// stay under the 7-argument clippy limit — mirrors [`TaintScan`] /
 /// [`SinkCall`] elsewhere in this module.
 struct BranchTaintCtx<'a, S> {
-    /// The condition's own block — `exit_versions` gives the SSA version of
-    /// each condition variable reaching the terminator.
-    ssa_block: &'a crate::ssa::SsaBlock,
+    /// The condition's own block: [`SsaFunction::exit_version`] gives the
+    /// version of each condition variable reaching the terminator.
+    block: BlockId,
     ssa: &'a SsaFunction,
     taints: &'a HashMap<ValueKey, TaintLattice, S>,
     registry: &'a CommandRegistry,
@@ -5589,7 +5598,7 @@ fn emit_branch_condition_warnings<S: std::hash::BuildHasher>(
     };
     let resolve = |name: &str| {
         let sym = ctx.ssa.var_symbol(name)?;
-        let ver = ctx.ssa_block.exit_versions.get(&sym).copied().unwrap_or(0);
+        let ver = ctx.ssa.exit_version(ctx.block, sym);
         Some((sym, ver))
     };
     emit_expr_coercion_warnings(
@@ -5653,7 +5662,7 @@ fn emit_branch_condition_nested_command_warnings<S: std::hash::BuildHasher>(
                 continue;
             }
             if let Some(sym) = ctx.ssa.var_symbol(&name) {
-                let ver = ctx.ssa_block.exit_versions.get(&sym).copied().unwrap_or(0);
+                let ver = ctx.ssa.exit_version(ctx.block, sym);
                 uses.insert(sym, ver);
             }
         }
@@ -6678,6 +6687,7 @@ mod tests {
             values: HashMap::new(),
             executable_blocks: blocks.iter().copied().collect(),
             executable_edges: HashSet::new(),
+            never_taken: HashSet::new(),
             constant_branches: Vec::new(),
         }
     }

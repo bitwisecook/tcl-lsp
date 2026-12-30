@@ -661,6 +661,7 @@ impl Lowerer<'_> {
 
     /// Lower `for init cond next body`.
     pub(super) fn lower_for(&mut self, seg: &SegmentedCommand, namespace: &str) -> Statement {
+        self.enter_loop(seg);
         let args = seg.args();
         let arg_tokens = seg.arg_tokens();
         let arg_single = seg.arg_single_token();
@@ -724,6 +725,7 @@ impl Lowerer<'_> {
 
     /// Lower `while cond body`.
     pub(super) fn lower_while(&mut self, seg: &SegmentedCommand, namespace: &str) -> Statement {
+        self.enter_loop(seg);
         let args = seg.args();
         let arg_tokens = seg.arg_tokens();
         let arg_single = seg.arg_single_token();
@@ -779,6 +781,7 @@ impl Lowerer<'_> {
         namespace: &str,
         is_lmap: bool,
     ) -> Statement {
+        self.enter_loop(seg);
         let args = seg.args();
         let arg_tokens = seg.arg_tokens();
 
@@ -903,6 +906,7 @@ impl Lowerer<'_> {
         seg: &SegmentedCommand,
         namespace: &str,
     ) -> Statement {
+        self.enter_loop(seg);
         let args = seg.args();
         let arg_tokens = seg.arg_tokens();
 
@@ -1452,6 +1456,7 @@ impl Lowerer<'_> {
                 if body_tok.is_none() || !super::seg_word_is_static_braced(seg, body_idx + 1) {
                     return self.barrier(seg, &format!("dict {sub} with dynamic body"));
                 }
+                self.enter_loop(seg);
                 let body = self.lower_body_from_tok(&sub_args[2], body_tok, namespace);
 
                 let (vars, vars_word) = super::known_binders(seg, 2, &sub_args[0], var_names);

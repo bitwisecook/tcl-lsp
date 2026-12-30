@@ -1025,7 +1025,7 @@ impl FunctionUnit {
             .chain(state.filter(|name| !params.contains(name)))
             .cloned()
             .collect();
-        let sccp = crate::sccp::sccp_in_module(&crate::sccp::SolveInputs {
+        let solve = crate::sccp::SolveInputs {
             cfg: &cfg,
             ssa: &ssa,
             config,
@@ -1057,8 +1057,13 @@ impl FunctionUnit {
                 proven_pure_parameters: false,
             }),
             module: crate::sccp::ModuleRun::reading(procedures),
-        });
-        crate::cell_reads::restrict_to_edges(&cfg, &mut ssa, registry, &sccp.executable_edges);
+        };
+        let mut sccp = crate::sccp::sccp_in_module(&solve);
+        if !trace_facts.has_dynamic_variable_trace {
+            sccp.never_taken = crate::sccp::edges_never_taken(&solve, &sccp);
+        }
+        let taken = sccp.taken_edges(cfg.entry).1.into_owned();
+        crate::cell_reads::restrict_to_edges(&cfg, &mut ssa, registry, &taken, command_trust);
         let (types, types_read_module) = crate::type_infer::propagate_types_in_module(
             (&cfg, &ssa, &sccp),
             registry,
@@ -1069,7 +1074,6 @@ impl FunctionUnit {
         );
         // A type run that asked for the module's procedures rests on more
         // than this procedure's body, exactly as an SCCP run that did.
-        let mut sccp = sccp;
         sccp.reads_module |= types_read_module;
         let return_type = crate::type_infer::infer_function_return_type(
             &cfg,
@@ -1966,6 +1970,8 @@ fn build_procedure_units(
                 // The memo has no module procedure solver. Attach the proof
                 // from the current source replay for downstream consumers.
                 fu.cfg.procedure_calls = std::sync::Arc::clone(&cfg.procedure_calls);
+                fu.cfg.observed_procedure_calls =
+                    std::sync::Arc::clone(&cfg.observed_procedure_calls);
                 // Source-order entry states can change this procedure's CFG
                 // without changing the closed module state in the memo key.
                 // Reuse only a unit built under the exact current CFG; the
@@ -2667,11 +2673,12 @@ impl CompilationUnit {
             .body_units
             .iter()
             .map(|(qname, proc)| {
-                let cfg = extra_callers
+                let mut cfg = extra_callers
                     .iter()
                     .find_map(|caller| caller.body_unit_cfg(qname))
                     .expect("call-site scan prepares every body-unit CFG")
                     .clone();
+                cfg.namespace_frame = !ir_module.lambda_body_units.contains(qname);
                 // Same body-byte complexity guard as procs/methods: a huge
                 // generated lambda body contributes trivial lattices instead of
                 // a deep (and slow) analysis.

@@ -38,7 +38,7 @@
 //! [`Terminator::Branch`] condition is the same type produced by the
 //! expression parser.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_lexer::Span;
@@ -428,6 +428,9 @@ pub struct Function {
     /// [`crate::ir::ExecutionNamespace`]; `None` where it is selected at run
     /// time (a method's object namespace).
     pub(crate) variable_namespace: Option<String>,
+    /// Whether the body runs in the frame of a `namespace eval`, which is no
+    /// procedure's.
+    pub(crate) namespace_frame: bool,
     /// Id of the entry block.
     pub entry: BlockId,
     /// All blocks in the function, keyed by block id.
@@ -516,6 +519,10 @@ pub struct Function {
     /// Retained procedure target shared by all observed invocations of a
     /// written head. An ambiguous, absent, or replaced target has no proof.
     pub(crate) procedure_calls: std::sync::Arc<std::collections::BTreeMap<String, Option<String>>>,
+    /// [`Self::procedure_calls`] where code the module only runs as data
+    /// (`eval $script`) is taken to rebind no command.
+    pub(crate) observed_procedure_calls:
+        std::sync::Arc<std::collections::BTreeMap<String, Option<String>>>,
     /// Exact owning Tcl command for synthetic runtime boundaries emitted at a
     /// block. Absence means compiler-generated control, not a replay point.
     pub command_boundary_sites: HashMap<BlockId, CommandBindingSite>,
@@ -568,6 +575,10 @@ pub struct Function {
     /// a global frame is dead to a rewrite. A diagnostic does not assume it
     /// ([`crate::unseen_effects::Policy::Lenient`]).
     pub callee_reads_by_value: bool,
+    /// The blocks whose commands raise the writes and destroys of
+    /// [`Self::caller_frame_barrier`], or `None` when one of them has no block
+    /// of its own to name.
+    pub caller_frame_barrier_blocks: Option<BTreeSet<BlockId>>,
     /// The spans of the statements whose words run a script that is run-time
     /// data (`puts [if 1 $script]`): it may write any name, from there on.
     /// [`Self::caller_frame_unspelled_writes`] leaves these out.
@@ -603,6 +614,7 @@ impl Function {
             top_level: false,
             root_frame: false,
             variable_namespace: None,
+            namespace_frame: false,
             entry: BlockId(0),
             blocks: HashMap::new(),
             loop_nodes: HashMap::new(),
@@ -626,6 +638,7 @@ impl Function {
             computed_binders: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),
+            observed_procedure_calls: std::sync::Arc::default(),
             command_boundary_sites: HashMap::new(),
             condition_owners: HashMap::new(),
             command_boundary_continuations: HashMap::new(),
@@ -636,6 +649,7 @@ impl Function {
                 crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_unspelled_writes: false,
             callee_reads_by_value: false,
+            caller_frame_barrier_blocks: Some(BTreeSet::new()),
             opaque_scripts: rustc_hash::FxHashSet::default(),
             declared_frame_effects: std::sync::Arc::default(),
             rebound_builtins: std::sync::Arc::default(),

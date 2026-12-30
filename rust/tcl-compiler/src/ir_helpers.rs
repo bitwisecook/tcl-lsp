@@ -1758,6 +1758,10 @@ pub(crate) struct EvaluatedCommandSubstitutions {
     /// them. Keeping the classifications separate must not move an earlier
     /// expression's nested invocation after a later sibling substitution.
     evaluation_order: Vec<CommandSubstitutionIndex>,
+    /// The commands, by position in [`Self::all_commands`], that a script
+    /// runs after one that never completes normally, with the head of
+    /// that one as written: they run only where the head names something else.
+    pub behind_exit: std::collections::BTreeMap<usize, String>,
     /// The positions in that order of the commands inside a body. The body's
     /// own command may bind a name no command here shows (`dict with`), so
     /// what one of these reads by name is live and never a read before set.
@@ -2648,7 +2652,10 @@ fn walk_frame_script(
     out.in_frame_texts.push(script.to_owned());
     let in_body = context.in_body || run != ScriptRun::Protected;
     let commands = tokenise_command_words(script, context.config);
+    let mut exit: Option<String> = None;
     for (position, inner) in commands.into_iter().enumerate() {
+        let first = out.evaluation_order.len();
+        let exits = never_completes(&inner, context.registry);
         let (reach, conditional) = match run {
             ScriptRun::Joined(reach) if position == 0 => (reach, context.conditional),
             _ => (Reach::Protected, true),
@@ -2667,7 +2674,37 @@ fn walk_frame_script(
             observe(&inner, context.reach());
         }
         out.record(reach, &context, inner);
+        if let Some(exit) = &exit {
+            for at in first..out.evaluation_order.len() {
+                out.behind_exit.entry(at).or_insert_with(|| exit.clone());
+            }
+        }
+        exit = exit.or(exits);
     }
+}
+
+/// The head of the command `words` calls, where the registry says that the
+/// call never completes normally (`error`, `return`, `break`).
+fn never_completes(words: &[CommandWord], registry: &CommandRegistry) -> Option<String> {
+    let (head, args) = words.split_first()?;
+    let args: Vec<tcl_registry::InvocationWord<'_>> = args
+        .iter()
+        .map(|word| match word.literal() {
+            Some(text) if !word.expanded => tcl_registry::InvocationWord::Literal(text),
+            _ if word.expanded => tcl_registry::InvocationWord::Expanded,
+            _ => tcl_registry::InvocationWord::Dynamic,
+        })
+        .collect();
+    let completion = registry.exact_invocation_completion_words(
+        head.literal()?,
+        tcl_registry::InvocationArguments::structured(&args),
+        registry.own_surface_query(),
+    )?;
+    (completion
+        != tcl_registry::registry::ExactInvocationCompletion::Tcl(
+            tcl_registry::completion::CompletionCode::Ok,
+        ))
+    .then(|| head.text.clone())
 }
 
 /// The words of a statement that keeps its own raw argv, minus the
