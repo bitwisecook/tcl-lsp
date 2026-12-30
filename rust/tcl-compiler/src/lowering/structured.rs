@@ -1387,6 +1387,15 @@ impl Lowerer<'_> {
         if let Some(reason) = case_list_unrepresentable(case, &pairs) {
             return self.barrier(seg, reason);
         }
+        // The bodies of one list are no words of the command, so the check at
+        // the dispatch does not see them.
+        if self.target.is_bytecode()
+            && pairs
+                .iter()
+                .any(|pair| tcl_lexer::first_parse_cut(&pair.body_text, self.config).is_some())
+        {
+            return self.barrier(seg, super::BODY_PARSE_FAULT);
+        }
         let (arms, default_body, default_span) =
             self.build_switch_arms(case, &pairs, arg_tokens, namespace);
 
@@ -1545,7 +1554,7 @@ impl Lowerer<'_> {
     // Helpers
 
     /// Create a barrier statement from a segmented command.
-    fn barrier(&self, seg: &SegmentedCommand, reason: &str) -> Statement {
+    pub(super) fn barrier(&self, seg: &SegmentedCommand, reason: &str) -> Statement {
         Statement::Barrier {
             span: seg.span,
             reason: reason.into(),
