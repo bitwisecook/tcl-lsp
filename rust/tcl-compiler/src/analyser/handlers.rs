@@ -4497,6 +4497,17 @@ impl Analyser {
         true
     }
 
+    /// `-command NAME` names the ensemble command: its namespace is recorded so
+    /// that `<ns> sub` calls resolve. A dynamic value (`$var`, `[cmd]`) can't be
+    /// resolved statically.
+    fn record_ensemble_command(&mut self, value: Option<&String>, namespace: &str) {
+        if let Some(value) = value.filter(|value| !value.is_empty())
+            && !value.starts_with(['$', '['])
+        {
+            self.ensemble_namespaces.insert(qualify(namespace, value));
+        }
+    }
+
     /// Handle `namespace ensemble create` — record the namespace as
     /// an ensemble so its tail names become valid commands, plus an
     /// explicit `-command name` override when present.
@@ -4590,18 +4601,7 @@ impl Analyser {
             let value = opts.get(i + 1);
             let value_tok = opt_tokens.get(i + 1).copied();
             match CreateOption::resolve(spec.name.as_bytes(), tcl_dialect::TclVersion::V9_1) {
-                // `-command NAME` names the ensemble command — its namespace
-                // is recorded so `<ns> sub` calls resolve.  A dynamic value
-                // (`$var` / `[cmd]`) can't be resolved statically.
-                Ok(CreateOption::Command) => {
-                    if let Some(value) = value
-                        && !value.is_empty()
-                        && !value.starts_with('$')
-                        && !value.starts_with('[')
-                    {
-                        self.ensemble_namespaces.insert(qualify(&ns_prefix, value));
-                    }
-                }
+                Ok(CreateOption::Command) => self.record_ensemble_command(value, &ns_prefix),
                 // `-map {sub target sub target …}` — every *target* (an
                 // odd-indexed element) is a command the ensemble dispatches to,
                 // recorded so it is reached by references / definition / rename
