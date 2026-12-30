@@ -54,6 +54,7 @@ pub mod service;
 /// it is `tokio::io::Stdout` end to end, and a browser worker has no stdio.
 #[cfg(not(target_family = "wasm"))]
 pub mod stdio_pump;
+mod test_names;
 pub mod transport_liveness;
 #[cfg(not(target_family = "wasm"))]
 pub use index_persistence::{document_artifact_keys, validate_index_probes};
@@ -15028,6 +15029,9 @@ impl Backend {
                 .namespace_declaration_locations(uri, &doc.text, &analysis, &cell)
                 .await);
         }
+        if let Some(name) = Self::test_name(&doc.text, &analysis, pos) {
+            return Ok(self.test_name_definitions(uri, &analysis, name).await);
+        }
         let in_doc = self
             .in_document_definition(uri, &doc.text, &analysis, pos)
             .await?;
@@ -16652,10 +16656,12 @@ impl Backend {
         // declarations from a namespace's only declaring block produces —
         // would otherwise route the query to `workspace_resolved_references`,
         // the proc/class tier.
-        if let Some(cell) = Self::namespace_cell(&doc.text, analysis, position) {
-            return self
-                .namespace_reference_locations(uri, analysis, &cell, include_declaration)
-                .await;
+        // So is the name of a test, a constraint or a match mode.
+        if let Some(locations) = self
+            .settled_name_references(uri, doc, analysis, position, include_declaration)
+            .await
+        {
+            return locations;
         }
         let text = doc.text.clone();
         let dialect = doc.dialect.clone();
@@ -17726,6 +17732,20 @@ impl Backend {
                         change_annotations: None,
                     })),
                 },
+            );
+        }
+        if let Some(name) = Self::test_name(&doc.text, analysis, pos) {
+            return Some(
+                self.rename_test_name(uri, doc, analysis, name, new_name, index)
+                    .await
+                    .map(|changes| {
+                        Some(WorkspaceEdit {
+                            changes: Some(changes),
+                            document_changes: None,
+                            change_annotations: None,
+                        })
+                    })
+                    .map_err(|refusal| rename_refusal_error(&refusal)),
             );
         }
         // Safety gate: when the cursor names a `TclOO` member whose dispatch
@@ -28005,6 +28025,16 @@ impl LanguageServer for Backend {
                 }
             }
             let workspace = workspace_index.blocking_read();
+            if let Some(items) = tcl_lsp_core::test_symbol::completions(
+                &doc.text,
+                pos.line,
+                pos.character,
+                &analysis,
+                &registry,
+                || workspace.linked_test_names(uri.as_str()),
+            ) {
+                return items;
+            }
             core_completion::completions(
                 &doc.text,
                 pos.line,
@@ -30307,11 +30337,9 @@ impl LanguageServer for Backend {
         // counts describe the whole workspace rather than just this document.
         // `None` means no file in view declares the namespace, which is a real
         // "no hover", not a licence to fall through to command documentation.
-        if let Some(cell) = Self::namespace_cell(&doc.text, &analysis, pos) {
-            return Ok(self
-                .namespace_hover(&uri, &analysis, &cell)
-                .await
-                .map(lift_hover));
+        // So is the name of a test, a constraint or a match mode.
+        if let Some(hover) = self.settled_name_hover(&uri, &doc, &analysis, pos).await {
+            return Ok(hover.map(lift_hover));
         }
         // An iRulesLX method word names a JavaScript function, not a Tcl one,
         // so it is answered here rather than by the command-documentation

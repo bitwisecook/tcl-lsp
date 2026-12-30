@@ -101,6 +101,8 @@ const TEST_CALL: TestCallSpec = TestCallSpec {
     ],
     unrelated_packages: &["Thread", "dde", "registry"],
     loaders: &["tcltest::loadTestedCommands"],
+    constraint_array: "testConstraints",
+    name_filters: &["match", "skip"],
 };
 
 /// The constraints `tcltest::DefineConstraintInitializers` sets up. `extensive`

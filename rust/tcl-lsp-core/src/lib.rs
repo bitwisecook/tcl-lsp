@@ -98,6 +98,7 @@ pub mod source_graph;
 pub mod source_style;
 pub mod sslictcl_diagnostics;
 pub mod tcl_install;
+pub mod test_symbol;
 pub mod tk_preview;
 pub mod type_definition;
 pub mod type_hierarchy;

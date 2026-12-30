@@ -687,6 +687,14 @@ fn position_definition(
             var_def.definition_span,
         )]);
     }
+    if let Some(name) = crate::test_symbol::test_name_at(analysis, cursor_off) {
+        return Some(
+            crate::test_symbol::definition_spans(analysis, name)
+                .into_iter()
+                .map(|span| span_to_range(source, line_index, span))
+                .collect(),
+        );
+    }
     // A word naming a namespace (`namespace children ::tomato`, and the
     // `::tomato` of `namespace eval ::tomato { … }` itself).
     // Definitive: the position is inside a registry-declared

@@ -23,7 +23,7 @@ use super::{
     WorkspaceImportGate, WorkspaceInvocation, WorkspaceMethod, WorkspaceNamespaceExport,
     WorkspaceNamespaceForget, WorkspaceNamespaceRef, WorkspaceObjectCommand,
     WorkspacePackageIfneeded, WorkspacePackagePrefer, WorkspacePackageProvide,
-    WorkspacePackageRequire, WorkspaceProc, WorkspaceSource, WorkspaceVariable,
+    WorkspacePackageRequire, WorkspaceProc, WorkspaceSource, WorkspaceTestName, WorkspaceVariable,
     WorkspaceVariableAlias, WorkspaceVariableRef,
 };
 use serde::{Deserialize, Serialize};
@@ -33,7 +33,7 @@ use tcl_compiler::analyser::types::{
     AutoPathEntry, AutoPathForm, ClassCommandFallback, ClassDef, ClassFactory, DefinitionAbort,
     DefinitionAbortKind, EnsembleSubcommandTarget, EnsembleTable, FactoryMember, FactoryWord,
     ManufacturerSpec, MemberRetractionRecord, MemberSide, MetaclassProvenance, MethodDef,
-    MixinSlot, PropertyDef, RenamedMember,
+    MixinSlot, PropertyDef, RenamedMember, TestNameUse,
 };
 use tcl_compiler::analyser::{Item, ItemId, ItemKind, ItemSig, ItemTree};
 use tcl_compiler::auto_path_eval::{PathConstantValue, PathConstantWrite};
@@ -786,6 +786,18 @@ row!(StoredNamespaceRef for WorkspaceNamespaceRef {
     declares: bool,
 } uri = (),);
 
+row!(StoredTestNameUse for TestNameUse {
+    kind: DefinedSymbolKind,
+    name: String,
+    span: Span,
+    spelled: bool,
+    defines: bool,
+} );
+
+row!(StoredTestName for WorkspaceTestName {
+    name: TestNameUse,
+} uri = (),);
+
 row!(StoredSource for WorkspaceSource {
     raw_path: String,
     range: Span,
@@ -892,6 +904,7 @@ row!(DocumentFacts for DocumentRecords {
     variable_refs: Vec<WorkspaceVariableRef>,
     variable_aliases: Vec<WorkspaceVariableAlias>,
     namespace_refs: Vec<WorkspaceNamespaceRef>,
+    test_names: Vec<WorkspaceTestName>,
     invocations: Vec<WorkspaceInvocation>,
     sources: Vec<WorkspaceSource>,
     path_constant_assignments: Vec<tcl_compiler::auto_path_eval::PathConstantWrite>,
@@ -1164,6 +1177,7 @@ fact_tables! {
     CommandDeletion: command_deletions => StoredCommandDeletion,
     CommandRetirement: command_retirements => StoredCommandRetirement,
     DefinedSymbol: defined_symbols => StoredDefinedSymbol,
+    TestName: test_names => StoredTestName,
 }
 
 fn location(span: Span) -> ChunkLocation {
