@@ -1963,21 +1963,32 @@ impl Analyser {
     /// Attach each read written above the first command that binds its
     /// variable (`if {[info exists v]} {…}; set v 1` in a loop), or in another
     /// `namespace eval` than the one that does, once the walk has bound every
-    /// variable of the frame.
+    /// variable of the frame. The others stay, for a document that binds them
+    /// in a script this frame passes to a procedure.
     pub(super) fn attach_early_var_reads(&mut self) {
-        for read in std::mem::take(&mut self.early_var_reads) {
-            let root = &self.result.global_scope;
-            let path = scope_at(root, &read.scope_path)
+        let root = &mut self.result.global_scope;
+        self.early_var_reads.retain_mut(|read| {
+            let reopened = scope_at(root, &read.scope_path)
                 .filter(|scope| !scope.variables.contains_key(&read.name))
-                .and_then(|_| path_of_reopened_variable(root, &read.scope_path, &read.name))
-                .unwrap_or(read.scope_path);
-            if let Some(var) = scope_at_mut(&mut self.result.global_scope, &path)
-                .and_then(|scope| scope.variables.get_mut(&read.name))
-            {
-                var.push_reference(read.span);
-                var.array_indices.extend(read.element);
-            }
-        }
+                .and_then(|_| path_of_reopened_variable(root, &read.scope_path, &read.name));
+            let path = reopened.as_deref().unwrap_or(&read.scope_path);
+            let Some(var) =
+                scope_at_mut(root, path).and_then(|scope| scope.variables.get_mut(&read.name))
+            else {
+                return true;
+            };
+            var.push_reference(read.span);
+            var.array_indices.extend(read.element.take());
+            false
+        });
+    }
+
+    /// [`Self::attach_early_var_reads`] for a body walked alone, whose other
+    /// reads the document takes over.
+    pub(super) fn attach_body_var_reads(&mut self, body_scope: &[usize]) {
+        self.attach_early_var_reads();
+        self.early_var_reads
+            .retain_mut(|read| read.relativise_scope(body_scope));
     }
 
     /// The variable names defined so far in the scope at `scope_path` —
@@ -2422,12 +2433,29 @@ pub(super) fn inner_of(source: &str, tok: Token) -> Option<(&str, u32)> {
 }
 
 /// A read of a name its frame had not bound yet when the walk reached it.
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq)]
 pub(in crate::analyser) struct EarlyVarRead {
     scope_path: Vec<usize>,
     name: String,
     element: Option<String>,
     span: Span,
+}
+
+impl EarlyVarRead {
+    /// Make the scope relative to `body_scope`: false when it is not inside.
+    fn relativise_scope(&mut self, body_scope: &[usize]) -> bool {
+        let inside = self.scope_path.starts_with(body_scope);
+        if inside {
+            self.scope_path.drain(..body_scope.len());
+        }
+        inside
+    }
+
+    /// Move a read of a body walked alone into the walk of its document.
+    pub(super) fn rebase(&mut self, offset: u32, body_scope: &[usize]) {
+        self.span = Span::new(self.span.start() + offset, self.span.end() + offset);
+        self.scope_path.splice(0..0, body_scope.iter().copied());
+    }
 }
 
 /// One collected read site: the variable word as written, where it is, and
