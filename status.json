@@ -1951,8 +1951,9 @@
     "note": "Tracks C213, C220, C222, C33, C39, C154, C155, C198. See the [residual issue index](notes/residual-issues.md) for linked evidence. Chunk 02 verified C213, C220, C222, C33, C39 and C198. 2026-12-17: verified on clean merged rust b1051336ca7185752f88791aa763386012543bda (PR #3092). The replay matches 340 native results, 280 CLI warning names, 56 settled LSP pairs and all 85 C213 source anchors. No W210 is suppressed. See notes/2954/chunk02-product/merged-b1051336 and [the merged verification](https://github.com/bitwisecook/tcl-lsp/issues/2954#issuecomment-7807991815). The reported W211 disappears and the store controls pass. One supplemental W210 at C33/a1.tcl has the enclosing computed-key anchor. C154 and C155 remain with chunk 14. 2026-12-18 chunk 14: C154 and C155 verified complete on clean merged `rust` `a43ece5f` (PR #3151); every tracked finding is verified and #2954 is closed. [Merged replay](notes/2954/C154-C155-merged-a43ece5f/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2954#issuecomment-7829837964). Independent validation of #3151: PASS ([report](notes/release-2.2.8/validation/chunk-14-2954/REPORT.md)). W230 precision 58% to 93% across 769 fixtures x 5 dialects with no new diagnostic of any code; corpus unchanged. Minor lost findings: #3171. Remaining gaps: #3172, #3173."
   },
   "2955": {
-    "status": "reproduced",
-    "note": "Tracks C218. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/2955#issuecomment-8220245427)"
   },
   "2956": {
     "status": "verified complete",
@@ -2129,16 +2130,18 @@
     "owner": "2.2.8 chunk 14"
   },
   "2997": {
-    "status": "investigating",
-    "note": "Tracks C28, C94, C183, C205, C207. See the [residual issue index](notes/residual-issues.md) for linked evidence. Chunk 12 verified C206 and reproduced C183, C205, C207 and the remaining C94 rows on fresh 32922c361. [Current replay](notes/2997/chunk-12/README.md). C28 upstream suites remain."
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/2997#issuecomment-8220269026)"
   },
   "2998": {
     "status": "investigating",
     "note": "Tracks C29, C30. See the [residual issue index](notes/residual-issues.md) for linked evidence. Chunk 12 ran the 154-case upstream matrix on fresh `32922c361`. [Release totals and failing IDs](notes/2998/chunk-12/README.md). Tcl 9.0.5 init finishes with three failures, tcltest still stops at file attributes, and Tcl 9.1 library startup stops at tcl::InitAutoPath. Runtime fixes remain."
   },
   "2999": {
-    "status": "investigating",
-    "note": "C35, C156 and the scalar-versus-counted float field repro are collected in [the binary controls](notes/2999/README.md). Chunk 12 reproduced both products on fresh `32922c361` across seven C Tcl builds. [Current baseline](notes/2999/chunk-12/README.md). C35 still differs on Tcl 8.4/8.5, the single-precision tie stays finite on every reference, and the uncounted double field still reads its argument as a list."
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/2999#issuecomment-8220893861)"
   },
   "3000": {
     "status": "investigating",
@@ -2150,8 +2153,9 @@
     "owner": "2.2.8 chunk 03"
   },
   "3002": {
-    "status": "investigating",
-    "note": "Tracks C44, C79, C80, C81, C84, C118. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-16 chunk 10 handoff. Five pinned releases replayed with fresh TclVM and standalone builds. Recheck C44 and C79 after the release package work merges. [Controls and results](notes/3002/chunk-10/README.md)."
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3002#issuecomment-8220271121)"
   },
   "3003": {
     "status": "verified complete",
@@ -2159,12 +2163,14 @@
     "note": "PR #3440 merged at `rust` `1fc9525817`. Clean merge build: every program is right. [Receipts](notes/release-2.2.8/chunk-04/merged-1fc952581/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3003#issuecomment-8044339797). Issue closed."
   },
   "3004": {
-    "status": "investigating",
-    "note": "Tracks C54, C159. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3004#issuecomment-8220894752)"
   },
   "3005": {
-    "status": "investigating",
-    "note": "Tracks C69, C70, C71, C72, C103, C123. See the [residual issue index](notes/residual-issues.md) for linked evidence. 2026-12-16 chunk 10 handoff. Pinned replay identifies the descendant lookup, coroutine suspension and namespace publication gaps. Recheck C71 and C121 after the release interpreter work merges. [Controls and results](notes/3005/chunk-10/README.md). 2026-12-20 chunk 10: Q10.8/A00.36 approves separate post-RC TclVM per-member compiler binding work. [Named follow-up with pinned probe](notes/3005/chunk-10/dict-ensemble-compiler-binding.md). Under Q10.7, the ordinary TclVM namespace-ensemble procedure arity wording is a post-RC follow-up. The paired built-in dict and ordinary user ensemble control uses the same Tcl procedure. [Control and pinned results](notes/3005/chunk-10/ordinary-ensemble-procedure-arity.md) [Issue evidence](https://github.com/bitwisecook/tcl-lsp/issues/3005#issuecomment-7888675654). Q10.11 defers TclVM arity wording for direct and ordinary alias dispatch, including the mapped zero-fixed wording exposed by C241. Fresh mainline and exact C241 comparison receipts establish identical functional results, statuses and error codes. [Scope and pinned evidence](notes/3005/chunk-10/alias-usage-wording.md). [Issue evidence for the Q10.11 wording follow-up](https://github.com/bitwisecook/tcl-lsp/issues/3005#issuecomment-7893050833)."
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3005#issuecomment-8220273043)"
   },
   "3006": {
     "status": "verified complete",
@@ -2190,8 +2196,9 @@
     "owner": "2.2.8 chunk 14"
   },
   "3011": {
-    "status": "investigating",
-    "note": "Tracks C144, C145. See the [residual issue index](notes/residual-issues.md) for linked evidence. Chunk 12 reproduced both standalone Tcl 8 issues on clean `32922c361`. TclVM and standalone Tcl 9 match. [Fresh replay](notes/3011/chunk-12/README.md)."
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3011#issuecomment-8220895667)"
   },
   "3012": {
     "status": "verified complete",
@@ -2210,8 +2217,9 @@
     "note": "Merged in #3509 (bdd432388) and replayed 2026-12-24; see notes/3015/chunk15-replay-bdd432388.md. Tracks C161. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "3016": {
-    "status": "investigating",
-    "note": "Tracks C182. See the [residual issue index](notes/residual-issues.md) for linked evidence. Chunk 12 reproduced both products on fresh `32922c361` across all seven C Tcl builds. The Tcl 8.4/8.5 255-digit and wrap controls differ; Tcl 8.6+ matches. [Current baseline](notes/3016/chunk-12/README.md)."
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3016#issuecomment-8220896645)"
   },
   "3017": {
     "status": "verified complete",
@@ -2299,9 +2307,9 @@
     "owner": "2.2.8 chunk 01"
   },
   "3071": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "unassigned",
-    "note": "Filed by the steward from the independent chunk 13 validation of #3063 on `rust` `8fd3a919`. TclVM `incr` parity gaps that predate #3063 (the first-parent build shows the same): C253 Tcl 8.4 top-level 32-bit wrap, C254 Tcl 8.6 errorCode `TCL VALUE INTEGER`, C255 Tcl 8.4 errorInfo for a literal missing array element, C256 Tcl 8.4 invalid-octal suffix, C257 literal `[incr a(k)]` bytecode (`incrScalarImm` vs `incrArrayImm`). Unmarked for 2.2.8. [Report](notes/release-2.2.8/validation/chunk-13/REPORT.md)"
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3071#issuecomment-8220274696)"
   },
   "3073": {
     "status": "verified complete",
@@ -2309,19 +2317,19 @@
     "note": "Filed by the steward from the independent chunk 10 validation of #3050 on `rust` `c9321c73`. C258. Also notes two pre-existing gaps (parent -errorinfo frame; 8.4/8.5 refusal errorCode). [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md) Marked (2.2.8) by the maintainer on 2026-12-16. Chunk 10 claimed the release item from `d2c967d87`. `4964b66f8` and `d9556aaa1` record the fail-first controls and five pinned references. [Chunk 10 receipt](notes/3073/README.md) Claimed by chunk 10 at 20:48Z on `codex/2.2.8-10-3073` from `d2c967d87`. Fresh baseline products reproduce all 18 supported-release failures. All 12 gated legacy runs match. The shared cleanup candidate is pushed at `91be4b29a`. [Raw baseline](notes/3073/baseline/baseline-pinned.json) Fresh products at `d391c2652` match all 30 new idle cases, 24 original supported-release runs, 60 review controls, ten interpreter-tree event controls and six active-unwind recovery cases. All 20 legacy refusals match the independently recorded product output. The contract is documented at `042642628`. [Candidate receipt](notes/3073/candidate/candidate-all-controls.log) The handoff keeps the pinned idle-unwind candidate and contract at `042642628`. Both local gates and full touched suites remain pending. [Chunk 10 handoff](notes/3073/chunk-10-handoff.md) Chunk 10 handed off at 21:23Z; no successor by 22:25Z, so it is in the pool. Start: `codex/2.2.8-10-3073` per `notes/3073/chunk-10-handoff.md`. 2026-12-20 chunk 10: Synced and pushed 31925b516 with rust fdeecbe76. Exact local gates are staged. Exact rust-check passed on 31925b516 with agreement for all 393 command backings. Prep-pr, owner suites and current exact product replay remain pending. C258 stays last in the release runtime merge sequence. [Current Rust gate](notes/3073/candidate/rust-check-31925b516.txt). 2026-12-20 chunk 10: Exact `31925b516` passed both local gates, 30 smokes, 393 command backings, 2,004 TclVM/shared-owner tests and 1,040 standalone tests. A rebuilt CLI passed freshness with zero diagnostics. Fresh products matched 130 exact controls and preserved all 20 legacy refusals. Published PR #3220 at `6e3ebdce09d91949503d70c2cf6fd3a1e345c4e3` with disjoint `rust` `db753102c` under Q05.5. Exact CI and review are running. C258 merges last under Q10.6 and requires a clean replay. [Receipts](notes/3073/published/README.md) [Exact CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/50660643688). Exact code review completed without findings. [Review](https://github.com/bitwisecook/tcl-lsp/pull/3220#issuecomment-7891776854). 2026-12-20 chunk 10: PR #3220 passed all eight required checks and clean exact review at `6e3ebdce0`. There are no open review threads. Q10.6 still places C258 last. Sync at the eligible turn and replay from a clean merged build. [CI and review receipts](notes/3073/published/README.md). 2026-12-21 chunk 10: #3220 publishes 7c2d8e9a after syncing current rust 7d0474922. Both exact local gates passed, with 30 smokes and 393 command backings. Fresh products match 130 ordinary comparisons plus 20 expected legacy refusals; the seven TclVM option-list deltas are identical to a fresh pre-C258 mainline build. The direct three-evaluation reporter and fresh CLI pass. Exact CI and review are running for the final runtime slot. [Sync receipt](notes/3073/synced-7c2d8e9ae/README.md). 2026-12-21 chunk 10: #3220 ordinary-merged as 033572f50c298ed5e0fb90f63aa8b43221aa874e after exact local gates, all eight required checks and clean review on 7c2d8e9a. Empty-target TclVM and standalone match the exact three-evaluation reporter, all 130 applicable native results and all 20 expected legacy refusals. Seven TclVM legacy option lists add aliases and exactly match fresh pre-C258 mainline. The fresh CLI reports zero diagnostics. [Clean merged replay](notes/3073/merged-033572f50/README.md) [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3073#issuecomment-7916758279)."
   },
   "3074": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "unassigned",
-    "note": "Filed by the steward from the independent chunk 10 validation of #3054 on `rust` `c9321c73`. C259–C263. [Report](notes/release-2.2.8/validation/chunk-10/REPORT.md)"
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3074#issuecomment-8220276634)"
   },
   "3076": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "unassigned",
-    "note": "Filed by the steward from the independent chunk 11 validation of #3068 on `rust` `d457b2d0`. C264. Unmarked for 2.2.8. [Report](notes/release-2.2.8/validation/chunk-11/REPORT.md)"
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3076#issuecomment-8220278827)"
   },
   "3077": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "unassigned",
-    "note": "Filed by the steward from the independent chunk 11 validation; all predate #3068. C265–C268. Unmarked. [Report](notes/release-2.2.8/validation/chunk-11/REPORT.md)"
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3077#issuecomment-8220280930)"
   },
   "3080": {
     "status": "verified complete",
@@ -2349,9 +2357,9 @@
     "note": "PR #3277 merged at `rust` `c70ddb11b8bf0904e2095c52312a8838a0e4d61f`. Clean merge build: 270 of 270 replay rows match (110 before) and all 2,140 of the original validation on five pinned Tcl releases, and no row of the #3235, #3230 and #3229 programs is worse. W210 controls unchanged under `tcl_probe.py --require-fresh`. [Receipts](notes/3244/chunk03/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3087#issuecomment-7994482050). Issue closed."
   },
   "3089": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "unassigned",
-    "note": "Filed by chunk 03 while replaying #3080 (#3086); predates #3086 (`c2241595`). Miscompile. C276. The #3086 validation adds `switch -- [expr {$c || [set r 1]}]`, `puts [expr ...]` and `if {[expr ...]}` shapes (comment on #3089)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3089#issuecomment-8220285181)"
   },
   "3098": {
     "status": "verified complete",
@@ -2419,9 +2427,9 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3111#issuecomment-8201503142)"
   },
   "3108": {
-    "status": "investigating",
+    "status": "verified complete",
     "owner": "unassigned",
-    "note": "Filed by chunk 01 while working #1655 (PR #3107); predates it on rust 67b9a2b7. Unmarked."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3108#issuecomment-8220291659)"
   },
   "3114": {
     "status": "verified complete",
@@ -2544,9 +2552,9 @@
     "note": "Filed or triaged by the steward. C311. In #3102's claimed area; maintainer asked. 2026-12-23: verified on clean merged `rust` `1366858ed3` (PR #3242). [Replay](notes/release-2.2.8/validation/chunk-02-restart-3242/README.md)"
   },
   "3146": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "unassigned",
-    "note": "Filed or triaged by the steward. C312. In #3103's claimed area; LSP-only."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3146#issuecomment-8220898415)"
   },
   "3147": {
     "status": "reproduced",
@@ -2579,19 +2587,19 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3155#issuecomment-8201494739)"
   },
   "3156": {
-    "status": "reproduced",
-    "note": "Filed from 2.2.8 independent validation; see findings.json.",
-    "owner": "unassigned"
+    "status": "verified complete",
+    "owner": "unassigned",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3156#issuecomment-8220498259)"
   },
   "3157": {
-    "status": "reproduced",
-    "note": "Filed from 2.2.8 independent validation; see findings.json.",
-    "owner": "unassigned"
+    "status": "verified complete",
+    "owner": "unassigned",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3157#issuecomment-8220499819)"
   },
   "3158": {
-    "status": "reproduced",
-    "note": "Filed from 2.2.8 independent validation; see findings.json.",
-    "owner": "unassigned"
+    "status": "verified complete",
+    "owner": "unassigned",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3158#issuecomment-8220501543)"
   },
   "3159": {
     "status": "verified complete",
@@ -2624,9 +2632,9 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3164#issuecomment-8014099802)"
   },
   "3165": {
-    "status": "reproduced",
-    "note": "Filed from 2.2.8 independent validation; see findings.json.",
-    "owner": "unassigned"
+    "status": "verified complete",
+    "owner": "unassigned",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3165#issuecomment-8220503161)"
   },
   "3166": {
     "status": "verified complete",
@@ -2694,19 +2702,19 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3178#issuecomment-8201506800)"
   },
   "3179": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "chunk 17 (gated until after 2.2.8)",
-    "note": "From chunk 17's #3174 Phase 1 measurements; out of #3174 scope by the maintainer's decision (Q17.1). Chunk 17 to add paired benchmarks."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3179#issuecomment-8220504700)"
   },
   "3180": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "chunk 17 (gated until after 2.2.8)",
-    "note": "From chunk 17's #3174 Phase 1 measurements; out of #3174 scope by the maintainer's decision (Q17.1). Chunk 17 to add paired benchmarks."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3180#issuecomment-8220506237)"
   },
   "3181": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "chunk 17 (gated until after 2.2.8)",
-    "note": "From chunk 17's #3174 Phase 1 measurements; out of #3174 scope by the maintainer's decision (Q17.1). Chunk 17 to add paired benchmarks."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3181#issuecomment-8220507736)"
   },
   "3184": {
     "status": "verified complete",
@@ -2714,9 +2722,9 @@
     "note": "Filed from board Q03.5; older than #3149 (b1051336 folds the same way). (2.2.8) question to the maintainer. 2026-12-18: (2.2.8) by the maintainer; chunk 03 after #3168. 2026-12-18: #3193 merged as c994f2eb, chunk replay recorded, closed."
   },
   "3186": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "unassigned",
-    "note": "Filed from the #3182 validation. Older; runtime error text only."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3186#issuecomment-8220509484)"
   },
   "3188": {
     "status": "verified complete",
@@ -2754,9 +2762,9 @@
     "note": "C352. Filed from the #3120 validation; regression from #3120 (residual of final-review F2). (2.2.8) question to the maintainer. 2026-12-18: (2.2.8) by the maintainer, owner chunk 01. 2026-12-19: [PR #3201](https://github.com/bitwisecook/tcl-lsp/pull/3201) merged by the steward as fdeecbe7. Fixed by PR #3201. The clean replay of merged rust (fresh build of fdeecbe7 in a separate worktree) matches pinned tclsh 8.4.20/8.5.19/8.6.18/9.0.5/9.1.0 in all 50 combinations: the 9 stock-absent names plus `puts` on tcl8.4-9.1. A rename onto a name tclsh lacks has no E001/E002 and the stale call keeps W123; `unload` (8.5+), `timerate` (9.0+) and `puts` still refuse. The 3 issue_3199 regressions pass (notes/3199/replay-fdeecbe7.txt). Chunk replay recorded (A01.48), closed."
   },
   "3202": {
-    "status": "fixing",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 06",
-    "note": "PR #3643 merged with #3693 at `rust` `e7bc2978d0`. Clean merge build: every case of chunk 06's replay is right. [Receipts](notes/release-2.2.8/chunk-06/merged-e7bc2978d0/README.md). The steward closes the issue after its own checks on the merged tree."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3202#issuecomment-8220511138)"
   },
   "3222": {
     "status": "verified complete",
@@ -2824,14 +2832,14 @@
     "note": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. Unmarked, outside 2.2.8; not a regression from v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3251)"
   },
   "3252": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. Unmarked, outside 2.2.8; not a regression from v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3252)"
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3252#issuecomment-8220519686)"
   },
   "3253": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Filed by chunk 02 with pinned Tcl results on `rust` `ccf302b48` plus PR #3242. Unmarked, outside 2.2.8; not a regression from v2.2.7. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3253)"
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3253#issuecomment-8220521274)"
   },
   "3254": {
     "status": "verified complete",
@@ -2844,14 +2852,14 @@
     "note": "PR #3544 merged at `rust` `ea9518b66e`. Clean merge build: every case is right. [Receipts](notes/release-2.2.8/chunk-09-3544/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3255#issuecomment-8047428491). Confirmed by the steward. Issue closed."
   },
   "3265": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Filed by chunk 02 with pinned Tcl results. New since v2.2.7; unmarked by A00.89. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3265)"
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3265#issuecomment-8220528535)"
   },
   "3266": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Filed by chunk 02 with pinned Tcl results. New since v2.2.7; unmarked by A00.89. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3266)"
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3266#issuecomment-8220530786)"
   },
   "3270": {
     "status": "verified complete",
@@ -2884,14 +2892,14 @@
     "note": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3288#issuecomment-8220555374). Issue closed."
   },
   "3290": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Filed by chunk 02 with pinned Tcl results. Unmarked, after 2.2.8 (A00.93). Fix parked on `claude/2.2.8-02-3290`. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3290)"
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3290#issuecomment-8220557765)"
   },
   "3291": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Filed by chunk 02 with pinned Tcl results. Rare spelling. Unmarked, after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3291)"
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3291#issuecomment-8220560305)"
   },
   "3295": {
     "status": "verified complete",
@@ -2914,9 +2922,9 @@
     "note": "PR #3300 merged at `rust` `d359562a54b4cf66cd9e559d74f684b4546d2a7f`. Clean merge build: 960 of 960 replay rows of 96 programs match on five pinned Tcl releases, and no row of the #3244, #3087, #3235, #3230 and #3229 programs is worse. W210 checked under `tcl_probe.py --require-fresh`. [Receipts](notes/3281/chunk03/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3281#issuecomment-8005519895). Issue closed."
   },
   "3381": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Also in v2.2.7. Milestone and owner asked in Q02.18. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3381)"
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3381#issuecomment-8220594857)"
   },
   "3368": {
     "status": "verified complete",
@@ -3309,14 +3317,14 @@
     "note": "PR #3438 merged at `rust` `bbe237a204` and replayed from a clean build. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md). The steward closes the issue after its own replay."
   },
   "3566": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 08",
-    "note": "`upvar` through a helper's `uplevel` script or `apply`; O126 deletes the store. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3566#issuecomment-8221090827)"
   },
   "3567": {
-    "status": "reproduced",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 08",
-    "note": "Find References misses a call in a pack body right after both files open. [Receipts](notes/release-2.2.8/chunk-08/merged-bbe237a20/README.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3567#issuecomment-8221091422)"
   },
   "3228": {
     "status": "verified complete",
@@ -3329,19 +3337,19 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3247": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 11",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3247#issuecomment-8220517783)"
   },
   "3257": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 11",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3257#issuecomment-8220523220)"
   },
   "3258": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 11",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3258#issuecomment-8220524928)"
   },
   "3259": {
     "status": "reported",
@@ -3354,9 +3362,9 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3261": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 11",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3261#issuecomment-8220526658)"
   },
   "3267": {
     "status": "reported",
@@ -3364,9 +3372,9 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3268": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 11",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3268#issuecomment-8220532613)"
   },
   "3271": {
     "status": "verified complete",
@@ -3374,9 +3382,9 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3271#issuecomment-8201473619)"
   },
   "3272": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 01",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3272#issuecomment-8220536879)"
   },
   "3274": {
     "status": "verified complete",
@@ -3384,14 +3392,14 @@
     "note": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3274#issuecomment-8220538843). Issue closed."
   },
   "3276": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 11",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3276#issuecomment-8220545075)"
   },
   "3283": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3283#issuecomment-8220552979)"
   },
   "3284": {
     "status": "reported",
@@ -3399,14 +3407,14 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3296": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3296#issuecomment-8220562614)"
   },
   "3297": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3297#issuecomment-8220564746)"
   },
   "3313": {
     "status": "verified complete",
@@ -3414,19 +3422,19 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3313#issuecomment-8001092064)"
   },
   "3321": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 11",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3321#issuecomment-8220566495)"
   },
   "3322": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3322#issuecomment-8220569045)"
   },
   "3323": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3323#issuecomment-8220571411)"
   },
   "3327": {
     "status": "verified complete",
@@ -3434,34 +3442,34 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3327#issuecomment-8201480062)"
   },
   "3338": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3338#issuecomment-8220573237)"
   },
   "3343": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3343#issuecomment-8220575645)"
   },
   "3344": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 01",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3344#issuecomment-8220577708)"
   },
   "3345": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3345#issuecomment-8220580258)"
   },
   "3346": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3346#issuecomment-8220582344)"
   },
   "3347": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3347#issuecomment-8220584445)"
   },
   "3359": {
     "status": "verified complete",
@@ -3469,49 +3477,49 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3359#issuecomment-8201480787)"
   },
   "3363": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 11",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3363#issuecomment-8220586938)"
   },
   "3364": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 11",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3364#issuecomment-8220588922)"
   },
   "3366": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 11",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3366#issuecomment-8220591013)"
   },
   "3371": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3371#issuecomment-8220593059)"
   },
   "3395": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3395#issuecomment-8220900031)"
   },
   "3396": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3396#issuecomment-8220901875)"
   },
   "3397": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3397#issuecomment-8220903730)"
   },
   "3400": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3400#issuecomment-8220905418)"
   },
   "3401": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3401#issuecomment-8220907109)"
   },
   "3403": {
     "status": "verified complete",
@@ -3524,19 +3532,19 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3406": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3406#issuecomment-8220908906)"
   },
   "3407": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3407#issuecomment-8220910644)"
   },
   "3408": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3408#issuecomment-8220912827)"
   },
   "3409": {
     "status": "verified complete",
@@ -3544,29 +3552,29 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3409#issuecomment-8201485298)"
   },
   "3411": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3411#issuecomment-8220914900)"
   },
   "3412": {
-    "status": "fixing",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 06",
-    "note": "PR #3643 merged with #3693 at `rust` `e7bc2978d0`. Clean merge build: every case of chunk 06's replay is right. [Receipts](notes/release-2.2.8/chunk-06/merged-e7bc2978d0/README.md). The steward closes the issue after its own checks on the merged tree."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3412#issuecomment-8220916818)"
   },
   "3413": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3413#issuecomment-8220918692)"
   },
   "3415": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3415#issuecomment-8220920355)"
   },
   "3416": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3416#issuecomment-8220922559)"
   },
   "3420": {
     "status": "verified complete",
@@ -3579,19 +3587,19 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3426#issuecomment-8201476258)"
   },
   "3436": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3436#issuecomment-8220925216)"
   },
   "3437": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3437#issuecomment-8220927600)"
   },
   "3443": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3443#issuecomment-8220930079)"
   },
   "3450": {
     "status": "verified complete",
@@ -3599,9 +3607,9 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3450#issuecomment-8201475375)"
   },
   "3453": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3453#issuecomment-8220932541)"
   },
   "3454": {
     "status": "verified complete",
@@ -3614,29 +3622,29 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3455#issuecomment-8201489806)"
   },
   "3461": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3461#issuecomment-8220934966)"
   },
   "3462": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 17",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3462#issuecomment-8220937505)"
   },
   "3468": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 07",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3468#issuecomment-8220940604)"
   },
   "3469": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 07",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3469#issuecomment-8220942614)"
   },
   "3470": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3470#issuecomment-8220944801)"
   },
   "3471": {
     "status": "reported",
@@ -3659,34 +3667,34 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3475#issuecomment-8201490770)"
   },
   "3482": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3482#issuecomment-8220949989)"
   },
   "3483": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3483#issuecomment-8220952707)"
   },
   "3484": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3484#issuecomment-8220955239)"
   },
   "3485": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3485#issuecomment-8220957301)"
   },
   "3486": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3486#issuecomment-8220959351)"
   },
   "3487": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3487#issuecomment-8220962945)"
   },
   "3489": {
     "status": "verified complete",
@@ -3734,34 +3742,34 @@
     "note": "Merged in #3643, measured or replayed on a clean build of merged `rust` (e7bc2978d0) and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3500#issuecomment-8220979505)"
   },
   "3502": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 11",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3502#issuecomment-8220966290)"
   },
   "3504": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 10",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3504#issuecomment-8220968019)"
   },
   "3506": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3506#issuecomment-8220969483)"
   },
   "3507": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3507#issuecomment-8220971080)"
   },
   "3512": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 11",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3512#issuecomment-8220972755)"
   },
   "3514": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3514#issuecomment-8220974520)"
   },
   "3515": {
     "status": "verified complete",
@@ -3779,9 +3787,9 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3517#issuecomment-8201479095)"
   },
   "3518": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 11",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3518#issuecomment-8220976184)"
   },
   "3519": {
     "status": "reported",
@@ -3789,24 +3797,24 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3520": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 04",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3520#issuecomment-8220977897)"
   },
   "3521": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 04",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3521#issuecomment-8220979581)"
   },
   "3523": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3523#issuecomment-8220981298)"
   },
   "3524": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3524#issuecomment-8220982950)"
   },
   "3528": {
     "status": "verified complete",
@@ -3814,9 +3822,9 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3528#issuecomment-8201511561)"
   },
   "3529": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 11",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3529#issuecomment-8220984622)"
   },
   "3530": {
     "status": "reported",
@@ -3824,14 +3832,14 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3531": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 04",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3531#issuecomment-8220986174)"
   },
   "3532": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3532#issuecomment-8220987649)"
   },
   "3533": {
     "status": "reported",
@@ -3839,24 +3847,24 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3535": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3535#issuecomment-8220989121)"
   },
   "3536": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 11",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3536#issuecomment-8220990622)"
   },
   "3537": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 11",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3537#issuecomment-8220992210)"
   },
   "3538": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 07",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3538#issuecomment-8220993856)"
   },
   "3539": {
     "status": "partly fixed",
@@ -3864,19 +3872,19 @@
     "note": "PR #3643 merged with #3693 at `rust` `e7bc2978d0`. Clean merge build: every case of chunk 06's replay is right. [Receipts](notes/release-2.2.8/chunk-06/merged-e7bc2978d0/README.md). The five programs of the issue's table follow in pull request 6."
   },
   "3540": {
-    "status": "fixing",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 06",
-    "note": "PR #3643 merged with #3693 at `rust` `e7bc2978d0`. Clean merge build: every case of chunk 06's replay is right. [Receipts](notes/release-2.2.8/chunk-06/merged-e7bc2978d0/README.md). The steward closes the issue after its own checks on the merged tree."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3540#issuecomment-8220995496)"
   },
   "3541": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3541#issuecomment-8220997367)"
   },
   "3542": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 05",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3542#issuecomment-8220998820)"
   },
   "3546": {
     "status": "verified complete",
@@ -3889,9 +3897,9 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3550": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 17",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3550#issuecomment-8221000761)"
   },
   "3551": {
     "status": "reported",
@@ -3899,19 +3907,19 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3552": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 17",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3552#issuecomment-8221002599)"
   },
   "3555": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 09",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3555#issuecomment-8221004094)"
   },
   "3556": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 17",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3556#issuecomment-8221006070)"
   },
   "3557": {
     "status": "verified complete",
@@ -3919,24 +3927,24 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3557#issuecomment-8201496700)"
   },
   "3559": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3559#issuecomment-8221007902)"
   },
   "3560": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 11",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3560#issuecomment-8221009461)"
   },
   "3561": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 11",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3561#issuecomment-8221011067)"
   },
   "3562": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 11",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3562#issuecomment-8221012494)"
   },
   "3563": {
     "status": "reported",
@@ -3949,14 +3957,14 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3565": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3565#issuecomment-8221014033)"
   },
   "3568": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 08",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3568#issuecomment-8052008452)"
   },
   "3569": {
     "status": "reported",
@@ -3964,9 +3972,9 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3570": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3570#issuecomment-8221015515)"
   },
   "3571": {
     "status": "verified complete",
@@ -3989,14 +3997,14 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3582": {
-    "status": "fixing",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 06",
-    "note": "PR #3643 merged with #3693 at `rust` `e7bc2978d0`. Clean merge build: every case of chunk 06's replay is right. [Receipts](notes/release-2.2.8/chunk-06/merged-e7bc2978d0/README.md). The steward closes the issue after its own checks on the merged tree."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3582#issuecomment-8221018002)"
   },
   "3586": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 17",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3586#issuecomment-8221019550)"
   },
   "3590": {
     "status": "reported",
@@ -4004,9 +4012,9 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3591": {
-    "status": "fixing",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 06",
-    "note": "PR #3643 merged with #3693 at `rust` `e7bc2978d0`. Clean merge build: every case of chunk 06's replay is right. [Receipts](notes/release-2.2.8/chunk-06/merged-e7bc2978d0/README.md). The steward closes the issue after its own checks on the merged tree."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3591#issuecomment-8221021130)"
   },
   "3592": {
     "status": "reported",
@@ -4209,24 +4217,24 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3594": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 08",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3594#issuecomment-8221087596)"
   },
   "3595": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 08",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3595#issuecomment-8221088159)"
   },
   "3596": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 08",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3596#issuecomment-8221088721)"
   },
   "3597": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 08",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3597#issuecomment-8221089191)"
   },
   "3598": {
     "status": "reported",
@@ -4254,19 +4262,19 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3603": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 08",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3603#issuecomment-8221089738)"
   },
   "3604": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 08",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3604#issuecomment-8221090292)"
   },
   "3605": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "TclOO",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3605#issuecomment-8221022777)"
   },
   "3606": {
     "status": "reported",
@@ -4364,9 +4372,9 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3626": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 13",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3626#issuecomment-8221024465)"
   },
   "3628": {
     "status": "reported",
@@ -4384,9 +4392,9 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3631": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 14",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3631#issuecomment-8221025966)"
   },
   "3634": {
     "status": "reported",
@@ -4399,19 +4407,19 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3636": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3636#issuecomment-8221027775)"
   },
   "3637": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3637#issuecomment-8221029339)"
   },
   "3638": {
-    "status": "reported",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 03",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3638#issuecomment-8221030962)"
   },
   "3639": {
     "status": "reported",
@@ -4419,8 +4427,333 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3204": {
-    "status": "fixing",
+    "status": "verified complete",
     "owner": "2.2.8 chunk 06",
-    "note": "PR #3643 merged with #3693 at `rust` `e7bc2978d0`. Clean merge build: every case of chunk 06's replay is right. [Receipts](notes/release-2.2.8/chunk-06/merged-e7bc2978d0/README.md). Accepted limit: a stock command that the registry does not name, such as `::tcl::string::cat`, still counts as a free name. The steward closes the issue after its own checks on the merged tree."
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3204#issuecomment-8220512711)"
+  },
+  "3640": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 16",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3641": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 16",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3645": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 12",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3647": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 12",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3649": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 06",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3650": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 12",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3651": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 02",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3653": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 12",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3656": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 01",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3657": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 17",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3659": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 11",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3663": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 02",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3664": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 16",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3665": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 16",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3669": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 09",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3671": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 09",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3673": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 02",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3675": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 03",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3677": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 02",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3681": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 14",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3682": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 05",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3683": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 14",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3684": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 13",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3685": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 11",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3688": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 04",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3689": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 04",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3691": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 03",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3692": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 14",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3694": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 16",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3699": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 04",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3701": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 12",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3702": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 13",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3703": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 13",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3704": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 13",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3705": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 13",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3706": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 13",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3707": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 13",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3708": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 13",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3709": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 13",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3710": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 13",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3711": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 13",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3712": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 13",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3713": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 13",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3714": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 13",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3715": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 13",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3716": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 02",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3718": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 02",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3719": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 11",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3720": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 08",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3721": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 08",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3722": {
+    "status": "reported",
+    "owner": "2.2.8 chunk 08",
+    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+  },
+  "3642": {
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3642#issuecomment-8221032645)"
+  },
+  "3644": {
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3644#issuecomment-8221034287)"
+  },
+  "3654": {
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3654#issuecomment-8221036011)"
+  },
+  "3655": {
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3655#issuecomment-8221037699)"
+  },
+  "3660": {
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3660#issuecomment-8221039304)"
+  },
+  "3662": {
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3662#issuecomment-8221040923)"
+  },
+  "3666": {
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3666#issuecomment-8221042451)"
+  },
+  "3667": {
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3667#issuecomment-8221044152)"
+  },
+  "3668": {
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3668#issuecomment-8221045881)"
+  },
+  "3670": {
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3670#issuecomment-8221047434)"
+  },
+  "3672": {
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3672#issuecomment-8221049133)"
+  },
+  "3678": {
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3678#issuecomment-8221050950)"
+  },
+  "3686": {
+    "status": "verified complete",
+    "owner": "see the issue",
+    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3686#issuecomment-8221052790)"
+  },
+  "3680": {
+    "status": "closed as duplicate",
+    "owner": "see the issue",
+    "note": "[Duplicate of #3683](https://github.com/bitwisecook/tcl-lsp/issues/3680)."
   }
 }
