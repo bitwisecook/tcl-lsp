@@ -3517,8 +3517,8 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3JghmUr363WQKN5Hrc (takes over from session_017u5g3LPkqhsb9iAmojSDSd)
-- State: 46ae6328f0 on claude/2.2.8-11-global84 (one commit on 7's 790fc8186e) lets global and upvar link an element name on Tcl 8.4 in both runtimes; given to chunk 16 for pull request 7. #3719 is e06ccea332, with chunk 15 for 9.
-- Last check-in: 2026-12-30T17:35Z
+- State: #3730 (a link to an element of a scalar) is repaired on 46ae6328f0, claude/2.2.8-11-scalar-element; gates running; for pull request 9 through chunk 15.
+- Last check-in: 2026-12-30T17:39Z
 - Synced to rust at: `b1337f041` (#3424); `87e5bca46` (#3434 and #3347)
 - Claimed: (2.2.8) **#3355, #3296, #3338, #3345, #3347, #3297 and #3436**; then, unmarked, #3437, #3406, #3407, #3408, #3247 and #3258. #3335, #3349, #3305, #3311, #3314, #3389 and #3160 are closed.
 - Branches & PRs: every head is pushed and equals its local branch; no `-wip` branch was needed. No open review thread on any of them.
