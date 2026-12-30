@@ -99,7 +99,7 @@ use crate::ranges::{
     INVALID_CHARACTER_IN_ARRAY_INDEX, MISSING_CLOSE_BRACE_FOR_VAR, VarRefFault, close_quote_offset,
     command_substitution_end_bytes,
 };
-use crate::substitution::backslash_subst_in;
+use crate::substitution::{backslash_subst_in, decode_escape_bytes};
 
 /// C Tcl's error for a `"`-delimited word that never finds its closing quote
 /// (`Tcl_ParseQuotedString` → `TCL_PARSE_MISSING_QUOTE`, `tclParse.c`).
@@ -209,6 +209,10 @@ pub struct SubstFlags {
     /// `[` in a compiled word is always data (`expr {$ch eq "\["}`), never
     /// a parse error to re-raise.
     pub unclosed_bracket_is_data: bool,
+    /// Whether the text is a runtime's Tcl value, whose escapes may name a
+    /// lone surrogate, rather than source read as Rust text, where that is
+    /// U+FFFD.
+    pub tcl_values: bool,
 }
 
 impl Default for SubstFlags {
@@ -220,6 +224,7 @@ impl Default for SubstFlags {
             backslashes: true,
             bare_var_refs: true,
             unclosed_bracket_is_data: false,
+            tcl_values: false,
         }
     }
 }
@@ -235,6 +240,7 @@ impl SubstFlags {
             backslashes: true,
             bare_var_refs: false,
             unclosed_bracket_is_data: true,
+            tcl_values: false,
         }
     }
 }
@@ -906,7 +912,9 @@ fn flush_text<'s>(
 ) {
     if end > start {
         let run = &src[start..end];
-        let text = if flags.backslashes {
+        let text = if flags.backslashes && flags.tcl_values && run.contains(&b'\\') {
+            Cow::Owned(decode_value_bytes(run, escapes))
+        } else if flags.backslashes {
             decode_bytes_in(run, escapes)
         } else {
             Cow::Borrowed(run)
@@ -932,6 +940,53 @@ fn decode_bytes_in(raw: &[u8], escapes: EscapeSyntax) -> Cow<'_, [u8]> {
     match backslash_subst_in(s, escapes) {
         Cow::Borrowed(b) => Cow::Borrowed(b.as_bytes()),
         Cow::Owned(o) => Cow::Owned(o.into_bytes()),
+    }
+}
+
+/// Decode the escapes of a Tcl value, keeping a surrogate in its three bytes.
+fn decode_value_bytes(raw: &[u8], escapes: EscapeSyntax) -> Vec<u8> {
+    let mut out: Vec<u8> = Vec::with_capacity(raw.len());
+    let mut pos = 0;
+    while let Some(offset) = raw[pos..].iter().position(|&byte| byte == b'\\') {
+        let start = pos + offset;
+        out.extend_from_slice(&raw[pos..start]);
+        let (end, point) = decode_escape_bytes(raw, start, escapes, value_codepoint);
+        push_value_codepoint(&mut out, point);
+        pos = end;
+    }
+    out.extend_from_slice(&raw[pos..]);
+    out
+}
+
+/// The code point `bytes` starts with, a surrogate included, and its width.
+fn value_codepoint(bytes: &[u8]) -> (u32, usize) {
+    let width = match bytes.first() {
+        Some(0xc0..=0xdf) => 2,
+        Some(0xe0..=0xef) => 3,
+        Some(0xf0..=0xf7) => 4,
+        _ => 1,
+    };
+    let Some((&lead, rest)) = bytes.get(..width).and_then(<[u8]>::split_first) else {
+        return (u32::from(char::REPLACEMENT_CHARACTER), 1);
+    };
+    let lead = u32::from(lead) & if width == 1 { 0xff } else { 0x7f >> width };
+    let point = rest
+        .iter()
+        .fold(lead, |point, byte| (point << 6) | u32::from(byte & 0x3f));
+    (point, width)
+}
+
+fn push_value_codepoint(out: &mut Vec<u8>, point: u32) {
+    if (0xd800..=0xdfff).contains(&point) {
+        let [low, mid, ..] = point.to_le_bytes();
+        out.extend([
+            0xed,
+            0x80 | ((mid & 0x0f) << 2) | (low >> 6),
+            0x80 | (low & 0x3f),
+        ]);
+    } else {
+        let ch = char::from_u32(point).unwrap_or(char::REPLACEMENT_CHARACTER);
+        out.extend_from_slice(ch.encode_utf8(&mut [0; 4]).as_bytes());
     }
 }
 

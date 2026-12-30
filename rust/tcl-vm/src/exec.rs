@@ -5373,7 +5373,7 @@ impl Vm {
                         .ok()
                         .and_then(|i| text.unit_at(model, i))
                         .map_or_else(Value::empty, |point| {
-                            Value::text(tcl_syntax::text::TclText::from_codepoints([point]))
+                            tcl_cmd_core::string::unit_value(self, &string, point)
                         }),
                 );
             }
@@ -5492,21 +5492,16 @@ impl Vm {
             // `INST_STR_TRIM` and its one-sided forms leave the value itself
             // where nothing is trimmed.
             Op::STR_TRIM | Op::STR_TRIM_LEFT | Op::STR_TRIM_RIGHT => {
-                let chars = pop(f).to_str();
+                let chars = pop(f);
                 let value = pop(f);
-                let s = value.to_str();
-                let set: Vec<char> = chars.chars().collect();
-                let pred = |c: char| set.contains(&c);
-                let out = match instr.op {
-                    Op::STR_TRIM => s.trim_matches(pred),
-                    Op::STR_TRIM_LEFT => s.trim_start_matches(pred),
-                    _ => s.trim_end_matches(pred),
+                let (left, right) = match instr.op {
+                    Op::STR_TRIM => (true, true),
+                    Op::STR_TRIM_LEFT => (true, false),
+                    _ => (false, true),
                 };
-                if out.len() == s.len() {
-                    f.stack.push(value);
-                } else {
-                    f.stack.push(Value::string(out));
-                }
+                let out = tcl_cmd_core::string::trim(self, &value, Some(&chars), left, right);
+                let trims = out.to_text() != value.to_text();
+                f.stack.push(if trims { out } else { value });
             }
 
             // Numeric/boolean coercion checks (expr result validation)

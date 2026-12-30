@@ -1811,9 +1811,11 @@ impl Interp {
     }
 
     /// Replace the system encoding used to initialise subsequently opened
-    /// channels. Existing channel handles retain their own configuration.
+    /// channels. Channels already used keep their own configuration.
     pub(crate) fn set_system_encoding(&self, encoding: tcl_cmd_core::encoding::Encoding) {
-        self.channels.borrow().set_system_encoding(encoding);
+        self.channels
+            .borrow()
+            .set_system_encoding(self.runtime_version(), encoding);
     }
 
     /// The dialect profile this interpreter validates its command surface
@@ -8662,6 +8664,8 @@ impl Interp {
         script: &[u8],
         mut report: impl FnMut(&mut Self, &[u8]),
     ) -> tcl_runtime_api::ScriptCompletion {
+        // Reading the script uses the standard channels.
+        let _ = self.channels.borrow().config(b"stdin");
         let mut completion = tcl_runtime_api::ScriptCompletion::new(
             tcl_runtime_api::Code::Ok,
             Vec::new(),

@@ -90,6 +90,7 @@ pub fn scan(src: &[u8], flags: SubstFlags, config: LexerConfig) -> WordBody<'_> 
             // Source `subst` reads every `$name` spelling C does, and an
             // unclosed `[` keeps C's parse error.
             bare_var_refs: true,
+            tcl_values: true,
             ..tcl_lexer::word_parts::SubstFlags::default()
         },
         config,

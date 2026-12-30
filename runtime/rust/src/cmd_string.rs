@@ -287,8 +287,8 @@ fn compiled_string(
                 crate::list::read_as_string(pattern);
                 crate::list::read_as_string(string);
             }
-            let pattern = String::from_utf8_lossy(&obj_bytes(pattern)).into_owned();
-            let string = String::from_utf8_lossy(&obj_bytes(string)).into_owned();
+            let pattern = tcl_syntax::value::ValueOps::as_text(interp, &pattern).to_unicode();
+            let string = tcl_syntax::value::ValueOps::as_text(interp, &string).to_unicode();
             let read = if string_typed {
                 tcl_syntax::glob::string_case_match_in
             } else {
@@ -353,6 +353,12 @@ fn compiled_string_replace(
         Settlement::Unchanged => interp.set_result(argv[2]),
         Settlement::Replacement => interp.set_result(replacement?),
         Settlement::Empty => interp.set_result_bytes(b""),
+        // The parts either side, joined: of a byte array they are byte arrays.
+        Settlement::Ranges
+            if replacement.is_none() && crate::bytearray::pure_bytes(argv[2]).is_some() =>
+        {
+            return compiled_byte_replacement(interp, argv);
+        }
         Settlement::Ranges => return None,
         Settlement::Runtime => {
             return Some(
@@ -365,6 +371,27 @@ fn compiled_string_replace(
                 },
             );
         }
+    }
+    Some(Code::Ok)
+}
+
+/// `string replace` without a new string on a pure byte array, with indices
+/// the release has compiled.
+fn compiled_byte_replacement(interp: &mut Interp, argv: &[*mut TclObj]) -> Option<Code> {
+    let bytes = crate::bytearray::pure_bytes(argv[2])?;
+    let numbers = interp.runtime_version().number_syntax();
+    let index = |word: *mut TclObj| {
+        let word = String::from_utf8(obj_bytes(word)).ok()?;
+        tcl_cmd_core::index::resolve_with(&word, bytes.len(), numbers).ok()
+    };
+    let span =
+        tcl_cmd_core::string::replacement_span(index(argv[3])?, index(argv[4])?, bytes.len());
+    match span {
+        Some(span) => {
+            let kept = [&bytes[..span.start], &bytes[span.end..]].concat();
+            interp.set_result(crate::bytearray::new_byte_array(&kept));
+        }
+        None => interp.set_result(argv[2]),
     }
     Some(Code::Ok)
 }
