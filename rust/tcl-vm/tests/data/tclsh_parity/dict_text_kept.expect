@@ -39,6 +39,24 @@ key 1 {wrong # args: should be "dict filter dictionary key globPattern"}
 value 1 {wrong # args: should be "dict filter dictionary value globPattern"}
 {value *} 0 {a 1 b 2}
 {key *} 0 {a 1 b 2}
+{dict incr D a x} a 1 {missing value to go with key} a
+{dict incr D a x} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict incr D a x} {x {a b c}} 1 {expected integer but got "x"} {x {a b c}}
+{dict incr D x y} a 1 {missing value to go with key} a
+{dict incr D x y} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict incr D x y} {x {a b c}} 1 {expected integer but got "a b c"} {x {a b c}}
+{dict lappend D a 1} a 1 {missing value to go with key} a
+{dict lappend D a 1} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict lappend D a 1} {x {a b c}} 0 {x {a b c} a 1} {x {a b c} a 1}
+{dict append D x z} a 1 {missing value to go with key} a
+{dict append D x z} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict append D x z} {x {a b c}} 0 {x {a b cz}} {x {a b cz}}
+{dict set D a b 1} a 1 {missing value to go with key} a
+{dict set D a b 1} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict set D a b 1} {x {a b c}} 0 {x {a b c} a {b 1}} {x {a b c} a {b 1}}
+{dict unset D a b} a 1 {missing value to go with key} a
+{dict unset D a b} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict unset D a b} {x {a b c}} 1 {key "a" not known in dictionary} {x {a b c}}
 ==== 8.5 stdin ====
 dict unset A nokey 558894 772788 293244 60531 60531 85437 852737
 dict unset A a nokey 447428 82017 468930 227132 275288 562696 852737
@@ -76,6 +94,24 @@ key 1 {wrong # args: should be "dict filter dictionary key globPattern"}
 value 1 {wrong # args: should be "dict filter dictionary value globPattern"}
 {value *} 0 {a 1 b 2}
 {key *} 0 {a 1 b 2}
+{dict incr D a x} a 1 {missing value to go with key} a
+{dict incr D a x} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict incr D a x} {x {a b c}} 1 {expected integer but got "x"} {x {a b c}}
+{dict incr D x y} a 1 {missing value to go with key} a
+{dict incr D x y} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict incr D x y} {x {a b c}} 1 {expected integer but got "a b c"} {x {a b c}}
+{dict lappend D a 1} a 1 {missing value to go with key} a
+{dict lappend D a 1} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict lappend D a 1} {x {a b c}} 0 {x {a b c} a 1} {x {a b c} a 1}
+{dict append D x z} a 1 {missing value to go with key} a
+{dict append D x z} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict append D x z} {x {a b c}} 0 {x {a b cz}} {x {a b cz}}
+{dict set D a b 1} a 1 {missing value to go with key} a
+{dict set D a b 1} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict set D a b 1} {x {a b c}} 0 {x {a b c} a {b 1}} {x {a b c} a {b 1}}
+{dict unset D a b} a 1 {missing value to go with key} a
+{dict unset D a b} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict unset D a b} {x {a b c}} 1 {key "a" not known in dictionary} {x {a b c}}
 ==== 8.6 file ====
 dict unset A nokey 558894 772788 293244 60531 60531 85437 852737
 dict unset A a nokey 447428 82017 468930 227132 275288 562696 852737
@@ -113,6 +149,24 @@ key 0 {}
 value 0 {}
 {value *} 0 {a 1 b 2}
 {key *} 0 {a 1 b 2}
+{dict incr D a x} a 1 {missing value to go with key} a
+{dict incr D a x} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict incr D a x} {x {a b c}} 1 {expected integer but got "x"} {x {a b c}}
+{dict incr D x y} a 1 {missing value to go with key} a
+{dict incr D x y} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict incr D x y} {x {a b c}} 1 {expected integer but got "a b c"} {x {a b c}}
+{dict lappend D a 1} a 1 {missing value to go with key} a
+{dict lappend D a 1} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict lappend D a 1} {x {a b c}} 0 {x {a b c} a 1} {x {a b c} a 1}
+{dict append D x z} a 1 {missing value to go with key} a
+{dict append D x z} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict append D x z} {x {a b c}} 0 {x {a b cz}} {x {a b cz}}
+{dict set D a b 1} a 1 {missing value to go with key} a
+{dict set D a b 1} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict set D a b 1} {x {a b c}} 0 {x {a b c} a {b 1}} {x {a b c} a {b 1}}
+{dict unset D a b} a 1 {missing value to go with key} a
+{dict unset D a b} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict unset D a b} {x {a b c}} 1 {key "a" not known in dictionary} {x {a b c}}
 ==== 8.6 stdin ====
 dict unset A nokey 558894 772788 293244 60531 60531 85437 852737
 dict unset A a nokey 447428 82017 468930 227132 275288 562696 852737
@@ -150,6 +204,24 @@ key 0 {}
 value 0 {}
 {value *} 0 {a 1 b 2}
 {key *} 0 {a 1 b 2}
+{dict incr D a x} a 1 {missing value to go with key} a
+{dict incr D a x} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict incr D a x} {x {a b c}} 1 {expected integer but got "x"} {x {a b c}}
+{dict incr D x y} a 1 {missing value to go with key} a
+{dict incr D x y} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict incr D x y} {x {a b c}} 1 {expected integer but got "a b c"} {x {a b c}}
+{dict lappend D a 1} a 1 {missing value to go with key} a
+{dict lappend D a 1} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict lappend D a 1} {x {a b c}} 0 {x {a b c} a 1} {x {a b c} a 1}
+{dict append D x z} a 1 {missing value to go with key} a
+{dict append D x z} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict append D x z} {x {a b c}} 0 {x {a b cz}} {x {a b cz}}
+{dict set D a b 1} a 1 {missing value to go with key} a
+{dict set D a b 1} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict set D a b 1} {x {a b c}} 0 {x {a b c} a {b 1}} {x {a b c} a {b 1}}
+{dict unset D a b} a 1 {missing value to go with key} a
+{dict unset D a b} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict unset D a b} {x {a b c}} 1 {key "a" not known in dictionary} {x {a b c}}
 ==== 9.0 file ====
 dict unset A nokey 558894 772788 293244 60531 60531 85437 852737
 dict unset A a nokey 447428 82017 468930 227132 275288 562696 852737
@@ -187,6 +259,24 @@ key 0 {}
 value 0 {}
 {value *} 0 {a 1 b 2}
 {key *} 0 {a 1 b 2}
+{dict incr D a x} a 1 {missing value to go with key} a
+{dict incr D a x} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict incr D a x} {x {a b c}} 1 {expected integer but got "x"} {x {a b c}}
+{dict incr D x y} a 1 {missing value to go with key} a
+{dict incr D x y} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict incr D x y} {x {a b c}} 1 {expected integer but got a list} {x {a b c}}
+{dict lappend D a 1} a 1 {missing value to go with key} a
+{dict lappend D a 1} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict lappend D a 1} {x {a b c}} 0 {x {a b c} a 1} {x {a b c} a 1}
+{dict append D x z} a 1 {missing value to go with key} a
+{dict append D x z} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict append D x z} {x {a b c}} 0 {x {a b cz}} {x {a b cz}}
+{dict set D a b 1} a 1 {missing value to go with key} a
+{dict set D a b 1} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict set D a b 1} {x {a b c}} 0 {x {a b c} a {b 1}} {x {a b c} a {b 1}}
+{dict unset D a b} a 1 {missing value to go with key} a
+{dict unset D a b} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict unset D a b} {x {a b c}} 1 {key "a" not known in dictionary} {x {a b c}}
 ==== 9.0 stdin ====
 dict unset A nokey 558894 772788 293244 60531 60531 85437 852737
 dict unset A a nokey 447428 82017 468930 227132 275288 562696 852737
@@ -224,6 +314,24 @@ key 0 {}
 value 0 {}
 {value *} 0 {a 1 b 2}
 {key *} 0 {a 1 b 2}
+{dict incr D a x} a 1 {missing value to go with key} a
+{dict incr D a x} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict incr D a x} {x {a b c}} 1 {expected integer but got "x"} {x {a b c}}
+{dict incr D x y} a 1 {missing value to go with key} a
+{dict incr D x y} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict incr D x y} {x {a b c}} 1 {expected integer but got a list} {x {a b c}}
+{dict lappend D a 1} a 1 {missing value to go with key} a
+{dict lappend D a 1} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict lappend D a 1} {x {a b c}} 0 {x {a b c} a 1} {x {a b c} a 1}
+{dict append D x z} a 1 {missing value to go with key} a
+{dict append D x z} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict append D x z} {x {a b c}} 0 {x {a b cz}} {x {a b cz}}
+{dict set D a b 1} a 1 {missing value to go with key} a
+{dict set D a b 1} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict set D a b 1} {x {a b c}} 0 {x {a b c} a {b 1}} {x {a b c} a {b 1}}
+{dict unset D a b} a 1 {missing value to go with key} a
+{dict unset D a b} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict unset D a b} {x {a b c}} 1 {key "a" not known in dictionary} {x {a b c}}
 ==== 9.1 file ====
 dict unset A nokey 558894 772788 293244 60531 60531 85437 852737
 dict unset A a nokey 447428 82017 468930 227132 275288 562696 852737
@@ -261,6 +369,24 @@ key 0 {}
 value 0 {}
 {value *} 0 {a 1 b 2}
 {key *} 0 {a 1 b 2}
+{dict incr D a x} a 1 {missing value to go with key} a
+{dict incr D a x} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict incr D a x} {x {a b c}} 1 {expected integer but got "x"} {x {a b c}}
+{dict incr D x y} a 1 {missing value to go with key} a
+{dict incr D x y} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict incr D x y} {x {a b c}} 1 {expected integer but got a list} {x {a b c}}
+{dict lappend D a 1} a 1 {missing value to go with key} a
+{dict lappend D a 1} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict lappend D a 1} {x {a b c}} 0 {x {a b c} a 1} {x {a b c} a 1}
+{dict append D x z} a 1 {missing value to go with key} a
+{dict append D x z} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict append D x z} {x {a b c}} 0 {x {a b cz}} {x {a b cz}}
+{dict set D a b 1} a 1 {missing value to go with key} a
+{dict set D a b 1} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict set D a b 1} {x {a b c}} 0 {x {a b c} a {b 1}} {x {a b c} a {b 1}}
+{dict unset D a b} a 1 {missing value to go with key} a
+{dict unset D a b} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict unset D a b} {x {a b c}} 1 {key "a" not known in dictionary} {x {a b c}}
 ==== 9.1 stdin ====
 dict unset A nokey 558894 772788 293244 60531 60531 85437 852737
 dict unset A a nokey 447428 82017 468930 227132 275288 562696 852737
@@ -298,3 +424,21 @@ key 0 {}
 value 0 {}
 {value *} 0 {a 1 b 2}
 {key *} 0 {a 1 b 2}
+{dict incr D a x} a 1 {missing value to go with key} a
+{dict incr D a x} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict incr D a x} {x {a b c}} 1 {expected integer but got "x"} {x {a b c}}
+{dict incr D x y} a 1 {missing value to go with key} a
+{dict incr D x y} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict incr D x y} {x {a b c}} 1 {expected integer but got a list} {x {a b c}}
+{dict lappend D a 1} a 1 {missing value to go with key} a
+{dict lappend D a 1} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict lappend D a 1} {x {a b c}} 0 {x {a b c} a 1} {x {a b c} a 1}
+{dict append D x z} a 1 {missing value to go with key} a
+{dict append D x z} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict append D x z} {x {a b c}} 0 {x {a b cz}} {x {a b cz}}
+{dict set D a b 1} a 1 {missing value to go with key} a
+{dict set D a b 1} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict set D a b 1} {x {a b c}} 0 {x {a b c} a {b 1}} {x {a b c} a {b 1}}
+{dict unset D a b} a 1 {missing value to go with key} a
+{dict unset D a b} {a 1 b} 1 {missing value to go with key} {a 1 b}
+{dict unset D a b} {x {a b c}} 1 {key "a" not known in dictionary} {x {a b c}}

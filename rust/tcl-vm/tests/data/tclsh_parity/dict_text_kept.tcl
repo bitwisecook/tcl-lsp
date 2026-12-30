@@ -37,3 +37,7 @@ foreach change $changes {
     puts "$change $sums"
 }
 foreach args {{key} {key a b} {k a} {v 1 2} {value} {value *} {key *}} {puts [list $args [catch {eval [list dict filter {a 1 b 2}] $args} m] $m]}
+# an odd list is refused before the words are looked at
+foreach change {{dict incr D a x} {dict incr D x y} {dict lappend D a 1} {dict append D x z} {dict set D a b 1} {dict unset D a b}} {
+    foreach D {a {a 1 b} {x {a b c}}} {puts [list $change $D [catch $change m] $m $D]}
+}
