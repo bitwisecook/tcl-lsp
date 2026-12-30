@@ -258,7 +258,8 @@ impl UnspelledSites {
                     span.is_some_and(|span| code.cfg.opaque_scripts.contains(&span))
                         && terminator.jumps_unseen(block, source.statements.is_empty())
                 });
-                if jumps || !code.executable.contains(&from) {
+                if jumps || code.fails_unset(name, from, block) || !code.executable.contains(&from)
+                {
                     continue;
                 }
                 if self.sites.contains(&(from, usize::MAX)) {
@@ -292,6 +293,25 @@ pub(crate) struct FunctionCode<'a> {
 }
 
 impl FunctionCode<'_> {
+    /// Whether an edge is only the failure of an `unset` of `name` that starts
+    /// a `catch` or `try` body: it fails where the name is not set.
+    fn fails_unset(&self, name: &str, from: BlockId, to: BlockId) -> bool {
+        if self.cfg.blocks[&from].successors().contains(&to) {
+            return false;
+        }
+        let entries = self.cfg.region_entries.iter();
+        let mut first = entries
+            .filter(|entry| (entry.source, entry.handler) == (from, to))
+            .map(|entry| self.cfg.blocks[&entry.first].statements.first())
+            .peekable();
+        first.peek().is_some()
+            && first.all(|first| {
+                first
+                    .and_then(|first| crate::cfg_builder::destroyed_names(first, self.registry))
+                    .is_some_and(|names| names.first().is_some_and(|unset| unset == name))
+            })
+    }
+
     fn met(&self, name: &str, found: &crate::ssa::SsaStatement) -> Option<Met> {
         let unsets = crate::cfg_builder::destroyed_names(&found.statement, self.registry);
         if unsets.is_some_and(|names| names.iter().any(|unset| unset == name)) {
