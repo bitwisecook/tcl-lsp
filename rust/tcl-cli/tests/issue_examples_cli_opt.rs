@@ -387,3 +387,40 @@ fn a_double_complement_keeps_its_error_3655() {
         "proc p {a} {return [expr {~~$a}]}\nputs [catch {p 2.0}][catch {p 2} m]:$m\n",
     ]);
 }
+
+/// From 8.5, a grouped constant that is a result of a choice keeps its
+/// spelling when the other result is computed.
+#[test]
+fn a_grouped_result_of_a_choice_keeps_its_spelling() {
+    let programs: Vec<String> = [
+        "$a ? (5.) : $a == \"x\"",
+        "$a ? (5.) : $a != \"x\"",
+        "$a == \"y\" ? $a : (1.50)",
+        "$a == \"1\" ? (0x10) : $a + 1",
+        "$a == \"1\" ? (\"5.\") : -$a",
+        "$a == \"1\" ? ({5.}) : $a == \"x\"",
+        "$a ? ($b ? (5.) : $a == \"x\") : $a == \"y\"",
+        "$a ? (5.) : $a + 0",
+        "$a ? (5.) : +$a",
+        "$a ? (5.) : -(-$a)",
+        "$a ? (5.) : $a * 1",
+        "$a ? (5.) : 1 + 1",
+        "$a ? (5.) : !!$a",
+        "$a ? (5.) : ($a eq $b) == 1",
+        "1 ? (5.) : $a == \"x\"",
+        "$a ? (5.) : $b == \"x\" ? 1 : 2",
+        "$a ? 5. : $a == \"x\"",
+        "$a ? {5.} : $a == \"x\"",
+    ]
+    .iter()
+    .map(|choice| {
+        format!(
+            "proc p {{a b}} {{return [expr {{{choice}}}]}}\n\
+             proc q {{}} {{set a 1; set b 08; return [expr {{{choice}}}]}}\n\
+             puts [catch {{p 1 2}} m]:$m\nputs [catch {{p 0 x}} m]:$m\nputs [catch q m]:$m\n"
+        )
+    })
+    .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike(&programs);
+}

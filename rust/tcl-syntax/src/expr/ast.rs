@@ -1161,8 +1161,8 @@ pub fn render_expr(node: &ExprNode) -> String {
             }
             format!(
                 "{condition_text} ? {} : {}",
-                render_expr(true_branch),
-                render_expr(false_branch)
+                render_choice_result(true_branch),
+                render_choice_result(false_branch)
             )
         }
 
@@ -1170,6 +1170,19 @@ pub fn render_expr(node: &ExprNode) -> String {
             let arg_text: Vec<String> = args.iter().map(render_expr).collect();
             format!("{function}({})", arg_text.join(", "))
         }
+    }
+}
+
+/// A choice's result written so that it reads back as the same node: a word
+/// there is a grouped constant that keeps its spelling, and without its
+/// parentheses `$a ? (5.) : -$a` is `5.0`.
+fn render_choice_result(node: &ExprNode) -> String {
+    match node {
+        ExprNode::CompiledWord { text, .. } if crate::number::parse_whole(text).is_some() => {
+            format!("({text})")
+        }
+        ExprNode::CompiledWord { .. } => format!("({})", render_expr(node)),
+        _ => render_expr(node),
     }
 }
 

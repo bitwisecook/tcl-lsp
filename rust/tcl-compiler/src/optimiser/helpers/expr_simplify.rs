@@ -55,7 +55,7 @@ use tcl_lexer::ExprTokenType;
 use crate::compilation_unit::FunctionUnit;
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::expr_ast::{BinOp, ExprNode, ExprOffset, render_expr};
-use crate::expr_parser::parse_expr_for_profile;
+use crate::expr_parser::{parse_expr_for_profile, parse_result_expr_for_profile};
 use crate::naming::normalise_var_name;
 use crate::sccp::BuiltinFoldInputs;
 use crate::tcl_expr_eval::{FoldPolicy, leading_zero_is_octal};
@@ -434,7 +434,7 @@ pub fn try_fold_expr(expr: &str, folds: BuiltinFoldInputs<'_>) -> Option<String>
     if trimmed.is_empty() {
         return None;
     }
-    let node = parse_expr_for_profile(trimmed, folds.dialect);
+    let node = parse_result_expr_for_profile(trimmed, folds.dialect);
     if matches!(node, ExprNode::Raw { .. }) {
         return None;
     }
@@ -472,7 +472,7 @@ pub fn try_fold_expr_with_constants<S: std::hash::BuildHasher>(
     if trimmed.is_empty() {
         return None;
     }
-    let node = parse_expr_for_profile(trimmed, folds.dialect);
+    let node = parse_result_expr_for_profile(trimmed, folds.dialect);
     if matches!(node, ExprNode::Raw { .. }) {
         return None;
     }
@@ -706,11 +706,18 @@ pub fn instcombine_expr_typed(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> (String, bool) {
     let trimmed = expr.trim();
-    let parsed = crate::expr_parser::parse_expr_for_profile(trimmed, dialect);
+    let parsed = if bool_context {
+        parse_expr_for_profile(trimmed, dialect)
+    } else {
+        parse_result_expr_for_profile(trimmed, dialect)
+    };
     if matches!(parsed, ExprNode::Raw { .. }) || expr_has_command_subst(&parsed) {
         return (expr.to_owned(), false);
     }
     let simplified = simplify_to_fixpoint(&parsed, bool_context, numeric);
+    if respells_a_grouped_result(&parsed, &simplified) {
+        return (expr.to_owned(), false);
+    }
     let rendered = render_expr(&simplified);
     // Suppress O110 noise. When the canonical re-render differs from the
     // input only in whitespace (e.g. `$x<0` → `$x < 0`), it is a spacing
@@ -852,6 +859,40 @@ fn drops_the_computation(node: &ExprNode, rewritten: &ExprNode) -> bool {
                 .parse::<i64>()
                 .map_or(true, |value| value.to_string() != *text)
     })
+}
+
+/// Whether a grouped constant among the results of a choice is spelled
+/// otherwise once `node` is `rewritten`. Tcl converts every result to a number
+/// as soon as one of them is not computed: `$a ? (5.) : -$a` may be `5.`, and
+/// `$a ? (5.) : $a` is `5.0`.
+fn respells_a_grouped_result(node: &ExprNode, rewritten: &ExprNode) -> bool {
+    fn results<'n>(node: &'n ExprNode, out: &mut Vec<&'n ExprNode>, depth: u32) {
+        match node {
+            ExprNode::Ternary {
+                true_branch,
+                false_branch,
+                ..
+            } if !MAX_EXPR_NODE_DEPTH.exceeded(depth) => {
+                results(true_branch, out, depth + 1);
+                results(false_branch, out, depth + 1);
+            }
+            _ => out.push(node),
+        }
+    }
+    let mut before = Vec::new();
+    results(node, &mut before, 0);
+    if !before
+        .iter()
+        .any(|result| matches!(result, ExprNode::CompiledWord { .. }))
+    {
+        return false;
+    }
+    let mut after = Vec::new();
+    results(rewritten, &mut after, 0);
+    !before
+        .iter()
+        .map(|result| result.is_computed())
+        .eq(after.iter().map(|result| result.is_computed()))
 }
 
 /// The operands `node` may return as they are written.
@@ -1130,7 +1171,7 @@ pub fn try_strength_reduce_expr_typed(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> (String, bool) {
     let trimmed = expr.trim();
-    let parsed = crate::expr_parser::parse_expr_for_profile(trimmed, dialect);
+    let parsed = parse_result_expr_for_profile(trimmed, dialect);
     if matches!(parsed, ExprNode::Raw { .. }) || expr_has_command_subst(&parsed) {
         return (expr.to_owned(), false);
     }
@@ -1139,6 +1180,9 @@ pub fn try_strength_reduce_expr_typed(
     let Some(rewritten) = strength_reduce_node(&parsed, false, numeric) else {
         return (expr.to_owned(), false);
     };
+    if respells_a_grouped_result(&parsed, &rewritten) {
+        return (expr.to_owned(), false);
+    }
     let rendered = render_expr(&rewritten);
     let changed = rendered != trimmed;
     (rendered, changed)
