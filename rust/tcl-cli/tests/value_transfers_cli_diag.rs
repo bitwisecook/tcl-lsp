@@ -28,6 +28,9 @@ mod reports;
 #[path = "common/program_four.rs"]
 mod program_four;
 
+#[path = "common/w210_hidden_reads.rs"]
+mod w210_hidden_reads;
+
 use common::{RELEASES, run_tcl, tcl, tclshs_from};
 use program_four::{PROGRAM_FOUR_ARMS, PROGRAM_FOUR_BUILD, scratch_workspace};
 use reports::{diagnostics_at, run_tclsh};
