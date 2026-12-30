@@ -390,7 +390,19 @@ fn a_double_complement_keeps_its_error_3655() {
 /// Arithmetic on a boolean word raises (#3682).
 #[test]
 fn arithmetic_on_a_boolean_word_keeps_its_error_3682() {
-    let programs: Vec<String> = ["+$b", "$b + 0", "$b * 1", "$b - 0", "0 + $b", "$b ** 1"]
+    let sums = [
+        "+$b",
+        "$b + 0",
+        "$b * 1",
+        "1 * $b",
+        "$b - 0",
+        "0 + $b",
+        "$b / 1",
+        "+true && $b",
+        "+(true) ? $b : 2",
+        "true * 1 == $b",
+    ];
+    let programs: Vec<String> = sums
         .iter()
         .map(|sum| {
             format!(
@@ -431,6 +443,46 @@ fn a_known_inner_condition_leaves_the_other_result_converted_3678() {
         )
     })
     .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike(&programs);
+}
+
+/// An expression that chooses between values and has a number in parentheses
+/// is left as it is written: which results Tcl converts depends on all of it.
+#[test]
+fn a_choice_with_a_grouped_number_is_left_as_written_3691() {
+    let mut choices: Vec<String> = Vec::new();
+    for number in ["1e3", "\"1e3\"", "\"010\"", "\"0x1F\"", "{0x1F}", "\"\\$y\""] {
+        for condition in ["0x1F", "1.5", "(1.50)", "$b"] {
+            for other in ["$b > 1", "1 - 3", "$b", "7"] {
+                choices.push(format!("$x ? {condition} ? ({number}) : {other} : (1.0)"));
+                choices.push(format!("{condition} ? ( {number} ) : (({{}})) ? $b : {other}"));
+            }
+        }
+    }
+    choices.push("$x ? 0x1F ? (7) : $b > 1 : 1e3".to_owned());
+    choices.push("$x ? (7) : $h".to_owned());
+    choices.push(
+        "$x ? (1e3) : (\"#\") - $b - (1.50) ^ (\"1.0\") ? (-0.0) : ( 7 ) ? ((\"\\$y\")) : $x > $b"
+            .to_owned(),
+    );
+    let programs: Vec<String> = choices
+        .chunks(16)
+        .map(|choices| {
+            let mut program = String::new();
+            for (i, choice) in choices.iter().enumerate() {
+                use std::fmt::Write as _;
+                writeln!(
+                    program,
+                    "proc p{i} {{x}} {{set b 7; set h 0x10; set c [expr {{{choice}}}]; append c z; return $c}}\n\
+                     proc q{i} {{x}} {{set b 7; set h 0x10; return [expr {{{choice}}}]}}\n\
+                     foreach x {{0 1}} {{puts [catch {{p{i} $x}} m]:$m; puts [catch {{q{i} $x}} m]:$m}}"
+                )
+                .unwrap();
+            }
+            program
+        })
+        .collect();
     let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
     assert_alike(&programs);
 }
