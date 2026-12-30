@@ -26,7 +26,7 @@
 //! A guard that says nothing about the variable leaves the read alone.
 
 use std::borrow::Cow;
-use std::cell::{OnceCell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -446,6 +446,13 @@ impl Says {
     }
 }
 
+/// How a script completes if that is certain not to be normally.
+type Leaves = Option<ExactInvocationCompletion>;
+
+/// Scripts by their depth, and by the offset where that decides what a command
+/// of them is.
+type ScriptsAt<T> = FxHashMap<(u32, Option<u32>), FxHashMap<Box<str>, T>>;
+
 /// What is known of one document's guards, whichever of its functions asks.
 #[derive(Default)]
 pub(in crate::analyser::diagnostics) struct GuardCache {
@@ -463,9 +470,23 @@ pub(in crate::analyser::diagnostics) struct GuardCache {
     deferred: RefCell<FxHashMap<u32, bool>>,
     /// Where the document may run what the command at each offset defines.
     called: RefCell<FxHashMap<u32, Rc<Option<Vec<u32>>>>>,
+    /// How each script completes that is asked about. Each level of nested
+    /// scripts asks about all those within it.
+    leaves: RefCell<ScriptsAt<Leaves>>,
+    /// Whether the offset may decide what a command is that was asked about
+    /// since this was cleared.
+    placed: Cell<bool>,
     /// Where the document may have caught an error, and which procedures do.
     caught: OnceCell<caught_errors::CaughtErrors>,
     catching: RefCell<caught_errors::Catching>,
+}
+
+#[cfg(test)]
+impl GuardCache {
+    /// How many scripts it has read to learn how they complete.
+    pub(super) fn scripts_read(&self) -> usize {
+        self.leaves.borrow().values().map(FxHashMap::len).sum()
+    }
 }
 
 /// The guards of one document's scripts, indexed on first use.
@@ -2814,15 +2835,28 @@ impl<'a> Guards<'a> {
             .find_map(|&index| self.script_leaves(args[index], at, depth + 1))
     }
 
-    fn script_leaves(
-        &self,
-        script: &str,
-        at: u32,
-        depth: u32,
-    ) -> Option<ExactInvocationCompletion> {
-        self.commands(script, 0)
-            .iter()
-            .find_map(|command| self.leaves(command, at, depth))
+    fn script_leaves(&self, script: &str, at: u32, depth: u32) -> Leaves {
+        let known = |place| {
+            let cache = self.cache.leaves.borrow();
+            cache.get(&(depth, place))?.get(script).copied()
+        };
+        if let Some(leaves) = known(None) {
+            return leaves;
+        }
+        let before = self.cache.placed.get();
+        if let Some(leaves) = known(Some(at)) {
+            self.cache.placed.set(true);
+            return leaves;
+        }
+        self.cache.placed.set(false);
+        let commands = self.commands(script, 0);
+        let leaves = (commands.iter()).find_map(|command| self.leaves(command, at, depth));
+        let placed = self.cache.placed.get();
+        self.cache.placed.set(before || placed);
+        let mut cache = self.cache.leaves.borrow_mut();
+        let scripts = cache.entry((depth, placed.then_some(at))).or_default();
+        scripts.insert(script.into(), leaves);
+        leaves
     }
 
     /// Whether `command` substitutes the brackets in a braced word.
@@ -2971,7 +3005,11 @@ impl<'a> Guards<'a> {
     }
 
     fn builtin(&self, head: &str, at: u32) -> Option<&'a CommandSpec> {
-        let command = (self.analyser.head_identities).called_command_at(self.registry, head, at)?;
+        let identities = &self.analyser.head_identities;
+        if identities.depends_on_place(head) {
+            self.cache.placed.set(true);
+        }
+        let command = identities.called_command_at(self.registry, head, at)?;
         self.registry.get(command)
     }
 
