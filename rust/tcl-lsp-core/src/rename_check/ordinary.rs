@@ -335,7 +335,9 @@ pub(super) fn edits_another_name(program: &Program<'_>) -> Option<Finding> {
                     }
                     None
                 });
-                declares_another || !names_it && is_declaration(global, **edit)
+                declares_another
+                    || !names_it && is_declaration(global, **edit)
+                    || is_a_second_name(file, **edit, name, &program.target.name)
             })
             .map(|(edit, _)| *edit)
     })
@@ -344,6 +346,17 @@ pub(super) fn edits_another_name(program: &Program<'_>) -> Option<Finding> {
         span: Some(span),
         reason: "the variable gets its name from the value that is used here".to_owned(),
     })
+}
+
+/// Whether the edit changes `w` of `upvar #0 v w`, which is `v` itself in the
+/// global scope.
+fn is_a_second_name(file: &File<'_>, edit: Span, written: &str, name: &str) -> bool {
+    written != name
+        && file
+            .statement_at(edit.start())
+            .is_some_and(|(statement, word)| {
+                word > 0 && traits_of(file, statement).contains(Traits::ALIASES_CALLER_FRAME)
+            })
 }
 
 /// A variable of a namespace that is the global one of the same name while the
