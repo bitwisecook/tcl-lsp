@@ -55,10 +55,11 @@ use tcl_runtime_api::{CommandEvaluation, RegisteredBacking};
 
 use crate::arity::{Rewrite, UsageWords};
 use crate::builtins;
-use crate::frame::{FrameStack, Link, VarError};
+use crate::frame::{FrameStack, Link, VarError, VarHome};
 use crate::namespace::{CommandBinding, Namespaces, NsId, RenameOutcome, GLOBAL};
 use crate::obj::{self, Owned, TclObj};
 use crate::parse::{self, WordBody, WordPart};
+use crate::vars::LinkConflict;
 
 /// Tcl completion codes (`tcl.h` `TCL_OK`..`TCL_CONTINUE`, plus arbitrary
 /// user codes from `return -code N` / `try on N`).
@@ -6431,20 +6432,61 @@ impl Interp {
     }
 
     /// Why [`Self::make_variable_mapped`] may not link `local`.
-    pub(crate) fn object_variable_conflict(
+    pub(crate) fn variable_conflict(
         &self,
         target_ns: NsId,
         local: &[u8],
         target: &[u8],
-    ) -> Option<crate::vars::LinkConflict> {
+    ) -> Option<LinkConflict> {
+        let home = crate::vars::current_home(&self.frames.borrow(), self.current_ns.get());
+        let target = Link {
+            home: VarHome::Namespace(target_ns),
+            name: target.to_vec(),
+            elem: None,
+        };
+        self.link_conflict(home, local, &target)
+    }
+
+    /// Why `local` at `home` may not become a link to `target`.
+    fn link_conflict(&self, home: VarHome, local: &[u8], target: &Link) -> Option<LinkConflict> {
+        let traced = |home, name: &[u8]| {
+            let (ns, level) = match home {
+                VarHome::Namespace(id) => (Some(id), None),
+                VarHome::Frame(level) => (None, Some(level)),
+            };
+            self.traces.borrow().traces.iter().any(|trace| {
+                trace.elem.is_none() && crate::cmd_trace::same_variable(trace, name, ns, level)
+            })
+        };
         crate::vars::link_conflict(
             &self.frames.borrow(),
             &self.namespaces.borrow(),
-            self.current_ns.get(),
-            target_ns,
+            home,
             local,
             target,
+            traced,
         )
+    }
+
+    /// Every [`Self::link_conflict`] but `Itself`, which the installation finds.
+    fn refuse_existing(
+        &self,
+        home: VarHome,
+        local: &[u8],
+        target: &Link,
+    ) -> Result<(), LinkConflict> {
+        match self.link_conflict(home, local, target) {
+            Some(conflict @ (LinkConflict::Traced | LinkConflict::Exists)) => Err(conflict),
+            Some(LinkConflict::Itself) | None => Ok(()),
+        }
+    }
+
+    /// Declare the variable `tail` of `target_ns`, where no procedure runs.
+    pub(crate) fn declare_variable(&mut self, target_ns: NsId, tail: &[u8]) {
+        self.namespaces
+            .borrow_mut()
+            .var_table_mut(target_ns)
+            .ensure_undefined(tail, VarHome::Namespace(target_ns), false);
     }
 
     /// The name of the variable that the absolute name `written` leads to.
@@ -7123,7 +7165,9 @@ impl Interp {
     }
 
     /// `upvar` — link `local` in the current frame to the resolved `target`.
-    pub(crate) fn make_upvar(&mut self, target: Link, local: &[u8]) -> bool {
+    pub(crate) fn make_upvar(&mut self, target: Link, local: &[u8]) -> Result<(), LinkConflict> {
+        let home = crate::vars::current_home(&self.frames.borrow(), self.current_ns.get());
+        self.refuse_existing(home, local, &target)?;
         let target_name = target.name.clone();
         let installed = crate::vars::make_upvar(
             &mut self.frames.borrow_mut(),
@@ -7132,10 +7176,11 @@ impl Interp {
             target,
             local,
         );
-        if installed {
-            self.note_variable_link(local, &target_name);
+        if !installed {
+            return Err(LinkConflict::Itself);
         }
-        installed
+        self.note_variable_link(local, &target_name);
+        Ok(())
     }
 
     /// The storage resolver's lifetime check for an `upvar` alias.
@@ -7151,7 +7196,13 @@ impl Interp {
 
     /// `upvar … target ns::tail` — install the link as namespace variable
     /// `home_ns::tail` (a qualified local name).
-    pub(crate) fn make_upvar_in(&mut self, home_ns: NsId, tail: &[u8], target: Link) -> bool {
+    pub(crate) fn make_upvar_in(
+        &mut self,
+        home_ns: NsId,
+        tail: &[u8],
+        target: Link,
+    ) -> Result<(), LinkConflict> {
+        self.refuse_existing(VarHome::Namespace(home_ns), tail, &target)?;
         let target_name = target.name.clone();
         let installed = crate::vars::make_upvar_in(
             &mut self.frames.borrow_mut(),
@@ -7160,10 +7211,11 @@ impl Interp {
             tail,
             target,
         );
-        if installed {
-            self.note_variable_link(tail, &target_name);
+        if !installed {
+            return Err(LinkConflict::Itself);
         }
-        installed
+        self.note_variable_link(tail, &target_name);
+        Ok(())
     }
 
     // result

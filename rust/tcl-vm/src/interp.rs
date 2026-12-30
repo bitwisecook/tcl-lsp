@@ -12624,6 +12624,22 @@ impl Vm {
         local: &str,
         written: &str,
     ) -> Result<(), UpvarLinkError> {
+        let (owner, name, target) = self.declare_variable(written)?;
+        if self.current_level() == 0 && owner == ROOT_NS && local == name {
+            return Ok(());
+        }
+        let binding = VarBinding {
+            owner: VarTableOwner::Frame(self.current_level()),
+            name: local.to_owned(),
+        };
+        self.bind_link_var(&binding, target)
+    }
+
+    /// Declare the namespace variable `written`, unset if it is new.
+    pub(crate) fn declare_variable(
+        &mut self,
+        written: &str,
+    ) -> Result<(NsId, String, VarId), UpvarLinkError> {
         let tail =
             String::from_utf8_lossy(tcl_syntax::naming::written_command_tail(written.as_bytes()))
                 .into_owned();
@@ -12653,14 +12669,7 @@ impl Vm {
             return Err(UpvarLinkError::TargetNamespace);
         };
         self.var_arena.declare_namespace_variable(target);
-        if self.current_level() == 0 && owner == ROOT_NS && local == target_binding.name {
-            return Ok(());
-        }
-        let binding = VarBinding {
-            owner: VarTableOwner::Frame(self.current_level()),
-            name: local.to_owned(),
-        };
-        self.bind_link_var(&binding, target)
+        Ok((owner, target_binding.name, target))
     }
 
     /// Resolve and install one `upvar` link, preserving Tcl's semantic homes.

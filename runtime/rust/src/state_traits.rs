@@ -407,7 +407,8 @@ impl Frames for Interp {
             name: target_name.as_bytes().to_vec(),
             elem: None,
         };
-        self.make_upvar(target, local.as_bytes());
+        // The trait has no way to report a refused link.
+        let _ = self.make_upvar(target, local.as_bytes());
     }
 
     fn in_proc(&self) -> bool {

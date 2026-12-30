@@ -115,7 +115,7 @@ impl ArrayCellTarget {
 /// names live, and where `global`/`variable`/`upvar` install their links. In a
 /// proc that is the frame's table; at global / namespace-eval scope it is the
 /// current namespace's table (the global frame and global ns share one table).
-fn current_home(frames: &FrameStack, current_ns: NsId) -> VarHome {
+pub(crate) fn current_home(frames: &FrameStack, current_ns: NsId) -> VarHome {
     if frames.in_proc() {
         VarHome::Frame(frames.current_level())
     } else {
@@ -562,28 +562,46 @@ pub(crate) fn trace_home(
     }
 }
 
-/// Why [`make_variable_mapped`] may not link a name.
+/// Why a name may not become a link to a variable (`TclPtrObjMakeUpvarIdx`).
 pub(crate) enum LinkConflict {
     /// It is the variable itself.
     Itself,
-    /// It is a variable of the running frame.
+    /// It has traces.
+    Traced,
+    /// It is a variable already.
     Exists,
 }
 
+/// Why `local` at `home` may not be linked to `target`. `traced` tells whether
+/// a variable at a home has traces of its own.
 pub(crate) fn link_conflict(
     frames: &FrameStack,
     ns: &Namespaces,
-    current_ns: NsId,
-    target_ns: NsId,
+    home: VarHome,
     local: &[u8],
-    target: &[u8],
+    target: &Link,
+    traced: impl FnOnce(VarHome, &[u8]) -> bool,
 ) -> Option<LinkConflict> {
-    let here = current_home(frames, current_ns);
-    if here == VarHome::Namespace(target_ns) && local == target {
+    let place = Place {
+        home: target.home,
+        name: target.name.clone(),
+        elem: target.elem.clone(),
+    };
+    let Place {
+        home: at,
+        name,
+        elem,
+    } = follow_links(frames, ns, place).place;
+    if at == home && name == local && elem.is_none() {
         return Some(LinkConflict::Itself);
     }
-    let set = table(frames, ns, here).is_some_and(|table| table.is_set(local));
-    set.then_some(LinkConflict::Exists)
+    let table = table(frames, ns, home)?;
+    match table.cell(local) {
+        Some(Var::Link(link)) if (link.home, &link.name[..]) != (home, local) => None,
+        _ if traced(home, local) => Some(LinkConflict::Traced),
+        Some(Var::Scalar(_) | Var::Array(_)) => Some(LinkConflict::Exists),
+        Some(Var::Link(_)) | None => None,
+    }
 }
 
 /// The full name of the variable that the absolute name `written` leads to,

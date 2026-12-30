@@ -777,8 +777,8 @@ fn ns_upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             name: simple,
             elem,
         };
-        if !interp.make_upvar(link, &local) {
-            return crate::cmd_var::self_upvar_error(interp);
+        if let Err(conflict) = interp.make_upvar(link, &local) {
+            return crate::cmd_var::link_error(interp, &conflict, &local);
         }
         i += 2;
     }

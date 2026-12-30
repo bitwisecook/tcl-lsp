@@ -3042,12 +3042,20 @@ pub(crate) fn cmd_variable(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 "TCL UPVAR LOCAL_ELEMENT",
             );
         }
-        if let Err(error) = vm.link_namespace_variable(&local, &name) {
+        // Only a procedure gets a link.
+        let in_proc = vm.in_proc_frame();
+        let linked = if in_proc {
+            vm.link_namespace_variable(&local, &name)
+        } else {
+            vm.declare_variable(&name).map(|_| ())
+        };
+        if let Err(error) = linked {
             return upvar_link_error(error, &name, &local);
         }
         if i + 1 < args.len() {
             // `set_var` follows the alias just installed to the real cell.
-            if let Err(e) = vm.set_var(&local, args[i + 1].clone()) {
+            let written = if in_proc { &*local } else { &*name };
+            if let Err(e) = vm.set_var(written, args[i + 1].clone()) {
                 return e;
             }
             i += 2;
