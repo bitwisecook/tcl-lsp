@@ -2291,17 +2291,16 @@ fn propagate_phi_taints(
     }
 }
 
-/// The taint a name that an opaque `switch`'s arms may write keeps when no arm
-/// runs.
+/// The taint `var` had before `ssa_stmt`, if it is an opaque `switch` whose arms
+/// may write it: the name keeps that when no arm runs.
 fn taint_without_an_arm(
     ssa_stmt: &SsaStatement,
     var: Symbol,
     taints: &HashMap<ValueKey, TaintLattice>,
 ) -> Option<TaintLattice> {
-    if !crate::ssa::has_arm_may_defs(&ssa_stmt.statement) || !ssa_stmt.may_defs.contains(&var) {
-        return None;
-    }
-    let prior = *ssa_stmt.uses.get(&var)?;
+    let may_write =
+        crate::ssa::has_arm_may_defs(&ssa_stmt.statement) && ssa_stmt.may_defs.contains(&var);
+    let prior = *ssa_stmt.uses.get(&var).filter(|_| may_write)?;
     taints.get(&(var, prior)).copied()
 }
 

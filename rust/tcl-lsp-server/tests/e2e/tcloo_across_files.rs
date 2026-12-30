@@ -467,3 +467,31 @@ fn a_list_of_methods_in_another_file_stops_a_rename_that_exports_one() {
         "{message}"
     );
 }
+
+#[test]
+fn a_word_that_only_looks_like_a_procedure_renames_nothing() {
+    let (library, marks) = unmarked("proc lib {} {puts §lib}\n");
+    let mut program = Opened::new(&[library, "# source\nproc p {} {lib}\np\n".to_owned()]);
+    let uri = program.files[0].0.clone();
+    let (line, character) = marks[0];
+    let answer = program.lsp.rename(&uri, line, character, "fresh");
+    assert!(answer.is_null(), "{answer}");
+}
+
+#[test]
+fn every_refusal_names_its_file_and_line() {
+    let class = "oo::class create C {method §go {} {puts g}}\n";
+    for (more, line) in [
+        ("oo::define C deletemethod go\n", 2),
+        ("oo::define C renamemethod go went\n", 2),
+        ("proc run {o m} {$o $m}\nrun [C new] go\n", 2),
+        ("proc run {o m} {\n$o $m\n}\nrun [C new] go\n", 3),
+        ("set l [list [C new]]\n[lindex $l 0] go\n", 3),
+    ] {
+        let (message, _) = refusal(&format!("{class}{more}"), "# nothing\n");
+        assert!(
+            message.contains(&format!(", line {line})")),
+            "{more}{message}"
+        );
+    }
+}

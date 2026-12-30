@@ -1471,6 +1471,8 @@ impl Analyser {
     ///   statically-known cell and refuses a rename beside it — the analyser
     ///   records the spelling rather than inventing a name or dropping the
     ///   link;
+    /// - in a `TclOO` method or a class's own script, `variable v` names a
+    ///   variable of the object, whose namespace has no path in the source;
     /// - a frame-crossing alias (`upvar`, a pack's `alias` verb) has a path
     ///   only for the two spellings [`Self::upvar_link_target`] qualifies —
     ///   and that cell is then [`AliasCell::fixed_frame`].
@@ -1504,10 +1506,13 @@ impl Analyser {
         };
         let path = match target {
             Target::Global { variable } => relative_to("", variable.literal()?),
-            Target::CurrentNamespace { variable } => relative_to(
-                &self.command_resolution_namespace(scope_path),
-                variable.literal()?,
-            ),
+            Target::CurrentNamespace { variable } => {
+                let name = variable.literal()?;
+                if !name.starts_with("::") && self.runs_in_an_object(scope_path) {
+                    return None;
+                }
+                relative_to(&self.command_resolution_namespace(scope_path), name)
+            }
             Target::Namespace {
                 namespace,
                 variable,
@@ -1537,6 +1542,12 @@ impl Analyser {
             path,
             fixed_frame: false,
         })
+    }
+
+    /// Whether code at `scope_path` runs in the namespace of an object.
+    fn runs_in_an_object(&self, scope_path: &[usize]) -> bool {
+        super::scope::scope_at(&self.result.global_scope, scope_path)
+            .is_some_and(|scope| scope.oo_global_resolution)
     }
 
     /// The frame an alias's caller-frame selection reaches, in the analysed
@@ -4497,17 +4508,6 @@ impl Analyser {
         true
     }
 
-    /// `-command NAME` names the ensemble command: its namespace is recorded so
-    /// that `<ns> sub` calls resolve. A dynamic value (`$var`, `[cmd]`) can't be
-    /// resolved statically.
-    fn record_ensemble_command(&mut self, value: Option<&String>, namespace: &str) {
-        if let Some(value) = value.filter(|value| !value.is_empty())
-            && !value.starts_with(['$', '['])
-        {
-            self.ensemble_namespaces.insert(qualify(namespace, value));
-        }
-    }
-
     /// Handle `namespace ensemble create` — record the namespace as
     /// an ensemble so its tail names become valid commands, plus an
     /// explicit `-command name` override when present.
@@ -4601,7 +4601,18 @@ impl Analyser {
             let value = opts.get(i + 1);
             let value_tok = opt_tokens.get(i + 1).copied();
             match CreateOption::resolve(spec.name.as_bytes(), tcl_dialect::TclVersion::V9_1) {
-                Ok(CreateOption::Command) => self.record_ensemble_command(value, &ns_prefix),
+                // `-command NAME` names the ensemble command — its namespace
+                // is recorded so `<ns> sub` calls resolve.  A dynamic value
+                // (`$var` / `[cmd]`) can't be resolved statically.
+                Ok(CreateOption::Command) => {
+                    if let Some(value) = value
+                        && !value.is_empty()
+                        && !value.starts_with('$')
+                        && !value.starts_with('[')
+                    {
+                        self.ensemble_namespaces.insert(qualify(&ns_prefix, value));
+                    }
+                }
                 // `-map {sub target sub target …}` — every *target* (an
                 // odd-indexed element) is a command the ensemble dispatches to,
                 // recorded so it is reached by references / definition / rename
@@ -4625,19 +4636,14 @@ impl Analyser {
                 // `-subcommands {a b c}` — each subcommand `a` dispatches to
                 // the command `<ns>::a` in the ensemble's namespace.
                 Ok(CreateOption::Subcommands) => {
+                    let key = ensemble_key.as_deref();
+                    let configured = key.filter(|_| is_configure);
+                    let home = self.ensemble_home(configured, &ns_prefix);
                     let entries = explicit.get_or_insert_with(Vec::new);
-                    let home = ensemble_key
-                        .as_deref()
-                        .filter(|_| is_configure)
-                        .map_or_else(|| ns_prefix.clone(), |key| self.namespace_of_ensemble(key));
-                    if let (Some(value), Some(tok)) = (value, value_tok)
+                    if let Some((value, tok)) = value.zip(value_tok)
                         && let Some(elements) = self.ensemble_list_elements(value, tok)
                     {
-                        entries.extend(self.record_ensemble_subcommands(
-                            &elements,
-                            &home,
-                            ensemble_key.as_deref(),
-                        ));
+                        entries.extend(self.record_ensemble_subcommands(&elements, &home, key));
                     }
                 }
                 Ok(CreateOption::Prefixes) => {
@@ -4665,9 +4671,13 @@ impl Analyser {
         }
     }
 
-    /// The namespace whose commands `ensemble` runs, without the leading `::`:
-    /// the one that made it, or the one of its name.
-    fn namespace_of_ensemble(&self, ensemble: &str) -> String {
+    /// The namespace whose commands an ensemble runs, without the leading `::`:
+    /// `here` when it is created, and for one that is `configured`, the
+    /// namespace that made it or has its name.
+    fn ensemble_home(&self, configured: Option<&str>, here: &str) -> String {
+        let Some(ensemble) = configured else {
+            return here.to_owned();
+        };
         let made_by = self
             .result
             .ensembles

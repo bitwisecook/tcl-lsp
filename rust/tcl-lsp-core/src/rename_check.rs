@@ -37,12 +37,13 @@ mod measured;
 mod new_name;
 mod ordinary;
 mod program;
+mod removed;
 mod sources;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LineIndex, Span};
 
-use crate::definition::LspRange;
+use crate::definition::{LspRange, byte_offset_at};
 use crate::rename_safety::RenameRefusal;
 use program::{Kind, Program};
 
@@ -129,6 +130,36 @@ pub fn word_places<'a>(text: &'a str, name: &'a str) -> impl Iterator<Item = usi
         })
 }
 
+/// Whether a rename can start at the position: one of `edits` changes the word
+/// there, or it is a word of a command that the registry does not know, such as
+/// the subcommand of an ensemble that maps it to another name. Any other word
+/// only looks like the name of something.
+#[must_use]
+pub fn starts_at(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    edits: &[LspRange],
+    (line, character): (u32, u32),
+) -> bool {
+    let index = LineIndex::new(source);
+    let offset = |line, character| byte_offset_at(&index, source, line, character) as usize;
+    let at = offset(line, character);
+    let ends = |c: char| c.is_whitespace() || "[]{}()\";$,".contains(c);
+    let from = source[..at]
+        .char_indices()
+        .rfind(|(_, c)| ends(*c))
+        .map_or(0, |(at, c)| at + c.len_utf8());
+    let to = source[at..].find(ends).map_or(source.len(), |end| at + end);
+    edits.iter().any(|edit| {
+        offset(edit.start_line, edit.start_character) <= to
+            && from <= offset(edit.end_line, edit.end_character)
+    }) || {
+        let registry = crate::registry_for_dialect_profile(dialect);
+        crate::cursor_command::command_at(source, at, registry, dialect)
+            .is_some_and(|command| registry.get(&command.head).is_none())
+    }
+}
+
 /// Why the rename that writes `new_name` over the edited places of
 /// `documents` would change what the program does. The first document is the
 /// one the request came from: only a place in it becomes the refusal's range.
@@ -151,6 +182,18 @@ pub fn refusal(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<Rena
     Some(finding.refusal(&program, new_name))
 }
 
+/// Why a rename at a place that it finds nothing to change for is refused: the
+/// program deletes or renames the method there itself.
+#[must_use]
+pub fn removed_method(
+    document: &RenamedDocument<'_>,
+    position: (u32, u32),
+    new_name: &str,
+) -> Option<RenameRefusal> {
+    let (name, finding) = removed::find(document, position)?;
+    Some(finding.refusal_in(document.uri, document.source, &name, new_name))
+}
+
 /// A place that forbids the rename.
 struct Finding {
     /// The index of the file.
@@ -162,21 +205,21 @@ struct Finding {
 impl Finding {
     fn refusal(self, program: &Program<'_>, new_name: &str) -> RenameRefusal {
         let file = &program.files[self.file];
-        let name = file.uri.rsplit('/').next().unwrap_or(file.uri);
-        let place = self.span.map_or_else(String::new, |span| {
-            let position = LineIndex::new(file.document.source)
-                .position_at_utf16(span.start(), file.document.source);
-            format!(" ({name}, line {})", position.line + 1)
-        });
-        let index = LineIndex::new(file.document.source);
-        RenameRefusal::at(
-            format!(
-                "cannot rename `{}` to `{new_name}`: {}{place}.",
-                program.target.name, self.reason
-            ),
+        self.refusal_in(
+            file.uri,
             file.document.source,
-            &index,
-            self.span.filter(|_| self.file == 0),
+            &program.target.name,
+            new_name,
         )
+    }
+
+    fn refusal_in(self, uri: &str, source: &str, name: &str, new_name: &str) -> RenameRefusal {
+        RenameRefusal::at(
+            format!("cannot rename `{name}` to `{new_name}`: {}.", self.reason),
+            source,
+            &LineIndex::new(source),
+            self.span,
+        )
+        .placed_in(uri)
     }
 }

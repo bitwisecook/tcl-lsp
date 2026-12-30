@@ -71,7 +71,7 @@ fn renamed(program: &str, new_name: &str) -> Result<String, String> {
 
 #[track_caller]
 fn refused(program: &str, new_name: &str, place: &str) {
-    let reason = renamed(program, new_name).expect_err(program);
+    let reason = renamed(&program.replace('~', ""), new_name).expect_err(program);
     assert!(reason.contains(place), "{program}\n{reason}");
 }
 
@@ -641,6 +641,16 @@ fn an_export_behind_the_first_call() {
     let program = "oo::class create C {method |work {} {}}\nset o [C new]\n$o work\n\
                    oo::define C {unexport work; export work}\n[C new] work\n";
     refused(program, "Wait", "line 3");
+    let program = "oo::class create C {method |work {} {}}\nproc cb o {$o work}\ncb [C new]\n\
+                   oo::define C {unexport work; export work}\n[C new] work\n";
+    refused(program, "Wait", "line 2");
+    let program = "oo::class create C {method |work {} {}}\n\
+                   puts [llength [info class methods C]]\n\
+                   oo::define C {unexport work; export work}\n[C new] work\n";
+    refused(program, "Wait", "line 4");
+    let program = "oo::class create C {}\noo::define C {method |work {} {}; export work}\n\
+                   proc cb o {$o work}\ncb [C new]\n[C new] work\n";
+    changes(program, "work", "Wait");
 }
 
 #[test]
@@ -682,4 +692,45 @@ fn a_length_of_the_running_methods_name() {
     let program = "oo::class create C {\n variable |count\n\
                    method go {} {set count 1; puts [string length [self method]]$count}\n}\n[C new] go\n";
     changes(program, "count", "n");
+}
+
+const TWO_CLASSES: &str = "oo::class create A {method ~go {} {puts a}; method sum {} {puts s}}\n\
+                           oo::class create B {method |go {} {puts b}}\n";
+
+#[test]
+fn a_procedure_or_method_that_is_defined_twice() {
+    let program = "proc cb {o} {$o go}\ncb [B new]\nset o [A new]\n\
+                   proc cb {o} {$o sum}\ncb [A new]\n";
+    refused(&format!("{TWO_CLASSES}{program}"), "run", "line 3");
+    let program =
+        "proc cb {o} {$o go}\nrename cb cc\nproc cb {o} {$o sum}\ncb [A new]\ncc [B new]\n";
+    refused(&format!("{TWO_CLASSES}{program}"), "run", "line 3");
+    let program = "oo::class create C {method f {o} {$o go}}\nset o [A new]\n[C new] f [B new]\n\
+                   oo::define C method f {o} {$o sum}\n[C new] f $o\n";
+    refused(&format!("{TWO_CLASSES}{program}"), "run", "line 3");
+    let program = "proc mk {} {return [B new]}\nset o [mk]\n$o go\n\
+                   proc mk {} {return [A new]}\nset p [mk]\n$p sum\n";
+    refused(&format!("{TWO_CLASSES}{program}"), "run", "line 5");
+}
+
+#[test]
+fn a_procedure_that_gets_another_name() {
+    let program = "proc cb {o} {$o go}\ncb [A new]\nrename cb cc\ncc [B new]\n";
+    refused(&format!("{TWO_CLASSES}{program}"), "run", "line 3");
+    let program = "proc cb {o} {$o ~go}\ncb [A new]\n[B new] go\n";
+    changes(&format!("{TWO_CLASSES}{program}"), "go", "run");
+}
+
+#[test]
+fn a_class_variable_of_the_same_name_in_two_classes() {
+    let program = "oo::class create A {\n initialise {variable |stat 7}\n\
+                   method get {} {classvariable stat; puts $stat}\n}\n\
+                   oo::class create B {\n initialise {variable ~stat 7}\n\
+                   method get {} {classvariable ~stat; puts $~stat}\n}\n[A new] get\n[B new] get\n";
+    changes(program, "stat", "count");
+    let program = "oo::class create A {\n method set {} {variable |count; set count 1}\n\
+                   method get {} {variable count; puts $count}\n}\n\
+                   oo::class create B {\n method set {} {variable ~count; set ~count 1}\n}\n\
+                   [A new] set\n[B new] set\n";
+    changes(program, "count", "total");
 }
