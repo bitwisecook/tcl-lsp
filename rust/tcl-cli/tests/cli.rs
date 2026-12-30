@@ -945,6 +945,28 @@ fn diag_knows_the_procedures_any_literal_factory_call_makes() {
             format!("{make}proc Make {{name}} {{}}\nMake port\nputs [port 1]\n"),
             vec![4],
         ),
+        (
+            "proc Make {name} {proc $name {} [return ignored]}\nMake port\nputs [port]\n".to_owned(),
+            vec![3],
+        ),
+        (
+            "proc Stop {} {error stop}\nproc Make {name} {proc $name {} [Stop]}\n\
+             catch {Make port}\nMake port\nputs [port]\n"
+                .to_owned(),
+            vec![5],
+        ),
+        (
+            "proc Body {} {return {return hi}}\nproc Make {name} {proc $name {} [Body]}\n\
+             Make port\nputs [port]\n"
+                .to_owned(),
+            vec![],
+        ),
+        (
+            "proc Make {name text} {proc $name {} [list return $text]}\nMake port hi\n\
+             puts [port]\n"
+                .to_owned(),
+            vec![],
+        ),
     ];
     for (index, (source, unknown)) in cases.iter().enumerate() {
         let file = format!("made{index}.tcl");
