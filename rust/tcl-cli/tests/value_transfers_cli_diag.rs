@@ -4030,6 +4030,46 @@ fn w210_a_nested_catch_does_not_stop_a_caught_global_script() {
     }
 }
 
+/// A read that no script known only at run time can precede, and one after an
+/// `unset` that follows the script, keep their warning, in a procedure and at
+/// the top level (#3724).
+#[test]
+fn w210_a_read_no_script_can_supply_is_reported_at_every_level() {
+    let bodies = [
+        ("puts $x; if {$c} $s", true),
+        ("puts $x; catch $s", true),
+        ("puts $x; while {$c} $s", true),
+        ("if {$c} $s; unset x; puts $x", true),
+        ("catch $s; unset -nocomplain x; puts $x", true),
+        ("catch $s; catch {unset x}; puts $x", true),
+        ("catch $s; catch {unset x} m; puts $x", true),
+        ("if {$c} $s; catch {unset -nocomplain x}; puts $x", true),
+        ("catch $s; catch {set x 2; unset x}; puts $x", true),
+        ("catch $s; catch {catch {unset x}}; puts $x", true),
+        ("foreach i {1 2} {catch $s; catch {unset x}; puts $x}", true),
+        ("catch $s; puts $x", false),
+        ("if {$c} $s; puts $x", false),
+        ("catch {unset x}; catch $s; puts $x", false),
+        ("catch $s; catch {unset y}; puts $x", false),
+        ("catch $s; catch {unset x}; catch $s; puts $x", false),
+    ];
+    for (body, unset) in bodies {
+        for source in [
+            format!("set s {{set x 1}}\nset c 1\n{body}\n"),
+            format!("proc p {{s c}} {{\n{body}\n}}\np {{set x 1}} 1\n"),
+        ] {
+            let found = w210_positions(&source, "tcl8.6");
+            assert_eq!(!found.is_empty(), unset, "{source}");
+            for (series, tclsh) in tclshs_from("8.6") {
+                let run = common::run_tclsh_file(std::path::Path::new(&tclsh), &source)
+                    .expect("run the control");
+                let missing = String::from_utf8_lossy(&run.stderr).contains("can't read \"x\"");
+                assert_eq!(missing, unset, "tclsh{series}: {source}");
+            }
+        }
+    }
+}
+
 /// #3574: a script that runs later in a loop does not hide that an `unset` or
 /// a read inside `catch` finds no variable on the first pass.
 #[test]
