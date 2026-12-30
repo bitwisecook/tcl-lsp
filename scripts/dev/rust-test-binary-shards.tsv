@@ -412,6 +412,9 @@
 5	tcl-lsp-core::stub_arg_roles	test	tcl-lsp-core	stub_arg_roles
 5	tcl-lsp-core::tcloo_class_member_refs	test	tcl-lsp-core	tcloo_class_member_refs
 5	tcl-lsp-core::tcloo_dispatch_refs	test	tcl-lsp-core	tcloo_dispatch_refs
+5	tcl-lsp-core::tcloo_editor_help	test	tcl-lsp-core	tcloo_editor_help
+5	tcl-lsp-core::tcloo_rename	test	tcl-lsp-core	tcloo_rename
+5	tcl-lsp-core::tcloo_rename_check	test	tcl-lsp-core	tcloo_rename_check
 5	tcl-lsp-db::early_cutoff	test	tcl-lsp-db	early_cutoff
 5	tcl-lsp-db::memory_growth	test	tcl-lsp-db	memory_growth
 5	tcl-mcp::bin/tcl-mcp	bin	tcl-mcp	tcl-mcp
