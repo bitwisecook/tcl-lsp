@@ -30,6 +30,7 @@ use tcl_compiler::object_types::ProgramObjects;
 use tcl_lsp_core::definition as core_definition;
 use tcl_lsp_core::rename_safety::ObjectHints;
 use tcl_lsp_core::workspace_index::{SourceOrder, WorkspaceIndex, WorkspaceSharedObject};
+use tcl_lsp_db::FileObjects;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::{Backend, DocumentState, WorkspaceClassNames};
@@ -74,12 +75,6 @@ impl Reached {
             objects: objects.into_iter().cloned().collect(),
         }
     }
-}
-
-/// A document that holds one of the records.
-struct Source {
-    text: Arc<str>,
-    analysis: Arc<AnalysisResult>,
 }
 
 impl Backend {
@@ -156,7 +151,7 @@ impl Backend {
         let Some(text) = self.read_document(uri).await.map(|doc| doc.text) else {
             return Arc::default();
         };
-        let mut sources: HashMap<String, Source> = HashMap::new();
+        let mut sources: HashMap<String, Arc<FileObjects>> = HashMap::new();
         let mut also: Vec<String> = Vec::new();
         let mut program = ProgramObjects::default();
         for _ in 0..MAX_ROUNDS {
@@ -230,8 +225,9 @@ impl Backend {
             classes.into_iter().map(|class| class.uri.clone()).collect()
         };
         for holder in holders {
-            if let Some(source) = self.object_source(&holder).await
-                && let Some(class) = source.analysis.all_classes.get(&class_q)
+            if let Ok(uri) = Uri::from_str(&holder)
+                && let Some((_, analysis)) = self.object_analysis(&uri).await
+                && let Some(class) = analysis.all_classes.get(&class_q)
                 && let Some(method) = class_member_def(class, &member)
             {
                 return self
@@ -250,29 +246,42 @@ impl Backend {
             if order.component(uri).is_some()
                 && let Some(source) = self.object_source(uri).await
             {
-                let dialect = tcl_lsp_core::profile_for_dialect(&source.analysis.dialect);
-                let hints = ObjectHints::of(&source.text, dialect, &source.analysis);
-                by_uri.insert(uri.clone(), hints);
+                by_uri.insert(uri.clone(), source);
             }
         }
         Hints { order, by_uri }
     }
 
-    async fn object_source(&self, uri: &str) -> Option<Source> {
+    async fn object_source(&self, uri: &str) -> Option<Arc<FileObjects>> {
         let uri = Uri::from_str(uri).ok()?;
-        let doc = self.read_document(&uri).await?;
+        let file = self.db_files.lock().await.get(&uri).copied();
+        if let Some(file) = file {
+            let config = self.resolved_db_config(&uri).await;
+            let snapshot = self.db.snapshot("object_source").await;
+            let read = crate::rt::spawn_blocking(move || {
+                salsa::Cancelled::catch(|| tcl_lsp_db::file_objects(&*snapshot, file, config)).ok()
+            });
+            if let Ok(Some(objects)) = read.await {
+                return Some(objects);
+            }
+        }
+        let (text, analysis) = self.object_analysis(&uri).await?;
+        Some(Arc::new(FileObjects::of(text, &analysis)))
+    }
+
+    async fn object_analysis(&self, uri: &Uri) -> Option<(Arc<str>, Arc<AnalysisResult>)> {
+        let doc = self.read_document(uri).await?;
         let analysis = self
-            .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
+            .analysis_for(uri, doc.text.clone(), doc.dialect.clone())
             .await;
-        let text = doc.text.clone();
-        Some(Source { text, analysis })
+        Some((doc.text, analysis))
     }
 }
 
 /// What each file of a rename does with objects.
 pub(crate) struct Hints {
     order: Arc<SourceOrder>,
-    by_uri: HashMap<String, ObjectHints>,
+    by_uri: HashMap<String, Arc<FileObjects>>,
 }
 
 impl Hints {
@@ -283,11 +292,12 @@ impl Hints {
             .iter()
             .filter(|other| *other != uri)
             .filter_map(|other| self.by_uri.get(other))
+            .map(|source| &source.hints)
             .collect()
     }
 }
 
-fn joined(reached: &Reached, sources: &HashMap<String, Source>) -> ProgramObjects {
+fn joined(reached: &Reached, sources: &HashMap<String, Arc<FileObjects>>) -> ProgramObjects {
     let mut program = ProgramObjects::default();
     for object in &reached.objects {
         let (name, class) = (object.name.clone(), object.class.clone());
@@ -312,7 +322,7 @@ fn joined(reached: &Reached, sources: &HashMap<String, Source>) -> ProgramObject
             {
                 Arc::make_mut(&mut record).constructors.clear();
             }
-            for method in source.analysis.object_methods_filed_under(name) {
+            for method in source.records.object_methods_filed_under(name) {
                 let known = program.class_object_methods.entry(name.clone());
                 let known = known.or_default();
                 if !known.contains(method) {
@@ -320,7 +330,7 @@ fn joined(reached: &Reached, sources: &HashMap<String, Source>) -> ProgramObject
                 }
             }
             let prefix = format!("{name}::");
-            let returns = &source.analysis.object_handle_facts.method_returns;
+            let returns = &source.records.object_handle_facts.method_returns;
             program.method_returns.extend(
                 returns
                     .iter()
@@ -336,7 +346,7 @@ fn joined(reached: &Reached, sources: &HashMap<String, Source>) -> ProgramObject
     for (holder, name) in &reached.procs {
         let class = sources
             .get(holder)
-            .and_then(|source| source.analysis.object_handle_facts.returns_object.get(name));
+            .and_then(|source| source.records.object_handle_facts.returns_object.get(name));
         if let Some(class) = class {
             program.returns_object.insert(name.clone(), class.clone());
         }

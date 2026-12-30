@@ -17922,18 +17922,27 @@ impl Backend {
             if !is_indexed && !target_doc.text.contains(&method) {
                 continue;
             }
+            let program = self.program_objects(&parsed, Some(index)).await;
+            // Only a file that gets a class of the family from another file
+            // has two different records of it.
+            let foreign = family
+                .iter()
+                .any(|class| program.classes.contains_key(class));
             let target_analysis = self
                 .analyse_with_workspace_classes(
                     &parsed,
                     &target_doc.text,
                     tcl_lsp_core::profile_for_dialect(&target_doc.dialect),
                     &class_names,
-                    self.program_objects(&parsed, Some(index)).await,
+                    program,
                 )
                 .await;
-            let alone = self
-                .analysis_for(&parsed, target_doc.text.clone(), target_doc.dialect.clone())
-                .await;
+            let alone = if foreign {
+                let (text, dialect) = (target_doc.text.clone(), target_doc.dialect.clone());
+                Some(self.analysis_for(&parsed, text, dialect).await)
+            } else {
+                None
+            };
             let elsewhere = hints.of_files_linked_to(&u);
             if let Some(refusal) = core_rename_safety::method_rename_hazard(
                 &target_doc.text,
@@ -17944,7 +17953,7 @@ impl Backend {
                     method: &method,
                     is_classmethod,
                     new_name,
-                    alone: Some(&alone),
+                    alone: alone.as_deref(),
                     elsewhere: &elsewhere,
                 },
                 &target_doc.line_index,

@@ -73,7 +73,7 @@ impl MemberSites {
 }
 
 /// What one file does with objects that no record of theirs shows.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, PartialEq, Eq)]
 pub struct ObjectHints {
     /// It changes the class or the mixins of an object.
     changes_objects: bool,
