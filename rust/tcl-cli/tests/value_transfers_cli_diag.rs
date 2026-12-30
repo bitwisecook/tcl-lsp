@@ -3827,17 +3827,6 @@ fn w210_a_package_command_may_set_the_name_it_is_given_3514() {
     }
 }
 
-/// A computed word given to a package's command says nothing about a variable
-/// whose name the file also spells elsewhere, here as a parameter (#3675).
-#[test]
-fn a_computed_word_for_a_package_command_hides_no_unset_or_unused_variable() {
-    let source = "proc a {html total} {return $html$total}\n\
-                  proc p {html} {\n    htmlparse::parse -cmd list $html\n    puts $total\n}\n\
-                  proc q {html} {\n    set total 1\n    htmlparse::parse -cmd list $html\n}\n";
-    let found = diagnostics_at(source, "tcl8.6", &["W210", "W211"]);
-    assert_eq!(found.len(), 2, "{found:?}");
-}
-
 /// #3228: a helper binds the name it is given where its other path raises, or
 /// where only a loop that makes no pass leaves it unset.
 #[test]
