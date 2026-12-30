@@ -36,7 +36,7 @@ use std::collections::{HashMap, HashSet};
 
 use tcl_registry::{CommandRegistry, Traits};
 
-use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::cfg::{BlockId, Function as CfgFunction, ScriptWrites, Terminator};
 use crate::dynamic_names::DynamicNameBarrier;
 use crate::ir::Statement;
 use crate::ir_helpers::{
@@ -180,6 +180,8 @@ struct UnspelledSites {
     after: HashSet<BlockId>,
     /// The names that the scripts in the words of a command leave unset.
     unset_inside: HashMap<(BlockId, usize), HashSet<String>>,
+    /// What the ones that spell their variables may write.
+    spelled: HashMap<(BlockId, usize), ScriptWrites>,
 }
 
 impl UnspelledSites {
@@ -189,6 +191,7 @@ impl UnspelledSites {
             after: reached_after(cfg, sites.iter().map(|&(block, _)| block)),
             sites,
             unset_inside: HashMap::new(),
+            spelled: HashMap::new(),
         }
     }
 
@@ -198,22 +201,32 @@ impl UnspelledSites {
     fn of_opaque_scripts(cfg: &CfgFunction, registry: &CommandRegistry) -> Option<Self> {
         let mut found = HashSet::new();
         let mut sites = Vec::new();
+        let mut spelled = HashMap::new();
         for (&id, block) in &cfg.blocks {
             let mut last = HashMap::new();
             let statements = block.statements.iter().map(Statement::span).enumerate();
             let end = block.terminator.as_ref().and_then(Terminator::span);
             for (index, span) in statements.chain(end.map(|span| (usize::MAX, span))) {
-                if cfg.opaque_scripts.contains(&span) {
+                if cfg.opaque_scripts.contains_key(&span) {
                     last.insert(span, index);
                 }
             }
-            found.extend(last.keys().copied());
-            sites.extend(last.values().map(|&index| (id, index)));
+            for (span, index) in last {
+                let writes = &cfg.opaque_scripts[&span];
+                if *writes != ScriptWrites::Any {
+                    spelled.insert((id, index), writes.clone());
+                }
+                sites.push((id, index));
+                found.insert(span);
+            }
         }
         if sites.is_empty() || found.len() != cfg.opaque_scripts.len() {
             return cfg.opaque_scripts.is_empty().then(Self::default);
         }
-        let mut found = Self::new(cfg, sites);
+        let mut found = Self {
+            spelled,
+            ..Self::new(cfg, sites)
+        };
         for (&id, block) in &cfg.blocks {
             for (index, stmt) in block.statements.iter().enumerate() {
                 let unset = names_left_unset(stmt, registry);
@@ -235,6 +248,12 @@ impl UnspelledSites {
                 .sites
                 .iter()
                 .any(|&(site, last)| site == block && last < index)
+    }
+
+    /// Whether the statement at `site` is one that may write `name`.
+    fn writes_at(&self, name: &str, site: (BlockId, usize)) -> bool {
+        self.sites.contains(&site)
+            && (self.spelled.get(&site)).is_none_or(|writes| writes.may_write(name))
     }
 
     /// Whether one may be what sets `name` for a read: some path leads from it
@@ -271,13 +290,21 @@ impl UnspelledSites {
                     && (entered.iter()).any(|&from| crate::loops::dominates(code.ssa, from, site))
             }
         };
+        // What a command the module cannot see does counts only where it always
+        // comes first ([`UnseenView::ran_before_must`]).
+        let counts = |site: (BlockId, usize)| {
+            self.writes_at(name, site)
+                && (self.spelled.get(&site) != Some(&ScriptWrites::Unseen)
+                    || site_precedes(code.ssa, site, (block, index)))
+        };
         let undoes = |block: BlockId, at: usize| {
             self.sites.iter().any(|&(site, last)| {
-                if site == block {
+                let before = if site == block {
                     last < at
                 } else {
                     crate::loops::dominates(code.ssa, site, block)
-                }
+                };
+                before && counts((site, last))
             })
         };
         let mut supplied = false;
@@ -286,7 +313,7 @@ impl UnspelledSites {
             let statements = code.ssa.blocks.get(&block).map(|block| &block.statements);
             let before = statements.map_or(&[][..], |all| &all[..end.min(all.len())]);
             let met = before.iter().enumerate().rev().find_map(|(at, found)| {
-                (self.sites.contains(&(block, at)) && !comes_later(block, at))
+                (counts((block, at)) && !comes_later(block, at))
                     .then_some(Met::Script)
                     .or_else(|| code.met(name, found))
                     .or_else(|| {
@@ -307,14 +334,14 @@ impl UnspelledSites {
                 let source = &code.cfg.blocks[&from];
                 let jumps = source.terminator.as_ref().is_some_and(|terminator| {
                     let span = terminator.span();
-                    span.is_some_and(|span| code.cfg.opaque_scripts.contains(&span))
+                    span.is_some_and(|span| code.cfg.opaque_scripts.contains_key(&span))
                         && terminator.jumps_unseen(block, source.statements.is_empty())
                 });
                 if jumps || code.fails_unset(name, from, block) || !code.executable.contains(&from)
                 {
                     continue;
                 }
-                if self.sites.contains(&(from, usize::MAX)) && !comes_later(from, usize::MAX) {
+                if counts((from, usize::MAX)) && !comes_later(from, usize::MAX) {
                     supplied = true;
                 } else if seen.insert(from) {
                     work.push((from, usize::MAX));
@@ -723,12 +750,16 @@ impl<'a> UnseenView<'a> {
             }
     }
 
-    /// Whether a script that is run-time data stands among the statements
-    /// `places` of `block`.
-    pub(crate) fn runs_data_between(self, block: BlockId, places: std::ops::Range<usize>) -> bool {
-        let scripts = self.effects.scripts.iter();
-        let mut sites = scripts.flat_map(|scripts| &scripts.sites);
-        sites.any(|&(site, at)| site == block && places.contains(&at))
+    /// Whether a script that is run-time data and may write `name` stands among
+    /// the statements `places` of `block`.
+    pub(crate) fn runs_data_between(
+        self,
+        name: &str,
+        block: BlockId,
+        mut places: std::ops::Range<usize>,
+    ) -> bool {
+        let scripts = self.effects.scripts.as_ref();
+        scripts.is_some_and(|scripts| places.any(|at| scripts.writes_at(name, (block, at))))
     }
 
     /// Whether such a write may be what sets `name` for a read there. A script

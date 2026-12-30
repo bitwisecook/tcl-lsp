@@ -393,6 +393,61 @@ pub(crate) enum DiagnosticCallFrame {
     Caller,
 }
 
+/// What a script that is run-time data may write ([`Function::opaque_scripts`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum ScriptWrites {
+    /// Any variable.
+    Any,
+    /// Any variable, as code the module cannot see in the global frame: a read
+    /// counts it only where it always runs first.
+    Unseen,
+    /// These alone: `[list set x $v]` spells its command.
+    Names(std::collections::BTreeSet<String>),
+}
+
+impl Default for ScriptWrites {
+    fn default() -> Self {
+        Self::Names(std::collections::BTreeSet::new())
+    }
+}
+
+impl ScriptWrites {
+    pub(crate) fn is_none(&self) -> bool {
+        matches!(self, Self::Names(names) if names.is_empty())
+    }
+
+    /// What this script and another one may write.
+    pub(crate) fn and(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::Names(mut names), Self::Names(more)) => {
+                names.extend(more);
+                Self::Names(names)
+            }
+            (Self::Unseen, other) | (other, Self::Unseen)
+                if other.is_none() || other == Self::Unseen =>
+            {
+                Self::Unseen
+            }
+            _ => Self::Any,
+        }
+    }
+
+    /// Whether it may write `name`, or an element of it, in some namespace.
+    pub(crate) fn may_write(&self, name: &str) -> bool {
+        let variable = |name: &str| {
+            let base = crate::naming::split_array_name(name).0;
+            tcl_syntax::naming::key_tail(base).to_owned()
+        };
+        match self {
+            Self::Any | Self::Unseen => true,
+            Self::Names(names) => {
+                let name = variable(name);
+                names.iter().any(|written| variable(written) == name)
+            }
+        }
+    }
+}
+
 /// One step of a script kept opaque ([`Function::caught_steps`]).
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum CaughtStep {
@@ -633,11 +688,11 @@ pub struct Function {
     /// of its own to name.
     pub caller_frame_barrier_blocks: Option<BTreeSet<BlockId>>,
     /// The spans of the statements and conditions that run a script that is
-    /// run-time data (`puts [if 1 $script]`, `catch $script`): it may write any
-    /// name, from there on. [`CalleeNames::unspelled_writes`] leaves these out.
+    /// run-time data (`puts [if 1 $script]`, `catch $script`), with what it may
+    /// write, from there on. [`CalleeNames::unspelled_writes`] leaves these out.
     /// Where such a command stands by itself or in a condition, a barrier states
     /// its effects, and [`Self::caller_frame_barrier`] doesn't.
-    pub(crate) opaque_scripts: rustc_hash::FxHashSet<Span>,
+    pub(crate) opaque_scripts: rustc_hash::FxHashMap<Span, ScriptWrites>,
     /// The commands the document declares as plain calls, with the frame
     /// effect each declaration states ([`crate::ir::DeclaredFrameEffects`]),
     /// as the module's command table holds them: the per-function
@@ -713,7 +768,7 @@ impl Function {
                 crate::dynamic_names::DynamicNameBarrier::default(),
             callee_names: CalleeNames::default(),
             caller_frame_barrier_blocks: Some(BTreeSet::new()),
-            opaque_scripts: rustc_hash::FxHashSet::default(),
+            opaque_scripts: rustc_hash::FxHashMap::default(),
             declared_frame_effects: std::sync::Arc::default(),
             rebound_builtins: std::sync::Arc::default(),
             alias_observations: AliasObservations::default(),

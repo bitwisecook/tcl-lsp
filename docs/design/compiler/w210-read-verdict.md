@@ -422,6 +422,15 @@ the root frame keeps as one statement (`names_left_unset`). A script
 that only comes later in a loop does not count for a read, or for a `catch
 {unset x}`, that every first pass reaches before it.
 
+A script that `list` builds spells its command, so it may only write what that
+command does (`ScriptWrites::Names`), whether it is run by a statement, in a
+condition or as the body of a loop: `catch [list set b 1]` silences a read of
+`b`, `catch [list incr z]` and `catch [list puts $c]` do not. `[list $c x]` and
+`[list {*}$c]` may write any name, and so may a script in the brackets of a
+statement (`set r [catch [list puts $c]]`). A procedure or a package's command
+counts as in `catch {cmd $c}`: for the names it is given or its summary states,
+and at the top level for any name where it always runs first.
+
 This is a known limit: `catch $s; puts $b` and `if {$c} $s; puts $b` are silent
 although the script may not set `b`, or may not run; `while` and `foreach` with
 such a body are too. So is `puts $b` in a loop before `if {$i == 2} $s; unset b`,
