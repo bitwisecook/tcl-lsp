@@ -358,6 +358,9 @@ struct Elsewhere {
     names: BTreeSet<String>,
     /// It alone makes the substitutions unseen.
     unseen: bool,
+    /// Only text a callee evaluates makes the statement unseen
+    /// ([`ComputedCommand::InText`]).
+    in_text: bool,
 }
 
 /// The caller-frame effects a statement's `[…]` substitutions contribute.
@@ -397,6 +400,8 @@ struct EmbeddedReplay {
     unseen: std::cell::Cell<bool>,
     /// Something else than code run in another frame makes one so.
     unseen_here: std::cell::Cell<bool>,
+    /// Something else than text a callee evaluates makes one so.
+    unseen_beside_text: std::cell::Cell<bool>,
     /// One such command is no call of [`Self::receivers`].
     unseen_beside_receivers: std::cell::Cell<bool>,
     /// The calls through a variable, which may hold a widget path.
@@ -418,6 +423,8 @@ struct NestedNames {
     written_here: BTreeSet<String>,
     /// That code alone makes the substitutions unseen.
     alone_unseen: bool,
+    /// Only text a callee evaluates makes them unseen.
+    unseen_in_text: bool,
 }
 
 impl NestedNames {
@@ -431,6 +438,7 @@ impl NestedNames {
         Elsewhere {
             names,
             unseen: self.alone_unseen && !runs_script,
+            in_text: self.unseen_in_text && !runs_script,
         }
     }
 }
@@ -439,6 +447,7 @@ impl EmbeddedReplay {
     fn nested(&self) -> NestedNames {
         NestedNames {
             alone_unseen: self.unseen.get() && !self.unseen_here.get(),
+            unseen_in_text: self.unseen.get() && !self.unseen_beside_text.get(),
             ..self.nested.take()
         }
     }
@@ -690,6 +699,8 @@ pub(crate) struct CfgBuilder<'a> {
     elsewhere_writes: FxHashMap<Span, BTreeSet<String>>,
     /// [`crate::cfg::Function::elsewhere_unseen`].
     elsewhere_unseen: FxHashSet<Span>,
+    /// [`crate::cfg::Function::unseen_in_text`].
+    unseen_in_text: FxHashSet<Span>,
     /// [`crate::cfg::Function::computed_binders`].
     computed_binders: FxHashMap<Span, crate::dynamic_names::DynamicNameBarrier>,
     /// User-procedure dependencies retained by executable IR inlining.
@@ -830,7 +841,10 @@ impl<'a> CfgBuilder<'a> {
         command_classes: CfgCommandClasses,
     ) -> Self {
         let global_observers = global_write_procs.values().any(|info| {
-            !info.names.is_empty() || !info.observed.is_empty() || info.observes_computed
+            !info.names.is_empty()
+                || !info.observed.is_empty()
+                || info.observes_computed
+                || info.opaque_global_frame
         });
         Self {
             counter: 0,
@@ -888,6 +902,7 @@ impl<'a> CfgBuilder<'a> {
             kept_reads: FxHashMap::default(),
             elsewhere_writes: FxHashMap::default(),
             elsewhere_unseen: FxHashSet::default(),
+            unseen_in_text: FxHashSet::default(),
             computed_binders: FxHashMap::default(),
             procedure_binding_requirements: Vec::new(),
             command_boundary_sites: HashMap::new(),
@@ -1121,6 +1136,7 @@ impl<'a> CfgBuilder<'a> {
             // A write that is only possible would hide a read before set.
             replay.unseen.set(true);
             replay.unseen_here.set(true);
+            replay.unseen_beside_text.set(true);
         } else if let Some(command) = rebound {
             replay.rebound.borrow_mut().add(
                 &command,
@@ -1134,7 +1150,9 @@ impl<'a> CfgBuilder<'a> {
                 self.config,
             );
         }
-        if !(replay.unseen_beside_receivers.get() && replay.unseen_here.get())
+        if !(replay.unseen_beside_receivers.get()
+            && replay.unseen_here.get()
+            && replay.unseen_beside_text.get())
             && self.command_bindings.holds_a_command_table()
         {
             let nested = self.nested_frame_effects(words);
@@ -1142,9 +1160,13 @@ impl<'a> CfgBuilder<'a> {
             names.touched.extend(nested.names);
             names.written_here.extend(nested.written_here);
             drop(names);
-            let unseen_here = self.command_reaches_unseen(&state.borrow(), words, 0);
+            let reaches = |least| self.command_reaches_unseen(&state.borrow(), words, least, 0);
+            let unseen_here = reaches(ComputedCommand::InText);
             if nested.unseen || unseen_here {
                 replay.unseen.set(true);
+                if nested.unseen || reaches(ComputedCommand::Handed) {
+                    replay.unseen_beside_text.set(true);
+                }
                 replay
                     .unseen_here
                     .set(replay.unseen_here.get() || unseen_here);
@@ -1327,6 +1349,10 @@ impl<'a> CfgBuilder<'a> {
             let embedded = self.upvar_effects_from_commands(embedded.all_commands());
             self.record_local_alias_observers(&embedded);
             self.alias_observations.has_opaque_scope_alias |= embedded.opaque_arguments;
+            // `lsort -command cmp` where `cmp` runs `uplevel 1 {set k $n}`.
+            let reads = direct.frame_barrier.reads || embedded.frame_barrier.reads;
+            self.caller_frame_barrier.reads |= reads;
+            self.caller_frame_barrier_except_computed_heads.reads |= reads;
             for body in crate::ir_helpers::nested_bodies(stmt) {
                 self.observe_called_scripts(&body.statements);
             }
@@ -1704,6 +1730,7 @@ impl<'a> CfgBuilder<'a> {
         &self,
         bindings: &ModuleCommandBindings,
         words: &[crate::ir_helpers::CommandWord],
+        least: ComputedCommand,
         depth: u32,
     ) -> bool {
         let Some(head) = words
@@ -1718,7 +1745,7 @@ impl<'a> CfgBuilder<'a> {
             .map(|word| word.literal().unwrap_or_default())
             .collect();
         if self.sources_a_file(head, &spellings)
-            || self.head_is_unseen(bindings, head, &spellings, ComputedCommand::Handed)
+            || self.head_is_unseen(bindings, head, &spellings, least)
         {
             return true;
         }
@@ -1729,7 +1756,7 @@ impl<'a> CfgBuilder<'a> {
         let reaches = |text: &str| {
             crate::ir_helpers::tokenise_command_words(text, self.config)
                 .iter()
-                .any(|inner| self.command_reaches_unseen(bindings, inner, depth + 1))
+                .any(|inner| self.command_reaches_unseen(bindings, inner, least, depth + 1))
         };
         // A script's own substitutions are not among the commands recovered
         // from the statement, whose words are the only ones scanned for them.
@@ -1869,6 +1896,7 @@ impl<'a> CfgBuilder<'a> {
         barrier_reason: &str,
     ) -> Vec<Statement> {
         let (mut barrier, mut reads, mut unseen) = (false, false, false);
+        let mut in_text = true;
         let mut passed = BTreeSet::new();
         let mut links = crate::var_observability::State::new();
         let mut unbinds = BTreeSet::new();
@@ -1904,7 +1932,10 @@ impl<'a> CfgBuilder<'a> {
                         == Completion::ProcExit;
                 for produced in self.apply_upvar_invalidation(inner.clone()) {
                     match &produced {
-                        _ if crate::ssa::is_unseen_call_marker(&produced) => unseen = true,
+                        _ if crate::ssa::is_unseen_call_marker(&produced) => {
+                            unseen = true;
+                            in_text &= self.unseen_in_text.contains(&inner.span());
+                        }
                         _ if crate::var_observability::script_links(&produced)
                             .next()
                             .is_some() =>
@@ -1928,18 +1959,7 @@ impl<'a> CfgBuilder<'a> {
                         _ => {}
                     }
                 }
-                unbinds.extend(destroyed_names(inner, self.registry).unwrap_or_default());
-                unbinds.extend(
-                    self.callee_writes
-                        .get(&inner.span())
-                        .into_iter()
-                        .flatten()
-                        .cloned(),
-                );
-                unbinds.extend(crate::ir_helpers::destroyed_by_commands(
-                    self.substitutions_of(inner).all_commands(),
-                    self.registry,
-                ));
+                self.add_unbinds(inner, &mut unbinds);
             });
         }
         if !unbinds.is_empty() {
@@ -1967,9 +1987,23 @@ impl<'a> CfgBuilder<'a> {
             ));
         }
         if unseen {
+            if in_text {
+                self.unseen_in_text.insert(span);
+            }
             effects.push(Statement::unseen_call_marker(span));
         }
         effects
+    }
+
+    /// Add the names that `stmt`, or a procedure it reaches, may unset.
+    fn add_unbinds(&self, stmt: &Statement, unbinds: &mut BTreeSet<String>) {
+        unbinds.extend(destroyed_names(stmt, self.registry).unwrap_or_default());
+        let written = self.callee_writes.get(&stmt.span());
+        unbinds.extend(written.into_iter().flatten().cloned());
+        unbinds.extend(crate::ir_helpers::destroyed_by_commands(
+            self.substitutions_of(stmt).all_commands(),
+            self.registry,
+        ));
     }
 
     /// Record against `stmt`, a `catch` or `try` kept opaque, what its
@@ -2336,9 +2370,17 @@ impl<'a> CfgBuilder<'a> {
         };
         let own = tcl_syntax::naming::normalise_qualified_name(head);
         let runs_computed_command = |target: &ResolvedCommandTarget| {
-            self.upvar_procs
-                .get(&target.command)
-                .is_some_and(|info| info.computed_command >= least)
+            self.upvar_procs.get(&target.command).is_some_and(|info| {
+                match (info.computed_command, least) {
+                    // An empty spelling may stand for a computed word.
+                    (ComputedCommand::InArguments, ComputedCommand::InText) => !args
+                        .iter()
+                        .copied()
+                        .chain(target.prepended.iter().map(String::as_str))
+                        .all(|word| !word.is_empty() && self.is_plain(word)),
+                    (runs, least) => runs >= least,
+                }
+            })
         };
         bindings.targets(head, namespace).iter().any(|target| {
             if !target.registry_backed {
@@ -2576,7 +2618,7 @@ impl<'a> CfgBuilder<'a> {
             || (self.command_bindings.holds_a_command_table()
                 && (self.applies_an_unread_lambda(&stmt)
                     || self.runs_a_body_with_unread_text(&stmt)));
-        let call_unseen = runs_unread || self.call_is_unseen(&stmt, ComputedCommand::Handed);
+        let call_unseen = runs_unread || self.call_is_unseen(&stmt, ComputedCommand::InText);
         let hands_a_script_on =
             call_unseen && !runs_unread && !self.call_is_unseen(&stmt, ComputedCommand::Runs);
         let span = stmt.span();
@@ -2585,6 +2627,10 @@ impl<'a> CfgBuilder<'a> {
         let kept = extras.kept.clone();
         let mut elsewhere = extras.elsewhere.clone();
         elsewhere.unseen &= !call_unseen;
+        let call_beside_text =
+            runs_unread || call_unseen && self.call_is_unseen(&stmt, ComputedCommand::Handed);
+        elsewhere.in_text =
+            !call_beside_text && (elsewhere.in_text || call_unseen && !substitution_unseen);
         if let Statement::Call { defs, .. } = &stmt
             && !elsewhere.names.is_empty()
         {
@@ -2950,7 +2996,7 @@ impl<'a> CfgBuilder<'a> {
             let table = crate::alias::command_table_transitions(self.registry, head, &arguments);
             table.command_bindings().next().is_some()
                 || rebound_command(bindings, &self.invocation_namespace, words, head).is_some()
-                || self.command_reaches_unseen(bindings, words, 0)
+                || self.command_reaches_unseen(bindings, words, ComputedCommand::InText, 0)
         };
         writes.opaque
             || !writes.names.is_empty()
@@ -3268,20 +3314,25 @@ impl<'a> CfgBuilder<'a> {
             for target in self.command_bindings.targets(cmd_name, namespace) {
                 if let Some(info) = self.global_write_procs.get(&target.command) {
                     effects.union_from(info);
+                    effects.observes_computed |= info.opaque_global_frame;
                 }
             }
         }
         effects
     }
 
-    /// Fill [`crate::cfg::Function::elsewhere_writes`] and
-    /// [`crate::cfg::Function::elsewhere_unseen`].
+    /// Fill [`crate::cfg::Function::elsewhere_writes`],
+    /// [`crate::cfg::Function::elsewhere_unseen`] and
+    /// [`crate::cfg::Function::unseen_in_text`].
     fn record_elsewhere(&mut self, span: Span, elsewhere: Elsewhere) {
         if !elsewhere.names.is_empty() {
             self.elsewhere_writes.insert(span, elsewhere.names);
         }
         if elsewhere.unseen {
             self.elsewhere_unseen.insert(span);
+        }
+        if elsewhere.in_text {
+            self.unseen_in_text.insert(span);
         }
     }
 
@@ -3854,7 +3905,7 @@ impl<'a> CfgBuilder<'a> {
         })
         .flatten()
         .filter(|_| self.runs_only_known_bodies(script));
-        self.inert_names = self.inert_names_of(name, script);
+        self.inert_names = self.inert_names_of(name, script, inert_text::Parameters::Unknown);
         let entry = self.new_block("entry");
         let tail = self.lower_script(script, &entry);
         if let Some(tail) = tail {
@@ -3938,6 +3989,7 @@ impl<'a> CfgBuilder<'a> {
         func.kept_reads = std::mem::take(&mut self.kept_reads);
         func.elsewhere_writes = std::mem::take(&mut self.elsewhere_writes);
         func.elsewhere_unseen = std::mem::take(&mut self.elsewhere_unseen);
+        func.unseen_in_text = std::mem::take(&mut self.unseen_in_text);
         func.computed_binders = std::mem::take(&mut self.computed_binders);
         func.procedure_binding_requirements =
             std::mem::take(&mut self.procedure_binding_requirements);

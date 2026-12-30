@@ -117,8 +117,14 @@ pub(super) fn settle_event_handlers(
 
 impl CfgBuilder<'_> {
     fn statement_reaches_unseen(&self, stmt: &Statement) -> bool {
-        let reaches =
-            |words: &[CommandWord]| self.command_reaches_unseen(&self.command_bindings, words, 0);
+        let reaches = |words: &[CommandWord]| {
+            self.command_reaches_unseen(
+                &self.command_bindings,
+                words,
+                super::upvar_info::ComputedCommand::InText,
+                0,
+            )
+        };
         statement_command_words(stmt).is_some_and(|words| reaches(&words))
             || self.commands_of(stmt).iter().any(|words| reaches(words))
     }

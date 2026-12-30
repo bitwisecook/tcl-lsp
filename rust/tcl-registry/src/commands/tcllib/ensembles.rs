@@ -434,6 +434,7 @@ const DEBUG_SUBS: &[SubCommand] = &[
         arity: Arity::exact(1),
         detail: "This is a convenience method formatting the named array like the builtin command parray, except it returns the resu",
         synopsis: "debug parray arrayvarname",
+        arg_roles: &[(0, ArgRole::VarRead)],
         ..SubCommand::DEFAULT
     },
     SubCommand {

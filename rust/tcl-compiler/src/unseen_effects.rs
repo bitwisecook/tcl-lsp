@@ -114,6 +114,9 @@ pub struct UnseenSite {
     /// The code runs in another frame, and its text is known
     /// ([`crate::cfg::Function::elsewhere_unseen`]).
     pub(crate) elsewhere: bool,
+    /// Only the text of an expression a callee evaluates may run code
+    /// ([`crate::cfg::Function::unseen_in_text`]).
+    pub(crate) in_text: bool,
 }
 
 impl UnseenSite {
@@ -121,7 +124,9 @@ impl UnseenSite {
     /// `upvar`: a sourced file runs in it, and in the global frame any code
     /// names its variables.
     const fn reaches_directly(self, global_frame: bool) -> bool {
-        !self.stays && (global_frame || matches!(self.kind, UnseenKind::SourcedFile))
+        !self.stays
+            && !self.in_text
+            && (global_frame || matches!(self.kind, UnseenKind::SourcedFile))
     }
 }
 
@@ -340,6 +345,7 @@ impl UnseenEffects {
                         kind,
                         stays: cfg.own_frame_calls.contains(&stmt.span()),
                         elsewhere: cfg.elsewhere_unseen.contains(&stmt.span()),
+                        in_text: cfg.unseen_in_text.contains(&stmt.span()),
                     });
                 }
             }
@@ -519,7 +525,7 @@ impl<'a> UnseenView<'a> {
     }
 
     const fn after(self) -> &'a HashSet<BlockId> {
-        if matches!(self.policy, Policy::Sound) || self.global_frame {
+        if matches!(self.policy, Policy::Sound) || self.global_frame && !self.effects.global_frame {
             &self.effects.after_any
         } else {
             &self.effects.after_direct

@@ -3814,7 +3814,9 @@ fn w210_a_computed_command_binds_for_code_after_it_3099() {
 fn w210_a_package_command_may_set_the_name_it_is_given_3514() {
     for (body, reported) in [
         ("cmdline::getopt argv {v} o val; puts $o$val", false),
-        ("catch {cmdline::getopt argv {v} o}; puts $o", false),
+        // The call fails for its number of words, and `o` stays unset.
+        ("catch {cmdline::getopt argv {v} o}; puts $o", true),
+        ("catch {htmlparse::parse -incvar o $argv}; puts $o", false),
         ("if {[cmdline::getopt argv {v} o]} {puts $o}", false),
         ("puts $o; cmdline::getopt argv {v} o", true),
         ("cmdline::getopt argv {v} val; puts $o", true),

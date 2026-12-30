@@ -831,7 +831,7 @@ impl CfgBuilder<'_> {
                             &self.command_bindings,
                             head,
                             &[],
-                            super::upvar_info::ComputedCommand::Handed,
+                            super::upvar_info::ComputedCommand::InText,
                         )
                 });
         if dispatches {
@@ -866,7 +866,12 @@ impl CfgBuilder<'_> {
             .last()
             .is_some_and(|(end, _)| self.endless_loops.contains(end))
             && self.command_bindings.holds_a_command_table()
-            && self.command_reaches_unseen(&self.command_bindings, words, 0)
+            && self.command_reaches_unseen(
+                &self.command_bindings,
+                words,
+                super::upvar_info::ComputedCommand::InText,
+                0,
+            )
     }
 
     /// Note that the loop left at `end` shows no way out: its condition always

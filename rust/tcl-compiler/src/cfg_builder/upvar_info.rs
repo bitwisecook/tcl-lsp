@@ -277,6 +277,13 @@ pub enum ComputedCommand {
     /// It runs none.
     #[default]
     None,
+    /// It evaluates an expression whose text only its arguments give (`expr
+    /// $c`), which runs a command where one of them holds more than plain text.
+    InArguments,
+    /// It evaluates an expression whose text nothing shows (`if $c`), which
+    /// may run a command. Only a rewrite counts that: such text holds code in
+    /// few programs.
+    InText,
     /// Only a script it hands to a procedure that runs it in this one's frame
     /// is computed (`run $s` with `proc run s {uplevel 1 $s}`). A rewrite
     /// counts that as [`Self::Runs`].
