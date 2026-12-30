@@ -395,16 +395,36 @@ fn subcommand_arg_value_completion(
 /// cursor isn't inside a recognised command context (so the caller falls
 /// through to plain command + proc completion).
 /// The `(receiver, is_dollar)` pair a command head presents to the
-/// method-completion gate: a `$var` instance variable, or a plain bareword
-/// instance-command name (a Tk widget path, or `CLASS create NAME`).
-/// Substituted / decorated heads are neither.
-fn dispatch_receiver_of(
+/// method-completion gate: a `$var` or `$arr(key)` holding an object, a
+/// bracketed call that returns one, or a plain bareword instance-command name
+/// (a Tk widget path, or `CLASS create NAME`).
+pub(crate) fn dispatch_receiver_of(
     cmd: &str,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Option<(String, bool)> {
-    strip_instance_var(cmd, LexerConfig::from_grammar(profile.grammar))
-        .map(|v| (v, true))
-        .or_else(|| (!cmd.is_empty() && !cmd.contains(['$', '['])).then(|| (cmd.to_owned(), false)))
+    let config = LexerConfig::from_grammar(profile.grammar);
+    if cmd.starts_with('$') {
+        let name = tcl_syntax::naming::var_reference(cmd);
+        return (tcl_lexer::whole_var_ref(cmd, config).is_some() && !name.contains(['$', '[']))
+            .then(|| (name.to_owned(), true));
+    }
+    let is_call =
+        tcl_compiler::value_shapes::parse_command_substitution_with_config(cmd, config).is_some();
+    (is_call || !cmd.is_empty() && !cmd.contains(['$', '['])).then(|| (cmd.to_owned(), false))
+}
+
+/// The head of the command whose first argument the cursor is on, at any
+/// depth of `[…]` and braces.
+fn method_word_receiver(
+    source: &str,
+    line: u32,
+    character: u32,
+    profile: &'static tcl_dialect::DialectProfile,
+    registry: &CommandRegistry,
+) -> Option<String> {
+    crate::signature_help::command_context_with_args(source, line, character, profile, registry)
+        .filter(|(_, _, argument)| *argument == 0)
+        .map(|(head, _, _)| head)
 }
 
 fn context_aware_completions(
@@ -416,6 +436,11 @@ fn context_aware_completions(
     partial: &str,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Option<Vec<CompletionItem>> {
+    if let Some(items) =
+        property_option_completions(source, (line, character), analysis, registry, profile)
+    {
+        return Some(items);
+    }
     let (cmd, word_idx) = command_context_on_line(source, line, character)?;
 
     // `$obj <method>` / `.w <subcommand>` — when the command head is an
@@ -429,7 +454,7 @@ fn context_aware_completions(
     // (`created_instance_commands`), not merely because some unrelated
     // variable of the same name happens to hold an object elsewhere.
     let line_index = tcl_lexer::LineIndex::new(source);
-    if word_idx == 1
+    if let Some(cmd) = method_word_receiver(source, line, character, profile, registry)
         && let Some((recv, is_dollar)) = dispatch_receiver_of(&cmd, profile)
         && let Some((class_q, bucket)) = crate::definition::receiver_class_and_bucket_at(
             analysis,
@@ -695,6 +720,65 @@ fn variable_trigger_completions(
     ))
 }
 
+/// The commands and `expr` functions that the registry knows at a position.
+fn registry_completions(
+    at: crate::definition_words::DefinitionPosition<'_>,
+    line_index: &tcl_lexer::LineIndex,
+    partial: &str,
+    usage: &FxHashMap<String, usize>,
+) -> Vec<CompletionItem> {
+    let crate::definition_words::DefinitionPosition {
+        source,
+        line,
+        character,
+        analysis,
+        registry,
+        profile,
+        ..
+    } = at;
+    let mut items = Vec::new();
+    // Inside an `expr` expression argument the bare `expr` math functions are
+    // in scope; without them `expr {si` surfaces only unrelated
+    // `simulation::*` procs.
+    // The context test is registry-driven (`ArgRole::Expr`); see
+    // `crate::expr_context`.
+    if crate::expr_context::expr_arg_context_at(source, line, character, line_index, registry) {
+        items.extend(math_function_completions(registry, profile, partial));
+    }
+    // Tk commands are dialect-gated to Tcl/`tk` already, but they are also
+    // only *present* once the Tk package is loaded — the `tk` dialect (a
+    // `wish` document) or a `package require Tk` in this file.  Without
+    // that, a plain `.tcl` script must not be offered `button`/`pack`/… .
+    // Both halves are placement facts — the
+    // environment ships Tk ambient (`wish`), or this document required
+    // it. No `SpecSurface` bit and no environment *name* is consulted.
+    let tk_loaded = tk_is_loaded(analysis, profile);
+    let oo_frame = oo_frame_at(analysis, source, line, character, line_index);
+    items.extend(builtin_completions(
+        registry, profile, partial, usage, tk_loaded, analysis, oo_frame,
+    ));
+    items
+}
+
+fn tk_is_loaded(analysis: &AnalysisResult, dialect: &'static tcl_dialect::DialectProfile) -> bool {
+    crate::document_context_for_dialect(dialect.name).ambient_package("Tk")
+        || analysis.package_requires.iter().any(|req| req.name == "Tk")
+}
+
+/// The first `definition_words` of `items` hide the commands of the same name.
+fn hide_commands_behind(items: &mut Vec<CompletionItem>, definition_words: usize) {
+    if definition_words == 0 {
+        return;
+    }
+    let commands = items.split_off(definition_words);
+    let hidden: FxHashSet<String> = items.iter().map(|item| item.label.clone()).collect();
+    items.extend(
+        commands
+            .into_iter()
+            .filter(|item| !hidden.contains(&item.label)),
+    );
+}
+
 /// Compute completions for a position in `source`.
 ///
 /// `analysis` is the pre-computed analyser result; the caller
@@ -760,7 +844,7 @@ pub fn completions(
         return items;
     }
 
-    // Context-aware completions — switch + subcommand + event-name.
+    // Switch, subcommand and event-name completions.
     // All three require the caller-provided registry to look up
     // the surrounding command's spec.  Without a registry we
     // can't tell which switches / subcommands / events are valid,
@@ -787,45 +871,40 @@ pub fn completions(
         return grammar_member_completions(grammar, &partial, registry);
     }
 
-    let usage = document_usage_counts(analysis);
-    let mut items = proc_completions(analysis, &partial, &usage);
-    // Inside an `expr` expression argument the bare `expr` math functions are
-    // in scope; without them `expr {si` surfaces only unrelated
-    // `simulation::*` procs.
-    // The context test is registry-driven (`ArgRole::Expr`); see
-    // `crate::expr_context`.
-    if let Some(registry) = registry
-        && crate::expr_context::expr_arg_context_at(source, line, character, &line_index, registry)
+    let definition = registry.map(|registry| crate::definition_words::DefinitionPosition {
+        source,
+        line,
+        character,
+        offset: crate::definition::byte_offset_at(&line_index, source, line, character),
+        analysis,
+        registry,
+        profile,
+    });
+    if let Some(items) =
+        definition.and_then(|at| crate::definition_words::definition_operand_items(at, &partial))
     {
-        items.extend(math_function_completions(registry, profile, &partial));
+        return items;
     }
-    if let Some(registry) = registry {
-        // Tk commands are dialect-gated to Tcl/`tk` already, but they are also
-        // only *present* once the Tk package is loaded — the `tk` dialect (a
-        // `wish` document) or a `package require Tk` in this file.  Without
-        // that, a plain `.tcl` script must not be offered `button`/`pack`/… .
-        // Both halves are placement facts — the
-        // environment ships Tk ambient (`wish`), or this document required
-        // it. No `SpecSurface` bit and no environment *name* is consulted.
-        let tk_loaded = crate::document_context_for_dialect(dialect.name).ambient_package("Tk")
-            || analysis.package_requires.iter().any(|req| req.name == "Tk");
-        let oo_frame = oo_frame_at(analysis, source, line, character, &line_index);
-        items.extend(builtin_completions(
-            registry, dialect, &partial, &usage, tk_loaded, analysis, oo_frame,
-        ));
+
+    let usage = document_usage_counts(analysis);
+    let mut items = definition.map_or_else(Vec::new, |at| {
+        crate::definition_words::definition_word_items(at, &partial)
+    });
+    let definition_words = items.len();
+    items.extend(proc_completions(analysis, &partial, &usage));
+    if let Some(at) = definition {
+        items.extend(registry_completions(at, &line_index, &partial, &usage));
     }
+    hide_commands_behind(&mut items, definition_words);
     // Inside a scoped command environment (a `report::defstyle` style script),
     // offer its command heads (`top`, `data`, `columns`, …) alongside the
     // ordinary command/proc set — a style body uses both scoped and core
     // commands.  Deduped by label so a scoped name never doubles a core one.
-    if let Some(env) = scoped_env_at(analysis, source, line, character, &line_index) {
-        let present: FxHashSet<String> = items.iter().map(|i| i.label.clone()).collect();
-        for item in scoped_command_completions(env, &partial) {
-            if !present.contains(&item.label) {
-                items.push(item);
-            }
-        }
-    }
+    add_scoped_commands(
+        &mut items,
+        scoped_env_at(analysis, source, line, character, &line_index),
+        &partial,
+    );
     if let Some(index) = workspace {
         add_workspace_procs(&mut items, index, &partial);
     }
@@ -1337,22 +1416,6 @@ fn command_context_on_line(source: &str, line: u32, character: u32) -> Option<(S
     Some((command, word_index))
 }
 
-/// The instance-variable name in a `$obj` / `${obj}` command head, or
-/// `None` when the head is not a single bare variable reference.
-fn strip_instance_var(cmd: &str, config: LexerConfig) -> Option<String> {
-    // The head must be exactly one complete reference: an unclosed `${x` is
-    // not the same spelling as `$x`, so completion cannot dispatch through a
-    // real instance named `x`.
-    let extent = tcl_lexer::whole_var_ref(cmd, config)?;
-    let name = extent.name_in(cmd);
-    (extent.index.is_none()
-        && !name.is_empty()
-        && name
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b':'))
-    .then(|| name.to_owned())
-}
-
 /// How the command immediately before the cursor reaches the current object,
 /// when it is one of the object's own dispatch spellings — `my` (the registry's
 /// self-dispatch keyword), a `callback` / `mymethod` prefix builder, or the
@@ -1480,13 +1543,29 @@ fn self_dispatch_completions(
     let reach = self_dispatch_reach(&head, registry, profile)?;
     let line_index = tcl_lexer::LineIndex::new(source);
     let offset = crate::definition::byte_offset_at(&line_index, source, line, character);
-    let class_q = crate::definition::enclosing_class_at(analysis, offset)?;
-    let bucket = enclosing_member_bucket(analysis.all_classes.get(class_q)?, offset)?;
+    let owner = crate::definition::method_owner_at(analysis, source, offset);
+    let own_state = owner.as_ref().and_then(|owner| {
+        let at = line_index.position_at_utf16(owner.offset, source);
+        crate::definition::object_member_state_at(
+            analysis,
+            source,
+            owner.receiver,
+            at.line,
+            at.character.get(),
+        )
+    });
+    let (class_q, bucket) = if let Some(class) = owner.and_then(|owner| owner.class) {
+        class
+    } else {
+        let class_q = crate::definition::enclosing_class_at(analysis, offset)?;
+        let class = analysis.all_classes.get(class_q)?;
+        (class_q, enclosing_member_bucket(class, offset)?)
+    };
     let all = method_items_reaching(
         analysis,
         Some(registry),
         (class_q, bucket),
-        None,
+        own_state,
         reach,
         profile,
     )?;
@@ -1605,7 +1684,7 @@ fn method_item(name: &str, detail: String) -> CompletionItem {
 /// bypasses export filtering — an unexported member and an unexported
 /// built-in (`variable`, `varname`, `eval`) are callable — though a `private`
 /// member stays visible only in its own class (tclsh 9.0.4 / 8.6.18).
-fn method_items_reaching(
+pub(crate) fn method_items_reaching(
     analysis: &AnalysisResult,
     registry: Option<&CommandRegistry>,
     (class_q, bucket): (&str, crate::definition::MethodBucket),
@@ -1632,7 +1711,7 @@ fn method_items_reaching(
     if bucket == MethodBucket::Instance
         && let Some(st) = object_state
     {
-        layer_per_object_members(st, &mut seen, &mut items);
+        layer_per_object_members(st, reach, &mut seen, &mut items);
     }
     for cls in &mro {
         let Some(cd) = analysis.all_classes.get(cls) else {
@@ -1715,11 +1794,121 @@ fn method_items_reaching(
             }
         }
     }
+    if bucket == MethodBucket::Class
+        && let Some(registry) = registry
+    {
+        push_manufacturer_methods(analysis, registry, class_q, &mut seen, &mut items);
+    }
     if bucket == MethodBucket::Instance {
         push_builtin_object_methods(analysis, registry, class_q, reach, &mut seen, &mut items);
     }
     items.sort_by(|a, b| a.label.cmp(&b.label));
     Some(items)
+}
+
+/// The words that make an object of `class_q` (`new`, `create`), with the
+/// arguments of its constructor.
+fn push_manufacturer_methods(
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    class_q: &str,
+    seen: &mut FxHashSet<String>,
+    items: &mut Vec<CompletionItem>,
+) {
+    let Some(grammar) = analysis.class_definer_grammar(registry, class_q) else {
+        return;
+    };
+    let hierarchy = analysis.class_hierarchy();
+    let constructor = hierarchy
+        .mro_or_self(class_q)
+        .iter()
+        .find_map(|class| analysis.all_classes.get(class)?.constructors.last());
+    let params = constructor
+        .filter(|def| !def.params.is_empty())
+        .map_or_else(String::new, |def| {
+            format!(" {}", crate::hover::params_text(&def.params))
+        });
+    for method in grammar.manufacturers {
+        if analysis
+            .class_manufacturer_method(registry, class_q, method.keyword)
+            .is_some()
+            && seen.insert(method.keyword.to_owned())
+        {
+            let name = method.names_instance_at.map_or("", |_| " name");
+            items.push(method_item(
+                method.keyword,
+                format!("{}{name}{params}", method.keyword),
+            ));
+        }
+    }
+}
+
+/// The `-name` options of a generated property accessor (`$o configure -…`).
+fn property_option_completions(
+    source: &str,
+    (line, character): (u32, u32),
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> Option<Vec<CompletionItem>> {
+    let (head, args, argument) = crate::signature_help::command_context_with_args(
+        source, line, character, profile, registry,
+    )?;
+    // `configure -a 1 -b 2`: an option stands at every odd argument.
+    if argument % 2 == 0 {
+        return None;
+    }
+    let offset = crate::definition::byte_offset_at(
+        &tcl_lexer::LineIndex::new(source),
+        source,
+        line,
+        character,
+    );
+    let class = if crate::definition::is_self_dispatch_keyword(&head) {
+        crate::definition::enclosing_class_at(analysis, offset)?
+    } else {
+        let (receiver, is_dollar) = dispatch_receiver_of(&head, profile)?;
+        crate::definition::receiver_instance_class_at(analysis, &receiver, is_dollar, offset)?
+    };
+    let hierarchy = analysis.class_hierarchy();
+    hierarchy
+        .property_accessor_methods(Some(registry), class)
+        .contains(&args.first()?.as_str())
+        .then_some(())?;
+    let line_text = source.split('\n').nth(line as usize)?;
+    let end = utf16_col_to_char_col(line_text, character);
+    let typed: String = line_text.chars().take(end).collect();
+    let typed = &typed[typed.rfind([' ', '\t']).map_or(0, |at| at + 1)..];
+    let edit = CompletionEdit {
+        new_text: String::new(),
+        start_char: char_col_to_utf16(line_text, end - typed.chars().count()),
+        end_char: character,
+    };
+    let mut seen = FxHashSet::default();
+    let mut items = Vec::new();
+    for ancestor in hierarchy.mro_or_self(class) {
+        let Some(def) = analysis.all_classes.get(&ancestor) else {
+            continue;
+        };
+        for property in def.properties.values() {
+            let label = format!("-{}", property.name);
+            if label.starts_with(typed) && seen.insert(label.clone()) {
+                items.push(CompletionItem {
+                    insert_text: label.clone(),
+                    kind: CompletionKind::EnumValue,
+                    detail: Some(format!("{} property — {ancestor}", property.kind)),
+                    text_edit: Some(CompletionEdit {
+                        new_text: label.clone(),
+                        ..edit.clone()
+                    }),
+                    label,
+                    ..CompletionItem::default()
+                });
+            }
+        }
+    }
+    items.sort_by(|a, b| a.label.cmp(&b.label));
+    (!items.is_empty()).then_some(items)
 }
 
 /// The methods every instance has without the class declaring them —
@@ -1764,16 +1953,19 @@ fn push_builtin_object_methods(
 /// the class chain, and claim the names of its *unexported* per-object
 /// members so they cannot resurface from the class walk — an unexported
 /// per-object member masks the class-provided name for external dispatch
-/// (`$o m` → `unknown method`, tclsh 9.0.4 / 8.6.14).
+/// (`$o m` → `unknown method`, tclsh 9.0.4 / 8.6.14).  `my` reaches those too.
 fn layer_per_object_members(
     st: &tcl_compiler::analyser::ObjectMemberState,
+    reach: tcl_registry::definer::MethodReach,
     seen: &mut FxHashSet<String>,
     items: &mut Vec<CompletionItem>,
 ) {
     let mut per_object: Vec<&String> = st
         .methods
         .iter()
-        .filter(|(_, m)| m.visibility == "public")
+        .filter(|(_, m)| {
+            m.visibility == "public" || reach == tcl_registry::definer::MethodReach::SelfDispatch
+        })
         .map(|(n, _)| n)
         .collect();
     per_object.sort();
@@ -2240,6 +2432,23 @@ fn grammar_member_completions(
             }
         })
         .collect()
+}
+
+/// Offer the commands of `env` that `items` does not have yet.
+fn add_scoped_commands(
+    items: &mut Vec<CompletionItem>,
+    env: Option<&'static tcl_registry::scoped::ScopedCommandEnv>,
+    partial: &str,
+) {
+    let Some(env) = env else {
+        return;
+    };
+    let present: FxHashSet<String> = items.iter().map(|i| i.label.clone()).collect();
+    items.extend(
+        scoped_command_completions(env, partial)
+            .into_iter()
+            .filter(|item| !present.contains(&item.label)),
+    );
 }
 
 /// Completion items for the command heads of a scoped environment matching
@@ -2769,8 +2978,8 @@ fn fuzzy_command_fallback(
     // `context_aware_completions` declined to fuzzy-match (see
     // `method_completions`) joins the ranking here, resolved with the same
     // `$var`-vs-bareword gate that branch applies.
-    if let Some((cmd, word_idx)) = command_context_on_line(source, line, character)
-        && word_idx == 1
+    if let Some(registry) = registry
+        && let Some(cmd) = method_word_receiver(source, line, character, dialect, registry)
         && let Some((recv, is_dollar)) = dispatch_receiver_of(&cmd, dialect)
         && let Some((class_q, bucket)) = crate::definition::receiver_class_and_bucket_at(
             analysis,
@@ -2781,9 +2990,14 @@ fn fuzzy_command_fallback(
     {
         let object_state =
             crate::definition::object_member_state_at(analysis, source, &recv, line, character);
-        if let Some(methods) =
-            method_items(analysis, registry, class_q, bucket, object_state, dialect)
-        {
+        if let Some(methods) = method_items(
+            analysis,
+            Some(registry),
+            class_q,
+            bucket,
+            object_state,
+            dialect,
+        ) {
             universe.extend(methods);
         }
     }
@@ -2941,33 +3155,25 @@ mod tests {
             !items.iter().any(|item| item.label == "bark"),
             "malformed `${{x` must not dispatch through real `x`: {items:?}"
         );
-        assert_eq!(
-            strip_instance_var("${x}", LexerConfig::default()),
-            Some("x".to_owned())
-        );
-        assert_eq!(
-            strip_instance_var("$x", LexerConfig::default()),
-            Some("x".to_owned())
-        );
-        // Completion intentionally only dispatches simple scalar handles;
-        // the shared codec still parses the array decoration, but this
-        // feature's documented name validation rejects it.
-        assert_eq!(
-            strip_instance_var("$arr(idx)", LexerConfig::default()),
-            None
-        );
-        assert_eq!(
-            strip_instance_var("$::a:::b", LexerConfig::default()),
-            Some("::a:::b".to_owned())
-        );
-        assert_eq!(
-            strip_instance_var("$foo:::", LexerConfig::default()).as_deref(),
-            Some("foo:::")
-        );
-        assert_eq!(
-            strip_instance_var("${x", LexerConfig::default()).as_deref(),
-            None
-        );
+        for (head, name) in [
+            ("${x}", Some("x")),
+            ("$x", Some("x")),
+            ("$arr(idx)", Some("arr(idx)")),
+            ("$arr($i)", None),
+            ("$::a:::b", Some("::a:::b")),
+            ("$foo:::", Some("foo:::")),
+            ("${x", None),
+        ] {
+            assert_eq!(variable_receiver(head).as_deref(), name, "{head}");
+        }
+    }
+
+    fn variable_receiver(head: &str) -> Option<String> {
+        let profile =
+            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
+        super::dispatch_receiver_of(head, profile)
+            .filter(|(_, is_variable)| *is_variable)
+            .map(|(name, _)| name)
     }
 
     #[test]
@@ -3521,7 +3727,7 @@ mod tests {
     /// single-reference instance head.
     #[test]
     fn instance_head_with_a_lone_colon_is_not_a_reference() {
-        assert_eq!(strip_instance_var("$a:b", LexerConfig::default()), None);
+        assert_eq!(variable_receiver("$a:b"), None);
     }
 
     #[test]

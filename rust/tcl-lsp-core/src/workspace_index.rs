@@ -661,6 +661,28 @@ pub struct WorkspaceNamespaceRef {
     pub declares: bool,
 }
 
+/// An object that one document leaves in a variable or under a command name
+/// where another document of the program finds it.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct WorkspaceSharedObject {
+    /// Document that creates the object.
+    pub uri: String,
+    /// The namespace of the variable, `None` when `name` is a command.
+    pub variable_in: Option<String>,
+    /// The variable's simple name or the command's qualified name.
+    pub name: String,
+    /// The qualified name of the object's class.
+    pub class: String,
+}
+
+impl WorkspaceSharedObject {
+    /// The name without its namespace.
+    #[must_use]
+    pub fn simple_name(&self) -> &str {
+        tcl_syntax::naming::key_holder_and_tail(&self.name).1
+    }
+}
+
 /// Whether a word carries a substitution marker, so its run-time text is not
 /// the text as written.
 fn is_computed_word(word: &str) -> bool {
@@ -1177,6 +1199,7 @@ struct DocumentRecords {
     glob_imports: Vec<WorkspaceGlobImport>,
     namespace_exports: Vec<WorkspaceNamespaceExport>,
     ensembles: Vec<WorkspaceEnsemble>,
+    shared_objects: Vec<WorkspaceSharedObject>,
     object_commands: Vec<WorkspaceObjectCommand>,
     namespace_forgets: Vec<WorkspaceNamespaceForget>,
     command_deletions: Vec<WorkspaceCommandDeletion>,
@@ -1409,6 +1432,7 @@ impl DocumentRecords {
             namespace_exports,
             ensembles,
             object_commands,
+            shared_objects,
             namespace_forgets,
             command_deletions,
             command_retirements,
@@ -1434,6 +1458,7 @@ impl DocumentRecords {
         namespace_exports.clear();
         ensembles.clear();
         object_commands.clear();
+        shared_objects.clear();
         namespace_forgets.clear();
         command_deletions.clear();
         command_retirements.clear();
@@ -1621,6 +1646,7 @@ impl DocumentRecords {
         self.index_namespace_refs(uri, analysis);
         self.index_invocations(uri, analysis);
         self.index_ensembles(uri, analysis);
+        self.index_shared_objects(uri, analysis);
         self.contributes_auto_path |= !analysis.auto_path_entries.is_empty();
         self.index_sources(uri, analysis);
         for pr in &analysis.package_requires {
@@ -1752,6 +1778,44 @@ impl DocumentRecords {
                 object_methods: class_object_method_names(analysis, &class_def.qualified_name),
             });
         }
+    }
+
+    fn index_shared_objects(&mut self, uri: &str, analysis: &AnalysisResult) {
+        let row = |variable_in, name: &str, class: &str| WorkspaceSharedObject {
+            uri: uri.to_owned(),
+            variable_in,
+            name: name.to_owned(),
+            class: class.to_owned(),
+        };
+        let facts = &analysis.object_handle_facts;
+        let mut rows: Vec<WorkspaceSharedObject> = facts
+            .namespace_variables()
+            .map(|(namespace, name, class)| row(Some(namespace.to_owned()), name, class))
+            .collect();
+        rows.extend(
+            analysis
+                .instance_command_bindings
+                .iter()
+                .map(|object| row(None, &object.qualified_name, &object.class_q)),
+        );
+        // `oo::copy $a name` has no such binding.
+        rows.extend(
+            analysis
+                .created_instance_commands
+                .iter()
+                .filter_map(|name| Some((name, analysis.instance_classes.get(name)?)))
+                .map(|(name, class)| row(None, &tcl_syntax::naming::qualify("::", name), class))
+                .filter(|object| {
+                    !analysis.instance_command_bindings.iter().any(|binding| {
+                        binding.class_q == object.class
+                            && tcl_syntax::naming::key_holder_and_tail(&binding.qualified_name).1
+                                == object.simple_name()
+                    })
+                }),
+        );
+        rows.sort_unstable();
+        rows.dedup();
+        self.shared_objects.extend(rows);
     }
 
     /// Lift a document's `namespace forget` events and command **destructions**
@@ -2331,6 +2395,12 @@ pub struct WorkspaceIndex {
     /// ancestors establish before the document runs — see
     /// [`WorkspaceIndex::imported_constants`].
     imported_constants: Derived<HashMap<String, HashMap<String, String>>>,
+    /// See [`WorkspaceIndex::program_hierarchy`].
+    program_hierarchy: Derived<tcl_compiler::analyser::class_hierarchy::ClassHierarchy>,
+    /// The documents that call a class of the workspace, by slot.
+    class_callers: Derived<HashSet<usize>>,
+    /// See [`WorkspaceIndex::answered_manufacturers`].
+    answered_manufacturers: Derived<AnsweredManufacturers>,
 }
 
 /// The host's `source`-path → document-URI resolver: `(sourcing document's
@@ -3244,6 +3314,9 @@ impl WorkspaceIndex {
     /// document contribution.
     fn invalidate(&mut self, resolution_inputs_changed: bool, changed_slot: usize) {
         self.generation = self.generation.wrapping_add(1);
+        self.program_hierarchy = Derived::default();
+        self.class_callers = Derived::default();
+        self.answered_manufacturers = Derived::default();
         if resolution_inputs_changed {
             self.command_names = Derived::default();
             self.live_links = Derived::default();
@@ -3501,6 +3574,7 @@ impl WorkspaceIndex {
             namespace_exports,
             ensembles,
             object_commands,
+            shared_objects,
             namespace_forgets,
             command_deletions,
             command_retirements,
@@ -3529,6 +3603,7 @@ impl WorkspaceIndex {
         current.namespace_exports.extend(namespace_exports);
         current.ensembles.extend(ensembles);
         current.object_commands.extend(object_commands);
+        current.shared_objects.extend(shared_objects);
         current.namespace_forgets.extend(namespace_forgets);
         current.command_deletions.extend(command_deletions);
         current.command_retirements.extend(command_retirements);
@@ -3982,6 +4057,37 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn foreign_class_defs(&self, uri: &str) -> Option<WorkspaceClassDefs> {
         self.foreign_class_lookup().defs_for(uri)
+    }
+
+    /// Whether a class of the workspace, or its own object, has a member of this
+    /// name.
+    #[must_use]
+    pub fn names_a_member(&self, name: &str) -> bool {
+        self.classes().any(|class| {
+            class.defines_method(name)
+                || class.arrives_method(name)
+                || class.object_methods.iter().any(|method| method == name)
+        })
+    }
+
+    /// Every class of the workspace with its superclasses, mixins and members,
+    /// joined from the files that write them.
+    #[must_use]
+    pub fn program_hierarchy(
+        &self,
+    ) -> Arc<tcl_compiler::analyser::class_hierarchy::ClassHierarchy> {
+        self.program_hierarchy.get_or_build(|| {
+            let mut records = WorkspaceClassDefs::new();
+            for class in self.live_classes() {
+                let known = records.entry(class.qualified_name.clone()).or_default();
+                if !known.contains(&class.record) {
+                    known.push(Arc::clone(&class.record));
+                }
+            }
+            let mut classes = std::collections::HashMap::new();
+            tcl_compiler::analyser::program_objects::join_classes(&mut classes, &records);
+            tcl_compiler::analyser::class_hierarchy::build_class_hierarchy(classes)
+        })
     }
 
     /// The class tables [`ForeignClassLookup::defs_for`] reads, built once.
@@ -5303,12 +5409,13 @@ impl WorkspaceIndex {
     /// hierarchy).
     #[must_use]
     pub fn document_uris(&self) -> Vec<String> {
-        let mut uris: Vec<String> = self
-            .procs()
-            .map(|p| p.uri.clone())
-            .chain(self.classes().map(|c| c.uri.clone()))
-            .chain(self.invocations().map(|i| i.uri.clone()))
-            .collect();
+        let first = |doc: &DocumentRecords| {
+            let proc = doc.procs.first().map(|p| &p.uri);
+            let class = || doc.classes.first().map(|c| &c.uri);
+            let call = || doc.invocations.first().map(|i| &i.uri);
+            proc.or_else(class).or_else(call).cloned()
+        };
+        let mut uris: Vec<String> = self.docs.iter().filter_map(|doc| first(doc)).collect();
         uris.sort();
         uris.dedup();
         uris
@@ -5745,6 +5852,23 @@ impl WorkspaceIndex {
             .collect()
     }
 
+    fn class_callers(&self) -> Arc<HashSet<usize>> {
+        self.class_callers.get_or_build(|| {
+            let classes = self.all_class_qnames();
+            let is_class = |name: &String| {
+                classes.contains(name) || classes.contains(name.trim_start_matches("::"))
+            };
+            let calls = |doc: &DocumentRecords| {
+                let mut calls = doc.invocations.iter();
+                calls.any(|call| call.resolution_candidates.iter().any(is_class))
+            };
+            let docs = self.docs.iter().enumerate();
+            docs.filter(|(_, doc)| calls(doc))
+                .map(|(slot, _)| slot)
+                .collect()
+        })
+    }
+
     /// Whether the command `qualified_name` (leading `::` ignored) resolves
     /// anywhere in the workspace — either a real proc/class definition, or a
     /// name an `interp alias` / `rename` / `namespace import` introduces.  The
@@ -5881,6 +6005,16 @@ impl WorkspaceIndex {
             }
         }
         out
+    }
+
+    /// [`Self::classes_answering_manufacturers`] for the manufacturers of the
+    /// registry.
+    #[must_use]
+    pub fn answered_manufacturers(&self) -> Arc<AnsweredManufacturers> {
+        self.answered_manufacturers.get_or_build(|| {
+            let registry = tcl_registry::default_registry();
+            self.classes_answering_manufacturers(|word| registry.is_manufacturer_method(word))
+        })
     }
 
     /// The `::`-stripped names [`Self::workspace_command_exists`] answers for,
@@ -7019,18 +7153,62 @@ impl ForeignClassLookup<'_> {
     /// so the analyser can join them; `None` when there is none.
     #[must_use]
     pub fn defs_for(&self, uri: &str) -> Option<WorkspaceClassDefs> {
-        let doc = &self.index.docs[*self.index.slots.get(uri)?];
+        let mut out = WorkspaceClassDefs::new();
+        for (qname, records, evident) in self.classes_met_by(uri, &[]) {
+            let foreign: Vec<Arc<ClassDef>> = records
+                .iter()
+                .filter(|c| c.uri != uri)
+                .map(|c| {
+                    if evident || c.via_define {
+                        Arc::clone(&c.record)
+                    } else {
+                        Arc::new(without_verdicts(&c.record))
+                    }
+                })
+                .collect();
+            if !foreign.is_empty() {
+                out.insert(qname, foreign);
+            }
+        }
+        (!out.is_empty()).then_some(out)
+    }
+
+    /// The records behind [`Self::defs_for`], with those of the classes `also`
+    /// names, in the order of their names.
+    #[must_use]
+    pub fn foreign_records(&self, uri: &str, also: &[String]) -> Vec<&WorkspaceClass> {
+        let mut classes = self.classes_met_by(uri, also);
+        classes.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+        classes
+            .into_iter()
+            .flat_map(|(_, records, _)| records)
+            .filter(|class| class.uri != uri)
+            .collect()
+    }
+
+    /// Each class that `uri` can meet: its name, its records, and whether they
+    /// surely are of the program of `uri`.
+    fn classes_met_by(
+        &self,
+        uri: &str,
+        also: &[String],
+    ) -> Vec<(String, Vec<&WorkspaceClass>, bool)> {
+        let Some(&slot) = self.index.slots.get(uri) else {
+            return Vec::new();
+        };
+        let doc = &self.index.docs[slot];
         let program = LazyCell::new(|| self.index.program_of(uri));
         let mut wanted: BTreeSet<String> = doc
             .invocations
             .iter()
             .flat_map(|inv| inv.resolution_candidates.iter())
+            .chain(also)
             .filter(|cand| self.by_name.contains_key(cand.as_str()))
             .cloned()
             .chain(doc.classes.iter().map(|c| c.qualified_name.clone()))
             .collect();
         let mut queue: Vec<String> = wanted.iter().cloned().collect();
-        let mut out = WorkspaceClassDefs::new();
+        let mut found = Vec::new();
         while let Some(qname) = queue.pop() {
             let (records, evident) = self.records_for(uri, &qname, &program);
             for c in &records {
@@ -7048,22 +7226,56 @@ impl ForeignClassLookup<'_> {
                     }
                 }
             }
-            let foreign: Vec<Arc<ClassDef>> = records
-                .iter()
-                .filter(|c| c.uri != uri)
-                .map(|c| {
-                    if evident || c.via_define {
-                        Arc::clone(&c.record)
-                    } else {
-                        Arc::new(without_verdicts(&c.record))
-                    }
-                })
-                .collect();
-            if !foreign.is_empty() {
-                out.insert(qname, foreign);
-            }
+            found.push((qname, records, evident));
         }
-        (!out.is_empty()).then_some(out)
+        found
+    }
+
+    /// The objects that the documents linked to `uri` by `source` leave where
+    /// `uri` finds them, when `is_used` accepts them.
+    #[must_use]
+    pub fn objects_shared_with(
+        &self,
+        uri: &str,
+        is_used: impl Fn(&WorkspaceSharedObject) -> bool,
+    ) -> Vec<&WorkspaceSharedObject> {
+        let order = self.index.source_order();
+        let mut objects: Vec<_> = order
+            .component(uri)
+            .unwrap_or_default()
+            .iter()
+            .filter(|linked| *linked != uri)
+            .filter_map(|linked| self.index.slots.get(linked))
+            .flat_map(|&slot| &self.index.docs[slot].shared_objects)
+            .filter(|object| is_used(object))
+            .collect();
+        // A file has its rows once for each namespace it is loaded in.
+        objects.sort_unstable();
+        objects.dedup();
+        objects
+    }
+
+    /// The procedures of other documents that a call in `uri` may name and
+    /// that may return an object: their document calls a class.
+    #[must_use]
+    pub fn object_procedures_called_by(&self, uri: &str) -> Vec<&WorkspaceProc> {
+        let Some(&slot) = self.index.slots.get(uri) else {
+            return Vec::new();
+        };
+        let called: HashSet<&str> = self.index.docs[slot]
+            .invocations
+            .iter()
+            .flat_map(|inv| inv.resolution_candidates.iter().map(String::as_str))
+            .collect();
+        let callers = self.index.class_callers();
+        self.index
+            .live_procs()
+            .filter(|proc| proc.uri != uri && called.contains(proc.qualified_name.as_str()))
+            .filter(|proc| {
+                let slot = self.index.slots.get(&proc.uri);
+                slot.is_some_and(|slot| callers.contains(slot))
+            })
+            .collect()
     }
 
     /// The records of `qname` that `uri` can meet, and whether a creation

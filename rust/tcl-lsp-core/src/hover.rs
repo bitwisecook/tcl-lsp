@@ -50,7 +50,7 @@ use tcl_dialect::model::surface_admits;
 
 use rustc_hash::FxHashSet;
 use tcl_cmd_core::regex::RegexFlags;
-use tcl_compiler::analyser::{AnalysisResult, ClassDef, ProcDef, VarDef};
+use tcl_compiler::analyser::{AnalysisResult, ClassDef, MethodDef, ProcDef, VarDef};
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_compiler::regex_source::{MAX_INSPECT_BYTES, PatternSource, regex_unit_bytes};
 use tcl_compiler::registry_invocation::segmented_command_arguments;
@@ -1008,6 +1008,22 @@ fn hover_impl(
     // only the pair `widget make` dispatches.
     if let Some(hover) = ensemble_subcommand_hover(source, line, character, analysis, ctx) {
         return Some(hover);
+    }
+
+    let definition = crate::definition_words::DefinitionPosition {
+        source,
+        line,
+        character,
+        offset: cursor_offset,
+        analysis,
+        registry: hover_registry,
+        profile,
+    };
+    if let Some(text) = crate::definition_words::definition_word_hover(definition, &word) {
+        // `constructor` and `destructor` are also the names of what they
+        // declare.
+        let member = class_member_hover_text(analysis, &word, cursor_offset);
+        return Some(Hover::markdown(member.unwrap_or(text)));
     }
 
     // Proc and alias hover follow C Tcl's command resolution
@@ -2730,8 +2746,49 @@ fn proc_hover_text(proc_def: &ProcDef) -> String {
 
 /// [`proc_hover_text`] under the command name the call reaches.
 fn proc_hover_text_named(proc_def: &ProcDef, name: &str) -> String {
-    let params: Vec<String> = proc_def
-        .params
+    let sig = format!("proc {name} {{{}}} {{...}}", params_text(&proc_def.params));
+    signature_with_doc(&sig, "", &proc_def.doc)
+}
+
+/// The hover of a method: its declaration, `heading` with the class that
+/// provides it, and its comment. `note` follows the heading.
+fn method_hover_text(label: &str, class_q: &str, method: &MethodDef, note: &str) -> String {
+    let name = &method.name;
+    let sig = if let Some((target, args)) = &method.forward_target {
+        let words: Vec<&str> = std::iter::once(target.as_str())
+            .chain(args.iter().map(String::as_str))
+            .collect();
+        format!("forward {name} {}", words.join(" "))
+    } else if method.params_computed {
+        format!("{label} {name} ...")
+    } else {
+        format!("{label} {name} {{{}}} {{...}}", params_text(&method.params))
+    };
+    let heading = format!("**{label}** `{class_q}::{name}`{note}");
+    signature_with_doc(&sig, &heading, &method.doc)
+}
+
+fn constructor_hover_text(class_q: &str, constructor: &MethodDef) -> String {
+    let kind = &constructor.kind;
+    let sig = format!("{kind} {{{}}} {{...}}", params_text(&constructor.params));
+    let heading = format!("**{kind}** of `{class_q}`");
+    signature_with_doc(&sig, &heading, &constructor.doc)
+}
+
+fn signature_with_doc(sig: &str, heading: &str, doc: &str) -> String {
+    let mut parts = vec![format!("```tcl\n{sig}\n```")];
+    if !heading.is_empty() {
+        parts.push(heading.to_owned());
+    }
+    if !doc.is_empty() {
+        parts.push(format_docstring(doc));
+    }
+    parts.join("\n\n")
+}
+
+/// A parameter list as Tcl writes it, without the outer braces.
+pub(crate) fn params_text(params: &[tcl_compiler::signature_scan::types::ParamDef]) -> String {
+    let params: Vec<String> = params
         .iter()
         .map(|p| {
             if p.has_default {
@@ -2742,18 +2799,7 @@ fn proc_hover_text_named(proc_def: &ProcDef, name: &str) -> String {
             }
         })
         .collect();
-    let sig = format!("proc {name} {{{}}} {{...}}", params.join(" "));
-    let mut parts = vec![format!("```tcl\n{sig}\n```")];
-    if !proc_def.doc.is_empty() {
-        // Render `@param` / `@return` /
-        // `@brief` tagged docstrings as structured Markdown
-        // sections rather than the raw harvested text.  Lines
-        // that don't carry a tag fall through into the
-        // description block, preserving free-form comments
-        // for procs that don't use Doxygen-style tags.
-        parts.push(format_docstring(&proc_def.doc));
-    }
-    parts.join("\n\n")
+    params.join(" ")
 }
 
 /// Parse a raw docstring and render it as Markdown for LSP
@@ -3287,20 +3333,18 @@ fn class_member_hover_text(
         if let Some(m) = class_def.methods.get(target) {
             let note = oo_method_resolution_note(analysis, qname, target)
                 .map_or(String::new(), |n| format!("  \n{n}"));
-            return Some(format!(
-                "**method** `{qname}::{name}` ({nparam} param(s)){note}{linked_note}",
-                name = m.name,
-                nparam = m.params.len(),
+            return Some(method_hover_text(
+                "method",
+                qname,
+                m,
+                &format!("{note}{linked_note}"),
             ));
         }
         if let Some(m) = class_def.class_methods.get(target) {
             let note = oo_method_resolution_note(analysis, qname, target)
                 .map_or(String::new(), |n| format!("  \n{n}"));
-            return Some(format!(
-                "**classmethod** `{qname}::{name}` ({nparam} param(s)){note}{linked_note}",
-                name = m.name,
-                nparam = m.params.len(),
-            ));
+            let note = format!("{note}{linked_note}");
+            return Some(method_hover_text("classmethod", qname, m, &note));
         }
         if let Some(p) = class_def.properties.get(target) {
             return Some(format!(
@@ -3316,11 +3360,7 @@ fn class_member_hover_text(
         .first()
         .filter(|c| c.is_declared_by_keyword(word))
     {
-        let nparam = ctor.params.len();
-        return Some(format!(
-            "**{}** of `{qname}` ({nparam} param(s))",
-            ctor.kind
-        ));
+        return Some(constructor_hover_text(qname, ctor));
     }
     if let Some(dtor) = class_def
         .destructor
@@ -3364,11 +3404,7 @@ fn member_declaration_hover_text(
     let note = |label: &str, m: &tcl_compiler::analyser::types::MethodDef| {
         let suffix = oo_method_resolution_note(analysis, qname, &m.name)
             .map_or(String::new(), |n| format!("  \n{n}"));
-        format!(
-            "**{label}** `{qname}::{name}` ({nparam} param(s)){suffix}",
-            name = m.name,
-            nparam = m.params.len(),
-        )
+        method_hover_text(label, qname, m, &suffix)
     };
     match kind {
         MemberSel::Method => class_def.methods.get(word).map(|m| note("method", m)),
@@ -3445,6 +3481,26 @@ fn method_dispatch_hover(
         return ControlFlow::Continue(());
     };
 
+    let head = if is_dollar {
+        format!("${inst}")
+    } else {
+        inst.clone()
+    };
+    let site = crate::oo_dispatch::CallSite {
+        source,
+        line,
+        character,
+        offset: cursor_offset,
+    };
+    if let Some(member) =
+        crate::oo_dispatch::called_member(analysis, &head, std::slice::from_ref(&method), site)
+        && let Some(class_q) = member.provider
+        && member.def.is_declared_by_keyword(&member.def.kind)
+    {
+        let text = constructor_hover_text(class_q, member.def);
+        return ControlFlow::Break(Some(Hover::markdown(text)));
+    }
+
     if let Some(class_q) =
         crate::definition::receiver_instance_class_at(analysis, &inst, is_dollar, cursor_offset)
         && let Some(text) =
@@ -3453,10 +3509,13 @@ fn method_dispatch_hover(
         return ControlFlow::Break(Some(Hover::markdown(text)));
     }
 
-    // `my method` dispatch uses the enclosing class, including a class
-    // declared across separate `oo::define` blocks.
-    if crate::definition::is_self_dispatch_keyword(&inst)
-        && let Some(class_q) = crate::definition::enclosing_class_at(analysis, cursor_offset)
+    // `my method` and `[self] method` dispatch use the enclosing class,
+    // including a class declared across separate `oo::define` blocks.
+    let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
+    if (crate::definition::is_self_dispatch_keyword(&inst)
+        || crate::definition::is_self_receiver_call(&inst, config))
+        && let Some((class_q, _)) =
+            crate::definition::self_dispatch_class_at(analysis, source, cursor_offset)
         && let Some(text) =
             obj_method_hover_text(analysis, class_q, &method, false, registry, profile)
     {
@@ -3489,8 +3548,7 @@ fn method_dispatch_hover(
 pub fn cross_document_method_hover(
     receiver_class_q: &str,
     provider_q: &str,
-    method_name: &str,
-    nparams: usize,
+    method: &MethodDef,
     is_classmethod: bool,
 ) -> Hover {
     let label = if is_classmethod {
@@ -3503,9 +3561,7 @@ pub fn cross_document_method_hover(
     } else {
         format!("  \n_inherited from `{provider_q}`_")
     };
-    Hover::markdown(format!(
-        "**{label}** `{provider_q}::{method_name}` ({nparams} param(s)){note}"
-    ))
+    Hover::markdown(method_hover_text(label, provider_q, method, &note))
 }
 
 fn obj_method_hover_text(
@@ -3528,11 +3584,7 @@ fn obj_method_hover_text(
             };
             let suffix = oo_resolution_note_for_provider(analysis, class_q, provider_q, method)
                 .map_or(String::new(), |n| format!("  \n{n}"));
-            return Some(format!(
-                "**{label}** `{provider_q}::{name}` ({nparam} param(s)){suffix}",
-                name = m.name,
-                nparam = m.params.len(),
-            ));
+            return Some(method_hover_text(label, provider_q, m, &suffix));
         }
         // A base class only the registry knows.
         return analysis
@@ -5849,7 +5901,7 @@ moved 1 2
         let h = hover(src, 3, 22, &analysis, None).expect("hover");
         assert!(h.value.contains("**method**"), "{}", h.value);
         assert!(h.value.contains("C::greet"), "{}", h.value);
-        assert!(h.value.contains("1 param"), "{}", h.value);
+        assert!(h.value.contains("method greet {who}"), "{}", h.value);
         assert!(!h.value.contains("linked from"), "{}", h.value);
     }
 
@@ -5950,7 +6002,7 @@ moved 1 2
         let h = hover(src, 1, 13, &analysis, None).expect("hover");
         assert!(h.value.contains("**method**"), "{}", h.value);
         assert!(h.value.contains("::Foo::plain"), "{}", h.value);
-        assert!(h.value.contains("1 param"), "{}", h.value);
+        assert!(h.value.contains("method plain {a}"), "{}", h.value);
     }
 
     #[test]
@@ -5967,7 +6019,7 @@ moved 1 2
         let h = hover(src, 4, 13, &analysis, None).expect("hover");
         assert!(h.value.contains("**method**"), "{}", h.value);
         assert!(h.value.contains("::Foo::reopened"), "{}", h.value);
-        assert!(h.value.contains("1 param"), "{}", h.value);
+        assert!(h.value.contains("method reopened {val}"), "{}", h.value);
     }
 
     #[test]

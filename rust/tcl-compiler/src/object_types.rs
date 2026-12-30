@@ -50,6 +50,12 @@ use std::collections::{HashMap, HashSet};
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 
+mod calls;
+
+use calls::CallResults;
+pub use calls::{ReturnedObject, ReturnedObjects, method_result_classes};
+
+use crate::analyser::class_hierarchy::ClassHierarchy;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ir::Statement;
 use crate::value_shapes::parse_command_substitution_with_config;
@@ -132,6 +138,10 @@ pub struct ObjectHandleFacts {
     /// factory-proc fact the VTA fixpoint computes internally, exported so a
     /// cross-document index can seed on it.
     pub returns_object: HashMap<String, String>,
+    /// Method key (`::Class::method`) → what it returns, for the methods whose
+    /// every return value is a known object. Read it with
+    /// [`method_result_classes`].
+    pub method_returns: HashMap<String, ReturnedObjects>,
     /// The `::`-qualified subset of [`Self::any_scope`] — object handles that
     /// live in a *global* cell rather than a local, so another document's
     /// analysis can join against them.
@@ -173,6 +183,30 @@ impl ObjectHandleFacts {
                     .class
                     .as_ref()
                     .and_then(|c| self.by_scope.get(&(c.clone(), var.to_owned())))
+            })
+    }
+
+    /// The namespace variables that hold an object: the namespace, the simple
+    /// name and a class.
+    pub fn namespace_variables(&self) -> impl Iterator<Item = (&str, &str, &str)> {
+        let scoped = self.by_scope.iter().filter_map(|((cell, name), classes)| {
+            let namespace = if cell == crate::cfg::TOP_LEVEL_KEY {
+                "::"
+            } else {
+                cell.strip_prefix(NAMESPACE_CELL)?
+            };
+            (!name.contains("::")).then_some((namespace, name.as_str(), classes))
+        });
+        let qualified = self.global_object_cells.iter().map(|(name, classes)| {
+            let (holder, tail) = tcl_syntax::naming::key_holder_and_tail(name);
+            (if holder.is_empty() { "::" } else { holder }, tail, classes)
+        });
+        scoped
+            .chain(qualified)
+            .flat_map(|(namespace, name, classes)| {
+                classes
+                    .iter()
+                    .map(move |class| (namespace, name, class.as_str()))
             })
     }
 
@@ -246,9 +280,15 @@ pub fn object_handle_classes_full_walk(
     cu: &CompilationUnit,
     registry: &CommandRegistry,
 ) -> HashMap<String, HashSet<String>> {
-    build_facts_gated(cu, registry, FactMode::AnyScopeOnly, false, &HashSet::new())
-        .0
-        .any_scope
+    build_facts_gated(
+        cu,
+        registry,
+        FactMode::AnyScopeOnly,
+        false,
+        (&HashSet::new(), None, None),
+    )
+    .0
+    .any_scope
 }
 
 /// The type-propagation edge a binding came from — the VTA edge taxonomy,
@@ -298,7 +338,13 @@ pub fn object_handle_facts_instrumented(
     cu: &CompilationUnit,
     registry: &CommandRegistry,
 ) -> (ObjectHandleFacts, LatticeStats) {
-    build_facts_gated(cu, registry, FactMode::Full, true, &HashSet::new())
+    build_facts_gated(
+        cu,
+        registry,
+        FactMode::Full,
+        true,
+        (&HashSet::new(), None, None),
+    )
 }
 
 /// The full owner-attributed object-handle fact set for `cu` — the carrier
@@ -317,14 +363,51 @@ pub fn object_handle_facts(cu: &CompilationUnit, registry: &CommandRegistry) -> 
 /// [`object_handle_facts`] without the classes in `unproved`, whose
 /// constructor call does not prove its result is an instance. The type lattice
 /// reads only a class's name, so the caller supplies the classes whose own
-/// object may answer the constructor word.
+/// object may answer the constructor word. With `hierarchy`, a call to a
+/// method or class method is typed by what the method returns.
 #[must_use]
 pub(crate) fn object_handle_facts_without(
     cu: &CompilationUnit,
     registry: &CommandRegistry,
     unproved: &HashSet<String>,
+    hierarchy: Option<&ClassHierarchy>,
+    elsewhere: Option<&ProgramObjects>,
 ) -> ObjectHandleFacts {
-    build_facts_gated(cu, registry, FactMode::Full, true, unproved).0
+    let context = (unproved, hierarchy, elsewhere);
+    build_facts_gated(cu, registry, FactMode::Full, true, context).0
+}
+
+/// What [`namespace_cell`] writes in front of a namespace's name.
+const NAMESPACE_CELL: &str = "namespace ";
+
+/// The owner under which [`ObjectHandleFacts::by_scope`] keeps the variables of
+/// `namespace`.
+fn namespace_cell(namespace: &str) -> String {
+    if namespace == "::" {
+        crate::cfg::TOP_LEVEL_KEY.to_owned()
+    } else {
+        format!("{NAMESPACE_CELL}{namespace}")
+    }
+}
+
+/// What the other files of a program say about its objects.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ProgramObjects {
+    /// The class records of the other files, by qualified name. Their spans
+    /// belong to those files.
+    pub classes: crate::analyser::WorkspaceClassDefs,
+    /// The methods that `oo::objdefine` gives those classes themselves, by
+    /// qualified name.
+    pub class_object_methods: HashMap<String, Vec<crate::analyser::ObjectMethodDef>>,
+    /// Their [`ObjectHandleFacts::returns_object`].
+    pub returns_object: HashMap<String, String>,
+    /// Their [`ObjectHandleFacts::method_returns`].
+    pub method_returns: HashMap<String, ReturnedObjects>,
+    /// Namespace and name of the variables they leave an object in, with its
+    /// class.
+    pub variables: std::collections::BTreeSet<(String, String, String)>,
+    /// Qualified name of the object commands they create, with the class.
+    pub commands: std::collections::BTreeSet<(String, String)>,
 }
 
 /// How much of [`ObjectHandleFacts`] a build populates.
@@ -346,7 +429,7 @@ fn build_facts(
     registry: &CommandRegistry,
     mode: FactMode,
 ) -> (ObjectHandleFacts, LatticeStats) {
-    build_facts_gated(cu, registry, mode, true, &HashSet::new())
+    build_facts_gated(cu, registry, mode, true, (&HashSet::new(), None, None))
 }
 
 /// The one implementation behind both public entry points.
@@ -360,7 +443,11 @@ fn build_facts_gated(
     registry: &CommandRegistry,
     mode: FactMode,
     empty_seed_fast_path: bool,
-    unproved: &HashSet<String>,
+    (unproved, hierarchy, elsewhere): (
+        &HashSet<String>,
+        Option<&ClassHierarchy>,
+        Option<&ProgramObjects>,
+    ),
 ) -> (ObjectHandleFacts, LatticeStats) {
     let owners = OwnerIndex::build(cu, mode);
     let mut sink = FactSink {
@@ -376,6 +463,11 @@ fn build_facts_gated(
         .chain(cu.methods.values());
     for fu in units {
         harvest_unit(fu, registry, &mut sink);
+    }
+    for (namespace, name, class) in elsewhere.into_iter().flat_map(|other| &other.variables) {
+        let qualified = tcl_syntax::naming::qualify(namespace, name);
+        sink.bind(crate::cfg::TOP_LEVEL_KEY, &qualified, class);
+        sink.bind_scoped(&namespace_cell(namespace), name, class);
     }
     if mode == FactMode::Full {
         // The body lattices already know their own receiver types. Keep them
@@ -409,9 +501,27 @@ fn build_facts_gated(
     // `dev` from an empty seed set, as do `Wrap new [listbox .l]` and
     // `take [struct::graph]`.  `empty_seed_fast_path_is_behaviour_preserving`
     // pins all three shapes.
-    let any_edge_can_fire =
-        !sink.facts.any_scope.is_empty() || !returns.is_empty() || sink.saw_constructor_arg;
+    let calls = hierarchy
+        .filter(|hierarchy| !hierarchy.classes.is_empty())
+        .map(|hierarchy| CallResults::new(cu, registry, hierarchy, unproved));
+    let any_edge_can_fire = calls.is_some()
+        || !sink.facts.any_scope.is_empty()
+        || !returns.is_empty()
+        || sink.saw_constructor_arg;
     sink.stats.fast_path_hit = !any_edge_can_fire && empty_seed_fast_path;
+    sink.facts.returns_object = returns
+        .iter()
+        .map(|(proc, class)| ((*proc).to_owned(), (*class).to_owned()))
+        .collect();
+    if let Some(elsewhere) = elsewhere {
+        let facts = &mut sink.facts;
+        facts.method_returns.clone_from(&elsewhere.method_returns);
+        for (proc, class) in &elsewhere.returns_object {
+            if !cu.ir_module.procedures.contains_key(proc) {
+                facts.returns_object.insert(proc.clone(), class.clone());
+            }
+        }
+    }
     if any_edge_can_fire || !empty_seed_fast_path {
         // VTA-lite object-flow propagation.  Having seeded the handles that are
         // locally provable (constructor assignments + SSA `OBJECT` values), push
@@ -424,17 +534,13 @@ fn build_facts_gated(
         // Nodes are name-keyed (field-based, object-insensitive) and joins are
         // set union — the economy VTA trades precision for.  Highlight-only,
         // matching the imprecision tolerance documented above.
-        propagate_object_flow(cu, registry, &returns, &mut sink);
+        propagate_object_flow(cu, registry, &returns, calls.as_ref(), &mut sink);
     }
     let stats = sink.stats;
     let mut facts = sink.facts;
     if mode == FactMode::Full {
         facts.owner_spans = owners.spans;
         facts.body_cells = owners.cells;
-        facts.returns_object = returns
-            .into_iter()
-            .map(|(k, v)| (k.to_owned(), v.to_owned()))
-            .collect();
         facts.collections = object_collection_classes(cu);
         facts
             .collections
@@ -529,7 +635,7 @@ impl OwnerIndex {
                     let cell = if body.execution_namespace == "::" {
                         crate::cfg::TOP_LEVEL_KEY.to_owned()
                     } else {
-                        format!("namespace {}", body.execution_namespace)
+                        namespace_cell(&body.execution_namespace)
                     };
                     cells.insert(unit.clone(), cell);
                 }
@@ -684,6 +790,7 @@ fn propagate_object_flow<'a>(
     cu: &'a CompilationUnit,
     registry: &CommandRegistry,
     returns: &HashMap<&'a str, &'a str>,
+    calls: Option<&CallResults<'a>>,
     sink: &mut FactSink,
 ) {
     // Callee proc qualified name → parameter names.
@@ -705,7 +812,8 @@ fn propagate_object_flow<'a>(
         })
         .collect();
     let method_returns = returning_methods(cu);
-    if returns.is_empty()
+    if calls.is_none()
+        && returns.is_empty()
         && proc_params.is_empty()
         && ctor_params.is_empty()
         && method_returns.is_empty()
@@ -717,6 +825,7 @@ fn propagate_object_flow<'a>(
         method_returns,
         proc_params,
         ctor_params,
+        calls,
     };
 
     // Bounded fixpoint: a handful of rounds cover realistic alias/call chains
@@ -726,9 +835,10 @@ fn propagate_object_flow<'a>(
     // sources resolved in their owning scope.
     let scoped = (sink.mode == FactMode::Full).then_some(sink.owners);
     for _ in 0..6 {
+        let settled = calls.is_some_and(|calls| calls.settle_returns(&mut sink.facts, sink.owners));
         let bindings = scan_flow_edges(cu, registry, &sink.facts, scoped, &index);
         sink.stats.rounds += 1;
-        let mut changed = false;
+        let mut changed = settled;
         for binding in bindings {
             match binding.kind {
                 ObjectFlowEdge::Alias => sink.stats.alias_bindings += 1,
@@ -737,13 +847,15 @@ fn propagate_object_flow<'a>(
                 ObjectFlowEdge::ProcParam => sink.stats.param_bindings += 1,
                 ObjectFlowEdge::CtorParam => sink.stats.ctor_param_bindings += 1,
             }
-            let entry = sink
-                .facts
-                .any_scope
-                .entry(binding.name.clone())
-                .or_default();
-            for c in &binding.union_classes {
-                changed |= entry.insert(c.clone());
+            if !binding.union_classes.is_empty() {
+                let entry = sink
+                    .facts
+                    .any_scope
+                    .entry(binding.name.clone())
+                    .or_default();
+                for c in &binding.union_classes {
+                    changed |= entry.insert(c.clone());
+                }
             }
             if sink.mode == FactMode::Full && !binding.scoped_classes.is_empty() {
                 let owner = sink
@@ -781,6 +893,8 @@ struct FlowIndex<'a> {
     proc_params: HashMap<&'a str, &'a [String]>,
     /// Class qualified name → (constructor unit key, constructor parameters).
     ctor_params: HashMap<&'a str, (&'a str, &'a [String])>,
+    /// Types the calls that need a class hierarchy, for the scope-keyed fact.
+    calls: Option<&'a CallResults<'a>>,
 }
 
 /// One type-propagation edge's product: the classes `name` gains, and the unit
@@ -825,6 +939,24 @@ impl EdgeClasses {
     }
 }
 
+/// The class with a constructor that the call head `Pin` or `::ns::Pin` names.
+/// Prefers an exact or `::`-qualified match, then falls back to the trailing
+/// name segment (union-imprecise, acceptable for highlighting).
+fn constructed_class(ctor_params: &HashMap<&str, (&str, &[String])>, head: &str) -> Option<String> {
+    if ctor_params.contains_key(head) {
+        return Some(head.to_owned());
+    }
+    let qualified = format!("::{}", head.trim_start_matches("::"));
+    if ctor_params.contains_key(qualified.as_str()) {
+        return Some(qualified);
+    }
+    let tail = head.rsplit("::").next().unwrap_or(head);
+    ctor_params
+        .keys()
+        .find(|name| name.rsplit("::").next() == Some(tail))
+        .map(|name| (*name).to_owned())
+}
+
 /// One round of the VTA-lite fixpoint: scan every statement, reading current
 /// node classes from `out`, and return the `(node, classes)` bindings the
 /// type-propagation edges imply this round.  The caller unions them into `out`
@@ -841,6 +973,7 @@ fn scan_flow_edges(
         method_returns,
         proc_params,
         ctor_params,
+        calls,
     } = index;
     // Resolve a proc call head to its callee key, tolerating the `::` global
     // qualifier the way `CommandRegistry::get` does.
@@ -853,36 +986,28 @@ fn scan_flow_edges(
         let q = format!("::{}", cmd.trim_start_matches("::"));
         proc_params.get_key_value(q.as_str()).map(|(k, _)| *k)
     };
-    // Resolve a constructor-call head (`Pin`, `::ns::Pin`) to a class that
-    // declares a constructor.  Prefers an exact / `::`-qualified match, then
-    // falls back to the trailing name segment (union-imprecise, acceptable for
-    // highlighting).
-    let resolve_ctor_class = |head: &str| -> Option<String> {
-        if ctor_params.contains_key(head) {
-            return Some(head.to_owned());
-        }
-        let q = format!("::{}", head.trim_start_matches("::"));
-        if ctor_params.contains_key(q.as_str()) {
-            return Some(q);
-        }
-        let tail = head.rsplit("::").next().unwrap_or(head);
-        ctor_params
-            .keys()
-            .find(|k| k.rsplit("::").next() == Some(tail))
-            .map(|k| (*k).to_owned())
-    };
+    let resolve_ctor_class = |head: &str| constructed_class(ctor_params, head);
 
     let mut bindings: Vec<Binding> = Vec::new();
     let units = std::iter::once(&cu.top_level)
         .chain(cu.procedures.values())
-        .chain(cu.methods.values());
+        .chain(cu.methods.values())
+        .map(|fu| (fu, true));
+    // A synthetic body binds in the scope-keyed fact only.
+    let bodies = cu
+        .body_units
+        .values()
+        .filter(|fu| calls.is_some() && !fu.complexity_guarded)
+        .map(|fu| (fu, false));
     // A `FactMode::AnyScopeOnly` build has no scope-keyed fact to maintain, so
     // it never pays for the scoped lookups; the empty index only satisfies the
     // shared context type.
     let owners: &OwnerIndex = scoped.unwrap_or_else(|| OwnerIndex::shared_empty());
     let by_scope = scoped.map(|_| &facts.by_scope);
-    for fu in units {
+    for (fu, in_union) in units.chain(bodies) {
+        let first = bindings.len();
         let ctx = ScanContext {
+            calls: calls.map(|calls| (calls, facts)),
             ctor_params,
             out: &facts.any_scope,
             by_scope,
@@ -941,6 +1066,11 @@ fn scan_flow_edges(
                 }
             }
         }
+        if !in_union {
+            for binding in &mut bindings[first..] {
+                binding.union_classes.clear();
+            }
+        }
     }
     bindings
 }
@@ -979,13 +1109,13 @@ fn scan_assign_edges(
     // Aliasing edge: `set A $B` copies B's classes to A.  `B` is read *in this
     // unit*, so the scope-keyed fact resolves it here and nowhere else.
     if let Some(src) = deref_arg_var(v, config)
-        && let Some(classes) = ctx.out.get(src).filter(|s| !s.is_empty())
+        && let Some(classes) = ctx.variable_classes(src)
     {
         bindings.push(Binding {
             owner: site.unit.to_owned(),
             name: site.name.to_owned(),
-            union_classes: classes.clone(),
-            scoped_classes: ctx.scoped_classes(src),
+            union_classes: classes.union,
+            scoped_classes: classes.scoped,
             kind: ObjectFlowEdge::Alias,
         });
     }
@@ -995,6 +1125,16 @@ fn scan_assign_edges(
     let Some((cmd, args)) = parse_command_substitution_with_config(v, config) else {
         return;
     };
+    let scoped_classes = ctx.call_classes(v);
+    if !scoped_classes.is_empty() {
+        bindings.push(Binding {
+            owner: site.unit.to_owned(),
+            name: site.name.to_owned(),
+            union_classes: HashSet::new(),
+            scoped_classes,
+            kind: ObjectFlowEdge::MethodReturn,
+        });
+    }
     // Proc-return edge: `set A [make …]`, tolerating the `::` global
     // qualifier the way `CommandRegistry::get` does.
     let qualified = format!("::{}", cmd.trim_start_matches("::"));
@@ -1104,6 +1244,8 @@ struct CtorCall<'a> {
 /// in — the scope a `$var` read in it resolves against.
 #[derive(Clone, Copy)]
 struct ScanContext<'a> {
+    /// The typing of calls for the scope-keyed fact, when there is one.
+    calls: Option<(&'a CallResults<'a>, &'a ObjectHandleFacts)>,
     ctor_params: &'a HashMap<&'a str, (&'a str, &'a [String])>,
     out: &'a HashMap<String, HashSet<String>>,
     by_scope: Option<&'a HashMap<(String, String), HashSet<String>>>,
@@ -1113,6 +1255,25 @@ struct ScanContext<'a> {
 }
 
 impl ScanContext<'_> {
+    /// The classes of the object that the call `value` returns, for the
+    /// scope-keyed fact only.
+    fn call_classes(&self, value: &str) -> HashSet<String> {
+        self.calls
+            .filter(|_| value.trim_start().starts_with('['))
+            .map_or_default(|(calls, facts)| {
+                calls.value_classes(value, self.unit, facts, self.owners)
+            })
+    }
+
+    /// The classes `var` holds in either fact, or `None` when neither has one.
+    fn variable_classes(&self, var: &str) -> Option<EdgeClasses> {
+        let classes = EdgeClasses {
+            union: self.out.get(var).cloned().unwrap_or_default(),
+            scoped: self.scoped_classes(var),
+        };
+        (!classes.union.is_empty() || !classes.scoped.is_empty()).then_some(classes)
+    }
+
     /// The classes `var` holds **in the unit being scanned** — the owning
     /// unit's binding, or its class's when `var` is one of that class's
     /// instance variables (the cross-method bridge).
@@ -1189,21 +1350,25 @@ fn emit_ctor_param_bindings(
 ///
 /// A `$var` argument is resolved twice — blind for the union fact, and in
 /// `ctx`'s own unit for the scope-keyed fact.  A literal constructor argument
-/// is unit-independent, so both agree.  `by_scope` is a subset of `any_scope`
-/// per name by construction, so an empty union implies an empty scoped set and
-/// the blind lookup can gate both.
+/// is unit-independent, so both agree.  Any other call is typed for the
+/// scope-keyed fact only.
 fn arg_classes(arg: &str, ctx: ScanContext) -> Option<EdgeClasses> {
     if let Some(var) = deref_arg_var(
         arg,
         tcl_lexer::LexerConfig::for_profile(ctx.registry.profile()),
-    ) && let Some(classes) = ctx.out.get(var).filter(|s| !s.is_empty())
+    ) && let Some(classes) = ctx.variable_classes(var)
     {
-        return Some(EdgeClasses {
-            union: classes.clone(),
-            scoped: ctx.scoped_classes(var),
-        });
+        return Some(classes);
     }
-    constructor_class(arg, ctx.registry).map(EdgeClasses::unscoped)
+    constructor_class(arg, ctx.registry)
+        .map(EdgeClasses::unscoped)
+        .or_else(|| {
+            let scoped = ctx.call_classes(arg);
+            (!scoped.is_empty()).then(|| EdgeClasses {
+                union: HashSet::new(),
+                scoped,
+            })
+        })
 }
 
 /// The variable name a `$name` / `${name}` argument dereferences, or `None` for

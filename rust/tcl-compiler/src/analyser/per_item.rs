@@ -1808,6 +1808,9 @@ fn rebase_class(c: &mut super::types::ClassDef, d: u32) {
     }
     for p in c.properties.values_mut() {
         p.name_span = shift(p.name_span, d);
+        for body in &mut p.accessor_bodies {
+            *body = shift(*body, d);
+        }
     }
 }
 

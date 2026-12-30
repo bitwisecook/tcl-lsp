@@ -463,10 +463,28 @@ impl Analyser {
         cu: &crate::compilation_unit::CompilationUnit,
         registry: &tcl_registry::CommandRegistry,
     ) {
+        let elsewhere = self.program_objects.clone();
+        let (answering, classes) = if let Some(program) = &elsewhere {
+            let mut joined = super::types::AnalysisResult {
+                all_classes: self.result.all_classes.clone(),
+                object_methods: self.result.object_methods.clone(),
+                ..super::types::AnalysisResult::default()
+            };
+            super::program_objects::join_class_objects(&mut joined, program);
+            let answering = joined.classes_answering_construction(registry);
+            (answering, joined.all_classes)
+        } else {
+            let answering = self.result.classes_answering_construction(registry);
+            (answering, self.result.all_classes.clone())
+        };
+        let hierarchy =
+            (!classes.is_empty()).then(|| super::class_hierarchy::build_class_hierarchy(classes));
         let mut facts = crate::object_types::object_handle_facts_without(
             cu,
             registry,
-            &self.result.classes_answering_construction(registry),
+            &answering,
+            hierarchy.as_ref(),
+            elsewhere.as_deref(),
         );
         facts.add_body_constructors(
             cu,
