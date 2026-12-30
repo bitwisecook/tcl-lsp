@@ -299,6 +299,18 @@ impl Link {
         }
         self.check_stored_roles()
     }
+    /// A second link to the same target, with alias roles of its own.
+    pub(crate) fn new_binding(&self) -> Result<Self, tcl_syntax::value::ValueError> {
+        self.check_stored_roles()?;
+        let mut link = self.clone();
+        if let Some(entry) = &self.native_scalar_entry {
+            link.native_scalar_entry = Some(entry.try_new_binding()?);
+        }
+        if let Some(entry) = &self.native_element_entry {
+            link.native_element_entry = Some(entry.try_new_binding()?);
+        }
+        Ok(link)
+    }
     /// An incoming metadata clone does not own the stored role it borrows from
     /// the original local link. A distinct incoming issuer still retires once.
     pub(crate) fn withdraw_unshared_roles(&self, original: Option<&Self>) -> RetiredVariableParts {
@@ -749,7 +761,6 @@ pub struct VarTable {
 impl VarTable {
     /// Whether `name` is an array variable here (the `set a` array-vs-scalar
     /// diagnostic; `array exists`).
-    #[cfg(test)]
     pub(crate) fn is_array(&self, name: &[u8]) -> bool {
         if self.dictionary_variables() {
             return self

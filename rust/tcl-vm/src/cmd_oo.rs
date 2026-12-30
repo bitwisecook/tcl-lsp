@@ -285,6 +285,16 @@ struct FilterStep {
 }
 
 impl Step {
+    /// The step for what `provider` declares, as an object or as a class.
+    fn declared_by(provider: OoId, is_object: bool) -> Self {
+        Self {
+            method_owner: None,
+            provider,
+            is_object,
+            role: StepRole::Method,
+        }
+    }
+
     fn filter(&self) -> Option<&FilterStep> {
         match &self.role {
             StepRole::Filter(filter) => Some(filter),

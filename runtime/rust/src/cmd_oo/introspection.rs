@@ -18,11 +18,12 @@
 
 //! `info object` and `info class`, called from `cmd_info`.
 
-use super::{err, native_context, wrong_args, Method};
+use super::{native_context, wrong_args, Method};
 use crate::interp::{Code, Interp};
 use crate::obj;
 use crate::obj::TclObj;
 use tcl_core_types::OoId;
+use tcl_native_model::native_tcloo_method_definition::NativeTclooMethodPayloadType;
 use tcl_syntax::value::ValueOps;
 
 mod call_chain_reports;
@@ -76,10 +77,10 @@ fn info_forward(interp: &mut Interp, id: OoId, argv: &[*mut TclObj], class: bool
                     Err(error) => interp.report_cmd_error(error.into()),
                 }
             }
-            Some(_) => err(
-                interp,
-                b"prefix argument list not available for this kind of method",
-            ),
+            Some(_) => wrong_method_type(interp, b"prefix argument list", &name),
+            None if stock_method_type(interp, id, class, &name).is_some() => {
+                wrong_method_type(interp, b"prefix argument list", &name)
+            }
             None => unknown_method_named(interp, &name),
         };
         drop(method_owner);
@@ -118,7 +119,10 @@ fn info_definition(interp: &mut Interp, id: OoId, argv: &[*mut TclObj], class: b
                 interp.set_result(out);
                 Code::Ok
             }
-            Some(_) => err(interp, b"definition not available for this kind of method"),
+            Some(_) => wrong_method_type(interp, b"definition", &name),
+            None if stock_method_type(interp, id, class, &name).is_some() => {
+                wrong_method_type(interp, b"definition", &name)
+            }
             None => unknown_method_named(interp, &name),
         }
     })
@@ -149,10 +153,14 @@ fn info_methodtype(interp: &mut Interp, id: OoId, argv: &[*mut TclObj], class: b
                 oo.objects.get(&id).and_then(|o| o.methods.owner(&name))
             }
         };
-        let Some(record) = record else {
+        let reported = record
+            .as_ref()
+            .map(|record| record.borrow().report_type())
+            .or_else(|| stock_method_type(interp, id, class, &name));
+        let Some(reported) = reported else {
             return unknown_method_named(interp, &name);
         };
-        let descriptor = record.borrow().report_type().name();
+        let descriptor = reported.name();
         drop(record);
         oo_original_check!(interp, originals);
         oo_checked!(interp, target_owner.check(interp));
@@ -161,13 +169,44 @@ fn info_methodtype(interp: &mut Interp, id: OoId, argv: &[*mut TclObj], class: b
     })
 }
 
+/// The type of a method that `oo::object` or `oo::class` has without a record.
+fn stock_method_type(
+    interp: &Interp,
+    id: OoId,
+    class: bool,
+    name: &[u8],
+) -> Option<NativeTclooMethodPayloadType> {
+    let oo = interp.oo.borrow();
+    if !class {
+        None
+    } else if oo.object_root == Some(id) {
+        NativeTclooMethodPayloadType::object_core_fallback(name)
+    } else if oo.class_root == Some(id) {
+        NativeTclooMethodPayloadType::class_core_fallback(name)
+    } else {
+        None
+    }
+}
+
 /// The `unknown method "X"` error (no method-list suffix — used by the `info`
 /// introspection subcommands that name a specific method).
 fn unknown_method_named(interp: &mut Interp, name: &[u8]) -> Code {
     let mut m = b"unknown method \"".to_vec();
     m.extend_from_slice(name);
     m.push(b'"');
-    interp.set_error(&m)
+    let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"METHOD", name]);
+    interp.error_with_code(&m, &code)
+}
+
+/// The refusal to report `part` of a method that has none.
+fn wrong_method_type(interp: &mut Interp, part: &[u8], name: &[u8]) -> Code {
+    let message = [part, b" not available for this kind of method"].concat();
+    let code = if interp.runtime_version() >= tcl_dialect::TclVersion::V9_1 {
+        b"TCL OO METHOD_TYPE".to_vec()
+    } else {
+        crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"METHOD", name])
+    };
+    interp.error_with_code(&message, &code)
 }
 
 /// Whether `name` passes an optional introspection glob `pattern` (matching the

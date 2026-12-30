@@ -23,13 +23,14 @@ use super::super::slots::set_declared_variable_list;
 use super::super::{err, native_context, native_object_info, variable_mapping, wrong_args};
 use super::call_chain_reports::info_call;
 use super::{
-    fqn_glob_ok, info_definition, info_forward, info_methodtype, not_object, set_list, set_oo_list,
+    fqn_glob_ok, info_definition, info_forward, info_methodtype, not_class, not_object, set_list,
+    set_oo_list,
 };
 use crate::interp::{Code, Interp};
 use crate::obj;
 use crate::obj::TclObj;
 use tcl_core_types::OoId;
-use tcl_native_model::native_tcloo_info::InfoOoEnsembleKind;
+use tcl_native_model::native_tcloo_info::{info_oo_arity_error, InfoOoEnsembleKind};
 use tcl_registry::info_oo_subcommands;
 use tcl_syntax::value::ValueOps;
 
@@ -90,13 +91,9 @@ pub(crate) fn info_object(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Ok(sub) => sub.as_bytes(),
             Err(message) => return interp.set_error(&message),
         };
-        // `creationid` has its own arg-count message (it errors at 0 *or* 2+ names).
-        if sub == b"creationid" && argv.len() != 4 {
-            return wrong_args(interp, b"info object creationid objName");
-        }
-        // `call` takes exactly objName + methodName.
-        if sub == b"call" && argv.len() != 5 {
-            return wrong_args(interp, b"info object call objName methodName");
+        let name = std::str::from_utf8(sub).unwrap_or_default();
+        if let Some(usage) = info_oo_arity_error(InfoOoEnsembleKind::Object, name, argv.len() - 3) {
+            return wrong_args(interp, usage.as_bytes());
         }
         // `isa` reads `category objName ?className?`, and C checks that both of
         // the first two are present *before* it resolves the category
@@ -115,16 +112,13 @@ pub(crate) fn info_object(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             false
         };
         if argv.len() < 4 {
-            if sub == b"methods" {
-                return wrong_args(
-                    interp,
-                    tcl_native_model::native_tcloo_info::NativeTclooMethodInfoProtocol::usage(
-                        InfoOoEnsembleKind::Object,
-                    )
-                    .as_bytes(),
-                );
-            }
-            return wrong_args(interp, b"info object subcommand objName ?arg ...?");
+            return wrong_args(
+                interp,
+                tcl_native_model::native_tcloo_info::NativeTclooMethodInfoProtocol::usage(
+                    InfoOoEnsembleKind::Object,
+                )
+                .as_bytes(),
+            );
         }
         if let Some(code) = native_object_info::selected_object_info_handler(interp, sub, argv) {
             return code;
@@ -146,6 +140,12 @@ pub(crate) fn info_object(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     );
                     let want = oo_original_object!(interp, originals, 4);
                     oo_checked!(interp, target_owner.check(interp));
+                    if !interp.oo.borrow().objects.contains_key(&want) {
+                        return not_object(interp, &oo_original_bytes!(interp, originals, 4));
+                    }
+                    if !interp.oo.borrow().classes.contains_key(&want) {
+                        return not_class(interp, &oo_original_bytes!(interp, originals, 4));
+                    }
                     let yes = interp.method_chain(obj).iter().skip(1).any(|p| *p == want);
                     interp.set_result_bytes(if yes { b"1" } else { b"0" });
                     return Code::Ok;
@@ -465,11 +465,6 @@ pub(crate) fn info_object(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 }
             }
             b"creationid" => {
-                // Exactly one object name; the prior `argv.len() < 4` gate already
-                // rejected the no-name case, but this also rejects extra args.
-                if argv.len() != 4 {
-                    return wrong_args(interp, b"info object creationid objName");
-                }
                 let id = interp.oo.borrow().objects.get(&obj).map(|o| o.creation_id);
                 match id {
                     Some(id) => {

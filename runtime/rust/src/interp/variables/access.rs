@@ -770,7 +770,6 @@ impl Interp {
         index: Option<&[u8]>,
     ) -> (Vec<u8>, Option<Vec<u8>>) {
         use tcl_syntax::naming::{
-            NativeVariableDiagnosticOperation as Operation,
             NativeVariableDiagnosticReason as Reason, NativeVariableFailureSite as Site,
             NativeVariableInputForm,
         };
@@ -801,16 +800,46 @@ impl Interp {
             },
             None => NativeVariableInputForm::Combined(original),
         };
-        let protocol = input.root().protocol();
+        let site = if matches!(reason, Reason::IsArray | Reason::NoSuchElement) {
+            Site::ValueRead
+        } else {
+            Site::NameLookup
+        };
+        self.read_diagnostic(input.root().protocol(), reason, site, form)
+    }
+
+    /// Report a variable that its own read trace removed.
+    pub(crate) fn removed_by_read_trace(&mut self, name: &[u8], element: Option<&[u8]>) -> Code {
+        use tcl_syntax::naming::{
+            NativeVariableDiagnosticReason as Reason, NativeVariableFailureSite as Site,
+            NativeVariableInputForm as Form,
+        };
+        let form = Form::Separate {
+            root: name,
+            element,
+        };
+        let Some(protocol) = self.native_c_variable_name_protocol() else {
+            return self.no_such_variable(name, element);
+        };
+        let protocol = tcl_syntax::naming::NativeNameProtocol::C(protocol.version());
+        match self.read_diagnostic(protocol, Reason::NoSuchVariable, Site::ValueRead, form) {
+            (message, Some(code)) => self.error_with_code(&message, &code),
+            (message, None) => self.error(&message),
+        }
+    }
+
+    fn read_diagnostic(
+        &self,
+        protocol: tcl_syntax::naming::NativeNameProtocol,
+        reason: tcl_syntax::naming::NativeVariableDiagnosticReason,
+        site: tcl_syntax::naming::NativeVariableFailureSite,
+        form: tcl_syntax::naming::NativeVariableInputForm<'_>,
+    ) -> (Vec<u8>, Option<Vec<u8>>) {
         let diagnostic = tcl_syntax::naming::report_native_variable_diagnostic_at(
             protocol,
-            Operation::Read,
+            tcl_syntax::naming::NativeVariableDiagnosticOperation::Read,
             reason,
-            if matches!(reason, Reason::IsArray | Reason::NoSuchElement) {
-                Site::ValueRead
-            } else {
-                Site::NameLookup
-            },
+            site,
             form,
         );
         let Ok(diagnostic) = diagnostic else {
