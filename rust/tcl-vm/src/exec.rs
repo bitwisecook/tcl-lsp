@@ -5040,7 +5040,7 @@ impl Vm {
                     },
                     None => return Tick::Return(err("dictUpdateStart: stack underflow")),
                 };
-                let Some(dict) = self.get_var(&dict_name) else {
+                let Some(dict) = try_op!(self.read_var_traced(&dict_name)) else {
                     let miss = self.variable_error(VarOp::Read, &dict_name, None, VarLookup::Slot);
                     return Tick::Return(crate::command::completion_from_cmd_error(miss));
                 };
@@ -5073,7 +5073,8 @@ impl Vm {
                     &dict_name,
                     &[],
                     &bindings,
-                    None
+                    None,
+                    true,
                 ));
             }
             Op::DICT_EXPAND => {
@@ -5115,6 +5116,7 @@ impl Vm {
                     &[],
                     &bindings,
                     Some(&state),
+                    false,
                 ));
             }
 

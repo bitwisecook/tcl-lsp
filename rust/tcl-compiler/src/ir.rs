@@ -546,6 +546,13 @@ pub struct CommandTokens {
 }
 
 impl CommandTokens {
+    /// Whether word `index` was written in braces, and so is its own value.
+    #[must_use]
+    pub fn is_braced_word(&self, index: usize) -> bool {
+        self.argv_kinds.get(index) == Some(&tcl_lexer::TokenType::Str)
+            && self.single_token_word.get(index).copied().unwrap_or(false)
+    }
+
     /// Build a token snapshot from the segmenter without losing word shape.
     ///
     /// `sm` is the buffer the segment's spans index into — the document, or a

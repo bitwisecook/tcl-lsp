@@ -190,15 +190,23 @@ pub(crate) fn update_key(
     })
 }
 
-/// `dict append`: append the strings `items` to the value of `key`.
+/// `dict append`: append the strings `items` to the value of `key`. Without
+/// any, the dictionary keeps its text from 9.0.
 pub(crate) fn append_to_key(
     vm: &mut Vm,
     name: &str,
     key: &Value,
     items: &[Value],
 ) -> Result<Value, Completion<Value>> {
-    update_key(vm, name, key, |vm, old| {
-        Ok(tcl_cmd_core::var::append_bytes(vm, old, items))
+    let read = |vm: &mut Vm, old: Option<Value>| {
+        let unchanged = old.is_some()
+            && items.is_empty()
+            && vm.runtime_version() >= tcl_dialect::TclVersion::V9_0;
+        Ok((!unchanged).then(|| tcl_cmd_core::var::append_bytes(vm, old, items)))
+    };
+    change_key(vm, name, key, read, |dict, handles, new| match new {
+        Some(new) => dict.dict_put(std::slice::from_ref(key), new, handles),
+        None => Ok(()),
     })
 }
 
@@ -367,6 +375,12 @@ fn mutation_wrong_args(vm: &Vm, invoked: &str, operands: &str) -> Completion<Val
     dict_wrong_args(invoked, &usage)
 }
 
+/// The value of the variable `name`, its read traces run.
+fn read_dict_variable(vm: &mut Vm, name: &str) -> Result<Value, Completion<Value>> {
+    let read = vm.read_var_traced(name)?;
+    read.ok_or_else(|| vm.read_miss(name))
+}
+
 /// Store each `(key, variable)` of `bindings` in the dictionary at `path` of
 /// the variable `name`, however the body of a `dict with` or `dict update`
 /// ended: a key whose variable is unset is removed. A dictionary variable the
@@ -375,15 +389,19 @@ fn mutation_wrong_args(vm: &Vm, invoked: &str, operands: &str) -> Completion<Val
 ///
 /// `snapshot` is the dictionary the compiled `dict with` still holds, which
 /// counts as two handles of its own when the variable still has that object.
+///
+/// Where nothing is stored or removed, the variable keeps its text unless
+/// `rewrites` says that the command makes a new one all the same.
 pub(crate) fn write_back(
     vm: &mut Vm,
     name: &str,
     path: &[Value],
     bindings: &[(String, String)],
     snapshot: Option<&Value>,
+    rewrites: bool,
 ) -> Result<(), Completion<Value>> {
     let is_held = vm.held_value(name, None).is_some();
-    let Some(mut root) = vm.get_var(name) else {
+    let Some(mut root) = vm.read_for_update(name) else {
         return Ok(());
     };
     let snapshots = if snapshot.is_some_and(|snapshot| root.is_same_object(snapshot)) {
@@ -400,11 +418,24 @@ pub(crate) fn write_back(
         node = next;
     }
     node.dict_len().map_err(|error| unreadable(&error))?;
-    drop(node);
     let values: Vec<_> = bindings
         .iter()
-        .map(|(key, var)| (Value::string(key.as_str()), vm.get_var(var)))
+        .map(|(key, var)| (Value::string(key.as_str()), vm.read_for_update(var)))
         .collect();
+    let unchanged = path.is_empty()
+        && (!rewrites && vm.runtime_version() >= tcl_dialect::TclVersion::V8_6
+            || values.is_empty())
+        && values.iter().all(|(key, value)| {
+            value.is_none() && matches!(node.dict_lookup(&key.to_text()), Ok(None))
+        });
+    drop(node);
+    if unchanged {
+        return if is_held {
+            Ok(())
+        } else {
+            vm.set_var(name, root)
+        };
+    }
     let store = |dict: &mut Value, handles: usize| {
         dict.dict_change(path, handles + snapshots, |dict| {
             for (key, value) in values {
@@ -440,8 +471,9 @@ fn cmd_dict_with(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Value
         return dict_wrong_args(invoked, "dictVarName ?key ...? script");
     };
     let varname = dictvar.to_str().to_string();
-    let Some(root_dict) = vm.get_var(&varname) else {
-        return vm.read_miss(&varname);
+    let root_dict = match read_dict_variable(vm, &varname) {
+        Ok(value) => value,
+        Err(failure) => return failure,
     };
     let leaf = match get_path(vm, &root_dict, keys) {
         Ok(v) => v,
@@ -611,7 +643,8 @@ impl WriteBack {
                 vm.append_frame_text(&format!("body of \"dict {}\"", self.subcommand));
             }
         }
-        match write_back(vm, &self.name, &self.path, &self.bindings, None) {
+        let rewrites = self.compiled && self.subcommand == "update";
+        match write_back(vm, &self.name, &self.path, &self.bindings, None, rewrites) {
             Ok(()) => body,
             Err(failure) => {
                 if self.compiled {
@@ -671,8 +704,9 @@ fn cmd_dict_update(vm: &mut Vm, rest: &[Value], invoked: &str) -> Completion<Val
         return dict_wrong_args(invoked, ARGUMENTS);
     }
     let dname = dictvar.to_str().to_string();
-    let Some(cur) = vm.get_var(&dname) else {
-        return vm.read_miss(&dname);
+    let cur = match read_dict_variable(vm, &dname) {
+        Ok(value) => value,
+        Err(failure) => return failure,
     };
     if let Err(error) = cur.dict_len() {
         return unreadable(&error);

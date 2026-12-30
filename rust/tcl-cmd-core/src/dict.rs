@@ -354,11 +354,16 @@ pub fn filter<O: ValueOps>(
 pub fn merge<O: ValueOps>(ops: &mut O, dicts: &[O::Value]) -> Result<O::Value, CmdError> {
     let mut acc: Vec<(O::Value, O::Value)> = Vec::new();
     let mut index = std::collections::HashMap::new();
-    for d in dicts {
+    let mut unchanged = true;
+    for (position, d) in dicts.iter().enumerate() {
         let pairs = ops.dict_pairs(d)?;
+        unchanged &= position == 0 || pairs.is_empty();
         for (k, v) in pairs {
             upsert_indexed(ops, &mut acc, &mut index, &k, v);
         }
+    }
+    if let Some(first) = dicts.first().filter(|_| unchanged) {
+        return Ok(first.clone());
     }
     Ok(ops.new_dict(acc))
 }
@@ -410,6 +415,12 @@ pub fn remove<O: ValueOps>(
         }
     }
     Ok(ops.new_dict_with_hash_bucket_count(kept, bucket_count))
+}
+
+/// `dict` as it was given, once it is known to be a dictionary.
+fn untouched<O: ValueOps>(ops: &mut O, dict: &O::Value) -> Result<O::Value, CmdError> {
+    ops.dict_len(dict)?;
+    Ok(dict.clone())
 }
 
 /// `dict getdef`/`getwithdefault dictionary ?key ...? key default` — like
@@ -486,6 +497,12 @@ pub fn dispatch_canon<O: ValueOps>(
         // error, not a bad-dict one).
         "filter" => match (rest.first(), rest.get(1)) {
             (Some(dict), Some(ft)) => match FILTER_TYPES.index_of_str(ops.as_str(ft).as_ref()) {
+                Ok(which @ (0 | 2))
+                    if rest.len() != 3 && release < tcl_dialect::TclVersion::V8_6 =>
+                {
+                    let kind = if which == 0 { "key" } else { "value" };
+                    wrong_args(&format!("dictionary {kind} globPattern"))
+                }
                 Ok(0) => Some(filter(ops, dict, true, &rest[2..])),
                 Ok(2) => Some(filter(ops, dict, false, &rest[2..])),
                 Ok(_) => None,
@@ -494,10 +511,21 @@ pub fn dispatch_canon<O: ValueOps>(
             _ => wrong_args("dictionary filterType ?arg ...?"),
         },
         "replace" => match rest.split_first() {
+            Some((d, [])) if release < tcl_dialect::TclVersion::V8_6 => Some(untouched(ops, d)),
             Some((d, kv)) => Some(replace_invoked(ops, invoked, d, kv)),
             None => wrong_args("dictionary ?key value ...?"),
         },
         "remove" => match rest.split_first() {
+            Some((d, [])) if release < tcl_dialect::TclVersion::V8_6 => Some(untouched(ops, d)),
+            Some((d, keys))
+                if release >= tcl_dialect::TclVersion::V9_1
+                    && !keys.is_empty()
+                    && keys
+                        .iter()
+                        .all(|key| matches!(ops.dict_lookup(d, key), Ok(None))) =>
+            {
+                Some(untouched(ops, d))
+            }
             Some((d, keys)) => Some(remove(ops, d, keys)),
             None => wrong_args("dictionary ?key ...?"),
         },

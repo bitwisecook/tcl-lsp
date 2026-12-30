@@ -32,7 +32,7 @@ use crate::builtins::var_error;
 use crate::dict;
 use crate::frame::VarError;
 use crate::interp::{obj_bytes, Code, Interp};
-use crate::obj::{self, TclObj};
+use crate::obj::{self, Owned, TclObj};
 use crate::parse;
 
 /// Register the `dict` ensemble and its separately callable implementations.
@@ -318,24 +318,6 @@ fn merge(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 
-/// Copy `src`'s pairs into a fresh owned dict (rc 1, caller balances) for
-/// in-place mutation. `None` (after stamping `bad_dict`) on a malformed dict.
-fn copy_dict(interp: &mut Interp, src: *mut TclObj) -> Option<*mut TclObj> {
-    let pairs = match dict::dict_pairs(src) {
-        Ok(p) => p,
-        Err(e) => {
-            bad_dict(interp, e);
-            return None;
-        }
-    };
-    let acc = dict::new_dict_obj(&[]);
-    unsafe { obj::incr_ref_count(acc) };
-    for (k, v) in pairs {
-        let _ = dict::dict_set(acc, k, v);
-    }
-    Some(acc)
-}
-
 /// `dict filter dictionary key|value ?globPattern ...?` (glob forms) or
 /// `dict filter dictionary script {keyVar valueVar} body` (predicate form):
 /// the entries kept, as a new dict.
@@ -346,7 +328,7 @@ fn filter(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
     // `None` only for `script`. `argv` is therefore `[string filter dict script
     // …]` (≥ 4). Error order matches the original: the dict is parsed before the
     // script-form arg-count check.
-    let pairs = match dict::dict_pairs(argv[2]) {
+    let pairs = match dict::held_pairs(argv[2]) {
         Ok(p) => p,
         Err(e) => return bad_dict(interp, e),
     };
@@ -371,7 +353,8 @@ fn filter(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
         );
     }
     let mut kept: Vec<(*mut TclObj, *mut TclObj)> = Vec::new();
-    for (k, v) in pairs {
+    for (k, v) in &pairs {
+        let (k, v) = (k.as_ptr(), v.as_ptr());
         if let Err(code) = store_pair(interp, "dict filter", &vars, (k, v), false) {
             return code;
         }
@@ -414,16 +397,6 @@ fn dict_filter_bool(o: *mut TclObj) -> Result<bool, crate::typed_value::TypedErr
 }
 
 // variable-mutating subcommands (copy-on-write)
-
-/// Read the dict-variable `name`, splitting an `arr(elem)` reference so a dict
-/// command can mutate an array element (and pick up a TIP 508 array default).
-fn dict_var_get(interp: &Interp, name: &[u8]) -> Option<*mut TclObj> {
-    let (base, elem) = crate::frame::split_array_ref(name);
-    match elem {
-        Some(k) => interp.var_get_elem(&base, &k),
-        None => interp.var_get(&base),
-    }
-}
 
 /// Bind the pair a dictionary loop visits to its two variables.
 fn store_pair(
@@ -490,7 +463,14 @@ fn append(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
         Ok(x) => x,
         Err(c) => return c,
     };
-    let mut buf = match dict::dict_get(target, &obj_bytes(key)) {
+    let old = dict::dict_get(target, &obj_bytes(key));
+    if argv.len() == 4
+        && matches!(old, Ok(Some(_)))
+        && interp.runtime_version() >= tcl_dialect::TclVersion::V9_0
+    {
+        return store_dict(interp, &name, target);
+    }
+    let mut buf = match old {
         Ok(Some(v)) => obj_bytes(v),
         _ => Vec::new(),
     };
@@ -533,7 +513,8 @@ fn lappend(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
         Some(v) => obj::duplicate(v),
         None => crate::list::new_list_obj(&[]),
     };
-    // The existing value must be a valid list (e.g. `{` is not).
+    // The existing value must be a valid list (e.g. `{` is not), and keeps its
+    // text when nothing is appended.
     let extended = crate::list::list_length(list).and_then(|_| {
         argv[4..]
             .iter()
@@ -753,7 +734,7 @@ fn unset(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8]) -> Code {
         Err(c) => return c,
     };
     match dict_path_unset(target, keys) {
-        Ok(()) => {}
+        Ok(()) => obj::invalidate_string(target),
         Err(PathErr::KeyMissing(k)) => {
             if is_new {
                 drop_fresh(target);
@@ -822,6 +803,7 @@ fn dict_path_unset(dict: *mut TclObj, keys: &[*mut TclObj]) -> Result<(), PathEr
         unwind_fresh_chain(&chain);
         return Err(PathErr::Bad(e));
     }
+    obj::invalidate_string(cur);
     let mut sub_result = cur;
     while let Some((parent, head, sub, fresh)) = chain.pop() {
         debug_assert!(core::ptr::eq(sub, sub_result));
@@ -856,16 +838,22 @@ fn for_(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: bool)
     if vars.len() != 2 {
         return interp.set_error(b"must have exactly two variable names");
     }
-    let pairs = match dict::dict_pairs(argv[3]) {
+    let pairs = match dict::held_pairs(argv[3]) {
         Ok(p) => p,
         Err(e) => return bad_dict(interp, e),
     };
 
     let policy = ControlOptionPolicy::FRESH_SETTLED;
     interp.begin_control_options(policy);
-    for (k, v) in pairs {
+    for (k, v) in &pairs {
         interp.begin_control_options(policy);
-        if let Err(code) = store_pair(interp, "dict for", &vars, (k, v), compiled) {
+        if let Err(code) = store_pair(
+            interp,
+            "dict for",
+            &vars,
+            (k.as_ptr(), v.as_ptr()),
+            compiled,
+        ) {
             return code;
         }
         match interp.eval_dict_body(argv[3], argv[4], compiled) {
@@ -903,7 +891,7 @@ fn map(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: bool) 
     if vars.len() != 2 {
         return interp.set_error(b"must have exactly two variable names");
     }
-    let pairs = match dict::dict_pairs(argv[3]) {
+    let pairs = match dict::held_pairs(argv[3]) {
         Ok(p) => p,
         Err(e) => return bad_dict(interp, e),
     };
@@ -911,9 +899,15 @@ fn map(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: bool) 
     unsafe { obj::incr_ref_count(acc) };
     let policy = ControlOptionPolicy::FRESH_FORWARDED;
     interp.begin_control_options(policy);
-    for (k, v) in pairs {
+    for (k, v) in &pairs {
         interp.begin_control_options(policy);
-        if let Err(code) = store_pair(interp, "dict map", &vars, (k, v), compiled) {
+        if let Err(code) = store_pair(
+            interp,
+            "dict map",
+            &vars,
+            (k.as_ptr(), v.as_ptr()),
+            compiled,
+        ) {
             unsafe { obj::decr_ref_count(acc) };
             return code;
         }
@@ -975,14 +969,17 @@ fn update(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: boo
     let body_obj = argv[argv.len() - 1];
     let pairs_args = &argv[3..argv.len() - 1];
 
-    let Some(d) = dict_var_get(interp, &dict_var) else {
-        return no_such_var(interp, &dict_var);
+    let d = match interp.read_variable(&dict_var) {
+        Ok(value) => value,
+        Err(code) => return code,
     };
+    // A local may be the dictionary variable itself.
+    let held = Owned::share(d);
     // Link phase: set each local to its key's value (or unset if absent).
     for c in pairs_args.chunks_exact(2) {
         let key = obj_bytes(c[0]);
         let var = obj_bytes(c[1]);
-        match dict::dict_get(d, &key) {
+        match dict::dict_get(held.as_ptr(), &key) {
             Ok(Some(val)) => {
                 if let Err(e) = interp.var_set_named(&var, val) {
                     return var_error(interp, &var, e);
@@ -1001,33 +998,106 @@ fn update(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: boo
         }
     }
 
+    drop(held);
     let code = interp.eval_dict_body(argv[argv.len() - 2], body_obj, compiled);
     finish_body(interp, "update", compiled, code, |interp| {
-        // Re-read the dict (the body may have replaced it), then apply each
-        // local var (set if it exists, drop the key if it was unset).
-        let Some(cur) = dict_var_get(interp, &dict_var) else {
-            return Code::Ok;
-        };
-        let Some(acc) = copy_dict(interp, cur) else {
-            return Code::Error;
-        };
-        for c in pairs_args.chunks_exact(2) {
-            match dict_var_get(interp, &obj_bytes(c[1])) {
-                Some(val) => {
-                    let _ = dict::dict_set(acc, c[0], val);
-                }
-                None => {
-                    let _ = dict::dict_unset(acc, &obj_bytes(c[0]));
-                }
-            }
-        }
-        let stored = dict_var_set(interp, &dict_var, acc);
-        unsafe { obj::decr_ref_count(acc) };
-        if let Err(e) = stored {
-            return var_error(interp, &dict_var, e);
-        }
-        Code::Ok
+        let bindings: Vec<_> = pairs_args
+            .chunks_exact(2)
+            .map(|pair| (Owned::share(pair[0]), obj_bytes(pair[1])))
+            .collect();
+        write_back(interp, &dict_var, &[], &bindings, compiled)
     })
+}
+
+/// Store the variable of each binding at its key in the dictionary at `path` of
+/// the variable `name`, and remove the key of one that is unset. A variable or
+/// a path that is gone stays so.
+///
+/// Where nothing is stored or removed, the variable keeps its text unless
+/// `rewrites` says that the command makes a new one all the same.
+fn write_back(
+    interp: &mut Interp,
+    name: &[u8],
+    path: &[*mut TclObj],
+    bindings: &[(Owned, Vec<u8>)],
+    rewrites: bool,
+) -> Code {
+    let Some(root) = read_quietly(interp, name) else {
+        return Code::Ok;
+    };
+    let mut leaf = root.as_ptr();
+    for &key in path {
+        match dict::dict_get(leaf, &obj_bytes(key)) {
+            Ok(Some(value)) => leaf = value,
+            Ok(None) => return Code::Ok,
+            Err(e) => return bad_dict(interp, e),
+        }
+    }
+    if let Err(e) = dict::dict_size(leaf) {
+        return bad_dict(interp, e);
+    }
+    let values: Vec<Option<Owned>> = bindings
+        .iter()
+        .map(|(_, variable)| read_quietly(interp, variable))
+        .collect();
+
+    // The traces of those reads may have changed anything but this copy.
+    let target = Owned::fresh(obj::duplicate(root.as_ptr()));
+    drop(root);
+    let leaf = match path_leaf(target.as_ptr(), path) {
+        Ok(leaf) => leaf,
+        Err(e) => return bad_dict(interp, e),
+    };
+    let mut changed = !path.is_empty()
+        || !bindings.is_empty()
+            && (rewrites || interp.runtime_version() < tcl_dialect::TclVersion::V8_6);
+    for ((key, _), value) in bindings.iter().zip(&values) {
+        let stored = match value {
+            Some(value) => {
+                dict::dict_set(leaf.as_ptr(), key.as_ptr(), value.as_ptr()).map(|()| true)
+            }
+            None => dict::dict_unset(leaf.as_ptr(), &obj_bytes(key.as_ptr())),
+        };
+        match stored {
+            Ok(stored) => changed |= stored,
+            Err(e) => return bad_dict(interp, e),
+        }
+    }
+    if !path.is_empty() {
+        obj::invalidate_string(leaf.as_ptr());
+        if let Err(e) = dict_path_set(target.as_ptr(), path, leaf.as_ptr()) {
+            return bad_dict(interp, e);
+        }
+    } else if changed {
+        obj::invalidate_string(target.as_ptr());
+    }
+    match dict_var_set(interp, name, target.as_ptr()) {
+        Ok(()) => Code::Ok,
+        Err(e) => var_error(interp, name, e),
+    }
+}
+
+/// The dictionary at `path` in `root`, as a copy unless it is `root` itself.
+fn path_leaf(root: *mut TclObj, path: &[*mut TclObj]) -> Result<Owned, dict::DictError> {
+    if path.is_empty() {
+        return Ok(Owned::share(root));
+    }
+    let mut leaf = root;
+    for &key in path {
+        match dict::dict_get(leaf, &obj_bytes(key))? {
+            Some(value) => leaf = value,
+            None => break,
+        }
+    }
+    Ok(Owned::fresh(obj::duplicate(leaf)))
+}
+
+/// The value of a variable after its read traces, or `None` where it has none
+/// or a trace refuses.
+fn read_quietly(interp: &mut Interp, name: &[u8]) -> Option<Owned> {
+    let (base, elem) = crate::frame::split_array_ref(name);
+    let value = interp.read_for_update(&base, elem.as_deref());
+    value.map(Owned::share)
 }
 
 /// Complete a `dict update` or `dict with` whose body gave `code`: the
@@ -1069,8 +1139,9 @@ fn with(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: bool)
     let body_obj = argv[argv.len() - 1];
     let path = &argv[3..argv.len() - 1];
 
-    let Some(d) = dict_var_get(interp, &dict_var) else {
-        return no_such_var(interp, &dict_var);
+    let d = match interp.read_variable(&dict_var) {
+        Ok(value) => value,
+        Err(code) => return code,
     };
     // Navigate the optional key path to the sub-dict.
     let mut sub = d;
@@ -1081,79 +1152,25 @@ fn with(interp: &mut Interp, argv: &[*mut TclObj], usage: &[u8], compiled: bool)
             Err(e) => return bad_dict(interp, e),
         }
     }
-    let pairs = match dict::dict_pairs(sub) {
+    let pairs = match dict::held_pairs(sub) {
         Ok(p) => p,
         Err(e) => return bad_dict(interp, e),
     };
     // Map every key to a local var.
-    let keys: Vec<Vec<u8>> = pairs.iter().map(|&(k, _)| obj_bytes(k)).collect();
-    for (k, v) in &pairs {
-        if let Err(e) = interp.var_set_named(&obj_bytes(*k), *v) {
-            return var_error(interp, &obj_bytes(*k), e);
+    let bindings: Vec<_> = pairs
+        .iter()
+        .map(|(key, _)| (key.clone(), obj_bytes(key.as_ptr())))
+        .collect();
+    for ((_, key), (_, value)) in bindings.iter().zip(&pairs) {
+        if let Err(e) = interp.var_set_named(key, value.as_ptr()) {
+            return var_error(interp, key, e);
         }
     }
+    drop(pairs);
 
     let code = interp.eval_dict_body(argv[argv.len() - 2], body_obj, compiled);
     finish_body(interp, "with", compiled, code, |interp| {
-        // Write-back: rebuild the (sub-)dict at the key path from the mapped locals,
-        // then store it back through the path. The body may have replaced the dict,
-        // so re-read it; if the path no longer resolves, skip the write-back.
-        if let Some(cur) = dict_var_get(interp, &dict_var) {
-            // A malformed current/sub dict is a write-back error, not a silent
-            // skip (the `copy_dict` call has already set the result).
-            let Some(acc) = copy_dict(interp, cur) else {
-                return Code::Error;
-            };
-            // Navigate `acc` to the sub-dict at `path`.
-            let mut sub_src = acc;
-            let mut reached = true;
-            for &k in path {
-                match dict::dict_get(sub_src, &obj_bytes(k)) {
-                    Ok(Some(v)) => sub_src = v,
-                    _ => {
-                        reached = false;
-                        break;
-                    }
-                }
-            }
-            if reached {
-                let Some(newsub) = copy_dict(interp, sub_src) else {
-                    unsafe { obj::decr_ref_count(acc) };
-                    return Code::Error;
-                };
-                for key in &keys {
-                    let kobj = crate::interp::new_string(key);
-                    unsafe { obj::incr_ref_count(kobj) };
-                    match interp.var_get(key) {
-                        Some(val) => {
-                            let _ = dict::dict_set(newsub, kobj, val);
-                        }
-                        None => {
-                            let _ = dict::dict_unset(newsub, key);
-                        }
-                    }
-                    unsafe { obj::decr_ref_count(kobj) };
-                }
-                // The rebuilt sub is the whole dict (no path) or is set back
-                // at the path within `acc`.
-                let store = if path.is_empty() {
-                    newsub
-                } else {
-                    let _ = dict_path_set(acc, path, newsub);
-                    acc
-                };
-                if let Err(e) = dict_var_set(interp, &dict_var, store) {
-                    unsafe {
-                        obj::decr_ref_count(newsub);
-                        obj::decr_ref_count(acc);
-                    }
-                    return var_error(interp, &dict_var, e);
-                }
-                unsafe { obj::decr_ref_count(newsub) };
-            }
-            unsafe { obj::decr_ref_count(acc) };
-        }
-        Code::Ok
+        write_back(interp, &dict_var, path, &bindings, false)
     })
 }
 
@@ -1206,13 +1223,6 @@ fn key_not_known(interp: &mut Interp, key: &[u8]) -> Code {
     m.extend_from_slice(b"\" not known in dictionary");
     let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"DICT", key]);
     interp.error_with_code(&m, &code)
-}
-
-fn no_such_var(interp: &mut Interp, name: &[u8]) -> Code {
-    let mut m = b"can't read \"".to_vec();
-    m.extend_from_slice(name);
-    m.extend_from_slice(b"\": no such variable");
-    interp.set_error(&m)
 }
 
 /// Free a freshly created (`rc 0`) object not stored anywhere.

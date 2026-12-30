@@ -571,6 +571,22 @@ fn substitution_script(text: &str) -> &str {
     tcl_syntax::backslash::trim_blanks(script)
 }
 
+/// The first word of a command, with its braced flag, spelled so that it needs
+/// no braces: in `{a$b} c` nothing is substituted.
+pub(super) fn head_spelling((word, braced): &(String, bool)) -> Cow<'_, str> {
+    if !braced || !word.contains(['$', '[', '\\']) {
+        return word.into();
+    }
+    let mut spelling = String::with_capacity(word.len() + 2);
+    for c in word.chars() {
+        if matches!(c, '$' | '[' | '\\') {
+            spelling.push('\\');
+        }
+        spelling.push(c);
+    }
+    spelling.into()
+}
+
 /// Parse a command-substitution body into `(text, braced)` parts.
 /// `braced=true` means the text was a `{...}` literal — the caller
 /// should not interpolate it.  Strips the outer `[...]` if present.
@@ -1917,7 +1933,7 @@ impl CodegenCtx<'_> {
             _ if self.emit_inline_element_unset(cmd, args) => {}
             _ => {
                 self.used_inline_cmd_subst = false;
-                self.emit_generic_cmd_subst_at(cmd, args, &sites);
+                self.emit_generic_cmd_subst_at(&head_spelling(&parts[0]), args, &sites);
             }
         }
     }

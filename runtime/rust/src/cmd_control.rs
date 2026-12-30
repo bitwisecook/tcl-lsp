@@ -201,10 +201,13 @@ fn tailcall_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         // `tailcall` with no command is a plain return of "".
         interp.schedule_tailcall(&[]);
         interp.set_result_bytes(b"");
+        interp.set_return_state(1, Code::Ok);
         return Code::Return;
     }
     interp.schedule_tailcall(&argv[1..]);
     interp.set_result_bytes(b"");
+    // An earlier `return -level` that was caught leaves its state behind.
+    interp.set_return_state(1, Code::Ok);
     Code::Return
 }
 

@@ -59,7 +59,7 @@
 
 use tcl_cmd_core::key_index::KeyIndex;
 
-use crate::obj::{self, TclObj, TclObjType};
+use crate::obj::{self, Owned, TclObj, TclObjType};
 
 /// The dict backing: insertion-ordered `(key, value)` object pairs, and the
 /// table that finds a key among them. The dict owns a `+1` on every key and value.
@@ -503,6 +503,16 @@ pub fn dict_pairs(obj: *mut TclObj) -> Result<Vec<(*mut TclObj, *mut TclObj)>, D
     ensure_dict(obj)?;
     // SAFETY: dict rep guaranteed.
     Ok(unsafe { dict_ref(obj) }.entries.clone())
+}
+
+/// [`dict_pairs`] with a reference on each key and value, for a caller that
+/// runs a script or stores a variable while it reads them: either can convert
+/// `obj` to another type, which frees the dictionary's own references.
+pub(crate) fn held_pairs(obj: *mut TclObj) -> Result<Vec<(Owned, Owned)>, DictError> {
+    let pairs = dict_pairs(obj)?.into_iter();
+    Ok(pairs
+        .map(|(key, value)| (Owned::share(key), Owned::share(value)))
+        .collect())
 }
 
 /// Retained bucket-array size of the native dictionary hash table.

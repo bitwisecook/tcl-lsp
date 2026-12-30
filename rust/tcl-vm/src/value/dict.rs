@@ -160,6 +160,10 @@ impl Value {
             .map(|(key, value)| (entries[key][0].clone(), entries[value][1].clone()))
             .collect();
         let rep = Rc::new(DictRep::new(pairs, None));
+        // A list that repeats a key can only be read back from its string.
+        if rep.pairs.len() < entries.len() {
+            self.to_text();
+        }
         *self.0.intrep.borrow_mut() = IntRep::Dict(Rc::clone(&rep));
         self.0.string_typed.set(false);
         Ok(rep)
@@ -267,6 +271,9 @@ impl Value {
         handles: usize,
     ) -> Result<(), TclError> {
         let slot = self.dict_at(&[], handles)?.slot(key);
+        if items.is_empty() {
+            return Ok(());
+        }
         if !slot.extend_list(items) {
             let mut list = (*slot.as_list()?).clone();
             list.extend_from_slice(items);
