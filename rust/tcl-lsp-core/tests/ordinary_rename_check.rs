@@ -729,3 +729,24 @@ fn a_pattern_that_is_compared_with_listed_names_refuses() {
         "proc x a {return $a}\nforeach p [info procs] {puts $p}\nputs [string match w* $argv0]\n",
     );
 }
+
+#[test]
+fn a_relative_path_that_can_mean_two_namespaces_refuses() {
+    let own = "namespace eval app {variable cnt 5; variable only 6}\n\
+               namespace eval other {namespace eval app {variable cnt 8}}\n";
+    for (program, new_name) in [
+        (
+            "namespace eval other {proc go {} {set x $|app::only}}\n",
+            "w",
+        ),
+        ("namespace eval other {proc go {} {set |app::only}}\n", "w"),
+        ("proc other::go {} {info exists app::|only}\n", "w"),
+    ] {
+        let program = format!("{own}{program}");
+        let refusal = renamed_in("tcl8.6", &program, new_name).expect_err(&program);
+        assert!(refusal.contains("can also mean"), "{program}{refusal}");
+    }
+    let program = format!("{own}puts $app::|only\n");
+    let expected = program.replace('|', "").replace("only", "w");
+    assert_eq!(renamed_in("tcl8.6", &program, "w"), Ok(expected));
+}

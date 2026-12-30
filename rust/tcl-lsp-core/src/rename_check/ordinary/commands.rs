@@ -85,7 +85,7 @@ pub(in crate::rename_check) fn command_in_the_way(
 }
 
 /// Whether the program has a command `name` that isn't the language's.
-fn defines(program: &Program<'_>, name: &str) -> bool {
+pub(super) fn defines(program: &Program<'_>, name: &str) -> bool {
     program.files.iter().any(|file| {
         let analysis = file.document.analysis;
         let class = analysis.all_classes.get(name);
