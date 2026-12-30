@@ -166,13 +166,13 @@ const ROWS: &[Row] = &[
     (
         "ncgi::import",
         Names::By(imported_value),
-        Traits::UNCONDITIONAL_VARIABLE_WRITE,
+        Traits::UNCONDITIONAL_VARIABLE_WRITE.union(Traits::TAINT_SOURCE),
         WRITES,
     ),
     (
         "ncgi::importAll",
         Names::All,
-        Traits::UNCONDITIONAL_VARIABLE_WRITE,
+        Traits::UNCONDITIONAL_VARIABLE_WRITE.union(Traits::TAINT_SOURCE),
         WRITES,
     ),
     (
