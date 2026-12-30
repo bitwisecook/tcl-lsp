@@ -452,11 +452,15 @@ fn a_known_inner_condition_leaves_the_other_result_converted_3678() {
 #[test]
 fn a_choice_with_a_grouped_number_is_left_as_written_3691() {
     let mut choices: Vec<String> = Vec::new();
-    for number in ["1e3", "\"1e3\"", "\"010\"", "\"0x1F\"", "{0x1F}", "\"\\$y\""] {
+    for number in [
+        "1e3", "\"1e3\"", "\"010\"", "\"0x1F\"", "{0x1F}", "\"\\$y\"",
+    ] {
         for condition in ["0x1F", "1.5", "(1.50)", "$b"] {
             for other in ["$b > 1", "1 - 3", "$b", "7"] {
                 choices.push(format!("$x ? {condition} ? ({number}) : {other} : (1.0)"));
-                choices.push(format!("{condition} ? ( {number} ) : (({{}})) ? $b : {other}"));
+                choices.push(format!(
+                    "{condition} ? ( {number} ) : (({{}})) ? $b : {other}"
+                ));
             }
         }
     }
