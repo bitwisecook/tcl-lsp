@@ -149,7 +149,13 @@ impl ReboundEffects {
             ));
             // The builtin may substitute a braced word itself, as an
             // expression, a template or a script.
-            for word in words.iter().skip(1).filter(|word| word.braced_literal) {
+            let text = text_arguments(words, registry);
+            for (_, word) in words
+                .iter()
+                .skip(1)
+                .enumerate()
+                .filter(|(index, word)| word.braced_literal && !text.contains(index))
+            {
                 extend_unique(
                     &mut self.reads,
                     crate::var_refs::vars_in_word(&word.text, registry),
@@ -201,6 +207,42 @@ fn tolerates_absent_read(words: &[CommandWord], registry: &CommandRegistry) -> b
                 .intersects(Traits::TOLERATES_ABSENT_VAR_READ | Traits::DESTROYS_VARIABLE)
                 || crate::existence_query::kind_of(call.semantics.operation).is_some()
         })
+}
+
+/// The arguments that the invocation `words` takes as text: every one of a
+/// command's that Tcl does not have, which its handler looks up by name, and
+/// of a package's command those that no role marks as code, as `makeFile
+/// {puts $x} f` has.
+fn text_arguments(words: &[CommandWord], registry: &CommandRegistry) -> Vec<usize> {
+    let Some(head) = words.first().and_then(CommandWord::literal) else {
+        return Vec::new();
+    };
+    let Some(spec) = registry.get(head) else {
+        return Vec::new();
+    };
+    if spec.traits.contains(Traits::UNRESOLVED_COMMAND_HANDLER) {
+        return (0..words.len() - 1).collect();
+    }
+    if !spec.is_namespace_exported {
+        return Vec::new();
+    }
+    let spellings: Vec<&str> = words[1..]
+        .iter()
+        .map(|word| word.literal().unwrap_or_default())
+        .collect();
+    let code: Vec<usize> = [
+        ArgRole::Body,
+        ArgRole::Expr,
+        ArgRole::OpaqueScript,
+        ArgRole::LambdaLiteral,
+        ArgRole::CommandPrefix,
+    ]
+    .into_iter()
+    .flat_map(|role| registry.arg_indices_for_role(head, &spellings, role))
+    .collect();
+    (0..spellings.len())
+        .filter(|index| !code.contains(index))
+        .collect()
 }
 
 /// Whether the invocation `words` runs one of its words as code in the frame

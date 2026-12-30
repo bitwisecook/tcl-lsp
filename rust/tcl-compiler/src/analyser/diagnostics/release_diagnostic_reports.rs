@@ -2419,6 +2419,103 @@ test caught-1 {} -setup {
     }
 }
 
+/// A package command reached through `namespace import` is as well known as
+/// under its full name, so a read before set after it is reported. An import
+/// that this file drops, hides or does not spell out leaves the name to
+/// `unknown`, which may set anything.
+#[test]
+fn imported_package_commands_do_not_hide_a_read_before_set_3147() {
+    let w210 = |lines: &str, per_item: bool| -> usize {
+        let source = format!("package require tcltest\n{lines}\nputs $x\n");
+        let mut analyser = Analyser::new();
+        let result = if per_item {
+            analyser.analyse_per_item(&source, "tcl8.6")
+        } else {
+            analyser.analyse(&source, "tcl8.6")
+        };
+        result
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == DiagCode::W210)
+            .count()
+    };
+    let calls = [
+        "testConstraint no 0",
+        "cleanupTests",
+        "makeFile {} f.txt",
+        "viewFile f.txt",
+        "customMatch a b",
+        "configure -verbose {}",
+        "test t {d} -body {set y 1}",
+    ];
+    for per_item in [false, true] {
+        for import in ["::tcltest::*", "-force ::tcltest::*", "tcltest::*"] {
+            for call in calls {
+                let lines = format!("namespace import {import}\n{call}");
+                assert_eq!(w210(&lines, per_item), 1, "per_item={per_item}: {lines}");
+            }
+        }
+        let seen = "namespace import ::tcltest::testConstraint\ntestConstraint no 0";
+        assert_eq!(w210(seen, per_item), 1, "per_item={per_item}: {seen}");
+        for unseen in [
+            "namespace import ::tcltest::*\nnamespace forget ::tcltest::*\ntestConstraint no 0",
+            "namespace import ::tcltest::*\nnamespace forget testC*\ntestConstraint no 0",
+            "namespace import ::tcltest::*\nnamespace forget [lindex $argv 0]\ntestConstraint no 0",
+            "namespace import ::tcltest::*\nrename ::tcltest::testConstraint {}\ntestConstraint no 0",
+            "namespace eval n {namespace import ::tcltest::*}\ntestConstraint no 0",
+            "set p ::tcltest::*\nnamespace import $p\ntestConstraint no 0",
+            "namespace import ::tcltest::*\nhelper",
+            "proc testConstraint args {uplevel 1 {set x 1}}\n\
+             catch {namespace import ::tcltest::*}\ntestConstraint no 0",
+        ] {
+            assert_eq!(w210(unseen, per_item), 0, "per_item={per_item}: {unseen}");
+        }
+    }
+}
+
+/// The script `makeFile` writes is not run here, so what it names does not
+/// taint the file name that an imported `makeFile` returns.
+#[test]
+fn an_imported_make_file_returns_no_tainted_name_3147() {
+    for import in [
+        "namespace import ::tcltest::*",
+        "if {{::tcltest} ni [namespace children]} {\nnamespace import -force ::tcltest::*\n}",
+    ] {
+        let source = format!(
+            "package require tcltest\n{import}\n\
+             set path [makeFile {{puts $argv}} f]\nexec tclsh $path\n"
+        );
+        let result = Analyser::new().analyse(&source, "tcl8.6");
+        assert!(
+            result.diagnostics.iter().all(|d| d.code != DiagCode::T100),
+            "{:?}",
+            result.diagnostics
+        );
+    }
+}
+
+/// What an imported package command takes as text is no code of this frame,
+/// as under its full name.
+#[test]
+fn braced_text_of_an_imported_package_command_reads_nothing_3147() {
+    for call in [
+        "mcset de key {a \"%1$s\" b}",
+        "mcset de key {a \"%1$s\" b}\nmcset de other {a \"%2$d\" b}",
+    ] {
+        let source = format!("package require msgcat\nnamespace import ::msgcat::*\n{call}\n");
+        let whole = Analyser::new().analyse(&source, "tcl8.6").diagnostics;
+        let per_item = Analyser::new()
+            .analyse_per_item(&source, "tcl8.6")
+            .diagnostics;
+        for found in [whole, per_item] {
+            assert!(
+                found.iter().all(|d| d.code != DiagCode::W210),
+                "{call}: {found:?}"
+            );
+        }
+    }
+}
+
 #[test]
 fn existence_tests_cover_initialisation_paths_2290() {
     let source = r"

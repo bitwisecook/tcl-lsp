@@ -1070,15 +1070,18 @@ impl<'a> CfgBuilder<'a> {
             self.config,
         );
         if let Statement::Call {
-            canonical_command,
-            defs,
-            ..
+            canonical_command, ..
+        }
+        | Statement::Barrier {
+            canonical_command, ..
         } = stmt
         {
             // Lowering has read the scripts of the command it resolved.
             let lowered = canonical_command.as_deref().unwrap_or(written);
             effects.runs_script &=
                 rebound_command(bindings, &self.invocation_namespace, &words, lowered).is_some();
+        }
+        if let Statement::Call { defs, .. } = stmt {
             // Lowering's own targets, where the builtin does not write them.
             effects.observe_unless_written(defs);
         }

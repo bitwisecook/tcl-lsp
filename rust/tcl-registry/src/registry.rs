@@ -618,6 +618,7 @@ pub struct EffectiveRegistrySemantics {
     unresolved_command_handlers: BTreeSet<String>,
     autoloaded_library_commands: BTreeSet<String>,
     procedure_invokers: BTreeSet<String>,
+    namespace_exports: BTreeSet<String>,
     /// The namespaces and ensemble implementation namespaces a fresh
     /// interpreter holds, seeded together so the two agree.
     topology: NamespaceTopology,
@@ -752,6 +753,14 @@ impl EffectiveRegistrySemantics {
     #[must_use]
     pub const fn procedure_invokers(&self) -> &BTreeSet<String> {
         &self.procedure_invokers
+    }
+
+    /// Rooted spellings of the commands their namespace exports
+    /// ([`CommandSpec::is_namespace_exported`]), which `namespace import`
+    /// binds.
+    #[must_use]
+    pub const fn namespace_exports(&self) -> &BTreeSet<String> {
+        &self.namespace_exports
     }
 
     /// Canonical namespaces other than `::` that exist before a script runs:
@@ -3204,6 +3213,7 @@ impl CommandRegistry {
             let mut unresolved_command_handlers = BTreeSet::new();
             let mut autoloaded_library_commands = BTreeSet::new();
             let mut procedure_invokers = BTreeSet::new();
+            let mut namespace_exports = BTreeSet::new();
             let mut topology = NamespaceTopology::default();
             for (&name, specs) in &self.by_name {
                 let canonical = tcl_syntax::naming::normalise_qualified_name(name);
@@ -3233,6 +3243,9 @@ impl CommandRegistry {
                 }
                 if spec.traits.contains(Traits::INVOKES_USER_PROC) {
                     procedure_invokers.insert(canonical.clone());
+                }
+                if spec.is_namespace_exported {
+                    namespace_exports.insert(canonical.clone());
                 }
                 if shipped {
                     topology.add_namespace(tcl_syntax::naming::key_holder_and_tail(&canonical).0);
@@ -3264,12 +3277,14 @@ impl CommandRegistry {
             unresolved_command_handlers.hash(&mut hasher);
             autoloaded_library_commands.hash(&mut hasher);
             procedure_invokers.hash(&mut hasher);
+            namespace_exports.hash(&mut hasher);
             Arc::new(EffectiveRegistrySemantics {
                 commands,
                 binding_names,
                 unresolved_command_handlers,
                 autoloaded_library_commands,
                 procedure_invokers,
+                namespace_exports,
                 topology,
                 binding_fingerprint: hasher.finish(),
             })

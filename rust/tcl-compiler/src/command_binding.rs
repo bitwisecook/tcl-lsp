@@ -192,6 +192,7 @@ impl PartialEq for BindingBaseline {
             && self.semantics.autoloaded_library_commands()
                 == other.semantics.autoloaded_library_commands()
             && self.semantics.procedure_invokers() == other.semantics.procedure_invokers()
+            && self.semantics.namespace_exports() == other.semantics.namespace_exports()
             && self.declared == other.declared
             && self.execution_trace == other.execution_trace
             && self.proven_sources == other.proven_sources
@@ -1198,6 +1199,139 @@ impl ModuleCommandBindings {
                 }
             }
             (None, false) => self.existing_namespaces = Arc::default(),
+        }
+    }
+
+    /// Bind the registry commands a `namespace import` brings in, and unbind
+    /// those a `namespace forget` drops. An import runs the source command
+    /// wherever that goes, as an alias without arguments does.
+    ///
+    /// Without `-force` Tcl raises at the first name that exists already, in
+    /// hash order, so such a pattern and those after it bind nothing here. A
+    /// pattern that is not literal binds nothing either: its names stay unseen.
+    /// Procedures of the module are left to the namespace's opacity, and a name
+    /// the registry also has in the destination (`::test`, of a package that
+    /// need not be loaded) to lowering, which knows which of the two runs.
+    fn record_registry_imports(
+        &mut self,
+        transition: &NamespaceTransition,
+        namespace: &crate::ir_helpers::ExecutionNamespace,
+    ) {
+        let (target, patterns, import) = match transition {
+            NamespaceTransition::Import {
+                namespace,
+                patterns,
+                force,
+            } => (namespace, patterns, Some(*force)),
+            NamespaceTransition::Forget {
+                namespace,
+                patterns,
+            } => (namespace, patterns, None),
+            _ => return,
+        };
+        let site = match namespace {
+            crate::ir_helpers::ExecutionNamespace::Exact(site) => Some(site.as_str()),
+            crate::ir_helpers::ExecutionNamespace::RuntimeSelected => None,
+        };
+        let Some(destination) = transition_namespace(target, site) else {
+            return;
+        };
+        for pattern in patterns {
+            let Some(force) = import else {
+                self.forget_registry_imports(&destination, literal_subject(pattern));
+                continue;
+            };
+            let Some((source, tail)) = literal_subject(pattern)
+                .and_then(|pattern| crate::realm::import_source(&destination, pattern))
+            else {
+                return;
+            };
+            if source == destination {
+                return;
+            }
+            let imports: Vec<(String, BTreeSet<MayBinding>)> = self
+                .registry_exports(&source, tail)
+                .map(|command| {
+                    let tail = tcl_syntax::naming::key_holder_and_tail(command).1;
+                    let binding = MayBinding::Target(ResolvedCommandTarget {
+                        command: command.clone(),
+                        prepended: Vec::new(),
+                        registry_backed: true,
+                        terminal: false,
+                        retained_definition: false,
+                    });
+                    (join_ns(&destination, tail), BTreeSet::from([binding]))
+                })
+                .filter(|(key, _)| self.bindings.contains_key(key) || !self.baseline.binds(key))
+                .collect();
+            let collides = |(key, imported): &(String, BTreeSet<MayBinding>)| {
+                self.bindings
+                    .get(key)
+                    .into_iter()
+                    .flatten()
+                    .any(|held| *held != MayBinding::Missing && !imported.contains(held))
+            };
+            if !force && imports.iter().any(collides) {
+                return;
+            }
+            self.replace_bindings(imports);
+        }
+    }
+
+    /// The exported registry commands of the namespace `source` whose tail
+    /// matches `pattern`.
+    fn registry_exports<'s>(
+        &'s self,
+        source: &'s str,
+        pattern: &'s str,
+    ) -> impl Iterator<Item = &'s String> {
+        let prefix = join_ns(source, "");
+        self.baseline
+            .semantics
+            .namespace_exports()
+            .range(prefix.clone()..)
+            .take_while(move |command| command.starts_with(&prefix))
+            .filter(move |command| {
+                let (holder, tail) = tcl_syntax::naming::key_holder_and_tail(command);
+                holder == source && tcl_syntax::glob::string_match(pattern, tail)
+            })
+    }
+
+    /// Drop the imports of registry commands into `destination` that `pattern`
+    /// names; one that is not literal may name any.
+    fn forget_registry_imports(&mut self, destination: &str, pattern: Option<&str>) {
+        let scoped = pattern.map(|pattern| {
+            crate::realm::import_source(destination, pattern)
+                .map_or((None, pattern), |(source, tail)| (Some(source), tail))
+        });
+        let prefix = join_ns(destination, "");
+        let forgotten: Vec<String> = self
+            .bindings
+            .keys()
+            .filter(|key| key.starts_with(&prefix))
+            .filter(|key| {
+                self.bindings.get(key).into_iter().flatten().any(|held| {
+                    let MayBinding::Target(target) = held else {
+                        return false;
+                    };
+                    let (source, tail) = tcl_syntax::naming::key_holder_and_tail(&target.command);
+                    !target.terminal
+                        && self
+                            .baseline
+                            .semantics
+                            .namespace_exports()
+                            .contains(&target.command)
+                        && **key == join_ns(destination, tail)
+                        && scoped.as_ref().is_none_or(|(from, glob)| {
+                            from.as_ref().is_none_or(|from| from == source)
+                                && tcl_syntax::glob::string_match(glob, tail)
+                        })
+                })
+            })
+            .cloned()
+            .collect();
+        for key in forgotten {
+            self.remove(key);
         }
     }
 
@@ -3955,6 +4089,7 @@ fn apply_declared_binding_transitions(
         }
         if let StateTransition::Namespace(transition) = &fact.transition {
             bindings.namespace_resolution.record(transition, namespace);
+            bindings.record_registry_imports(transition, namespace);
             if !(creation_may_fail && matches!(transition, NamespaceTransition::Ensure { .. })) {
                 bindings.record_namespace_existence(transition, namespace);
             }
@@ -9204,6 +9339,47 @@ mod head_verdict_tests {
             ),
             rebound("::expr", true),
             "lookup opacity withdraws trust from a head it does not hide"
+        );
+    }
+
+    /// An import of a registry command keeps following the command it names,
+    /// without `-force` it stops at a name of the module, and `namespace
+    /// forget` unbinds it.
+    #[test]
+    fn a_registry_import_binds_the_exported_command_3147() {
+        let import = "package require tcltest\nnamespace import ::tcltest::*\n";
+        for (rest, head, expected) in [
+            ("", "testConstraint", rebound("::testConstraint", true)),
+            ("", "nosuchcommand", HeadVerdict::Unknown),
+            (
+                "namespace forget ::tcltest::test*\n",
+                "testConstraint",
+                HeadVerdict::Unknown,
+            ),
+            (
+                "namespace forget ::tcltest::test*\n",
+                "makeFile",
+                rebound("::makeFile", true),
+            ),
+            (
+                "rename ::tcltest::makeFile {}\n",
+                "makeFile",
+                HeadVerdict::Unknown,
+            ),
+        ] {
+            assert_eq!(
+                at_point(&format!("{import}{rest}"), head),
+                expected,
+                "{rest}{head}"
+            );
+        }
+        assert_eq!(
+            at_point(
+                &format!("proc makeFile {{}} {{}}\n{import}"),
+                "testConstraint"
+            ),
+            HeadVerdict::Unknown,
+            "an import that Tcl refuses may have bound any part of the names"
         );
     }
 

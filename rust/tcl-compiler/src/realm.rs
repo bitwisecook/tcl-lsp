@@ -2059,7 +2059,7 @@ fn exported_spec(registry: &CommandRegistry, qualified: &str) -> Option<SpecKey>
 /// The canonical source namespace and tail glob of an import pattern written
 /// in `destination`. A relative qualifier resolves from the destination, as
 /// `Tcl_Import` does; an unqualified pattern names no source.
-fn import_source<'p>(destination: &str, pattern: &'p str) -> Option<(String, &'p str)> {
+pub(crate) fn import_source<'p>(destination: &str, pattern: &'p str) -> Option<(String, &'p str)> {
     use tcl_cmd_core::namespace::{Qualifier, qualifier, tail};
     let (Qualifier::Absolute(prefix) | Qualifier::Relative(prefix)) = qualifier(pattern.as_bytes())
     else {
