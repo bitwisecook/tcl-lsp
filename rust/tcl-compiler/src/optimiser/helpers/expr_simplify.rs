@@ -883,8 +883,7 @@ fn respells_a_result(node: &ExprNode, rewritten: &ExprNode) -> bool {
     if after.iter().all(|result| is_canonical(result)) {
         return false;
     }
-    let as_written =
-        rewritten.is_computed() || matches!(rewritten, ExprNode::CompiledWord { .. });
+    let as_written = rewritten.is_computed() || matches!(rewritten, ExprNode::CompiledWord { .. });
     match (node.is_computed(), as_written) {
         (false, false) => false,
         (true, true) => {
