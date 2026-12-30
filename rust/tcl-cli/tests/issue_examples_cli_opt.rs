@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The programs of the issues on what a command inside `[…]` does to the frame
-//! around it (#3343, #3344, #3345, #3346, #3347, #3371, #3667, #3668, #3670, #3672),
-//! as filed: `tcl opt` changes no output on the oldest or the newest `tclsh`.
+//! around it (#3343, #3344, #3345, #3346, #3347, #3371, #3667, #3668, #3670, #3672,
+//! #3681), as filed: `tcl opt` changes no output on the oldest or the newest `tclsh`.
 
 mod common;
 #[path = "common/reports.rs"]
@@ -767,4 +767,38 @@ fn a_word_that_trace_appends_names_a_written_variable_3672() {
     .collect();
     let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
     assert_alike(&programs);
+}
+
+/// A trace may call a procedure that evaluates the text it is given.
+#[test]
+fn a_procedure_that_a_trace_calls_evaluates_text_3681() {
+    let programs: Vec<String> = [
+        "proc run {c a b op} {expr $c}",
+        "proc run {c a b op} {if $c {}}",
+        "proc run {c a b op} {subst $c}",
+        "proc run {c a b op} {inner $c}; proc inner {c} {expr $c}",
+        "interp alias {} run {} apply {{c a b op} {expr $c}}",
+    ]
+    .iter()
+    .flat_map(|run| {
+        [
+            format!(
+                "{run}\nset x 5\ntrace add variable ::t write {{run {{[set ::x 9]}}}}\n\
+                 set ::t 1\nif {{$x == 5}} {{puts still}} else {{puts changed}}\n"
+            ),
+            format!(
+                "{run}\nproc main {{}} {{\nset x 5\n\
+                 trace add variable ::t write {{run {{[uplevel #1 {{set x 9}}]}}}}\n\
+                 set ::t 1\nif {{$x == 5}} {{puts still}} else {{puts changed}}\n}}\nmain\n"
+            ),
+        ]
+    })
+    .chain([
+        "set x 5\ntrace add variable t write {apply {{c a b op} {expr $c}} {[set ::x 9]}}\n\
+         set t 1\nif {$x == 5} {puts still} else {puts changed}\n"
+            .to_owned(),
+    ])
+    .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike_from("8.5", &programs);
 }
