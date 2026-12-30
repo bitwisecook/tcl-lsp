@@ -921,13 +921,30 @@ fn is_sanitiser(registry: &CommandRegistry, command: &str, args: &[&str]) -> boo
 
 // Taint propagation
 
+/// The procedures a call may resolve to: the keys of whichever table the
+/// caller holds, so a solve over one body never copies the module's names.
+#[derive(Clone, Copy)]
+pub(crate) enum KnownProcs<'a> {
+    Names(&'a HashSet<String>),
+    Summaries(&'a HashMap<String, crate::taint_interproc::ProcTaintSummary>),
+    Analysis(&'a InterproceduralAnalysis),
+}
+
+impl KnownProcs<'_> {
+    fn resolve(self, command: &str, caller: &str) -> Option<String> {
+        crate::interprocedural::resolve_internal_call_with(command, caller, |name| match self {
+            Self::Names(names) => names.contains(name),
+            Self::Summaries(summaries) => summaries.contains_key(name),
+            Self::Analysis(analysis) => analysis.procedures.contains_key(name),
+        })
+    }
+}
+
 /// Shared inputs for the per-statement taint helpers.
 ///
-/// Bundles the registry, optional interprocedural analysis summary
-/// (plus a precomputed set of its known procedure names so call-site
-/// helpers don't rebuild it each invocation), and optional dialect so
-/// helper functions don't need a five-argument signature. The
-/// rendered-properties map is consumed only at the `propagate_taints`
+/// Bundles the registry, optional interprocedural analysis summary,
+/// and optional dialect so helper functions don't need a five-argument
+/// signature. The rendered-properties map is consumed only at the `propagate_taints`
 /// outer level (to colour each SSA def) and is not referenced by the
 /// nested helpers.
 #[derive(Clone, Copy)]
@@ -938,7 +955,7 @@ pub(crate) struct TaintCtx<'a> {
     /// [`Symbol`]-keyed `uses` / `taints` maps.
     pub(crate) ssa: &'a SsaFunction,
     pub(crate) interproc: Option<&'a InterproceduralAnalysis>,
-    pub(crate) known_procs: Option<&'a HashSet<String>>,
+    pub(crate) known_procs: Option<KnownProcs<'a>>,
     pub(crate) caller_qname: Option<&'a str>,
     pub(crate) dialect: Option<&'static tcl_dialect::DialectProfile>,
     /// Colour-aware return summaries from the interprocedural taint
@@ -1273,7 +1290,7 @@ fn interproc_call_taint<S: std::hash::BuildHasher>(
     // always yields a result (untainted when the arity rejects the call),
     // so the bare argument join below is bypassed for internal calls.
     if let Some(summaries) = ctx.taint_summaries {
-        let target = crate::interprocedural::resolve_call_target(command, args, caller, known)?;
+        let target = known.resolve(command, caller)?;
         let summary = summaries.get(&target)?;
         let arg_taints: Vec<TaintLattice> = args
             .iter()
@@ -1287,7 +1304,7 @@ fn interproc_call_taint<S: std::hash::BuildHasher>(
 
     // Conservative single-passthrough rule (no solve summaries available).
     let interproc = ctx.interproc?;
-    let target = crate::interprocedural::resolve_internal_call(command, caller, known)?;
+    let target = known.resolve(command, caller)?;
     let summary = interproc.procedures.get(&target)?;
     let passthrough = summary.return_passthrough_param.as_ref()?;
     let idx = summary.params.iter().position(|p| p == passthrough)?;
@@ -1302,7 +1319,8 @@ fn interproc_call_taints_global(command: &str, defined_name: &str, ctx: TaintCtx
         return false;
     };
     let caller = ctx.caller_qname.unwrap_or("::top");
-    crate::interprocedural::resolve_internal_call(command, caller, known)
+    known
+        .resolve(command, caller)
         .and_then(|target| interproc.tainted_global_writes.get(&target))
         .is_some_and(|writes| writes.contains(defined_name))
 }
@@ -1870,16 +1888,12 @@ fn reachable_writes_global(
 
     // Unknown / top-level caller: walk the CFG for direct Call
     // targets, resolve them, and union the transitive closures.
-    let known: HashSet<String> = ia.procedures.keys().cloned().collect();
+    let known = KnownProcs::Analysis(ia);
     let mut visited: FxHashSet<String> = FxHashSet::default();
     for block in cfg.blocks.values() {
         for stmt in &block.statements {
             if let Statement::Call { command, .. } = stmt
-                && let Some(target) = crate::interprocedural::resolve_internal_call(
-                    command,
-                    ssa.name.as_str(),
-                    &known,
-                )
+                && let Some(target) = known.resolve(command, ssa.name.as_str())
                 && let Some(summary) = ia.procedures.get(&target)
             {
                 if summary.writes_global {
@@ -2118,20 +2132,15 @@ pub(crate) fn propagate_taints(
         index,
     } = graph;
 
-    // Precompute the set of known procedure names once so per-call
-    // resolution in `interproc_call_taint` is O(1) rather than
-    // O(procedures) per call site. The solve's summaries take
-    // precedence (their key set).
-    let known_procs: Option<HashSet<String>> = match (taint_summaries, interproc) {
-        (Some(s), _) => Some(s.keys().cloned().collect()),
-        (None, Some(ia)) => Some(ia.procedures.keys().cloned().collect()),
-        (None, None) => None,
-    };
+    // The solve's summaries take precedence.
+    let known_procs = taint_summaries
+        .map(KnownProcs::Summaries)
+        .or(interproc.map(KnownProcs::Analysis));
     let ctx = TaintCtx {
         registry,
         ssa,
         interproc,
-        known_procs: known_procs.as_ref(),
+        known_procs,
         caller_qname: Some(ssa.name.as_str()),
         dialect,
         taint_summaries,
@@ -2255,12 +2264,12 @@ fn seed_entry_taints(
     // pack-declared one included. A later local `set env …` writes a higher
     // SSA version, so a read that resolves to the local (version > 0) is
     // unaffected; shadowing falls out of the SSA versioning, not a check here.
-    for spec in registry.special_vars_for_dialect(Some(
-        tcl_registry::special_vars::surface_query_for_profile(dialect),
-    )) {
-        let Some(colour) = spec.read_taint else {
-            continue;
-        };
+    let surface = tcl_registry::special_vars::surface_query_for_profile(dialect);
+    let sources = registry
+        .special_vars()
+        .filter_map(|spec| Some((spec, spec.read_taint?)))
+        .filter(|(spec, _)| spec.available_in(Some(surface)));
+    for (spec, colour) in sources {
         if let Some(sym) = ssa.var_symbol(spec.name) {
             taints.entry((sym, 0)).or_insert(TaintLattice {
                 colours: reg_colour(colour),
