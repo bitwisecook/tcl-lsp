@@ -99,6 +99,9 @@ pub(super) fn find(program: &Program<'_>) -> Option<Finding> {
 /// A call that the rename changes, on an object that can be another one than
 /// the renamed method's.
 pub(super) fn uncertain_edit(program: &Program<'_>) -> Option<Finding> {
+    let Kind::Method(family) = &program.target.kind else {
+        return None;
+    };
     if !program.has_other_answers() {
         return None;
     }
@@ -110,7 +113,9 @@ pub(super) fn uncertain_edit(program: &Program<'_>) -> Option<Finding> {
                 .and_then(|(statement, word)| scan.object_in_front(statement, word))
                 .is_some_and(|object| {
                     let flow = flow.get_or_insert_with(|| Flow::of(program));
-                    !flow.is_certain(index, object, edit.start())
+                    let known = file.document.receiver(object, edit.start());
+                    known.is_some_and(|(class, _)| !program.is_related(&class, &family.classes))
+                        || !flow.is_certain(index, object, edit.start())
                 })
         })?;
         Some(Finding {
