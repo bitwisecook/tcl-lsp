@@ -37,8 +37,8 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
         .map(|&(name, arity, synopsis, summary)| CommandSpec {
             name,
             arity,
-            arg_roles: written_names(name),
-            semantics: if written_names(name).is_empty() {
+            arg_roles: decoder_variables(name),
+            semantics: if decoder_variables(name).is_empty() {
                 SemanticsDeclaration::Inherited
             } else {
                 SemanticsDeclaration::Declared(&crate::value_transfer::tcllib::WRITES_UNAUTHORED)
@@ -51,20 +51,37 @@ fn rows(pkg: &'static str, table: &'static [Row]) -> Vec<CommandSpec> {
         .collect()
 }
 
-/// The variables an `asn` decoder sets to its results. The data variable before
-/// them is consumed, read as well as written, so it has no write role: the store
-/// ahead of the call feeds the decoder.
-fn written_names(name: &str) -> &'static [(u8, ArgRole)] {
-    const RESULTS: &[(u8, ArgRole)] = &[
+/// The variables an `asn` decoder reads and writes: the data it takes its
+/// value from, then its results. A peek leaves the data as it is.
+fn decoder_variables(name: &str) -> &'static [(u8, ArgRole)] {
+    const PEEKS: &[(u8, ArgRole)] = &[
+        (0, ArgRole::VarRead),
+        (1, ArgRole::VarWrite),
+        (2, ArgRole::VarWrite),
+        (3, ArgRole::VarWrite),
+    ];
+    const TAKES: &[(u8, ArgRole)] = &[
+        (0, ArgRole::VarRead),
+        (0, ArgRole::VarWrite),
         (1, ArgRole::VarWrite),
         (2, ArgRole::VarWrite),
         (3, ArgRole::VarWrite),
     ];
     match name {
-        "asn::asnGetNull" => &[],
-        "asn::asnPeekByte" => &RESULTS[..1],
-        "asn::asnPeekTag" | "asn::asnGetApplication" | "asn::asnGetContext" => RESULTS,
-        name if name.starts_with("asn::asnGet") => &RESULTS[..1],
+        // The first word is a channel.
+        "asn::asnGetResponse" => &[(1, ArgRole::VarWrite)],
+        // The second word is a length.
+        "asn::asnGetBytes" => &[
+            (0, ArgRole::VarRead),
+            (0, ArgRole::VarWrite),
+            (2, ArgRole::VarWrite),
+        ],
+        "asn::asnPeekByte" => &PEEKS[..2],
+        "asn::asnPeekTag" => PEEKS,
+        "asn::asnGetNull" | "asn::asnRetag" => &TAKES[..2],
+        "asn::asnGetString" => &TAKES[..4],
+        "asn::asnGetApplication" | "asn::asnGetContext" => TAKES,
+        name if name.starts_with("asn::asnGet") => &TAKES[..3],
         _ => &[],
     }
 }

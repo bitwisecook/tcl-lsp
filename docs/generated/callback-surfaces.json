@@ -5237,6 +5237,45 @@
     "notes": "static script-body position"
   },
   {
+    "id": "html::extractParam/dynamic-arg-role@bpf+cadence-eda-tcl+expect+f5-bigip+f5-iapps+f5-irules+f5-tmsh+intel-quartus-eda-tcl+mentor-eda-tcl+microchip-libero-eda-tcl+spectcl+sslictcl+synopsys-eda-tcl+tcl8.4+tcl8.5+tcl8.6+tcl9.0+tcl9.1+tk+xilinx-eda-tcl",
+    "owner": "html::extractParam",
+    "surface": "command",
+    "kind": "dynamic",
+    "provenance": "tcllib html package",
+    "dialects": [
+      "bpf",
+      "cadence-eda-tcl",
+      "expect",
+      "f5-bigip",
+      "f5-iapps",
+      "f5-irules",
+      "f5-tmsh",
+      "intel-quartus-eda-tcl",
+      "mentor-eda-tcl",
+      "microchip-libero-eda-tcl",
+      "spectcl",
+      "sslictcl",
+      "synopsys-eda-tcl",
+      "tcl8.4",
+      "tcl8.5",
+      "tcl8.6",
+      "tcl9.0",
+      "tcl9.1",
+      "tk",
+      "xilinx-eda-tcl"
+    ],
+    "lifecycle": "all known owning-package versions",
+    "timing": "dynamic",
+    "appended_arity": null,
+    "callback_taint_inputs": [],
+    "forms": [
+      "html::extractParam param key ?varName?"
+    ],
+    "registry_derived": true,
+    "registry_owner": "html::extractParam",
+    "notes": "argument-role resolver; executable positions, if any, are invocation-dependent"
+  },
+  {
     "id": "http::geturl/option -command value@bpf+cadence-eda-tcl+expect+f5-bigip+f5-iapps+f5-irules+f5-tmsh+intel-quartus-eda-tcl+mentor-eda-tcl+microchip-libero-eda-tcl+spectcl+sslictcl+synopsys-eda-tcl+tcl8.4+tcl8.5+tcl8.6+tcl9.0+tcl9.1+tk+xilinx-eda-tcl",
     "owner": "http::geturl",
     "surface": "command-option",
@@ -7988,6 +8027,45 @@
     ],
     "registry_derived": true,
     "registry_owner": "namespace",
+    "notes": "argument-role resolver; executable positions, if any, are invocation-dependent"
+  },
+  {
+    "id": "ncgi::import/dynamic-arg-role@bpf+cadence-eda-tcl+expect+f5-bigip+f5-iapps+f5-irules+f5-tmsh+intel-quartus-eda-tcl+mentor-eda-tcl+microchip-libero-eda-tcl+spectcl+sslictcl+synopsys-eda-tcl+tcl8.4+tcl8.5+tcl8.6+tcl9.0+tcl9.1+tk+xilinx-eda-tcl",
+    "owner": "ncgi::import",
+    "surface": "command",
+    "kind": "dynamic",
+    "provenance": "tcllib package",
+    "dialects": [
+      "bpf",
+      "cadence-eda-tcl",
+      "expect",
+      "f5-bigip",
+      "f5-iapps",
+      "f5-irules",
+      "f5-tmsh",
+      "intel-quartus-eda-tcl",
+      "mentor-eda-tcl",
+      "microchip-libero-eda-tcl",
+      "spectcl",
+      "sslictcl",
+      "synopsys-eda-tcl",
+      "tcl8.4",
+      "tcl8.5",
+      "tcl8.6",
+      "tcl9.0",
+      "tcl9.1",
+      "tk",
+      "xilinx-eda-tcl"
+    ],
+    "lifecycle": "all known owning-package versions",
+    "timing": "dynamic",
+    "appended_arity": null,
+    "callback_taint_inputs": [],
+    "forms": [
+      "ncgi::import cginame"
+    ],
+    "registry_derived": true,
+    "registry_owner": "ncgi::import",
     "notes": "argument-role resolver; executable positions, if any, are invocation-dependent"
   },
   {
@@ -12039,6 +12117,45 @@
     "registry_derived": true,
     "registry_owner": "text",
     "notes": "OptionSpec value descriptor"
+  },
+  {
+    "id": "tie::info/dynamic-arg-role@bpf+cadence-eda-tcl+expect+f5-bigip+f5-iapps+f5-irules+f5-tmsh+intel-quartus-eda-tcl+mentor-eda-tcl+microchip-libero-eda-tcl+spectcl+sslictcl+synopsys-eda-tcl+tcl8.4+tcl8.5+tcl8.6+tcl9.0+tcl9.1+tk+xilinx-eda-tcl",
+    "owner": "tie::info",
+    "surface": "command",
+    "kind": "dynamic",
+    "provenance": "tcllib tie package",
+    "dialects": [
+      "bpf",
+      "cadence-eda-tcl",
+      "expect",
+      "f5-bigip",
+      "f5-iapps",
+      "f5-irules",
+      "f5-tmsh",
+      "intel-quartus-eda-tcl",
+      "mentor-eda-tcl",
+      "microchip-libero-eda-tcl",
+      "spectcl",
+      "sslictcl",
+      "synopsys-eda-tcl",
+      "tcl8.4",
+      "tcl8.5",
+      "tcl8.6",
+      "tcl9.0",
+      "tcl9.1",
+      "tk",
+      "xilinx-eda-tcl"
+    ],
+    "lifecycle": "all known owning-package versions",
+    "timing": "dynamic",
+    "appended_arity": null,
+    "callback_taint_inputs": [],
+    "forms": [
+      "tie::info ties arrayvarname | tie::info types | tie::info type dstype"
+    ],
+    "registry_derived": true,
+    "registry_owner": "tie::info",
+    "notes": "argument-role resolver; executable positions, if any, are invocation-dependent"
   },
   {
     "id": "time/arg[0]@bpf+cadence-eda-tcl+expect+f5-bigip+f5-iapps+f5-irules+f5-tmsh+intel-quartus-eda-tcl+mentor-eda-tcl+microchip-libero-eda-tcl+spectcl+sslictcl+synopsys-eda-tcl+tcl8.4+tcl8.5+tcl8.6+tcl9.0+tcl9.1+tk+xilinx-eda-tcl",

@@ -22,6 +22,7 @@
 
 mod base64__decode;
 mod base64__encode;
+mod caller_variables;
 mod clay__define;
 mod cmdline__getargv0;
 mod cmdline__getfiles;
@@ -291,6 +292,7 @@ pub fn tcllib_command_specs() -> Vec<CommandSpec> {
     specs.extend(md5_mime_snit_struct_specs());
     specs.extend(textutil_tool_uri_yaml_specs());
     specs.extend(crypto_encoding_specs());
+    caller_variables::mark(&mut specs);
     // Every tcllib command is gated on its providing package.
     // Derive `required_package` from the command's namespace so
     // W120 (missing-package-require) and package-gated
