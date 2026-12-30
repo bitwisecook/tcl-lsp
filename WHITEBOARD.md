@@ -4354,7 +4354,7 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 ### 18 BIG-IP extraction
 - Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3KsJmN9ovTVGRNyWho
 - State: active
-- Last check-in: 2026-12-30T07:06Z
+- Last check-in: 2026-12-30T07:50Z
 - Synced to rust at: `08636d0f1`
 - Claimed: #3090 (preparation only; the merge hold stands). Also, from the maintainer on 2026-12-24: move the iRule test driver, the `f5-query` CLI and the Distributed Cloud translator to their own repositories. #3591, for 2.2.8. #3231 stays parked until `bigip-control-rs` is complete.
 - Branches & PRs: `claude/tcltest-editors` at `2b616afc0` (tcltest part B, the test panel; on `rust` `1d0d55276`, no PR, joins PR 7). `claude/lone-quotation-mark` at `377acc8fd` (#3591, one commit on `rust` `1d0d55276`, no PR; chunk 06 cherry-picks it). [#3090](https://github.com/bitwisecook/tcl-lsp/pull/3090) at `4f9c19927`, held until 2.2.8 is released. Companions, all merged on 2026-12-24 at the maintainer's request: [bigip-conf-rs#2](https://github.com/bitwisecook/bigip-conf-rs/pull/2), [bigip-irule-testing#2](https://github.com/bitwisecook/bigip-irule-testing/pull/2), [f5-cli#1](https://github.com/bitwisecook/f5-cli/pull/1), [bigip-report#2](https://github.com/bitwisecook/bigip-report/pull/2), and `main` of [f5-xc-rs](https://github.com/bitwisecook/f5-xc-rs). Draft #3023 is superseded by #3090.
@@ -4363,6 +4363,7 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 - Questions:
 - Answers:
 - Notes / handoff: 
+  - 2026-12-30T07:50Z: 6 repeated on `63dc6f343d`: right, but #3675 stays open until 7. 7 replayed on `428a81b8ec` (not final): newly right #3106, #3147, #3259, #3267, #3461, #3483, #3485, #3486, #3487, #3593, #3615, #3616, #3626, #3628, #3639, #3651, #3653, #3657, #3663, #3671, #3681, #3683, #3684, #3685. **Partly:** #2551, #2978, #3625, #3677. New: #3694 (`namespace.test`, chunk 16).
   - 2026-12-30T07:06Z: 6 repeated on `c6640b1ebf`: same results as on `844ccc6f61`, and the late repairs are right. The head before it, `cdc7f49b3d`, had a failing `taint` test (a call lost in a merge); don't use it.
   - 2026-12-30T06:25Z: 6 replayed on `844ccc6f61` (4 and 5 included): nothing worse. Newly right: #3473, #3474, #3533, #3563, #3629, #3660, #3662, #3675, #3682, and of pull request 5 #3344, #3654, #3655, #3666, #3667, #3668, #3670, #3672, #3678, #3686. **Leave open after 6:** #3539, #3593, #3608.
   - 2026-12-30T02:41Z: 7 replayed on `70c27fa4ee`: nothing worse; #3519, #3622, #3635, #3641, #3645, #3647 and #3664 are right. **Leave open after 7, or accept as a limit:** #2998, #3000, #3008, #3259, #3530. Not in that head yet: #3625, #3653, #3657, TclOO part 1.
