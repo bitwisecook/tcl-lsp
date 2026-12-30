@@ -455,6 +455,9 @@ fn unrelated_project_file_leaves_the_body_unseeded() {
 /// the file it sources. `main.tcl`'s two visible callers agree on `"prod"`,
 /// but `lib.tcl` — whose script runs in the same interpreter — calls
 /// `local dev`, so the fold must be retracted there too.
+///
+/// The marker comes before `source`: after it, the sourced script may have
+/// defined any command, so W123 has no proof that the name is missing.
 #[test]
 fn callback_from_a_sourced_file_clears_i230_in_the_sourcing_file() {
     let mut lsp = Lsp::tcl();
@@ -462,7 +465,7 @@ fn callback_from_a_sourced_file_clears_i230_in_the_sourcing_file() {
     let main_uri = unique_uri("tcl");
     lsp.open_ready(&lib_uri, "local dev\n");
     let src = format!(
-        "source {}\nproc local {{mode}} {{\n    if {{$mode eq \"prod\"}} {{ set r 1 }} else {{ set r 2 }}\n}}\nlocal prod\nlocal prod\n{SETTLED_MARKER}",
+        "{SETTLED_MARKER}source {}\nproc local {{mode}} {{\n    if {{$mode eq \"prod\"}} {{ set r 1 }} else {{ set r 2 }}\n}}\nlocal prod\nlocal prod\n",
         sibling_name(&lib_uri),
     );
     lsp.open_document(&main_uri, &src);

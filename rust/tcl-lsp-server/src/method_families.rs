@@ -27,7 +27,9 @@ mod navigation;
 mod rename;
 
 pub(super) use class_analysis::WorkspaceClassAnalysis;
-pub(super) use consumer_scans::ConsumerCoverage;
+pub(super) use consumer_scans::{
+    ConsumerCoverage, MethodFamilyClasses, instances_run_class_method,
+};
 
 /// What one pure-consumer method scan is about: the member, and how wide a
 /// document set to cover.  Grouped so the scan entry points stay within the
@@ -63,6 +65,8 @@ struct ConsumerScan {
     /// The family classes on whose objects another caller's `m` does not run
     /// the declaration that the seed names: an override answers, or none does.
     answered_elsewhere: std::collections::HashSet<String>,
+    /// The family classes whose instances run a class method for `m`.
+    through_class: std::collections::HashSet<String>,
 }
 
 /// The document-local inputs [`family_spans_in_document`] scans one document

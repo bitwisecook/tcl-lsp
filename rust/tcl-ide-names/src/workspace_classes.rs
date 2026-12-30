@@ -22,6 +22,7 @@ use crate::workspace_records::WorkspaceMethod;
 use tcl_binding::command_binding::ir::MethodKind;
 use tcl_binding::declarations::MethodDef;
 use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::class_hierarchy::class_method_of_instances;
 use tcl_lexer::Span;
 use tcl_model::class_members::{MemberRetractionRecord, MemberSide};
 use tcl_registry::definer::DeclaredMemberVisibility;
@@ -225,6 +226,14 @@ impl WorkspaceClass {
         self.methods
             .iter()
             .find(|m| m.name == name && m.kind == MethodKind::ClassMethod.as_str())
+    }
+
+    /// The class method that this record's instances run for `name`, as Tcl
+    /// 9.0's `classmethod` makes it, unless a later `method` takes the name.
+    #[must_use]
+    pub fn class_method_of_instances(&self, name: &str) -> Option<&WorkspaceMethod> {
+        class_method_of_instances(&self.record, name)?;
+        self.class_method(name)
     }
 }
 

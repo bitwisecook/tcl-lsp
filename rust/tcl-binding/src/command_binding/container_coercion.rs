@@ -62,27 +62,35 @@ pub(super) fn capture(
     let target = target(coercion);
     let may_preserve = coercion
         .may_preserve_input_for_bytes(arguments.literal_at(coercion.argument()).map(str::as_bytes));
-    let previous = variables.container_representation_alternatives_at(&receiver)?;
-    let value = if let Some(object) =
-        variables.contents_stock_literal_object_at(&receiver, context.registry)
-    {
-        crate::native_numeric::StoredNativeRepresentation::StockLiteralObject(if may_preserve {
-            object.possibly_converted(target)
-        } else {
-            object.converted(target)
-        })
-    } else if may_preserve {
-        previous
+    let previous = variables.container_representation_alternatives_at(&receiver);
+    let stock = variables.contents_stock_literal_object_at(&receiver, context.registry);
+    let value = match (stock, may_preserve) {
+        // Whatever a pooled literal held before, a conversion that keeps
+        // nothing of it leaves the target.
+        (Some(object), false) => {
+            crate::native_numeric::StoredNativeRepresentation::StockLiteralObject(
+                object.converted(target),
+            )
+        }
+        (Some(object), true) => {
+            previous?;
+            crate::native_numeric::StoredNativeRepresentation::StockLiteralObject(
+                object.possibly_converted(target),
+            )
+        }
+        (None, true) => previous?
             .joined(ClosedContainerRepresentations::of(target)?)
-            .stored()
-    } else {
-        target.into()
+            .stored(),
+        (None, false) => {
+            previous?;
+            target.into()
+        }
     };
     Some(CapturedContainerCoercion {
         origin: variables.contents_origin(&receiver),
         source: variables.contents_source(&receiver).cloned(),
         receiver,
-        previous: Some(previous),
+        previous,
         value,
         stock_completion: None,
     })

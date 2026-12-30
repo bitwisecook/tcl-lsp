@@ -22,8 +22,9 @@ use super::ObjectHandleFacts;
 use super::constructor_harvest::constructor_class;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use std::collections::HashMap;
-use tcl_binding::command_binding::ir::ProcedureId;
+use tcl_binding::command_binding::ir::{ProcedureId, Script};
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_registry::facts::FactView;
 
 /// Callee proc qualified name → the class of the object it returns (the
@@ -154,43 +155,48 @@ pub(super) fn returning_proc_candidates(
     source_analysis: Option<&dyn tcl_binding::command_binding::BodyReport>,
 ) -> HashMap<ProcedureId, String> {
     let mut returns = returning_procs(cu);
-    let Some(context) = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
-        registry,
-        &cu.ir_module,
-    ) else {
+    let metadata = InvocationMetadataContext::for_module(registry, &cu.ir_module);
+    if metadata.is_none() {
         return returns;
-    };
-    let metadata = Some(context);
+    }
     // A retained generic body can have original constructor evidence without
     // an executable FunctionUnit. This is a class candidate only.
     for (id, procedure) in cu.ir_module.original_source_procedure_bodies() {
         if returns.contains_key(id) {
             continue;
         }
-        let Some(statement) = procedure.body.statements.last() else {
-            continue;
-        };
-        let tokens = procedure
-            .body
-            .retained_source_tokens_for_statement(statement);
-        let candidates = tokens.map_or_default(|tokens| {
-            tcl_binding::registry_invocation::advisory_return_values_with_metadata_context(
-                registry, metadata, tokens,
-            )
-        });
-        for value in candidates {
-            if let Some(class) = constructor_class(
-                &value.legacy_text(),
-                registry,
-                tokens,
-                metadata,
-                source_analysis,
-            ) {
-                returns.insert(*id, class);
-            }
+        if let Some(class) =
+            candidate_returned_class(&procedure.body, registry, metadata, source_analysis)
+        {
+            returns.insert(*id, class);
         }
     }
     returns
+}
+
+/// The class of the object that the last command of `body` constructs and
+/// returns. A candidate only.
+fn candidate_returned_class(
+    body: &Script,
+    registry: FactView<'_>,
+    metadata: Option<InvocationMetadataContext<'_>>,
+    source_analysis: Option<&dyn tcl_binding::command_binding::BodyReport>,
+) -> Option<String> {
+    let tokens = body.retained_source_tokens_for_statement(body.statements.last()?)?;
+    tcl_binding::registry_invocation::advisory_return_values_with_metadata_context(
+        registry, metadata, tokens,
+    )
+    .iter()
+    .rev()
+    .find_map(|value| {
+        constructor_class(
+            &value.legacy_text(),
+            registry,
+            Some(tokens),
+            metadata,
+            source_analysis,
+        )
+    })
 }
 
 /// Method [`FunctionUnit`] key (`::Class::method`) → the class of the object
@@ -200,15 +206,26 @@ pub(super) fn returning_proc_candidates(
 /// Direct declarations only: a receiver class that merely *inherits* the
 /// method resolves nothing here (the lattice carries no MRO), so the edge
 /// abstains rather than guess — the module-wide "no evidence ≠ no object"
-/// contract.
-pub(super) fn returning_methods(cu: &CompilationUnit) -> HashMap<ProcedureId, &str> {
+/// contract. A unit that runs the body as a procedure resolves no class of this
+/// module, so its declared body supplies a candidate instead.
+pub(super) fn returning_methods(
+    cu: &CompilationUnit,
+    registry: FactView<'_>,
+    source_analysis: Option<&dyn tcl_binding::command_binding::BodyReport>,
+) -> HashMap<ProcedureId, String> {
+    let metadata = InvocationMetadataContext::for_module(registry, &cu.ir_module);
     cu.methods
         .iter()
-        .filter_map(|(key, fu)| {
-            (fu.return_type.tcl_type() == Some(tcl_registry::TclType::Object))
-                .then_some(fu.return_type.class_name())
-                .flatten()
-                .map(|c| (*key, c))
+        .filter_map(|(id, unit)| {
+            let class = if unit.return_type.tcl_type() == Some(tcl_registry::TclType::Object) {
+                unit.return_type.class_name().map(str::to_owned)
+            } else if super::method_unit_reads_declared_body(cu, id) {
+                None
+            } else {
+                let body = &cu.ir_module.methods.get(id)?.body;
+                candidate_returned_class(body, registry, metadata, source_analysis)
+            };
+            Some((*id, class?))
         })
         .collect()
 }

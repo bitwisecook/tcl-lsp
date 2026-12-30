@@ -187,7 +187,8 @@ async fn references_cover_override_family_and_declaration_option_through_lsp() {
         (dog, "source animal.tcl; oo::class create Dog {\n    superclass Animal\n    method speak {} {}\n}\nset d [Dog new]\n$d speak\n"),
     ]).await;
     let included = references(&mut session, animal, (1, 11), true).await;
-    assert!(has_location(&included, dog, 2), "{included:?}");
+    // An override is a declaration of its own, not a use of this one (#2596).
+    assert!(!has_location(&included, dog, 2), "{included:?}");
     assert!(has_location(&included, dog, 5), "{included:?}");
     let excluded = references(&mut session, animal, (1, 11), false).await;
     assert!(!has_location(&excluded, dog, 2), "{excluded:?}");

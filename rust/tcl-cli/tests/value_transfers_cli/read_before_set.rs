@@ -106,6 +106,14 @@ fn w210_ordered_loops_bind_what_every_pass_binds_3154() {
             split("set l {}\n        foreach x $l {set z 1}\n        puts $z"),
             vec![(6, 14)],
         ),
+        (
+            split("set go 0\n        for {} {$go} {} {foreach x {1 2} {set z 1}}\n        puts $z"),
+            vec![(6, 14)],
+        ),
+        (
+            split("foreach from $submatch {puts $z$from}"),
+            vec![(4, 38)],
+        ),
     ]);
 }
 

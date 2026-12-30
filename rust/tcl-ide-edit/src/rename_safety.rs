@@ -119,6 +119,7 @@
 
 use rustc_hash::FxHashSet;
 use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::class_hierarchy::class_method_of_instances;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::positions::{byte_offset_at, span_to_range};
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
@@ -209,7 +210,11 @@ pub fn method_rename_hazard(
         } else {
             &class.methods
         }
-        .get(target.method);
+        .get(target.method)
+        // Nothing reaches a method that a later `classmethod` replaced.
+        .filter(|_| {
+            target.is_classmethod || class_method_of_instances(class, target.method).is_none()
+        });
         if let Some(method) = method
             && tcl_diagnostics::analyser::types::original_source_linked_member_reference_spans(
                 analysis,

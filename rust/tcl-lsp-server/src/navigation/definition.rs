@@ -33,7 +33,7 @@ use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::documents::{DocumentSourceResult, canonical_file_uri};
-use crate::{Backend, DocumentState};
+use crate::{Backend, DocumentState, readonly_reference_reports};
 use tcl_lsp_session::positions::{lift_lsp_range, line_col_to_byte_offset};
 
 use super::{
@@ -289,7 +289,15 @@ impl Backend {
         uri: &Uri,
         pos: Position,
     ) -> jsonrpc::Result<Vec<Location>> {
-        for _ in 0..3 {
+        for attempt in 0..readonly_reference_reports::READONLY_CURRENCY_ATTEMPTS {
+            if attempt != 0 {
+                let _ = crate::rt::timeout(
+                    readonly_reference_reports::source_views::SOURCE_VIEW_CONTENTION_BACKOFF,
+                    self.session.live_publication.subscribe_progress(),
+                )
+                .await;
+            }
+            let plan = self.capture_workspace_source_plan().await;
             let source_epoch = self.diag_inputs_epoch();
             let source_generation = self.live_publication_uri_generation(uri);
             let factory_generation = *self.session.workspace.class_factory_generation.read().await;
@@ -310,44 +318,15 @@ impl Backend {
             {
                 return Ok(locations);
             }
-            let observation = if analysis.allows_lexical_declaration_advice() {
-                None
-            } else if let Some(request) =
-                tcl_ide_workspace::package_resolver::original_autoload_request_at(
-                    &doc.text,
+            let observation = self
+                .autoload_observation(
+                    &doc,
                     &analysis,
-                    pos.line,
-                    pos.character,
+                    pos,
+                    (source_epoch, factory_generation),
+                    (sidecar, sidecar_published),
                 )
-            {
-                let resolver = self.session.workspace.package_resolver.read().await;
-                let resolver_revision = resolver.revision();
-                let candidates = request.files(&resolver);
-                drop(resolver);
-                let index = self.session.workspace.workspace_index.read().await;
-                let providers = candidates
-                    .iter()
-                    .filter_map(canonical_file_uri)
-                    .map(|uri| {
-                        (
-                            uri.as_str().to_owned(),
-                            index.document_revision(uri.as_str()),
-                        )
-                    })
-                    .collect();
-                drop(index);
-                Some(AutoloadQueryObservation {
-                    request,
-                    inputs_epoch: source_epoch,
-                    factory_generation,
-                    sidecar,
-                    sidecar_published,
-                    resolver_revision,
-                    providers,
-                })
-            } else {
-                None
-            };
+                .await;
             let locations = self
                 .compute_definition_for_snapshot(
                     uri,
@@ -376,17 +355,68 @@ impl Backend {
             if !advised.is_empty() {
                 return Ok(advised);
             }
+            if let Some(sourced) = self.sourced_declaration(&doc, &analysis, pos).await? {
+                return Ok(vec![sourced]);
+            }
             let Some(observation) = observation else {
                 return Ok(locations);
             };
+            // A library may still have been loading: an answer read from an
+            // index that moved since says nothing about the current one.
             if !self
                 .autoload_query_requires_recapture(uri, &doc, pos, source_generation, &observation)
                 .await?
+                && self.capture_workspace_source_plan().await == plan
             {
                 return Ok(locations);
             }
         }
         Ok(Vec::new())
+    }
+
+    /// The autoload query for the word at `pos`, with the state it was made in.
+    async fn autoload_observation(
+        &self,
+        doc: &DocumentState,
+        analysis: &AnalysisResult,
+        pos: Position,
+        (inputs_epoch, factory_generation): (u64, u64),
+        (sidecar, sidecar_published): (Arc<tcl_lsp_session::db_state::SidecarRevision>, bool),
+    ) -> Option<AutoloadQueryObservation> {
+        if analysis.allows_lexical_declaration_advice() {
+            return None;
+        }
+        let request = tcl_ide_workspace::package_resolver::original_autoload_request_at(
+            &doc.text,
+            analysis,
+            pos.line,
+            pos.character,
+        )?;
+        let resolver = self.session.workspace.package_resolver.read().await;
+        let resolver_revision = resolver.revision();
+        let candidates = request.files(&resolver);
+        drop(resolver);
+        let index = self.session.workspace.workspace_index.read().await;
+        let providers = candidates
+            .iter()
+            .filter_map(canonical_file_uri)
+            .map(|uri| {
+                (
+                    uri.as_str().to_owned(),
+                    index.document_revision(uri.as_str()),
+                )
+            })
+            .collect();
+        drop(index);
+        Some(AutoloadQueryObservation {
+            request,
+            inputs_epoch,
+            factory_generation,
+            sidecar,
+            sidecar_published,
+            resolver_revision,
+            providers,
+        })
     }
 
     /// The declaration the word at `pos` names, where a native profile's

@@ -90,6 +90,17 @@ impl Analyser {
         })
     }
 
+    /// The declared reads of a method that runs as a procedure, by the source of
+    /// that procedure.
+    pub(super) fn declared_read_flow_for_method(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+    ) -> Option<std::sync::Arc<tcl_binding::command_binding::DeclarationFlowReport>> {
+        let module = &fu.procedure_form()?.module;
+        let image = tcl_lexer::SourceImage::document(module.source.try_text().ok()?);
+        self.declared_read_flow_for_procedure(fu, module.procedures.values().next()?, &image)
+    }
+
     pub(super) fn authored_read_advice_for_procedure(
         &self,
         procedure: &tcl_binding::command_binding::ir::Procedure,
@@ -148,8 +159,8 @@ impl Analyser {
             return None;
         }
         let alternatives = self.static_read_alternatives(fu, procedure, ctx.original_unit);
-        let mut reads = std::collections::HashMap::new();
         let captures = !super::super::helpers::unconstrained_lifecycles(&fu.cfg).is_empty();
+        let mut reads = std::collections::HashMap::new();
         let occurrences = report.declared_absence_warning_occurrences();
         // An element read reports under its element name; its array base at
         // the same span is the same read.
@@ -195,8 +206,16 @@ impl Analyser {
             let killed = value
                 .as_ref()
                 .is_some_and(|value| ctx.supp.killed.contains(value));
-            if captures
-                && value.is_some_and(|value| value.1 != 0 && !ctx.supp.can_undef.contains(&value))
+            let counted = value
+                .as_ref()
+                .is_some_and(|value| value.1 != 0 && !ctx.supp.can_undef.contains(value));
+            if counted && captures {
+                continue;
+            }
+            // A read in an arm the CFG keeps as text has no value to follow,
+            // and a value from such an arm does not say whether the arm ran.
+            if counted && self.text_sets(fu, Some(procedure), ctx, name, span)
+                || value.is_none() && !self.text_leaves_unset(fu, Some(procedure), ctx, name, span)
             {
                 continue;
             }
@@ -287,30 +306,6 @@ impl Analyser {
         })
     }
 
-    /// Whether the command that sets what `read` takes did so if it succeeded,
-    /// or is a loop that ran.
-    fn is_set_ahead(
-        &self,
-        fu: &tcl_unit::api::FunctionUnit,
-        read: tcl_lowering::ssa::SsaReadReference,
-        point: (tcl_binding::command_binding::cfg::BlockId, usize),
-        may_be_defined: bool,
-    ) -> bool {
-        written_on_success(fu, read, point, self.profile_registry().facts())
-            || may_be_defined && self.reads_a_loop_variable(fu, read, point)
-    }
-
-    /// [`Self::is_a_loop_variable`] of the version `read` takes.
-    fn reads_a_loop_variable(
-        &self,
-        fu: &tcl_unit::api::FunctionUnit,
-        read: tcl_lowering::ssa::SsaReadReference,
-        point: (tcl_binding::command_binding::cfg::BlockId, usize),
-    ) -> bool {
-        version_read(fu, read, point)
-            .is_some_and(|version| self.is_a_loop_variable(fu, (read.symbol, version)))
-    }
-
     /// Whether a `foreach` binds what is read. After the loop it is missing only
     /// if the list was empty; a loop that may run is taken to run.
     fn is_a_loop_variable(
@@ -319,6 +314,7 @@ impl Analyser {
         (symbol, version): (tcl_lowering::ssa::Symbol, tcl_lowering::ssa::Version),
     ) -> bool {
         use tcl_binding::command_binding::ir::Statement;
+        let version = fu.ssa.binding_version(symbol, version);
         let rules = tcl_syntax::word_rules::WordValueRules::from_config(&self.lexer_config());
         fu.ssa.blocks.iter().any(|(&block, data)| {
             let binds = data
@@ -637,12 +633,27 @@ impl Analyser {
             .collect()
     }
 
+    /// Whether the text sets a name whose value says nothing of it: one a
+    /// command kept as text stores, or none.
+    fn text_supplies(
+        &self,
+        fu: &tcl_unit::api::FunctionUnit,
+        ir_proc: Option<&tcl_binding::command_binding::ir::Procedure>,
+        ctx: &ReadBeforeSetCtx<'_>,
+        value: Option<(tcl_lowering::ssa::Symbol, tcl_lowering::ssa::Version)>,
+        (name, span): (&str, tcl_lexer::Span),
+    ) -> bool {
+        (value.is_none_or(|(_, version)| version == 0) || counted_on(fu, ctx, value))
+            && self.text_sets(fu, ir_proc, ctx, name, span)
+    }
+
     /// Potential missing contents require closed original read alternatives,
     /// independently of SSA versions. Unknown worlds and existing array roots
     /// cannot donate an undef finding.
     pub(super) fn definite_missing_read_spans(
         &self,
         fu: &tcl_unit::api::FunctionUnit,
+        ir_proc: Option<&tcl_binding::command_binding::ir::Procedure>,
         ctx: &ReadBeforeSetCtx<'_>,
         exists_guards: &[super::super::helpers::ExistenceGuard],
     ) -> std::collections::HashMap<String, tcl_lexer::Span> {
@@ -696,14 +707,12 @@ impl Analyser {
                     if !killed
                         && (Self::may_be_supplied(fu, ctx, read_reference, &name, block, index)
                             || read_reference.is_some_and(|read| {
-                                self.is_set_ahead(
-                                    fu,
-                                    read,
-                                    (block, index),
-                                    presence.may_be_defined(),
-                                )
+                                written_on_success(fu, read, (block, index), facts)
                             })
-                            || value.is_some_and(|value| set_by_its_loop(fu, ctx, value, block))
+                            || value.is_some_and(|value| {
+                                presence.may_be_defined() && self.is_a_loop_variable(fu, value)
+                                    || set_by_its_loop(fu, ctx, value, block)
+                            })
                             || computed_writes.may_precede(
                                 &fu.cfg,
                                 block,
@@ -734,8 +743,10 @@ impl Analyser {
                     }
                     let span = fu.abs_span(access.source.span);
                     let once = !killed && presence.may_be_defined();
-                    if once && captures && counted_on(fu, ctx, value)
-                        || once && self.missing_only_when_repeated(fu, ctx, &name, span)
+                    if once
+                        && (captures && counted_on(fu, ctx, value)
+                            || self.text_supplies(fu, ir_proc, ctx, value, (&name, span))
+                            || self.missing_only_when_repeated(fu, ctx, &name, span))
                         || ctx.constrained.may_bind(self, ctx.frame(), &name, span)
                     {
                         continue;

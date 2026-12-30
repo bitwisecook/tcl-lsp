@@ -36,7 +36,7 @@ use super::{
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::cfg;
 use tcl_binding::command_binding::cfg::BlockId;
-use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::{Statement, SyntheticMarker};
 use tcl_binding::var_refs::{VarReferenceScanner, VarScanOptions};
 use tcl_binding::var_resolve::{ResolveContext, canonical_variable_key};
 use tcl_binding::variable_bindings::PointResolveContexts;
@@ -197,6 +197,12 @@ impl<'a> RenameWalk<'a> {
             context,
             registry,
         ));
+        classified.extend(
+            self.names_in_iterated_lists(stmt, registry)
+                .iter()
+                .filter_map(|name| canonical_variable_key(name, context, registry))
+                .map(|name| (name, UseClass::Quoted)),
+        );
         let never_runs = self
             .points
             .source_tokens_at(point.0, point.1)
@@ -221,6 +227,28 @@ impl<'a> RenameWalk<'a> {
             registry,
         );
         classified
+    }
+
+    /// The names in the lists of the loop that `stmt` binds the next variables
+    /// of. The loop read them before it began, so this is no read of its own.
+    fn names_in_iterated_lists(
+        &mut self,
+        stmt: &Statement,
+        registry: FactView<'_>,
+    ) -> HashSet<String> {
+        let binds = stmt.tokens().is_some_and(|tokens| {
+            matches!(
+                tokens.synthetic,
+                Some(SyntheticMarker::IterationBindings(_))
+            )
+        });
+        let Statement::Call { args, .. } = stmt else {
+            return HashSet::new();
+        };
+        args.iter()
+            .filter(|_| binds)
+            .flat_map(|list| self.scanner.scan_lexical_word(list, registry))
+            .collect()
     }
 
     /// In a summary's SSA ([`RenameWalk::summary_links`]), a `set`-shaped

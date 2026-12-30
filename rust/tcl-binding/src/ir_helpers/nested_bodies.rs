@@ -116,12 +116,29 @@ pub fn nested_execution_bodies<'a>(
 /// runtime dispatch and may still analyse facts on either side of that barrier.
 #[must_use]
 pub fn requires_runtime_command_namespace(script: &Script, registry: FactView<'_>) -> bool {
+    any_command_head_in_receiver(script, registry, |_, receiver_selected| receiver_selected)
+}
+
+/// Whether a literal command head of a body that a receiver's namespace runs
+/// satisfies `counts`, which is also told whether that namespace resolves it.
+///
+/// A consumer that can prove a head resolves identically in every namespace a
+/// receiver could select (#2607) asks for the heads it cannot prove.
+#[must_use]
+pub fn any_command_head_in_receiver(
+    script: &Script,
+    registry: FactView<'_>,
+    mut counts: impl FnMut(&str, bool) -> bool,
+) -> bool {
+    let mut runtime_head = |namespace: &ExecutionNamespace, head: &str| {
+        counts(head, namespace.for_head(head).is_none())
+    };
     let mut pending = vec![(script, ExecutionNamespace::RuntimeSelected)];
     while let Some((script, execution_namespace)) = pending.pop() {
         if script
             .command_binding_sites
             .iter()
-            .any(|site| execution_namespace.for_head(&site.binding.name).is_none())
+            .any(|site| runtime_head(&execution_namespace, &site.binding.name))
         {
             return true;
         }
@@ -139,7 +156,7 @@ pub fn requires_runtime_command_namespace(script: &Script, registry: FactView<'_
                 _ => None,
             };
             if specialised_binding
-                .is_some_and(|binding| execution_namespace.for_head(&binding.name).is_none())
+                .is_some_and(|binding| runtime_head(&execution_namespace, &binding.name))
             {
                 // A nested command consumed by typed lowering does not appear
                 // in the expression/text surfaces below. Its binding metadata is
@@ -162,8 +179,8 @@ pub fn requires_runtime_command_namespace(script: &Script, registry: FactView<'_
                         .and_then(|head| {
                             crate::registry_invocation::invocation_word(head).literal()
                         })
-                        .is_some_and(|head| execution_namespace.for_head(head).is_none()),
-                    None => execution_namespace.for_head(command).is_none(),
+                        .is_some_and(|head| runtime_head(&execution_namespace, head)),
+                    None => runtime_head(&execution_namespace, command),
                 };
                 if needs_runtime_namespace {
                     return true;
@@ -174,7 +191,7 @@ pub fn requires_runtime_command_namespace(script: &Script, registry: FactView<'_
                 command
                     .first()
                     .and_then(CommandWord::literal)
-                    .is_some_and(|head| execution_namespace.for_head(head).is_none())
+                    .is_some_and(|head| runtime_head(&execution_namespace, head))
             }) {
                 return true;
             }

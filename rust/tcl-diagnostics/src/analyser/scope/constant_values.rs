@@ -19,7 +19,7 @@
 //! The constant strings and interpreter paths a variable is known to hold, and the Logical lookups over them.
 
 use super::super::state::Analyser;
-use super::scope_at;
+use super::{command_namespaces::innermost_containing_child, scope_at};
 use tcl_lexer::{Span, Token, TokenType};
 
 #[derive(Debug, Clone)]
@@ -305,6 +305,10 @@ impl Analyser {
         producer: Token,
         scope_path: &[usize],
     ) {
+        if self.conditional_depth != 0 && !self.result.allows_lexical_declaration_advice() {
+            self.clear_interp_var_binding(var_name, scope_path);
+            return;
+        }
         self.set_interp_var_binding(var_name, key.clone(), scope_path);
         let provenance = (|| {
             if !self.result.allows_lexical_declaration_advice() || self.conditional_depth != 0 {
@@ -380,6 +384,44 @@ impl Analyser {
             });
         let key = found.next()?;
         found.next().is_none().then(|| key.to_owned())
+    }
+
+    /// The child that the word `$name` holds, read by name: its own scope
+    /// assigned it from `interp create` and has not written it since.
+    pub(in super::super) fn lookup_named_interp_path(&self, token: Token) -> Option<String> {
+        if self.result.allows_lexical_declaration_advice() {
+            return None;
+        }
+        let word = self.retained_value_word(token)?;
+        let arena = word.executable_parts();
+        let [component] = arena.list(arena.root()) else {
+            return None;
+        };
+        let (start, end) = (component.span.start(), component.span.end());
+        if !matches!(component.part, tcl_lexer::ExecutablePart::Variable { .. }) {
+            return None;
+        }
+        let reference = tcl_lexer::word_parts::scan_var_ref(
+            arena.image().bytes(),
+            usize::try_from(start).ok()?,
+            arena.config(),
+        )
+        .ok()??;
+        if u32::try_from(reference.next).ok()? != end || reference.index.is_some() {
+            return None;
+        }
+        let name = std::str::from_utf8(reference.name).ok()?;
+        let mut path = Vec::new();
+        let mut scope = &self.result.global_scope;
+        while let Some(child) = innermost_containing_child(scope, start) {
+            path.push((scope.children.iter()).position(|other| std::ptr::eq(other, child))?);
+            scope = child;
+        }
+        let variable = scope.variables.get(name)?;
+        if variable.link_target.is_some() {
+            return None;
+        }
+        self.interp_var_bindings.get(&path)?.get(name).cloned()
     }
 
     /// Remove interpreter-binding knowledge for `var_name` (reassigned to

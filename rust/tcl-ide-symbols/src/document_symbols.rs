@@ -192,6 +192,7 @@ pub fn document_symbols_from_analysis(
     }
     let mut symbols = original::source_outline(source, analysis)
         .unwrap_or_else(|| scope_outline(source, analysis));
+    add_loop_built_procedures(source, analysis, &mut symbols);
     let recovered = recovered_tail_symbols(source, analysis, &LineIndex::new(source))
         .into_iter()
         .filter(|symbol| !selects(&symbols, symbol.selection_range))
@@ -240,6 +241,53 @@ fn selects(symbols: &[DocumentSymbol], range: LineRange) -> bool {
     symbols
         .iter()
         .any(|symbol| symbol.selection_range == range || selects(&symbol.children, range))
+}
+
+/// Procedures that a loop over a literal list creates (`foreach p {a b} {proc
+/// ns::$p …}`): each has its own name and all share one name word.
+fn add_loop_built_procedures(
+    source: &str,
+    analysis: &AnalysisResult,
+    symbols: &mut Vec<DocumentSymbol>,
+) {
+    let line_index = LineIndex::new(source);
+    let mut built: Vec<_> = analysis
+        .all_procs
+        .values()
+        .filter(|proc| {
+            source
+                .get(proc.name_span.as_range())
+                .is_some_and(tcl_syntax::naming::is_dynamic_word)
+        })
+        .map(|proc| {
+            let name = span_to_range(source, &line_index, proc.name_span);
+            let body = span_to_range(source, &line_index, proc.body_span);
+            let symbol = DocumentSymbol {
+                name: proc.name.clone(),
+                detail: Some(format_param_list(&proc.params)),
+                kind: SymbolKind::Function,
+                range: merge_ranges(name, body),
+                selection_range: name,
+                children: Vec::new(),
+            };
+            (enclosing_namespace(&proc.qualified_name), symbol)
+        })
+        .filter(|(_, symbol)| !selects(symbols, symbol.selection_range))
+        .collect();
+    built.sort_by(|(_, a), (_, b)| {
+        let at = |symbol: &DocumentSymbol| {
+            (
+                symbol.selection_range.start_line,
+                symbol.selection_range.start_character,
+            )
+        };
+        at(a).cmp(&at(b)).then_with(|| a.name.cmp(&b.name))
+    });
+    for (home, symbol) in built {
+        if let Some(unplaced) = place_under_namespace(symbols, "::", &home, symbol) {
+            symbols.push(unplaced);
+        }
+    }
 }
 
 /// Procedures written after an unterminated delimiter.

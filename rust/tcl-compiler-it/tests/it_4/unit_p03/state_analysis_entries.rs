@@ -331,7 +331,7 @@ fn analyse_commands_fires_stray_close_bracket() {
     // check too, matching `analyse`.
     use tcl_source::segment::segment_commands;
     crate::install_surfaces();
-    let source = "puts foo]";
+    let source = "foo]";
     let commands = segment_commands(source);
     let mut a = tcl_irules::analyser();
     let r = a.analyse_commands(source, &commands, "tcl", true);

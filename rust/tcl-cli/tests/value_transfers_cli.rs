@@ -51,6 +51,8 @@ mod namespace_reads;
 mod read_before_set;
 #[path = "value_transfers_cli/read_shapes.rs"]
 mod read_shapes;
+#[path = "value_transfers_cli/scripts_run_elsewhere.rs"]
+mod scripts_run_elsewhere;
 #[path = "value_transfers_cli/settled_reads.rs"]
 mod settled_reads;
 #[path = "value_transfers_cli/tcltest_constraints.rs"]

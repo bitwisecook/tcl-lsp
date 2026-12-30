@@ -172,8 +172,29 @@ fn expression_place(
     Some(read.place_in_context(variables, registry))
 }
 
-/// Both original comparison inputs must select the integer numeric branch;
-/// otherwise successful `<` can use strings without reaching `GetNumber`.
+/// Whether a comparison's literal operand is an integer, so that the operator
+/// takes its numeric branch.
+fn integer_literal(
+    node: &tcl_expr::ast::ExprNode,
+    text: &str,
+    state: &ModuleCommandBindings,
+) -> bool {
+    use tcl_syntax::number::{Number, ParseFlags, parse_whole_with};
+    super::literal_object_pool::SourceOrdinaryLiteralObject::capture_expression_literal(node, state)
+        .is_some()
+        && state.baseline.dialect.is_some_and(|dialect| {
+            matches!(
+                parse_whole_with(text, ParseFlags::for_syntax(dialect.numbers)),
+                Some(Number::Int(_) | Number::Big { .. })
+            )
+        })
+}
+
+/// The integer caches that a completed expression leaves on the variables its
+/// arithmetic and comparisons read. An operand of a comparison is only known
+/// to be converted when both inputs select the integer branch, since `<` can
+/// succeed on strings without reaching `GetNumber`; arithmetic that completes
+/// has converted each of its operands.
 #[inline(never)]
 pub(super) fn finish_expression(
     outcomes: &mut SourceOutcomes,
@@ -184,35 +205,33 @@ pub(super) fn finish_expression(
     context: SourceExecutionContext<'_>,
 ) {
     use tcl_expr::ast::ExprNode;
-    let ExprNode::Binary {
-        op: tcl_syntax::expr::BinOp::Lt,
-        left,
-        right,
-    } = preparation.witness.tree()
-    else {
-        return;
-    };
-    let Some(dialect) = state.baseline.dialect else {
-        return;
+    let capture = |node: &ExprNode| {
+        let production = preparation.witness.integer_operand_conversion(node)?;
+        let place = expression_place(
+            node,
+            preparation,
+            reads,
+            original_variables,
+            context.registry,
+        )?;
+        CapturedNumericOperandCache::capture(
+            place,
+            original_variables,
+            production,
+            context.registry,
+        )
     };
     let mut caches = Vec::new();
-    for node in [left.as_ref(), right.as_ref()] {
-        match node {
-            ExprNode::Literal { text, .. } => {
-                if super::literal_object_pool::SourceOrdinaryLiteralObject::capture_expression_literal(node, state).is_none()
-                    || !matches!(tcl_syntax::number::parse_whole_with(text,
-                        tcl_syntax::number::ParseFlags::for_syntax(dialect.numbers)),
-                        Some(tcl_syntax::number::Number::Int(_) | tcl_syntax::number::Number::Big { .. }))
-                { return; }
-            }
-            ExprNode::Var { .. } => {
-                let Some(production) = preparation.witness.integer_relational_operand_conversion(node) else { return };
-                let Some(place) = expression_place(node, preparation, reads, original_variables, context.registry) else { return };
-                let Some(cache) = CapturedNumericOperandCache::capture(place, original_variables, production, context.registry) else { return };
-                caches.push(cache);
-            }
-            _ => return,
+    for operator in preparation.witness.reached_numeric_operands() {
+        let captured: Vec<_> = operator.operands.iter().map(|node| capture(node)).collect();
+        let numeric = |(node, cache): (&&ExprNode, &Option<_>)| match node {
+            ExprNode::Literal { text, .. } => integer_literal(node, text, state),
+            _ => cache.is_some(),
+        };
+        if operator.has_string_fallback && !operator.operands.iter().zip(&captured).all(numeric) {
+            continue;
         }
+        caches.extend(captured.into_iter().flatten());
     }
     finish_indices(outcomes, caches, context.registry);
 }

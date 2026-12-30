@@ -153,11 +153,11 @@ impl ModuleCommandBindings {
         discarded: &DiscardedProcedureHistory,
     ) -> bool {
         discarded.opaque
-            || module.oo_evidence.unretained_executable_roots
+            || !module.oo_evidence.every_root_is_retained()
             || discarded
                 .modules
                 .iter()
-                .any(|module| module.oo_evidence.unretained_executable_roots)
+                .any(|module| !module.oo_evidence.every_root_is_retained())
     }
 
     /// An IR-only caller supplies executable roots without an original source instance.

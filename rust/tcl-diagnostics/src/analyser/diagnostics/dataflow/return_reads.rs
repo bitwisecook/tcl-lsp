@@ -309,7 +309,16 @@ impl Analyser {
                 let Some(tokens) = view.source_tokens() else {
                     continue;
                 };
+                let own = data.statements.get(index).map_or_else(
+                    || data.terminator.as_ref().and_then(Terminator::span),
+                    |statement| Some(statement.span()),
+                );
                 for access in self.own_accesses(fu, block, index, tokens) {
+                    // A procedure it calls answers for what its own text reads.
+                    let read = access.source.span;
+                    if own.is_none_or(|own| read.start() < own.start() || own.end() < read.end()) {
+                        continue;
+                    }
                     let unplaced = view
                         .read_reference(&access.source, &access.original_spelling)
                         .map_or(nothing_placed, |read| {

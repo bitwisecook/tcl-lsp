@@ -90,8 +90,8 @@ async fn a_pack_declared_configuration_member_declares_no_method() {
 }
 
 #[tokio::test]
-async fn an_opaque_call_blocks_pack_instance_method_navigation() {
-    if !pack_provider_child("an_opaque_call_blocks_pack_instance_method_navigation") {
+async fn an_opaque_call_keeps_pack_instance_method_navigation() {
+    if !pack_provider_child("an_opaque_call_keeps_pack_instance_method_navigation") {
         return;
     }
     crate::install();
@@ -102,10 +102,8 @@ async fn an_opaque_call_blocks_pack_instance_method_navigation() {
     )
     .await;
     assert!(symbols.contains(&("greet".to_owned(), 6)), "{symbols:?}");
-    assert!(
-        definition.is_null(),
-        "the receiver may have changed: {definition}"
-    );
+    // The call may have changed the receiver; navigation goes by its name.
+    assert_eq!(definition[0]["range"]["start"]["line"], 1, "{definition}");
 }
 
 #[tokio::test]

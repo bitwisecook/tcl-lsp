@@ -20,7 +20,7 @@
 
 use super::read_shapes::check_against_tclsh;
 
-fn check(first: &str, programs: &[&str]) {
+pub(super) fn check(first: &str, programs: &[&str]) {
     let cases: Vec<_> = programs.iter().map(|text| unmarked(text)).collect();
     check_against_tclsh(first, &cases);
 }

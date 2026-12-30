@@ -517,18 +517,7 @@ impl FunctionSourceTokens for Function {
         let tokens = if index == usize::MAX {
             match &block_data.terminator {
                 Some(crate::command_binding::cfg::Terminator::Branch { .. })
-                    if block_data.statements.iter().any(|statement| {
-                        statement.tokens().is_some_and(|tokens| {
-                            matches!(
-                                tokens.synthetic,
-                                Some(
-                                    crate::command_binding::ir::SyntheticMarker::IterationBindings(
-                                        _
-                                    )
-                                )
-                            )
-                        })
-                    }) =>
+                    if binds_iteration_variables(block_data) =>
                 {
                     // The loop's own test reads nothing. A condition opening
                     // the body of a loop over a literal shares this block and
@@ -891,6 +880,19 @@ pub fn build_point_resolve_contexts_with_entry(
     result
 }
 
+/// Whether a loop over values binds its next variables in `block`, whose
+/// terminator is then the loop's own test.
+fn binds_iteration_variables(block: &crate::command_binding::cfg::Block) -> bool {
+    block.statements.iter().any(|statement| {
+        statement.tokens().is_some_and(|tokens| {
+            matches!(
+                tokens.synthetic,
+                Some(crate::command_binding::ir::SyntheticMarker::IterationBindings(_))
+            )
+        })
+    })
+}
+
 fn retain_source_tokens(result: &mut PointResolveContexts, cfg: &Function, registry: FactView<'_>) {
     for (&block_id, block) in &cfg.blocks {
         for index in (0..block.statements.len()).chain(std::iter::once(usize::MAX)) {
@@ -916,21 +918,24 @@ fn retain_source_tokens(result: &mut PointResolveContexts, cfg: &Function, regis
                     .source_tokens
                     .insert((block_id, index), tokens.clone());
             } else if !result.metadata_context.is_standalone() {
+                let loop_test = binds_iteration_variables(block)
+                    && !cfg.condition_binding_sites.contains_key(&block_id);
                 let missing_arguments = if index == usize::MAX {
-                    matches!(
-                        block.terminator,
-                        Some(
-                            crate::command_binding::cfg::Terminator::Branch { .. }
-                                | crate::command_binding::cfg::Terminator::Return {
-                                    value: Some(_),
-                                    ..
-                                }
-                                | crate::command_binding::cfg::Terminator::Return {
-                                    expr: Some(_),
-                                    ..
-                                }
+                    !loop_test
+                        && matches!(
+                            block.terminator,
+                            Some(
+                                crate::command_binding::cfg::Terminator::Branch { .. }
+                                    | crate::command_binding::cfg::Terminator::Return {
+                                        value: Some(_),
+                                        ..
+                                    }
+                                    | crate::command_binding::cfg::Terminator::Return {
+                                        expr: Some(_),
+                                        ..
+                                    }
+                            )
                         )
-                    )
                 } else {
                     let statement = &block.statements[index];
                     statement

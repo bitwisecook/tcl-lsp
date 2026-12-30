@@ -30,6 +30,21 @@ mod oo_outline;
 mod proc_outline;
 mod tcltest_symbols;
 
+/// tclsh 8.4 to 9.1 create `::t::a` and `::t::b` here.
+#[test]
+fn procedures_that_a_literal_loop_creates_are_outlined_in_their_namespace() {
+    super::install_surfaces();
+    let source = "namespace eval t {}\nforeach p {a b} {\n    proc t::$p {x} {}\n}\n";
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
+    let symbols = document_symbols_from_analysis(source, &analysis);
+    let names: Vec<_> = symbols
+        .iter()
+        .filter(|symbol| symbol.kind == SymbolKind::Namespace)
+        .flat_map(|symbol| symbol.children.iter().map(|child| child.name.as_str()))
+        .collect();
+    assert_eq!(names, ["a", "b"], "{symbols:?}");
+}
+
 /// tclsh 8.6 runs nothing of these files (`missing close-bracket`,
 /// `missing close-brace`), so the analysis declares nothing past the cut
 /// and the outline reads the recovered words. The open-brace row runs

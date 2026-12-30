@@ -703,7 +703,8 @@ fn only_an_unbounded_call_leaves_unretained_executable_roots() {
             source,
         );
         assert_eq!(
-            module.oo_evidence.unretained_executable_roots, expected,
+            !module.oo_evidence.every_root_is_retained(),
+            expected,
             "{source:?}"
         );
     }

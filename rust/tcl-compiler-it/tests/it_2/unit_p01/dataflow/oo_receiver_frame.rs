@@ -542,7 +542,7 @@ fn a_variable_no_form_sets_flags() {
         ),
         (
             "oo::class create C { method m {} { return $::tcl_version$tcl_version } }\n[C new] m\n",
-            (1, 43),
+            (1, 57),
         ),
         (
             "oo::class create C { method m {} { return $z }; constructor {} { set z 1 } }\n[C new] m\n",

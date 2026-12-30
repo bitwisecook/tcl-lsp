@@ -27,8 +27,6 @@ use tcl_registry::ObjectDispatchTarget;
 pub(super) enum Entity {
     Class,
     Object,
-    /// An object that may be a class, since its class is not known in full.
-    Either,
     Procedure,
 }
 

@@ -71,7 +71,8 @@ mod synthetic_marker;
 
 pub use command_tokens::CommandTokens;
 pub use definitions::{
-    ClassRelation, MethodDef, MethodKind, OoDefinitionEvidence, Procedure, SourceIrulesEventBody,
+    CalledCommands, ClassRelation, MethodDef, MethodKind, OoDefinitionEvidence, Procedure,
+    ReceiverScripts, SourceIrulesEventBody,
 };
 pub use module::{
     DeclaredFrameEffects, DeferredWrites, Module, NO_DEFERRED_WRITES, ReferenceBodies,

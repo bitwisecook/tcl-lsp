@@ -516,6 +516,9 @@ pub(super) fn rebase_fragment_pending(frag: &mut BodyFragment, d: u32) {
     for conflict in &mut frag.pending_option_conflicts {
         rebase_diag(&mut conflict.diagnostic, d);
     }
+    for script in &mut frag.written_scripts {
+        script.span = shift(script.span, d);
+    }
     for (_, _, _, diag) in &mut frag.disabled_commands {
         rebase_diag(diag, d);
     }

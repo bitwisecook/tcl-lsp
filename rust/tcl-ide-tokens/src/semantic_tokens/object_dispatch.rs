@@ -162,6 +162,16 @@ pub(super) fn insert_object_method_overrides(
     overrides: &mut FxHashMap<u32, ArgOverride>,
 ) {
     insert_selected_method(ctx, seg, classes, overrides);
+    insert_method_by_name(ctx, seg, classes, overrides);
+}
+
+/// Where nothing proved the call, the method of the class its receiver names.
+pub(super) fn insert_method_by_name(
+    ctx: ScriptCtx<'_>,
+    seg: &tcl_source::segment::SegmentedCommand,
+    classes: Option<&ClassHierarchy>,
+    overrides: &mut FxHashMap<u32, ArgOverride>,
+) {
     let selector = seg.argv.get(1).map(|word| word.span.start());
     if selector.is_some_and(|selector| !overrides.contains_key(&selector))
         && let Some(hierarchy) = classes

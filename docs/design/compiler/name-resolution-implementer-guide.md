@@ -411,7 +411,7 @@ A command spelling, an available registry description, an implementation identit
 | Authenticated resident-string mutation | `ResidentStringMutation`, `Value::adopt_native_object_representation_with_string_mutation` | Preserve retains the original allocation while applying the reached cache; Replace adopts the donor allocation even when bytes are equal; Discard requires absent donor storage. Validate the receipt and cache origin before changing the original shared object. Content equality supplies no allocation authority. |
 | Primitive getter error state | `NativeScalarGetterProtocol::failure_presentation`, `NativeScalarGetterErrorCode::{Unchanged,Set}` | Apply the update to actual prior interpreter state. Omitted error metadata or setting `NONE` cannot stand in for Unchanged. Primitive message bytes and separately measured Eval propagation stay distinct from expression-stage errors. |
 | Native C character units | `NativeTclUtf::{decode_unit,encode_unit,previous_character_boundary}` | Consume the selected canonical C build's original bytes, including modified NUL, surrogate units and invalid-byte handling. Checked Rust Unicode projection remains a separate host operation; this does not attest object storage or close custom callbacks. |
-| Reached numeric operand cache | `PreparedExpressionWitness::integer_relational_operand_conversion`, `InvocationFacts::integer_index_operand_conversion`, `NativeOperandNumericCacheProduction::with_original_cache_class` | Require the selected runtime stage, exact original successful read, closed conversion effects and actual normal numeric branch. Refine from independently proved current cache class; unknown class stays Numeric, Double stays Double, and grouped children/immediate bytecode indices do not publish on their parent. No canonical string proof follows. |
+| Reached numeric operand cache | `PreparedExpressionWitness::integer_operand_conversion`, `InvocationFacts::integer_index_operand_conversion`, `NativeOperandNumericCacheProduction::with_original_cache_class` | Require the selected runtime stage, exact original successful read, closed conversion effects and actual normal numeric branch. Refine from independently proved current cache class; unknown class stays Numeric, Double stays Double, and grouped children/immediate bytecode indices do not publish on their parent. No canonical string proof follows. |
 | Normal result/operand representation | `normal_representation_invocation`, `NormalRepresentationInvocation` | Project accepted frozen operand layout, type and representation metadata for analysis; cannot establish purity, completion or opcode selection. |
 | Selected argument type assistance | `InvocationFacts::argument_type_hint`, `NormalRepresentationInvocation::argument_type_hint` | Read the frozen selected member, option grammar and positional offset without another registry lookup; unsupported layout, unknown arity and rejected arguments decline. |
 | Bounded ordinary range result bytes | `NativeResultSelection::ordinary_range_literal_result` | Use the selected actual index/list grammar, current ordinary input and exact length; unsupported serialization keeps bytes unknown independently of range shape. No object freshness, world preservation or erasure authority follows. |
@@ -3053,9 +3053,10 @@ normalisation and sharing independently.
 
 `native_numeric_conversion` owns conditional original-operand cache recipes,
 separate from primitive Wide extraction and arithmetic result construction.
-`PreparedExpressionWitness::integer_relational_operand_conversion` selects only
-the actual C85+ prepared `<` numeric branch. Source ingress proves both original
-inputs select integer numeric conversion, retaining the actual physical read,
+`PreparedExpressionWitness::integer_operand_conversion` covers the arithmetic and
+comparison operators that `reached_numeric_operands` finds on every normal path
+of a C85+ prepared expression. For a comparison, source ingress proves both
+original inputs select integer numeric conversion, retaining the actual physical read,
 original source mapping, closed string-update/free effects and pre-getter cache
 class. A normal string comparison cannot supply this proof. C84 and Jim abstain
 from this initial recipe. Unknown stock cache publishes only Numeric; a sealed

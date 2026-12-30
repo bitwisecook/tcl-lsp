@@ -179,6 +179,11 @@ impl Departure {
         self.code() == Some(CompletionCode::Continue)
     }
 
+    /// Whether the loop around the script ends there and what follows it runs.
+    pub(super) fn leaves_the_loop(self) -> bool {
+        self.code() == Some(CompletionCode::Break)
+    }
+
     /// Whether it leaves a loop around the script, too.
     const fn leaves_a_loop(self) -> bool {
         !matches!(

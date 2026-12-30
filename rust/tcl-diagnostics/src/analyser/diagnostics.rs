@@ -470,6 +470,7 @@ impl Analyser {
         // freshly-built unit.
         if let Some(cu) = self.cu_override.take() {
             self.emit_cfg_ssa_diagnostics_with_cu(cu.as_unit(), registry.facts());
+            self.emit_reads_in_detached_scripts(cu.as_unit());
             return;
         }
         // The actual input clone retains the same immutable generation across
@@ -521,6 +522,7 @@ impl Analyser {
             )
             .with_interprocedural(registry.facts(), dialect_opt);
             self.emit_cfg_ssa_diagnostics_with_cu(&cu, registry.facts());
+            self.emit_reads_in_detached_scripts(&cu);
         }));
     }
 
@@ -1325,7 +1327,7 @@ impl Analyser {
         let mut textually_referenced = HashSet::new();
         if has_statement_def {
             // This collection already includes the original hidden reads.
-            textually_referenced = tcl_unit::source_reads::collect_textual_var_references(
+            textually_referenced = tcl_unit::source_reads::collect_unreportable_references(
                 &self.source,
                 function_unit,
                 scan_registry.facts(),
@@ -1341,8 +1343,11 @@ impl Analyser {
             self.emit_dead_store_diagnostics(
                 function_unit,
                 &defined,
-                &scope_aliases,
-                cross_event_vars,
+                &dataflow::DeadStoreVisibility {
+                    scope_aliases: &scope_aliases,
+                    cross_event_vars,
+                    procedure: ir_proc,
+                },
                 cell_facts,
                 module,
             );
@@ -1363,7 +1368,7 @@ impl Analyser {
             self.emit_unused_variable_diagnostics(
                 function_unit,
                 &defined,
-                &scope_aliases,
+                &scope_aliases.union(cross_event_vars).cloned().collect(),
                 &may_be_read,
                 cell_facts,
             );

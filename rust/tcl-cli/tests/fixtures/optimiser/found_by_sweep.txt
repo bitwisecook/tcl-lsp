@@ -588,3 +588,10 @@ proc p6 {d} {set a(1) 1; catch {expr {$d && [set x 1]}}; if {[info exists x]} {p
 p6 a; p6 1
 proc p7 {d} {set a(1) 1; catch {expr {max(1 / $d, [set x 1])}}; if {[info exists x]} {puts yes} else {puts no}}
 p7 0; p7 1
+=== tcl8.6
+proc ::oo::Helpers::llength args {return 99}
+oo::class create C {
+    method m {} {set l {a b c}; return [llength $l]}
+    method n {} {puts [llength {a b}]; return [::llength {a b}]}
+}
+set c [C new]; puts [$c m]; puts [$c n]

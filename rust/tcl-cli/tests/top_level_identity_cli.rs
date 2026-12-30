@@ -128,6 +128,53 @@ fn fxhash(text: &str) -> u64 {
     })
 }
 
+/// The issue's program and its controls: every spelling of a procedure
+/// called `top`, and the renamed procedure.
+const SHAPES: &[&str] = &[
+    "set g 1\nproc top {} {}\n",
+    "set g 1\nproc ::top {} {}\n",
+    "set g 1\nnamespace eval n {proc top {} {}}\n",
+    "set g 1\nproc enclosing {} {proc ::top {} {}}\nenclosing\n",
+    "set g 1\nproc top {} {}\ntop\n",
+    "set g 1\nproc top2 {} {}\n",
+];
+
+#[test]
+fn diag_explore_and_dataflow_survive_a_proc_named_top() {
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        for source in SHAPES {
+            let found = diagnostics_of_source(source, dialect);
+            assert!(
+                found.contains(&(1, 5, "W211".to_owned())),
+                "{dialect} {source:?}: the script's unused `g` is still reported: {found:?}"
+            );
+            for view in ["interproc", "sccp", "taint", "dataflow"] {
+                let output = run_tcl(&[
+                    "explore",
+                    "--source",
+                    source,
+                    "--dialect",
+                    dialect,
+                    "--show",
+                    view,
+                    "--text",
+                    "--no-colour",
+                ]);
+                assert!(!output.is_empty(), "{dialect} {view} {source:?}");
+            }
+            let graph = run_tcl(&[
+                "dataflow",
+                "--source",
+                source,
+                "--dialect",
+                dialect,
+                "--json",
+            ]);
+            serde_json::from_str::<serde_json::Value>(&graph).expect("dataflow JSON");
+        }
+    }
+}
+
 #[test]
 fn a_proc_named_top_reports_exactly_like_a_renamed_one() {
     for (named, renamed) in [
@@ -162,6 +209,50 @@ fn dataflow_keeps_a_proc_named_top_separate_from_the_script() {
         assert_eq!(procedures.len(), 1, "{graph}");
         assert_eq!(procedures[0]["name"], format!("::{name}"), "{graph}");
         assert_eq!(procedures[0]["pure"], true, "{graph}");
+    }
+}
+
+/// The script's `$cmd` dispatch and the procedure's are read from their own
+/// frames: Tcl 8.6.18 and 9.0.5 print `A` then `B` for both programs, and a
+/// procedure called `top` changes no fact.
+#[test]
+fn explore_keeps_script_dispatch_facts_separate_from_a_proc_named_top() {
+    let callees = |name: &str| {
+        let source = format!(
+            "proc helper {{x}} {{return $x}}\n\
+             proc other {{x}} {{return $x}}\n\
+             proc {name} {{}} {{set cmd other; $cmd B}}\n\
+             set cmd helper\n\
+             $cmd A\n\
+             {name}\n"
+        );
+        let output = run_tcl(&[
+            "explore",
+            "--source",
+            &source,
+            "--json",
+            "--dialect",
+            "tcl8.6",
+        ]);
+        let report: serde_json::Value = serde_json::from_str(&output).expect("explore JSON");
+        report["unitScope"]["callees"]
+            .as_array()
+            .expect("unit scope callees")
+            .clone()
+    };
+    for name in ["top", "top2"] {
+        let callees = callees(name);
+        for (callee, argument) in [("::helper", "A"), ("::other", "B")] {
+            let row = callees.iter().find(|row| row["name"] == callee);
+            assert_eq!(
+                row.map(|row| &row["positions"][0]),
+                Some(&serde_json::json!({
+                    "index": "0",
+                    "verdict": format!("uniform literal {argument:?}"),
+                })),
+                "{name}: {callees:?}"
+            );
+        }
     }
 }
 

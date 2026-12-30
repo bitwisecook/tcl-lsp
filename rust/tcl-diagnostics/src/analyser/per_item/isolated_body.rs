@@ -125,6 +125,7 @@ pub fn analyse_proc_body_isolated(
         ensembles: a.ensemble_namespaces,
         pending_arity: a.pending_arity,
         pending_option_conflicts: a.pending_option_conflicts,
+        written_scripts: a.written_scripts,
         pending_user_call_arity: a.pending_user_call_arity,
         pending_ctor_arity: a.pending_ctor_arity,
         pending_next_arity: a.pending_next_arity,

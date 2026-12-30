@@ -297,6 +297,16 @@ impl ModuleCommandMutations {
         !self.import_shadowed(proc_name) && !self.rebound.contains(&nqn(proc_name))
     }
 
+    /// Whether some body may replace or add an `expr` function: a command in a
+    /// `tcl::mathfunc` namespace, whichever namespace holds that one.
+    #[must_use]
+    pub fn rebinds_math_functions(&self) -> bool {
+        self.names
+            .iter()
+            .chain(&self.rebound)
+            .any(|name| tcl_registry::mathfunc::is_math_function_command(name))
+    }
+
     /// Whether a `rename` or `interp alias` in the module names a command
     /// whose last component is `tail` in a namespace other than the global
     /// one: a candidate for shadowing the relative head `tail` in whichever
@@ -307,6 +317,24 @@ impl ModuleCommandMutations {
         self.rebound
             .iter()
             .any(|name| *name != global && tcl_syntax::naming::key_holder_and_tail(name).1 == tail)
+    }
+
+    /// [`Self::rebinds_tail_outside_global`], or a procedure of `module` has
+    /// that name: what a method's relative head `tail` may run in place of the
+    /// global command, since an object's own namespace and `::oo::Helpers` come
+    /// first.
+    #[must_use]
+    pub fn defines_tail_outside_global(
+        &self,
+        module: &crate::command_binding::ir::Module,
+        tail: &str,
+    ) -> bool {
+        let global = nqn(tail);
+        self.rebinds_tail_outside_global(tail)
+            || module.procedures.values().any(|procedure| {
+                let name = &procedure.qualified_name;
+                *name != global && tcl_syntax::naming::key_holder_and_tail(name).1 == tail
+            })
     }
 }
 
@@ -446,7 +474,8 @@ fn declares_command_binding_effect(
 }
 
 /// The single-statement half of [`declares_command_binding_effect`].
-fn statement_declares_command_binding_effect(stmt: &Statement, registry: FactView<'_>) -> bool {
+#[must_use]
+pub fn statement_declares_command_binding_effect(stmt: &Statement, registry: FactView<'_>) -> bool {
     let Some(facts) = invocation_facts(stmt, registry) else {
         return false;
     };

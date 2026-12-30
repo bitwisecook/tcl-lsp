@@ -60,7 +60,7 @@ use std::path::{Path, PathBuf};
 
 use std::process::{Command, ExitStatus, Output, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Condvar, Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tcl_host_native::executable::which;
 
@@ -496,7 +496,6 @@ struct Pool {
     dir: PathBuf,
     slots: usize,
     idle: Mutex<Vec<Session>>,
-    held: Mutex<usize>,
     returned: Condvar,
 }
 
@@ -529,7 +528,6 @@ impl Pool {
             dir,
             slots,
             idle: Mutex::default(),
-            held: Mutex::new(0),
             returned: Condvar::new(),
         }));
         pools.push(pool);
@@ -537,16 +535,11 @@ impl Pool {
     }
 
     fn acquire(&self) -> io::Result<Session> {
+        let start = std::process::id() as usize;
         loop {
-            if let Some(session) = self
-                .idle
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .pop()
-            {
+            if let Some(session) = self.idle_sessions().pop() {
                 return Ok(session);
             }
-            let start = std::process::id() as usize;
             for i in 0..self.slots {
                 let slot = (start + i) % self.slots;
                 let lock = OpenOptions::new()
@@ -555,51 +548,29 @@ impl Pool {
                     .write(true)
                     .open(slot_path(&self.dir, slot, "lock"))?;
                 if lock.try_lock().is_ok() {
-                    return self.claimed(slot, lock);
+                    return self.connect(slot, lock);
                 }
             }
-            let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
-            if *held > 0 {
-                // A session of ours is busy on another thread; wait for it
-                // rather than queueing on a lock this process already holds.
-                held = self
-                    .returned
-                    .wait_timeout(held, Duration::from_millis(200))
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .0;
-                drop(held);
-                continue;
+            // Never queue on a lock: a session of this process may hold it,
+            // and goes back to `idle` rather than letting it go.
+            let idle = self.idle_sessions();
+            if idle.is_empty() {
+                let _ = self.returned.wait_timeout(idle, Duration::from_millis(50));
             }
-            drop(held);
-            let slot = start % self.slots;
-            let lock = OpenOptions::new()
-                .create(true)
-                .truncate(false)
-                .write(true)
-                .open(slot_path(&self.dir, slot, "lock"))?;
-            lock.lock()?;
-            return self.claimed(slot, lock);
         }
     }
 
-    fn claimed(&self, slot: usize, lock: File) -> io::Result<Session> {
-        let session = self.connect(slot, lock)?;
-        *self.held.lock().unwrap_or_else(PoisonError::into_inner) += 1;
-        Ok(session)
+    fn idle_sessions(&self) -> MutexGuard<'_, Vec<Session>> {
+        self.idle.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn release(&self, session: Session) {
-        self.idle
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .push(session);
+        self.idle_sessions().push(session);
         self.returned.notify_all();
     }
 
     fn discard(&self, session: Session) {
         drop(session);
-        let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
-        *held = held.saturating_sub(1);
         self.returned.notify_all();
     }
 

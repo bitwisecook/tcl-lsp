@@ -29,8 +29,10 @@ use super::phi_undef::{
 };
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::collections::HashSet;
+use tcl_binding::command_binding::SourceRuntimeReachability;
 use tcl_binding::command_binding::cfg::BlockId;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 use tcl_dialect::model::SurfaceQuery;
 
 /// Name-level suppression context for the `return`-value phi-from-undef W210
@@ -767,7 +769,9 @@ fn build_loop_entry_only_undef(
             };
             // A provably-empty `foreach` runs zero times: its body-assigned
             // variables are never set, so tclsh always errors — keep firing.
-            if foreach_header_provably_empty(fu, header_id, rules) {
+            if foreach_header_provably_empty(fu, header_id, rules)
+                || body_is_never_entered(fu, natural)
+            {
                 continue;
             }
             let body_blocks: FxHashSet<String> = natural.blocks.iter().cloned().collect();
@@ -848,6 +852,27 @@ fn build_loop_entry_only_undef(
         }
     }
     out
+}
+
+/// Whether the source walk passes the body of `natural` by each time it gets to
+/// the loop (`set go 0; while {$go} {…}`).
+fn body_is_never_entered(
+    fu: &tcl_unit::api::FunctionUnit,
+    natural: &tcl_lowering::loops::NaturalLoop,
+) -> bool {
+    let mut reached = natural
+        .blocks
+        .iter()
+        .filter(|name| **name != natural.header)
+        .filter_map(|name| fu.cfg.block_id(name))
+        .flat_map(|id| {
+            let count = fu.cfg.blocks.get(&id).map_or(0, |b| b.statements.len());
+            (0..count).map(move |index| (id, index))
+        })
+        .filter_map(|(id, index)| fu.cfg.source_tokens_at(id, index)?.source_binding())
+        .map(|binding| binding.runtime_reachability() == SourceRuntimeReachability::NotEntered)
+        .peekable();
+    reached.peek().is_some() && reached.all(|passed_by| passed_by)
 }
 
 /// True when `header_id` is the header of a `foreach` / `lmap` / `dict for`

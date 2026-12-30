@@ -594,9 +594,9 @@ impl Backend {
                     }
                 })
                 .collect::<Vec<_>>();
-            let named = self
-                .named_incoming_calls(&uri, &doc, &analysis, &identity, &inventory)
-                .await?;
+            let named =
+                Box::pin(self.named_incoming_calls(&uri, &doc, &analysis, &identity, &inventory))
+                    .await?;
             let workspace = self.session.workspace.workspace_index.read().await;
             let edges = tcl_ide_nav::original_call_hierarchy::incoming(
                 &identity,
@@ -678,9 +678,7 @@ impl Backend {
                     }
                 })
                 .collect::<Vec<_>>();
-            let named = self
-                .named_outgoing_calls(&uri, &identity, &inventory)
-                .await?;
+            let named = Box::pin(self.named_outgoing_calls(&uri, &identity, &inventory)).await?;
             let workspace = self.session.workspace.workspace_index.read().await;
             let edges = tcl_ide_nav::original_call_hierarchy::outgoing(
                 &identity,

@@ -395,6 +395,14 @@ impl FoldedPathConstants {
                     .and_then(|_| self.locals.get(&key))
                     .cloned();
             }
+            let own = (scope.id, name.to_owned());
+            if self
+                .local_at
+                .get(&own)
+                .is_some_and(|written| *written <= at)
+            {
+                return self.locals.get(&own).cloned();
+            }
             let current = global_key(protocol, &scope.namespace, name);
             if !scope.namespace.is_empty() && !tcl_syntax::naming::is_absolute(name) {
                 if self.members.contains(&(Home::Global, current.clone()))
@@ -651,6 +659,13 @@ fn target(
     if scope.local && !tcl_syntax::naming::is_absolute(name) && !declares {
         return Some((Home::Local(scope.id), name.to_owned(), None));
     }
+    if !declares
+        && out.writes.iter().any(|write| {
+            write.home == Home::Local(scope.id) && write.scope == scope.id && write.name == name
+        })
+    {
+        return Some((Home::Local(scope.id), name.to_owned(), None));
+    }
     let current = global_key(protocol, &scope.namespace, name);
     if declares && (scope.id != 0 || !scope.namespace.is_empty()) {
         let tail = tcl_syntax::naming::variable_local_name_bytes(protocol, name.as_bytes());
@@ -680,6 +695,44 @@ fn target(
     }
     None
 }
+
+/// Record a write whose variable nothing in the file settles: Tcl 8 writes the
+/// global of that name if there is one, and the namespace's own otherwise. The
+/// rest of the body reads whichever it was, so the value holds there; outside
+/// the body neither variable has a known one.
+fn unsettled_write(
+    out: &mut PathConstantAssignments,
+    scope: &Scope,
+    name: &str,
+    at: u32,
+    value: PathConstantValue,
+) -> bool {
+    let Some(protocol @ NativeNameProtocol::C(_)) = out.policy.map(NamePolicyProtocol::recipe)
+    else {
+        return false;
+    };
+    if tcl_syntax::naming::is_qualified(name.as_bytes()) {
+        return false;
+    }
+    let mut push = |name, value, home| {
+        out.writes.push(PathConstantWrite {
+            name,
+            ns: scope.namespace.clone(),
+            at,
+            value,
+            home,
+            scope: scope.id,
+            alias: None,
+        });
+    };
+    for namespace in [&scope.namespace[..], ""] {
+        let key = global_key(protocol, namespace, name);
+        push(key, PathConstantValue::Poisoned, Home::Global);
+    }
+    push(name.to_owned(), value, Home::Local(scope.id));
+    true
+}
+
 /// Where an unread command's own effects can begin: Tcl substitutes every
 /// word before it invokes the command, so at the first nested command
 /// substitution, which runs first, or else at the command's end. The
@@ -919,7 +972,7 @@ fn collect_assignments(
                 scope: scope.id,
                 alias,
             });
-        } else {
+        } else if !unsettled_write(out, scope, name, at, value) {
             let protocol = out.policy.expect("selected inventory").recipe();
             for namespace in [&scope.namespace[..], ""] {
                 let name = global_key(protocol, namespace, name);
@@ -935,6 +988,22 @@ fn collect_assignments(
             }
         }
     }
+}
+
+/// Whether a later write by a qualified name, or from another body, may change
+/// the variable of an [`unsettled_write`].
+fn written_elsewhere(
+    assignments: &PathConstantAssignments,
+    protocol: NativeNameProtocol,
+    write: &PathConstantWrite,
+) -> bool {
+    if write.home == Home::Global || matches!(protocol, NativeNameProtocol::Jim084) {
+        return false;
+    }
+    let keys = [&write.ns[..], ""].map(|namespace| global_key(protocol, namespace, &write.name));
+    assignments.iter().any(|other| {
+        other.home == Home::Global && other.at != write.at && keys.contains(&other.name)
+    })
 }
 
 /// Fold original observations, retaining the issuer and original lexical scopes.
@@ -990,7 +1059,9 @@ pub fn fold_constant_assignments_with_imports<I: PathConstantImports + ?Sized>(
             out.aliases
                 .insert((write.scope, alias.clone()), (write.name.clone(), write.at));
         }
-        if counts.get(&(write.home, write.name.clone())) != Some(&1) {
+        if counts.get(&(write.home, write.name.clone())) != Some(&1)
+            || written_elsewhere(assignments, policy.recipe(), write)
+        {
             continue;
         }
         let value = match &write.value {

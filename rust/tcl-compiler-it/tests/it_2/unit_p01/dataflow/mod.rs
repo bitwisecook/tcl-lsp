@@ -25,6 +25,7 @@ mod dead_stores;
 mod existence_folds;
 mod irules_cells;
 mod method_bodies;
+mod method_existence;
 mod oo_receiver_frame;
 mod phi_undefined_reads;
 mod read_before_set;

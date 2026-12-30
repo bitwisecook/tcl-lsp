@@ -403,16 +403,19 @@ impl PathSourceContext<'_> {
         (name_index, value_index, declares): (usize, Option<usize>, bool),
         out: &mut PathConstantAssignments,
     ) {
-        let Some((home, name, alias)) =
-            name(words, name_index).and_then(|name| super::target(out, scope, name, declares))
-        else {
-            out.barriers.push(at);
-            return;
-        };
         let value = value_index.map_or(PathConstantValue::Declared, |argument| {
             self.value(words, argument)
                 .unwrap_or(PathConstantValue::Poisoned)
         });
+        let written = name(words, name_index);
+        let Some((home, name, alias)) =
+            written.and_then(|name| super::target(out, scope, name, declares))
+        else {
+            if !written.is_some_and(|name| super::unsettled_write(out, scope, name, at, value)) {
+                out.barriers.push(at);
+            }
+            return;
+        };
         out.writes.push(PathConstantWrite {
             name,
             ns: scope.namespace.clone(),

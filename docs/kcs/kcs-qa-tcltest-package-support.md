@@ -40,6 +40,23 @@ test math-1.1 "addition" -setup {
 } -result 4
 ```
 
+### A test that expects an error
+
+Many tests exist to prove a command fails. A test says so with a `-returnCodes`
+list that admits an error (`error`, `1`, `{ok error}`), or with an `-errorCode`
+pattern other than `*`, because only an error has an error code. A diagnostic in
+the `-body` of such a test that predicts a runtime error (wrong argument count,
+an unknown subcommand, a command missing in this Tcl version, …) is shown as a
+hint, with the note "expected: the enclosing test accepts an error from this
+script". The same holds for a command that a `catch` runs inside a test, as in
+`test a {} {list [catch {string length} msg] $msg} …`.
+
+Style and quality findings stay at their usual severity, and so does anything
+in `-setup` or `-cleanup`, or in a test whose codes are omitted. A `-body` built
+by substitution (`-body [set]`, `-body "list [set]"`) is not demoted either: Tcl
+evaluates the substitution before the test runs, so the test never sees that
+error.
+
 ### Tcl-only, never iRules or iApps
 
 Every tcltest command — and every internal `test*` command — is available only

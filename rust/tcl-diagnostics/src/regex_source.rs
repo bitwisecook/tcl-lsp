@@ -153,7 +153,7 @@ fn regex_variable_uses(
     // body track its def-site literal the same way a proc body does.
     units.extend(cu.body_lowering_functions().map(|(_, function)| function));
     for fu in units {
-        collect_in_function(fu, module, registry, copies, &mut uses);
+        collect_in_function(fu, fu.body_module(module), registry, copies, &mut uses);
     }
     uses
 }

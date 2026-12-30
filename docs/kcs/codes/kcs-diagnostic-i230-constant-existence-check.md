@@ -205,6 +205,33 @@ if {$g} { puts a } else { puts b }                 ;# no I230, as for $::g
   one with `-frame caller` may set any variable of that frame, as `argparse`
   does, so no name in the procedure is decided.
 
+## Inside a TclOO method
+
+A method starts each call with a fresh frame too, so the same check applies. A
+parameter always exists. A variable that the class or the method declares with
+`variable` belongs to the object, so another method may have set it, and no
+`I230` is reported for it:
+
+```tcl
+oo::class create Counter {
+    variable total
+    method add {n} {
+        if {[info exists total]} { incr total $n }   ;# no I230: object state
+        if {[info exists seen]} { return $seen }     ;# I230: always false
+        set seen $n
+    }
+}
+```
+
+A method looks its commands up in the namespace of its object first, then in
+`::oo::Helpers`, and only then in the global namespace. The analyser reports
+`I230` in a method only where nothing in the file can put a command of the same
+name in front. `my eval`, `namespace path`, `namespace import`, a `proc` in a
+constructor and a `proc ::oo::Helpers::…` each stop it. So does a call before
+the check that may reach the method's own variables, such as `my other` or a
+procedure of the file.
+A method that links variables with `my variable` is not checked either.
+
 ## A test inside another test's arm
 
 A comparison that holds proves something about its variable for the code it

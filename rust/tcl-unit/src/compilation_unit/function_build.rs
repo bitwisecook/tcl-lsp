@@ -954,13 +954,46 @@ fn extend_existence_folds(
     let folds = tcl_analysis::sccp::existence_constant_branches_with_ssa_with_metadata_context(
         cfg, frame, metadata, config, ssa,
     );
+    // The solver has no module summaries for a method body, so it leaves the
+    // method's existence conditions, and the blocks they exclude, to the scan.
+    let open = sccp.executable_edges.len();
     for fold in folds {
-        if !sccp
+        if sccp
             .constant_branches
             .iter()
             .any(|decided| decided.block == fold.block)
         {
-            sccp.constant_branches.push(fold);
+            continue;
+        }
+        if frame.object_state.is_some()
+            && let (Some(from), Some(to)) = (
+                cfg.block_id(&fold.block),
+                cfg.block_id(&fold.not_taken_target),
+            )
+        {
+            sccp.executable_edges.remove(&(from, to));
+        }
+        sccp.constant_branches.push(fold);
+    }
+    if sccp.executable_edges.len() != open {
+        drop_unreached_blocks(sccp, cfg.entry);
+    }
+}
+
+/// Withdraw the blocks, and the edges out of them, that no executable edge
+/// path from `entry` reaches.
+fn drop_unreached_blocks(sccp: &mut SccpResult, entry: tcl_binding::command_binding::cfg::BlockId) {
+    let mut reached = HashSet::from([entry]);
+    let mut pending = vec![entry];
+    while let Some(block) = pending.pop() {
+        for &(from, to) in &sccp.executable_edges {
+            if from == block && reached.insert(to) {
+                pending.push(to);
+            }
         }
     }
+    sccp.executable_blocks
+        .retain(|block| reached.contains(block));
+    sccp.executable_edges
+        .retain(|(from, _)| reached.contains(from));
 }

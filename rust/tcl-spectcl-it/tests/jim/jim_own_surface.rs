@@ -83,6 +83,7 @@ const MEASURED: &[(&str, &str, &str)] = &[
     ("setref", "0.76", "0.84"),
     ("signal", "0.76", "0.84"),
     ("sleep", "0.76", "0.84"),
+    ("socket", "0.76", "0.84"),
     ("stackdump", "0.76", "0.84"),
     ("stacktrace", "0.76", "0.84"),
     ("stderr", "0.76", "0.84"),
@@ -252,13 +253,13 @@ fn no_other_environment_sees_jims_own_rows() {
     }
 }
 
-/// `tcl::prefix`, `parray` and `timerate` exist in Tcl 8.6 with another
-/// shape: a `jim` document gets Jim's, a Tcl document keeps Tcl's.
+/// `tcl::prefix`, `parray`, `timerate` and `socket` exist in Tcl 8.6 with
+/// another shape: a `jim` document gets Jim's, a Tcl document keeps Tcl's.
 #[test]
 fn shared_names_resolve_to_each_documents_own_family() {
     crate::install();
     let jim = jim();
-    for name in ["tcl::prefix", "parray", "timerate"] {
+    for name in ["tcl::prefix", "parray", "timerate", "socket"] {
         let jims = jim
             .resolve_command(name)
             .unwrap_or_else(|| panic!("{name} for jim"));

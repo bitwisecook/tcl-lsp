@@ -273,6 +273,27 @@ pub struct MethodFacts {
         Option<Arc<super::original_receiver_body_context::OriginalReceiverBodyContext>>,
     /// Original counted `ParamList` producer; it grants no entered activation.
     pub original_parameters: Option<Arc<super::formal_topology::OriginalFormalTopology>>,
+    /// The body as it is lowered when each written command head names what it
+    /// names in the global namespace. The object that runs the method selects
+    /// its namespace, so a consumer uses this body only with a proof that no
+    /// such namespace replaces one of its heads.
+    pub global_command_body: Option<Arc<GlobalCommandBody>>,
+}
+
+/// A method body lowered with its command heads in the global namespace.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GlobalCommandBody {
+    /// The lowered body, at the method's own source offsets.
+    pub script: super::ir::Script,
+    /// The module of the one procedure that the body was lowered as. Its
+    /// source holds the body where the method's source does, and it alone owns
+    /// the bindings of the body's commands.
+    pub module: Box<super::ir::Module>,
+    /// Where the body starts. The statements before it link the object state.
+    pub start: u32,
+    /// The names linked to object state when the body starts, and those the
+    /// body itself declares.
+    pub instance_vars: std::collections::HashSet<String>,
 }
 
 impl tcl_ir::Facts for BindingReceipts {

@@ -286,6 +286,9 @@ fn build_for_lowers_oo_methods_to_function_units() {
 #[test]
 fn runtime_selected_method_commands_guard_deep_cfg_analysis() {
     crate::install_surfaces();
+    // The computed `proc` may define `set` in any object's namespace. Without
+    // it the relative heads resolve as the global namespace does; the
+    // diagnostics that follow are tested in `method_existence.rs`.
     let cu = CompilationUnit::build_for(
         "interp alias {} e {} expr\n\
              oo::class create C {\n\
@@ -296,7 +299,8 @@ fn runtime_selected_method_commands_guard_deep_cfg_analysis() {
                  method absolute_info {p} {::if {[::info exists p]} {::puts yes}}\n\
                  method absolute_regex {s} {::set re {a+}; ::regexp $re $s}\n\
                  method nested_alias {p} {::set x [e {$p + 1}]}\n\
-             }",
+             }\n\
+             proc [info object namespace [C new]]::set args {}\n",
         registry().facts(),
         false,
     );

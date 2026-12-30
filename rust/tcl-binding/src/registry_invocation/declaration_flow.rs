@@ -575,6 +575,9 @@ fn declaration_flow_for_original_schema(
     let mut selected =
         declaration_flow_projection(flow, completion, effective, quoted_operands, facts);
     retain_declared_local_values(&mut selected, facts, arguments, dialect);
+    selected.first_list_iteration = selected
+        .first_list_iteration
+        .or_else(|| literal_dictionary_iterates(registry, facts, arguments, dialect));
     retain_declared_aliases_and_case(&mut selected, registry, facts, arguments, dialect);
     retain_declared_variable_roles(&mut selected, facts, arguments, values, dialect)?;
     retain_declared_read_footprint(&mut selected, facts);
@@ -911,6 +914,32 @@ fn declared_quoted_operands(
         quoted.extend(case.patterns.iter().copied());
     }
     Some(quoted)
+}
+
+/// Whether a loop over a dictionary written as a literal runs its body.
+fn literal_dictionary_iterates(
+    registry: FactView<'_>,
+    facts: &tcl_registry::InvocationFacts,
+    arguments: tcl_registry::InvocationArguments<'_>,
+    dialect: tcl_native_model::InvocationDialect,
+) -> Option<bool> {
+    let (tcl_registry::OwnedSubcommandResolution::Exact { canonical_name, .. }
+    | tcl_registry::OwnedSubcommandResolution::UniquePrefix { canonical_name, .. }) =
+        &facts.subcommand
+    else {
+        return None;
+    };
+    let subcommand = registry
+        .get(&facts.canonical_command)?
+        .resolve_subcommand(canonical_name)
+        .filter(|subcommand| subcommand.loop_list_header)?;
+    let &(position, _) = subcommand
+        .arg_types
+        .iter()
+        .find(|(_, hint)| hint.expected == Some(tcl_registry::TclType::Dict))?;
+    let value = arguments.literal_at(facts.argument_offset + usize::from(position))?;
+    let length = dialect.word_values.split_list(value).ok()?.len();
+    length.is_multiple_of(2).then_some(length > 0)
 }
 
 fn retain_declared_local_values(

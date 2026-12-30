@@ -24,6 +24,7 @@ use tcl_registry::facts::FactView;
 
 use super::{ModuleCommandBindings, SourceInvocationBinding};
 use crate::command_binding::ir::CommandTokens;
+use crate::ir_helpers::ReadScope;
 use crate::registry_invocation::InvocationMetadataContext;
 use tcl_lexer::LexerConfig;
 use tcl_names::namespace::SourceNamespaceKey;
@@ -1210,27 +1211,29 @@ impl<'a> OriginalSourceMaterializedFootprint<'a> {
     /// command. Its own lookup horizon supplies the alias target; no newly
     /// parsed child command receives an original source or entered frame.
     pub fn invocation_reads(&self) -> crate::ir_helpers::VariableWriteEffects {
-        self.read_footprint(true)
+        self.command_footprint(ReadScope::Invocation, false)
     }
 
     /// Reads in selected re-evaluated expressions and immediate source values.
     pub fn reevaluated_reads(&self) -> crate::ir_helpers::VariableWriteEffects {
-        self.read_footprint(false)
+        self.command_footprint(ReadScope::Reevaluated, false)
+    }
+
+    /// Reads in the conditions of a command whose scripts are blocks of the
+    /// same function, with reads of their own.
+    pub fn condition_reads(&self) -> crate::ir_helpers::VariableWriteEffects {
+        self.command_footprint(ReadScope::Conditions, false)
     }
 
     /// Possible names of this selected original command, including templates
     /// re-evaluated under its own retained source lookup and grammar.
     pub(crate) fn invocation_footprint(&self) -> crate::ir_helpers::VariableWriteEffects {
-        self.command_footprint(true, true)
-    }
-
-    fn read_footprint(&self, include_invocation: bool) -> crate::ir_helpers::VariableWriteEffects {
-        self.command_footprint(include_invocation, false)
+        self.command_footprint(ReadScope::Invocation, true)
     }
 
     fn command_footprint(
         &self,
-        include_invocation: bool,
+        scope: ReadScope,
         include_writes: bool,
     ) -> crate::ir_helpers::VariableWriteEffects {
         let Some((command, tokens)) = self.binding.original_recorded_command() else {
@@ -1291,7 +1294,7 @@ impl<'a> OriginalSourceMaterializedFootprint<'a> {
             ),
             self.metadata,
             self.config,
-            include_invocation,
+            scope,
         )
     }
 

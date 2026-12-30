@@ -81,7 +81,7 @@ pub(super) fn propagate_object_flow(
             .or_default()
             .push(*id);
     }
-    let method_returns = returning_methods(cu);
+    let method_returns = returning_methods(cu, registry, sink.source_analysis);
     if returns.is_empty()
         && proc_params.is_empty()
         && ctor_params.is_empty()
@@ -160,7 +160,7 @@ struct FlowIndex<'a> {
     pub(super) returns: HashMap<ProcedureId, String>,
     /// Method [`FunctionUnit`] key (`::Class::method`) → returned object
     /// class, for the `set b [$a make]` method-return edge.
-    method_returns: HashMap<ProcedureId, &'a str>,
+    method_returns: HashMap<ProcedureId, String>,
     method_coordinates: HashMap<MethodCoordinate, Vec<ProcedureId>>,
     pub(super) module: &'a tcl_binding::command_binding::ir::Module,
     /// Proc qualified name → parameter names.
@@ -279,7 +279,7 @@ fn scan_flow_edges(
             cu.ir_module
                 .methods
                 .iter()
-                .filter(|(name, _)| !cu.methods.contains_key(*name))
+                .filter(|(name, _)| !super::method_unit_reads_declared_body(cu, name))
                 .map(|(id, method)| (BodyFrameId::Body(*id), &method.body)),
         )
     {
@@ -447,7 +447,7 @@ struct AssignSite<'a> {
 #[derive(Clone, Copy)]
 struct ReturnEdges<'a, 'b> {
     procs: &'b HashMap<ProcedureId, String>,
-    pub(super) methods: &'b HashMap<ProcedureId, &'a str>,
+    pub(super) methods: &'b HashMap<ProcedureId, String>,
     coordinates: &'b HashMap<MethodCoordinate, Vec<ProcedureId>>,
     pub(super) module: &'a tcl_binding::command_binding::ir::Module,
 }
@@ -536,7 +536,7 @@ fn scan_assign_edges(
                         .flatten()
                 })
                 .filter_map(|id| returns.methods.get(id))
-                .map(|ret| (*ret).to_owned())
+                .cloned()
                 .collect()
         };
         if let Some(recv_classes) = ctx.out.get(recv).filter(|s| !s.is_empty()) {
