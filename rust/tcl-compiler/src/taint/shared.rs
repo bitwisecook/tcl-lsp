@@ -1,0 +1,772 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! What procedures leave to each other in global and namespace variables.
+//!
+//! Each function's names are matched to the variables they stand for
+//! (`global code`, `upvar #0 st state`, `variable code`, `::code`). The
+//! interprocedural solve joins what every function stores in each, and gives
+//! that to the functions that read it: where they link the name, and after each
+//! call that may run another procedure (#3563).
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+
+use rustc_hash::{FxHashMap, FxHashSet};
+use tcl_registry::{ArgRole, CommandRegistry};
+use tcl_syntax::naming::{ElementKey, source_element_key};
+
+use super::{TaintColour, TaintLattice, ValueKey};
+use crate::cell_reads::{FrameLink, global_key, namespace_cell_key};
+use crate::cfg::{BlockId, Function as CfgFunction, Terminator};
+use crate::ir::Statement;
+use crate::sccp::SccpResult;
+use crate::ssa::{SsaFunction, SsaStatement, Symbol, Version, defs_of_with_registry};
+
+/// A shared variable, or one element of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Place {
+    variable: String,
+    element: Option<String>,
+}
+
+/// How the key of an element starts and ends, as far as it is spelled out.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct KeyShape {
+    start: String,
+    end: String,
+}
+
+impl KeyShape {
+    fn of(key: &str) -> Self {
+        let start = key.split(['$', '[', '\\']).next().unwrap_or_default();
+        Self {
+            start: start.to_owned(),
+            end: key_end(key).to_owned(),
+        }
+    }
+
+    /// Whether keys of both shapes may be equal.
+    fn meets(&self, other: &Self) -> bool {
+        let starts = self.start.starts_with(&other.start) || other.start.starts_with(&self.start);
+        starts && (self.end.ends_with(&other.end) || other.end.ends_with(&self.end))
+    }
+
+    fn holds(&self, key: &str) -> bool {
+        key.starts_with(&self.start) && key.ends_with(&self.end)
+    }
+}
+
+/// The frame whose variables a function's plain names are.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Frame {
+    /// That of the global namespace, in the script the file is: what it stores
+    /// itself is not there before it.
+    Script,
+    /// The function's own, as in a procedure.
+    Local,
+    /// That of the namespace it runs in: a script or a `namespace eval` body.
+    Namespace,
+}
+
+/// The shared variables one function names.
+pub(crate) struct SharedNames {
+    places: FxHashMap<Symbol, Vec<Place>>,
+    /// The statements after which a name holds what other functions stored.
+    refreshing: FxHashSet<(BlockId, usize)>,
+    /// The definitions whose value another function may read.
+    left: BTreeSet<(Symbol, Version)>,
+    /// Those of statements that do not spell the name: what a called procedure
+    /// or an unread script may have written, which mostly has stored it itself.
+    inferred: BTreeSet<(Symbol, Version)>,
+    /// The arrays with an element the function names.
+    arrays: FxHashSet<Symbol>,
+    /// The definitions of an array that only show a write to one element.
+    echoes: FxHashSet<(Symbol, Version)>,
+    /// The key where a definition is of an element not known: a write to
+    /// `state(message,$id)` leaves `state(tls)` as it was.
+    shapes: FxHashMap<(Symbol, Version), KeyShape>,
+    /// The elements the function names of an array that it names in no other
+    /// way: `data($id,done)` never reads what `data($id,buffer)` holds.
+    named: FxHashMap<Symbol, Vec<KeyShape>>,
+    /// Whether it is the script the file is, which runs once.
+    is_script: bool,
+}
+
+impl SharedNames {
+    /// `None` where the function names no shared variable.
+    pub(crate) fn of(
+        (cfg, ssa, sccp): (&CfgFunction, &SsaFunction, &SccpResult),
+        registry: &CommandRegistry,
+        frame: Frame,
+        source: &str,
+    ) -> Option<Self> {
+        let places: FxHashMap<Symbol, Vec<Place>> = ssa
+            .var_names()
+            .iter()
+            .filter_map(|name| {
+                let places = places_of(name, cfg, &ssa.frame_links, frame);
+                (!places.is_empty()).then_some((ssa.var_symbol(name)?, places))
+            })
+            .collect();
+        if places.is_empty() {
+            return None;
+        }
+        let mut running: FxHashSet<(BlockId, usize)> = FxHashSet::default();
+        for (&id, block) in &ssa.blocks {
+            for (index, stmt) in block.statements.iter().enumerate() {
+                if runs_procedures(&stmt.statement, registry) {
+                    running.insert((id, index));
+                }
+            }
+        }
+        let unspelled = |stmt: &SsaStatement| {
+            // The names of a procedure's call are those the procedure writes.
+            let calls = matches!(&stmt.statement, Statement::Call { command, .. }
+                if registry.get(command).is_none());
+            let spelled = if calls {
+                Vec::new()
+            } else {
+                spelled_defs(&stmt.statement, registry)
+            };
+            let defs = stmt.defs.iter().map(|(&var, &version)| (var, version));
+            let is_spelled = |&(var, _): &(Symbol, Version)| {
+                let name = ssa.var_name(var);
+                spelled.iter().any(|spelled| spelled == name)
+            };
+            defs.filter(|def| !is_spelled(def)).collect::<Vec<_>>()
+        };
+        let statements = ssa.blocks.values().flat_map(|block| &block.statements);
+        let clobbers = ssa.value_clobbers.values().flat_map(HashMap::values);
+        let inferred: BTreeSet<_> = statements
+            .flat_map(unspelled)
+            .chain(clobbers.flatten().map(|(&var, &(_, fresh))| (var, fresh)))
+            .collect();
+        let left = left_versions((cfg, ssa, sccp), &places, &running, registry);
+        let binding = ssa.frame_links.iter().filter(|link| !link.writes_value);
+        let refreshing = running
+            .into_iter()
+            .chain(binding.map(|link| link.at))
+            .collect();
+        let shared_defs = |stmt: &SsaStatement| {
+            let defs = stmt.defs.iter().map(|(&var, &version)| (var, version));
+            defs.filter(|(var, _)| places.contains_key(var))
+                .collect::<Vec<_>>()
+        };
+        let echoes = ssa
+            .blocks
+            .values()
+            .flat_map(|block| &block.statements)
+            .flat_map(|stmt| {
+                let defs = shared_defs(stmt);
+                let spelled = if defs.is_empty() {
+                    Vec::new()
+                } else {
+                    spelled_defs(&stmt.statement, registry)
+                };
+                defs.into_iter()
+                    .filter(move |&(var, _)| writes_an_element(&spelled, ssa.var_name(var)))
+            })
+            .collect();
+        let statements = ssa.blocks.values().flat_map(|block| &block.statements);
+        let shapes = statements
+            .flat_map(|stmt| {
+                shared_defs(stmt).into_iter().filter_map(|def| {
+                    let name = written_element(&stmt.statement, ssa.var_name(def.0), registry)?;
+                    Some((def, KeyShape::of(key_of(name)?)))
+                })
+            })
+            .collect();
+        let arrays = places.keys().copied();
+        let arrays = arrays
+            .filter(|&var| is_array(ssa.var_name(var), ssa))
+            .collect();
+        let text = text_without_links(cfg, ssa, source);
+        let named = places.keys().filter_map(|&var| {
+            let shapes = named_elements(&text, ssa.var_name(var))?;
+            Some((var, shapes))
+        });
+        let named = named.collect();
+        let (inferred, left) = left.into_iter().partition(|def| inferred.contains(def));
+        Some(Self {
+            places,
+            refreshing,
+            left,
+            inferred,
+            arrays,
+            echoes,
+            shapes,
+            named,
+            is_script: frame == Frame::Script,
+        })
+    }
+
+    /// The variables the function names.
+    pub(crate) fn variables(&self) -> impl Iterator<Item = &str> {
+        let places = self.places.values().flatten();
+        places.map(|place| place.variable.as_str())
+    }
+}
+
+/// The taint of everything that is stored in each shared variable.
+#[derive(Default)]
+pub(crate) struct SharedStores(HashMap<String, Stored>);
+
+#[derive(Default)]
+struct Stored {
+    /// Of the elements with a computed key, by its shape; under `None` of the
+    /// variable itself.
+    whole: BTreeMap<Option<KeyShape>, TaintLattice>,
+    elements: HashMap<String, TaintLattice>,
+    /// Whether any of it is stored by a procedure, a callback or another body.
+    by_a_body: bool,
+}
+
+impl SharedStores {
+    /// Add what a function leaves, given its solved `taints`: what its own
+    /// statements write, or else what they are only `inferred` to. Returns the
+    /// variables whose taint has changed.
+    pub(crate) fn add<S: std::hash::BuildHasher>(
+        &mut self,
+        names: &SharedNames,
+        taints: &HashMap<ValueKey, TaintLattice, S>,
+        inferred: bool,
+    ) -> BTreeSet<String> {
+        let mut changed = BTreeSet::new();
+        for key in if inferred {
+            &names.inferred
+        } else {
+            &names.left
+        } {
+            let Some(taint) = taints.get(key).filter(|taint| taint.is_tainted()) else {
+                continue;
+            };
+            for place in &names.places[&key.0] {
+                if inferred {
+                    let known = self.of(place, None);
+                    let shown = known.join(*taint).with(TaintColour::NOT_MISREAD);
+                    if known.is_tainted() && shown == known.with(TaintColour::NOT_MISREAD) {
+                        continue;
+                    }
+                }
+                let stored = self.0.entry(place.variable.clone()).or_default();
+                let slot = if let Some(element) = &place.element {
+                    stored.elements.entry(element.clone()).or_default()
+                } else {
+                    let shape = names.shapes.get(key).cloned();
+                    stored.whole.entry(shape).or_default()
+                };
+                let joined = slot.join(*taint);
+                let is_new = joined != *slot;
+                *slot = joined;
+                if is_new || (!names.is_script && !stored.by_a_body) {
+                    stored.by_a_body |= !names.is_script;
+                    changed.insert(place.variable.clone());
+                }
+            }
+        }
+        changed
+    }
+
+    /// What `place` holds; of an array only the elements of the shapes `named`.
+    fn of(&self, place: &Place, named: Option<&[KeyShape]>) -> TaintLattice {
+        let Some(stored) = self.0.get(&place.variable) else {
+            return TaintLattice::clean();
+        };
+        let is_named = |matches: &dyn Fn(&KeyShape) -> bool| {
+            named.is_none_or(|shapes| shapes.iter().any(matches))
+        };
+        let mut taints: Vec<TaintLattice> = if let Some(element) = &place.element {
+            stored.elements.get(element).copied().into_iter().collect()
+        } else {
+            let some = stored.elements.iter();
+            some.filter(|(key, _)| is_named(&|shape| shape.holds(key)))
+                .map(|(_, taint)| taint.with(TaintColour::NOT_MISREAD))
+                .collect()
+        };
+        let is_known = place.element.is_none() && stored.elements.is_empty();
+        let is_read = |written: &Option<KeyShape>| match (written, &place.element) {
+            (None, _) => true,
+            (Some(written), Some(element)) => written.holds(element),
+            (Some(written), None) => is_named(&|shape| shape.meets(written)),
+        };
+        let whole = stored.whole.iter().filter(|(shape, _)| is_read(shape));
+        taints.extend(whole.map(|(shape, taint)| {
+            if is_known && shape.is_none() {
+                *taint
+            } else {
+                taint.with(TaintColour::NOT_MISREAD)
+            }
+        }));
+        taints
+            .into_iter()
+            .fold(TaintLattice::clean(), TaintLattice::join)
+    }
+}
+
+/// What other functions leave in the names of one.
+#[derive(Clone, Copy)]
+pub(crate) struct SharedTaints<'a> {
+    pub(crate) names: &'a SharedNames,
+    pub(crate) stores: &'a SharedStores,
+    /// Leave out of each array what its elements hold, so that a write to an
+    /// element not known (`array set state $x`) shows what it stores itself.
+    pub(crate) elements_apart: bool,
+}
+
+impl SharedTaints<'_> {
+    pub(super) fn of(self, var: Symbol) -> TaintLattice {
+        if self.elements_apart && self.is_array(var) {
+            return TaintLattice::clean();
+        }
+        let places = self.names.places.get(&var).into_iter().flatten();
+        let named = self.names.named.get(&var).map(Vec::as_slice);
+        places.fold(TaintLattice::clean(), |taint, place| {
+            taint.join(self.stores.of(place, named))
+        })
+    }
+
+    fn is_array(self, var: Symbol) -> bool {
+        let has_elements = |place: &Place| {
+            let stored = self.stores.0.get(&place.variable);
+            place.element.is_none() && stored.is_some_and(|stored| !stored.elements.is_empty())
+        };
+        self.names.arrays.contains(&var)
+            || self
+                .names
+                .places
+                .get(&var)
+                .into_iter()
+                .flatten()
+                .any(has_elements)
+    }
+
+    /// Whether the definition is left clean, being of an array for a write to
+    /// one element.
+    pub(super) fn leaves_out(self, def: (Symbol, Version)) -> bool {
+        self.elements_apart && self.names.echoes.contains(&def)
+    }
+
+    /// Whether the function may leave a tainted value in an element not known.
+    pub(crate) fn writes_arrays<S: std::hash::BuildHasher>(
+        self,
+        taints: &HashMap<ValueKey, TaintLattice, S>,
+    ) -> bool {
+        let mut defs = self.names.left.iter().chain(&self.names.inferred);
+        defs.any(|def| {
+            taints.get(def).is_some_and(|taint| taint.is_tainted()) && self.is_array(def.0)
+        })
+    }
+
+    /// Whether only the script itself, which runs once, taints the variable.
+    pub(super) fn is_own(self, var: Symbol) -> bool {
+        let mut places = self.names.places.get(&var).into_iter().flatten();
+        self.names.is_script
+            && places.all(|place| {
+                let stored = self.stores.0.get(&place.variable);
+                stored.is_none_or(|stored| !stored.by_a_body)
+            })
+    }
+
+    /// What the names a statement defines hold of others after it.
+    pub(super) fn after(self, at: (BlockId, usize), var: Symbol) -> TaintLattice {
+        if self.names.refreshing.contains(&at) {
+            self.of(var)
+        } else {
+            TaintLattice::clean()
+        }
+    }
+
+    /// The tainted names, for their values at entry.
+    pub(super) fn tainted(self) -> impl Iterator<Item = (Symbol, TaintLattice)> {
+        let is_there = move |place: &Place| {
+            let stored = self.stores.0.get(&place.variable);
+            !self.names.is_script || stored.is_some_and(|stored| stored.by_a_body)
+        };
+        let names = self.names.places.iter();
+        names
+            .filter(move |(_, places)| places.iter().any(is_there))
+            .map(|(var, _)| var)
+            .map(move |&var| (var, self.of(var)))
+            .filter(|(_, taint)| taint.is_tainted())
+    }
+
+    pub(crate) fn any(self) -> bool {
+        let mut names = self.names.places.keys();
+        names.any(|&var| self.of(var).is_tainted())
+    }
+}
+
+/// The variables `name` may stand for.
+fn places_of(name: &str, cfg: &CfgFunction, links: &[FrameLink], frame: Frame) -> Vec<Place> {
+    let (variable, element) = match source_element_key(name) {
+        Some(ElementKey::Literal { array, key }) => (array, Some(key.to_owned())),
+        Some(_) => return Vec::new(),
+        None => (name, None),
+    };
+    let namespace = cfg.variable_namespace.as_deref();
+    let mut variables: Vec<String> = Vec::new();
+    for link in links.iter().filter(|link| link.local == variable) {
+        if let Some(key) = &link.key {
+            variables.push(key.clone());
+        } else {
+            // A target named at run time: elements of one key are taken for one
+            // variable, whichever array it is.
+            variables.push(format!("\0 {variable}"));
+            if element.is_some() {
+                variables.push("\0".to_owned());
+            }
+        }
+    }
+    if variables.is_empty() {
+        if variable.starts_with("::") {
+            variables.push(namespace_cell_key("::", variable));
+        } else if frame != Frame::Local {
+            variables.push(match namespace {
+                Some(namespace) => namespace_cell_key(namespace, variable),
+                None => global_key(variable),
+            });
+        } else if variable.contains("::") {
+            variables.push(namespace_cell_key("::", variable));
+            variables.extend(namespace.map(|outer| namespace_cell_key(outer, variable)));
+        }
+    }
+    variables.sort_unstable();
+    variables.dedup();
+    variables
+        .into_iter()
+        .map(|variable| Place {
+            variable,
+            element: element.clone(),
+        })
+        .collect()
+}
+
+/// Whether `stmt` may run a procedure.
+fn runs_procedures(stmt: &Statement, registry: &CommandRegistry) -> bool {
+    match stmt {
+        Statement::Barrier { .. } => return true,
+        Statement::Call { command, .. } if registry.get(command).is_none() => return true,
+        _ => {}
+    }
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+    names_a_procedure(&embedded, registry)
+}
+
+fn names_a_procedure(
+    embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+    registry: &CommandRegistry,
+) -> bool {
+    embedded.all_commands().any(|words| {
+        words.first().is_some_and(|head| {
+            head.literal()
+                .is_none_or(|head| registry.get(head).is_none())
+        })
+    })
+}
+
+/// The definitions of the shared names that hold where the function ends, or
+/// where it may run another.
+fn left_versions(
+    (cfg, ssa, sccp): (&CfgFunction, &SsaFunction, &SccpResult),
+    places: &FxHashMap<Symbol, Vec<Place>>,
+    running: &FxHashSet<(BlockId, usize)>,
+    registry: &CommandRegistry,
+) -> BTreeSet<(Symbol, Version)> {
+    type Held = FxHashMap<Symbol, BTreeSet<Version>>;
+    let binding: FxHashSet<(BlockId, usize)> = ssa
+        .frame_links
+        .iter()
+        .filter(|link| !link.writes_value)
+        .map(|link| link.at)
+        .collect();
+    let mut left = BTreeSet::new();
+    let mut entry: FxHashMap<BlockId, Held> = FxHashMap::default();
+    let mut queue = vec![cfg.entry];
+    entry.insert(cfg.entry, Held::default());
+    while let Some(id) = queue.pop() {
+        let (Some(block), Some(ssa_block)) = (cfg.blocks.get(&id), ssa.blocks.get(&id)) else {
+            continue;
+        };
+        let mut held = entry[&id].clone();
+        let clobbers = ssa.value_clobbers.get(&id);
+        let mut leave =
+            |held: &Held| {
+                left.extend(held.iter().flat_map(|(&var, versions)| {
+                    versions.iter().map(move |&version| (var, version))
+                }));
+            };
+        for (index, stmt) in ssa_block.statements.iter().enumerate() {
+            if running.contains(&(id, index)) {
+                leave(&held);
+            }
+            // A name that a link binds holds what is stored already, but what
+            // it held stays in the variable it stood for.
+            if binding.contains(&(id, index)) {
+                let rebound = held.iter().filter(|(var, _)| places[*var].len() > 1);
+                leave(&rebound.map(|(&var, held)| (var, held.clone())).collect());
+            } else {
+                hold(stmt, &mut held, places, ssa, registry);
+            }
+            for (&var, &(_, fresh)) in clobbers.and_then(|at| at.get(&index)).into_iter().flatten()
+            {
+                if places.contains_key(&var) {
+                    held.entry(var).or_default().insert(fresh);
+                }
+            }
+        }
+        if let Some(Terminator::Branch { condition, .. }) = &block.terminator {
+            let embedded =
+                crate::ir_helpers::expression_command_substitutions(condition, registry, None);
+            if names_a_procedure(&embedded, registry) {
+                leave(&held);
+            }
+        }
+        let successors = cfg.block_successors(id);
+        if successors.is_empty() {
+            leave(&held);
+        }
+        for next in successors {
+            if !sccp.executable_blocks.contains(&next) {
+                continue;
+            }
+            let is_new = !entry.contains_key(&next);
+            let known = entry.entry(next).or_default();
+            let mut grown = is_new;
+            for (&var, versions) in &held {
+                let known = known.entry(var).or_default();
+                let before = known.len();
+                known.extend(versions);
+                grown |= known.len() != before;
+            }
+            if grown {
+                queue.push(next);
+            }
+        }
+    }
+    left
+}
+
+/// Move `held` over `stmt`. A definition replaces the others only where the
+/// statement spells the name; an array is no more than its elements where the
+/// statement writes one of those.
+fn hold(
+    stmt: &SsaStatement,
+    held: &mut FxHashMap<Symbol, BTreeSet<Version>>,
+    places: &FxHashMap<Symbol, Vec<Place>>,
+    ssa: &SsaFunction,
+    registry: &CommandRegistry,
+) {
+    if !stmt.defs.keys().any(|var| places.contains_key(var)) {
+        return;
+    }
+    let spelled = spelled_defs(&stmt.statement, registry);
+    for (&var, &version) in &stmt.defs {
+        if !places.contains_key(&var) {
+            continue;
+        }
+        let name = ssa.var_name(var);
+        let is_spelled = spelled.iter().any(|spelled| spelled == name);
+        if writes_an_element(&spelled, name) {
+            continue;
+        }
+        let versions = held.entry(var).or_default();
+        let replaces = is_spelled && !stmt.may_defs.contains(&var) && !is_array(name, ssa);
+        if replaces {
+            versions.clear();
+        }
+        versions.insert(version);
+    }
+}
+
+/// The source text the function's statements stand in, bar those that only
+/// link a name.
+fn text_without_links(cfg: &CfgFunction, ssa: &SsaFunction, source: &str) -> String {
+    let mut from = usize::MAX;
+    let mut to = 0;
+    let mut links = Vec::new();
+    for (&id, block) in &cfg.blocks {
+        let statements = block.statements.iter().map(Statement::span);
+        let end = block.terminator.as_ref().and_then(Terminator::span);
+        for span in statements.chain(end) {
+            from = from.min(span.start() as usize);
+            to = to.max(span.end() as usize);
+        }
+        let here = ssa.frame_links.iter().filter(|link| link.at.0 == id);
+        links.extend(here.filter(|link| !link.writes_value).filter_map(|link| {
+            let span = block.statements.get(link.at.1)?.span();
+            Some(span.start() as usize..span.end() as usize)
+        }));
+    }
+    links.sort_unstable_by_key(|link| link.start);
+    let mut text = String::new();
+    for link in links {
+        if link.start >= from {
+            text.push_str(source.get(from..link.start).unwrap_or_default());
+            text.push('\n');
+            from = link.end;
+        }
+    }
+    text.push_str(source.get(from..to).unwrap_or_default());
+    text
+}
+
+/// The shapes of the keys that `text` names elements of `array` with, or
+/// `None` where it also names the array itself.
+fn named_elements(text: &str, array: &str) -> Option<Vec<KeyShape>> {
+    if array.contains('(') {
+        return None;
+    }
+    let is_part = |c: char| c.is_alphanumeric() || c == '_';
+    let mut shapes = Vec::new();
+    for (at, _) in text.match_indices(array) {
+        let rest = &text[at + array.len()..];
+        if text[..at].ends_with(is_part) || rest.starts_with(is_part) {
+            continue;
+        }
+        let key = rest.strip_prefix('(')?;
+        let mut depth = 0_u32;
+        let end = key.find(|c: char| {
+            match c {
+                '(' => depth += 1,
+                ')' if depth == 0 => return true,
+                ')' => depth -= 1,
+                _ => {}
+            }
+            false
+        })?;
+        shapes.push(KeyShape::of(&key[..end]));
+    }
+    (!shapes.is_empty()).then_some(shapes)
+}
+
+/// The key in the name of an element.
+fn key_of(name: &str) -> Option<&str> {
+    let (_, key) = name.split_once('(')?;
+    Some(key.strip_suffix(')').unwrap_or(key))
+}
+
+/// The text that ends a key, after the last part of it that is computed.
+fn key_end(key: &str) -> &str {
+    let after_script = key.rfind([']', '\\']).map_or(0, |at| at + 1);
+    let Some(dollar) = key.rfind('$').filter(|&at| at >= after_script) else {
+        return &key[after_script..];
+    };
+    let name = &key[dollar + 1..];
+    if name.starts_with('{') {
+        return name.split_once('}').map_or("", |(_, end)| end);
+    }
+    name.trim_start_matches(|c: char| c.is_alphanumeric() || c == '_' || c == ':')
+}
+
+/// Whether `spelled` is an element with a computed key (`data($token,stream)`)
+/// and the array has its taint only from writes to elements whose keys end
+/// differently (`data($token,buffer)`).
+pub(super) fn holds_other_elements(
+    spelled: &str,
+    array: Symbol,
+    (ssa, registry): (&SsaFunction, &CommandRegistry),
+    is_tainted: impl Fn(&(Symbol, Version)) -> bool,
+) -> bool {
+    let Some(end) = key_of(spelled).map(key_end) else {
+        return false;
+    };
+    if end.is_empty() || is_tainted(&(array, 0)) {
+        return false;
+    }
+    let name = ssa.var_name(array);
+    let statements = ssa.blocks.values().flat_map(|block| &block.statements);
+    let mut writes = statements.filter(|stmt| {
+        let version = stmt.defs.get(&array);
+        version.is_some_and(|&version| is_tainted(&(array, version)))
+    });
+    writes.all(|stmt| {
+        written_element(&stmt.statement, name, registry)
+            .and_then(key_of)
+            .map(key_end)
+            .is_some_and(|other| !other.ends_with(end) && !end.ends_with(other))
+    })
+}
+
+/// The one element of `array` that `stmt` writes, as it spells that.
+fn written_element<'a>(
+    stmt: &'a Statement,
+    array: &str,
+    registry: &CommandRegistry,
+) -> Option<&'a str> {
+    let names: Vec<&str> = match stmt {
+        Statement::AssignConst { name, .. }
+        | Statement::AssignExpr { name, .. }
+        | Statement::AssignValue { name, .. }
+        | Statement::Incr { name, .. } => vec![name],
+        Statement::Call { command, args, .. } => {
+            let words: Vec<&str> = args.iter().map(String::as_str).collect();
+            registry
+                .arg_indices_for_role(command, &words, ArgRole::VarWrite)
+                .into_iter()
+                .filter_map(|index| words.get(index).copied())
+                .collect()
+        }
+        _ => return None,
+    };
+    let &[name] = names.as_slice() else {
+        return None;
+    };
+    name.strip_prefix(array)?.starts_with('(').then_some(name)
+}
+
+/// The names `stmt` spells for what it writes. A call lists the array for an
+/// element (`append state(a) $x`), whose key its words tell.
+fn spelled_defs(stmt: &Statement, registry: &CommandRegistry) -> Vec<String> {
+    let mut defs = defs_of_with_registry(stmt, Some(registry));
+    let Statement::Call { command, args, .. } = stmt else {
+        return defs;
+    };
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    let written = registry.arg_indices_for_role(command, &words, ArgRole::VarWrite);
+    let mut elements: BTreeSet<&str> = BTreeSet::new();
+    let mut arrays: BTreeSet<&str> = BTreeSet::new();
+    let mut others: BTreeSet<&str> = BTreeSet::new();
+    for word in written.into_iter().filter_map(|index| words.get(index)) {
+        if let Some(ElementKey::Literal { array, .. }) = source_element_key(word) {
+            elements.insert(word);
+            arrays.insert(array);
+        } else {
+            others.insert(word.split('(').next().unwrap_or(word));
+        }
+    }
+    defs.retain(|name| !arrays.contains(name.as_str()) || others.contains(name.as_str()));
+    defs.extend(elements.into_iter().map(str::to_owned));
+    defs
+}
+
+/// Whether a statement that spells the names `spelled` writes an element of
+/// `array`, and not the array itself.
+fn writes_an_element(spelled: &[String], array: &str) -> bool {
+    let is_element = |name: &String| {
+        matches!(source_element_key(name),
+            Some(ElementKey::Literal { array: written, .. }) if written == array)
+    };
+    !spelled.iter().any(|name| name == array) && spelled.iter().any(is_element)
+}
+
+fn is_array(name: &str, ssa: &SsaFunction) -> bool {
+    ssa.var_names().iter().any(|other| {
+        other
+            .strip_prefix(name)
+            .is_some_and(|rest| rest.starts_with('('))
+    })
+}

@@ -611,7 +611,8 @@ impl<'a> UnseenView<'a> {
 
     /// Whether such a write may be what sets `name` for a read there, on every
     /// path that would find it unset. A script that is run-time data counts as
-    /// a store of any name, where it stands.
+    /// a store of any name, where it stands; a write through a link to a
+    /// computed name does wherever it may come first.
     #[must_use]
     pub(crate) fn may_supply_by_name(
         self,

@@ -1858,22 +1858,9 @@ impl EvaluatedCommandSubstitutions {
             .is_empty()
     }
 
-    /// Whether the taint that these commands leave takes solving them as
-    /// scripts of their own. A package's command may leave a variable the value
-    /// it held, which the names it writes do not tell.
-    pub(crate) fn needs_solving(&self, registry: &CommandRegistry) -> bool {
-        let of_a_package = |words: &&Vec<CommandWord>| {
-            words.first().is_some_and(|head| {
-                registry
-                    .get(&head.text)
-                    .is_some_and(|spec| spec.tcllib_package.is_some())
-            })
-        };
-        self.writes_in_body(registry)
-            || !variable_write_effects_from_commands(
-                self.all_commands().filter(of_a_package),
-                registry,
-            )
+    /// Whether any of the commands writes a name.
+    pub(crate) fn writes(&self, registry: &CommandRegistry) -> bool {
+        !variable_write_effects_from_commands(self.all_commands(), registry)
             .names
             .is_empty()
     }

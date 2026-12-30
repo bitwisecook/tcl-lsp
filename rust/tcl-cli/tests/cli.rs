@@ -1680,10 +1680,10 @@ fn diag_drops_w002_for_a_proc_another_input_defines() {
 }
 
 fn computed_source_call_rows(scratch: &Scratch) -> Vec<(String, String, u64, u64)> {
-    // W300 is the separate security check for a substituted source argument.
+    // W300 and T100 are the separate security checks of a source argument.
     diag_rows_in(scratch, &["main.tcl"])
         .into_iter()
-        .filter(|(_, code, _, _)| code != "W300")
+        .filter(|(_, code, _, _)| code != "W300" && code != "T100")
         .collect()
 }
 

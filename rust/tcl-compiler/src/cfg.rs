@@ -513,9 +513,11 @@ pub struct Function {
     /// they reach may, by the statement's span.
     pub(crate) arm_unbinds: FxHashMap<Span, std::collections::BTreeSet<String>>,
     /// The words of each condition or dispatch, by the span of its definition
-    /// point, whose substitutions hold a script that writes a name in a body
-    /// (`if {[if $c {set l 4}] ne ""}`).
+    /// point, whose substitutions write a name (`if {[gets $f line] >= 0}`).
     pub(crate) script_words: FxHashMap<Span, Vec<crate::ir_helpers::WordStep>>,
+    /// Those of [`Self::script_words`] that write one in a body
+    /// (`if {[if $c {set l 4}] ne ""}`), or through a procedure.
+    pub(crate) body_script_words: FxHashSet<Span>,
     /// The names each statement or condition reads only because its write of
     /// them may not happen (`$c && [set k 2]`), by the span of its definition
     /// point. Such a read keeps the store before it, and uses the value only
@@ -662,6 +664,7 @@ impl Function {
             caught_steps: FxHashMap::default(),
             arm_unbinds: FxHashMap::default(),
             script_words: FxHashMap::default(),
+            body_script_words: FxHashSet::default(),
             kept_reads: FxHashMap::default(),
             elsewhere_writes: FxHashMap::default(),
             elsewhere_unseen: FxHashSet::default(),

@@ -53,6 +53,10 @@ impl Links {
         }
     }
 
+    pub fn in_root_frame(&self) -> bool {
+        self.root
+    }
+
     /// The spelling `name` is kept under.
     pub fn spelling<'n>(&self, name: &'n str) -> &'n str {
         if self.root {

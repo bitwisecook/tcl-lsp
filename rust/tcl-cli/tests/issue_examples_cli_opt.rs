@@ -387,6 +387,24 @@ fn a_double_complement_keeps_its_error_3655() {
     ]);
 }
 
+/// Arithmetic on a boolean word raises (#3682).
+#[test]
+fn arithmetic_on_a_boolean_word_keeps_its_error_3682() {
+    let programs: Vec<String> = ["+$b", "$b + 0", "$b * 1", "$b - 0", "0 + $b", "$b ** 1"]
+        .iter()
+        .map(|sum| {
+            format!(
+                "proc p {{}} {{set b true; return [expr {{{sum}}}]}}\n\
+                 proc q {{x}} {{set b no; if {{$x}} {{set b $x}}; return [expr {{{sum}}}]}}\n\
+                 proc r {{x}} {{set b [expr {{$x == 1}}]; return [expr {{{sum}}}]}}\n\
+                 puts [catch p m]:$m\nputs [catch {{q 0}} m]:$m\nputs [catch {{q 1}} m]:$m[r 1]\n"
+            )
+        })
+        .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike(&programs);
+}
+
 /// A constant condition of an inner choice has the outer choice return its
 /// grouped constant as written, so the condition stays a variable (#3678).
 #[test]

@@ -245,6 +245,8 @@ struct Uses {
     unspelled: Unspelled,
     /// The variables of another frame it writes by a qualified name.
     written: FxHashSet<String>,
+    /// Those it writes in the frame it runs in, if that is the global one.
+    unqualified: FxHashSet<String>,
     /// Those it links, which a write through the link may set.
     linked: FxHashSet<String>,
     /// The scripts it runs whose writers the index does not hold: one its
@@ -329,9 +331,10 @@ fn containers(name: &str) -> impl Iterator<Item = &str> {
     std::iter::once(name).chain((array != name).then_some(array))
 }
 
-/// Whether the constant `expr` is certain to divide by zero.
-fn divides_by_zero(expr: &ExprNode, policy: FoldPolicy) -> bool {
-    let value = |expr: &ExprNode| eval_tcl_expr_with_policy(expr, &Env::new(), policy);
+/// Whether `expr`, whose variables hold what `env` says, is certain to divide
+/// by zero.
+pub(super) fn divides_by_zero(expr: &ExprNode, env: &Env, policy: FoldPolicy) -> bool {
+    let value = |expr: &ExprNode| eval_tcl_expr_with_policy(expr, env, policy);
     match expr {
         ExprNode::Binary {
             op: BinOp::Div | BinOp::Mod,
@@ -341,7 +344,7 @@ fn divides_by_zero(expr: &ExprNode, policy: FoldPolicy) -> bool {
             matches!(value(left), Some(TclValue::Int(_)))
                 && matches!(value(right), Some(TclValue::Int(0)))
         }
-        ExprNode::Unary { operand, .. } => divides_by_zero(operand, policy),
+        ExprNode::Unary { operand, .. } => divides_by_zero(operand, env, policy),
         _ => false,
     }
 }
@@ -1228,7 +1231,7 @@ impl<'a> Guards<'a> {
         if eval_tcl_expr_with_policy(&expr, &Env::new(), policy).is_some() {
             Some(false)
         } else {
-            divides_by_zero(&expr, policy).then_some(true)
+            divides_by_zero(&expr, &Env::new(), policy).then_some(true)
         }
     }
 
@@ -2024,6 +2027,12 @@ impl<'a> Guards<'a> {
             })
     }
 
+    /// Whether `head`, called at `at`, is a procedure of the document.
+    pub(super) fn defines(&self, head: &str, at: u32) -> bool {
+        let call = (self.namespace_at(at), head.to_owned());
+        !self.index().called(&call).is_empty()
+    }
+
     /// Whether `head`, called at `at`, is a procedure of the document that may
     /// use a variable its caller has.
     pub(super) fn procedure_reaches_caller(&self, head: &str, at: u32) -> bool {
@@ -2314,8 +2323,11 @@ impl<'a> Guards<'a> {
                     uses.unspelled = Unspelled::Written;
                 }
             }
+            let name = identities(&word, literal, namespace).0;
             if is_qualified(base(&word).as_bytes()) {
-                uses.written.insert(identities(&word, literal, namespace).0);
+                uses.written.insert(name);
+            } else if namespace == "::" && !links {
+                uses.unqualified.insert(name);
             }
         }
     }
@@ -2583,6 +2595,77 @@ impl<'a> Guards<'a> {
                 || Rc::clone(namespace),
                 |name| qualify(namespace, name).into(),
             )
+    }
+
+    /// The namespace whose variables a script of `head args`, called in
+    /// `namespace`, sees: the global one for `uplevel #0`.
+    pub(super) fn namespace_run_in(&self, namespace: &str, head: &str, args: &[&str]) -> Rc<str> {
+        let global = (self.registry.frame_effect(head))
+            .is_some_and(|effect| effect.resolve_in(args, self.registry).0.is_global_frame());
+        if global {
+            return "::".into();
+        }
+        self.inner_namespace(&namespace.into(), head, args)
+    }
+
+    /// The variables that the scripts of the command at `command`, run in the
+    /// frame of `namespace`, may write by names that mean the same in every
+    /// frame, as the global frame's own do, or `None` if its text doesn't show them.
+    pub(super) fn written_by_command(
+        &self,
+        command: Span,
+        namespace: &str,
+    ) -> Option<FxHashSet<String>> {
+        let mut uses = Uses::default();
+        for found in self.commands(self.slice(command), 0) {
+            let own = self.namespace_at(command.start());
+            self.command_uses(&found, None, &own, command.start(), 0, &mut uses);
+        }
+        if uses.unspelled == Unspelled::Written {
+            return None;
+        }
+        if namespace == "::" {
+            uses.written.extend(std::mem::take(&mut uses.unqualified));
+        }
+        self.written_with_calls(&uses)
+    }
+
+    /// The variables that the document's procedure `head`, called at `at`, may
+    /// write by names that mean the same in every frame.
+    pub(super) fn written_by_call(&self, head: &str, at: u32) -> Option<FxHashSet<String>> {
+        let mut uses = Uses::default();
+        uses.commands
+            .insert((self.namespace_at(at), head.to_owned()));
+        self.written_with_calls(&uses)
+    }
+
+    /// What `uses` writes in another frame, and the document's procedures it
+    /// calls do, or `None` where one computes such a name.
+    fn written_with_calls(&self, uses: &Uses) -> Option<FxHashSet<String>> {
+        let index = self.index();
+        let mut written: FxHashSet<String> =
+            uses.written.iter().chain(&uses.linked).cloned().collect();
+        let mut seen: FxHashSet<Call> = FxHashSet::default();
+        let mut calls: Vec<Call> = uses.commands.iter().cloned().collect();
+        while let Some(call) = calls.pop() {
+            for id in index.called(&call) {
+                let definer = &index.definers[id];
+                let uses = self.span_uses(definer.command, Skip::Defined, true, &definer.namespace);
+                let own = |name: &&String| {
+                    let mut writers = index.writers(name);
+                    writers.any(|writer| {
+                        let writer = &index.definers[writer];
+                        !writer.links && index.procedure_of(writer.scope) == Some(id)
+                    })
+                };
+                written.extend(uses.names.iter().filter(own).cloned());
+                written.extend(uses.written.iter().chain(&uses.linked).cloned());
+                let new = uses.commands.iter().cloned();
+                calls.extend(new.filter(|call| seen.insert(call.clone())));
+            }
+        }
+        let known = written.iter().all(|name| !is_dynamic_word(base(name)));
+        known.then_some(written)
     }
 
     fn script_uses(&self, script: &str, namespace: &Rc<str>, at: u32, depth: u32, uses: &mut Uses) {
@@ -2866,10 +2949,8 @@ impl<'a> Guards<'a> {
     }
 
     fn builtin(&self, head: &str, at: u32) -> Option<&'a CommandSpec> {
-        match self.analyser.head_identities.verdict_at(head, at) {
-            HeadVerdict::Builtin(target) => self.registry.get(&target),
-            _ => None,
-        }
+        let command = (self.analyser.head_identities).called_command_at(self.registry, head, at)?;
+        self.registry.get(command)
     }
 
     fn index(&self) -> &Index {
