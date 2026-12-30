@@ -168,7 +168,7 @@ impl<'p> Scan<'p, '_> {
     /// Whether the name can be one word of code or of a list where it stands,
     /// and not a part of another word such as `<name>` or `name.tcl`.
     /// A member has no qualified name, so `ns::name` is not one.
-    fn is_element(&self, place: &Place<'_>) -> bool {
+    pub(super) fn is_element(&self, place: &Place<'_>) -> bool {
         let source = self.file.document.source;
         let qualified = matches!(
             self.program.target.kind,
@@ -204,12 +204,16 @@ impl<'p> Scan<'p, '_> {
         self.file.document.source[place.span.end() as usize..].starts_with("::")
     }
 
+    /// Whether the name is a part of a pattern such as `*name*`.
+    pub(super) fn in_a_pattern(&self, place: &Place<'_>) -> bool {
+        let source = self.file.document.source;
+        source[place.span.end() as usize..].starts_with(['*', '?'])
+            || source[..self.path_of(place).0 as usize].ends_with(['*', '?'])
+    }
+
     pub(super) fn case_verdict(&self, place: &Place<'_>) -> Verdict {
-        let after = &self.file.document.source[place.span.end() as usize..];
-        let in_pattern = after.starts_with(['*', '?'])
-            || self.file.document.source[..self.path_of(place).0 as usize].ends_with(['*', '?']);
         match self.text_verdict(place) {
-            Verdict::Harmless if !in_pattern => Verdict::Harmless,
+            Verdict::Harmless if !self.in_a_pattern(place) => Verdict::Harmless,
             _ => Verdict::Case,
         }
     }
@@ -306,7 +310,7 @@ impl<'p> Scan<'p, '_> {
     }
 
     /// Whether a command that only shows its text to a reader gets the word.
-    fn is_shown(&self, place: &Place<'_>) -> bool {
+    pub(super) fn is_shown(&self, place: &Place<'_>) -> bool {
         let head = place.statement.command.name();
         let tail = tcl_syntax::naming::key_tail(head);
         let is_own = || {

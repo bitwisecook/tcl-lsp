@@ -1215,6 +1215,8 @@ fn spec_may_have_arg_role(spec: &CommandSpec, role: ArgRole) -> bool {
             .clause_grammar
             .is_some_and(|grammar| grammar.may_assign(role))
         || spec.repeated_args.iter().any(|layout| layout.role == role)
+        || role == ArgRole::CommandPrefix
+            && (!spec.command_prefixes.is_empty() || spec.command_prefix_resolver.is_some())
         || options_may_have_role(spec.options, role)
         || spec.command_forms.iter().any(|form| {
             form.arg_roles.iter().any(|(_, found)| *found == role)
@@ -1230,6 +1232,8 @@ fn subcommand_may_have_arg_role(sub: &crate::spec::SubCommand, role: ArgRole) ->
             .clause_grammar
             .is_some_and(|grammar| grammar.may_assign(role))
         || sub.repeated_args.iter().any(|layout| layout.role == role)
+        || role == ArgRole::CommandPrefix
+            && (!sub.command_prefixes.is_empty() || sub.command_prefix_resolver.is_some())
         || options_may_have_role(sub.options, role)
 }
 
@@ -10374,6 +10378,19 @@ mod tests {
         let mut out = Vec::new();
         push_option_value_roles(&mut out, options, args, 0, &|wanted| wanted == role);
         out.into_iter().map(|(index, _)| index).collect()
+    }
+
+    #[test]
+    fn a_command_prefix_position_counts_as_a_possible_role() {
+        let reg = CommandRegistry::build_default();
+        for (command, takes_one) in [
+            ("tcltest::customMatch", true),
+            ("trace", true),
+            ("string", false),
+        ] {
+            let found = reg.may_have_arg_role(command, ArgRole::CommandPrefix);
+            assert_eq!(found, takes_one, "{command}");
+        }
     }
 
     #[test]

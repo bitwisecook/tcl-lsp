@@ -344,3 +344,84 @@ fn a_procedure_given_to_an_imported_command_of_a_package_refuses() {
         refused(&format!("{imports}{program}"), "same", "");
     }
 }
+
+#[test]
+fn a_name_behind_the_first_word_of_a_list_refuses_where_the_list_is_used() {
+    let work = "proc other {} {}\nproc |work {} {puts w}\n";
+    for used in [
+        "foreach h {other work} {$h}\n",
+        "foreach h [split other,work ,] {$h}\n",
+        "set p {work fresh}; rename {*}$p\n",
+        "set c {x work}; rename [lindex $c 1] fresh\n",
+        "try {set x {other work}} on ok {l} {[lindex $l 1]}\n",
+    ] {
+        refused(&format!("{work}{used}"), "w", "line 3");
+    }
+    becomes(
+        "proc |work {} {}\nputs {other work}\nset l {other work}\nputs $l\n",
+        "w",
+        "proc w {} {}\nputs {other work}\nset l {other work}\nputs $l\n",
+    );
+    refused(
+        "namespace eval |box {proc get {} {puts g}}\nforeach n {q box} {${n}::get}\n",
+        "w",
+        "line 2",
+    );
+}
+
+#[test]
+fn a_dictionary_key_that_dict_with_makes_a_global_variable_refuses() {
+    refused(
+        "set d {n 1 val 2}\ndict with d {puts $|val}\n",
+        "w",
+        "line 2",
+    );
+}
+
+#[test]
+fn an_error_message_that_the_program_expects_refuses() {
+    let work = "proc |work {{n 1}} {}\n";
+    for compared in [
+        "catch {work 1 2} m; puts [expr {$m eq {wrong # args: should be \"work ?n?\"}}]\n",
+        "catch {work 1 2} m; puts [string match {*be \"work *} $m]\n",
+        "try {work 1 2} on error {m} {puts [string match {*be \"work *} $m]}\n",
+    ] {
+        refused(&format!("{work}{compared}"), "w", "line 2");
+    }
+}
+
+#[test]
+fn a_name_in_the_options_or_the_expected_result_of_a_test_refuses() {
+    let start =
+        "package require tcltest\nnamespace import ::tcltest::*\nproc |mk {{n 1}} {return $n}\n";
+    for test in [
+        "set o {-setup {set x 1} -cleanup mk}; test a-1 d -body {set v 1} {*}$o\n",
+        "proc t {n args} {test $n d {*}$args}; t a-1 -body {mk 1} -result 1\n",
+        "set b {mk 1}; set o {-result 1}; test a-1 d {*}$o -body $b\n",
+        "test a-1 d -body {mk 1 2} -returnCodes error -result {*mk*} -match glob\n",
+        "test a-1 d -body {info commands mk} -result mk\n",
+    ] {
+        refused(&format!("{start}{test}"), "w", "line 4");
+    }
+    becomes(
+        &format!("{start}test a-1 {{mk works}} -body {{mk 1}} -result 1\n"),
+        "w",
+        &format!(
+            "{}test a-1 {{mk works}} -body {{w 1}} -result 1\n",
+            start.replace("|mk", "w")
+        ),
+    );
+}
+
+#[test]
+fn a_test_in_a_file_without_the_import_runs_its_body() {
+    for (program, place) in [
+        ("proc |mk {} {}\nset b mk\ntest a-1 d -body $b\n", "line 2"),
+        (
+            "proc |cmp {a b} {}\nproc mode {n c} {customMatch $n $c}\nmode near cmp\n",
+            "line 3",
+        ),
+    ] {
+        refused(program, "w", place);
+    }
+}

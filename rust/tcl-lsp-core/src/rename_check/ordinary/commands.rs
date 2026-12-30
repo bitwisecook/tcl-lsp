@@ -223,6 +223,8 @@ impl Scan<'_, '_> {
         let Some(expected) = spec.and_then(|spec| spec.expected_completion.as_ref()) else {
             return false;
         };
+        // Behind the quotation mark that message names another procedure.
+        let is_other_usage = Self::word(statement, place.index).contains(USAGE);
         let calls_it = || {
             let span = statement.command.span;
             let mut edits = self.file.edits.iter();
@@ -232,7 +234,9 @@ impl Scan<'_, '_> {
         // The first two words are the test's name and its description.
         place.index > 2
             && !self.runs(statement, place.index)
-            && !shown()
+            && !is_other_usage
+            && !self.is_shown(place)
+            && (self.is_element(place) || self.in_a_pattern(place))
             && (calls_it() || texts.iter().any(|word| word == expected.codes_option))
     }
 
