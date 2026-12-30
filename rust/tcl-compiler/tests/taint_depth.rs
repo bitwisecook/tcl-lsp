@@ -1568,3 +1568,48 @@ mod interproc_depth {
         assert!(ws.iter().any(|w| w.sink_command == "eval"));
     }
 }
+
+mod settling {
+    use super::*;
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    /// The warnings for `src`, the same in many runs, each of which gives the
+    /// hash tables another order.
+    fn settled(src: &'static str) -> Vec<TaintWarning> {
+        let (send, receive) = mpsc::channel();
+        std::thread::spawn(move || {
+            let first = warns(src, D);
+            for _ in 0..60 {
+                assert_eq!(warns(src, D), first);
+            }
+            send.send(first)
+        });
+        let limit = Duration::from_mins(2);
+        receive.recv_timeout(limit).expect("the analysis ends")
+    }
+
+    #[test]
+    fn a_procedure_that_calls_itself_with_differently_proved_values() {
+        let warnings = settled(
+            "proc walk {dir n} {\n    if {$n == 0} { return }\n    \
+             walk [file normalize $dir] [expr {$n - 1}]\n    walk $n 0\n    eval $dir\n}\n\
+             walk [gets stdin] 3\n",
+        );
+        assert!(warnings.iter().any(|w| w.variable == "dir"));
+    }
+
+    #[test]
+    fn a_loop_whose_rounds_leave_differently_proved_values() {
+        settled(
+            "if [_] {\n  foreach b {1 2} {}\n  for {} {} {} {}\n\
+             while {} {foo; set a [expr $a+2]; append a [join {a b} -]; \
+             catch {incr b 2; puts \"$a\"} m; incr i}\n}; if [_] {}\n",
+        );
+        let warnings = settled(
+            "set a [gets stdin]\nset b /x\nwhile {[foo]} {\n    set t $a\n    set a $b\n    \
+             set b $t\n    catch {incr b 2; foo}\n    set b [file normalize $b]\n    eval $a\n}\n",
+        );
+        assert!(warnings.iter().any(|w| w.variable == "a"));
+    }
+}

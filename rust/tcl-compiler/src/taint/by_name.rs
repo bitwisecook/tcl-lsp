@@ -48,6 +48,16 @@ pub struct NamedPlace {
     from: Vec<(Input, TaintLattice)>,
 }
 
+impl NamedPlace {
+    /// The place, tainted without a proof.
+    pub(crate) fn unproven(self) -> Self {
+        Self {
+            base: TaintLattice::tainted(),
+            ..self
+        }
+    }
+}
+
 /// A value the caller has.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Input {
