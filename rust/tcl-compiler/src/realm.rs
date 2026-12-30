@@ -643,6 +643,49 @@ impl CommandBindingRealm {
         }
     }
 
+    /// The registry command a call of `head` at `at` runs, if it runs one:
+    /// [`Self::verdict_at`], or the target of an import that may not have been
+    /// made, as in `if {"::tcltest" ni [namespace children]} {…}`, when nothing
+    /// else in the document binds the name. Without the import the call fails,
+    /// so this is for reading what the call does, never for replacing it.
+    #[must_use]
+    pub fn called_command_at<'a>(
+        &'a self,
+        commands: &CommandRegistry,
+        head: &'a str,
+        at: u32,
+    ) -> Option<&'a str> {
+        match self.fact_at(head, at) {
+            Some(FactBinding::Spec(key)) => Some(key.name()),
+            Some(FactBinding::TakenOver | FactBinding::Deleted | FactBinding::Vacated) => None,
+            None if commands.get(head).is_some() => Some(head),
+            Some(FactBinding::Ambiguous) if commands.get(head).is_some() => None,
+            None => self.only_possible_import(head, at).or(Some(head)),
+            Some(FactBinding::Ambiguous) => self.only_possible_import(head, at),
+        }
+    }
+
+    fn only_possible_import(&self, head: &str, at: u32) -> Option<&str> {
+        let facts = self.facts_for_spelling(head)?;
+        let view = self.view(at);
+        let latest = facts
+            .iter()
+            .filter(|fact| {
+                let scope = self.scope_name(fact.scope);
+                view.sees(fact.body, fact.from, fact.seq)
+                    && (scope.is_none() || scope == view.namespace)
+            })
+            .max_by_key(|fact| (fact.body.is_some(), fact.from))?;
+        let mut bindings = facts
+            .iter()
+            .map(|fact| fact.binding)
+            .filter(|binding| !matches!(binding, FactBinding::Ambiguous | FactBinding::Vacated));
+        let Some(first @ FactBinding::Spec(key)) = bindings.next() else {
+            return None;
+        };
+        (latest.conditional && bindings.all(|binding| binding == first)).then(|| key.name())
+    }
+
     /// The realm's [`BindingKnowledge`] for `head` at byte offset `at` —
     /// the document's facts composed over the environment — the one `exists`
     /// answer for head-identity consumers:
@@ -2133,6 +2176,35 @@ namespace import tcltest::test\ntest top\n";
         assert_eq!(
             resolved_at(&map, src, "testIterations"),
             RealmBinding::Command("unchanged")
+        );
+    }
+
+    #[test]
+    fn a_conditional_import_is_what_a_call_runs_3093() {
+        let commands = tcl_registry::model::ingress::static_context_for("tcl").commands();
+        let header = "if {$new} {namespace import ::tcltest::*}\n";
+        let called = |src: &str| {
+            let at = u32::try_from(src.rfind("test a").unwrap()).unwrap();
+            let map = map_for(src);
+            assert!(
+                !matches!(map.verdict_at("test", at), HeadVerdict::Builtin(name) if name != "test")
+            );
+            map.called_command_at(commands, "test", at)
+                .map(str::to_owned)
+        };
+        let import = Some("tcltest::test".to_owned());
+        assert_eq!(called(&format!("{header}test a")), import);
+        assert_ne!(
+            called(&format!("{header}namespace forget ::tcltest::test\ntest a")),
+            import
+        );
+        assert_ne!(
+            called(&format!("{header}interp alias {{}} test {{}} mine\ntest a")),
+            import
+        );
+        assert_ne!(
+            called(&format!("namespace eval n {{{header}}}\ntest a")),
+            import
         );
     }
 
