@@ -1,0 +1,8 @@
+$ (cd run/wrt; python3 p.py 17/24 vm-p7 vm-p2 rs-p7 rs-p2)
+8.5 7338 306 skip 0
+  vm-p7 wrong 7 [('C.uplevel', 1), ('C.clock scan', 1), ('C.clock foo', 1), ('C.dict keys', 1), ('C.linsert {a b c}', 1), ('C.::tcl::mathop::+ 1', 1), ('E.4', 1)]
+  vm-p2 wrong 9 [('C.uplevel', 1), ('C.clock scan', 1), ('C.clock foo', 1), ('C.dict keys', 1), ('C.chan foo', 1), ('C.if', 1), ('C.linsert {a b c}', 1), ('C.::tcl::mathop::+ 1', 1), ('E.4', 1)]
+  rs-p7 wrong 7 [('C.uplevel', 1), ('C.clock scan', 1), ('C.clock foo', 1), ('C.dict keys', 1), ('C.linsert {a b c}', 1), ('E.4', 1), ('F.log', 1)]
+  rs-p2 wrong 9 [('C.uplevel', 1), ('C.clock scan', 1), ('C.clock foo', 1), ('C.dict keys', 1), ('C.if', 1), ('C.linsert {a b c}', 1), ('E.4', 1), ('F.log', 1), ('U.te', 1)]
+  worse than rs-p2 1 ['C.194.5']
+[exit 0, 23 s]

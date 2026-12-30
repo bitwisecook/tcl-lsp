@@ -1,0 +1,8 @@
+$ (cd run/wrt; python3 p.py 17/24 vm-p7 vm-p2 rs-p7 rs-p2)
+8.4 7199 300 skip 0
+  vm-p7 wrong 12 [('C.namespace children', 1), ('C.namespace parent', 1), ('C.uplevel', 1), ('C.linsert {a b c}', 1), ('E.3', 1), ('E.4', 1), ('E.5', 1), ('E.10', 1), ('E.11', 1), ('E.12', 1), ('E.13', 1), ('F.exp', 1)]
+  vm-p2 wrong 14 [('C.namespace children', 1), ('C.namespace parent', 1), ('C.uplevel', 1), ('C.clock scan', 1), ('C.linsert {a b c}', 1), ('E.3', 1), ('E.4', 1), ('E.5', 1), ('E.10', 1), ('E.11', 1), ('E.12', 1), ('E.13', 1), ('F.exp', 1), ('T.te', 1)]
+  rs-p7 wrong 11 [('C.namespace children', 1), ('C.namespace parent', 1), ('C.uplevel', 1), ('C.linsert {a b c}', 1), ('E.3', 1), ('E.4', 1), ('E.10', 1), ('E.11', 1), ('E.12', 1), ('E.13', 1), ('F.exp', 1)]
+  rs-p2 wrong 12 [('C.namespace children', 1), ('C.namespace parent', 1), ('C.uplevel', 1), ('C.clock scan', 1), ('C.linsert {a b c}', 1), ('E.3', 1), ('E.4', 1), ('E.10', 1), ('E.11', 1), ('E.12', 1), ('E.13', 1), ('F.exp', 1)]
+  worse than rs-p2 1 ['E.5.22']
+[exit 0, 23 s]
