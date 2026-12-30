@@ -6978,7 +6978,7 @@
   },
   {
     "number": 3650,
-    "state": "open",
+    "state": "closed",
     "title": "`file copy` of a directory or a read-only file fails on Windows (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3650",
     "added_after_initial_inventory": true

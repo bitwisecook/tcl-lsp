@@ -42,7 +42,6 @@
 3618	Methods and constructors have no signature help, thin hover, and completion and definition gaps (2.2.8)
 3619	TclOO errors that Tcl always raises are not reported (2.2.8)
 3625	tclvm needs 1.6 seconds to source tcltest.tcl, almost all of it in the compiler's whole-file analyses
-3650	`file copy` of a directory or a read-only file fails on Windows (2.2.8)
 3659	`info frame` lines are too low after a backslash-newline in a body (both runtimes)
 3669	No E002/E003 for a script written as one word or with `list` inside brackets (`puts [eval g]`)
 3673	W210 misses a read after `if {[catch {…}]} {puts bad}` when the caught script fails before its write

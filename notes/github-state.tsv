@@ -988,7 +988,7 @@ issue	github_state	state_reason	labels	audit_status
 3645	closed	completed		verified complete
 3647	closed	completed		verified complete
 3649	closed	completed		verified complete
-3650	open			reported
+3650	closed	completed		reported
 3651	closed	completed		verified complete
 3653	closed	completed		verified complete
 3654	closed	completed		verified complete
