@@ -430,6 +430,14 @@ fn word_is_static_braced(kinds: &[TokenType], single: &[bool], idx: usize) -> bo
     idx < kinds.len() && idx < single.len() && single[idx] && kinds[idx] == TokenType::Str
 }
 
+/// Whether a wrapper's members belong to the class object, not its instances.
+fn moves_off_the_instances(wrapper: &tcl_registry::definer::MemberSpec) -> bool {
+    wrapper
+        .wrapper_shift
+        .and_then(|shift| shift.receiver)
+        .is_some_and(|receiver| receiver != MemberReceiver::Instance)
+}
+
 /// `SegmentedCommand` variant of [`word_is_static_braced`]: word
 /// `idx` is a single braced-literal (`Str`) token.
 fn seg_word_is_static_braced(seg: &SegmentedCommand, idx: usize) -> bool {
@@ -4399,10 +4407,7 @@ impl<'r> Lowerer<'r> {
                         // are lifted.
                         let wrapped_call = DefinerCall { ..*call };
                         let empty = HashSet::new();
-                        let moves_off_the_instances = member
-                            .wrapper_shift
-                            .and_then(|shift| shift.receiver)
-                            .is_some_and(|receiver| receiver != MemberReceiver::Instance);
+                        let moves_off_the_instances = moves_off_the_instances(member);
                         let ivars = if moves_off_the_instances {
                             &empty
                         } else {

@@ -677,9 +677,9 @@ mod tests {
 
     /// The arity and class verdicts `WorkspaceView` gives `uri`.
     fn cross_file_codes(docs: &[(&str, &str)], uri: &str) -> Vec<DiagCode> {
-        let analyses: Vec<_> = docs.iter().map(|&(doc, src)| (doc, analyse(src))).collect();
+        let documents: Vec<_> = docs.iter().map(|&(doc, src)| (doc, analyse(src))).collect();
         let index = crate::workspace_index::WorkspaceIndex::from_documents(
-            analyses.iter().map(|(doc, analysis)| (*doc, analysis)),
+            documents.iter().map(|(doc, analysis)| (*doc, analysis)),
         );
         let view = WorkspaceView {
             index: &index,

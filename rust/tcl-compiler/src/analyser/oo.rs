@@ -640,6 +640,10 @@ fn member_label(member: &MemberSpec, keyword: &str, args: &[String]) -> String {
     format!("<{keyword}>")
 }
 
+/// The words of one member declaration, their tokens, and whether all words
+/// are known.
+type MemberCall<'a> = (&'a [String], &'a [Token], bool);
+
 impl Analyser {
     /// Walk the body of a ``oo::class create`` / ``oo::define``
     /// block, populating `class_def` from each subcommand.
@@ -1472,7 +1476,7 @@ impl Analyser {
         let expanded =
             expand_wrapper_block_members(&self.source, grammar, texts, argv, self.lexer_config());
         let words_known = !has_unspliceable_expansion(cmd);
-        let member_calls: Vec<(&[String], &[Token], bool)> = expanded.as_ref().map_or_else(
+        let member_calls: Vec<MemberCall<'_>> = expanded.as_ref().map_or_else(
             || vec![(written, argv, words_known)],
             |inner| {
                 inner
@@ -1481,9 +1485,38 @@ impl Analyser {
                     .collect()
             },
         );
-        for (texts, argv, words_known) in member_calls {
+        self.collect_definition_member_calls(
+            (grammar, side),
+            (&member_calls, expanded.is_some()),
+            class_def,
+            scope_path,
+            definer_disabled,
+            bodies,
+        );
+        collect_class_level_bodies(
+            grammar,
+            texts,
+            argv,
+            Some(self.analysis_context().context().authoring_query()),
+            &mut bodies.accessors,
+            &mut bodies.initialisers,
+        );
+    }
+
+    /// The members one definition command declares: itself, or, `from_block`,
+    /// the commands of its wrapper's block.
+    fn collect_definition_member_calls(
+        &mut self,
+        (grammar, side): (&DefinitionBodyGrammar, TclOoDefinitionSide),
+        (calls, from_block): (&[MemberCall<'_>], bool),
+        class_def: &mut ClassDef,
+        scope_path: &[usize],
+        definer_disabled: bool,
+        bodies: &mut CollectedDefinitionBodies,
+    ) {
+        for (texts, argv, words_known) in calls.iter().copied() {
             let canonical = self.canonical_definition_words((grammar, side), texts);
-            if expanded.is_some()
+            if from_block
                 && let Some((index, resolved)) =
                     self.definition_prefix_command((grammar, side), (texts, &canonical), Some(1))
             {
@@ -1518,14 +1551,6 @@ impl Analyser {
                 bodies,
             );
         }
-        collect_class_level_bodies(
-            grammar,
-            texts,
-            argv,
-            Some(self.analysis_context().context().authoring_query()),
-            &mut bodies.accessors,
-            &mut bodies.initialisers,
-        );
     }
 
     fn collect_resolved_definition_member(
