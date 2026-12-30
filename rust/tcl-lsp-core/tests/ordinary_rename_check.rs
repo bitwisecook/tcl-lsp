@@ -696,19 +696,19 @@ fn a_name_that_a_child_interpreter_uses_refuses() {
 
 #[test]
 fn a_parameter_that_the_program_asks_for_refuses() {
-    let calc = "proc calc {n {cnt 2}} {expr {$n+$|cnt}}\n";
+    let calc = "proc calc {n {|cnt 2}} {expr {$n+$cnt}}\n";
     for call in [
         "info default calc cnt v",
         "set x cnt; info default calc $x v",
         "if {\"cnt\" in [info args calc]} {puts yes}",
         "lsearch [info args calc] cnt",
     ] {
-        refused(&format!("{calc}{call}\n"), "x", "line 2");
+        refused(&format!("{calc}{call}\n"), "w", "line 2");
     }
     becomes(
         &format!("{calc}info default calc n v\nputs cnt\n"),
-        "x",
-        "proc calc {n {x 2}} {expr {$n+$x}}\ninfo default calc n v\nputs cnt\n",
+        "w",
+        "proc calc {n {w 2}} {expr {$n+$w}}\ninfo default calc n v\nputs cnt\n",
     );
 }
 

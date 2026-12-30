@@ -901,3 +901,16 @@ eval {n go a}
     lines.sort_unstable();
     assert_eq!(lines, [1, 2]);
 }
+
+#[test]
+fn a_procedure_of_another_file_is_not_renamed_with_one_of_a_namespace() {
+    let mut lsp = Lsp::tcl();
+    let (main, lib) = (unique_uri("tcl"), unique_uri("tcl"));
+    lsp.open_ready(&lib, "proc work a {return $a}\n");
+    lsp.open_ready(
+        &main,
+        "eval [list work 3]\nnamespace eval app {proc work a {return new$a}}\n",
+    );
+    let refusal = lsp.rename_error(&main, 0, 12, "fresh").to_string();
+    assert!(refusal.contains("line 2"), "{refusal}");
+}

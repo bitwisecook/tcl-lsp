@@ -124,7 +124,16 @@ pub(in crate::rename_check) fn compared_pattern_loses_it(
             let (word, ..) = patterns_of(file, statement)
                 .into_iter()
                 .find(|(_, kind, pattern)| loses_it(*kind, pattern))?;
-            let span = statement.command.argv[word].span;
+            let argv = &statement.command.argv;
+            let compares_a_value = (1..argv.len()).any(|index| {
+                index != word
+                    && argv[index].kind != TokenType::Str
+                    && is_dynamic_word(&statement.command.texts[index])
+            });
+            if !compares_a_value {
+                return None;
+            }
+            let span = argv[word].span;
             flow.get_or_insert_with(|| Flow::of(program))
                 .is_compared_with_names(index, span.start())
                 .then(|| Finding {

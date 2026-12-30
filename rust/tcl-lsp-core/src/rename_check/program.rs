@@ -18,6 +18,7 @@
 
 //! The program a rename works on, and what it renames.
 
+use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 
 use tcl_compiler::analyser::class_hierarchy::{ClassHierarchy, build_class_hierarchy};
@@ -45,6 +46,24 @@ pub(super) struct File<'a> {
     pub(super) document: Document<'a>,
     pub(super) edits: Vec<Span>,
     pub(super) statements: Vec<Statement>,
+    pub(super) elsewhere: OnceCell<Elsewhere>,
+}
+
+/// The words of a file that run as scripts somewhere else.
+pub(super) struct Elsewhere {
+    /// In a namespace that the analysis doesn't see.
+    pub(super) namespaces: Vec<Span>,
+    /// In another interpreter.
+    pub(super) children: Vec<Span>,
+}
+
+/// What a check asks for each place, and only the whole program answers.
+#[derive(Default)]
+pub(super) struct Answers {
+    /// The commands that make interpreters.
+    pub(super) makers: OnceCell<Vec<String>>,
+    pub(super) asks_for_the_parameter: OnceCell<bool>,
+    pub(super) runs_a_value_elsewhere: OnceCell<bool>,
 }
 
 /// Gives a command that comes from a `namespace import` of a package its whole
@@ -210,6 +229,7 @@ pub(super) struct Program<'a> {
     pub(super) files: Vec<File<'a>>,
     pub(super) hierarchy: ClassHierarchy,
     pub(super) target: Target,
+    pub(super) answers: Answers,
 }
 
 impl<'a> Program<'a> {
@@ -230,6 +250,7 @@ impl<'a> Program<'a> {
             files,
             hierarchy,
             target,
+            answers: Answers::default(),
         })
     }
 
@@ -499,6 +520,7 @@ impl<'a> File<'a> {
                 })
                 .collect(),
             statements: Vec::new(),
+            elsewhere: OnceCell::new(),
         }
     }
 }

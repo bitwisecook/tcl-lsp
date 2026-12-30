@@ -28,13 +28,14 @@ use crate::rename_check::new_name::{Taken, in_files};
 use crate::rename_check::program::{Kind, Program, Statement};
 use tcl_compiler::analyser::program_objects::is_in_this_document;
 use tcl_compiler::naming::is_dynamic_word;
+use tcl_lexer::Span;
 use tcl_registry::definer::MemberEffect;
 use tcl_registry::{ArgRole, Traits};
 use tcl_syntax::naming::{key_tail, qualify};
 
 const EXPECTED: &str = "the program compares the error message or the result with this text";
 
-const ANOTHER: &str = "this is another procedure with the same last name";
+const ANOTHER: &str = "another command with this name is defined here";
 
 const USAGE: &str = "wrong # args: should be ";
 
@@ -97,17 +98,25 @@ pub(in crate::rename_check) fn command_in_the_way(
     .map(|(file, span)| (file, Some(span), "a command that is called here".to_owned()))
 }
 
-/// An edited definition of another procedure than the renamed one, with the same
-/// last word: `proc a::name` for `name`.
+/// An edited definition of another procedure with the same last word, as
+/// `proc a::name` is for `name`, or an ensemble that has the procedure's name.
 pub(in crate::rename_check) fn edits_another_definition(program: &Program<'_>) -> Option<Finding> {
     let Kind::Procedure(command) = &program.target.kind else {
         return None;
     };
     in_files(program, |file| {
-        let mut known = file.document.analysis.all_procs.iter();
-        known
+        let analysis = file.document.analysis;
+        let another = analysis
+            .all_procs
+            .iter()
             .find(|(name, procedure)| *name != command && file.is_edited(procedure.name_span))
-            .map(|(_, procedure)| procedure.name_span)
+            .map(|(_, procedure)| procedure.name_span);
+        another.or_else(|| {
+            let mut ensembles = analysis.ensembles.iter();
+            ensembles
+                .find(|record| record.ensemble == *command)
+                .map(|record| Span::new(record.at, record.at + 1))
+        })
     })
     .map(|(file, span)| Finding {
         file,

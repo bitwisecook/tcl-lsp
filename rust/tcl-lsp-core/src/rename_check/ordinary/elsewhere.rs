@@ -27,7 +27,7 @@ use crate::member_sites::contains;
 use crate::rename_check::Finding;
 use crate::rename_check::leftovers::{Place, RUN, Scan, Verdict, is_object_word};
 use crate::rename_check::new_name::in_files;
-use crate::rename_check::program::{File, Kind, Program, Statement};
+use crate::rename_check::program::{Elsewhere, File, Kind, Program, Statement};
 use tcl_compiler::analyser::{ScopeKind, is_unknown_namespace, runs_in_unknown_namespace};
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_compiler::segmenter::SegmentedCommand;
@@ -51,49 +51,62 @@ impl Scan<'_, '_> {
             || self.enters_a_namespace_after(0, offset)
     }
 
-    /// Whether a statement behind `start` runs the script at `offset` in a
-    /// namespace that the analysis doesn't see.
+    /// Whether a word behind `start` runs the script at `offset` in a namespace
+    /// that the analysis doesn't see.
     pub(super) fn enters_a_namespace_after(&self, start: u32, offset: u32) -> bool {
-        self.file.statements.iter().any(|statement| {
-            statement.command.span.start() >= start
-                && contains(statement.command.span, offset)
-                && (self.enters_a_namespace_unseen(statement, offset)
-                    || self.passed_call(statement).is_some_and(|call| {
-                        self.enters_a_namespace_unseen(&call.statement, offset)
-                    }))
+        let mut words = self.elsewhere().namespaces.iter();
+        words.any(|word| word.start() >= start && contains(*word, offset))
+    }
+
+    fn elsewhere(&self) -> &Elsewhere {
+        self.file.elsewhere.get_or_init(|| {
+            let mut found = Elsewhere {
+                namespaces: Vec::new(),
+                children: Vec::new(),
+            };
+            for statement in &self.file.statements {
+                self.add_unseen_namespaces(statement, &mut found.namespaces);
+                if let Some(call) = self.passed_call(statement) {
+                    self.add_unseen_namespaces(&call.statement, &mut found.namespaces);
+                }
+                let words = statement.command.argv.iter().enumerate().skip(1);
+                let scripts = words.filter(|(index, _)| self.runs_in_a_child(statement, *index));
+                found.children.extend(scripts.map(|(_, word)| word.span));
+            }
+            found
         })
     }
 
-    /// Whether `offset` stands in the script of a `namespace inscope`, or of a
-    /// `namespace eval` whose script is no single word.
-    fn enters_a_namespace_unseen(&self, statement: &Statement, offset: u32) -> bool {
-        let command = &statement.command;
+    /// Adds the scripts of a `namespace inscope`, or of a `namespace eval` whose
+    /// script is no single word.
+    fn add_unseen_namespaces(&self, statement: &Statement, found: &mut Vec<Span>) {
+        let argv = &statement.command.argv;
         if statement.definition.is_some() {
-            return false;
+            return;
         }
-        let Some(index) = command
-            .argv
-            .iter()
-            .rposition(|token| token.span.start() <= offset)
-        else {
-            return false;
+        let is_name = |index: &usize| self.has_role(statement, *index, &[ArgRole::NamespaceName]);
+        let Some(name) = (1..argv.len()).find(is_name) else {
+            return;
         };
-        let word = &command.argv[index];
-        let enters = matches!(word.kind, TokenType::Str | TokenType::Esc)
-            && self.runs(statement, index)
-            && (1..index).any(|name| self.has_role(statement, name, &[ArgRole::NamespaceName]));
-        if !enters {
-            return false;
-        }
         let analysis = self.file.document.analysis;
-        let is_seen = |body: Span| overlap(body, word.span) && contains(body, offset);
-        let in_scope = find_in_scopes(&analysis.global_scope, 0, &mut |scope| {
-            let body = scope.body_span.filter(|body| is_seen(*body))?;
-            (scope.kind == ScopeKind::Namespace && body.start() >= command.span.start())
+        let start = statement.command.span.start();
+        for (index, word) in argv.iter().enumerate().skip(name + 1) {
+            if !matches!(word.kind, TokenType::Str | TokenType::Esc) || !self.runs(statement, index)
+            {
+                continue;
+            }
+            let in_scope = find_in_scopes(&analysis.global_scope, 0, &mut |scope| {
+                let body = scope.body_span?;
+                (scope.kind == ScopeKind::Namespace
+                    && body.start() >= start
+                    && overlap(body, word.span))
                 .then_some(())
-        });
-        let mut overrides = analysis.namespace_overrides.iter();
-        in_scope.is_none() && !overrides.any(|(body, _)| is_seen(*body))
+            });
+            let mut overrides = analysis.namespace_overrides.iter();
+            if in_scope.is_none() && !overrides.any(|(body, _)| overlap(*body, word.span)) {
+                found.push(word.span);
+            }
+        }
     }
 
     /// Whether `path` can find the renamed name, because its namespace is
@@ -107,7 +120,7 @@ impl Scan<'_, '_> {
     /// Whether the text at the place can run in a namespace that isn't seen
     /// there: `apply [list {} {work 1} app]`.
     pub(super) fn is_a_text_for_elsewhere(&self, place: &Place<'_>) -> bool {
-        let runs_a_value = |scan: &Scan<'_, '_>, statement: &Statement| {
+        let runs = |scan: &Scan<'_, '_>, statement: &Statement| {
             let argv = &statement.command.argv;
             (1..argv.len())
                 .filter(|index| {
@@ -122,20 +135,27 @@ impl Scan<'_, '_> {
                             })
                 })
         };
-        !self.path_of(place).1.starts_with("::")
-            && matches!(self.text_verdict(place), Verdict::Text)
-            && self.program.files.iter().any(|file| {
+        let runs_a_value = || {
+            self.program.files.iter().any(|file| {
                 let scan = Scan {
                     program: self.program,
                     file,
                 };
                 file.statements.iter().any(|statement| {
-                    runs_a_value(&scan, statement)
+                    runs(&scan, statement)
                         || scan
                             .passed_call(statement)
-                            .is_some_and(|call| runs_a_value(&scan, &call.statement))
+                            .is_some_and(|call| runs(&scan, &call.statement))
                 })
             })
+        };
+        !self.path_of(place).1.starts_with("::")
+            && matches!(self.text_verdict(place), Verdict::Text)
+            && *self
+                .program
+                .answers
+                .runs_a_value_elsewhere
+                .get_or_init(runs_a_value)
     }
 
     /// The call that the words of the statement belong to: `work 1` of
@@ -233,14 +253,24 @@ impl Scan<'_, '_> {
         if !is_unknown || operation.is_empty() || self.receiver(statement).is_some() {
             return None;
         }
-        self.program.files.iter().find_map(|file| {
-            file.statements.iter().find_map(|creating| {
-                let spec = registry.get(creating.command.name())?;
-                let created = spec.resolve_subcommand(Self::word(creating, 1))?;
-                created.defines_command_at?;
-                spec.resolve_subcommand(operation)
-            })
-        })
+        let makers = self.program.answers.makers.get_or_init(|| {
+            let mut found: Vec<String> = Vec::new();
+            let statements = self.program.files.iter().flat_map(|file| &file.statements);
+            for statement in statements {
+                let name = statement.command.name();
+                let makes = registry
+                    .get(name)
+                    .and_then(|spec| spec.resolve_subcommand(Self::word(statement, 1)))
+                    .is_some_and(|sub| sub.defines_command_at.is_some());
+                if makes && !found.iter().any(|known| known == name) {
+                    found.push(name.to_owned());
+                }
+            }
+            found
+        });
+        makers
+            .iter()
+            .find_map(|name| registry.get(name)?.resolve_subcommand(operation))
     }
 
     /// Whether the word at `index` is a script for another interpreter.
@@ -272,15 +302,8 @@ impl Scan<'_, '_> {
 
     /// Whether `offset` stands in a script for another interpreter.
     pub(super) fn is_in_a_child(&self, offset: u32) -> bool {
-        self.file.statements.iter().any(|statement| {
-            let command = &statement.command;
-            contains(command.span, offset)
-                && command
-                    .argv
-                    .iter()
-                    .rposition(|token| token.span.start() <= offset)
-                    .is_some_and(|index| self.runs_in_a_child(statement, index))
-        })
+        let mut scripts = self.elsewhere().children.iter();
+        scripts.any(|script| contains(*script, offset))
     }
 
     /// The verdict on a word of a call that the statement passes on.
@@ -338,6 +361,9 @@ impl Scan<'_, '_> {
         }
         let index = (1..statement.command.argv.len())
             .find(|index| self.has_role(statement, *index, &[ArgRole::CommandName]))?;
+        if !self.is_a_parameter(cell) {
+            return None;
+        }
         let procedure = Self::word(statement, index);
         let found = self.called_procedure(procedure, statement.command.span.start());
         let is_ours = found.is_none_or(|name| {
@@ -385,6 +411,21 @@ impl Scan<'_, '_> {
             .then(|| call_from(statement, 1))
     }
 
+    fn is_a_parameter(&self, cell: &Cell) -> bool {
+        let Cell::Local { uri, body } = cell else {
+            return false;
+        };
+        let name = &self.program.target.name;
+        let mut files = self.program.files.iter().filter(|file| file.uri == uri);
+        files.any(|file| {
+            let mut procedures = file.document.analysis.all_procs.values();
+            procedures.any(|procedure| {
+                procedure.body_span == *body
+                    && procedure.params.iter().any(|param| param.name == *name)
+            })
+        })
+    }
+
     /// Whether the statement lists the parameters of the procedure.
     pub(super) fn lists_the_parameters(&self, cell: &Cell, statement: &Statement) -> bool {
         self.asks_for_parameters(cell, statement).is_some()
@@ -399,22 +440,36 @@ impl Scan<'_, '_> {
 
     /// The verdict on a place where the variable itself is not in reach.
     pub(super) fn verdict_on_a_parameter(&self, cell: &Cell, place: &Place<'_>) -> Verdict {
-        let is_asked_for = self.program.files.iter().any(|file| {
-            let scan = Scan {
-                program: self.program,
-                file,
-            };
-            let asks = |statement: &Statement| scan.asks_for_parameters(cell, statement).is_some();
-            file.statements.iter().any(|statement| {
-                asks(statement)
-                    || scan.listed_call(statement).is_some_and(|call| asks(&call))
-                    || scan
-                        .passed_call(statement)
-                        .is_some_and(|call| asks(&call.statement))
+        if !self.is_a_parameter(cell) {
+            return Verdict::Harmless;
+        }
+        let asks_for_it = || {
+            self.program.files.iter().any(|file| {
+                let scan = Scan {
+                    program: self.program,
+                    file,
+                };
+                let asks =
+                    |statement: &Statement| scan.asks_for_parameters(cell, statement).is_some();
+                file.statements.iter().any(|statement| {
+                    asks(statement)
+                        || scan.listed_call(statement).is_some_and(|call| asks(&call))
+                        || scan
+                            .passed_call(statement)
+                            .is_some_and(|call| asks(&call.statement))
+                })
             })
-        });
+        };
         match self.text_verdict(place) {
-            Verdict::Text if is_asked_for => Verdict::Text,
+            Verdict::Text
+                if *self
+                    .program
+                    .answers
+                    .asks_for_the_parameter
+                    .get_or_init(asks_for_it) =>
+            {
+                Verdict::Text
+            }
             _ => Verdict::Harmless,
         }
     }

@@ -180,9 +180,9 @@ pub fn refusal(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<Rena
         .or_else(|| ordinary::edits_a_call_of_an_ensemble(&program))
         .or_else(|| ordinary::is_listed_beside_a_map(&program))
         .or_else(|| ordinary::pattern_loses_it(&program, new_name))
-        .or_else(|| ordinary::compared_pattern_loses_it(&program, new_name))
         .or_else(|| leftovers::find(&program))
         .or_else(|| leftovers::uncertain_edit(&program))
+        .or_else(|| ordinary::compared_pattern_loses_it(&program, new_name))
         .or_else(|| measured::find(&program))?;
     Some(finding.refusal(&program, new_name))
 }
