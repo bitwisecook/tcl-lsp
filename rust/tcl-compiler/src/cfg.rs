@@ -523,6 +523,9 @@ pub struct Function {
     /// point. Such a read keeps the store before it, and uses the value only
     /// where something reads what the write leaves.
     pub(crate) kept_reads: FxHashMap<Span, std::collections::BTreeSet<String>>,
+    /// The names of the function's
+    /// [`crate::ir::SyntheticMarker::GuessedNames`] markers.
+    pub(crate) guessed_names: std::collections::BTreeSet<String>,
     /// The names each statement or condition defines only because code that
     /// its substitutions run in another frame may touch them (`[namespace eval
     /// q {set a 1}]`), by the span of its definition point. Such code may
@@ -666,6 +669,7 @@ impl Function {
             script_words: FxHashMap::default(),
             body_script_words: FxHashSet::default(),
             kept_reads: FxHashMap::default(),
+            guessed_names: std::collections::BTreeSet::new(),
             elsewhere_writes: FxHashMap::default(),
             elsewhere_unseen: FxHashSet::default(),
             unseen_in_text: false,

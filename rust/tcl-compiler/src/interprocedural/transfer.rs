@@ -1362,6 +1362,7 @@ impl<'a> ModuleProcedures<'a> {
                     | SyntheticMarker::ArmWrites
                     | SyntheticMarker::FrameLink
                     | SyntheticMarker::PassedNames
+                    | SyntheticMarker::GuessedNames
                     | SyntheticMarker::ScriptLinks,
                 ) => return None,
                 Some(_) => {}

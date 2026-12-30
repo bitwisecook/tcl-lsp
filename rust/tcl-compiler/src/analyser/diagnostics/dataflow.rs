@@ -2616,6 +2616,12 @@ fn is_unread(
                 if fu.ssa.is_call_merge(&site.variable, site.phi_version) {
                     continue;
                 }
+                // A guess reads the name, so it can be all that a merge is for.
+                if fu.cfg.guessed_names.contains(&chain.key.0) {
+                    let merged = (site.variable.clone(), site.phi_version);
+                    pending.extend(fu.def_use.chains.get(&merged));
+                    continue;
+                }
                 return false;
             }
             if is_overwritten(fu, &chain.key.0, site, registry) {
@@ -2649,20 +2655,22 @@ fn is_overwritten(
 }
 
 /// The version of `name` that the statement at `site` leaves, where it reads
-/// the one before only because its write may not happen.
+/// the one before only because its write may not happen, or because a computed
+/// word may be the name.
 fn version_left_by_kept_read(
     fu: &crate::compilation_unit::FunctionUnit,
     name: &str,
     site: &crate::def_use::UseSite,
 ) -> Option<crate::ssa::Version> {
-    if site.kind != crate::def_use::UseKind::VariableName || fu.cfg.kept_reads.is_empty() {
-        return None;
-    }
     let index = usize::try_from(site.statement_index).ok()?;
     let block = fu.ssa.blocks.get(&fu.ssa.block_id(&site.block)?)?;
     let statement = block.statements.get(index)?;
-    let kept = fu.cfg.kept_reads.get(&statement.statement.span())?;
-    if !kept.contains(name) {
+    let may_pass_by = crate::ssa::is_guessed_names_marker(&statement.statement)
+        || (site.kind == crate::def_use::UseKind::VariableName
+            && (fu.cfg.kept_reads)
+                .get(&statement.statement.span())
+                .is_some_and(|kept| kept.contains(name)));
+    if !may_pass_by {
         return None;
     }
     statement.defs.get(&fu.ssa.var_symbol(name)?).copied()

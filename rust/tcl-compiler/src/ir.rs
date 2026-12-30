@@ -497,6 +497,10 @@ pub enum SyntheticMarker {
     /// may-definitions, as [`Self::ArmWrites`]'s are, and read-before-set
     /// takes them as set.
     PassedNames,
+    /// The names a computed word of such a call may be. They are
+    /// may-definitions for every rewrite, and the warnings about unset and
+    /// unused variables pass over them.
+    GuessedNames,
     /// The links and variable traces the scripts of an opaque `catch` or `try`
     /// make, which outlast the statement and are lowered nowhere else: each
     /// name with the kinds of access that see it

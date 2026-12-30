@@ -1250,6 +1250,17 @@ fn add_arm_may_defs(
     if crate::ssa::is_passed_names_marker(&s.statement) {
         return;
     }
+    if crate::ssa::is_guessed_names_marker(&s.statement) {
+        for (symbol, &version) in &s.defs {
+            if let Some(&prior) = s.uses.get(symbol) {
+                may_defs.insert(
+                    (fu.ssa.var_name(*symbol).to_owned(), version),
+                    (block, prior),
+                );
+            }
+        }
+        return;
+    }
     let unbinds = fu.cfg.arm_unbinds.get(&s.statement.span());
     // A base the statement refreshes only for an element it may write reads
     // its prior version for liveness alone: it stays the definition it is here.
