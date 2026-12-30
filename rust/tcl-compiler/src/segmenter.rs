@@ -540,6 +540,12 @@ pub fn body_text_in_region<'t>(
     if text.len() == region_end.saturating_sub(base) {
         return text;
     }
+    // Text longer than what is left of the document cannot be all of it.
+    let text = if (base..=source.len()).contains(&region_end) {
+        &text[..text.floor_char_boundary(source.len() - base)]
+    } else {
+        text
+    };
     contiguous_prefix(source, base, text)
 }
 
