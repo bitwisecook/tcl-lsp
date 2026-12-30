@@ -1202,11 +1202,7 @@ pub fn render_expr(node: &ExprNode) -> String {
 #[must_use]
 pub fn render_result_expr(node: &ExprNode) -> String {
     match node {
-        ExprNode::CompiledWord { text, .. }
-            if text.starts_with(|first: char| first.is_ascii_digit())
-                && !text.ends_with(char::is_whitespace)
-                && crate::number::parse_whole(text).is_some() =>
-        {
+        ExprNode::CompiledWord { text, .. } if is_number_in_every_release(text) => {
             format!("({text})")
         }
         ExprNode::CompiledWord {
@@ -1223,6 +1219,27 @@ pub fn render_result_expr(node: &ExprNode) -> String {
         }
         _ => render_expr(node),
     }
+}
+
+/// Whether every release reads `text` as an unsigned number without its quotes.
+/// `08` is one from 9.0 and an invalid bareword before, as `0d9` and `1_0` are,
+/// and 8.4 rejects one that is out of range.
+fn is_number_in_every_release(text: &str) -> bool {
+    let digits = |part: &str| part.bytes().all(|byte| byte.is_ascii_digit());
+    if let Some(hex) = text.strip_prefix("0x") {
+        return (1..=8).contains(&hex.len()) && hex.bytes().all(|byte| byte.is_ascii_hexdigit());
+    }
+    let (mantissa, exponent) = text.split_once(['e', 'E']).unwrap_or((text, "0"));
+    let exponent = exponent.strip_prefix(['+', '-']).unwrap_or(exponent);
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    (1..=9).contains(&whole.len())
+        && digits(whole)
+        && digits(fraction)
+        && (1..=2).contains(&exponent.len())
+        && digits(exponent)
+        && (whole == "0"
+            || !whole.starts_with('0')
+            || (whole == text && whole.bytes().all(|byte| byte < b'8')))
 }
 
 /// Get the string form of an expression.
