@@ -54,7 +54,8 @@ pub use emitter::{codegen_function, codegen_module, codegen_module_with_command_
 pub use tcl_bytecode::*;
 pub use tcl_bytecode::{format, layout};
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::rc::Rc;
 
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
@@ -296,7 +297,7 @@ pub struct CodegenCtx<'r> {
     /// The spans of the commands the release evaluates without compiling
     /// them: the top level's own commands where the module says so
     /// ([`crate::ir::Module::top_level_evaluation`]), and none elsewhere.
-    pub(crate) direct_commands: Vec<Span>,
+    pub(crate) direct_commands: Rc<HashSet<Span>>,
     /// Whether the block being emitted runs a script body the release
     /// evaluates without compiling it (8.4's `eval` and `uplevel`).
     pub(crate) direct_body: bool,
@@ -412,7 +413,7 @@ impl<'r> CodegenCtx<'r> {
             source: "".into(),
             line_index: None,
             current_span_is_command: false,
-            direct_commands: Vec::new(),
+            direct_commands: Rc::default(),
             direct_body: false,
             direct_body_commands: Vec::new(),
             expr_depth: 0,
