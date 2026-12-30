@@ -44,7 +44,10 @@ def tclsh(text, version):
         try:
             run = subprocess.run(
                 [f"tclsh{version}", str(script)],
-                capture_output=True, text=True, timeout=10, cwd=directory,
+                capture_output=True,
+                text=True,
+                timeout=10,
+                cwd=directory,
             )
         except subprocess.TimeoutExpired:
             return ["timeout", "", ""]
@@ -55,7 +58,9 @@ def tclsh(text, version):
 def reports(tcl, version, path):
     run = subprocess.run(
         [tcl, "diag", "--json", "--dialect", f"tcl{version}", str(path)],
-        capture_output=True, text=True, timeout=120,
+        capture_output=True,
+        text=True,
+        timeout=120,
     )
     found = set()
 
@@ -82,7 +87,9 @@ def changed_by(tcl, version, text, before):
             source.write_text(text)
             run = subprocess.run(
                 [tcl, *arguments, "--dialect", f"tcl{version}", str(source)],
-                capture_output=True, text=True, timeout=120,
+                capture_output=True,
+                text=True,
+                timeout=120,
             )
             after = run.stdout or source.read_text()
         if (run.returncode and not run.stdout) or tclsh(after, version) != before:
@@ -104,7 +111,13 @@ def rename_sites(session, uri, text):
             sites.add((line, column, lines[line][column : column + length]))
     for match in WORDS.finditer(text):
         start = match.start(1)
-        sites.add((text.count("\n", 0, start), start - text.rfind("\n", 0, start) - 1, match[1]))
+        sites.add(
+            (
+                text.count("\n", 0, start),
+                start - text.rfind("\n", 0, start) - 1,
+                match[1],
+            )
+        )
     return sorted(sites)
 
 
@@ -120,7 +133,9 @@ def broken_renames(server, version, text, before):
                 if not re.fullmatch(r"[A-Za-z]\w*", old):
                     continue
                 at = column + len(word) - len(word.lstrip("${"))
-                reply = tcl_probe.op_rename(session, uri, {"line0": line, "col0": at}, FRESH)
+                reply = tcl_probe.op_rename(
+                    session, uri, {"line0": line, "col0": at}, FRESH
+                )
                 if reply.get("error") or not reply["locations"]:
                     continue
                 edits = sorted(
@@ -148,7 +163,9 @@ def check(job):
     if path.parent.name.startswith("valid"):
         result["changed_by"] = changed_by(options.tcl, version, text, before)
         if options.server:
-            result["broken_renames"] = broken_renames(options.server, version, text, before)
+            result["broken_renames"] = broken_renames(
+                options.server, version, text, before
+            )
     return f"{path.parent.name}/{path.name} {version}", result
 
 
@@ -172,11 +189,17 @@ def compare(name, old, new):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tcl", required=True, help="the tcl command to test")
-    parser.add_argument("--server", help="tcl-lsp-server; without it renames are skipped")
-    parser.add_argument("--only", default="", help="check only programs whose path has this text")
+    parser.add_argument(
+        "--server", help="tcl-lsp-server; without it renames are skipped"
+    )
+    parser.add_argument(
+        "--only", default="", help="check only programs whose path has this text"
+    )
     parser.add_argument("--jobs", type=int, default=os.cpu_count())
     parser.add_argument("--baseline", type=Path, default=HERE / "baseline.json")
-    parser.add_argument("--write", action="store_true", help="record the results as the baseline")
+    parser.add_argument(
+        "--write", action="store_true", help="record the results as the baseline"
+    )
     options = parser.parse_args()
     options.tcl = str(Path(options.tcl).resolve())
     if options.server:
@@ -195,7 +218,9 @@ def main():
     print(file=sys.stderr)
 
     if options.write:
-        options.baseline.write_text(json.dumps(results, indent=1, sort_keys=True) + "\n")
+        options.baseline.write_text(
+            json.dumps(results, indent=1, sort_keys=True) + "\n"
+        )
         print(f"wrote {len(results)} results")
         return 0
     baseline = json.loads(options.baseline.read_text())
