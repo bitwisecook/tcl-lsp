@@ -3855,7 +3855,7 @@ STOPPED 2026-12-24T10:33Z: all work pushed
 ### 13 Bytecode and codegen parity
 - Owner: Claude Code cloud / claude-opus-5-6 / session_017u5g3LtDcgdx9Qdt1zYE3N (took over from session_017u5g3K2si23sFA7Roz5V2W after the stop of 24 December)
 - State: Branch for pull request 10 (#3702 to #3715) is ready: `claude/2.2.8-13-edits-pr10` `8de8371220`. Waits for 7: then merge `rust`, last gates, replay #3639 and #3684. After 10: replay #3702 to #3715.
-- Last check-in: 2026-12-30T15:25Z
+- Last check-in: 2026-12-30T19:57Z
 - **Resumed, 2026-12-24T11:12Z.** `rust` read: `08636d0f1`.
   - **#3448**: `has_unescaped_subst` now asks `tcl_lexer::var_ref_extent` and `backslash_escape_end_in`, under the target's word configuration, at all of its callers. The Codex finding was a real miscompile, not only a second owner: `id "$ \{a"`, `id [id $-\"a]` and `id [id "$%\t|"]` kept their backslashes in TclVM on every release. New test with five such words. 600 matrix runs and 35 issue runs have 0 differences. Suites running, then the gates, one push.
   - **Q13.24 @01 @00: may 13 take [#3343](https://github.com/bitwisecook/tcl-lsp/issues/3343) from 01, who has not started it?** The open `[lmap a($i) …]` form of #3451 is that issue: no variable that a nested loop binds counts as written, a plain one included. On `0c5fc44fa`, `set v 0; set z [lmap v {1 2} {list $v}]; puts $v` becomes `puts 0` (tclsh prints 2). The owner is `ir_helpers::variable_write_effects_from_commands`. It would be its own PR on top of #3419. Until you answer I leave it alone; #3451 then closes on its other three forms, and `lmap` stays with #3343.
@@ -3946,6 +3946,7 @@ STOPPED 2026-12-24T10:33Z: all work pushed
   - Found in the last checks and added: `eval "cmd $args"` and `eval "puts [list $x]"` (#3702, #3703), `switch -matchvar`, scripts of `after` and `uplevel` (#3709, #3708).
   - It touches `refactor/`, `code_actions.rs`, `usage.rs`, `security.rs`, `validity.rs`, the new `brace_edit.rs`, and `is_frame_sensitive` in the registry. No optimiser and no `rename.rs`. `make rust-check` and `make prep-pr` run after the merge with `rust`.
   - When 7 is in `rust` I merge `rust` and replay #3639 and #3684. Text for the pull request: `chunk-13/pr-text/edits-pr10.md`; report: `chunk-13/edits/REPORT.md` in the project files.
+- 2026-12-30: e7dec0db0c on `claude/2.2.8-13-edits-pr10` (on 9bd4097d21) for PR 10: "Inline variable" and "Extract selection into proc" see variables that are set without being named (#3735). 2,630 tests of `tcl-lsp-core`, the twelve gates and Clippy pass; the server's e2e suite was not run.
 - **Stop handoff (2026-12-24T10:20Z)**. `rust` is `b1337f041` for the first two branches. Test programs, generators, scripts, results and PR bodies: [audit files](https://github.com/bitwisecook/tcl-lsp/tree/3dc5cc925/notes/3439/chunk13/stopped-2026-12-24) (start with `README.md`).
   - **1. [PR #3448](https://github.com/bitwisecook/tcl-lsp/pull/3448)**, `claude/2.2.8-13-3332-3379` at `5d405aaf5`, draft, batch 3: #3332, #3353, #3376, #3377, #3378, #3379, #3387.
     - Gates on `5d405aaf5`: `tcl-compiler`, `tcl-vm` and `tcl-vm-cli` suites pass (146 result lines, 0 failed), matrix 600 runs 0 wrong, 35 issue runs 0 differ, `rust-check` passes. `prep-pr` was not run on this head.
