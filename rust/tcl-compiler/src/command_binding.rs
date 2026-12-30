@@ -42,6 +42,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::hash::Hash;
 use std::sync::Arc;
 
+mod passed_words;
 mod source_proof;
 mod stored_text;
 
@@ -427,6 +428,8 @@ pub struct ModuleCommandBindings {
     rebound_builtins: Arc<ReboundBuiltins>,
     /// What code stored as text may replace, published with it.
     stored_rebindings: Arc<stored_text::StoredRebindings>,
+    /// The variables that a computed word may name, published with it.
+    variables_spelled_as_data: Arc<BTreeSet<String>>,
 }
 
 /// The builtins that a module may replace.
@@ -479,6 +482,7 @@ impl PartialEq for ModuleCommandBindings {
             && self.jumps == other.jumps
             && self.unseen_event_handlers == other.unseen_event_handlers
             && self.stored_rebindings == other.stored_rebindings
+            && self.variables_spelled_as_data == other.variables_spelled_as_data
     }
 }
 
@@ -1332,6 +1336,9 @@ impl ModuleCommandBindings {
                 observed.root_boundary_bindings = next.bindings;
                 observed.stored_rebindings =
                     Arc::new(stored_text::StoredRebindings::of(module, registry));
+                observed.variables_spelled_as_data = Arc::new(
+                    passed_words::variables_spelled_as_data(&module.source, registry),
+                );
                 observed.rebound_builtins = Arc::new(ReboundBuiltins {
                     names: observed.moved_builtins(registry),
                     any: observed.unnameable_rebinding_subject,
@@ -1831,6 +1838,12 @@ impl ModuleCommandBindings {
     #[must_use]
     pub(crate) fn holds_a_command_table(&self) -> bool {
         !self.baseline.semantics.binding_names().is_empty()
+    }
+
+    /// The variables that a computed word passed to a command of a package may
+    /// name.
+    pub(crate) fn variables_spelled_as_data(&self) -> &BTreeSet<String> {
+        &self.variables_spelled_as_data
     }
 
     /// The builtins that the module may replace, by canonical name.

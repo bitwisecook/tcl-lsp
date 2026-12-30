@@ -434,6 +434,41 @@ fn a_store_a_package_command_is_given_by_name_is_kept_3514() {
     }
 }
 
+/// #3675: a computed word may be the name of any variable that the file also
+/// spells as data, and of no other.
+#[test]
+fn a_store_a_package_command_may_be_given_in_a_variable_is_kept_3675() {
+    for (names, call) in [
+        (
+            "set which total",
+            "htmlparse::parse -cmd list -incvar $which $s",
+        ),
+        (
+            "set which total",
+            "htmlparse::parse -cmd list -incvar [set which] $s",
+        ),
+        (
+            "set l {n total}",
+            "htmlparse::parse -cmd list -incvar [lindex $l 1] $s",
+        ),
+        ("set which total", "catch {cmdline::getopt $which {v} o}"),
+    ] {
+        let source = format!(
+            "set total 4\n{names}\n{call}\nputs $total\n\
+             proc p {{s}} {{set other 7; {names}; set total 5; {call}; puts $total; return $other}}\n"
+        );
+        let optimised = run_tcl(&["opt", "--source", &source, "--dialect", "tcl8.6"]);
+        for kept in ["set total 4", "set total 5", "return 7"] {
+            assert!(optimised.contains(kept), "{source}\n{optimised}");
+        }
+        assert_eq!(
+            optimised.matches("puts $total").count(),
+            2,
+            "{source}\n{optimised}"
+        );
+    }
+}
+
 /// #3506: the brackets of a quoted `subst` template may be escaped.
 #[test]
 fn a_command_in_an_escaped_template_writes_3506() {
