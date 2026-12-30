@@ -21,7 +21,6 @@
 use tcl_compiler::analyser::program_objects::is_in_this_document;
 use tcl_compiler::analyser::{MethodDef, Scope, ScopeKind};
 use tcl_lexer::Span;
-use tcl_registry::{CommandBindingTransition, TransitionSubject};
 
 use super::program::{Family, File, Kind, Program, Statement, Variable};
 use super::{Finding, word_places};
@@ -110,22 +109,13 @@ fn binds_command(file: &File<'_>, statement: &Statement, qualified: &str) -> boo
     if statement.definition.is_some() {
         return false;
     }
-    let made = |subject: &TransitionSubject| {
-        let TransitionSubject::Literal(name) = subject else {
-            return false;
-        };
-        file.command_named(name, statement.command.span.start(), |name| {
-            name == qualified
-        })
-        .is_some()
-    };
-    tcl_compiler::alias::command_table_transitions(file.document.registry, head, args)
-        .command_bindings()
-        .any(|binding| match binding {
-            CommandBindingTransition::Define { name, .. }
-            | CommandBindingTransition::Move { to: name, .. }
-            | CommandBindingTransition::Alias { alias: name, .. } => made(name),
-            _ => false,
+    tcl_compiler::alias::created_command_names(file.document.registry, head, args)
+        .iter()
+        .any(|name| {
+            file.command_named(name, statement.command.span.start(), |name| {
+                name == qualified
+            })
+            .is_some()
         })
 }
 

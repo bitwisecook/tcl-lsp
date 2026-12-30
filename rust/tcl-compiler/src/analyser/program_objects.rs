@@ -33,6 +33,7 @@ use std::hash::BuildHasher;
 use std::sync::Arc;
 
 use tcl_lexer::Span;
+use tcl_registry::definer::DeclaredMemberVisibility;
 
 use super::state::Analyser;
 use super::types::{
@@ -211,13 +212,15 @@ fn settle_visibility(class: &mut ClassDef) {
     ] {
         unexports.retain(|name| !exports.contains(name));
         for (name, method) in methods {
-            if method.visibility == "private" {
+            if method.visibility == DeclaredMemberVisibility::Private.as_str() {
                 continue;
             }
             if exports.contains(name) {
-                "public".clone_into(&mut method.visibility);
+                let public = DeclaredMemberVisibility::Public.as_str();
+                public.clone_into(&mut method.visibility);
             } else if unexports.contains(name) {
-                "unexported".clone_into(&mut method.visibility);
+                let unexported = DeclaredMemberVisibility::Unexported.as_str();
+                unexported.clone_into(&mut method.visibility);
             }
         }
     }

@@ -116,6 +116,28 @@ pub fn alias_argument_count(registry: &CommandRegistry, head: &str, args: &[Stri
         .unwrap_or(0)
 }
 
+/// The literal names of the commands that `head args…` creates: a definition,
+/// the new name of another command, or an alias.
+#[must_use]
+pub fn created_command_names(
+    registry: &CommandRegistry,
+    head: &str,
+    args: &[String],
+) -> Vec<String> {
+    command_table_transitions(registry, head, args)
+        .command_bindings()
+        .filter_map(|binding| match binding {
+            CommandBindingTransition::Define { name, .. }
+            | CommandBindingTransition::Move { to: name, .. }
+            | CommandBindingTransition::Alias { alias: name, .. } => match name {
+                TransitionSubject::Literal(name) => Some(name.clone()),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect()
+}
+
 /// A grammar-only profile such as Jim's can lack a surface point even when
 /// its document environment supplies the native and inherited core points.
 pub(crate) fn source_binding_context(
