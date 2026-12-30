@@ -713,17 +713,28 @@ pub fn chooses_a_grouped_spelling(text: &str) -> bool {
                 }
             }
             c if c.is_ascii_alphanumeric() || matches!(c, '.' | '_') => {
-                let end = rest
-                    .find(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '.' | '_'))
-                    .unwrap_or(rest.len());
+                let word_end = |from: usize| {
+                    rest[from..]
+                        .find(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '.' | '_'))
+                        .map_or(rest.len(), |end| from + end)
+                };
+                let mut end = word_end(0);
+                // The sign of an exponent: `1e-5`.
+                if c.is_ascii_digit() || c == '.' {
+                    let signed = rest[..end].ends_with(['e', 'E'])
+                        && !rest[..end].contains(['x', 'X'])
+                        && rest[end..].starts_with(['+', '-']);
+                    if signed {
+                        end = word_end(end + 1);
+                    }
+                }
                 (Some(&rest[..end]), end)
             }
             c => (None, c.len_utf8()),
         };
         if let Some(operand) = operand {
-            grouped |= opens_a_group(&text[..at])
-                && text[at + length..].trim_start().starts_with(')');
-            // `1e-5` is read here as `1e` and `5`.
+            grouped |=
+                opens_a_group(&text[..at]) && text[at + length..].trim_start().starts_with(')');
             respelled |= is_respelled(operand)
                 || (operand.starts_with(|c: char| c.is_ascii_digit())
                     && operand.contains(|c: char| c.is_ascii_alphabetic()));
@@ -929,6 +940,7 @@ mod tests {
             "$x ? ( \"010\" ) : 2",
             "$x ? (({0x1F})) : 2",
             "$x ? (-1e-5) : 2",
+            "$x ? (1E+2) : 2",
             "$x ? (7) : 1e3",
             "$x ? (\"\\$y\") : 2",
             "(1.50) ? 1 : 2",
