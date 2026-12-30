@@ -1219,6 +1219,11 @@ impl ModuleCommandBindings {
         (bindings, alias_trace_possible)
     }
 
+    /// Whether these are the bindings of a build for reports, not for rewrites.
+    pub(crate) fn serves_reports(&self) -> bool {
+        self.baseline.computed_definitions == ComputedDefinitions::HaveNewNames
+    }
+
     /// Whether a computed definition was taken to have a name of its own.
     pub(crate) const fn has_unnameable_definition(&self) -> bool {
         self.unnameable_definition

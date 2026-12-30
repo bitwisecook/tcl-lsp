@@ -226,7 +226,7 @@ pub const ARTIFACT_COVERAGE: &[ArtifactCoverage] = &[
         view: None,
         exclusion: Some(
             "the same document built again for the rewrites when a definition's name is \
-             computed; what it allows shows in the optimiser's results (`opt`)",
+             computed or a call evaluates text; what it allows shows in the optimiser's results (`opt`)",
         ),
     },
     ArtifactCoverage {

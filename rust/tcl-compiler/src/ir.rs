@@ -2132,7 +2132,8 @@ pub enum ComputedDefinitions {
     /// analysis sees. Rewrites and code generation have to allow for that.
     #[default]
     MayReplaceAny,
-    /// It has a name of its own, as reports take it to have.
+    /// It has a name of its own, as reports take it to have. Text a callee
+    /// evaluates changes nothing for a report either (#3667).
     HaveNewNames,
 }
 
