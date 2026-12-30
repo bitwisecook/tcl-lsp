@@ -182,6 +182,8 @@ fn is_reached_by_name(
     let around = Surroundings::of(source, &walk, registry, &frame, set_span);
     // A script like `after 1 {…}` borrows the frame of other code.
     frame.borrowed
+        || around.unnamed
+        || around.shifted.contains(name)
         || around.shared.contains(name)
         || around.linked.contains(name)
         // `upvar 1 x y` in a procedure of this document.
@@ -534,6 +536,30 @@ mod tests {
         assert!(run("after 1 {set x 1; puts $x}\nvwait x", 10).is_none());
         let helper = "set x 1\nh\nputs $x\nproc h {} {upvar 1 x y; set y 2}\n";
         assert!(run(helper, 0).is_none());
+    }
+
+    /// Oracle (tclsh 8.6, 9.0): each program prints what the middle line sets.
+    #[test]
+    fn no_inline_of_a_variable_that_is_set_without_being_named() {
+        for middle in [
+            "dict with d {}",
+            "uplevel 0 {set t 2}",
+            "h",
+            "set $n 2",
+            "lassign {2 3} $n u",
+            "eval \"set $n 2\"",
+            "upvar 0 $n b",
+        ] {
+            let src = format!(
+                "proc h {{}} {{uplevel 1 {{set t 2}}}}\n\
+                 proc f {{n d}} {{\n    set t 1\n    {middle}\n    puts $t\n}}\nf t {{t 2}}\n"
+            );
+            let at = u32::try_from(src.find("set t 1").unwrap()).unwrap();
+            assert_eq!(run(&src, at), None, "{middle}");
+        }
+        let other = "proc f {d} {\n    set t 1\n    puts $t\n}\n\
+                     proc g {n d} {\n    set $n 2\n    dict with d {}\n}\n";
+        assert!(run(other, 17).is_some());
     }
 
     #[test]

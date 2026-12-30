@@ -20,11 +20,12 @@
 
 use std::collections::BTreeSet;
 
+use tcl_compiler::dynamic_names::written_command_barrier;
 use tcl_compiler::segmenter::SegmentedCommand;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 use tcl_syntax::word_rules::WordValueRules;
 
-use super::{FrameWalk, frame_traits, variable_reference_spans};
+use super::{FrameWalk, command_span_offsets, frame_traits, variable_reference_spans};
 
 /// `name` without its array index, and that index.
 pub(super) fn base_name(name: &str) -> (&str, Option<&str>) {
@@ -37,6 +38,13 @@ pub(super) fn base_name(name: &str) -> (&str, Option<&str>) {
 /// The last part of a name with namespaces.
 fn local_name(name: &str) -> &str {
     name.rsplit("::").next().unwrap_or(name)
+}
+
+/// Everything in `text` that can be a name.
+pub(super) fn words_of(text: &str) -> impl Iterator<Item = String> + '_ {
+    text.split(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .filter(|word| !word.is_empty())
+        .map(ToOwned::to_owned)
 }
 
 /// Whether `word` can be the name of a variable as it stands.
@@ -187,6 +195,8 @@ impl Frame {
 pub(super) struct Surroundings {
     /// Every name the rest of the frame mentions, its parameters included.
     pub(super) known: BTreeSet<String>,
+    /// The names that the rest of the frame reads, with a `$` or by name.
+    pub(super) referenced: BTreeSet<String>,
     /// Names that the rest of the frame certainly makes variables: parameters,
     /// and what a command of the registry sets.
     pub(super) bound: BTreeSet<String>,
@@ -196,6 +206,11 @@ pub(super) struct Surroundings {
     /// Names that reach a variable outside the frame, or that code outside the
     /// frame reaches.
     pub(super) linked: BTreeSet<String>,
+    /// The words of every `uplevel` of the document, which may run here.
+    pub(super) shifted: BTreeSet<String>,
+    /// Whether the rest of the frame uses a variable that the text doesn't
+    /// name: `set $n 1`, `dict with d {}`.
+    pub(super) unnamed: bool,
 }
 
 impl Surroundings {
@@ -213,9 +228,10 @@ impl Surroundings {
             slice(block.1, frame.script.1),
         ] {
             for (name, _, _) in variable_reference_spans(text, walk.config) {
-                out.known.insert(base_name(&name).0.to_owned());
+                out.referenced.insert(base_name(&name).0.to_owned());
             }
         }
+        out.known.extend(out.referenced.iter().cloned());
         if let Some(opened_at) = frame.opened_at {
             out.bound.extend(
                 slice(opened_at, frame.script.0)
@@ -246,7 +262,11 @@ impl Surroundings {
             }
             out.add_command(command, registry, rules);
             out.add_links_within(source, walk, registry, command, 0);
+            out.unnamed |=
+                !written_command_barrier(command, registry, walk.config, frame.is_global())
+                    .is_clear();
         }
+        out.add_shifted(source, walk, registry, (0, source.len()), 0);
         out
     }
 
@@ -266,6 +286,13 @@ impl Surroundings {
                 self.known.insert(name.into_owned());
             }
         }
+        self.referenced.extend(
+            registry
+                .arg_indices_for_role(head, &args, ArgRole::VarRead)
+                .into_iter()
+                .filter_map(|index| args.get(index))
+                .map(|name| base_name(name).0.to_owned()),
+        );
         let params = registry.arg_indices_for_role(head, &args, ArgRole::ParamList);
         let links = registry.is_frame_sensitive(head);
         for (index, word) in args.iter().enumerate() {
@@ -328,6 +355,40 @@ impl Surroundings {
                     }
                     self.add_links_within(source, walk, registry, it, depth + 1);
                 }
+            }
+        }
+    }
+
+    /// The words of the commands in `region` that run a script in the frame of
+    /// a caller.
+    fn add_shifted(
+        &mut self,
+        source: &str,
+        walk: &FrameWalk,
+        registry: &CommandRegistry,
+        region: (usize, usize),
+        depth: u32,
+    ) {
+        let (Some(text), Ok(from)) = (source.get(region.0..region.1), u32::try_from(region.0))
+        else {
+            return;
+        };
+        if crate::references::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
+            return;
+        }
+        for command in walk.segment(text, from) {
+            if frame_traits(&command, registry).contains(Traits::EVALUATES_IN_SHIFTED_FRAME) {
+                let (start, end) = command_span_offsets(source, &command);
+                let text = source.get(start as usize..end as usize);
+                self.shifted.extend(words_of(text.unwrap_or_default()));
+                continue;
+            }
+            for inner in walk
+                .same_frame_regions(source, &command)
+                .into_iter()
+                .chain(walk.frame_shifted_regions(source, &command))
+            {
+                self.add_shifted(source, walk, registry, inner, depth + 1);
             }
         }
     }

@@ -44,6 +44,7 @@ The extraction classifies each variable the selection touches:
 | Written, and never read again | A proc local. It stops leaking into the caller entirely. |
 | An array the selection reads or writes, or a name it uses other than by its value (`incr n`, `info exists n`, `helper n`) | Passed **by name**: an array has no value to pass, and the command needs the variable itself. |
 | Linked to another frame by the code around the selection (`global n`, `variable n`, `upvar 1 x n`) and written | Passed **by name** too, so the assignment still reaches the other frame. |
+| Written, and the code around the selection uses a variable that the text does not name (`set $n`, `dict with d {}`), or an `uplevel` script mentions it | Passed **by name** too, because that code may read it. |
 | Global, and in the selection itself a deferred script or `vwait` reaches it (`after 1 {set v 1}`) | Passed **by name** too: that script runs in the global frame. |
 | Written by a selection inside such a script, or inside `uplevel 1 {…}` | Passed **by name** too: the variable belongs to other code. |
 | Named `args` | Passed under another formal name, because a last formal called `args` collects the remaining words. |
@@ -117,7 +118,7 @@ A refused extraction still appears in the menu, greyed out, with its reason.
 | Refused | Reason |
 |---|---|
 | The selection contains `return`, `break`, `continue`, `upvar`, `uplevel`, `global`, `variable`, `info level`, …, or runs a script in a frame of its own that observes the frames above it (`apply {{} {info level}}`) | These act on the *call frame*. `return` would return from the new proc; `break` would escape a loop that no longer encloses it; `upvar 1` would alias one frame too far. |
-| A written variable's name is computed (`set $n 1`) | Which variable leaves the selection is a run-time fact. |
+| A written variable's name is computed (`set $n 1`), or is a key of a dictionary (`dict with d {}`) | Which variable leaves the selection is a run-time fact. |
 | A quoted script or a `subst` template names a variable (`eval "set x $y"`) | Its text is built at run time, so which variables it uses is not known. |
 | A brace in the selection has no partner (`;# }`) | The selection cannot be the body of a `proc`. |
 | A command head is computed (`$cmd …`, `{*}$words`) | Its argument roles — and so which variables it reads and writes — are unknown. |

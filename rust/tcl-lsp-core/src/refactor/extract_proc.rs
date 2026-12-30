@@ -89,6 +89,7 @@ mod selection_use;
 use std::collections::BTreeSet;
 
 use tcl_compiler::analyser::AnalysisResult;
+use tcl_compiler::dynamic_names::written_command_barrier;
 use tcl_compiler::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
 use tcl_compiler::signature_scan::arity::is_variadic_formal_name;
 use tcl_registry::{CommandRegistry, Traits};
@@ -232,6 +233,8 @@ impl Parameters {
         let mut by_name = BTreeSet::new();
         for name in &uses.written {
             if used_after.contains(name)
+                || around.unnamed
+                || around.shifted.contains(name)
                 || uses.deferred.contains(name)
                 || around.shared.contains(name)
                 || around.linked.contains(name)
@@ -245,12 +248,24 @@ impl Parameters {
             }
         }
         by_name.extend(uses.handed_over.intersection(&around.known).cloned());
+        if uses.calls_unknown {
+            let in_scripts = uses.script_words.union(&around.shifted);
+            by_name.extend(
+                in_scripts
+                    .filter(|word| {
+                        around.referenced.contains(*word) || around.bound.contains(*word)
+                    })
+                    .cloned(),
+            );
+        }
         for name in &inputs {
             // An unknown command can change a global that the selection reads
-            // later, and `args` as a last parameter collects a list.
+            // later, `args` as a last parameter collects a list, and after
+            // `upvar 0 $n b` a write to `b` can change any variable.
             if is_variadic_formal_name(name)
                 || uses.deferred.contains(*name)
                 || (uses.calls_unknown && around.linked.contains(*name))
+                || (around.unnamed && !uses.written.is_empty())
             {
                 by_name.insert((*name).to_owned());
             }
@@ -424,6 +439,14 @@ fn reject_frame_sensitive_selection(
         nested.clear();
         walk.nested_same_frame_commands(source, command, &mut nested);
         for inner in std::iter::once(*command).chain(&nested) {
+            if written_command_barrier(inner, registry, walk.config, false).writes {
+                return Err(format!(
+                    "the selection's '{}' sets variables whose names are \
+                     computed at run time, so the extraction cannot tell which \
+                     to carry back",
+                    inner.name()
+                ));
+            }
             if super::reaches_frame(inner, registry) {
                 return Err(format!(
                     "the selection calls '{}', which acts on the call frame — \
@@ -1685,6 +1708,81 @@ mod tests {
         let src = "proc f {n} {\n    upvar 1 $n local\n}\n";
         let reason = outcome(src, "upvar 1 $n local").unwrap_err();
         assert!(reason.contains("call frame"), "{reason}");
+    }
+
+    /// Oracle (tclsh 8.6, 9.0): `f {a 1}` prints 1, and fails with `can't read
+    /// "a"` once the selection runs in a proc of its own.
+    #[test]
+    fn fp_refuses_variables_named_by_the_keys_of_a_dictionary() {
+        let src = "proc f {q} {\n    dict with q {}\n    puts $a\n}\nf {a 1}\n";
+        let reason = outcome(src, "dict with q {}").unwrap_err();
+        assert!(reason.contains("computed"), "{reason}");
+    }
+
+    /// Oracle (tclsh 8.6, 9.0): both programs print 1; with `t` left in the
+    /// new proc, they fail with `can't read "t"`.
+    #[test]
+    fn tp_a_variable_that_is_used_without_being_named_is_passed_by_name() {
+        for rest in [
+            "puts [set $n]",
+            "puts [uplevel 0 {set t}]",
+            "h",
+            "dict with d {}",
+        ] {
+            let program = |line: &str| {
+                format!(
+                    "proc f {{n d}} {{\n    {line}\n    {rest}\n}}\n\
+                     proc h {{}} {{uplevel 1 {{puts $t}}}}\nf t {{}}\n"
+                )
+            };
+            let expected = format!(
+                "proc extracted_proc {{tName}} {{\n    upvar 1 $tName t\n    \
+                 set t 1\n}}\n\n{}",
+                program("extracted_proc t")
+            );
+            assert_extracts(&program("set t 1"), "set t 1", &expected);
+        }
+    }
+
+    /// Oracle (tclsh 8.6, 9.0): both programs print 2; with `$t` as a value
+    /// the second prints 1.
+    #[test]
+    fn tp_a_write_through_a_link_to_a_computed_name_keeps_the_others_by_name() {
+        let program = |lines: &str| {
+            format!("proc f {{n}} {{\n    upvar 0 $n b\n    set t 1\n    {lines}\n}}\nf t\n")
+        };
+        let selection = "set b 2\n    puts $t";
+        let expected = format!(
+            "proc extracted_proc {{bName tName}} {{\n    upvar 1 $bName b\n    \
+             upvar 1 $tName t\n    {selection}\n}}\n\n{}",
+            program("extracted_proc b t")
+        );
+        assert_extracts(&program(selection), selection, &expected);
+    }
+
+    /// Oracle (tclsh 8.6, 9.0): each program prints 2, and fails with
+    /// `can't read "t"` without the name.
+    #[test]
+    fn tp_a_call_that_sets_a_variable_through_uplevel_gets_its_name() {
+        for (call, read) in [
+            ("h", "$t"),
+            ("do {set t 2}", "$t"),
+            ("do {set t 2}", "[set t]"),
+        ] {
+            let program = |line: &str| {
+                format!(
+                    "proc f {{}} {{\n    {line}\n    puts {read}\n}}\n\
+                     proc h {{}} {{uplevel 1 {{set t 2}}}}\n\
+                     proc do {{body}} {{uplevel 1 $body}}\nf\n"
+                )
+            };
+            let expected = format!(
+                "proc extracted_proc {{tName}} {{\n    upvar 1 $tName t\n    \
+                 {call}\n}}\n\n{}",
+                program("extracted_proc t")
+            );
+            assert_extracts(&program(call), call, &expected);
+        }
     }
 
     #[test]
