@@ -26,6 +26,9 @@ use tcl_binding::registry_invocation::source_structure::{
 };
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_structure;
+use tcl_ide_names::call_resolution::{
+    CallResolution, import_chain_target, namespace_context_at, offset_is_command_head,
+};
 use tcl_ide_names::declarations::select_at_offset;
 use tcl_lexer::{NativeWord, SourceImage, Span};
 use tcl_registry::model::ResolvedContext;
@@ -119,6 +122,9 @@ pub(super) fn hover(source: &str, analysis: &AnalysisResult, cursor: u32) -> Opt
         .min_by_key(|command| command.span.end() - command.span.start())?;
     if let Some(text) = scoped_hover(source, analysis, command.span.start(), cursor) {
         return Some(Hover::markdown(text));
+    }
+    if let ControlFlow::Break(answer) = method_context_hover(source, analysis, cursor) {
+        return answer;
     }
     let parent = structure.definition_parent_of(command.span);
     let Some(words) = tcl_binding::registry_invocation::source_structure::source_registry_words(
@@ -243,9 +249,14 @@ fn member_keyword_hover(source: &str, analysis: &AnalysisResult, cursor: u32) ->
             .first()
             .filter(|ctor| ctor.is_declared_by_keyword(&word))?;
         return Some(format!(
-            "**{}** of `{qname}` ({} param(s))",
+            "**{}** of `{qname}` ({} param(s)){}",
             ctor.kind,
-            ctor.params.len()
+            ctor.params.len(),
+            tcl_ide_names::source_documentation::member_declaration_text(
+                &word,
+                ctor,
+                (source, analysis),
+            ),
         ));
     }
     let dtor = class
@@ -317,6 +328,75 @@ fn schema_hover(
         }
     }
     Some(text)
+}
+
+/// A bare `my`, `self` or `link` head: its card where the frame gives it the
+/// command, and nothing elsewhere.
+fn method_context_hover(
+    source: &str,
+    analysis: &AnalysisResult,
+    cursor: u32,
+) -> ControlFlow<Option<Hover>> {
+    let selected = offset_is_command_head(analysis, cursor)
+        .then(|| {
+            let word = source_structure::original_complete_cursor_word(source, analysis, cursor)?
+                .static_unicode_value()?;
+            let context = analysis.resolved_input.as_ref()?.context_registry();
+            let spec = context
+                .context()
+                .resolve_spec(context.commands().facts(), &word)?;
+            (spec
+                .traits
+                .contains(tcl_registry::Traits::TCLOO_METHOD_CONTEXT)
+                && !analysis
+                    .all_procs
+                    .keys()
+                    .any(|name| tcl_syntax::naming::key_tail(name) == word))
+            .then_some((spec, context))
+        })
+        .flatten();
+    let Some((spec, context)) = selected else {
+        return ControlFlow::Continue(());
+    };
+    let frame = tcl_ide_names::oo_dispatch::OoFrame::at(analysis, cursor);
+    ControlFlow::Break(
+        frame
+            .admits_selected_spec(spec)
+            .then(|| Hover::markdown(command_text(spec, context.context(), None))),
+    )
+}
+
+/// A command head that names a package's command through `namespace import`.
+pub(super) fn imported_command_hover(
+    analysis: &AnalysisResult,
+    ctx: CallResolution<'_>,
+    cursor: u32,
+    word: &str,
+) -> Option<Hover> {
+    if !offset_is_command_head(analysis, cursor) {
+        return None;
+    }
+    let named;
+    let view = if analysis.allows_lexical_declaration_advice() {
+        analysis
+    } else {
+        named = analysis.for_name_advice();
+        &named
+    };
+    let namespace = namespace_context_at(&view.global_scope, cursor, &view.namespace_overrides);
+    // The imports are recorded against the start of the calling word.
+    let call = view
+        .command_invocations
+        .iter()
+        .find(|call| contains(call.range, cursor))?;
+    let source = import_chain_target(view, ctx, &namespace, word, call.range.start())?;
+    let qualified = tcl_syntax::naming::qualify(&source, word);
+    let context = analysis.resolved_input.as_ref()?.context_registry();
+    let spec = context.context().resolve_spec(
+        context.commands().facts(),
+        tcl_syntax::naming::without_leading_colons(&qualified),
+    )?;
+    Some(Hover::markdown(command_text(spec, context.context(), None)))
 }
 
 /// The invocation a descriptor with no authored hover still states: its first

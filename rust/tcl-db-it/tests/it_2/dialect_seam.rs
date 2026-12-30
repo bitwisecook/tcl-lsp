@@ -280,6 +280,7 @@ fn defined_by_the_pack(unit: &CompilationUnit) -> Option<LatticeValue> {
 fn the_compilation_unit_sees_the_packs_commands() {
     const SRC: &str =
         "proc p {} {\n    set l {1 2 3}\n    vendor::unpack $l a b\n    return $a\n}\n";
+    let _serial = crate::overlay_generations::serial();
     crate::common::install_surfaces();
     let packs = tcl_spectcl::pack::load_in_memory(vec![(
         tcl_spectcl::PackFile {
@@ -344,6 +345,7 @@ const SPREAD_PACK: &str = "speclib spread 2.0 {\n    \
 #[test]
 fn the_analysis_reads_the_packs_once_they_install() {
     const SRC: &str = "spreadout {1 2} a\nputs $a\n";
+    let _serial = crate::overlay_generations::serial();
     crate::common::install_surfaces();
     let packs = tcl_spectcl::pack::load_in_memory(vec![(
         tcl_spectcl::PackFile {

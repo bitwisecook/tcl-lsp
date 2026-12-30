@@ -31,7 +31,7 @@ pub fn named_occurrences(analysis: &AnalysisResult) -> Vec<SignatureSourceVariab
     analysis.named_variable_occurrences(&variable_operands(analysis))
 }
 
-fn variable_operands(analysis: &AnalysisResult) -> Vec<VariableNameOperand> {
+pub(crate) fn variable_operands(analysis: &AnalysisResult) -> Vec<VariableNameOperand> {
     let (Some(input), Some(source)) = (
         analysis.resolved_input.as_ref(),
         analysis

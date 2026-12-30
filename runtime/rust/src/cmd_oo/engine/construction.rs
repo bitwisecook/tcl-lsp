@@ -101,16 +101,12 @@ impl Interp {
         if !self.oo.borrow().classes.contains_key(&class) {
             return false;
         }
-        let record = || self.factory_export_record(class, method);
-        match method {
-            b"new" => {
-                Some(class) != self.oo.borrow().class_root
-                    && (!block_unexported || record() != Some(false))
-            }
-            b"create" => !block_unexported || record() != Some(false),
-            b"createWithNamespace" => !block_unexported || record() == Some(true),
+        let applies = match method {
+            b"new" => Some(class) != self.oo.borrow().class_root,
+            b"create" | b"createWithNamespace" => true,
             _ => false,
-        }
+        };
+        applies && (!block_unexported || self.external_core_is_open(class, method))
     }
 
     /// The class instantiation built-ins (`create`/`new`/`createWithNamespace`).

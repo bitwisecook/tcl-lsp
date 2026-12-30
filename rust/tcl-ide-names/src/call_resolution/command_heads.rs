@@ -273,9 +273,14 @@ pub fn invocation_head_at(
 /// `apply` bodies, `oo::define` member bodies, command-prefix callbacks such
 /// as `lsort -command cb`, and `{*}`-expanded constant heads) *are* recorded
 /// and keep resolving.
+///
+/// Read by name, a callback that runs later (`trace add … cb`) or an alias's
+/// target word counts too: find-references lists the same words.
 #[must_use]
 pub fn offset_is_command_head(analysis: &AnalysisResult, cursor_off: u32) -> bool {
     invocation_head_at(analysis, cursor_off).is_some()
+        || analysis.is_name_advice()
+            && crate::command_invocation::invocation_reference_at(analysis, cursor_off).is_some()
 }
 
 /// The declaration span an **already-resolved indirect** command head at

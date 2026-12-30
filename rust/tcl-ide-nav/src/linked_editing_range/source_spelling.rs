@@ -192,7 +192,11 @@ impl<'a> OriginalLinkedSourceSpelling<'a> {
                 // Existing atomic preparation independently closes current
                 // publication, source coverage and observer/link obligations.
                 // Its current-tail proposal proves no future-name collision.
-                admits_native(document, &identity, cursor).then_some(())?;
+                // Where that proof stops, a name that is written nowhere else
+                // leaves no other observer in this source.
+                (admits_native(document, &identity, cursor)
+                    || written_only_at(source, text, &spans))
+                .then_some(())?;
                 candidates.push(Self { spans, text });
             }
         }
@@ -206,6 +210,20 @@ impl<'a> OriginalLinkedSourceSpelling<'a> {
     pub(super) fn text(&self) -> &str {
         self.text
     }
+}
+
+/// Whether every whole-word `text` of `source` is one of `spans`.
+fn written_only_at(source: &str, text: &str, spans: &[Span]) -> bool {
+    let is_word = |byte: Option<&u8>| {
+        byte.is_some_and(|byte| byte.is_ascii_alphanumeric() || *byte == b'_' || !byte.is_ascii())
+    };
+    let bytes = source.as_bytes();
+    source.match_indices(text).all(|(start, _)| {
+        let end = start + text.len();
+        is_word(start.checked_sub(1).and_then(|before| bytes.get(before)))
+            || is_word(bytes.get(end))
+            || spans.iter().any(|span| span.as_range() == (start..end))
+    })
 }
 
 fn contains(span: Span, offset: u32) -> bool {

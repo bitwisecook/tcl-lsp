@@ -584,7 +584,6 @@ impl Backend {
                 return Ok(Some(Vec::new()));
             };
             let documents = self.original_declaration_documents(&uri).await?;
-            let workspace = self.session.workspace.workspace_index.read().await;
             let inventory = documents
                 .iter()
                 .map(|(uri, source, analysis)| {
@@ -595,10 +594,15 @@ impl Backend {
                     }
                 })
                 .collect::<Vec<_>>();
+            let named = self
+                .named_incoming_calls(&uri, &doc, &analysis, &identity, &inventory)
+                .await?;
+            let workspace = self.session.workspace.workspace_index.read().await;
             let edges = tcl_ide_nav::original_call_hierarchy::incoming(
                 &identity,
                 &inventory,
                 Some(&workspace),
+                &named,
             );
             drop(workspace);
             let mut lifted = Vec::new();
@@ -664,7 +668,6 @@ impl Backend {
                 return Ok(Some(Vec::new()));
             };
             let documents = self.original_declaration_documents(&uri).await?;
-            let workspace = self.session.workspace.workspace_index.read().await;
             let inventory = documents
                 .iter()
                 .map(|(uri, source, analysis)| {
@@ -675,10 +678,15 @@ impl Backend {
                     }
                 })
                 .collect::<Vec<_>>();
+            let named = self
+                .named_outgoing_calls(&uri, &identity, &inventory)
+                .await?;
+            let workspace = self.session.workspace.workspace_index.read().await;
             let edges = tcl_ide_nav::original_call_hierarchy::outgoing(
                 &identity,
                 &inventory,
                 Some(&workspace),
+                &named,
             );
             drop(workspace);
             let mut lifted = Vec::new();

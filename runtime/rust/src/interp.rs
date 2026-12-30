@@ -746,7 +746,6 @@ pub(crate) use commands::CommandVisibilityOutcome;
 pub(crate) use commands::{CommandVisibilityOp, OoCommandRole};
 pub(crate) use dispatch::{CallMeta, MethodFrameWhat, ProcFrame};
 use evaluation::line_of;
-#[cfg(have_tommath)]
 pub(crate) use evaluation::{EnteredSubstitutionFrame, SubstitutionFrame};
 #[cfg(debug_assertions)]
 use limits::trace_native_depth_refusal;

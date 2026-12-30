@@ -25,7 +25,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use tcl_binding::signature_scan::types::EnsembleSubcommandProvenance;
+use tcl_binding::signature_scan::types::{
+    EnsembleSubcommandProvenance, SignatureCommandInvocation,
+};
 use tcl_diagnostics::analyser::ensemble_exports::exports_in_force_at;
 use tcl_ide_workspace::workspace_index::displaced_procedure_at;
 use tcl_syntax::glob;
@@ -42,9 +44,11 @@ use super::{
 
 /// Codes with which the proved plan says it could not see enough of the
 /// program, as opposed to having found the edit wrong.
-const COVERAGE_REFUSALS: [&str; 2] = [
+const COVERAGE_REFUSALS: [&str; 3] = [
     "incomplete-original-command-coverage",
     "unknown-completed-command-world",
+    // A later `proc`, `rename` or deletion took the name.
+    "changed-original-publication",
 ];
 
 pub(super) fn refusal_code(refusal: &jsonrpc::Error) -> Option<&str> {
@@ -76,8 +80,25 @@ struct CommandWords {
     simple: String,
     documents: Vec<OriginalDocumentSnapshot>,
     tails: BTreeMap<String, BTreeSet<(u32, u32)>>,
-    /// Calls that reach a later procedure of the same name.
+    /// Calls that reach a later procedure or an alias of the same name.
     apart: BTreeSet<(String, u32)>,
+    /// The name words of aliases that end in the same simple name.
+    alias_names: BTreeSet<(String, (u32, u32))>,
+}
+
+/// The offset from which `name` is an alias in `analysis`, unless a later
+/// procedure takes the name back.
+fn alias_since(analysis: &AnalysisResult, name: &str) -> Option<u32> {
+    let (alias, _) = analysis
+        .command_aliases
+        .iter()
+        .find(|(alias, _)| same_name(alias, name))?;
+    let since = *analysis.alias_offsets.get(alias)?;
+    let retaken = analysis
+        .proc_declaration_sites
+        .iter()
+        .any(|(procedure, span)| same_name(procedure, name) && since < span.start());
+    (!retaken).then_some(since)
 }
 
 /// The qualified name `analysis` declares with a name word inside `spans`.
@@ -108,6 +129,52 @@ fn unquoted(text: &str) -> &str {
         }
     }
     text
+}
+
+/// What a listed command head that is computed asks of a rename.
+enum ComputedHead {
+    /// It runs what a listed literal says, as `$cmd` after `set cmd target`.
+    Follows,
+    /// It ends in the name itself, as `${ns}::target`.
+    WritesName,
+    Unknown,
+}
+
+fn computed_head(
+    analysis: &AnalysisResult,
+    span: (u32, u32),
+    text: &str,
+    simple: &str,
+) -> ComputedHead {
+    let at_word = || {
+        analysis
+            .command_invocations
+            .iter()
+            .filter(move |call| (call.range.start(), call.range.end()) == span)
+    };
+    // The unread word keeps a record of its own beside those of its values.
+    let unread = |call: &&SignatureCommandInvocation| call.name.starts_with('$');
+    let valued = at_word().any(|call| !unread(&call));
+    let mut calls = at_word()
+        .filter(|call| !(valued && unread(call)))
+        .peekable();
+    if calls.peek().is_none() || text.contains('[') {
+        ComputedHead::Unknown
+    } else if key_tail(text) == simple
+        && ends_with_separator(&text.as_bytes()[..text.len() - simple.len()])
+    {
+        let mut targets = calls.map(|call| &call.resolved_qualified_name);
+        let first = targets.next();
+        if targets.all(|target| Some(target) == first) {
+            ComputedHead::WritesName
+        } else {
+            ComputedHead::Unknown
+        }
+    } else if calls.all(|call| call.indirect && call.rename_safe) {
+        ComputedHead::Follows
+    } else {
+        ComputedHead::Unknown
+    }
 }
 
 fn same_name(left: &str, right: &str) -> bool {
@@ -217,11 +284,78 @@ impl CommandWords {
                             .all_classes
                             .values()
                             .any(|class| covers(class.name_span))
+                        || self.alias_names.iter().any(|(owner, (from, to))| {
+                            owner == uri && (*from as usize, *to as usize) == (start, end)
+                        })
+                        || self.names_another(source, (start, end))
                 };
                 whole_words(source, &self.simple)
                     .find(|&(start, end)| !explained(start, end))
                     .map(|(start, _)| (document, start))
             })
+    }
+
+    /// Whether the word whose tail is at `start..end` is an absolute name of
+    /// another command. An import may give this command such a name, so none
+    /// counts while anything is imported from its namespace.
+    fn names_another(&self, source: &str, (start, end): (usize, usize)) -> bool {
+        let begins = source[..start]
+            .rfind(|c: char| c.is_whitespace() || "\"{}[]();,=\\$".contains(c))
+            .map_or(0, |at| at + 1);
+        let word = &source[begins..end];
+        let (namespace, _) = key_holder_and_tail(&self.qualified);
+        tcl_syntax::naming::is_absolute(word)
+            && !same_name(word, &self.qualified)
+            && !self.documents.iter().any(|(_, _, analysis)| {
+                analysis.namespace_imports.iter().any(|import| {
+                    import
+                        .source
+                        .as_ref()
+                        .is_none_or(|source| same_name(&source.namespace, namespace))
+                })
+            })
+    }
+
+    /// Takes out the calls that an alias answers. An alias keeps its own name,
+    /// so a call through it keeps its spelling even when the names match.
+    fn set_alias_calls_apart(&mut self) {
+        let mut apart = Vec::new();
+        for (uri, source, analysis) in &self.documents {
+            for alias in analysis.command_aliases.keys() {
+                let since = alias_since(analysis, alias).filter(|_| key_tail(alias) == self.simple);
+                if let Some(since) = since
+                    && let Some((start, end)) =
+                        whole_words(&source[since as usize..], &self.simple).next()
+                    && let (Ok(start), Ok(end)) = (u32::try_from(start), u32::try_from(end))
+                {
+                    self.alias_names
+                        .insert((uri.clone(), (since + start, since + end)));
+                }
+            }
+            for call in &analysis.command_invocations {
+                let answers = |name: &String| {
+                    let own =
+                        alias_since(analysis, name).is_some_and(|since| since < call.range.start());
+                    own || !same_name(name, &self.qualified)
+                        && self.documents.iter().any(|(other, _, analysis)| {
+                            other != uri && alias_since(analysis, name).is_some()
+                        })
+                };
+                let reached = call
+                    .resolution_candidates
+                    .iter()
+                    .find(|name| answers(name) || same_name(name, &self.qualified));
+                if key_tail(&call.name) == self.simple && reached.is_some_and(answers) {
+                    apart.push((uri.clone(), call.range));
+                }
+            }
+        }
+        for (uri, word) in apart {
+            if let Some(tails) = self.tails.get_mut(&uri) {
+                tails.retain(|&(start, end)| start < word.start() || word.end() < end);
+            }
+            self.apart.insert((uri, word.start()));
+        }
     }
 
     /// Add the name in the exports and imports that spell it out: a rename
@@ -442,20 +576,23 @@ impl Backend {
                 .or_default()
                 .insert((start, end));
         }
-        let Some(qualified) = documents.iter().find_map(|(owner, _, analysis)| {
-            spans
-                .get(owner)
-                .and_then(|spans| declared_name(analysis, spans))
-        }) else {
+        let Some(qualified) = documents
+            .iter()
+            .find_map(|(owner, _, analysis)| declared_name(analysis, spans.get(owner)?))
+        else {
             return Ok(None);
         };
         let simple = key_tail(&qualified).to_owned();
         let mut tails: BTreeMap<String, BTreeSet<(u32, u32)>> = BTreeMap::new();
-        for (owner, source, _) in &documents {
+        for (owner, source, analysis) in &documents {
             for &(start, end) in spans.get(owner).into_iter().flatten() {
                 let text = &source[start as usize..end as usize];
                 if text.contains(['$', '[']) {
-                    return Ok(None);
+                    match computed_head(analysis, (start, end), text, &simple) {
+                        ComputedHead::Follows => continue,
+                        ComputedHead::WritesName => {}
+                        ComputedHead::Unknown => return Ok(None),
+                    }
                 }
                 // A word reaching the command under another name (an alias)
                 // keeps its spelling.
@@ -480,10 +617,12 @@ impl Backend {
             documents,
             tails,
             apart: BTreeSet::new(),
+            alias_names: BTreeSet::new(),
         };
         if words.simple.is_empty() {
             return Ok(None);
         }
+        words.set_alias_calls_apart();
         words.add_export_words();
         if let Some(key) = line_col_to_byte_offset(&doc.text, pos.line, pos.character)
             .and_then(|at| u32::try_from(at).ok())
@@ -554,7 +693,14 @@ impl Backend {
             Some(Listing::Blocked(reason)) => return Ok(CommandAdvice::Blocked(reason)),
             None => return Ok(CommandAdvice::None),
         };
-        if words.collides(new_name, registry) {
+        let spells_function = |name: &str| {
+            name.starts_with(|c: char| c.is_ascii_alphabetic())
+                && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+        };
+        if words.collides(new_name, registry)
+            || tcl_registry::mathfunc::is_in_mathfunc_namespace(&words.qualified)
+                && !spells_function(new_name)
+        {
             return Ok(CommandAdvice::None);
         }
         if let Some(refusal) = words.export_refusal(new_name) {

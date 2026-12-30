@@ -19,7 +19,7 @@
 //! Intra-procedural taint propagation over one SSA function: entry seeds, phi joins and the per-statement transfer.
 
 use super::definition_taint::{colour_from_rendered, evaluate_taint_def_at};
-use super::embedded_writes::embedded_write_taint;
+use super::embedded_writes::{embedded_write_taint, held_script_write_taint};
 use super::registry_colours::reg_colour;
 use super::source_context::{TaintPropagationInputs, TaintSourceContext};
 use super::{TaintCtx, TaintLattice};
@@ -44,7 +44,9 @@ use tcl_binding::registry_invocation::{
 use tcl_binding::var_refs::command_subst_texts_with_config;
 use tcl_binding::var_resolve::ContentsOrigin;
 use tcl_lexer::{LexerConfig, Span};
-use tcl_lowering::ssa::{SsaFunction, SsaReadReference, SsaSourceView, Symbol, ValueKey, Version};
+use tcl_lowering::ssa::{
+    SsaFunction, SsaReadReference, SsaSourceView, SsaStatement, Symbol, ValueKey, Version,
+};
 use tcl_lowering::word_values::recorded_word_value;
 use tcl_names::origin::{ExecutedScriptMapping, ExecutedScriptSource};
 use tcl_names::variable::VariableCellKey;
@@ -701,16 +703,24 @@ fn is_marked_write(ssa: &SsaFunction, symbol: Symbol, version: Version) -> bool 
     {
         version = prior;
     }
-    ssa.blocks
-        .values()
-        .flat_map(|block| &block.statements)
-        .any(|statement| {
-            statement.defs.get(&symbol) == Some(&version)
-                && matches!(
-                    statement.statement.synthetic_marker(),
-                    Some(SyntheticMarker::Condition | SyntheticMarker::WordEffects(_))
-                )
+    let states_its_writes = |statements: &[SsaStatement], index: usize| {
+        let statement = &statements[index].statement;
+        match statement.synthetic_marker() {
+            Some(SyntheticMarker::Condition | SyntheticMarker::WordEffects(_)) => true,
+            // One beside a `catch` or a `try` stands ahead of its host.
+            Some(SyntheticMarker::ArmWrites) => {
+                tcl_lowering::ssa::arm_writes_host(statements, index).is_none()
+            }
+            _ => matches!(statement, Statement::Switch { .. }),
+        }
+    };
+    ssa.blocks.values().any(|block| {
+        let statements = &block.statements;
+        (0..statements.len()).any(|index| {
+            statements[index].defs.get(&symbol) == Some(&version)
+                && states_its_writes(statements, index)
         })
+    })
 }
 
 /// The taint of one source read. A read with no single version, such as a
@@ -1110,8 +1120,8 @@ fn propagate_phi_taints(
     changed
 }
 
-/// What the marker at `point` leaves in `name`, for a marker that stands for
-/// the commands in a word or a condition.
+/// What the statement at `point` leaves in `name`, for an opaque `switch` and
+/// for a marker that stands for the commands in a word or a condition.
 fn marked_write_taint(
     graph: &TaintGraph<'_>,
     (block, index): (BlockId, usize),
@@ -1121,6 +1131,16 @@ fn marked_write_taint(
 ) -> Option<TaintLattice> {
     let statements = &graph.ssa.blocks.get(&block)?.statements;
     let marker = statements.get(index)?;
+    if matches!(marker.statement, Statement::Switch { .. }) {
+        let taint = held_script_write_taint(
+            &marker.statement,
+            name,
+            (graph.ssa, block, index),
+            taints,
+            ctx.at(marker.statement.span().start()),
+        );
+        return Some(taint.unwrap_or_else(TaintLattice::tainted));
+    }
     let surfaces = match marker.statement.tokens()?.synthetic? {
         SyntheticMarker::Condition => match &graph.cfg.blocks.get(&block)?.terminator {
             Some(Terminator::Branch { condition, .. }) => {

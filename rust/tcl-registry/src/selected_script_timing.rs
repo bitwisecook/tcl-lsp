@@ -156,8 +156,15 @@ impl SelectedScriptMetadata<'_> {
                 .collect()
         };
         let options = invocation.semantics.options;
-        let end = options.leading_word_count(selected)?;
         let available: Vec<_> = options.available().collect();
+        let takes_prefix = available
+            .iter()
+            .any(|option| option.value_role() == Some(ArgRole::CommandPrefix));
+        let end = if takes_prefix {
+            options.leading_word_count(selected)?
+        } else {
+            0
+        };
         let mut index = options.positional_prefix_words;
         while index < end {
             let option = crate::spec::resolve_available_option_prefix_with(
@@ -236,6 +243,7 @@ impl SelectedScriptMetadata<'_> {
         let count = arguments.exact_argv_len()?;
         let offset = invocation.semantics.argument_offset;
         if roles.is_empty()
+            && count > offset + 1
             && invocation
                 .semantics
                 .arg_role_resolver_roles
@@ -244,6 +252,7 @@ impl SelectedScriptMetadata<'_> {
         {
             // A concatenated or otherwise unclassified script retains its
             // deferred payload obligation even without one operand position.
+            // A lone operand cannot be concatenated: its resolver has decided.
             return None;
         }
         let selected = arguments.slice_from(offset);
@@ -332,8 +341,15 @@ fn extend_option_timings(
     timings: Option<&[(u8, ScriptTiming)]>,
 ) -> Option<()> {
     let options = invocation.semantics.options;
-    let end = options.leading_word_count(arguments)?;
     let available: Vec<_> = options.available().collect();
+    // Which words are options does not matter when no option takes a script.
+    if available
+        .iter()
+        .all(|option| option.value_script_timing().is_none())
+    {
+        return Some(());
+    }
+    let end = options.leading_word_count(arguments)?;
     let mut index = options.positional_prefix_words;
     while index < end {
         let word = arguments.literal_at(index)?;

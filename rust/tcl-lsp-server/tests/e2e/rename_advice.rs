@@ -19,7 +19,7 @@
 //! Command rename in a program where one call cannot be followed: the edit
 //! covers every place that names the command, or there is no edit.
 
-use crate::common::helpers::rename_edits;
+use crate::common::helpers::{completion_labels, rename_edits};
 use crate::common::{Lsp, ScratchDir, unique_uri};
 use crate::tcloo_class_references::apply_edits;
 
@@ -193,4 +193,76 @@ fn a_global_definition_inside_a_namespace_keeps_its_colons_3511() {
             );
         }
     }
+}
+
+/// #3606: a variable that is the command word is an ordinary use of it. tclsh
+/// stops at `$o a` when the rename leaves one behind.
+#[test]
+fn rename_and_references_reach_a_variable_as_the_command_word_3606() {
+    let source = "proc p {o} {\n    $o a\n    puts $o\n    [$o b] c\n    set x [$o d]\n    \
+        $o e $o\n    {*}$o f\n    list $o g\n}\n";
+    assert_eq!(
+        renamed(source, 0, 8, "fresh"),
+        Some(source.replace("$o", "$fresh").replace("{o}", "{fresh}"))
+    );
+    let command = "set c lindex\nputs [$c {a b} 0]\n";
+    assert_eq!(
+        renamed(command, 0, 4, "take"),
+        Some("set take lindex\nputs [$take {a b} 0]\n".to_owned())
+    );
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, source);
+    for (line, character) in [(0, 8), (1, 5), (6, 8)] {
+        let found = lsp.references(&uri, line, character, true);
+        assert_eq!(found.as_array().map(Vec::len), Some(9), "{line}: {found}");
+    }
+}
+
+/// #3601: tcltest splits one word that holds every option, so a script in it
+/// runs like one written as a word of its own.
+#[test]
+fn rename_edits_calls_in_a_test_with_its_options_in_one_word_3601() {
+    let source = "package require tcltest\nnamespace import ::tcltest::*\n\
+        proc helper {x} {return $x}\ntest a-1 {} {\n    -setup {helper 0}\n    \
+        -body {helper 1}\n    -result 1\n}\n";
+    assert_eq!(
+        renamed(source, 2, 6, "worker"),
+        Some(source.replace("helper", "worker"))
+    );
+}
+
+/// #3600: `test` and `customMatch` answer alike by their imported and their
+/// qualified names.
+#[test]
+fn issue3600_an_imported_tcltest_command_answers_as_the_qualified_one() {
+    let source = "package require tcltest\nnamespace import ::tcltest::*\n\
+        proc near {e a} {return 1}\ncustomMatch close near\ntest a-1 {} -bo\n\
+        ::tcltest::test a-2 {} -bo\n\
+        customMatch same {apply {{e a} {string equal $e $a}}}\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let diagnostics = lsp.open_ready(&uri, source);
+    assert!(
+        diagnostics.iter().all(|found| found["code"] != "W210"),
+        "{diagnostics:?}"
+    );
+    for (line, column) in [(4, 14), (5, 25)] {
+        assert_eq!(
+            completion_labels(&lsp.completion(&uri, line, column)),
+            ["-body"],
+            "line {line}"
+        );
+    }
+    let help = lsp.signature_help(&uri, 3, 18);
+    assert!(
+        help["signatures"][0]["label"]
+            .as_str()
+            .is_some_and(|label| label.contains("customMatch")),
+        "{help}"
+    );
+    assert_eq!(
+        renamed(source, 2, 5, "close_to"),
+        Some(source.replace("near", "close_to"))
+    );
 }

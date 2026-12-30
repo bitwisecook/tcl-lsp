@@ -287,6 +287,58 @@ impl Analyser {
         );
     }
 
+    /// The word at `position` of `cmd`, read from the source alone.
+    fn written_segment_word(
+        &self,
+        cmd: &tcl_source::segment::SegmentedCommand,
+        position: usize,
+    ) -> Option<tcl_lexer::NativeWord> {
+        let config = self.file_lexer_config();
+        let image =
+            tcl_binding::registry_invocation::source_structure::original_query_document_image(
+                &self.source,
+                &self.result,
+                config,
+            );
+        let groups = tcl_lexer::group_commands_bytes(&cmd.all_tokens, image.bytes(), config);
+        let [group] = groups.as_slice() else {
+            return None;
+        };
+        if group.words.len() != cmd.argv.len() {
+            return None;
+        }
+        tcl_lexer::NativeWord::from_group(
+            image.clone(),
+            config,
+            &cmd.all_tokens,
+            group.words.get(position)?,
+        )
+        .ok()
+    }
+
+    /// The words of `cmd` that its registry row reads as a variable's name.
+    fn written_variable_name_positions(
+        &self,
+        cmd: &tcl_source::segment::SegmentedCommand,
+    ) -> Vec<usize> {
+        let Some(registry) = self.registry.as_deref() else {
+            return Vec::new();
+        };
+        let arguments: Vec<&str> = cmd.args().iter().map(String::as_str).collect();
+        [
+            tcl_registry::ArgRole::VarRead,
+            tcl_registry::ArgRole::VarWrite,
+        ]
+        .into_iter()
+        .flat_map(|role| {
+            registry
+                .facts()
+                .arg_indices_for_role(cmd.name(), &arguments, role)
+        })
+        .map(|index| index + 1)
+        .collect()
+    }
+
     /// **W216** — broken brace-form variants of array element access.
     ///
     /// Two related shapes both look like array-element access but parse
@@ -321,7 +373,8 @@ impl Analyser {
             }
         }
         let mut seen = FxHashSet::default();
-        for &token in &cmd.argv {
+        let mut written_names = None;
+        for (position, &token) in cmd.argv.iter().enumerate() {
             // Only a `${` reference can be either pattern; looking the word up
             // costs the whole command, so a long literal command was quadratic
             // (#2422).
@@ -332,12 +385,28 @@ impl Analyser {
             {
                 continue;
             }
-            let Some(word) = self.retained_value_word(token) else {
+            // No run dispatches a command whose own read fails, so nothing
+            // retains its words; the written word shows the same mistake. Text
+            // in front of the reference makes it part of a name or a message.
+            let retained = self.retained_value_word(token);
+            if retained.is_none()
+                && !self
+                    .source
+                    .get(token.span.as_range())
+                    .is_some_and(|text| text.trim_start_matches('"').starts_with("${"))
+            {
+                continue;
+            }
+            let written_name = retained.is_none()
+                && written_names
+                    .get_or_insert_with(|| self.written_variable_name_positions(cmd))
+                    .contains(&position);
+            let Some(word) = retained.or_else(|| self.written_segment_word(cmd, position)) else {
                 continue;
             };
             for proposal in tcl_syntax::word_rules::braced_variable_array_sources(&word) {
                 let span = proposal.span();
-                let name_word_leading_variable = varname_words.contains(&word)
+                let name_word_leading_variable = (written_name || varname_words.contains(&word))
                     && word
                         .executable_parts()
                         .list(word.executable_parts().root())

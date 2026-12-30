@@ -571,18 +571,11 @@ fn rename_mathfunc_override_updates_call_site_and_skips_unrelated_proc() {
         !lines.contains(&0),
         "must NOT rename the unrelated proc pf (line 0): {for_uri:?}"
     );
-    // The declaration's own name token is written in source as the full
-    // qualified name (`proc ::nsa::tcl::mathfunc::pf {...}`), so its edit
-    // rewrites the whole qualified string; the `expr` call site only ever
-    // has the bare tail written (`pf(1)`), so its edit rewrites just that.
-    let new_texts: std::collections::BTreeSet<&str> = for_uri
-        .iter()
-        .filter_map(|e| e["newText"].as_str())
-        .collect();
-    assert_eq!(
-        new_texts,
-        std::collections::BTreeSet::from(["::nsa::tcl::mathfunc::pfRenamed", "pfRenamed"]),
-        "decl rewrites the qualified name, the call site rewrites only the tail: {for_uri:?}"
+    let renamed = apply_all_edits(&for_uri, src);
+    assert!(
+        renamed.contains("proc ::nsa::tcl::mathfunc::pfRenamed {x}")
+            && renamed.contains("[expr {pfRenamed(1)}]"),
+        "the qualified declaration and the bare call both take the new name: {renamed}"
     );
 }
 
@@ -802,10 +795,8 @@ fn rename_from_a_superseded_declaration_rewrites_every_site() {
 fn rename_rewrites_bare_calls_to_a_proc_installed_into_oo_helpers() {
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
-    lsp.open_ready(
-        &uri,
-        "proc ::oo::Helpers::classvar {name} {\n    set ns [uplevel 1 {my getONSClass}]\n    tailcall namespace upvar $ns $name $name\n}\noo::class create Counter {\n    variable _label\n    constructor {label} { set _label $label }\n    method getONSClass {} { return [self class] }\n    method bump {} {\n        classvar hits\n        incr hits\n        return \"$_label:$hits\"\n    }\n}\n",
-    );
+    let source = "proc ::oo::Helpers::classvar {name} {\n    set ns [uplevel 1 {my getONSClass}]\n    tailcall namespace upvar $ns $name $name\n}\noo::class create Counter {\n    variable _label\n    constructor {label} { set _label $label }\n    method getONSClass {} { return [self class] }\n    method bump {} {\n        classvar hits\n        incr hits\n        return \"$_label:$hits\"\n    }\n}\n";
+    lsp.open_ready(&uri, source);
     // Line 0: `proc ::oo::Helpers::classvar {name} {` — cursor on the
     // `classvar` word (column 20).
     let result = lsp.rename(&uri, 0, 20, "renamedClassvar");
@@ -820,17 +811,9 @@ fn rename_rewrites_bare_calls_to_a_proc_installed_into_oo_helpers() {
         lines.contains(&9),
         "the bare classvar call site inside the method body must be rewritten too: {for_uri:?}"
     );
-    let replacements: Vec<&str> = for_uri
-        .iter()
-        .filter_map(|e| e["newText"].as_str())
-        .collect();
-    assert!(
-        replacements.contains(&"::oo::Helpers::renamedClassvar"),
-        "expected the qualified replacement at decl; got {replacements:?}"
-    );
-    assert!(
-        replacements.contains(&"renamedClassvar"),
-        "expected the short replacement at the bare call site; got {replacements:?}"
+    assert_eq!(
+        apply_all_edits(&for_uri, source),
+        source.replace("classvar", "renamedClassvar")
     );
 }
 

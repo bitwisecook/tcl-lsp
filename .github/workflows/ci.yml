@@ -591,6 +591,74 @@ jobs:
       - name: Provision and exercise the macOS WASM compiler
         run: make check-rust
 
+  # Names, files, programs and the Windows registry follow the host, so TclVM is
+  # compared with C Tcl 9.1 on macOS and Windows. Manual runs only: hosted macOS
+  # and Windows runners are expensive, and few changes reach this code.
+  host-system-tests:
+    if: ${{ github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/') }}
+    name: host system (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Fetch pinned BIG-IP dependencies
+        shell: bash
+        run: bash scripts/dev/sync-bigip-control-rs.sh
+
+      - name: Remove unused runner Homebrew tap
+        if: runner.os == 'macOS'
+        run: scripts/dev/prepare-homebrew-ci.sh
+
+      - name: Set up Rust
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+        with:
+          toolchain: stable
+          cache-key: host-system-tests
+
+      - name: Build Tcl 9.1 on macOS
+        if: runner.os == 'macOS'
+        env:
+          TCL_LSP_TCL_BIN_DIR: ${{ runner.temp }}/tcl-bin
+        run: |
+          mkdir -p "$TCL_LSP_TCL_BIN_DIR"
+          make TCL_LSP_TCL_RELEASES=9.1 ensure-tcl-deps
+          . scripts/dev/tcl-reference-toolchains.sh
+          tcl_reference_load_toolchains "$PWD"
+          echo "TCL_LSP_TCLSH91=$(tcl_reference_resolve_tclsh 9.1)" >> "$GITHUB_ENV"
+
+      - name: Fetch Tcl 9.1 on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          . scripts/dev/tcl-reference-toolchains.sh
+          tcl_reference_load_toolchains "$PWD"
+          git -c core.autocrlf=false clone --quiet --depth 1 \
+            --branch "$(tcl_reference_source_tag 9.1)" \
+            https://github.com/tcltk/tcl.git "$RUNNER_TEMP/tcl"
+
+      - name: Build Tcl 9.1 on Windows
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          cd /d "%RUNNER_TEMP%\tcl\win" || exit /b 1
+          nmake -nologo -f makefile.vc core dlls shell || exit /b 1
+          for /d %%d in (Release*) do if exist "%%d\tclsh91.exe" echo TCL_LSP_TCLSH91=%CD%\%%d\tclsh91.exe>>"%GITHUB_ENV%"
+
+      - name: Compare TclVM with Tcl 9.1
+        env:
+          TCL_LSP_REQUIRE_TCLSH: "9.1"
+        run: cargo test --locked -p tcl-vm-cli --test host_system --no-fail-fast
+
   # Build the native tcl-lsp-server release binary ONCE and share it via
   # artifact with every job that just needs to *run* it rather than build it
   # (currently test-ext).  The `--release` profile (opt-level 3, thin LTO, one

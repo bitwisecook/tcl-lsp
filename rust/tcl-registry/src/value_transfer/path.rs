@@ -184,8 +184,8 @@ impl PathSemantics {
             PathOperation::Join => text(&path::join(&parts, reading)),
             PathOperation::Dirname => text(&path::dirname(name(), reading)),
             PathOperation::Tail => text(&path::tail(name(), reading)),
-            PathOperation::Extension => text(path::extension(name())),
-            PathOperation::Rootname => text(path::rootname(name())),
+            PathOperation::Extension => text(path::extension(name(), reading)),
+            PathOperation::Rootname => text(path::rootname(name(), reading)),
             PathOperation::Split => {
                 let elements = path::split(name(), reading)
                     .iter()

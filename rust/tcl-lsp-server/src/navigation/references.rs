@@ -239,6 +239,18 @@ impl Backend {
         position: Position,
         include_declaration: bool,
     ) -> std::ops::ControlFlow<Option<Vec<tcl_lexer::Span>>> {
+        if let Some(variable) = tcl_ide_names::variable_symbol::instance_navigation(
+            &doc.text,
+            analysis,
+            position.line,
+            position.character,
+        ) {
+            return std::ops::ControlFlow::Break(Some(variable.reference_spans(
+                &doc.text,
+                analysis,
+                include_declaration,
+            )));
+        }
         let selected = tcl_ide_names::variable_symbol::select(
             &doc.text,
             analysis,

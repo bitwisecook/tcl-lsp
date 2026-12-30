@@ -310,6 +310,7 @@ impl Analyser {
                 continue;
             };
             let Some(tcl_binding::command_binding::cfg::Terminator::Branch {
+                condition,
                 span: Some(span),
                 false_target,
                 ..
@@ -318,6 +319,10 @@ impl Analyser {
                 continue;
             };
             let span = fu.abs_span(*span);
+            // `if $n` is quoted as written, not as the `expr` it stands for.
+            let condition = condition
+                .substituted_word_source()
+                .unwrap_or_else(|| branch.condition.clone());
             // A loop's own test is the branch that leaves the loop when false:
             // its false edge enters the block the loop leaves to
             // (`cfg.loop_nodes`), wherever the test sits. A decided `if` in the
@@ -343,54 +348,42 @@ impl Analyser {
                 continue;
             }
 
-            // An unbraced condition is lowered as a call of `expr` on the word.
-            let condition = self
-                .source
-                .get(span.as_range())
-                .filter(|written| branch.condition == format!("[expr \"{written}\"]"))
-                .unwrap_or(&branch.condition);
             let (code, message) = if is_switch {
                 let code = DiagCode::I231;
                 let msg = if branch.value {
                     format!(
-                        "Switch condition '{}' is always true here; \
-                         subsequent switch arms are unreachable",
-                        condition,
+                        "Switch condition '{condition}' is always true here; \
+                         subsequent switch arms are unreachable"
                     )
                 } else {
                     format!(
-                        "Switch arm condition '{}' is always false; \
-                         this arm is unreachable",
-                        condition,
+                        "Switch arm condition '{condition}' is always false; \
+                         this arm is unreachable"
                     )
                 };
                 (code, msg)
             } else if is_if {
                 let msg = if branch.value {
                     format!(
-                        "Condition '{}' is always true; \
-                         the alternate branch is unreachable",
-                        condition,
+                        "Condition '{condition}' is always true; \
+                         the alternate branch is unreachable"
                     )
                 } else {
                     format!(
-                        "Condition '{}' is always false; \
-                         the consequent branch is unreachable",
-                        condition,
+                        "Condition '{condition}' is always false; \
+                         the consequent branch is unreachable"
                     )
                 };
                 (DiagCode::I230, msg)
             } else if is_loop {
                 // A loop's own test decided true was skipped above.
                 let msg = format!(
-                    "Loop condition '{}' is never true; the loop leaves at this test",
-                    condition,
+                    "Loop condition '{condition}' is never true; the loop leaves at this test"
                 );
                 (DiagCode::I230, msg)
             } else {
                 let msg = format!(
-                    "Branch condition '{}' is constant; one branch is unreachable",
-                    condition,
+                    "Branch condition '{condition}' is constant; one branch is unreachable"
                 );
                 (DiagCode::I230, msg)
             };

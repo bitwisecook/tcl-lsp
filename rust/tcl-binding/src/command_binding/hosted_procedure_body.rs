@@ -112,15 +112,23 @@ impl OriginalHostedProcedureBody {
             && declaration.name_input() == &self.name
             && occurrence.site() == &self.site
             && occurrence.original_words() == self.words.as_ref()
-            && declaration.metadata().body_span.start() == self.source.base()
-            && self
-                .site
-                .source
-                .source_image()
-                .try_text()
-                .ok()
-                .and_then(|source| source.get(declaration.metadata().body_span.as_range()))
-                == self.source.try_text().ok()
+            && self.is_body_at(declaration.metadata().body_span)
+    }
+
+    /// Whether `declared` spans this body, with or without its opening brace.
+    fn is_body_at(&self, declared: tcl_lexer::Span) -> bool {
+        let Ok(body) = self.source.try_text() else {
+            return false;
+        };
+        let written = self.site.source.source_image().try_text().ok();
+        let declared = written.and_then(|source| {
+            let text = source.get(declared.as_range())?;
+            Some((declared.start(), text))
+        });
+        declared.is_some_and(|(start, text)| {
+            (start == self.source.base() && text == body)
+                || (start + 1 == self.source.base() && text.strip_prefix('{') == Some(body))
+        })
     }
 
     #[must_use]

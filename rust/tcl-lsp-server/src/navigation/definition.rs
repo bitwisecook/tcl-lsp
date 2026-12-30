@@ -25,8 +25,9 @@ use tcl_model::input::ResolvedAnalysisInput;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_declaration::OriginalDeclarationRole;
 use tcl_ide_names::declarations as original_declaration;
+use tcl_ide_names::object_dispatch::ExternalObjectDispatchMask;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
-use tcl_ide_names::receiver_identity::ConstructedReceiver;
+use tcl_ide_names::receiver_identity::{ConstructedReceiver, calls_unexported_method};
 use tcl_ide_workspace::workspace_index::{self as core_workspace_index, is_displaced_procedure};
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
@@ -50,6 +51,32 @@ struct AutoloadQueryObservation {
     sidecar_published: bool,
     pub(in super::super) resolver_revision: u64,
     pub(in super::super) providers: Vec<(String, Option<u64>)>,
+}
+
+/// Whether the object hides the method that the call at `pos` names, as
+/// `oo::objdefine $o unexport m` does.
+fn calls_hidden_method(analysis: &AnalysisResult, source: &str, pos: Position) -> bool {
+    matches!(
+        tcl_ide_names::object_dispatch::object_dispatch_mask(
+            analysis,
+            source,
+            pos.line,
+            pos.character,
+        ),
+        ExternalObjectDispatchMask::Native | ExternalObjectDispatchMask::ConditionalSource
+    )
+}
+
+/// Whether the top-level call at `pos` runs before any other file can export
+/// the method it names.
+fn meets_unexported_method(analysis: &AnalysisResult, source: &str, pos: Position) -> bool {
+    analysis.source_targets.is_empty()
+        && line_col_to_byte_offset(source, pos.line, pos.character)
+            .and_then(|offset| u32::try_from(offset).ok())
+            .is_some_and(|offset| {
+                tcl_ide_names::variable_queries::source_frame_extent(analysis, offset).is_none()
+                    && calls_unexported_method(analysis, source, offset)
+            })
 }
 
 impl Backend {
@@ -330,6 +357,11 @@ impl Backend {
                     (source_epoch, source_generation),
                 )
                 .await?;
+            if calls_hidden_method(&analysis, &doc.text, pos)
+                || meets_unexported_method(&analysis, &doc.text, pos)
+            {
+                return Ok(Vec::new());
+            }
             if !locations.is_empty() {
                 return Ok(locations);
             }
@@ -367,9 +399,9 @@ impl Backend {
         analysis: &AnalysisResult,
         revisions: (u64, u64),
     ) -> jsonrpc::Result<Vec<Location>> {
-        let missing = line_col_to_byte_offset(&doc.text, pos.line, pos.character)
-            .and_then(|offset| u32::try_from(offset).ok())
-            .is_some_and(|offset| analysis.command_is_proved_missing_at(offset));
+        let cursor = line_col_to_byte_offset(&doc.text, pos.line, pos.character)
+            .and_then(|offset| u32::try_from(offset).ok());
+        let missing = cursor.is_some_and(|offset| analysis.command_is_proved_missing_at(offset));
         if analysis.allows_lexical_declaration_advice()
             || tcl_ide_names::variable_queries::original_variable_cursor_retained(
                 &doc.text,
@@ -397,14 +429,62 @@ impl Backend {
                 .called_name_definition(uri, &doc.text, pos, analysis)
                 .await?;
         }
+        if locations.is_empty() && !missing {
+            locations = self
+                .called_method_definition(uri, doc, &advice, pos)
+                .await?;
+        }
+        if let Some(cursor) = cursor.filter(|_| locations.is_empty() && !missing) {
+            locations = self
+                .written_member_definition(uri, &doc.text, &advice, cursor)
+                .await?;
+        }
         Ok(locations)
+    }
+
+    /// The declaration that a method call at `pos` runs, by the classes of the
+    /// whole workspace: the ones find-references starts from.
+    async fn called_method_definition(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+        advice: &AnalysisResult,
+        pos: Position,
+    ) -> jsonrpc::Result<Vec<Location>> {
+        let Some((class, method, is_classmethod, access)) = self
+            .resolve_method_target(
+                uri,
+                &doc.text,
+                tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
+                advice,
+                pos,
+            )
+            .await?
+        else {
+            return Ok(Vec::new());
+        };
+        // `my m` reaches a method that no other caller may name.
+        let masked = access == core_workspace_index::MethodAccess::External
+            && tcl_ide_names::object_dispatch::object_dispatch_mask(
+                advice,
+                &doc.text,
+                pos.line,
+                pos.character,
+            )
+            .withholds_workspace_fallback();
+        if masked {
+            return Ok(Vec::new());
+        }
+        Ok(self
+            .cross_file_method_definition(uri, &class, &method, access, is_classmethod)
+            .await?)
     }
 
     /// The declaration in another file of the very name the call at `pos`
     /// writes. The name view stops at a `source` it cannot follow, and at a
-    /// name that another file renamed. An imported name is not answered here:
-    /// the import may have been forgotten or come before the export. A built-in
-    /// name is not either: another file may replace it for a time only.
+    /// name that another file renamed. An imported name is answered only while
+    /// the import is in effect. A built-in name is not answered: another file
+    /// may replace it for a time only.
     async fn called_name_definition(
         &self,
         uri: &Uri,
@@ -430,17 +510,78 @@ impl Backend {
         // Not the packs of the workspace: they describe commands that it defines.
         let shipped = tcl_registry::model::ingress::static_context_for(&analysis.dialect);
         let shipped = shipped.commands();
-        symbols.retain(|name| {
+        let builtin = |name: &str| {
             let unrooted = tcl_syntax::naming::unroot_rooted_key(name).unwrap_or(name);
+            tcl_ide_edit::rename::is_builtin_command_name(unrooted, shipped.facts())
+        };
+        symbols.retain(|name| {
             is_displaced_procedure(name)
-                || call.resolution_candidates.contains(name)
-                    && !tcl_ide_edit::rename::is_builtin_command_name(unrooted, shipped.facts())
+                || call.resolution_candidates.contains(name) && !builtin(name)
         });
+        if symbols.is_empty() {
+            let imported = self.imported_name(uri, analysis, call).await;
+            symbols.extend(imported.filter(|name| !builtin(name)));
+        }
         let targets = self.indexed_definition_targets(&symbols).await;
         drop(rehoming_guard);
         let mut locations = self.resolve_target_locations(targets).await?;
         locations.retain(|location| location.uri != *uri);
         Ok(locations)
+    }
+
+    /// The command of another file that an import in effect at `call` names. A
+    /// command of this file under the same name leaves the answer to the
+    /// document's own rules, which know a forced import, and so does an exact
+    /// import that runs only after the call.
+    async fn imported_name(
+        &self,
+        uri: &Uri,
+        analysis: &AnalysisResult,
+        call: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
+    ) -> Option<String> {
+        let candidates = &call.resolution_candidates;
+        let local = candidates.iter().any(|name| {
+            analysis.all_procs.contains_key(name) || analysis.all_classes.contains_key(name)
+        });
+        if local {
+            return None;
+        }
+        let at = call.range.start();
+        let index = self.session.workspace.workspace_index.read().await;
+        let by_pattern = index.resolve_wildcard_import(
+            &call.name,
+            candidates,
+            core_workspace_index::CallSite {
+                uri: uri.as_str(),
+                at,
+                enclosing_body: analysis.innermost_definition_body_span(at),
+            },
+        );
+        // Such an import that is not in effect here came too late, or a
+        // `namespace forget` took it back.
+        if by_pattern.is_some() || index.pattern_imports_cover(&call.name, candidates) {
+            return by_pattern;
+        }
+        let tail = tcl_syntax::naming::key_tail(&call.name);
+        let mut own = analysis.namespace_imports.iter().filter(|import| {
+            import
+                .source
+                .as_ref()
+                .is_some_and(|source| source.tail_pattern == tail)
+        });
+        let too_early = own.clone().next().is_some()
+            && !own.any(|import| {
+                tcl_diagnostics::analyser::indirection::in_effect(
+                    analysis,
+                    import.range.start(),
+                    at,
+                )
+            });
+        if too_early {
+            return None;
+        }
+        let mut linked = index.linked_declaration_names_of_call(uri.as_str(), call.range);
+        (linked.len() == 1).then(|| linked.remove(0))
     }
 
     async fn autoload_query_requires_recapture(

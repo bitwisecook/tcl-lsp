@@ -93,6 +93,7 @@ object DiagnosticCatalog {
         DiagnosticDef("W153", "warning", "W153: A valid # tcl-lsp: stub directive is outside a stubs...", true),
         DiagnosticDef("W154", "warning", "W154: Unparenthesised operator mix with no shared reading ...", true),
         DiagnosticDef("W156", "warning", "W156: Value binary scan or scan stores as a signed integer...", true),
+        DiagnosticDef("W159", "warning", "W159: TclOO operation that Tcl refuses every time", true),
         DiagnosticDef("W200", "warning", "W200: Unsigned (u) suffix on a binary format/binary scan f...", true),
         DiagnosticDef("W201", "warning", "W201: Manual path concatenation", true),
         DiagnosticDef("W202", "warning", "W202: binary format/binary scan field letter requires a ne...", true),

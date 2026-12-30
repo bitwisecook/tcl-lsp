@@ -117,7 +117,10 @@ impl Files<'_> {
     pub(crate) fn link(&self, words: &[&str]) -> Option<Result<String, CmdError>> {
         Some(match words {
             [link] => self.read_link(link, "link"),
-            [link, target] => self.make_link(link, target, false),
+            [link, target] => {
+                let hard = self.reading().is_windows() && !self.is(target, |entry| entry.is_dir);
+                self.make_link(link, target, hard)
+            }
             [kind, link, target] => {
                 let noun = if self.release < TclVersion::V8_6 {
                     "switch"
@@ -196,16 +199,18 @@ impl Files<'_> {
 
     /// `file tempdir ?template?`: the directory made.
     pub(crate) fn temporary_directory(&self, template: &str) -> Result<String, CmdError> {
-        let directory = match template.rfind('/') {
+        let last_separator = template.rfind(|at| self.separates(at));
+        let directory = match last_separator {
             None => None,
             Some(at) if at + 1 == template.len() => Some(template.to_owned()),
             Some(_) => Some(self.part(&path::dirname(template.as_bytes(), self.reading()))?),
         };
         let mut directory = directory.unwrap_or_else(|| self.temporary_place());
-        if !directory.ends_with('/') {
-            directory.push('/');
+        if !directory.ends_with(|at| self.separates(at)) {
+            let native = self.reading().is_windows() && directory.contains('\\');
+            directory.push(if native { '\\' } else { '/' });
         }
-        let base = &template[template.rfind('/').map_or(0, |at| at + 1)..];
+        let base = &template[last_separator.map_or(0, |at| at + 1)..];
         self.create_temporary(&directory, base, "", true)
     }
 
@@ -216,19 +221,28 @@ impl Files<'_> {
     ///
     /// Where no file can be made in the template's directory.
     pub fn temporary_file(&self, template: &str) -> Result<String, CmdError> {
-        let directory = if template.contains('/') {
+        let windows = self.reading().is_windows();
+        let directory = if windows {
+            // Windows takes only the name from the template.
+            self.temporary_place().replace('\\', "/")
+        } else if template.contains(|at| self.separates(at)) {
             self.part(&path::dirname(template.as_bytes(), self.reading()))?
         } else {
             self.temporary_place()
         };
-        let tail = if template.ends_with('/') {
+        let tail = if template.ends_with(|at| self.separates(at)) {
             String::new()
         } else {
             self.part(&path::tail(template.as_bytes(), self.reading()))?
         };
-        let extension = path::extension(tail.as_bytes()).len();
+        let extension = path::extension(tail.as_bytes(), self.reading()).len();
         let (base, extension) = tail.split_at(tail.len() - extension);
+        let directory = directory.trim_end_matches(|at| self.separates(at));
         self.create_temporary(&format!("{directory}/"), base, extension, false)
+    }
+
+    fn separates(&self, character: char) -> bool {
+        u8::try_from(character).is_ok_and(|byte| self.reading().separates(byte))
     }
 
     /// Removes a file [`Self::temporary_file`] made that no variable names.
@@ -241,11 +255,18 @@ impl Files<'_> {
             .map(std::borrow::Cow::into_owned)
     }
 
-    /// `TMPDIR` where it is a directory this user can write in, else `/tmp`.
+    /// `TMPDIR` where it is a directory this user can write in, else `/tmp`. On
+    /// Windows the first of the variables that name such a directory.
     fn temporary_place(&self) -> String {
-        self.env
-            .get("TMPDIR")
-            .filter(|name| {
+        let variables: &[&str] = if self.reading().is_windows() {
+            &["TMP", "TEMP", "USERPROFILE", "SystemRoot"]
+        } else {
+            &["TMPDIR"]
+        };
+        variables
+            .iter()
+            .filter_map(|variable| self.env.get(variable))
+            .find(|name| {
                 self.fs.metadata(name).is_ok_and(|entry| entry.is_dir)
                     && self.fs.allows_access(name, FileAccess::Write)
             })
@@ -261,10 +282,29 @@ impl Files<'_> {
     ) -> Result<String, CmdError> {
         const ATTEMPTS: usize = 100;
 
-        let base = if base.is_empty() { "tcl" } else { base };
+        let windows = self.reading().is_windows();
+        let (base, extension) = match (windows && !is_directory, base) {
+            (true, "") => ("TCL", ".TMP"),
+            (true, base) => (base, ".TMP"),
+            (false, "") => ("tcl", extension),
+            (false, base) => (base, extension),
+        };
         let mut failure = HostError::AlreadyExists;
         for _ in 0..ATTEMPTS {
-            let name = format!("{directory}{base}_{}{extension}", random_letters());
+            let name = if extension == ".TMP" && windows {
+                format!("{directory}{base}{}{extension}", random_number() % 65_533)
+            } else if windows {
+                // Names there differ in more than case.
+                let letters = random_text(8, b"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789");
+                format!("{directory}{base}_{letters}{extension}")
+            } else {
+                // As `mkstemp` fills a name.
+                let letters = random_text(
+                    6,
+                    b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
+                );
+                format!("{directory}{base}_{letters}{extension}")
+            };
             match self.fs.create_private(&name, is_directory) {
                 Ok(()) => return Ok(name),
                 Err(HostError::AlreadyExists) => {}
@@ -279,16 +319,18 @@ impl Files<'_> {
     }
 }
 
-/// Six letters and digits, as `mkstemp` puts in a name.
-fn random_letters() -> String {
-    const LETTERS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+fn random_number() -> u64 {
+    RandomState::new().build_hasher().finish()
+}
 
-    let mut seed = RandomState::new().build_hasher().finish();
-    (0..6)
+fn random_text(length: usize, characters: &[u8]) -> String {
+    let mut seed = random_number();
+    let count = characters.len() as u64;
+    (0..length)
         .map(|_| {
-            let at = usize::try_from(seed % 62).unwrap_or_default();
-            seed /= 62;
-            char::from(LETTERS[at])
+            let at = usize::try_from(seed % count).unwrap_or_default();
+            seed /= count;
+            char::from(characters[at])
         })
         .collect()
 }
@@ -352,7 +394,8 @@ impl Transfer<'_> {
                 return Err(files.host_error(&at_target, &HostError::AlreadyExists));
             }
             Ok(old) => {
-                if entry.ino != 0 && (entry.ino, entry.dev) == (old.ino, old.dev) {
+                if entry.ino != 0 && !cfg!(windows) && (entry.ino, entry.dev) == (old.ino, old.dev)
+                {
                     return Ok(());
                 }
                 if entry.is_dir != old.is_dir {

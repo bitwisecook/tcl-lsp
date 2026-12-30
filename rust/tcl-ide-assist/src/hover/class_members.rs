@@ -21,13 +21,15 @@
 use super::Hover;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_structure;
+use tcl_ide_names::call_resolution::CallResolution;
+use tcl_ide_names::called_constructor::called_constructor_at;
 use tcl_ide_names::declarations::method_label;
 use tcl_ide_names::member_selection::{MemberSel, resolve_member_span};
 use tcl_ide_names::method_receivers::enclosing_class_at;
 use tcl_ide_names::object_dispatch::{
     declared_class_at, declared_self_dispatch_at, object_dispatch_mask,
 };
-use tcl_ide_names::source_documentation::class_hover_text;
+use tcl_ide_names::source_documentation::{class_hover_text, member_declaration_text};
 use tcl_ide_names::{method_symbol, receiver_identity};
 
 /// The card for a class member whose declaring class this document's analysis
@@ -60,8 +62,9 @@ pub fn declared_member_hover(
         "Possible source declaration"
     };
     Some(Hover::markdown(format!(
-        "**{kind}** `{}` ({parameters}){note}\n\n{purpose}.",
-        tcl_syntax::naming::rooted_member_key(&class.qualified_name, &name)
+        "**{kind}** `{}` ({parameters}){note}{}\n\n{purpose}.",
+        tcl_syntax::naming::rooted_member_key(&class.qualified_name, &name),
+        member_declaration_text(kind, method.metadata(), (source, analysis)),
     )))
 }
 
@@ -87,15 +90,17 @@ pub(super) fn declared_class_hover(
         )
         .map_or(String::new(), |note| format!("  \n{note}"));
         return Some(Hover::markdown(format!(
-            "**method** `{}` ({} param(s)){note}",
+            "**method** `{}` ({} param(s)){note}{}",
             tcl_syntax::naming::rooted_member_key(&provider.qualified_name, &method.name),
             method.params.len(),
+            member_declaration_text("method", method, (source, analysis)),
         )));
     }
     let class = declared_class_at(analysis, cursor_offset)?;
     let word = source_structure::original_complete_cursor_word(source, analysis, cursor_offset)?
         .static_unicode_value()?;
-    member_declaration_hover_text(analysis, class, &word, cursor_offset).map(Hover::markdown)
+    member_declaration_hover_text((source, analysis), class, &word, cursor_offset)
+        .map(Hover::markdown)
 }
 
 /// The card for the method the written receiver names, where no dispatch is
@@ -103,25 +108,63 @@ pub(super) fn declared_class_hover(
 pub(super) fn named_method_hover(
     source: &str,
     analysis: &AnalysisResult,
+    ctx: CallResolution<'_>,
     cursor_offset: u32,
 ) -> Option<Hover> {
     if analysis.allows_lexical_declaration_advice() {
         return None;
     }
+    receiver_method_hover(source, analysis, ctx, cursor_offset)
+}
+
+/// The card for the member the written receiver's class gives this name, or
+/// for the constructor that a manufacturer word runs.
+pub(super) fn receiver_method_hover(
+    source: &str,
+    analysis: &AnalysisResult,
+    ctx: CallResolution<'_>,
+    cursor_offset: u32,
+) -> Option<Hover> {
     let view = analysis.for_name_advice();
-    let selected = receiver_identity::method_at_cursor(&view, source, cursor_offset)?;
+    if let Some(selected) = receiver_identity::method_at_cursor(&view, source, cursor_offset) {
+        return Some(selected_method_hover(&selected, (source, &view)));
+    }
+    called_constructor_hover(source, &view, ctx, cursor_offset)
+}
+
+/// The card for the constructor that the manufacturer word at the cursor runs.
+pub(super) fn called_constructor_hover(
+    source: &str,
+    analysis: &AnalysisResult,
+    ctx: CallResolution<'_>,
+    cursor_offset: u32,
+) -> Option<Hover> {
+    let called = called_constructor_at(source, analysis, ctx, cursor_offset)?;
+    Some(Hover::markdown(format!(
+        "**constructor** of `{}` ({} param(s)){}\n\nPossible source declaration.",
+        called.provider,
+        called.constructor.params.len(),
+        member_declaration_text("constructor", called.constructor, (source, analysis)),
+    )))
+}
+
+fn selected_method_hover(
+    selected: &receiver_identity::RetainedReceiverMethod<'_>,
+    (source, analysis): (&str, &AnalysisResult),
+) -> Hover {
     let label = match selected.receiver() {
         tcl_binding::command_binding::SourceMethodReceiver::Instance => "method",
         tcl_binding::command_binding::SourceMethodReceiver::Class => "classmethod",
     };
-    Some(Hover::markdown(format!(
-        "**{label}** `{}` ({} param(s))\n\nPossible source declaration.",
+    Hover::markdown(format!(
+        "**{label}** `{}` ({} param(s)){}\n\nPossible source declaration.",
         tcl_syntax::naming::rooted_member_key(
             &selected.class().qualified_name,
             &selected.method().name
         ),
         selected.method().params.len(),
-    )))
+        member_declaration_text(label, selected.method(), (source, analysis)),
+    ))
 }
 
 // Constructor heads carry their own site-specific class selection.
@@ -177,9 +220,10 @@ pub(super) fn original_linked_member_hover_text(
         let note = oo_method_resolution_note(analysis, qname, &method.name)
             .map_or(String::new(), |note| format!("  \n{note}"));
         return Some(format!(
-            "**{kind}** `{qname}::{name}` ({nparam} param(s)){note}{linked_note}",
+            "**{kind}** `{qname}::{name}` ({nparam} param(s)){note}{linked_note}{declaration}",
             name = method.name,
-            nparam = method.params.len()
+            nparam = method.params.len(),
+            declaration = member_declaration_text(kind, method, (source, analysis)),
         ));
     }
     None
@@ -240,7 +284,9 @@ pub(super) fn class_member_hover_text(
     // Gated on the cursor genuinely sitting inside the member's own
     // `name_span`, so this never fires for a same-named word elsewhere in
     // the body (those keep falling through to the tiers below).
-    if let Some(text) = member_declaration_hover_text(analysis, class_def, word, cursor_offset) {
+    if let Some(text) =
+        member_declaration_hover_text((source, analysis), class_def, word, cursor_offset)
+    {
         return Some(text);
     }
     // A constructor or destructor keyword: the member it declared says what
@@ -252,8 +298,9 @@ pub(super) fn class_member_hover_text(
     {
         let nparam = ctor.params.len();
         return Some(format!(
-            "**{}** of `{qname}` ({nparam} param(s))",
-            ctor.kind
+            "**{}** of `{qname}` ({nparam} param(s)){}",
+            ctor.kind,
+            member_declaration_text(word, ctor, (source, analysis)),
         ));
     }
     if let Some(dtor) = class_def
@@ -284,7 +331,7 @@ pub(super) fn class_member_hover_text(
 /// method at its declaration and at a call site describe the same member
 /// the same way.
 fn member_declaration_hover_text(
-    analysis: &AnalysisResult,
+    (source, analysis): (&str, &AnalysisResult),
     class_def: &tcl_binding::declarations::ClassDef,
     word: &str,
     cursor_offset: u32,
@@ -298,9 +345,10 @@ fn member_declaration_hover_text(
         let suffix = oo_method_resolution_note(analysis, qname, &m.name)
             .map_or(String::new(), |n| format!("  \n{n}"));
         format!(
-            "**{label}** `{name}` ({nparam} param(s)){suffix}",
+            "**{label}** `{name}` ({nparam} param(s)){suffix}{declaration}",
             name = tcl_syntax::naming::rooted_member_key(qname, &m.name),
             nparam = m.params.len(),
+            declaration = member_declaration_text(label, m, (source, analysis)),
         )
     };
     match kind {
@@ -343,10 +391,11 @@ pub(super) fn method_dispatch_hover(
             tcl_binding::command_binding::SourceMethodReceiver::Class => "classmethod",
         };
         return ControlFlow::Break(Some(Hover::markdown(format!(
-            "**{label}** `{}::{}` ({} param(s))",
+            "**{label}** `{}::{}` ({} param(s)){}",
             selected.class().qualified_name,
             selected.method().name,
             selected.method().params.len(),
+            member_declaration_text(label, selected.method(), (source, analysis)),
         ))));
     }
     if receiver_identity::definition_reference_at_cursor(analysis, source, cursor_offset).is_some()
@@ -382,9 +431,9 @@ pub(super) fn method_dispatch_hover(
 pub fn cross_document_method_hover(
     receiver_class_q: &str,
     provider_q: &str,
-    method_name: &str,
-    nparams: usize,
+    method: &tcl_binding::declarations::MethodDef,
     is_classmethod: bool,
+    (source, analysis): (&str, &AnalysisResult),
 ) -> Hover {
     let label = if is_classmethod {
         "classmethod"
@@ -397,7 +446,10 @@ pub fn cross_document_method_hover(
         format!("  \n_inherited from `{provider_q}`_")
     };
     Hover::markdown(format!(
-        "**{label}** `{provider_q}::{method_name}` ({nparams} param(s)){note}"
+        "**{label}** `{provider_q}::{}` ({} param(s)){note}{}",
+        method.name,
+        method.params.len(),
+        member_declaration_text(label, method, (source, analysis)),
     ))
 }
 

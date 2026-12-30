@@ -135,6 +135,7 @@ mod missing_interpreters;
 mod original_roles;
 mod proven;
 mod recovered_tail;
+mod refused_class_operations;
 mod regex;
 mod retired_objects;
 mod security;
@@ -142,6 +143,7 @@ mod unresolved;
 mod usage;
 mod validity;
 mod var_command;
+pub(super) use var_command::UnreadMembers;
 pub(in crate::analyser) mod version_gate;
 pub(in crate::analyser) mod widget_command;
 

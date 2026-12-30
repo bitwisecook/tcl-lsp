@@ -54,6 +54,7 @@ mod properties;
 mod receiver_facts;
 mod self_arity;
 mod self_dispatch;
+mod unread_members;
 mod visibility;
 
 use computed_command_names::{
@@ -63,6 +64,7 @@ use computed_command_names::{
 use computed_command_names::{
     command_namespaced_ensemble, is_callback_array_slot, parse_namespaced_ensemble,
 };
+pub(in crate::analyser) use unread_members::UnreadMembers;
 
 /// Dispatch reach and source anchors consumed together when W308 is built.
 /// One method call held to its provider's formals.
@@ -145,6 +147,7 @@ impl Analyser {
         // Classes other documents write join the view for these checks and
         // leave it again at the end (#2613).
         let displaced = self.admit_foreign_classes();
+        self.unread_members = self.unread_class_members();
         self.emit_object_dispatch_diagnostics(cu, registry);
         self.restore_local_classes(displaced);
     }
@@ -323,6 +326,9 @@ impl Analyser {
         let hierarchy = flow.hierarchy;
         if site.receiver == crate::analyser::state::DispatchReceiver::SelfDispatch {
             return self.w308_for_self_dispatch(site, hierarchy);
+        }
+        if site.receiver == crate::analyser::state::DispatchReceiver::OwnClass {
+            return self.w308_for_own_class(site, hierarchy?);
         }
 
         if let Some(instance) = self.live_instance_at_dispatch(site) {

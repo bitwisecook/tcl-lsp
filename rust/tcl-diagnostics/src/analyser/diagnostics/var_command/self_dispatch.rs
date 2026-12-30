@@ -32,7 +32,7 @@ impl Analyser {
     /// and the `[self]`/`[self object]` self-receiver W308 check, so the two
     /// "what class is this dispatch inside" answers
     /// cannot drift apart.
-    pub(super) fn enclosing_class_at_offset(
+    pub(in crate::analyser) fn enclosing_class_at_offset(
         &self,
         offset: u32,
     ) -> Option<&tcl_binding::declarations::ClassDef> {
@@ -95,7 +95,8 @@ impl Analyser {
         site: &crate::analyser::state::VarCommandSite,
         hierarchy: Option<&super::super::class_hierarchy::ClassHierarchy>,
     ) -> Option<super::super::types::Diagnostic> {
-        if self.self_dispatch_keyword_disturbed(&site.var_name) {
+        let calls_now = !self.self_dispatch_keyword_disturbed(&site.var_name);
+        if !calls_now && !self.builds_own_method_prefix(&site.var_name) {
             return None;
         }
         let method = site.method_name.as_deref()?;
@@ -107,6 +108,10 @@ impl Analyser {
             hierarchy,
         )
         .or_else(|| {
+            // The words of a `callback` are only the first of the later call.
+            if !calls_now {
+                return None;
+            }
             self.self_dispatch_arity_diagnostic(
                 super::MethodCall::of_site(site),
                 method,
@@ -114,6 +119,18 @@ impl Analyser {
                 hierarchy?,
             )
         })
+    }
+
+    /// Whether `head` is `callback`, `mymethod` or `link`, which name methods of
+    /// the enclosing object for later calls, and this document leaves it alone.
+    fn builds_own_method_prefix(&self, head: &str) -> bool {
+        self.undisturbed_method_context_word(head)
+            .is_some_and(|spec| {
+                spec.traits.intersects(
+                    tcl_registry::Traits::BUILDS_SELF_METHOD_PREFIX
+                        | tcl_registry::Traits::TCLOO_BINDS_METHOD_ALIAS,
+                )
+            })
     }
 
     /// Whether this document renames, aliases, deletes or shadows the
@@ -151,15 +168,21 @@ impl Analyser {
         &self,
         head: &str,
     ) -> Option<MethodDispatchKind> {
+        self.undisturbed_method_context_word(head)?;
+        self.registry
+            .as_deref()?
+            .facts()
+            .method_dispatch_keyword(head)
+    }
+
+    fn undisturbed_method_context_word(
+        &self,
+        head: &str,
+    ) -> Option<&'static tcl_registry::CommandSpec> {
         let generation = self.try_analysis_context().ok()?;
         let spec = generation
             .context()
             .resolve_spec(generation.commands().facts(), head)?;
-        let kind = self
-            .registry
-            .as_deref()?
-            .facts()
-            .method_dispatch_keyword(head)?;
         let probe = crate::source_command_observation::SelfDispatchSourceTableProbe::for_selected_descriptor(
             spec.descriptor_key(),
         )?;
@@ -171,7 +194,7 @@ impl Analyser {
                 || self.result.all_procs.contains_key(name)
                 || self.result.all_classes.contains_key(name)
         });
-        (!disturbed).then_some(kind)
+        (!disturbed).then_some(spec)
     }
 
     /// The shared body of the two "the receiver is the object whose method
@@ -318,6 +341,8 @@ impl Analyser {
         let value = tcl_syntax::word_rules::original_static_word_unicode_value(&word)?;
         if value != method.as_bytes()
             || names.contains(method)
+            || self.unread_members.may_name(method)
+            || self.unread_members.may_add_to(&class.qualified_name)
             || grammar.dynamic_method_dispatch
             || grammar
                 .unknown_dispatch_method

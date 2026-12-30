@@ -308,7 +308,7 @@ async fn namespace_rename_updates_uses_and_refuses_existing_namespace() {
 }
 
 #[tokio::test]
-async fn rename_of_mathfunc_with_uncovered_expression_use_is_refused() {
+async fn rename_of_mathfunc_reaches_an_expression_in_another_file() {
     let mut session = Session::start().await;
     let provider = "file:///rename-public/mathfunc-provider.tcl";
     let consumer = "file:///rename-public/mathfunc-consumer.tcl";
@@ -320,8 +320,50 @@ async fn rename_of_mathfunc_with_uncovered_expression_use_is_refused() {
         ],
     )
     .await;
-    let refused = rename(&mut session, provider, 0, 22, "changed").await;
-    assert!(refused.is_null(), "{refused}");
+    let edit = rename(&mut session, provider, 0, 22, "changed").await;
+    let starts = |uri: &str| -> Vec<(u64, u64)> {
+        let mut starts: Vec<_> = edit["changes"][uri]
+            .as_array()
+            .unwrap_or_else(|| panic!("{uri}: {edit}"))
+            .iter()
+            .map(|change| {
+                assert_eq!(change["newText"], "changed");
+                let start = &change["range"]["start"];
+                (
+                    start["line"].as_u64().unwrap(),
+                    start["character"].as_u64().unwrap(),
+                )
+            })
+            .collect();
+        starts.sort_unstable();
+        starts
+    };
+    assert_eq!(starts(provider), [(0, 22), (1, 17)]);
+    assert_eq!(starts(consumer), [(0, 6)]);
+    session.stop().await;
+}
+
+#[tokio::test]
+async fn rename_of_mathfunc_with_a_computed_expression_is_refused() {
+    let mut session = Session::start().await;
+    let provider = "file:///rename-public/mathfunc-provider.tcl";
+    let consumer = "file:///rename-public/mathfunc-consumer.tcl";
+    open(
+        &mut session,
+        &[
+            (
+                provider,
+                "proc ::tcl::mathfunc::local {argument} {return $argument}\n",
+            ),
+            (consumer, "set e {local(1)}\nexpr $e\n"),
+        ],
+    )
+    .await;
+    let refused = rename_error(&mut session, provider, 0, 22, "changed").await;
+    assert!(
+        refused.to_string().contains("also writes `local`"),
+        "{refused}"
+    );
     session.stop().await;
 }
 

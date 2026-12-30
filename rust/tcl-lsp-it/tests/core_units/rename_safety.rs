@@ -1035,6 +1035,7 @@ mod original_hazard_context {
         // naming.core.original-dynamic-name-value-purpose
         // docs/design/analysis/name-resolution-proofs/core-original-dynamic-name-value-purpose.md
         crate::install_surfaces();
+        // Nothing after `::other::` can spell `::ns::v`; `::$n` can.
         let source = "set ::other::$n 1";
         for dialect in [
             "tcl8.4",
@@ -1045,18 +1046,21 @@ mod original_hazard_context {
             "jim",
             "f5-irules",
         ] {
-            let current = tcl_irules::analyser().analyse(source, dialect);
-            assert!(
-                namespace_variable_rename_hazard(
-                    source,
-                    current.resolved_profile().unwrap(),
-                    &current,
-                    "::ns::v",
-                    &LineIndex::new(source),
-                )
-                .is_some(),
-                "{dialect}"
-            );
+            for (source, hazard) in [(source, false), ("set ::$n 1", true)] {
+                let current = tcl_irules::analyser().analyse(source, dialect);
+                assert_eq!(
+                    namespace_variable_rename_hazard(
+                        source,
+                        current.resolved_profile().unwrap(),
+                        &current,
+                        "::ns::v",
+                        &LineIndex::new(source),
+                    )
+                    .is_some(),
+                    hazard,
+                    "{dialect}: {source}"
+                );
+            }
         }
         let mut current = tcl_irules::analyser().analyse(source, "tcl");
         assert!(var_reason(source, &current).is_none());

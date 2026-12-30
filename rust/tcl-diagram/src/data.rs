@@ -52,12 +52,16 @@ const MAX_ARG_LEN: usize = 60;
 ///
 /// Original procedure declarations and call allocations come from the shared
 /// source graph owner and the actual Module issuer. Printed names are labels.
+#[derive(Clone, Copy)]
 struct DiagramContext<'a> {
     module: &'a Module,
     registry: &'a CommandRegistry,
     source: &'a str,
     analysis: &'a AnalysisResult,
     availability: &'a tcl_registry::model::ContextRegistry,
+    /// Whether the walked body is an iRules `proc`. Other events may run before
+    /// it, so a call there that no proof reaches goes by its written name.
+    by_name: bool,
 }
 
 impl<'a> DiagramContext<'a> {
@@ -136,7 +140,7 @@ fn command_completion(
     context: &DiagramContext<'_>,
 ) -> DiagramCompletion {
     let registry = context.registry;
-    if !context.analysis.allows_lexical_declaration_advice() {
+    if !context.by_name && !context.analysis.allows_lexical_declaration_advice() {
         let Some(tokens) = tokens else {
             return DiagramCompletion::Normal;
         };
@@ -444,6 +448,23 @@ fn with_completion(mut node: Value, completion: DiagramCompletion) -> Value {
 
 /// Shared original Registry source schema at an authentic current call site.
 fn registry_command(
+    written: &str,
+    at: u32,
+    tokens: Option<&CommandTokens>,
+    context: &DiagramContext<'_>,
+) -> Option<String> {
+    proved_registry_command(at, tokens, context).or_else(|| {
+        let declared = context
+            .analysis
+            .all_procs
+            .keys()
+            .any(|name| tcl_syntax::naming::key_tail(name) == written);
+        (context.by_name && !declared && context.registry.get(written).is_some())
+            .then(|| written.to_owned())
+    })
+}
+
+fn proved_registry_command(
     at: u32,
     tokens: Option<&CommandTokens>,
     context: &DiagramContext<'_>,
@@ -686,7 +707,7 @@ fn walk_call(
             "declaration_id": target.declaration.map(|ordinal| format!("declaration-{ordinal}")),
         }));
     }
-    let registry_command = registry_command(at, tokens, context);
+    let registry_command = registry_command(command, at, tokens, context);
     let completion = registry_command
         .as_deref()
         .map_or(DiagramCompletion::Normal, |command| {
@@ -702,7 +723,17 @@ fn walk_call(
         || completion != DiagramCompletion::Normal
     {
         return Some(with_completion(
-            original_action_source(action_node(display, args), at, context),
+            original_action_source(
+                completing_node(
+                    display,
+                    args,
+                    registry_command.as_deref(),
+                    completion,
+                    context,
+                ),
+                at,
+                context,
+            ),
             completion,
         ));
     }
@@ -780,7 +811,7 @@ fn walk_barrier(statement: &Statement, context: &DiagramContext<'_>) -> Option<V
     else {
         return None;
     };
-    let registry_command = registry_command(span.start(), tokens.as_ref(), context);
+    let registry_command = registry_command(command, span.start(), tokens.as_ref(), context);
     let completion = registry_command
         .as_deref()
         .map_or(DiagramCompletion::Normal, |command| {
@@ -792,10 +823,41 @@ fn walk_barrier(statement: &Statement, context: &DiagramContext<'_>) -> Option<V
         || completion != DiagramCompletion::Normal)
         .then(|| {
             with_completion(
-                original_action_source(action_node(command, args), span.start(), context),
+                original_action_source(
+                    completing_node(
+                        command,
+                        args,
+                        registry_command.as_deref(),
+                        completion,
+                        context,
+                    ),
+                    span.start(),
+                    context,
+                ),
                 completion,
             )
         })
+}
+
+/// The action node of a call, or a `return` node where the call is one.
+fn completing_node(
+    display: &str,
+    args: &[String],
+    registry_command: Option<&str>,
+    completion: DiagramCompletion,
+    context: &DiagramContext<'_>,
+) -> Value {
+    let mut node = action_node(display, args);
+    let returns = completion == DiagramCompletion::Return
+        && registry_command
+            .and_then(|command| context.registry.get(command))
+            .is_some_and(|spec| {
+                spec.lowering_hook == Some(tcl_registry::hooks::LoweringHookId::Return)
+            });
+    if returns {
+        node["kind"] = json!("return");
+    }
+    node
 }
 
 /// Convert one IR statement to a flow-node dict, or `None` to skip it.
@@ -897,7 +959,11 @@ pub fn diagram_data_for_dialect(
     registry: &CommandRegistry,
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> Value {
-    let Some((analysis, cu, availability)) = document_from_one_input(source, dialect.name) else {
+    let Some((analysis, cu, availability)) = document_from_one_input(
+        source,
+        dialect.name,
+        registry.overlay_generation().unwrap_or(0),
+    ) else {
         return json!({"events": [], "procedures": [], "unavailable": "current-source-input"});
     };
     if availability.commands().snapshot().semantic_key() != registry.snapshot().semantic_key() {
@@ -908,16 +974,19 @@ pub fn diagram_data_for_dialect(
 
 /// The document's analysis input resolved once, with the unit and the
 /// analysis both built from it, so neither guesses the other's (a BIG-IP
-/// document's input carries its vendor source policy).
+/// document's input carries its vendor source policy). `pack_overlay` is the
+/// key of the spec packs the caller's registry was built with.
 fn document_from_one_input(
     source: &str,
     dialect: &str,
+    pack_overlay: u64,
 ) -> Option<(
     AnalysisResult,
     CompilationUnit,
     std::sync::Arc<tcl_registry::model::ContextRegistry>,
 )> {
     let input = tcl_irules::analyser()
+        .with_pack_overlay(pack_overlay)
         .prepare_analysis_input(dialect)
         .ok()?;
     let availability = input.context_registry();
@@ -930,7 +999,9 @@ fn document_from_one_input(
         declared_commands: None,
     };
     let cu = CompilationUnit::build_with_analysis_input(source, options, None, &input);
-    let mut analyser = tcl_irules::analyser().with_resolved_input(input);
+    let mut analyser = tcl_irules::analyser()
+        .with_pack_overlay(pack_overlay)
+        .with_resolved_input(input);
     analyser.set_owned_cu_override(cu.clone());
     let analysis = analyser.analyse(source, dialect);
     Some((analysis, cu, availability))
@@ -947,6 +1018,10 @@ fn source_procedure_nodes(
             "params": procedure.params, "flow": walk_script(&procedure.body, context, 0) }))
             .collect::<Vec<_>>()
     } else if context.analysis.has_original_vendor_source_names() {
+        let by_name = DiagramContext {
+            by_name: true,
+            ..*context
+        };
         context.analysis.original_vendor_procedure_declarations().enumerate().map(|(ordinal, declaration)| {
             let metadata = declaration.metadata();
             let input = declaration.name_input();
@@ -955,7 +1030,7 @@ fn source_procedure_nodes(
             );
             let body_id = body.map(|(id, _)| id.ordinal());
             let body_key = body.map(|(id, _)| id.reporting_key());
-            let flow = body.map(|(_, procedure)| walk_script(&procedure.body, context, 0));
+            let flow = body.map(|(_, procedure)| walk_script(&procedure.body, &by_name, 0));
             let name = tcl_syntax::native_string::resident_name_label(input.original_word().try_text().unwrap_or("").as_bytes());
             json!({ "id": format!("declaration-{ordinal}"), "name": name,
                 "name_span": {"start": input.span().start(), "end": input.span().end()},
@@ -1033,13 +1108,9 @@ pub fn diagram_data_for_analysis(
         .iter()
         .copied()
         .filter(|(label, procedure)| {
-            tcl_unit::source_graph::event_body_for_procedure(
-                module,
-                label,
-                procedure,
-                registry.facts(),
-            )
-            .is_none()
+            let facts = registry.facts();
+            tcl_unit::source_graph::event_body_for_procedure(module, label, procedure, facts)
+                .is_none()
         })
         .collect::<Vec<_>>();
     let context = DiagramContext {
@@ -1048,6 +1119,7 @@ pub fn diagram_data_for_analysis(
         source,
         analysis,
         availability,
+        by_name: false,
     };
     let event_registry = EventRegistry::build();
     let mut handlers_by_event: HashMap<

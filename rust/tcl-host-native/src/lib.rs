@@ -35,6 +35,8 @@
 //! the correct model anyway.
 
 mod entry;
+#[cfg(windows)]
+mod windows;
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -163,6 +165,9 @@ impl Host for NativeHost {
     }
 
     fn system_encoding(&self) -> SystemEncoding {
+        if cfg!(windows) {
+            return SystemEncoding::Utf8;
+        }
         let locale = ["LC_ALL", "LC_CTYPE", "LANG"]
             .into_iter()
             .filter_map(|key| self.env.get(key))
@@ -176,6 +181,12 @@ impl Host for NativeHost {
 
     fn process(&self) -> Option<&dyn Process> {
         self.allow_process.then_some(&self.process as &dyn Process)
+    }
+
+    #[cfg(windows)]
+    fn registry(&self) -> Option<&dyn tcl_platform::registry::Registry> {
+        self.allow_process
+            .then_some(&tcl_host_c_abi::NativeRegistry)
     }
 }
 
@@ -303,6 +314,14 @@ struct NativeEnv {
     overrides: Rc<RefCell<HashMap<String, Option<String>>>>,
 }
 
+/// The name `key` has among `names`, which on Windows match in any case.
+fn known_name<'a>(names: impl IntoIterator<Item = &'a String>, key: &str) -> Option<String> {
+    names
+        .into_iter()
+        .find(|name| *name == key || (cfg!(windows) && name.eq_ignore_ascii_case(key)))
+        .cloned()
+}
+
 impl Env for NativeEnv {
     #[cfg(unix)]
     fn native_environment_bytes(&self) -> Option<&dyn tcl_platform::NativeEnvironmentBytes> {
@@ -310,20 +329,23 @@ impl Env for NativeEnv {
     }
 
     fn get(&self, key: &str) -> Option<String> {
-        if let Some(v) = self.overrides.borrow().get(key) {
-            return v.clone();
+        let overrides = self.overrides.borrow();
+        if let Some(name) = known_name(overrides.keys(), key) {
+            return overrides.get(&name)?.clone();
+        }
+        #[cfg(windows)]
+        if key.eq_ignore_ascii_case("HOME") {
+            return windows::home();
         }
         std::env::var(key).ok()
     }
 
     fn set(&self, key: &str, val: &str) {
-        self.overrides
-            .borrow_mut()
-            .insert(key.to_string(), Some(val.to_string()));
+        self.put(key, Some(val.to_string()));
     }
 
     fn unset(&self, key: &str) {
-        self.overrides.borrow_mut().insert(key.to_string(), None);
+        self.put(key, None);
     }
 
     fn vars(&self) -> Vec<(String, String)> {
@@ -334,10 +356,13 @@ impl Env for NativeEnv {
         let mut map: HashMap<String, String> = std::env::vars_os()
             .filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?)))
             .collect();
+        #[cfg(windows)]
+        windows::name_as_tcl_does(&mut map);
         for (key, value) in self.overrides.borrow().iter() {
+            let name = known_name(map.keys(), key).unwrap_or_else(|| key.clone());
             match value {
-                Some(value) => map.insert(key.clone(), value.clone()),
-                None => map.remove(key),
+                Some(value) => map.insert(name, value.clone()),
+                None => map.remove(&name),
             };
         }
         map.into_iter().collect()
@@ -345,7 +370,7 @@ impl Env for NativeEnv {
 
     fn cwd(&self) -> Result<String, HostError> {
         std::env::current_dir()
-            .map(|p| p.to_string_lossy().into_owned())
+            .map(|p| slashed(&p))
             .map_err(|e| HostError::from_io(&e))
     }
 
@@ -354,9 +379,7 @@ impl Env for NativeEnv {
     }
 
     fn current_exe(&self) -> Option<String> {
-        std::env::current_exe()
-            .ok()
-            .map(|p| p.to_string_lossy().into_owned())
+        std::env::current_exe().ok().map(|p| slashed(&p))
     }
 
     /// The system user database's `pw_dir` for `user` (`getpwnam_r`).
@@ -424,6 +447,14 @@ impl tcl_platform::NativeEnvironmentBytes for NativeEnv {
     }
 }
 
+impl NativeEnv {
+    fn put(&self, key: &str, value: Option<String>) {
+        let mut overrides = self.overrides.borrow_mut();
+        let name = known_name(overrides.keys(), key).unwrap_or_else(|| key.to_owned());
+        overrides.insert(name, value);
+    }
+}
+
 struct NativeSourceFile(std::fs::File);
 impl tcl_platform::SourceFile for NativeSourceFile {
     fn read_all(&mut self) -> Result<Vec<u8>, HostError> {
@@ -452,14 +483,23 @@ impl Filesystem for NativeFs {
         native_access(path, flags).is_ok()
     }
 
+    #[cfg(windows)]
+    fn allows_access(&self, path: &str, access: tcl_platform::FileAccess) -> bool {
+        self.metadata(path).is_ok_and(|entry| match access {
+            tcl_platform::FileAccess::Read => true,
+            tcl_platform::FileAccess::Write => entry.is_dir || entry.mode & 0o200 != 0,
+            tcl_platform::FileAccess::Execute => entry.executable,
+        })
+    }
+
     fn metadata(&self, path: &str) -> Result<Metadata, HostError> {
         let m = std::fs::metadata(path).map_err(|e| HostError::from_io(&e))?;
-        Ok(meta_from(&m))
+        Ok(described(path, &m))
     }
 
     fn symlink_metadata(&self, path: &str) -> Result<Metadata, HostError> {
         let m = std::fs::symlink_metadata(path).map_err(|e| HostError::from_io(&e))?;
-        Ok(meta_from(&m))
+        Ok(described(path, &m))
     }
 
     fn read(&self, path: &str) -> Result<Vec<u8>, HostError> {
@@ -557,8 +597,71 @@ impl Filesystem for NativeFs {
 
     fn readlink(&self, path: &str) -> Result<String, HostError> {
         std::fs::read_link(path)
-            .map(|p| p.to_string_lossy().into_owned())
+            .map(|p| slashed(&p))
             .map_err(|e| HostError::from_io(&e))
+    }
+
+    fn canonical(&self, path: &str) -> Result<String, HostError> {
+        std::fs::canonicalize(path)
+            .map(|p| slashed(&p))
+            .map_err(|e| HostError::from_io(&e))
+    }
+
+    #[cfg(any(windows, target_vendor = "apple"))]
+    fn stored_name(&self, path: &str) -> Option<String> {
+        entry::stored_name(std::path::Path::new(path))
+    }
+
+    #[cfg(windows)]
+    fn is_hidden(&self, path: &str) -> bool {
+        windows::is_hidden(path)
+    }
+
+    #[cfg(windows)]
+    fn attribute_bits(&self, path: &str) -> Result<u32, HostError> {
+        std::fs::symlink_metadata(path)
+            .map(|entry| std::os::windows::fs::MetadataExt::file_attributes(&entry))
+            .map_err(|e| HostError::from_io(&e))
+    }
+
+    #[cfg(windows)]
+    fn set_attribute_bits(&self, path: &str, bits: u32) -> Result<(), HostError> {
+        tcl_host_c_abi::windows_entry::set_attributes(path, bits)
+            .map_err(|e| HostError::from_io(&e))
+    }
+
+    #[cfg(windows)]
+    fn short_name(&self, path: &str) -> Option<String> {
+        tcl_host_c_abi::windows_entry::short_name(path)
+    }
+
+    #[cfg(windows)]
+    fn is_owned(&self, path: &str) -> Option<bool> {
+        Some(tcl_host_c_abi::windows_entry::is_owned(path))
+    }
+
+    #[cfg(windows)]
+    fn volume_kind(&self, path: &str) -> Option<String> {
+        tcl_host_c_abi::windows_entry::volume_kind(path)
+    }
+
+    #[cfg(target_vendor = "apple")]
+    fn volume_kind(&self, path: &str) -> Option<String> {
+        let kind = nix::sys::statfs::statfs(path).ok()?;
+        Some(kind.filesystem_type_name().to_owned())
+    }
+
+    #[cfg(target_vendor = "apple")]
+    fn is_hidden(&self, path: &str) -> bool {
+        /// `UF_HIDDEN`, which the Finder sets.
+        const HIDDEN: u32 = 0x8000;
+        std::fs::symlink_metadata(path)
+            .is_ok_and(|entry| std::os::darwin::fs::MetadataExt::st_flags(&entry) & HIDDEN != 0)
+    }
+
+    #[cfg(windows)]
+    fn volumes(&self) -> Vec<String> {
+        windows::volumes()
     }
 
     fn link(&self, link: &str, target: &str, hard: bool) -> Result<(), HostError> {
@@ -578,6 +681,31 @@ impl Filesystem for NativeFs {
     ) -> Result<(), HostError> {
         entry::set_times(path, atime_secs, mtime_secs).map_err(|e| HostError::from_io(&e))
     }
+}
+
+/// `path` with `/` between its elements, and on Windows without the `\\\\?\\`
+/// that a canonical name starts with.
+fn slashed(path: &std::path::Path) -> String {
+    let name = path.to_string_lossy();
+    if !cfg!(windows) {
+        return name.into_owned();
+    }
+    let name = match name.strip_prefix(r"\\?\UNC\") {
+        Some(share) => std::borrow::Cow::Owned(format!(r"\\{share}")),
+        None => std::borrow::Cow::Borrowed(name.strip_prefix(r"\\?\").unwrap_or(&name)),
+    };
+    name.replace('\\', "/")
+}
+
+/// The entry `path` with the fields that need more than its metadata.
+#[cfg(windows)]
+fn described(path: &str, metadata: &std::fs::Metadata) -> Metadata {
+    windows::describe(path, metadata, meta_from(metadata))
+}
+
+#[cfg(not(windows))]
+fn described(_path: &str, metadata: &std::fs::Metadata) -> Metadata {
+    meta_from(metadata)
 }
 
 /// Project a `std::fs::Metadata` onto the portable [`Metadata`]. `is_symlink`
@@ -652,7 +780,12 @@ struct NativeProcess {
 impl Process for NativeProcess {
     fn run(&self, args: &[&str], stderr: StderrMode) -> Result<ExecOutput, HostError> {
         let (cmd, rest) = args.split_first().ok_or(HostError::NotFound)?;
-        let mut command = std::process::Command::new(cmd);
+        #[cfg(windows)]
+        let program =
+            windows::program(cmd, self.env.get("PATH").as_deref()).ok_or(HostError::NotFound)?;
+        #[cfg(not(windows))]
+        let program = cmd;
+        let mut command = std::process::Command::new(program);
         command.args(rest);
         for (key, value) in self.env.overrides.borrow().iter() {
             // A NUL cannot reach a child's environment: C's `environ` cuts

@@ -108,20 +108,21 @@ fn possible_prefixes(
             continue;
         }
         let word = arguments.get(prefix.index)?;
+        let written = match word {
+            InvocationWord::KnownBytes(bytes) => std::str::from_utf8(bytes).ok(),
+            _ => word.literal(),
+        };
         if word.proves_non_option()
-            || word.literal().is_none()
-            || word
-                .literal()
-                .is_some_and(|word| !word.starts_with('-') || word.len() < 2)
+            || written.is_none_or(|word| !word.starts_with('-') || word.len() < 2)
         {
             if prefix.accepts(grammar, count) {
                 patterns.insert(prefix.index);
             }
-            if word.proves_non_option() || word.literal().is_some() {
+            if word.proves_non_option() || written.is_some() {
                 continue;
             }
         }
-        let candidates = word.literal().map_or_else(
+        let candidates = written.map_or_else(
             || table.clone(),
             |literal| {
                 crate::spec::resolve_available_option_prefix_with(

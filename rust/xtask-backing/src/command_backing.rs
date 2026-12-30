@@ -68,10 +68,16 @@ const REPORT_PATH: &str = "docs/generated/wasm-command-backing.md";
 ///
 /// A command new in Tcl 9.1 is visible to this gate because [`core_commands`]
 /// admits every command available at 9.0 or later.
-const KNOWN_UNBACKED: &[(&str, &str)] = &[(
-    "zipfs",
-    "ZIP virtual filesystem; unsupported in runtime/rust",
-)];
+const KNOWN_UNBACKED: &[(&str, &str)] = &[
+    (
+        "tcl::registry",
+        "the Windows registry; only a native Windows host has one",
+    ),
+    (
+        "zipfs",
+        "ZIP virtual filesystem; unsupported in runtime/rust",
+    ),
+];
 
 /// Strip a single leading `::` so a spec's name (`tcl::build-info`,
 /// `::tcl::dict::get`) and a runtime's answer canonicalise to the same key. The
