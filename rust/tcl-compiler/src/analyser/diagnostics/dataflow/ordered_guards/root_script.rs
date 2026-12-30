@@ -61,7 +61,7 @@ impl Guards<'_> {
     /// Whether `script`, of `command`, may leave the global `name` unset where
     /// it runs in a `namespace` of the `root` frame or, if not in that, in a
     /// lambda's.
-    fn may_leave(
+    pub(in super::super) fn may_leave(
         &self,
         fu: &FunctionUnit,
         script: &str,

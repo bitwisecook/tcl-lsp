@@ -501,6 +501,10 @@ fn a_caught_script_may_succeed_without_its_write() {
             &[(2, 6)],
         ),
         (
+            &format!("if {{$argc == 0 && !{caught}}} {{puts $x}}"),
+            &[(1, 83)],
+        ),
+        (
             &format!("if {{$argc == 0 && !{sure}}} {{}} else {{exit}}\nputs $x"),
             &[],
         ),
@@ -536,4 +540,40 @@ fn a_link_in_a_constant_branch_shares_the_variable() {
             &[(3, 6)],
         ),
     ]);
+}
+
+/// A script that names its frame in the body of a test may stop at a failing
+/// command, or unset what it sets, as it may outside one.
+#[test]
+fn a_script_of_the_global_frame_in_a_test_body_may_leave_a_name_unset() {
+    let in_test = |body: &str| {
+        format!("package require tcltest\n::tcltest::test t d -body {{\n{body}\n}} -result {{}}")
+    };
+    let unset = [
+        "catch {uplevel #0 {set a [open /no/such]}}\nputs $a",
+        "catch {uplevel #0 {if 1 {open /no/such; set a 1}}}\nputs $a",
+        "uplevel #0 {catch {if 1 {set a [open /no/such]}}}\nputs $a",
+        "catch {uplevel #0 {source /no/such; set a 1}}\nputs $a",
+        "namespace eval q {set ::a 1; unset ::a}\nputs $a",
+        "catch {namespace eval q {if {[pid] < 0} {set ::a 1}}}\nputs $a",
+    ];
+    let set = [
+        "catch {uplevel #0 {set b 1; set a 1}}\nputs $a",
+        "catch {uplevel #0 {if 1 {set a 1}}}\nputs $a",
+        "catch {uplevel #0 {foreach a {1 2} {}}}\nputs $a",
+        "catch {uplevel #0 {lappend a 1}}\nputs $a",
+        "uplevel #0 {open /no/such; set a 1}\nputs $a",
+        "if {[catch {uplevel #0 {open /no/such; set a 1}}]} {return}\nputs $a",
+        "if {[catch {uplevel #0 {open /no/such; set a 1}}]} {set a 2}\nputs $a",
+        "namespace eval q {set ::a 1}\nputs $a",
+        "namespace eval q {foreach i {1 2} {set ::a 1}}\nputs $a",
+        "set a 1\nnamespace eval q {set b 1; unset b}\nputs $a",
+    ];
+    let unset = unset.map(in_test);
+    let set = set.map(in_test);
+    let cases: Vec<(&str, &[(u64, u64)])> = (unset.iter())
+        .map(|source| (source.as_str(), &[(4, 6)][..]))
+        .chain(set.iter().map(|source| (source.as_str(), &[][..])))
+        .collect();
+    check(&cases);
 }

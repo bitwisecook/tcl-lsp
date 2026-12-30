@@ -283,6 +283,7 @@ enum UnbindEvidence {
 
 struct Reads<'a> {
     analyser: &'a Analyser,
+    fu: &'a FunctionUnit,
     registry: &'a CommandRegistry,
     declared_heads: &'a FxHashSet<String>,
     execution_namespace: &'a str,
@@ -302,8 +303,24 @@ struct Reads<'a> {
     /// The facts at the end of the last `catch` script, where it completed, and
     /// the depth of that `catch`.
     caught: Option<(u32, Facts)>,
-    /// The depth of the innermost command substitution being read.
+    around: Around,
+}
+
+/// What the script being read is in.
+#[derive(Clone, Copy, Default)]
+struct Around {
+    /// The depth of the innermost command substitution.
     bracket: Option<u32>,
+    /// Whether an error is caught.
+    catches: bool,
+    /// Whether the script names its frame (`uplevel #0`).
+    names_frame: bool,
+}
+
+impl Around {
+    fn may_stop(self) -> bool {
+        self.catches && self.names_frame
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -568,9 +585,9 @@ impl Reads<'_> {
 
     /// The script of a command substitution.
     fn bracketed(&mut self, script: &str, base: u32, flow: &mut Flow, depth: u32) {
-        let outer = self.bracket.replace(depth);
+        let outer = self.around.bracket.replace(depth);
         self.script(script, base, flow, depth);
-        self.bracket = outer;
+        self.around.bracket = outer;
     }
 
     fn variable(&mut self, base: u32, flow: &mut Flow, depth: u32) {
@@ -1160,9 +1177,40 @@ impl Reads<'_> {
                 (written, _) => self.may_write(written, flow),
             }
         }
+        let before = flow.normal.as_ref().filter(|_| self.around.may_stop());
+        let before = before.cloned();
         self.effects(&call, args, writes, initialises, flow);
+        self.may_fail(&call, (head, args), base, before, flow);
         if opaque_body {
             self.unknown_script(flow);
+        }
+    }
+
+    /// In a caught script that names its frame, an error may end the script at
+    /// `call`, which is taken to have written what it is known to write. The
+    /// scripts of a command are read on their own.
+    fn may_fail(
+        &self,
+        call: &ResolvedInvocation<'_, '_>,
+        (head, args): (&WordExpr, &[WordExpr]),
+        base: u32,
+        before: Option<Facts>,
+        flow: &mut Flow,
+    ) {
+        let Some(before) = before else {
+            return;
+        };
+        let command = whole_span(&self.analyser.source, (head, args), base);
+        let roles = call.arg_roles().unwrap_or_default();
+        if !roles.iter().any(|(_, role)| *role == ArgRole::Body)
+            && self.guards.may_fail_itself(command)
+        {
+            let known = |after: &&Facts| before.opaque || !after.opaque;
+            let failed = flow.normal.as_ref().map(|after| {
+                let after = Some(after).filter(known);
+                after.unwrap_or(&before).clone()
+            });
+            self.join_completion(flow, Some(Code::Error), failed);
         }
     }
 
@@ -1567,7 +1615,7 @@ impl Reads<'_> {
                 flow.set_conditional(entered);
                 self.bind_name_lists(call, clause.operands(ArgRole::LoopVarList), &mut body, true);
             }
-            self.script_word(word, base, &mut body, depth);
+            self.clause_body(clause.timing, (word, base), &mut body, depth);
             if clause.timing == ClauseTiming::PerIteration {
                 let passes = (truth == Some(true), list_passes == Some(1));
                 self.finish_pass((call, tokens), (word, loop_next), passes, &mut body, depth);
@@ -1609,6 +1657,19 @@ impl Reads<'_> {
         flow.set_conditional(entered || leaves);
     }
 
+    fn clause_body(
+        &mut self,
+        timing: ClauseTiming,
+        (word, base): (&WordExpr, u32),
+        body: &mut Flow,
+        depth: u32,
+    ) {
+        let around = self.around;
+        self.around.catches |= timing == ClauseTiming::Protected;
+        self.script_word(word, base, body, depth);
+        self.around = around;
+    }
+
     /// Runs what follows one pass over a loop's `body`: its `next` script,
     /// and the paths its `continue` and `break` take.
     fn finish_pass(
@@ -1636,7 +1697,7 @@ impl Reads<'_> {
             body.normal = None;
         }
         // A pass before the one that breaks is taken to have run.
-        if !once && self.bracket != Some(depth) {
+        if !once && self.around.bracket != Some(depth) {
             self.assume_a_pass_ran(&mut breaking, body.normal.as_ref());
         }
         self.join(&mut body.normal, breaking);
@@ -1652,7 +1713,7 @@ impl Reads<'_> {
         condition: &Condition,
         depth: u32,
     ) -> bool {
-        self.bracket != Some(depth)
+        self.around.bracket != Some(depth)
             && condition.first != Some(false)
             && !self.iterates_nothing(call, plan, args, flow.normal.as_ref())
     }
@@ -1892,7 +1953,10 @@ impl Reads<'_> {
             && &*namespace == "::"
             && facts.links.in_root_frame()
         {
+            let around = self.around;
+            self.around.names_frame = true;
             self.script_word(&args[*index], base, flow, depth);
+            self.around = around;
             return;
         }
         if bodies.iter().any(|(index, _)| index + 1 < args.len()) {
@@ -1902,7 +1966,29 @@ impl Reads<'_> {
         }
         let command = whole_span(&self.analyser.source, (head, args), base);
         let written = self.guards.written_by_command(command, &namespace);
+        // What was unset, and the script may leave so.
+        let left: Vec<String> = match bodies.as_slice() {
+            [(index, _)] if facts.links.in_root_frame() && facts.is_certain() => {
+                let left = |name: &&String| {
+                    let place = facts.place(name);
+                    self.at(facts, &place) == Existence::Unbound
+                        && (self.guards).may_leave(
+                            self.fu,
+                            texts[*index],
+                            (true, &namespace),
+                            (command, name),
+                        )
+                };
+                written.iter().flatten().filter(left).cloned().collect()
+            }
+            _ => Vec::new(),
+        };
         self.may_write(written, flow);
+        if let Some(facts) = flow.normal.as_mut() {
+            for name in left {
+                facts.write(&name, Existence::MayBound);
+            }
+        }
     }
 
     /// Any of `names` may be written, or any at all where they are not known.
@@ -3833,6 +3919,7 @@ impl Hosts<'_> {
             let mut reads = Reads {
                 analyser,
                 registry,
+                fu,
                 declared_heads,
                 execution_namespace: frame.execution_namespace,
                 command_mutations: frame.command_mutations,
@@ -3847,7 +3934,7 @@ impl Hosts<'_> {
                 rebinds: &rebinds,
                 guard: None,
                 caught: None,
-                bracket: None,
+                around: Around::default(),
             };
             let flow = call.replay(&mut reads, (links.clone(), values), base);
             if flow.is_some() {

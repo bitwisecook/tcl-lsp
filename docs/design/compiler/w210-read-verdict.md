@@ -97,6 +97,13 @@ Where it cannot tell which value is in force it stays silent: a
 value only one branch replaces, a write an earlier command in the same `catch`
 or template may prevent, or one element of a list or dictionary.
 
+A script in a test body that names its frame (`uplevel #0 {…}`) runs in place,
+as the body has the global frame. Inside a `catch`, each command of it that may
+fail also leaves by an error, with the facts before it. A script of another
+namespace is not walked: what it may write by a full name is unproven, unless
+the name was unset and the script alone may leave it so
+(`Guards::may_leave`).
+
 A registration replaces the earlier ones where it is certain to be made and
 its name is known: spelled out, held by a variable with that one value, or
 folded from a constant command (`[format c]`). Besides the document's own
