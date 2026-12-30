@@ -196,7 +196,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-compiler/src/specialise_factories.rs` | 1 |
 | `rust/tcl-compiler/src/ssa.rs` | 1 |
 | `rust/tcl-compiler/src/taint.rs` | 12 |
-| `rust/tcl-compiler/src/taint/by_name.rs` | 1 |
 | `rust/tcl-compiler/src/taint_interproc.rs` | 2 |
 | `rust/tcl-compiler/src/unit_scope.rs` | 2 |
 | `rust/tcl-compiler/src/uri_split.rs` | 4 |
