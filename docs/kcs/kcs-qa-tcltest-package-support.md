@@ -67,6 +67,19 @@ test math-1.2 "addition" {
 The list is read when it is written literally in braces. Checks that follow a
 variable's value, such as W210, do not look into it.
 
+### Mistakes that tcltest reports late or never
+
+| Code | Mistake | What tcltest does |
+| --- | --- | --- |
+| [W154](codes/kcs-diagnostic-w154-test-call-refused.md) | An unknown option, an option without a value, a wrong number of words | Stops the file with an error |
+| [W155](codes/kcs-diagnostic-w155-unknown-match-mode.md) | A `-match` name that neither tcltest nor `customMatch` defines | Stops the file with an error |
+| [W156](codes/kcs-diagnostic-w156-unknown-return-code.md) | A word in `-returnCodes` that is no return code | Fails the test, or ignores the word |
+| [W157](codes/kcs-diagnostic-w157-undefined-test-constraint.md) | A constraint that nothing defines | Skips the test in every run |
+| [E208](codes/kcs-diagnostic-e208-invalid-regular-expression.md) | An expected value that is no regular expression, with `-match regexp` | Fails the test |
+
+For match modes and constraints the file has to show every definition: one that
+sources a helper file gets no W155 or W157.
+
 ### A test that expects an error
 
 Many tests exist to prove a command fails. When a test's `-returnCodes` is a

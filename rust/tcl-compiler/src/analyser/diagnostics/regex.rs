@@ -146,11 +146,7 @@ impl Analyser {
             ..
         } = call;
         let expanded = arg_expand_in.get(1..).unwrap_or_default();
-        let Some(version) = self
-            .profile
-            .runtime_base
-            .or_else(|| (self.profile.name == "tcl").then_some(TclVersion::V9_1))
-        else {
+        let Some(version) = self.regex_version() else {
             return;
         };
         let Some(registry) = self.registry.clone() else {
@@ -521,6 +517,33 @@ impl Analyser {
             .source
             .get(span.start() as usize..span.end() as usize)?;
         (raw == value).then(|| PatternSource::at(span.start()))
+    }
+
+    /// The release whose regular expressions the document is read with.
+    fn regex_version(&self) -> Option<TclVersion> {
+        self.profile
+            .runtime_base
+            .or_else(|| (self.profile.name == "tcl").then_some(TclVersion::V9_1))
+    }
+
+    /// **E208** for a pattern that a command compiles later: `value`, which is
+    /// written at `span`.
+    pub(super) fn check_stored_regex(&mut self, value: &str, span: Span) {
+        let Some(version) = self.regex_version() else {
+            return;
+        };
+        if value.len() > MAX_INSPECT_BYTES {
+            return;
+        }
+        let source = self.exact_regex_origin(value, span);
+        self.check_regex_pattern(
+            value,
+            source.as_ref(),
+            span,
+            RegexFlags::default(),
+            version,
+            RegexUse::CompileOnly,
+        );
     }
 
     pub(in crate::analyser) fn emit_irules_regex_expr_diagnostics(&mut self, token: Token) {

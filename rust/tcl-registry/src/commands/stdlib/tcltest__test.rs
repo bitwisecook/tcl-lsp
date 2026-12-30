@@ -91,6 +91,11 @@ const TEST_CALL: TestCallSpec = TestCallSpec {
     ],
     packed: true,
     constraints: CONSTRAINTS,
+    match_modes: &["exact", "glob", "regexp"],
+    regexp_mode: "regexp",
+    code_names: &["ok", "normal", "error", "return", "break", "continue"],
+    state: &["testConstraints", "CustomMatch"],
+    loaders: &["tcltest::loadTestedCommands"],
 };
 
 /// The constraints `tcltest::DefineConstraintInitializers` sets up. `extensive`

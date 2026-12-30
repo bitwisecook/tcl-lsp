@@ -66,6 +66,12 @@ impl TestPart {
         Self::ErrorOutput,
     ];
 
+    /// Whether the part is an expected value, which the comparison reads.
+    #[must_use]
+    pub const fn is_compared(self) -> bool {
+        matches!(self, Self::Result | Self::Output | Self::ErrorOutput)
+    }
+
     /// Whether the part is a script the test runs.
     #[must_use]
     pub const fn is_script(self) -> bool {
@@ -92,6 +98,19 @@ pub struct TestCallSpec {
     pub packed: bool,
     /// The constraints the package defines itself.
     pub constraints: &'static [&'static str],
+    /// The comparisons the package defines itself.
+    pub match_modes: &'static [&'static str],
+    /// The one of them that reads the expected values as regular expressions.
+    pub regexp_mode: &'static str,
+    /// The names of completion codes, read without regard to case. A code can
+    /// also be written as its number.
+    pub code_names: &'static [&'static str],
+    /// The variables that hold the constraints and the comparisons. A file
+    /// that uses them itself can define names that no command shows.
+    pub state: &'static [&'static str],
+    /// The commands that run a script given outside the file, which can
+    /// define constraints and comparisons too.
+    pub loaders: &'static [&'static str],
 }
 
 /// How a call was written.
@@ -236,6 +255,30 @@ impl TestCallSpec {
         Some(call)
     }
 
+    /// The words of a completion codes value that no script can end with, by
+    /// their place in the value.
+    #[must_use]
+    pub fn unknown_codes(&self, value: &str) -> Vec<std::ops::Range<usize>> {
+        let known = |word: &str| {
+            (self.code_names.iter()).any(|name| name.eq_ignore_ascii_case(word))
+                || word
+                    .parse::<i32>()
+                    .is_ok_and(|code| code.to_string() == word)
+        };
+        // A value with quoting is not taken apart.
+        if value.contains(['{', '}', '"', '\\']) {
+            return Vec::new();
+        }
+        value
+            .split_ascii_whitespace()
+            .filter(|word| !known(word))
+            .map(|word| {
+                let start = word.as_ptr() as usize - value.as_ptr() as usize;
+                start..start + word.len()
+            })
+            .collect()
+    }
+
     /// The scripts a call runs in its caller's frame, and the word that can
     /// skip them all. `None` when the layout is not known or is an error.
     #[must_use]
@@ -376,6 +419,20 @@ mod tests {
         assert_eq!(odd.part(TestPart::Body), Some(3));
         assert_eq!(read(&[n, n, Dynamic, body]), None);
         assert_eq!(read(&[n, n, Dynamic, body, body, body, body]), None);
+    }
+
+    #[test]
+    fn a_completion_code_is_a_name_or_a_number() {
+        let registry =
+            crate::model::ingress::static_context_for(tcl_dialect::model::DEFAULT_ENVIRONMENT_ID)
+                .commands();
+        let spec = (registry.get("tcltest::test"))
+            .and_then(|spec| spec.test_call)
+            .expect("tcltest declares its test command");
+        for value in ["ok error", "Error", "normal 2", "1", "17 -3", "", "{ok}"] {
+            assert_eq!(spec.unknown_codes(value), [], "{value}");
+        }
+        assert_eq!(spec.unknown_codes("ok  eror 01"), [4..8, 9..11]);
     }
 
     #[test]

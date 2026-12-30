@@ -3809,6 +3809,7 @@ impl Analyser {
         self.emit_lexer_warning_diagnostics();
         self.emit_w116_w117_stub_shadows();
         self.emit_w153_stubs_outside_block(source);
+        self.emit_test_call_diagnostics(&diag_registry);
         self.flush_widget_dispatch_diagnostics(&diag_registry);
         self.flush_tk_geometry_diagnostics();
         self.flush_version_gate_diagnostics();

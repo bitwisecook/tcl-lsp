@@ -64,6 +64,27 @@ also from inside procedures and namespaces:
 
 A check reads these facts. It does not go back to the text of the call.
 
+## Checks on a call
+
+`analyser/diagnostics/test_calls.rs` reports what tcltest refuses or can never
+satisfy: W154 (`TestCall::defect`), W155 (match mode), W156 (return code), W157
+(constraint) and E208 for an expected value under `-match regexp` that does not
+compile. What the package itself knows comes from `TestCallSpec`:
+`match_modes`, `regexp_mode`, `code_names`, `constraints`.
+
+W155 and W157 say that something does not exist, so the file has to show every
+definition there can be. They stay silent when it
+
+- sources a file, loads a library, or requires a package the registry does not
+  know;
+- defines a name of that kind that is computed
+  (`AnalysisResult::computed_definitions`);
+- mentions one of the package's variables (`TestCallSpec::state`) or calls a
+  command that runs a script from outside (`TestCallSpec::loaders`).
+
+W157 is a warning only for a name close to a known one. Tcl's own suites use
+names that nothing defines to switch a test off, so any other name is a hint.
+
 ## `tclsh FILE` and `tcltest FILE`
 
 These are different programs. `tcltest` is `tclsh` linked with C commands for

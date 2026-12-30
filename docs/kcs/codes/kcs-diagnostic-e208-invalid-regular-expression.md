@@ -23,6 +23,10 @@ This check applies to `regexp`, `regsub`, `lsearch -regexp`,
 evaluated by `matches_regex` on BIG-IP 21.1.0.1 returns false. Tcl regex
 commands can raise an error when asked to compile a malformed pattern.
 
+It also applies to the expected values of a tcltest `test` with
+`-match regexp` (`-result`, `-output`, `-errorOutput`). tcltest compiles them
+after the body has run, and a malformed one always fails the test.
+
 ## Example
 
 ```tcl

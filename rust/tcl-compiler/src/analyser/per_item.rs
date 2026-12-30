@@ -1098,6 +1098,9 @@ impl Analyser {
         self.result.package_provides.extend(r.package_provides);
         self.result.test_cases.extend(r.test_cases);
         self.result
+            .computed_definitions
+            .extend(r.computed_definitions);
+        self.result
             .all_defined_symbols
             .extend(r.all_defined_symbols);
         self.result.package_ifneededs.extend(r.package_ifneededs);

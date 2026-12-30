@@ -2512,6 +2512,9 @@ pub struct AnalysisResult {
     pub all_defined_symbols: Vec<DefinedSymbol>,
     /// Every call of a test-definition command, in source order.
     pub test_cases: Vec<TestCase>,
+    /// The kind of each definition whose name is computed, so that
+    /// [`Self::all_defined_symbols`] is not all there is of that kind.
+    pub computed_definitions: Vec<tcl_registry::DefinedSymbolKind>,
     /// Diagnostics emitted during analysis, in source order.
     pub diagnostics: Vec<Diagnostic>,
     /// Command invocations (lightweight `name + span` records,
