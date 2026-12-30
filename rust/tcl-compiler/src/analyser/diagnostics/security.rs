@@ -79,6 +79,31 @@ fn reaching_path_assignment<'a>(
     Some((value, span.start() + start))
 }
 
+/// Whether `[list script]` builds the command `script` runs: one command with
+/// a literal name, in which no quoting hides a substitution (`{$x}` is `$x`'s
+/// value in `eval "puts {$x}"` and the two characters `$x` in a list).
+fn lists_as_written(script: &str, config: tcl_lexer::LexerConfig) -> bool {
+    use tcl_lexer::TokenType;
+    let commands = crate::segmenter::segment_commands_with_offset_and_config(script, 0, config);
+    let [command] = commands.as_slice() else {
+        return false;
+    };
+    !command.is_partial
+        && command.expand_word.is_none()
+        && !script.contains(';')
+        && command
+            .word_fragments
+            .iter()
+            .enumerate()
+            .all(|(index, word)| {
+                word.iter().all(|fragment| match fragment.token.kind {
+                    TokenType::Str => !fragment.text.contains(['$', '[']),
+                    TokenType::Esc => true,
+                    _ => index > 0,
+                })
+            })
+}
+
 impl Analyser {
     /// Registry spec for `cmd_name` (`None` when no registry is loaded or
     /// the command is unknown).  Shared lookup for the trait-gated security
@@ -273,7 +298,8 @@ Consider capturing the result: catch {\u{2026}} result"
     /// offers.  Each is a zero-width insertion, and each is classified
     /// [`FixSafety::BehaviourHardening`]: capturing the result stops errors
     /// being swallowed, but it also *writes a new variable in the caller's
-    /// frame*, which a program that already uses that name would observe.
+    /// frame*. A name the document already has gets a number, because the
+    /// command would overwrite that variable.
     fn trailing_arg_fixes(
         &self,
         cmd_name: &str,
@@ -325,15 +351,20 @@ Consider capturing the result: catch {\u{2026}} result"
             return Vec::new();
         }
         let span = tcl_lexer::Span::new(insert_at, insert_at);
+        let names: Vec<String> = documented[..offered]
+            .iter()
+            .map(|placeholder| variable_name_for_placeholder(placeholder))
+            .collect();
+        let free: Vec<String> = names
+            .iter()
+            .map(|name| unused_name(&self.source, name))
+            .collect();
         (1..=offered)
             .map(|count| {
-                let names: Vec<String> = documented[..count]
-                    .iter()
-                    .map(|placeholder| variable_name_for_placeholder(placeholder))
-                    .collect();
+                let names = &names[..count];
                 super::types::CodeFix {
                     span,
-                    new_text: format!(" {}", names.join(" ")),
+                    new_text: format!(" {}", free[..count].join(" ")),
                     description: format!("{title_prefix} {} variable(s)", names.join(" + ")),
                     safety: super::types::FixSafety::BehaviourHardening,
                 }
@@ -454,19 +485,16 @@ Prefer direct invocation or {{*}}$cmdList to preserve argument boundaries."
     /// Build the `eval [list …]` rewrite fix for a W101 diagnostic whose
     /// `eval` argument is a single-line double-quoted string
     /// (`eval "cmd $a"` → `eval [list cmd $a]`).  Returns an empty vec for
-    /// any other shape (braced, multi-line, backslash-escaped).
+    /// any other shape (braced, multi-line, backslash-escaped), and for a
+    /// string `list` would build another script from.
     fn eval_list_fix(&self, first: tcl_lexer::Token) -> Vec<super::types::CodeFix> {
-        let bytes = self.source.as_bytes();
         let open = first.span.start() as usize;
-        if bytes.get(open) != Some(&b'"') {
-            return Vec::new();
-        }
-        let Some(rel_close) = self.source[open + 1..].find('"') else {
+        let config = self.lexer_config();
+        let Some(close) = tcl_lexer::close_quote_offset(&self.source, open, config) else {
             return Vec::new();
         };
-        let close = open + 1 + rel_close;
         let inner = &self.source[open + 1..close];
-        if inner.is_empty() || inner.contains('\n') || inner.contains('\\') {
+        if inner.contains(['\n', '\\']) || !lists_as_written(inner, config) {
             return Vec::new();
         }
         vec![super::types::CodeFix {
@@ -1671,6 +1699,20 @@ Store secrets in environment variables or a vault, not in source code."
             }
         }
     }
+}
+
+/// `base`, or `base_2` and so on where `source` has the shorter names.
+fn unused_name(source: &str, base: &str) -> String {
+    let is_used = |name: &str| {
+        let in_name = |c: char| c.is_alphanumeric() || c == '_';
+        source.match_indices(name).any(|(at, _)| {
+            !source[..at].ends_with(in_name) && !source[at + name.len()..].starts_with(in_name)
+        })
+    };
+    std::iter::once(base.to_owned())
+        .chain((2..100).map(|number| format!("{base}_{number}")))
+        .find(|name| !is_used(name))
+        .unwrap_or_else(|| base.to_owned())
 }
 
 /// Turn a synopsis placeholder into the variable name a quick-fix inserts.

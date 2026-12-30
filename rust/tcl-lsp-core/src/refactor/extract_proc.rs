@@ -40,7 +40,7 @@
 //! # What this transform does instead
 //!
 //! It classifies every variable the selection touches, using the registry's
-//! own [`ArgRole::VarWrite`] / [`ArgRole::VarRead`] / [`ArgRole::LoopVarList`]
+//! own `ArgRole::VarWrite` / `ArgRole::VarRead` / `ArgRole::LoopVarList`
 //! roles plus the `$name` references in the text — never a keyword list.  The
 //! classification runs over the selection's whole **statement tree**, not just
 //! its top-level commands: `foreach n {1 2 3} {set total …}` writes `total`
@@ -51,12 +51,15 @@
 //! `apply` lambda inside the selection, which opens a frame of its own, stays
 //! out of it.  The three outcomes are:
 //!
-//! * **read, never written** → an ordinary value parameter.  A copy is
+//! * **only its value is read** → an ordinary value parameter.  A copy is
 //!   correct here, because nothing writes it back.
-//! * **written, and read again after the selection** → passed *by name* and
-//!   re-bound in the proc with `upvar 1`, so the assignment lands in the
-//!   caller's frame exactly as it did before.
-//! * **written, and never read again** → a genuine local.  It becomes a proc
+//! * **the variable itself counts** → passed *by name* and re-bound in the
+//!   proc with `upvar 1`.  That is a variable written here and used again
+//!   after the selection, linked elsewhere (`global`, `upvar`, `::name`) or
+//!   named as a plain word there; one whose old value a command keeps
+//!   (`incr`, `dict set`, `unset`); an array; a word an unknown command may
+//!   take as a name; and `args`.
+//! * **written, and used by nobody else** → a genuine local.  It becomes a proc
 //!   local, which is better than the status quo: the variable no longer
 //!   leaks into the caller at all.
 //!
@@ -73,20 +76,29 @@
 //! | The selection contains a frame-sensitive command (`return`, `break`, `continue`, `upvar`, `uplevel`, `global`, `variable`, `info level`, …), or runs a script in a frame of its own that observes the frames above it (`apply {{} {info level}}`) | Those act on the *call frame*. `return` would return from the new proc instead of the caller; `break` would escape a loop that is no longer around it; `upvar 1` would alias one frame too far. Membership is the registry's own frame-sensitivity union. |
 //! | A written variable's name is computed (`set $n 1`) or is an array element (`set a(x) 1`) | Which variable is written is a run-time fact, and an array element is not a place a scalar `upvar` protocol can carry. |
 //! | Any command head in the selection is computed (`$cmd …`, `{*}$words`) | Its argument roles — and therefore which variables it reads and writes — are unknown. |
+//! | A script or a `subst` template is put together at run time (`catch "set $n 1"`) | Its variables are unknown. |
 //! | The selection sits inside a namespace or class definition body | The extracted proc would be created in a different namespace from the one the moved code ran in, silently changing what its unqualified calls and variables resolve to. |
 //!
 //! Every refusal carries a plain-English reason, surfaced as the code
 //! action's LSP `disabled.reason` so the editor greys the entry out and
 //! explains itself.
 
-use std::collections::{BTreeMap, BTreeSet};
+mod body_text;
+mod selection_use;
+
+use std::collections::BTreeSet;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
-use tcl_registry::{ArgRole, CommandRegistry, Traits};
+use tcl_registry::{CommandRegistry, Traits};
 
 use tcl_lexer::LexerConfig;
 
+use self::body_text::ValueWords;
+use self::selection_use::{SelectionUse, SelectionWalk};
+use super::frame_use::{
+    ContainingRegion, Frame, Surroundings, base_name, containing_region, role_named_variables,
+};
 use super::{RefactorEdit, Refactoring, command_span_offsets};
 use crate::code_actions::{ActionCommand, ActionKind};
 
@@ -118,7 +130,7 @@ pub fn extract_proc(
     // name the host analysed this document under (issue: dialect-drift).
     let config =
         LexerConfig::from_grammar(crate::environment_for_dialect(&analysis.dialect).grammar());
-    let scope = enclosing_scope(source, sel_start, registry, config);
+    let scope = enclosing_scope(source, sel_start, &super::FrameWalk::new(source, analysis));
     let scope_text = source.get(scope.start as usize..scope.end as usize)?;
     let commands: Vec<SegmentedCommand> =
         segment_commands_with_offset_and_config(scope_text, scope.start, config)
@@ -136,9 +148,7 @@ pub fn extract_proc(
         return None;
     }
     let title = "Extract selection into proc".to_string();
-    match plan_extraction(
-        source, &selected, &commands, scope, analysis, registry, config,
-    ) {
+    match plan_extraction(source, &selected, scope, analysis, registry, config) {
         Ok(plan) => Some(Refactoring {
             title,
             edits: plan.edits,
@@ -206,11 +216,78 @@ struct Plan {
     edits: Vec<RefactorEdit>,
 }
 
+/// The variables the new procedure is given.
+#[derive(Default)]
+struct Parameters {
+    /// Passed as `$name`.
+    by_value: Vec<String>,
+    /// Passed as the name, and linked with `upvar`.
+    by_name: Vec<String>,
+}
+
+impl Parameters {
+    fn choose(uses: &SelectionUse, around: &Surroundings, used_after: &BTreeSet<String>) -> Self {
+        let inputs = uses.inputs();
+        let mut by_name = BTreeSet::new();
+        for name in &uses.written {
+            if used_after.contains(name)
+                || around.shared.contains(name)
+                || around.linked.contains(name)
+            {
+                by_name.insert(name.clone());
+            }
+        }
+        for name in uses.outer_cells() {
+            if around.known.contains(name) || !uses.written.contains(name) {
+                by_name.insert(name.to_owned());
+            }
+        }
+        by_name.extend(uses.handed_over.intersection(&around.known).cloned());
+        for name in &inputs {
+            // An unknown command can change a global that the selection reads
+            // later, and `args` as a last parameter collects a list.
+            if *name == "args" || (uses.calls_unknown && around.linked.contains(*name)) {
+                by_name.insert((*name).to_owned());
+            }
+        }
+        // A variable that only the selection knows is set by the selection.
+        let given = |name: &&str| !uses.written.contains(*name) || around.known.contains(*name);
+        let possible = uses.possible_inputs();
+        let by_value: BTreeSet<&str> = inputs
+            .into_iter()
+            .filter(given)
+            .chain(
+                possible
+                    .into_iter()
+                    .filter(|name| around.known.contains(*name)),
+            )
+            .filter(|name| !by_name.contains(*name))
+            .collect();
+        Self {
+            by_value: by_value.into_iter().map(ToOwned::to_owned).collect(),
+            by_name: by_name.into_iter().collect(),
+        }
+    }
+
+    /// The parameter for each entry of [`Self::by_name`].
+    fn cell_names(&self) -> Vec<String> {
+        self.by_name
+            .iter()
+            .map(|var| {
+                let mut name = format!("{var}Name");
+                while self.by_value.contains(&name) || self.by_name.contains(&name) {
+                    name.push('_');
+                }
+                name
+            })
+            .collect()
+    }
+}
+
 /// Build the extraction, or the reason it cannot be built.
 fn plan_extraction(
     source: &str,
     selected: &[&SegmentedCommand],
-    scope_commands: &[SegmentedCommand],
     scope: Scope,
     analysis: &AnalysisResult,
     registry: &CommandRegistry,
@@ -223,75 +300,50 @@ fn plan_extraction(
     let config = super::lexer_config(analysis);
     let walk = super::FrameWalk::new(source, analysis);
     reject_frame_sensitive_selection(source, selected, registry, &walk)?;
-    let roles = classify_variables(source, selected, registry, &walk, config)?;
-
     // The selection's own byte range, snapped to the commands it covers.
-    let block_start = command_span_offsets(source, selected[0]).0;
-    let block_end = command_span_offsets(source, selected[selected.len() - 1]).1;
-    let block = source
-        .get(block_start as usize..block_end as usize)
-        .ok_or_else(|| "the selected range is unreadable".to_string())?;
-
-    // A written variable that is read again by the frame the selection runs
-    // in must keep reaching the caller; one that is not becomes a proc local.
-    let mut used_after: BTreeSet<String> = BTreeSet::new();
-    let mut nested_tail = Vec::new();
-    for (start, end) in observing_regions(source, &walk, block_start, block_end) {
-        let text = source.get(start as usize..end as usize).unwrap_or_default();
-        used_after.extend(variable_references(text, config));
-        // Segmented at its real offset so the same-frame walk below can
-        // address nested bodies in `source`'s own coordinates.
-        for command in segment_commands_with_offset_and_config(text, start, config) {
-            if command.name().is_empty() {
-                continue;
-            }
-            used_after.extend(role_named_variables(&command, registry));
-            // A read decides `upvar` versus proc local, so a role-named read
-            // nested in a control-flow body has to count exactly as a
-            // top-level one does: `if {$ok} {incr total}` carries no `$total`
-            // for the text scan to find, and missing it would turn the
-            // selection's write into a proc local and lose the caller's value.
-            nested_tail.clear();
-            walk.nested_same_frame_commands(source, &command, &mut nested_tail);
-            for inner in &nested_tail {
-                used_after.extend(role_named_variables(inner, registry));
-            }
-        }
+    let block = (
+        command_span_offsets(source, selected[0]).0,
+        command_span_offsets(source, selected[selected.len() - 1]).1,
+    );
+    let mut reader = SelectionWalk {
+        source,
+        registry,
+        walk: &walk,
+        analysis,
+        word_rules: tcl_syntax::word_rules::WordValueRules::from_config(&walk.config),
+        uses: SelectionUse::default(),
+    };
+    let mut values = ValueWords {
+        source,
+        registry,
+        walk: &walk,
+        spans: Vec::new(),
+    };
+    for command in selected {
+        reader.visit(command, block.1, 0)?;
+        values.collect(command, 0);
     }
+    let frame = Frame::around(source, &walk, block.0);
+    let around = Surroundings::of(source, &walk, registry, &frame, block);
+    let used_after = names_used_in(source, &walk, registry, &frame.observers(block));
+    let params = Parameters::choose(&reader.uses, &around, &used_after);
 
-    let by_name: Vec<String> = roles
-        .written
-        .keys()
-        .filter(|name| used_after.contains(*name))
-        .cloned()
-        .collect();
-    // A name the selection both reads and writes is still an input when the
-    // read comes first and it does not leave by name: `foreach x $x {…}` binds
-    // `x` from a list the caller must hand over, so without that parameter the
-    // moved code reads a variable nothing has set.
-    let by_value: Vec<String> = roles
-        .read
-        .iter()
-        .filter(|(name, first_read)| {
-            !by_name.iter().any(|taken| taken == *name)
-                && roles
-                    .written
-                    .get(*name)
-                    .is_none_or(|visible| *first_read < visible)
-        })
-        .map(|(name, _)| name.clone())
-        .collect();
-
-    let name = unique_proc_name(analysis, registry);
-    let indent = line_indent_at(source, block_start);
-    let definition = render_definition(&name, &by_value, &by_name, block, &indent);
-    let call = render_call(&name, &by_value, &by_name);
+    let namespace = enclosing_procedure_namespace(analysis, block.0);
+    let name = unique_proc_name(analysis, registry, namespace);
+    let body = values.indented(block, &line_indent_at(source, block.0));
+    if !tcl_compiler::brace_edit::fits_in_braces(&body) {
+        return Err("a brace in the selection has no partner, so the selection \
+                    cannot be the body of a `proc`"
+            .to_string());
+    }
+    let definition = render_definition(&format!("{namespace}{name}"), &params, &body);
+    let call = render_call(&name, &params);
 
     // Place the definition immediately before the enclosing *top-level*
     // command, so it lands after the file's `package require` / `namespace`
     // prologue rather than at line 0 — and, when the selection is inside a
     // proc, before that proc rather than inside it.
-    let insert_at = top_level_command_start(source, scope_commands, scope, block_start, config);
+    let insert_at = top_level_command_start(source, block.0, config);
     Ok(Plan {
         edits: vec![
             RefactorEdit {
@@ -300,189 +352,16 @@ fn plan_extraction(
                 new_text: definition,
             },
             RefactorEdit {
-                start: block_start,
-                end: block_end,
+                start: block.0,
+                end: block.1,
                 new_text: call,
             },
         ],
     })
 }
 
-/// The byte ranges that can still observe what the selection writes.
-///
-/// A variable the selection assigns has to keep reaching the caller's frame
-/// whenever anything in that frame reads it again, so the question runs to the
-/// nearest boundary that opens a variable frame of its own — a `proc` body, a
-/// `namespace eval`, an `apply` lambda — or the end of the file.  An `if` or
-/// `foreach` body is *not* such a boundary: it shares the caller's variables,
-/// and stopping the scan at it classifies a selection made inside a loop as
-/// writing a proc local, dropping every value the loop accumulates.
-///
-/// Each enclosing same-frame body counts in full rather than only after the
-/// selection, because such a body can run again and read on its next pass what
-/// this one assigned.
-fn observing_regions(
-    source: &str,
-    walk: &super::FrameWalk,
-    block_start: u32,
-    block_end: u32,
-) -> Vec<(u32, u32)> {
-    let mut frame = (0, u32::try_from(source.len()).unwrap_or(u32::MAX));
-    let mut enclosing: Vec<(u32, u32)> = Vec::new();
-    let mut search = frame;
-    let mut depth = 0;
-    while !crate::references::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
-        let Some((region, opens_frame)) = containing_region(source, walk, search, block_start)
-        else {
-            break;
-        };
-        // Every step has to narrow the window, or a region that reports itself
-        // would spin here.
-        if region.0 <= search.0 && region.1 >= search.1 {
-            break;
-        }
-        if opens_frame {
-            frame = region;
-            enclosing.clear();
-        } else {
-            enclosing.push(region);
-        }
-        search = region;
-        depth += 1;
-    }
-    let mut regions = vec![(block_end, frame.1)];
-    regions.extend(enclosing.into_iter().map(|(start, _)| (start, block_start)));
-    regions
-}
-
-/// The innermost region of `search` containing `offset`, and whether it opens
-/// a variable frame of its own.
-fn containing_region(
-    source: &str,
-    walk: &super::FrameWalk,
-    search: (u32, u32),
-    offset: u32,
-) -> Option<((u32, u32), bool)> {
-    let text = source.get(search.0 as usize..search.1 as usize)?;
-    for command in walk.segment(text, search.0) {
-        if command.name().is_empty() {
-            continue;
-        }
-        if let Some(region) =
-            region_containing(&walk.frame_shifted_regions(source, &command), offset)
-        {
-            return Some((region, true));
-        }
-        if let Some(region) = region_containing(&walk.same_frame_regions(source, &command), offset)
-        {
-            return Some((region, false));
-        }
-    }
-    None
-}
-
-/// The first of `regions` that contains `offset`.
-fn region_containing(regions: &[(usize, usize)], offset: u32) -> Option<(u32, u32)> {
-    regions.iter().copied().find_map(|(start, end)| {
-        let (Ok(start), Ok(end)) = (u32::try_from(start), u32::try_from(end)) else {
-            return None;
-        };
-        (offset >= start && offset < end).then_some((start, end))
-    })
-}
-
-/// The variables the selection reads and writes, each with the offset that
-/// decides whether a read is an input.
-///
-/// The offsets are what separates `foreach x $x {…}`, whose list word reads
-/// the caller's `x` before the loop rebinds it, from `foreach n {1 2 3} {…$n…}`,
-/// whose body only ever sees the name the loop just bound.
-struct VariableRoles {
-    /// The first offset at which the selection reads each name.
-    read: BTreeMap<String, u32>,
-    /// The first offset from which each written name's new value is visible:
-    /// the end of the assigning command, or the start of a loop body for the
-    /// name that loop binds.
-    written: BTreeMap<String, u32>,
-}
-
-/// The braced word interiors of `command` that substitute nothing, appended to
-/// `out`.
-///
-/// A braced word is a literal: `set msg {$notavar}` reads no variable at all,
-/// and scanning its text for `$name` would put a name in the generated
-/// parameter list that the caller need not have — the extraction then rewrites
-/// a working file into one that dies on `can't read`.
-///
-/// Four kinds of braced word are *not* such a literal and stay scanned: an
-/// [`ArgRole::Expr`] word, whose `$name`s `expr` substitutes; any word a
-/// same-frame or frame-opening region overlaps, which is script rather than
-/// data; every word of a command that performs Tcl substitution, which reads
-/// through its own arguments; and every word of a command the registry does
-/// not know, where nothing says the word is data.
-fn literal_word_holes(
-    source: &str,
-    command: &SegmentedCommand,
-    registry: &CommandRegistry,
-    walk: &super::FrameWalk,
-    out: &mut Vec<(u32, u32)>,
-) {
-    let head = command.name();
-    if registry.get(head).is_none() {
-        return;
-    }
-    let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
-    // `subst {hello $name}` substitutes `$name` straight out of a braced word,
-    // so a substituting command's arguments are not the inert text a braced
-    // word usually is.  Which of the three substitutions this *call* runs is
-    // its template-word plan's answer, not a switch spelling matched here:
-    // with `-novariables` the `$name` really is literal, and cutting it is
-    // right. A substituting command with no plan keeps the registry's answer.
-    let variables =
-        tcl_compiler::value_transfer::literal_template_plan(registry, head, &args, |index| {
-            super::source_word(source, command, &args, index)
-        })
-        .map_or_else(
-            || {
-                registry
-                    .substitutions_performed(head, &args)
-                    .is_some_and(|kinds| kinds.variables)
-            },
-            |plan| plan.kinds.variables,
-        );
-    if variables {
-        return;
-    }
-    let evaluated: Vec<usize> = registry.arg_indices_for_role(head, &args, ArgRole::Expr);
-    let mut scripts = walk.same_frame_regions(source, command);
-    scripts.extend(walk.frame_shifted_regions(source, command));
-    for (index, token) in command.argv.iter().enumerate().skip(1) {
-        if evaluated.contains(&(index - 1)) {
-            continue;
-        }
-        if token.kind != tcl_lexer::TokenType::Str
-            || token.content_offset != 1
-            || source.as_bytes().get(token.span.start() as usize) != Some(&b'{')
-        {
-            continue;
-        }
-        let start = token.span.start() + u32::from(token.content_offset);
-        let end = token.span.end();
-        if start >= end {
-            continue;
-        }
-        let overlaps_script = scripts.iter().any(|(from, to)| {
-            u32::try_from(*to).is_ok_and(|to| to > start)
-                && u32::try_from(*from).is_ok_and(|from| from < end)
-        });
-        if !overlaps_script {
-            out.push((start, end));
-        }
-    }
-}
-
 /// `start..end` with every range in `holes` cut out of it.
-fn same_frame_slices(start: u32, end: u32, holes: &[(u32, u32)]) -> Vec<(u32, u32)> {
+fn outside_holes(start: u32, end: u32, holes: &[(u32, u32)]) -> Vec<(u32, u32)> {
     let mut cuts: Vec<(u32, u32)> = holes
         .iter()
         .copied()
@@ -504,170 +383,6 @@ fn same_frame_slices(start: u32, end: u32, holes: &[(u32, u32)]) -> Vec<(u32, u3
         slices.push((cursor, end));
     }
     slices
-}
-
-/// Classify the selection's variable use from the registry's argument roles
-/// plus the `$name` references in its text.
-///
-/// The write set comes from [`ArgRole::VarWrite`], so `set`, `incr`,
-/// `lappend`, `append`, `dict set`, `lassign`, and anything else a spec
-/// declares are all covered without this module naming any of them — plus
-/// [`ArgRole::LoopVarList`], the names a loop binds on every iteration
-/// (`foreach n …`, `dict for {k v} …`), which the caller's frame keeps after
-/// the loop exactly as an assignment does.
-///
-/// The classification runs over the selection's whole **statement tree**, not
-/// only its top-level commands: a write nested in a control-flow body is
-/// still the caller's write, and reading it as anything else hands back a
-/// proc that silently drops the assignment — `foreach n {1 2 3} {set total …}`
-/// extracted with `total` as a value parameter never updates the caller's
-/// `total`.  [`nested_same_frame_commands`]
-/// decides what "nested" means, so a body that opens its own frame stays out.
-fn classify_variables(
-    source: &str,
-    selected: &[&SegmentedCommand],
-    registry: &CommandRegistry,
-    walk: &super::FrameWalk,
-    config: tcl_lexer::LexerConfig,
-) -> Result<VariableRoles, String> {
-    let mut roles = VariableRoles {
-        read: BTreeMap::new(),
-        written: BTreeMap::new(),
-    };
-    let word_rules = tcl_syntax::word_rules::WordValueRules::from_config(&walk.config);
-    let mut nested = Vec::new();
-    let mut holes = Vec::new();
-    for command in selected {
-        // One text scan per selected command covers the `$name` reads of its
-        // whole subtree, minus the parts of it that read nothing the caller
-        // owns: a body that opens a variable frame of its own, and a braced
-        // word that substitutes nothing.  Either one would ask the caller for
-        // a variable that need not exist there.
-        let (start, end) = command_span_offsets(source, command);
-        nested.clear();
-        walk.nested_same_frame_commands(source, command, &mut nested);
-        holes.clear();
-        walk.frame_shifted_regions_within(source, command, &mut holes);
-        for inner in std::iter::once(*command).chain(nested.iter()) {
-            literal_word_holes(source, inner, registry, walk, &mut holes);
-        }
-        for (from, to) in same_frame_slices(start, end, &holes) {
-            let text = source.get(from as usize..to as usize).unwrap_or("");
-            for (name, at, _) in super::variable_reference_spans(text, config) {
-                let at = from.saturating_add(u32::try_from(at).unwrap_or(0));
-                roles
-                    .read
-                    .entry(name)
-                    .and_modify(|first| *first = (*first).min(at))
-                    .or_insert(at);
-            }
-        }
-        classify_command(source, command, registry, &mut roles, word_rules)?;
-        for inner in &nested {
-            classify_command(source, inner, registry, &mut roles, word_rules)?;
-        }
-    }
-    Ok(roles)
-}
-
-/// Fold one command's registry-declared variable roles into `roles`.
-///
-/// A write becomes visible only once the command has evaluated its own
-/// arguments, so the offset recorded for it is the command's end — which is
-/// what makes the `$y` of `set y [expr {$y + 1}]` an input.  A loop binding is
-/// visible from its body instead: the words before that body, the list a
-/// `foreach` iterates among them, still read the caller's variable.
-fn classify_command(
-    source: &str,
-    command: &SegmentedCommand,
-    registry: &CommandRegistry,
-    roles: &mut VariableRoles,
-    word_rules: tcl_syntax::word_rules::WordValueRules,
-) -> Result<(), String> {
-    let head = command.name();
-    if head.contains('$') || head.contains('[') || head.contains('{') {
-        return Err(format!(
-            "the command head `{head}` is computed at run time, so which \
-             variables the command reads and writes is unknown"
-        ));
-    }
-    let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
-    let (command_start, command_end) = command_span_offsets(source, command);
-    for index in registry.arg_indices_for_role(head, &args, ArgRole::VarRead) {
-        if let Some(name) = args.get(index) {
-            roles
-                .read
-                .entry((*name).to_string())
-                .or_insert(command_start);
-        }
-    }
-    for index in registry.arg_indices_for_role(head, &args, ArgRole::VarWrite) {
-        let Some(name) = args.get(index) else {
-            continue;
-        };
-        record_write(roles, carriable_written_name(head, name)?, command_end);
-    }
-    // A loop variable-binding word is a *list* of names (`foreach {k v} …`),
-    // so the list owner splits it rather than this module reading it as one.
-    let binds_at = loop_body_start(command, registry, &args).unwrap_or(command_end);
-    for index in registry.arg_indices_for_role(head, &args, ArgRole::LoopVarList) {
-        let Some(word) = args.get(index) else {
-            continue;
-        };
-        let Ok(names) = word_rules.split_list(word) else {
-            // An unparseable list is a syntax error in the document, not a
-            // binding this transform can name.
-            continue;
-        };
-        for name in names {
-            record_write(roles, carriable_written_name(head, &name)?, binds_at);
-        }
-    }
-    Ok(())
-}
-
-/// Record `name` as written, keeping the earliest offset at which its new
-/// value is visible.
-fn record_write(roles: &mut VariableRoles, name: String, at: u32) {
-    roles
-        .written
-        .entry(name)
-        .and_modify(|first| *first = (*first).min(at))
-        .or_insert(at);
-}
-
-/// Where `command`'s first body argument starts — the point from which the
-/// names it binds hold the loop's values rather than the caller's.
-fn loop_body_start(
-    command: &SegmentedCommand,
-    registry: &CommandRegistry,
-    args: &[&str],
-) -> Option<u32> {
-    let index = registry
-        .arg_indices_for_role(command.name(), args, ArgRole::Body)
-        .into_iter()
-        .next()?;
-    Some(command.argv.get(index + 1)?.span.start())
-}
-
-/// `name` as a variable this transform can carry back to the caller, or the
-/// reason it cannot.
-fn carriable_written_name(head: &str, name: &str) -> Result<String, String> {
-    if name.contains('$') || name.contains('[') {
-        return Err(format!(
-            "'{head}' writes to a variable whose name is computed \
-             (`{name}`), so the extraction cannot tell which variable \
-             leaves the selection"
-        ));
-    }
-    if name.contains('(') {
-        return Err(format!(
-            "'{head}' writes to the array element `{name}`; carrying an \
-             array element back to the caller needs more than the scalar \
-             `upvar` protocol this transform uses"
-        ));
-    }
-    Ok(name.to_string())
 }
 
 /// Refuse a selection containing a command that acts on the call frame.
@@ -780,89 +495,79 @@ fn reject_enclosing_definition_body(
 
 /// The innermost script region containing `offset`, as a byte range.
 ///
-/// Descends through registry-resolved [`ArgRole::Body`] arguments, so a
-/// selection inside a `proc` body, an `if` branch, or a `foreach` body is
-/// scoped to that body rather than to the whole file — which is what makes
-/// "is this variable read after the selection?" a question about the right
-/// piece of code.
-fn enclosing_scope(
-    source: &str,
-    offset: u32,
-    registry: &CommandRegistry,
-    config: LexerConfig,
-) -> Scope {
+/// Descends through the braced scripts of each command, the clauses of a
+/// `switch` among them, so a selection inside a `proc` body, an `if` branch,
+/// or a clause is read as part of that body rather than of the whole file.
+fn enclosing_scope(source: &str, offset: u32, walk: &super::FrameWalk) -> Scope {
     let mut scope = Scope {
         start: 0,
         end: u32::try_from(source.len()).unwrap_or(u32::MAX),
     };
-    loop {
-        let Some(text) = source.get(scope.start as usize..scope.end as usize) else {
-            return scope;
-        };
-        let mut descended = false;
-        for command in segment_commands_with_offset_and_config(text, scope.start, config) {
-            let head = command.name();
-            if head.is_empty() {
-                continue;
-            }
-            let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
-            for index in registry.arg_indices_for_role(head, &args, ArgRole::Body) {
-                let Some(token) = command.argv.get(index + 1) else {
-                    continue;
-                };
-                if token.kind != tcl_lexer::TokenType::Str {
-                    continue;
-                }
-                let inner_start = token.span.start() + u32::from(token.content_offset);
-                let inner_end = token.span.end();
-                if inner_end > inner_start && offset >= inner_start && offset < inner_end {
-                    scope = Scope {
-                        start: inner_start,
-                        end: inner_end,
-                    };
-                    descended = true;
-                    break;
-                }
-            }
-            if descended {
-                break;
-            }
+    let braced = |start: u32| {
+        (start as usize)
+            .checked_sub(1)
+            .and_then(|at| source.as_bytes().get(at))
+            == Some(&b'{')
+    };
+    while let Some(ContainingRegion {
+        region: (start, end),
+        ..
+    }) = containing_region(source, walk, (scope.start, scope.end), offset)
+    {
+        if !braced(start) || (start <= scope.start && end >= scope.end) {
+            break;
         }
-        if !descended {
-            return scope;
-        }
+        scope = Scope { start, end };
     }
+    scope
 }
 
 /// The byte offset of the line start of the outermost top-level command
 /// containing `offset` — where the extracted definition is inserted.
-fn top_level_command_start(
-    source: &str,
-    scope_commands: &[SegmentedCommand],
-    scope: Scope,
-    offset: u32,
-    config: LexerConfig,
-) -> u32 {
-    // A selection already at top level inserts before its own first command.
-    let anchor = if scope.start == 0 {
-        scope_commands
-            .iter()
-            .map(|command| command_span_offsets(source, command).0)
-            .filter(|start| *start <= offset)
-            .max()
-            .unwrap_or(offset)
-    } else {
-        segment_commands_with_offset_and_config(source, 0, config)
-            .into_iter()
-            .filter(|command| {
-                let (start, end) = command_span_offsets(source, command);
-                start <= offset && offset < end
-            })
-            .map(|command| command_span_offsets(source, &command).0)
-            .min()
-            .unwrap_or(offset)
-    };
-    line_start_of(source, anchor)
+fn top_level_command_start(source: &str, offset: u32, config: LexerConfig) -> u32 {
+    let spans: Vec<(u32, u32)> = segment_commands_with_offset_and_config(source, 0, config)
+        .iter()
+        .map(|command| command_span_offsets(source, command))
+        .collect();
+    let mut at = offset;
+    loop {
+        // A line can start inside a command that ends on it.
+        let Some((start, _)) = spans.iter().find(|(start, end)| *start < at && at < *end) else {
+            let line = line_start_of(source, at);
+            if line == at
+                || !spans
+                    .iter()
+                    .any(|(start, end)| *start < line && line < *end)
+            {
+                return above_comment(source, line);
+            }
+            at = line;
+            continue;
+        };
+        at = *start;
+    }
+}
+
+/// Where the comment that ends right above `line` starts, or `line` itself.
+///
+/// The comment belongs to the command below it.
+fn above_comment(source: &str, line: u32) -> u32 {
+    let mut start = line as usize;
+    while let Some(above) = source[..start].strip_suffix('\n') {
+        let begin = above.rfind('\n').map_or(0, |at| at + 1);
+        if !above[begin..].trim_start().starts_with('#') {
+            break;
+        }
+        start = begin;
+    }
+    // A line that ends with a backslash continues on the next one.
+    if source[..start]
+        .trim_end_matches(['\r', '\n'])
+        .ends_with('\\')
+    {
+        return line;
+    }
+    u32::try_from(start).unwrap_or(line)
 }
 
 /// The byte offset of the start of the line containing `offset`.
@@ -885,40 +590,21 @@ fn line_indent_at(source: &str, offset: u32) -> String {
 /// A by-name parameter is spelled `<var>Name` and immediately re-bound with
 /// `upvar 1`, so the moved code keeps writing to the caller's variable under
 /// its original spelling and the body needs no rewriting at all.
-fn render_definition(
-    name: &str,
-    by_value: &[String],
-    by_name: &[String],
-    block: &str,
-    block_indent: &str,
-) -> String {
+fn render_definition(name: &str, params: &Parameters, block: &str) -> String {
     use std::fmt::Write as _;
-    let mut params: Vec<String> = by_value.to_vec();
-    params.extend(by_name.iter().map(|var| format!("{var}Name")));
+    let cells: Vec<String> = params.cell_names();
     let mut body = String::new();
-    for var in by_name {
+    for (var, cell) in params.by_name.iter().zip(&cells) {
         // The `$<var>Name` read is a *reference* and needs the brace form for a
         // non-bare name; the `upvar` target is a plain word, so it needs list
         // quoting instead (a name may carry an unbalanced brace — on 8.x
         // `${a{b}` names `a{b`).
-        let _ = writeln!(
-            body,
-            "    upvar 1 {} {}",
-            var_ref(&format!("{var}Name")),
-            word(var)
-        );
+        let _ = writeln!(body, "    upvar 1 {} {}", var_ref(cell), word(var));
     }
-    for line in block.lines() {
-        let stripped = line.strip_prefix(block_indent).unwrap_or(line);
-        if stripped.trim().is_empty() {
-            body.push('\n');
-        } else {
-            let _ = writeln!(body, "    {}", stripped.trim_end());
-        }
-    }
+    body.push_str(block);
     // The parameter list is a Tcl *list*, so each name goes in as a properly
     // quoted element rather than raw text.
-    let param_list = tcl_syntax::list::join_list(params.iter());
+    let param_list = tcl_syntax::list::join_list(params.by_value.iter().chain(&cells));
     format!("proc {name} {{{param_list}}} {{\n{body}}}\n\n")
 }
 
@@ -947,10 +633,10 @@ fn word(name: &str) -> String {
 ///
 /// A by-value parameter is passed as `$var`; a by-name one is passed as the
 /// *name* itself, which is what `upvar` in the proc binds against.
-fn render_call(name: &str, by_value: &[String], by_name: &[String]) -> String {
+fn render_call(name: &str, params: &Parameters) -> String {
     let mut words = vec![name.to_string()];
-    words.extend(by_value.iter().map(|var| var_ref(var)));
-    words.extend(by_name.iter().map(|var| word(var)));
+    words.extend(params.by_value.iter().map(|var| var_ref(var)));
+    words.extend(params.by_name.iter().map(|var| word(var)));
     words.join(" ")
 }
 
@@ -961,19 +647,28 @@ fn render_call(name: &str, by_value: &[String], by_name: &[String]) -> String {
 /// accident would silently replace the builtin for the rest of the file.
 ///
 /// The comparison is against each proc's **qualified** name, not its simple
-/// one.  The generated definition is written at the top level, so the name it
+/// one.  The generated definition is written in `namespace`, the root unless
+/// the selection is in a procedure of another one, so for the root the name it
 /// would occupy is `::<candidate>` — a `::app::extracted_proc` in some other
 /// namespace is a different command and is no reason to pick a different
 /// placeholder.  (A namespace-blind `proc_def.name == candidate` scan is also
 /// the drift class `cargo xtask resolution-drift` flags.)
-fn unique_proc_name(analysis: &AnalysisResult, registry: &CommandRegistry) -> String {
+fn unique_proc_name(
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    namespace: &str,
+) -> String {
     let taken = |candidate: &str| {
-        let global = format!("::{candidate}");
+        let qualified = if namespace.is_empty() {
+            format!("::{candidate}")
+        } else {
+            format!("{namespace}{candidate}")
+        };
         registry.get(candidate).is_some()
             || analysis
                 .all_procs
                 .values()
-                .any(|proc_def| proc_def.qualified_name == global)
+                .any(|proc_def| proc_def.qualified_name == qualified)
     };
     if !taken(BASE_NAME) {
         return BASE_NAME.to_string();
@@ -989,6 +684,55 @@ fn unique_proc_name(analysis: &AnalysisResult, registry: &CommandRegistry) -> St
         .unwrap_or_else(|| BASE_NAME.to_string())
 }
 
+/// Every variable the scripts in `ranges` read or name.
+fn names_used_in(
+    source: &str,
+    walk: &super::FrameWalk,
+    registry: &CommandRegistry,
+    ranges: &[(u32, u32)],
+) -> BTreeSet<String> {
+    let mut used = BTreeSet::new();
+    let mut nested = Vec::new();
+    for (start, end) in ranges {
+        let text = source
+            .get(*start as usize..*end as usize)
+            .unwrap_or_default();
+        used.extend(variable_references(text, walk.config));
+        // Segmented at its real offset so the same-frame walk below can
+        // address nested bodies in `source`'s own coordinates.
+        for command in walk.segment(text, *start) {
+            if command.name().is_empty() {
+                continue;
+            }
+            used.extend(role_named_variables(&command, registry));
+            // `if {$ok} {incr total}` carries no `$total` for the text scan to
+            // find, so a name in a nested body has to count as well.
+            nested.clear();
+            walk.nested_same_frame_commands(source, &command, &mut nested);
+            for inner in &nested {
+                used.extend(role_named_variables(inner, registry));
+            }
+        }
+    }
+    used
+}
+
+/// The namespace of the procedure around `offset`, ending in `::`, or nothing
+/// for the root.
+///
+/// `proc ::app::run {} {…}` resolves the commands of its body in `::app`, so
+/// the extracted procedure has to live there too.
+fn enclosing_procedure_namespace(analysis: &AnalysisResult, offset: u32) -> &str {
+    analysis
+        .all_procs
+        .values()
+        .filter(|it| it.body_span.start() <= offset && offset < it.body_span.end())
+        .min_by_key(|it| it.body_span.end() - it.body_span.start())
+        .and_then(|it| it.qualified_name.strip_suffix(it.name.as_str()))
+        .filter(|namespace| *namespace != "::" && namespace.ends_with("::"))
+        .unwrap_or("")
+}
+
 /// Distinct `$name` / `${name}` references in `text`, array elements
 /// reduced to the array's own name.
 ///
@@ -999,24 +743,8 @@ fn unique_proc_name(analysis: &AnalysisResult, registry: &CommandRegistry) -> St
 fn variable_references(text: &str, config: tcl_lexer::LexerConfig) -> BTreeSet<String> {
     super::variable_reference_spans(text, config)
         .into_iter()
-        .map(|(name, _, _)| name)
+        .map(|(name, _, _)| base_name(&name).0.to_owned())
         .collect()
-}
-
-/// The variable names `command` names through a registry `VarRead` /
-/// `VarWrite` role — a use that carries no `$`, so the `$name` scan misses it.
-fn role_named_variables(command: &SegmentedCommand, registry: &CommandRegistry) -> Vec<String> {
-    let head = command.name();
-    let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
-    let mut out = Vec::new();
-    for role in [ArgRole::VarRead, ArgRole::VarWrite] {
-        for index in registry.arg_indices_for_role(head, &args, role) {
-            if let Some(name) = args.get(index) {
-                out.push((*name).to_string());
-            }
-        }
-    }
-    out
 }
 
 #[cfg(test)]
@@ -1083,6 +811,191 @@ mod tests {
         let selection = "puts [apply {{} {string length hi}}]";
         let src = format!("proc p {{}} {{\n    {selection}\n}}\np\n");
         assert_eq!(outcome(&src, selection).err(), None);
+    }
+
+    /// The rewritten document, checked against the program it has to be.
+    fn assert_extracts(src: &str, needle: &str, expected: &str) {
+        assert_eq!(outcome(src, needle).as_deref(), Ok(expected), "{needle}");
+    }
+
+    /// Oracle (tclsh 8.6, 9.0): as for every expected program below, both
+    /// programs print the same. `proc extracted_proc {a(k)}` is an error.
+    #[test]
+    fn tp_an_array_is_passed_by_name() {
+        assert_extracts(
+            "array set a {k 1}\nset i k\nputs $a($i)\n",
+            "puts $a($i)",
+            "array set a {k 1}\nset i k\nproc extracted_proc {i aName} {\n    upvar 1 $aName a\n    puts $a($i)\n}\n\nextracted_proc $i a\n",
+        );
+    }
+
+    #[test]
+    fn tp_a_variable_whose_old_value_counts_is_passed_by_name() {
+        for (command, name) in [
+            ("incr n", "n"),
+            ("append n x", "n"),
+            ("unset n", "n"),
+            ("puts [info exists n]", "n"),
+        ] {
+            let src = format!("set {name} 1\n{command}\n");
+            assert_extracts(
+                &src,
+                command,
+                &format!(
+                    "set n 1\nproc extracted_proc {{nName}} {{\n    upvar 1 $nName n\n    {command}\n}}\n\nextracted_proc n\n"
+                ),
+            );
+        }
+        // A variable that only the selection has stays its own.
+        assert_extracts(
+            "set n 1\nincr n\n",
+            "set n 1\nincr n",
+            "proc extracted_proc {} {\n    set n 1\n    incr n\n}\n\nextracted_proc\n",
+        );
+    }
+
+    #[test]
+    fn tp_a_write_on_one_path_does_not_hide_the_value_from_outside() {
+        assert_extracts(
+            "proc f {x c} {\n    if {$c} {set x 1}\n    puts $x\n}\n",
+            "if {$c} {set x 1}\n    puts $x",
+            "proc extracted_proc {c x} {\n    if {$c} {set x 1}\n    puts $x\n}\n\nproc f {x c} {\n    extracted_proc $c $x\n}\n",
+        );
+    }
+
+    /// A link to another frame, a name given to a procedure, and a global that
+    /// a procedure uses all reach the variable without a `$`.
+    #[test]
+    fn tp_a_variable_that_other_code_reaches_is_passed_by_name() {
+        assert_extracts(
+            "proc f {} {\n    global g\n    set g 2\n}\n",
+            "set g 2",
+            "proc extracted_proc {gName} {\n    upvar 1 $gName g\n    set g 2\n}\n\nproc f {} {\n    global g\n    extracted_proc g\n}\n",
+        );
+        assert_extracts(
+            "proc bump {n} {\n    upvar 1 $n v\n    incr v\n}\nset z 1\nbump z\nputs $z\n",
+            "bump z",
+            "proc bump {n} {\n    upvar 1 $n v\n    incr v\n}\nset z 1\nproc extracted_proc {zName} {\n    upvar 1 $zName z\n    bump z\n}\n\nextracted_proc z\nputs $z\n",
+        );
+        let shown = "proc show {} {\n    puts $::level\n}\n";
+        assert_extracts(
+            &format!("{shown}set level 3\nshow\n"),
+            "set level 3",
+            &format!(
+                "{shown}proc extracted_proc {{levelName}} {{\n    upvar 1 $levelName level\n    set level 3\n}}\n\nextracted_proc level\nshow\n"
+            ),
+        );
+    }
+
+    /// `incr n` in a namespace without an `n` changes the global.
+    #[test]
+    fn tp_a_global_that_a_namespace_uses_is_passed_by_name() {
+        let rest = "namespace eval q {\n    incr n\n}\nputs $::n\n";
+        assert_extracts(
+            &format!("set n 1\n{}", rest.replace("puts $::n\n", "")),
+            "set n 1",
+            &format!(
+                "proc extracted_proc {{nName}} {{\n    upvar 1 $nName n\n    set n 1\n}}\n\nextracted_proc n\n{}",
+                rest.replace("puts $::n\n", "")
+            ),
+        );
+    }
+
+    /// `args` as the last parameter would collect the list in a list.
+    #[test]
+    fn tp_args_is_passed_by_name() {
+        assert_extracts(
+            "proc f args {\n    puts [llength $args]\n}\n",
+            "puts [llength $args]",
+            "proc extracted_proc {argsName} {\n    upvar 1 $argsName args\n    puts [llength $args]\n}\n\nproc f args {\n    extracted_proc args\n}\n",
+        );
+    }
+
+    #[test]
+    fn tp_the_lines_of_a_value_keep_their_indentation() {
+        assert_extracts(
+            "proc f {} {\n    if {1} {\n        puts \"a\n        b\"\n    }\n}\n",
+            "if {1} {\n        puts \"a\n        b\"\n    }",
+            "proc extracted_proc {} {\n    if {1} {\n        puts \"a\n        b\"\n    }\n}\n\nproc f {} {\n    extracted_proc\n}\n",
+        );
+        assert_extracts(
+            "set s {\n    a\n\tb\n}\nputs $s\n",
+            "set s {\n    a\n\tb\n}",
+            "proc extracted_proc {sName} {\n    upvar 1 $sName s\n    set s {\n    a\n\tb\n}\n}\n\nextracted_proc s\nputs $s\n",
+        );
+    }
+
+    #[test]
+    fn tp_an_escaped_dollar_or_a_comment_reads_nothing() {
+        assert_extracts(
+            "if {1} {\n    # $old\n    puts \"\\$5\"\n}\n",
+            "if {1} {\n    # $old\n    puts \"\\$5\"\n}",
+            "proc extracted_proc {} {\n    if {1} {\n        # $old\n        puts \"\\$5\"\n    }\n}\n\nextracted_proc\n",
+        );
+    }
+
+    /// The commands of a clause are commands, and its patterns are not.
+    #[test]
+    fn tp_a_selection_in_a_switch_clause_is_a_script() {
+        let src = "switch b {\n    a {\n        puts 1\n    }\n    b {\n        puts 2\n    }\n}\n";
+        assert_extracts(
+            src,
+            "puts 2",
+            &format!(
+                "proc extracted_proc {{}} {{\n    puts 2\n}}\n\n{}",
+                src.replace("puts 2", "extracted_proc")
+            ),
+        );
+        assert!(at(src, "b {\n        puts 2\n    }").is_none());
+    }
+
+    /// The body of `::app::run` finds `helper` in `::app`.
+    #[test]
+    fn tp_the_new_procedure_lives_in_the_namespace_of_the_old_one() {
+        let prefix = "namespace eval app {}\nproc app::helper {} {puts hi}\n";
+        assert_extracts(
+            &format!("{prefix}proc app::run {{}} {{\n    helper\n}}\n"),
+            "    helper\n",
+            &format!(
+                "{prefix}proc ::app::extracted_proc {{}} {{\n    helper\n}}\n\nproc app::run {{}} {{\n    extracted_proc\n}}\n"
+            ),
+        );
+    }
+
+    /// A line can start inside the command before the one to extract.
+    #[test]
+    fn tp_the_definition_never_lands_inside_a_command() {
+        assert_extracts(
+            "set l {\n    a\n}; puts x\n",
+            "puts x",
+            "proc extracted_proc {} {\n    puts x\n}\n\nset l {\n    a\n}; extracted_proc\n",
+        );
+    }
+
+    #[test]
+    fn tp_a_comment_stays_with_its_command() {
+        assert_extracts(
+            "set a 1\n\n# Says b.\n#\nproc f {} {\n    puts b\n}\n",
+            "puts b",
+            "set a 1\n\nproc extracted_proc {} {\n    puts b\n}\n\n# Says b.\n#\nproc f {} {\n    extracted_proc\n}\n",
+        );
+    }
+
+    #[test]
+    fn fp_refuses_a_selection_that_does_not_fit_in_braces() {
+        for command in ["puts \"{\"", "puts a ;# }\nputs b"] {
+            let reason = outcome(&format!("{command}\n"), command).unwrap_err();
+            assert!(reason.contains("brace"), "{command}: {reason}");
+        }
+    }
+
+    #[test]
+    fn fp_refuses_scripts_built_at_run_time() {
+        for command in ["puts [subst $t]", "catch \"set z $t\"", "if {1} $t"] {
+            let src = format!("set t {{$a}}\n{command}\n");
+            let reason = outcome(&src, command).unwrap_err();
+            assert!(reason.contains("run time"), "{command}: {reason}");
+        }
     }
 
     // TP: a pure selection with live-ins and no live-outs.
@@ -1175,11 +1088,19 @@ mod tests {
         );
     }
 
+    fn given(by_value: &[&str], by_name: &[&str]) -> Parameters {
+        let owned = |names: &[&str]| names.iter().map(|name| (*name).to_owned()).collect();
+        Parameters {
+            by_value: owned(by_value),
+            by_name: owned(by_name),
+        }
+    }
+
     #[test]
     fn render_call_braces_a_non_bare_captured_name() {
         // A bare-writable name keeps the bare form…
         assert_eq!(
-            render_call("p", &["plain".to_string()], &[]),
+            render_call("p", &given(&["plain"], &[])),
             "p $plain",
             "a bare name needs no braces"
         );
@@ -1187,19 +1108,19 @@ mod tests {
         // `$a{b}c` would parse as `$a` followed by the literal `{b}c` on both
         // 8.6.16 and 9.0.4, so passing it bare passes the wrong value.
         assert_eq!(
-            render_call("p", &["a{b}c".to_string()], &[]),
+            render_call("p", &given(&["a{b}c"], &[])),
             "p ${a{b}c}",
             "a brace-bearing name must be passed braced"
         );
         // A by-name argument is a word, not a reference, so it is list-quoted
         // rather than braced.
         assert_eq!(
-            render_call("p", &[], &["a{b".to_string()]),
+            render_call("p", &given(&[], &["a{b"])),
             r"p a\{b",
             "an unbalanced-brace name must reach the call as one word"
         );
         assert_eq!(
-            render_call("p", &[], &["plain".to_string()]),
+            render_call("p", &given(&[], &["plain"])),
             "p plain",
             "a bare by-name argument stays raw"
         );

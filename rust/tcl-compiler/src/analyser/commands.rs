@@ -1783,7 +1783,8 @@ impl Analyser {
             // Registry-owned expression arguments must be diagnosed before
             // body-owning handlers take their early-return paths.
             let expanded = arg_expand_in.get(1..).unwrap_or(&[]);
-            self.dispatch_expr_arguments(cmd_name, args, arg_tokens, expanded, cmd_tok);
+            let fragments = word_fragments.get(1..).unwrap_or(&[]);
+            self.dispatch_expr_arguments(cmd_name, args, arg_tokens, expanded, cmd_tok, fragments);
             // W105 likewise, so a body a hook handler walks itself (`proc`,
             // `foreach`, `catch`, …) is checked like any other.
             let words =
@@ -3514,6 +3515,7 @@ impl Analyser {
         arg_tokens: &[Token],
         expanded: &[bool],
         cmd_tok: Token,
+        fragments: &[Vec<crate::segmenter::WordFragment>],
     ) {
         // An earlier unconditional user `proc` of the same name shadows
         // the builtin at this call site (Tcl resolves the proc, not
@@ -3567,7 +3569,13 @@ impl Analyser {
         // W100: unbraced expression argument. Runs for every
         // EXPR-role form, including the `expr 1 + 2` multi-word case
         // handled by the early return below.
-        self.emit_w100_unbraced_expr(cmd_name, args, arg_tokens, (&indices, concatenates_args));
+        self.emit_w100_unbraced_expr(
+            cmd_name,
+            args,
+            arg_tokens,
+            fragments,
+            (&indices, concatenates_args),
+        );
 
         // Special-case the whole-tail expression command
         // (`concatenates_args` — `expr`): when the user wrote multiple
@@ -5732,7 +5740,8 @@ impl Analyser {
         self.emit_dispatch_site_diagnostics(&site);
         self.emit_substitution_w105(seg, scope_path);
         let expanded = arg_expand.get(1..).unwrap_or(&[]);
-        self.dispatch_expr_arguments(&cmd_name, args, arg_tokens, expanded, cmd_tok);
+        let fragments = seg.word_fragments.get(1..).unwrap_or(&[]);
+        self.dispatch_expr_arguments(&cmd_name, args, arg_tokens, expanded, cmd_tok, fragments);
         // A command named as data inside a substitution (`puts [info class
         // methods Widget]`, `set b [info body helper]`) is the same reference
         // the top-level walk records: rename must rewrite it, or the renamed

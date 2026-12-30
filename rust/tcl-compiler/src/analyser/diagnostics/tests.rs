@@ -431,6 +431,24 @@ fn w108_flags_confusables_and_artifacts() {
     assert_eq!(w108("set x \u{2014}\n", "tcl8.6"), vec![(0x2014, 1)]);
 }
 
+/// The replacement must keep the word one word.
+#[test]
+fn w108_fix_leaves_a_word_that_parses() {
+    for (source, want) in [
+        ("puts \u{201c}hi $x\u{201d}\n", "puts \"hi $x\"\n"),
+        ("puts \"a\u{201c}b\"\n", "puts \"a\\\"b\"\n"),
+        ("puts \"a\\\u{201c}b\"\n", "puts \"a\\\"b\"\n"),
+        ("puts \"a\\\\\u{201c}b\"\n", "puts \"a\\\\\\\"b\"\n"),
+    ] {
+        let result = Analyser::new().analyse(source, "tcl8.6");
+        let warning = result.diagnostics.iter().find(|d| d.code == DiagCode::W108);
+        let fix = warning.and_then(|d| d.fixes.first()).expect(source);
+        let mut fixed = source.to_owned();
+        fixed.replace_range(fix.span.as_range(), &fix.new_text);
+        assert_eq!(fixed, want, "{source:?}");
+    }
+}
+
 #[test]
 fn w108_confusables_mode_ignores_benign_unicode() {
     // `é` is not a confusable / artifact → silent in confusables mode.
@@ -11764,6 +11782,18 @@ fn w302_fire_and_forget_ensemble_chan_close_silent() {
         "W302 must be suppressed on `catch {{chan close ...}}`; got {:?}",
         r.diagnostics,
     );
+}
+
+/// Oracle: `vwait -- v` is `wrong # args` on tclsh 8.4 to 8.6, and waits on
+/// 9.0 and 9.1.
+#[test]
+fn w304_needs_a_release_whose_command_has_the_terminator() {
+    for (dialect, expected) in [("tcl8.6", 0), ("tcl9.0", 1)] {
+        let mut a = Analyser::new();
+        let r = a.analyse("proc f {v} { vwait $v }", dialect);
+        let found = r.diagnostics.iter().filter(|d| d.code == DiagCode::W304);
+        assert_eq!(found.count(), expected, "{dialect}");
+    }
 }
 
 #[test]

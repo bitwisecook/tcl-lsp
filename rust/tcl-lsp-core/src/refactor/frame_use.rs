@@ -1,0 +1,332 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! What the code around a piece of a script does with its variables.
+
+use std::collections::BTreeSet;
+
+use tcl_compiler::segmenter::SegmentedCommand;
+use tcl_registry::{ArgRole, CommandRegistry, Traits};
+use tcl_syntax::word_rules::WordValueRules;
+
+use super::{FrameWalk, frame_traits, variable_reference_spans};
+
+/// `name` without its array index, and that index.
+pub(super) fn base_name(name: &str) -> (&str, Option<&str>) {
+    match name.split_once('(') {
+        Some((base, index)) if index.ends_with(')') => (base, Some(&index[..index.len() - 1])),
+        _ => (name, None),
+    }
+}
+
+/// Whether `word` can be the name of a variable as it stands.
+pub(super) fn is_plain_word(word: &str) -> bool {
+    !word.is_empty()
+        && !word.starts_with('-')
+        && !word.contains(|c: char| c.is_whitespace() || matches!(c, '$' | '[' | '"' | '{' | '\\'))
+}
+
+/// A script of a command that contains an offset.
+pub(super) struct ContainingRegion {
+    pub(super) region: (u32, u32),
+    /// Whether the script has a variable frame of its own.
+    opens_frame: bool,
+    command_start: u32,
+    /// Whether that frame is a namespace.
+    in_namespace: bool,
+}
+
+/// The innermost region of `search` containing `offset`.
+pub(super) fn containing_region(
+    source: &str,
+    walk: &FrameWalk,
+    search: (u32, u32),
+    offset: u32,
+) -> Option<ContainingRegion> {
+    let text = source.get(search.0 as usize..search.1 as usize)?;
+    for command in walk.segment(text, search.0) {
+        if command.name().is_empty() {
+            continue;
+        }
+        if let Some(region) =
+            region_containing(&walk.frame_shifted_regions(source, &command), offset)
+        {
+            return Some(ContainingRegion {
+                region,
+                opens_frame: true,
+                command_start: command.span.start(),
+                in_namespace: frame_traits(&command, walk.nesting)
+                    .contains(Traits::DECLARES_NAMESPACE),
+            });
+        }
+        if let Some(region) = region_containing(&walk.same_frame_regions(source, &command), offset)
+        {
+            return Some(ContainingRegion {
+                region,
+                opens_frame: false,
+                command_start: command.span.start(),
+                in_namespace: false,
+            });
+        }
+    }
+    None
+}
+
+/// The first of `regions` that contains `offset`.
+fn region_containing(regions: &[(usize, usize)], offset: u32) -> Option<(u32, u32)> {
+    regions.iter().copied().find_map(|(start, end)| {
+        let (Ok(start), Ok(end)) = (u32::try_from(start), u32::try_from(end)) else {
+            return None;
+        };
+        (offset >= start && offset < end).then_some((start, end))
+    })
+}
+
+/// The variable frame a selection runs in.
+pub(super) struct Frame {
+    /// The script that opened the frame, or the whole document.
+    pub(super) script: (u32, u32),
+    /// The scripts between that one and the selection.
+    pub(super) enclosing: Vec<(u32, u32)>,
+    /// Where the command that opened the frame starts.
+    opened_at: Option<u32>,
+    /// Whether the frame is a namespace.
+    in_namespace: bool,
+}
+
+impl Frame {
+    /// The frame around `offset`.
+    pub(super) fn around(source: &str, walk: &FrameWalk, offset: u32) -> Self {
+        let mut frame = Self {
+            script: (0, u32::try_from(source.len()).unwrap_or(u32::MAX)),
+            enclosing: Vec::new(),
+            opened_at: None,
+            in_namespace: false,
+        };
+        let mut search = frame.script;
+        let mut depth = 0;
+        while !crate::references::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
+            let Some(found) = containing_region(source, walk, search, offset) else {
+                break;
+            };
+            // Every step has to narrow the window, or a region that reports
+            // itself would spin here.
+            if found.region.0 <= search.0 && found.region.1 >= search.1 {
+                break;
+            }
+            if found.opens_frame {
+                frame.script = found.region;
+                frame.enclosing.clear();
+                frame.opened_at = Some(found.command_start);
+                frame.in_namespace = found.in_namespace;
+            } else {
+                frame.enclosing.push(found.region);
+            }
+            search = found.region;
+            depth += 1;
+        }
+        frame
+    }
+
+    /// The ranges that can still observe what the selection writes.
+    ///
+    /// Each enclosing same-frame body counts in full rather than only after the
+    /// selection, because such a body can run again and read on its next pass
+    /// what this one assigned.
+    pub(super) fn observers(&self, block: (u32, u32)) -> Vec<(u32, u32)> {
+        let mut ranges = vec![(block.1, self.script.1)];
+        ranges.extend(self.enclosing.iter().map(|(start, _)| (*start, block.0)));
+        ranges
+    }
+}
+
+/// The names the code around the selection uses.
+#[derive(Default)]
+pub(super) struct Surroundings {
+    /// Every name the rest of the frame mentions, its parameters included.
+    pub(super) known: BTreeSet<String>,
+    /// Names that stand as words of their own elsewhere, so that a command may
+    /// reach the variable without a `$`.
+    pub(super) shared: BTreeSet<String>,
+    /// Names that reach a variable outside the frame, or that code outside the
+    /// frame reaches.
+    pub(super) linked: BTreeSet<String>,
+}
+
+impl Surroundings {
+    pub(super) fn of(
+        source: &str,
+        walk: &FrameWalk,
+        registry: &CommandRegistry,
+        frame: &Frame,
+        block: (u32, u32),
+    ) -> Self {
+        let mut out = Self::default();
+        let slice = |start: u32, end: u32| source.get(start as usize..end as usize).unwrap_or("");
+        for text in [
+            slice(frame.script.0, block.0),
+            slice(block.1, frame.script.1),
+        ] {
+            for (name, _, _) in variable_reference_spans(text, walk.config) {
+                out.known.insert(base_name(&name).0.to_owned());
+            }
+        }
+        if let Some(opened_at) = frame.opened_at {
+            out.known.extend(
+                slice(opened_at, frame.script.0)
+                    .split(|c: char| c.is_whitespace() || matches!(c, '{' | '}' | '"'))
+                    .filter(|word| !word.is_empty())
+                    .map(ToOwned::to_owned),
+            );
+        }
+        if frame.opened_at.is_none() || frame.in_namespace {
+            let end = u32::try_from(source.len()).unwrap_or(u32::MAX);
+            for text in [slice(0, block.0), slice(block.1, end)] {
+                out.add_qualified(text, frame.in_namespace);
+            }
+        }
+        let rules = WordValueRules::from_config(&walk.config);
+        let mut commands = Vec::new();
+        for command in walk.segment(slice(frame.script.0, frame.script.1), frame.script.0) {
+            if command.name().is_empty() {
+                continue;
+            }
+            walk.nested_same_frame_commands(source, &command, &mut commands);
+            commands.push(command);
+        }
+        for command in &commands {
+            if (block.0..block.1).contains(&command.span.start()) {
+                continue;
+            }
+            out.add_command(command, registry, rules);
+            out.add_links_within(source, walk, registry, command, 0);
+        }
+        out
+    }
+
+    fn add_command(
+        &mut self,
+        command: &SegmentedCommand,
+        registry: &CommandRegistry,
+        rules: WordValueRules,
+    ) {
+        let head = command.name();
+        let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+        let written = registry.arg_indices_for_role(head, &args, ArgRole::VarWrite);
+        for index in registry.arg_indices_for_role(head, &args, ArgRole::LoopVarList) {
+            let names = args.get(index).and_then(|word| rules.split_list(word).ok());
+            self.known.extend(
+                names
+                    .into_iter()
+                    .flatten()
+                    .map(std::borrow::Cow::into_owned),
+            );
+        }
+        let params = registry.arg_indices_for_role(head, &args, ArgRole::ParamList);
+        let links = registry.is_frame_sensitive(head);
+        for (index, word) in args.iter().enumerate() {
+            let name = base_name(word).0;
+            if !is_plain_word(name) || params.contains(&index) {
+                continue;
+            }
+            self.known.insert(name.to_owned());
+            if links {
+                self.linked.insert(name.to_owned());
+            }
+            if links || !written.contains(&index) {
+                self.shared.insert(name.to_owned());
+            }
+        }
+    }
+
+    /// The names that procedures defined by `command` link to.
+    fn add_links_within(
+        &mut self,
+        source: &str,
+        walk: &FrameWalk,
+        registry: &CommandRegistry,
+        command: &SegmentedCommand,
+        depth: u32,
+    ) {
+        if crate::references::MAX_DISPATCH_SCAN_DEPTH.exceeded(depth) {
+            return;
+        }
+        let in_namespace = frame_traits(command, registry).contains(Traits::DECLARES_NAMESPACE);
+        for (start, end) in walk.frame_shifted_regions(source, command) {
+            let (Some(text), Ok(from)) = (source.get(start..end), u32::try_from(start)) else {
+                continue;
+            };
+            for inner in walk.segment(text, from) {
+                let mut nested = Vec::new();
+                walk.nested_same_frame_commands(source, &inner, &mut nested);
+                nested.push(inner);
+                for it in &nested {
+                    // An unset name in a namespace is the global one.
+                    if in_namespace {
+                        self.linked.extend(role_named_variables(it, registry));
+                    }
+                    if registry.is_frame_sensitive(it.name()) {
+                        self.linked.extend(
+                            it.args()
+                                .iter()
+                                .map(|word| base_name(word).0)
+                                .filter(|word| is_plain_word(word))
+                                .map(|word| word.rsplit("::").next().unwrap_or(word).to_owned()),
+                        );
+                    }
+                    self.add_links_within(source, walk, registry, it, depth + 1);
+                }
+            }
+        }
+    }
+
+    /// The names that `text` spells with a namespace: any for the variable of a
+    /// namespace, and only `::name` for a global.
+    fn add_qualified(&mut self, text: &str, in_namespace: bool) {
+        let is_name = |c: char| c.is_alphanumeric() || c == '_';
+        for (at, _) in text.match_indices("::") {
+            if !in_namespace && text[..at].ends_with(|c: char| is_name(c) || c == ':') {
+                continue;
+            }
+            let rest = &text[at + 2..];
+            let end = rest.find(|c: char| !is_name(c)).unwrap_or(rest.len());
+            if end > 0 && !rest[end..].starts_with("::") {
+                self.linked.insert(rest[..end].to_owned());
+            }
+        }
+    }
+}
+
+/// The variable names `command` names through a registry `VarRead` /
+/// `VarWrite` role — a use that carries no `$`, so the `$name` scan misses it.
+pub(super) fn role_named_variables(
+    command: &SegmentedCommand,
+    registry: &CommandRegistry,
+) -> Vec<String> {
+    let head = command.name();
+    let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+    let mut out = Vec::new();
+    for role in [ArgRole::VarRead, ArgRole::VarWrite] {
+        for index in registry.arg_indices_for_role(head, &args, role) {
+            if let Some(name) = args.get(index) {
+                out.push(base_name(name).0.to_owned());
+            }
+        }
+    }
+    out
+}

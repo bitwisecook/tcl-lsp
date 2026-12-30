@@ -300,8 +300,29 @@ fn w105_fix_wraps_the_whole_written_word_2288() {
         ("eval a[list puts hi]\n", "eval {a[list puts hi]}\n"),
         ("eval $x[build]\n", "eval {$x[build]}\n"),
         ("eval \"puts [list $x]\"\n", "eval {puts [list $x]}\n"),
+        (
+            "eval \"if {$x > 1} {puts $x}\"\n",
+            "eval {if {$x > 1} {puts $x}}\n",
+        ),
     ] {
         assert_eq!(w105_fixed(source), want, "{source:?}");
+    }
+}
+
+/// Oracle, all tclsh 8.4 to 9.1: `eval {$c}` is `invalid command name "puts hi"`.
+#[test]
+fn w105_offers_no_braces_around_a_script_in_a_variable() {
+    for source in [
+        "set c {puts hi}\neval \"$c\"\n",
+        "eval \"puts a; [build] b\"\n",
+    ] {
+        let result = Analyser::new().analyse(source, "tcl8.6");
+        let fixes = result
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == DiagCode::W105);
+        assert!(fixes.clone().count() == 1, "{source:?}");
+        assert!(fixes.flat_map(|d| &d.fixes).next().is_none(), "{source:?}");
     }
 }
 

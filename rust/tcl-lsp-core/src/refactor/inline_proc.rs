@@ -57,6 +57,7 @@
 //! | An argument's value is not a plain word | Only a value made of characters that are inert everywhere (no whitespace, quotes, braces, brackets, `$`, `\`, `;`, or `#`) can be written into the body verbatim and still mean the same thing. |
 //! | A parameter used inside an `expr` operand is bound to a non-numeric value | `expr {$n * 2}` with `n` bound to `abc` is a variable read; `expr {abc * 2}` is an invalid bareword. The `expr` positions come from the registry's `ArgRole::Expr`, not from knowing what `expr` is. |
 //! | A parameter used more than once is bound to a side-effecting argument | `f [next]` with the body reading `$x` twice would call `next` twice instead of once. |
+//! | The body calls a proc by a name that the namespace of the call resolves differently | `puts [helper]` of `::app::run` is `::app::helper`; at the top level it is another command or none. |
 //!
 //! # Worked examples
 //!
@@ -144,7 +145,11 @@ pub fn inline_proc_in_program(
     let title = format!("Inline proc '{}'", proc_def.name);
     let (call_start, call_end) = command_span_offsets(source, &call);
 
-    match plan_inline(source, &call, proc_def, analysis, registry, config) {
+    let plan = plan_inline(source, &call, proc_def, analysis, registry, config).and_then(|text| {
+        reject_other_namespace_commands(&text, proc_def, &namespace, analysis, config)?;
+        Ok(text)
+    });
+    match plan {
         Ok(new_text) => Some(Refactoring {
             title,
             edits: vec![RefactorEdit {
@@ -164,6 +169,49 @@ pub fn inline_proc_in_program(
             disabled: Some(reason),
         }),
     }
+}
+
+/// Refuse a body that calls a procedure by a name which the namespace of the
+/// call resolves differently.
+fn reject_other_namespace_commands(
+    body: &str,
+    proc_def: &tcl_compiler::analyser::ProcDef,
+    call_namespace: &str,
+    analysis: &AnalysisResult,
+    config: LexerConfig,
+) -> Result<(), String> {
+    let within = |namespace: &str| format!("::{}", namespace.trim_matches(':'));
+    let home = proc_def.qualified_name.rsplit_once("::");
+    let (home, call) = (
+        within(home.map_or("", |(home, _)| home)),
+        within(call_namespace),
+    );
+    if home == call {
+        return Ok(());
+    }
+    let nested = body.match_indices(['[', '{', '"', ';', '\n']);
+    let starts = std::iter::once(0).chain(nested.map(|(at, _)| at + 1));
+    for start in starts {
+        let commands = segment_commands_with_offset_and_config(&body[start..], 0, config);
+        let Some(first) = commands.first() else {
+            continue;
+        };
+        let head = first.name().trim_end_matches([']', '}', '"']);
+        // Every namespace falls back to the global one.
+        let defines = |namespace: &str| {
+            namespace != "::"
+                && analysis
+                    .all_procs
+                    .contains_key(&format!("{namespace}::{head}"))
+        };
+        if !head.is_empty() && !head.starts_with("::") && (defines(&home) || defines(&call)) {
+            return Err(format!(
+                "the body calls '{head}', which means another command in the \
+                 namespace of this call"
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// The inlined replacement text for `call`, or the reason it cannot be built.
@@ -738,6 +786,19 @@ mod tests {
             needle,
             tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
         )
+    }
+
+    /// Oracle, all tclsh 8.4 to 9.1: `puts [g]` at the top level is
+    /// `invalid command name "g"`.
+    #[test]
+    fn fp_refuses_a_command_of_the_procedures_own_namespace() {
+        let namespace = "namespace eval a {\n    proc g {} {return g}\n";
+        let source = format!("{namespace}    proc f {{}} {{ puts [g] }}\n}}\na::f\n");
+        assert!(outcome(&source, "a::f\n").unwrap_err().contains("'g'"));
+        let source = format!("{namespace}    proc f {{}} {{ puts g }}\n}}\na::f\n");
+        assert!(outcome(&source, "a::f\n").unwrap().ends_with("\nputs g\n"));
+        let source = "proc g {} {return g}\nproc ::a::f {} { puts [g] }\na::f\n";
+        assert!(outcome(source, "a::f\n").unwrap().ends_with("\nputs [g]\n"));
     }
 
     // -- FP: a body's nested statements are guarded like its top level ----

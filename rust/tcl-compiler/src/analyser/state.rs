@@ -6379,6 +6379,24 @@ mod tests {
         );
     }
 
+    /// Oracle (tclsh 8.6, 9.0): `catch {error oops} result` would replace the
+    /// value that the last command prints.
+    #[test]
+    fn w302_fix_takes_a_name_the_document_does_not_use() {
+        assert_eq!(
+            apply_w302_fix(
+                "set result keep\ncatch {error oops}\nputs $result\n",
+                1,
+                "tcl9.0"
+            ),
+            "set result keep\ncatch {error oops} result_2 options\nputs $result\n"
+        );
+        assert_eq!(
+            apply_w302_fix("set results 1\ncatch {error oops}\n", 0, "tcl9.0"),
+            "set results 1\ncatch {error oops} result\n"
+        );
+    }
+
     #[test]
     fn w302_fix_handles_a_multiline_body() {
         let src = "catch {\n    error oops\n}\n";

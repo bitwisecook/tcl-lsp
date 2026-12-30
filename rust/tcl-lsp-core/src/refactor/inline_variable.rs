@@ -27,6 +27,7 @@ use tcl_lexer::{LexerConfig, LineIndex, Token, TokenType};
 use tcl_registry::CommandRegistry;
 use tcl_registry::hooks::LoweringHookId;
 
+use super::frame_use::{Frame, Surroundings};
 use super::{
     MAX_COMMAND_SEARCH_DEPTH, RefactorEdit, Refactoring, find_command_at, token_end_offset,
 };
@@ -91,11 +92,20 @@ pub fn inline_variable(
         return None;
     }
 
+    // A word that names the variable, or a link to it, needs it to exist.
+    let set_span = super::command_span_offsets(source, &cmd);
+    let walk = super::FrameWalk::new(source, analysis);
+    let frame = Frame::around(source, &walk, set_span.0);
+    let around = Surroundings::of(source, &walk, registry, &frame, set_span);
+    if around.shared.contains(&var_name) || around.linked.contains(&var_name) {
+        return None;
+    }
+
     // Delete the `set` command, and with it the whole line when the
     // command is alone on one: the leading indentation belongs to the
     // deleted line, so leaving it behind would push the following line
     // out by that much.
-    let (mut cmd_start, mut cmd_end) = super::command_span_offsets(source, &cmd);
+    let (mut cmd_start, mut cmd_end) = set_span;
     let line_start = source[..cmd_start as usize]
         .rfind('\n')
         .map_or(0, |nl| nl + 1);
@@ -363,6 +373,25 @@ mod tests {
         let analysis = Analyser::new().analyse(source, "tcl8.6").clone();
         let li = LineIndex::new(source);
         inline_variable(source, cursor, &analysis, &reg, &li).map(|r| r.apply(source))
+    }
+
+    /// Oracle (tclsh 8.6, 9.0): without the `set`, `f` and `bump` fail with
+    /// `can't read "n": no such variable`.
+    #[test]
+    fn a_variable_that_is_used_without_a_dollar_stays() {
+        for rest in [
+            "proc f {} {\n    global n\n    puts $n\n}\nf\n",
+            "proc f {} {\n    puts $::n\n}\nf\n",
+            "proc bump {name} {\n    upvar 1 $name v\n    incr v\n}\nbump n\n",
+        ] {
+            let src = format!("set n 1\nputs $n\n{rest}");
+            assert_eq!(run(&src, 0), None, "{rest}");
+        }
+        let src = "set n 1\nputs $n\nproc f {n} {\n    puts $n\n}\nf 2\n";
+        assert_eq!(
+            run(src, 0).as_deref(),
+            Some("puts 1\nproc f {n} {\n    puts $n\n}\nf 2\n")
+        );
     }
 
     /// `walk_scopes_at_depth` recurses once per nested namespace / proc
