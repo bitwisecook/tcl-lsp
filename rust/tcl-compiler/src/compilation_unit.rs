@@ -2505,14 +2505,10 @@ impl CompilationUnit {
         registry: &CommandRegistry,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
     ) -> Self {
-        let config = dialect.map_or_else(
-            || tcl_lexer::LexerConfig::for_profile(None),
-            |profile| tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        );
         let options = UnitBuildOptions {
             registry,
             defer_top_level: false,
-            config,
+            config: tcl_lexer::LexerConfig::for_profile(dialect),
             dialect,
             external_call_sites: None,
             source_binding_files: None,
