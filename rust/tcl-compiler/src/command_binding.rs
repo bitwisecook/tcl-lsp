@@ -2515,6 +2515,35 @@ impl ModuleCommandBindings {
     /// The boolean lets callers avoid publishing an observational history
     /// entry when a transition's alternatives made no lattice change.
     fn join(&mut self, other: &Self) -> bool {
+        let changed = self.join_facts(other);
+        let joined = self.joined_entries(other, self.bindings.differing_keys(&other.bindings));
+        self.replace_bindings(joined) || changed
+    }
+
+    /// [`Self::join`] where `self` holds all of `held` already: only the names
+    /// `other` binds differently from `held` can add anything.
+    fn join_beside(&mut self, other: &Self, held: &Self) {
+        self.join_facts(other);
+        let joined = self.joined_entries(other, other.bindings.differing_keys(&held.bindings));
+        self.replace_bindings(joined);
+    }
+
+    fn joined_entries<'k>(
+        &self,
+        other: &Self,
+        keys: impl Iterator<Item = &'k String>,
+    ) -> Vec<(String, BTreeSet<MayBinding>)> {
+        keys.filter(|key| !self.absorbs(other, key))
+            .map(|key| {
+                let mut bindings = self.bindings_or_unmodified(key);
+                bindings.extend(other.bindings_or_unmodified(key));
+                (key.clone(), bindings)
+            })
+            .collect()
+    }
+
+    /// The part of [`Self::join`] beside the binding entries.
+    fn join_facts(&mut self, other: &Self) -> bool {
         debug_assert!(
             Arc::ptr_eq(&self.baseline, &other.baseline),
             "a binding analysis may only join states from one registry baseline"
@@ -2573,17 +2602,6 @@ impl ModuleCommandBindings {
                 changed = true;
             }
         }
-        let joined: Vec<_> = self
-            .bindings
-            .differing_keys(&other.bindings)
-            .filter(|key| !self.absorbs(other, key))
-            .map(|key| {
-                let mut bindings = self.bindings_or_unmodified(key);
-                bindings.extend(other.bindings_or_unmodified(key));
-                (key.clone(), bindings)
-            })
-            .collect();
-        changed |= self.replace_bindings(joined);
         changed
     }
 }
@@ -2806,9 +2824,30 @@ pub(crate) struct SourceBindingTimeline {
     /// while a procedure defined earlier joins it with the suffix it could
     /// have observed after becoming callable.
     post: Option<ModuleCommandBindings>,
-    /// Cache suffix joins once for all procedure definitions in a source root.
-    /// Replaying every suffix separately makes large multi-proc files cubic.
-    suffix_states: std::sync::OnceLock<Vec<(u32, ModuleCommandBindings)>>,
+}
+
+/// What a procedure body may find when it first runs, by how far the load of
+/// its source root has got ([`SourceBindingTimeline::body_entries`]).
+pub(crate) struct BodyEntryStates {
+    /// The state from each statement's start on, in source order.
+    from_start: Vec<(u32, ModuleCommandBindings)>,
+    /// The state once the root has completed.
+    completed: ModuleCommandBindings,
+}
+
+impl BodyEntryStates {
+    /// States a procedure body may enter when it first runs after source
+    /// position `after`: its defining command's start, or a later point
+    /// before which the load cannot invoke it
+    /// ([`crate::interprocedural::DefinitionReach::body_runs_after`]).
+    pub(crate) fn after(&self, after: u32) -> &ModuleCommandBindings {
+        let next = self
+            .from_start
+            .partition_point(|(start, _)| *start <= after);
+        self.from_start
+            .get(next)
+            .map_or(&self.completed, |(_, state)| state)
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -2894,54 +2933,48 @@ impl SourceBindingTimeline {
         );
     }
 
-    /// States a procedure body may enter when it first runs after source
-    /// position `after`: its defining command's start, or a later point
-    /// before which the load cannot invoke it
-    /// ([`crate::interprocedural::DefinitionReach::body_runs_after`]).
+    /// The states procedure bodies may enter at each point of the load.
     ///
-    /// Source snapshots before that point are deliberately excluded: a
-    /// later `proc eval` has replaced the builtin before a later `proc p`
+    /// Source snapshots before a body's definition are deliberately excluded:
+    /// a later `proc eval` has replaced the builtin before a later `proc p`
     /// first becomes callable. The source suffix and final post-state retain
     /// temporary and terminal transitions that occur after `p` is available.
     /// The closed root-boundary state adds independently executable roots
     /// without replaying the module's earlier historical observations.
-    pub(crate) fn entry_after(
-        &self,
-        after: u32,
-        module: &ModuleCommandBindings,
-    ) -> Option<ModuleCommandBindings> {
+    ///
+    /// The states are joined from the last statement back, each with only what
+    /// differs from the one joined before it, so a file of many procedures
+    /// does not compare them all at each statement.
+    pub(crate) fn body_entries(&self, module: &ModuleCommandBindings) -> Option<BodyEntryStates> {
         let post = self.post.as_ref()?;
-        let suffixes = self.suffix_states.get_or_init(|| {
-            let mut by_start: BTreeMap<u32, Vec<&StatementBindingStates>> = BTreeMap::new();
-            for (span, states) in &self.states {
-                by_start.entry(span.start()).or_default().push(states);
-            }
-            let mut suffix = post.clone();
-            let mut snapshots = Vec::with_capacity(by_start.len());
-            for (start, states) in by_start.into_iter().rev() {
-                for states in states {
-                    if !suffix.same_state(&states.before_substitutions) {
-                        suffix.join(&states.before_substitutions);
-                    }
-                    if let Some(before_call) = &states.before_direct_call
-                        && !suffix.same_state(before_call)
-                    {
-                        suffix.join(before_call);
-                    }
-                }
-                snapshots.push((start, suffix.clone()));
-            }
-            snapshots.reverse();
-            snapshots
-        });
-        let next = suffixes.partition_point(|(start, _)| *start <= after);
-        let mut entry = suffixes.get(next).map_or(post, |(_, state)| state).clone();
         let mut boundary = module.clone();
         boundary.bindings.clone_from(&module.root_boundary_bindings);
-        if !entry.same_state(&boundary) {
-            entry.join(&boundary);
+        let mut joined = post.clone();
+        joined.join(&boundary);
+        let completed = joined.clone();
+
+        let mut by_start: BTreeMap<u32, Vec<&StatementBindingStates>> = BTreeMap::new();
+        for (span, states) in &self.states {
+            by_start.entry(span.start()).or_default().push(states);
         }
-        Some(entry)
+        let mut held = post;
+        let mut from_start = Vec::with_capacity(by_start.len());
+        for (start, states) in by_start.into_iter().rev() {
+            for states in states {
+                for state in
+                    std::iter::once(&states.before_substitutions).chain(&states.before_direct_call)
+                {
+                    joined.join_beside(state, held);
+                    held = state;
+                }
+            }
+            from_start.push((start, joined.clone()));
+        }
+        from_start.reverse();
+        Some(BodyEntryStates {
+            from_start,
+            completed,
+        })
     }
 
     fn join_region(
@@ -2975,7 +3008,6 @@ impl SourceBindingTimeline {
         state: &ModuleCommandBindings,
         substitutions: bool,
     ) {
-        self.suffix_states.take();
         if let Some(existing) = self.states.get_mut(&span) {
             if substitutions {
                 if !existing.before_substitutions.same_state(state) {
@@ -9012,6 +9044,7 @@ Dog create d",
     // builtins — so a completely ordinary `proc max {...}` looked like it
     // was "renaming a builtin", silently blocking O103 from folding calls to
     // it (caught by `tests/optimiser.rs::interprocedural_constant_folding`).
+
     #[test]
     fn module_mutations_do_not_distrust_proc_named_like_mathop_word() {
         let reg = CommandRegistry::build_default();
@@ -9045,6 +9078,50 @@ mod head_verdict_tests {
             .with_declared_commands(Some(&declared)),
             source,
         )
+    }
+
+    /// Each entry state is the join of every state from that point on, though
+    /// it is built from neighbouring differences (#2978).
+    #[test]
+    fn body_entries_join_every_later_state() {
+        use std::fmt::Write as _;
+
+        let registry = CommandRegistry::build_default();
+        let mut source = String::from(
+            "proc a {} {}\nif {$x} {rename a b} else {proc a {} {set y}}\nproc set args {}\n\
+             interp alias {} c {} b 1\nrename c d\ncatch {proc e {} {}; rename e {}}\n",
+        );
+        for n in 0..70 {
+            writeln!(source, "proc p{n} {{}} {{}}").expect("a string takes it");
+        }
+        source.push_str("rename p3 p4\nputs [rename p5 {}]\nrename set {}\n");
+        let module = lower(&source, &registry);
+        let bindings = ModuleCommandBindings::analyse(&module, &registry);
+        let timeline = bindings.source_binding_timeline(
+            &module.top_level,
+            &registry,
+            &crate::ir::ExecutionNamespace::exact("::"),
+            true,
+            &module.procedures,
+            &ReadScripts::default(),
+        );
+        let entries = timeline.body_entries(&bindings).expect("entries");
+        assert!(timeline.states.len() > 70);
+        for after in timeline.states.keys().map(|span| span.start()) {
+            let mut expected = timeline.post.clone().expect("a completed root");
+            for (_, states) in timeline.states.iter().filter(|(at, _)| at.start() > after) {
+                expected.join(&states.before_substitutions);
+                if let Some(before_call) = &states.before_direct_call {
+                    expected.join(before_call);
+                }
+            }
+            let mut boundary = bindings.clone();
+            boundary
+                .bindings
+                .clone_from(&bindings.root_boundary_bindings);
+            expected.join(&boundary);
+            assert!(entries.after(after).same_state(&expected), "after {after}");
+        }
     }
 
     /// Who `head` is after `source` runs at the top level, read off the
