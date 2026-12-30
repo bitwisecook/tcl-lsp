@@ -620,6 +620,12 @@ fn an_export_behind_the_first_call() {
     let program = "oo::class create C {method |work {} {}}\nset o [C new]\n$o work\n\
                    oo::define C {unexport work; export work}\n[C new] work\n";
     refused(program, "Wait", "line 3");
+    let program = "oo::class create C {method |work {} {}}\nproc cb o {$o work}\ncb [C new]\n\
+                   oo::define C {unexport work; export work}\n[C new] work\n";
+    refused(program, "Wait", "line 2");
+    let program = "oo::class create C {}\noo::define C {method |work {} {}; export work}\n\
+                   proc cb o {$o work}\ncb [C new]\n[C new] work\n";
+    changes(program, "work", "Wait");
 }
 
 #[test]

@@ -334,35 +334,55 @@ fn says_visibility(program: &Program<'_>, class: &str, bucket: MethodBucket, nam
     })
 }
 
-/// Whether a call outside every procedure and method comes before the first
-/// statement that exports or hides the method.
+/// Whether the method can be used from outside its object before a statement
+/// exports or hides it. The command that declares it can do both at once. A
+/// later statement is only certain to come first for the calls below it in its
+/// own file, because a procedure can be called earlier.
 fn is_used_before_export(program: &Program<'_>) -> bool {
-    program.files.iter().any(|file| {
-        let says = |edit: &Span| {
-            file.statement_at(edit.start())
-                .and_then(|(statement, _)| statement.definition.as_ref()?.member)
-                .is_some_and(|member| member.effect == MemberEffect::Visibility)
-        };
-        let Some(first) = file
-            .edits
-            .iter()
-            .filter(|edit| says(edit))
-            .map(|edit| edit.start())
-            .min()
-        else {
-            return false;
-        };
-        let procedures = file.document.analysis.all_procs.values();
-        let bodies: Vec<Span> = procedures
-            .map(|procedure| procedure.body_span)
-            .chain(file.methods().map(|method| method.body_span))
-            .collect();
+    let is_late = program.files.iter().any(|file| {
         file.edits.iter().any(|edit| {
-            edit.start() < first
-                && !is_inside_use(file, *edit)
-                && !bodies.iter().any(|body| contains(*body, edit.start()))
+            declares(file, *edit)
+                && !file.edits.iter().any(|other| {
+                    says_visibility_at(file, *other)
+                        && defining_command(file, *other) == defining_command(file, *edit)
+                })
         })
-    })
+    });
+    is_late
+        && program.files.iter().any(|file| {
+            let first = file
+                .edits
+                .iter()
+                .filter(|edit| says_visibility_at(file, **edit))
+                .map(|edit| edit.start())
+                .min();
+            let procedures = file.document.analysis.all_procs.values();
+            let bodies: Vec<Span> = procedures
+                .map(|procedure| procedure.body_span)
+                .chain(file.methods().map(|method| method.body_span))
+                .collect();
+            file.edits.iter().any(|edit| {
+                !is_inside_use(file, *edit)
+                    && (first.is_none_or(|first| edit.start() < first)
+                        || bodies.iter().any(|body| contains(*body, edit.start())))
+            })
+        })
+}
+
+fn says_visibility_at(file: &File<'_>, edit: Span) -> bool {
+    file.statement_at(edit.start())
+        .and_then(|(statement, _)| statement.definition.as_ref()?.member)
+        .is_some_and(|member| member.effect == MemberEffect::Visibility)
+}
+
+/// The command, such as `oo::define C {…}`, whose definition holds the edit.
+fn defining_command(file: &File<'_>, edit: Span) -> Option<Span> {
+    let commands = file.statements.iter();
+    commands
+        .filter(|statement| statement.definition.is_none())
+        .map(|statement| statement.command.span)
+        .filter(|span| contains(*span, edit.start()))
+        .min_by_key(|span| span.end() - span.start())
 }
 
 /// Whether the edited word declares the method, stands in a definition, or
