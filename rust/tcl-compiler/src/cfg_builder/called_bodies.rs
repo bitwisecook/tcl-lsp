@@ -920,6 +920,11 @@ impl<'r> Frame<'r> {
         {
             return;
         }
+        // `if {*}[list 1 $c]` places no word, and any of them may be a body.
+        let first = spellings.first().copied().filter(|word| !word.is_empty());
+        if !arguments.has_exact_argv_len() && registry.may_evaluate_in_caller_frame(head, first) {
+            self.pending.push(COMPUTED_SCRIPT.to_owned());
+        }
         let case = registry
             .case_invocation(head, &spellings, surface)
             .and_then(|(spec, invocation)| Some((spec, invocation.clause_list_index?)));

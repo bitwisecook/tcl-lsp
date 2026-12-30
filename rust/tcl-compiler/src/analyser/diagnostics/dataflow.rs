@@ -2598,6 +2598,10 @@ fn is_unread(
         if !seen.insert(&chain.key) {
             continue;
         }
+        let (name, version) = &chain.key;
+        let renewed = fu.ssa.renewed_in_text(name, *version);
+        pending
+            .extend(renewed.filter_map(|version| fu.def_use.chains.get(&(name.clone(), version))));
         for site in &chain.uses {
             if site.kind == crate::def_use::UseKind::PhiIncoming {
                 if fu.ssa.is_call_merge(&site.variable, site.phi_version) {

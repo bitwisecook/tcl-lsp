@@ -96,7 +96,7 @@ pub(crate) struct LinkedWrites {
     /// that of a computed `set $n v` may.
     pub(crate) computed: bool,
     /// Some call may write any variable of the frame that makes it.
-    any_in_frame: bool,
+    pub(crate) any_in_frame: bool,
 }
 
 impl<'a> CallerLinks<'a> {
@@ -124,11 +124,41 @@ impl<'a> CallerLinks<'a> {
             .proc_params
             .get(&target.command)
             .map_or(&[][..], Vec::as_slice);
-        let effects = info.caller_side_effects(words.arguments(), params, escapes);
-        writes.names.extend(effects.defs);
-        writes.any_in_frame |= info.caller_frame_opaque_writes;
-        writes.computed |=
+        writes.add(info, words.arguments(), params, escapes);
+    }
+}
+
+impl LinkedWrites {
+    /// What a call with `arguments` writes through the caller-frame links
+    /// `info` of the body that `params` names the formals of.
+    fn add(
+        &mut self,
+        info: &super::upvar_info::UpvarInfo,
+        arguments: tcl_registry::InvocationArguments<'_>,
+        params: &[String],
+        escapes: tcl_dialect::EscapeSyntax,
+    ) {
+        let effects = info.caller_side_effects(arguments, params, escapes);
+        self.names.extend(effects.defs);
+        self.any_in_frame |= info.caller_frame_opaque_writes;
+        self.computed |=
             effects.opaque || info.has_unresolvable_caller_target || !info.beyond_caller.is_empty();
+    }
+
+    /// What the lambda with the formal list `formals` and `body` writes in
+    /// the frame it is applied in, with `arguments` after it.
+    pub(crate) fn of_lambda(
+        formals: &str,
+        body: &Script,
+        arguments: tcl_registry::InvocationArguments<'_>,
+        registry: &tcl_registry::CommandRegistry,
+        escapes: tcl_dialect::EscapeSyntax,
+    ) -> Self {
+        let params = lambda_parameters(formals);
+        let info = super::upvar_info::collect_upvar_targets_with_registry(body, &params, registry);
+        let mut writes = Self::default();
+        writes.add(&info, arguments, &params, escapes);
+        writes
     }
 }
 
@@ -663,7 +693,8 @@ struct BodyEffects {
     calls: BTreeSet<String>,
     /// Some call may run code no summary covers.
     calls_opaque: bool,
-    /// The body evaluates an expression whose text it takes from a value.
+    /// The body evaluates an expression or a template whose text it takes from
+    /// a value.
     evaluates_text: bool,
 }
 
@@ -951,7 +982,7 @@ fn for_each_read(
 struct ComputedReads {
     /// It reads or traces a variable a value names.
     names: bool,
-    /// It evaluates an expression whose text a value gives.
+    /// It evaluates an expression or a template whose text a value gives.
     text: bool,
 }
 
@@ -1080,6 +1111,10 @@ fn evaluates_a_computed_expression(
     registry: &tcl_registry::CommandRegistry,
 ) -> bool {
     let computed = |index| arguments.literal_at(index).is_none();
+    let words = spellings(arguments);
+    if template_running_commands(registry, head, &words).is_some_and(computed) {
+        return true;
+    }
     if registry.get(head).is_some_and(|spec| {
         spec.traits
             .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
@@ -1087,9 +1122,22 @@ fn evaluates_a_computed_expression(
         return (0..arguments.len()).any(computed);
     }
     registry
-        .arg_indices_for_role(head, &spellings(arguments), tcl_registry::ArgRole::Expr)
+        .arg_indices_for_role(head, &words, tcl_registry::ArgRole::Expr)
         .into_iter()
         .any(|index| index < arguments.len() && computed(index))
+}
+
+/// The argument the command `head` substitutes as a template whose `[…]` it
+/// runs (`subst $t`).
+pub(super) fn template_running_commands(
+    registry: &tcl_registry::CommandRegistry,
+    head: &str,
+    words: &[&str],
+) -> Option<usize> {
+    registry
+        .substitutions_performed(head, words)
+        .filter(|kinds| kinds.commands)
+        .and_then(|_| words.len().checked_sub(1))
 }
 
 fn traces_a_computed_name(

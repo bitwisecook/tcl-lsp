@@ -17,12 +17,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The programs of the issues on what a command inside `[…]` does to the frame
-//! around it (#3343, #3344, #3345, #3346, #3347, #3371), as filed: `tcl opt` changes
-//! no output on the oldest or the newest `tclsh`.
+//! around it (#3343, #3344, #3345, #3346, #3347, #3371, #3667, #3668, #3670, #3672),
+//! as filed: `tcl opt` changes no output on the oldest or the newest `tclsh`.
 
 mod common;
 #[path = "common/reports.rs"]
-#[expect(dead_code, reason = "these programs need only part of it")]
 mod reports;
 #[path = "common/rewrite.rs"]
 #[expect(dead_code, reason = "these programs need only part of it")]
@@ -454,6 +453,214 @@ fn a_grouped_result_of_a_choice_keeps_its_spelling_3666() {
             "proc p {{a b}} {{return [expr {{{choice}}}]}}\n\
              proc q {{}} {{set a 1; set b 08; return [expr {{{choice}}}]}}\n\
              puts [catch {{p 1 2}} m]:$m\nputs [catch {{p 0 x}} m]:$m\nputs [catch q m]:$m\n"
+        )
+    })
+    .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike(&programs);
+}
+
+/// A procedure runs the commands in the text it evaluates or substitutes, so a
+/// call may write any global.
+#[test]
+fn text_a_procedure_evaluates_writes_a_global_3667() {
+    let evaluators = [
+        "return [expr $c]",
+        "return [expr \"$c\"]",
+        "set d $c; return [expr $d]",
+        "if $c {return 1}; return 0",
+        "while $c {break}",
+        "for {} $c {} {break}",
+        "subst $c",
+        "inner $c",
+    ];
+    let calls = [
+        "q {[set ::lim 5]}",
+        "set r [q {[incr ::lim]}]",
+        "set t {[incr ::lim]}; q $t",
+        "if {[q {[incr ::lim]}] eq \"1\"} {puts one}",
+    ];
+    let programs: Vec<String> = evaluators
+        .iter()
+        .flat_map(|body| {
+            calls.iter().map(move |call| {
+                format!(
+                    "proc inner {{c}} {{expr $c}}\nproc q {{c}} {{{body}}}\nset lim 3\n{call}\n\
+                     if {{$lim == 3}} {{puts still}} else {{puts changed}}\nputs $lim\n"
+                )
+            })
+        })
+        .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike(&programs);
+}
+
+/// A script in an expanded word or in a lambda that is built, and a global
+/// named by an argument.
+#[test]
+fn a_procedure_reaches_a_global_its_argument_spells_3667() {
+    assert_alike_from(
+        "8.5",
+        &[
+            r#"proc q {c} {if {*}[list 1 $c]}
+set lim 3
+if {[q {set ::lim 5}] eq "1"} {puts one}
+if {$lim == 3} {puts still} else {puts changed}
+"#,
+            r"proc q {c} {foreach {*}[list i 1 $c]}
+set lim 3
+q {incr ::lim}
+puts $lim
+",
+            r"proc q {c} {apply [list {} $c ::]}
+set lim 3
+puts [q {set ::lim}]
+set lim 9
+puts $lim
+",
+        ],
+    );
+    assert_alike(&[
+        r"proc q {c} {upvar #0 $c x; return $x}
+set lim 3
+puts [q lim]
+set lim 9
+puts $lim
+",
+        r"proc q {c} {uplevel #0 $c}
+set lim 3
+puts [q {set ::lim}]
+set lim 9
+puts $lim
+",
+    ]);
+}
+
+/// Arguments that hold no command leave the caller's globals as they were.
+#[test]
+fn a_plain_argument_of_an_evaluating_procedure_writes_nothing_3667() {
+    let program = "proc add {a b} {return [expr $a + $b]}\nset n 5\nputs [add 1 2]\n\
+                   if {$n == 5} {puts five} else {puts other}\n";
+    for (series, tclsh) in tclshs_from("8.4") {
+        let rewritten = rewrite_behaves_alike(program, series, &tclsh);
+        assert!(!rewritten.contains("other"), "{series}: {rewritten}");
+    }
+}
+
+/// A script the optimiser follows without its text in the document still reads
+/// the frame, as does the procedure a command prefix names.
+#[test]
+fn a_followed_script_reads_the_frame_3668() {
+    let programs: Vec<String> = [
+        "set s {set k $n}; eval $s",
+        "eval [list eval {set k $n}]",
+        "set s {set k $n}; uplevel 0 $s",
+        "lsort -command compare {2 1}",
+    ]
+    .iter()
+    .map(|command| {
+        format!(
+            "proc compare {{a b}} {{uplevel 1 {{set k $n}}; return 0}}\n\
+             proc p {{}} {{\n    set n 1\n    {command}\n    set n 9\n    puts $n\n}}\np\n"
+        )
+    })
+    .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike(&programs);
+}
+
+/// Only a rewrite takes text nobody has read for a command: a warning about the
+/// caller's variables stays, wherever the call stands, and a read past the call
+/// still reads the store before it.
+#[test]
+fn text_a_procedure_evaluates_hides_no_warning_3667() {
+    let source = r#"proc run {} {set err [gets stdin]; if $err {puts x}}
+proc a {} {set now 1; run}
+proc b {} {set now 1; catch {run}}
+proc c {} {set now 1; if {[run] eq ""} {}}
+proc d {} {set now 1; puts [run]}
+proc e {} {run; return $miss}
+proc f {now} {puts $now; set now 2; run}
+run
+puts $undefined
+proc g {v} {set n {}; if {$v} {set n k; set ::keys($n) [run]}; return $n}
+proc h {v} {set l 1; foreach x [list [run] [expr {$l / 2}]] break; return $x$v}
+proc i {} {set l 1; if {[run] eq ""} {puts $l}}
+proc j {} {set l 1; run; puts $l; set l 2; run; run; puts $l}
+proc k {} {set l 1; while {$l < 9} {run; incr l}}
+"#;
+    let reported: Vec<(u64, String)> = reports::diagnostics_at(source, "tcl8.6", &[])
+        .into_iter()
+        .filter(|(_, _, code)| code.starts_with("W2"))
+        .map(|(line, _, code)| (line, code))
+        .collect();
+    let expected = [
+        (2, "W211"),
+        (3, "W211"),
+        (4, "W211"),
+        (5, "W211"),
+        (6, "W210"),
+        (7, "W220"),
+        (9, "W210"),
+    ];
+    assert_eq!(
+        reported,
+        expected.map(|(line, code)| (line, code.to_owned()))
+    );
+}
+
+/// A lambda that a trace applies writes in the frame that fires the trace.
+#[test]
+fn a_lambda_that_a_trace_applies_writes_in_the_firing_frame_3670() {
+    let up = "{apply {args {uplevel 1 {set x 9}}}}";
+    let programs: Vec<String> = [
+        &format!("trace add variable t write {up}; set t 1"),
+        &format!("set t 1; trace add variable t read {up}; set q $t"),
+        &format!("set t 1; trace add variable t unset {up}; unset t"),
+        &format!("trace add execution nop leave {up}; nop"),
+        &format!("trace add command nop rename {up}; rename nop nip"),
+        "trace add variable t write [list apply {args {uplevel 1 {set x 9}}}]; set t 1",
+        "trace add variable t write {apply {args {upvar 1 x v; set v 9}}}; set t 1",
+        "trace add variable t write {apply {{m args} {upvar 1 $m v; set v 9}} x}; set t 1",
+        "trace add variable t write [list apply {{m args} {uplevel 1 [list set $m 9]}} x]; set t 1",
+    ]
+    .iter()
+    .map(|body| {
+        format!(
+            "proc nop {{}} {{}}\nproc main {{}} {{\nset x 5\n{body}\nputs $x\n\
+             if {{$x == 5}} {{puts five}}\n}}\nmain\n"
+        )
+    })
+    .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike_from("8.5", &programs);
+}
+
+/// The element name and the command string that `trace` appends may name a
+/// variable that the callback writes.
+#[test]
+fn a_word_that_trace_appends_names_a_written_variable_3672() {
+    let programs: Vec<String> = [
+        ("a b op", "$b", "trace add variable t write h; set t(x) 1"),
+        (
+            "k a b op",
+            "$b",
+            "trace add variable t write {h k}; set t(x) 1",
+        ),
+        (
+            "k a b op",
+            "$b",
+            "trace add variable t write [list h k]; set t(x) 1",
+        ),
+        ("cmd op", "$cmd", "trace add execution x enter h; x"),
+        ("a b op", "$a", "trace add variable x read h"),
+    ]
+    .iter()
+    .map(|(formals, name, body)| {
+        format!(
+            "proc x {{}} {{}}\nproc h {{{formals}}} {{upvar 1 {name} v; set v 9}}\n\
+             proc main {{}} {{\nset x 5\n{body}\nputs $x\n\
+             if {{$x == 5}} {{puts five}}\n}}\nmain\n"
         )
     })
     .collect();
