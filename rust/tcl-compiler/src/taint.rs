@@ -2177,18 +2177,12 @@ fn seed_entry_taints(
         let Some(colour) = spec.read_taint else {
             continue;
         };
-        if let Some(sym) = ssa.var_symbol(spec.name) {
-            taints.entry((sym, 0)).or_insert(TaintLattice {
-                colours: reg_colour(colour),
-            });
-        }
         // Per-element SSA: `$env(PATH)` reads its own `env(PATH)` symbol —
         // every constant-keyed element of a tainted special array carries
         // the source colour at version 0 too.
         for name in ssa.var_names() {
-            if name.len() > spec.name.len()
-                && name.starts_with(spec.name)
-                && name.as_bytes()[spec.name.len()] == b'('
+            let variable = name.split_once('(').map_or(&name[..], |(array, _)| array);
+            if variable.strip_prefix("::").unwrap_or(variable) == spec.name
                 && let Some(sym) = ssa.var_symbol(name)
             {
                 taints.entry((sym, 0)).or_insert(TaintLattice {
@@ -2304,6 +2298,9 @@ fn propagate_statement_taints(
             // `upvar #0 $token state` puts nothing of `$token` in an element.
             let is_linked = links_here && ssa.var_name(var).contains('(');
             let mut own = || {
+                if let Some(source) = linked_source(ssa.var_name(var), (bn, index), ctx) {
+                    return source;
+                }
                 if is_linked {
                     return TaintLattice::clean();
                 }
@@ -2354,6 +2351,21 @@ fn propagate_statement_taints(
         }
     }
     propagate_cell_read_taints(solve, ssa, bn, ssa_block.statements.len());
+}
+
+/// The taint of what the interpreter stores in the global that a link at `at`
+/// binds `name` to (`global env`, `upvar #0 argv words`).
+fn linked_source(name: &str, at: (BlockId, usize), ctx: TaintCtx<'_>) -> Option<TaintLattice> {
+    let variable = name.split_once('(').map_or(name, |(array, _)| array);
+    let mut links = ctx.ssa.frame_links.iter();
+    let link = links.find(|link| link.at == at && !link.writes_value && link.local == variable)?;
+    let global = link.key.as_deref()?.strip_prefix("::")?;
+    let dialect = tcl_registry::special_vars::surface_query_for_profile(ctx.dialect);
+    let mut specs = ctx.registry.special_vars_for_dialect(Some(dialect));
+    let colour = specs.find(|spec| spec.name == global)?.read_taint?;
+    Some(TaintLattice {
+        colours: reg_colour(colour),
+    })
 }
 
 /// Give each read at statement `index` of `bn` of a cell another spelling

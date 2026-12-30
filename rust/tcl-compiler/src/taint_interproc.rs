@@ -1294,7 +1294,7 @@ impl<'a> Solver<'a> {
             if let FunctionUnitIdentity::Procedure(name) = identity {
                 procedures.insert(name, units.len());
             }
-            let shared = SharedNames::of(&fu.cfg, &fu.ssa, &fu.sccp, registry, frame);
+            let shared = SharedNames::of((&fu.cfg, &fu.ssa, &fu.sccp), registry, frame, &cu.source);
             let variables: BTreeSet<&str> =
                 shared.iter().flat_map(SharedNames::variables).collect();
             for variable in variables {

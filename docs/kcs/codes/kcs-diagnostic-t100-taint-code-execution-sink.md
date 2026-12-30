@@ -71,8 +71,10 @@ The input is followed through the commands that store it: `set`,
 stand in a condition (`while {[gets stdin line] >= 0} {…}`). Text that a
 pattern or format limits to digits (`regexp {^\d+$} $line n`, `scan $line
 %d n`) is safe. A global or namespace variable carries it from the
-procedure that stores it to the ones that read it, and each array element
-with a constant key is judged on its own.
+procedure that stores it to the ones that read it, and `env` and `argv`
+are input wherever a procedure links them (`global env`). Each array element
+with a constant key is judged on its own; one with a computed key
+(`data($id,done)`) by how the key starts and ends.
 
 ## Symptoms
 
