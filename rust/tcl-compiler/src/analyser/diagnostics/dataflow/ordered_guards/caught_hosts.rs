@@ -23,7 +23,8 @@ use std::ops::Range;
 
 use super::{
     ArgRole, Certain, ClauseTiming, CompletionCode, ExactInvocationCompletion, FxHashSet, Guards,
-    MAX_BRACKET_TEXT_DEPTH, SegmentedCommand, Span, Traits, command_args, mentions, word_spans,
+    LoweringHookId, MAX_BRACKET_TEXT_DEPTH, SegmentedCommand, Span, Traits, command_args,
+    is_braced, mentions, word_spans,
 };
 
 /// A command with a `catch` in a bracket (`if {[catch {…}]} {puts bad}`).
@@ -58,6 +59,40 @@ impl Host {
             reduced.resize(whole.len(), b' ');
             whole.copy_from_slice(&reduced);
         }
+    }
+}
+
+/// A `catch` in a bracket of a command that looks at its answer.
+pub(super) struct Answer {
+    /// The command with the bracket, up to its end.
+    pub before: Span,
+    /// Where the bracket starts.
+    bracket: usize,
+    /// The script the `catch` runs.
+    script: Span,
+    /// Whether the rest of the expression decides that it runs.
+    chosen: bool,
+}
+
+impl Answer {
+    /// Write in `source` what happens where the script succeeds: it runs, as
+    /// `scripts` has it, and the command finds a 0.
+    pub fn succeed(&self, source: &mut [u8], scripts: &str) {
+        let whole = self.before.as_range();
+        let mut text = Vec::with_capacity(whole.len());
+        if self.chosen {
+            text.extend(b"if $0 {");
+        }
+        text.extend(&scripts.as_bytes()[self.script.as_range()]);
+        text.extend(if self.chosen { &b"}\n"[..] } else { b"\n" });
+        let head = &source[whole.start..self.bracket];
+        let Some(padding) = whole.len().checked_sub(text.len() + head.len() + 1) else {
+            return;
+        };
+        text.resize(text.len() + padding, b' ');
+        text.extend(head);
+        text.push(b'0');
+        source[whole].copy_from_slice(&text);
     }
 }
 
@@ -127,7 +162,42 @@ impl Guards<'_> {
         })
     }
 
-    fn only_command(&self, span: Span) -> Option<SegmentedCommand> {
+    /// The `catch` of the script `catcher`, if it is in a bracket and what
+    /// it may do besides fail is to run to its end.
+    pub(super) fn answer(&self, catcher: usize) -> Option<Answer> {
+        let scopes = &self.index().scopes;
+        let protected = &scopes[catcher];
+        let around = &scopes[protected.parent?];
+        let catch = self.only_command(protected.command)?;
+        let spec = self.builtin(catch.texts.first()?, protected.command.start())?;
+        (spec.lowering_hook == Some(LoweringHookId::Catch) && is_braced(&catch, 1)).then_some(())?;
+        let script = *word_spans(&catch, protected.command.end()).get(1)?;
+        let text = self.slice(script).strip_prefix('{')?.strip_suffix('}')?;
+        let from = script.start() + 1;
+        let script = Span::new(from, from + u32::try_from(text.len()).ok()?);
+        let source = self.analyser.source.as_str();
+        let host = around.command;
+        let head = source.get(host.start() as usize..protected.command.start() as usize)?;
+        let head = head.trim_end().strip_suffix('[')?;
+        let inner = u32::try_from(self.slice(protected.command).len()).ok()?;
+        let tail = source.get((protected.command.start() + inner) as usize..host.end() as usize)?;
+        let closed = u32::try_from(tail.find(|c: char| !c.is_whitespace())?).ok()? + 1;
+        tail.trim_start().starts_with(']').then_some(())?;
+        // Only an `&&` before it: where it does not run, the answer is as good
+        // as 0.
+        let chosen = around.certain == Certain::Chosen;
+        if chosen && (!head.trim_end().ends_with("&&") || head.contains(['?', '|', '!'])) {
+            return None;
+        }
+        Some(Answer {
+            before: Span::new(host.start(), protected.command.start() + inner + closed),
+            bracket: host.start() as usize + head.len(),
+            script,
+            chosen,
+        })
+    }
+
+    pub(super) fn only_command(&self, span: Span) -> Option<SegmentedCommand> {
         let mut commands = self.commands(self.slice(span), span.start());
         commands.pop().filter(|_| commands.is_empty())
     }

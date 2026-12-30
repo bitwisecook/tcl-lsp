@@ -24,10 +24,13 @@
 //! error of it, what it leaves depends on what handles that error, which the
 //! plain analysis follows once the script stands in the place of its command.
 
-use super::caught_hosts::Host;
+use std::collections::BTreeSet;
+
+use super::caught_hosts::{Answer, Host};
 use super::root_script::{Spelling, spelling_of};
 use super::{
-    ArgRole, FxHashSet, Guards, Role, Span, command_args, is_braced, mentions, word_spans,
+    ArgRole, FxHashSet, Guards, Index, Role, Span, Traits, command_args, is_braced, mentions,
+    word_spans,
 };
 
 /// The document's text, as long as before, with each such script in the place of
@@ -36,6 +39,9 @@ pub(in super::super) struct PlainForm {
     pub source: String,
     pub names: Vec<String>,
     hosts: Vec<Host>,
+    answers: Vec<Answer>,
+    /// Those that each such write may leave as they are (`regexp`).
+    pub matched: Vec<String>,
     /// Those that are certainly unset after the last such write, with where.
     unset: Vec<(String, u32)>,
 }
@@ -53,6 +59,22 @@ impl PlainForm {
         String::from_utf8(bare).ok()
     }
 
+    /// The text for the read at `read` where every such script before it
+    /// succeeds, if a command looks at whether one does. The scripts are as
+    /// `document` has them, if given.
+    pub fn succeeding(&self, read: u32, document: Option<&str>) -> Option<String> {
+        let answers = self.answers.iter();
+        let mut text = self.source.clone().into_bytes();
+        let mut done: Option<Span> = None;
+        for answer in answers.filter(|answer| answer.before.end() <= read) {
+            if done.is_none_or(|done| done.end() <= answer.before.start()) {
+                answer.succeed(&mut text, document.unwrap_or(&self.source));
+                done = Some(answer.before);
+            }
+        }
+        String::from_utf8(text).ok().filter(|_| done.is_some())
+    }
+
     /// Whether something may have unset `name` after its last write.
     pub fn is_unset(&self, name: &str, read: u32) -> bool {
         (self.unset.iter()).any(|(unset, from)| unset == name && *from < read)
@@ -63,6 +85,17 @@ impl PlainForm {
 
 fn holds(outer: Span, inner: Span) -> bool {
     outer.as_range().contains(&(inner.start() as usize)) && inner.end() <= outer.end()
+}
+
+impl Index {
+    /// The writers and destroyers of `name` in any namespace.
+    fn writers_of_tail(&self, name: &str) -> impl Iterator<Item = usize> {
+        let spelled = (self.by_variable.iter()).filter(move |(variable, _)| {
+            let parts = variable.rsplit_once("::");
+            parts.is_some_and(|(_, tail)| tail == name)
+        });
+        spelled.flat_map(|(_, ids)| ids).copied()
+    }
 }
 
 impl Guards<'_> {
@@ -126,15 +159,24 @@ impl Guards<'_> {
             }
         }
         let source = String::from_utf8(source).ok()?;
-        let catchers: FxHashSet<usize> = index.caught.iter().map(|&(_, id)| id).collect();
+        let catchers: BTreeSet<usize> = index.caught.iter().map(|&(_, id)| id).collect();
+        let answers = (catchers.iter())
+            .filter_map(|&catcher| self.answer(catcher))
+            .collect();
         let hosts = (catchers.into_iter())
             .filter_map(|catcher| self.idle_host(catcher, &names, &source))
             .collect();
         let unset = (names.iter())
             .filter_map(|name| Some(((*name).to_owned(), self.unset_after_caught(name)?)))
             .collect();
+        let matched = (names.iter())
+            .filter(|name| self.may_not_match(name))
+            .map(|&name| name.to_owned())
+            .collect();
         Some(PlainForm {
             hosts,
+            answers,
+            matched,
             unset,
             names: names.into_iter().map(str::to_owned).collect(),
             source,
@@ -153,17 +195,31 @@ impl Guards<'_> {
                 .any(|&(caught, _)| holds(caught, writer.command))
     }
 
+    /// Whether each caught write of the global `name` depends on what its
+    /// command finds.
+    fn may_not_match(&self, name: &str) -> bool {
+        let index = self.index();
+        let mut writers = (index.writers_of_tail(name))
+            .filter(|&id| self.is_in_caught(id) && index.definers[id].role != Role::Destroyer)
+            .peekable();
+        writers.peek().is_some()
+            && writers.all(|id| {
+                let definer = &index.definers[id];
+                let certain = self.only_command(definer.command).is_none_or(|command| {
+                    let args = command_args(&command);
+                    let traits = self.registry.call_traits(&command.texts[0], &args);
+                    traits.contains(Traits::READS_BEFORE_WRITE)
+                });
+                !definer.overwrites && definer.caller.is_none() && !certain
+            })
+    }
+
     /// Where a command after the last caught write of the global `name` unsets
     /// it, in the same script or for certain.
     fn unset_after_caught(&self, name: &str) -> Option<u32> {
         let index = self.index();
-        let spelled = (index.by_variable.iter()).filter(|(variable, _)| {
-            let parts = variable.rsplit_once("::");
-            parts.is_some_and(|(_, tail)| tail == name)
-        });
-        let ids: Vec<usize> = spelled.flat_map(|(_, ids)| ids).copied().collect();
-        let (unsets, writes): (Vec<_>, Vec<_>) =
-            (ids.into_iter()).partition(|&id| index.definers[id].role == Role::Destroyer);
+        let (unsets, writes): (Vec<_>, Vec<_>) = (index.writers_of_tail(name))
+            .partition(|&id| index.definers[id].role == Role::Destroyer);
         let caught = writes.into_iter().filter(|&id| self.is_in_caught(id));
         let last = caught.map(|id| index.definers[id].start()).max()?;
         unsets

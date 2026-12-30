@@ -466,3 +466,36 @@ fn a_handler_in_a_loop_decides_only_what_it_skips() {
         ),
     ]);
 }
+
+/// Without an error the handler never runs, so what the script itself may
+/// leave unset stays unset.
+#[test]
+fn a_caught_script_may_succeed_without_its_write() {
+    let caught = "[catch {uplevel #0 {if {[file exists /nx]} {set x 1}}}]";
+    let sure = "[catch {uplevel #0 {if {[file exists /nx]} {set x 1} else {set x 2}}}]";
+    check(&[
+        (&format!("if {{{caught}}} {{exit}}\nputs $x"), &[(2, 6)]),
+        (&format!("if {{!{caught}}} {{\nputs $x}}"), &[(2, 6)]),
+        (
+            &format!("set r {caught}\nif {{$r}} {{exit}}\nputs $x"),
+            &[(3, 6)],
+        ),
+        (
+            &format!("foreach i {{1 2}} {{\nif {{{caught}}} {{continue}}\nputs $x\n}}"),
+            &[(3, 6)],
+        ),
+        (
+            &format!("if {{[info exists z] && {caught}}} {{exit}}\nputs $x"),
+            &[(2, 6)],
+        ),
+        (
+            "if {[catch {uplevel #0 {regexp {a(b)} [pid] -> x}}]} {exit}\nputs $x",
+            &[(2, 6)],
+        ),
+        (&format!("if {{{sure}}} {{exit}}\nputs $x"), &[]),
+        (
+            &format!("if {{![info exists z] || {sure}}} {{exit}}\nputs $x"),
+            &[],
+        ),
+    ]);
+}

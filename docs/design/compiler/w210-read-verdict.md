@@ -334,6 +334,12 @@ unsets the name. A `continue` or `break` matters up to the end of its loop, and
 beyond it where the loop ends only once the script succeeds (`while 1`). A
 command that tests a variable holding the outcome counts like a handler.
 
+A read is also kept if it would be reported where the script succeeds
+(`PlainForm::succeeding`): the script stands before the command and the bracket
+becomes `0`, so `if {[catch {…}]} {exit}` hides nothing that the script may
+leave unset by itself. That is asked of the plain script and of the command as
+written, since a `regexp` on unknown text counts as a write only in the first.
+
 ## Bodies that always run
 
 The body of `time`, `dict with` or `dict update` runs in the caller's frame
