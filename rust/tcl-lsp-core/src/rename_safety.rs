@@ -119,6 +119,7 @@
 //! variable-name argument roles.  There is no command-name string match in
 //! this file.
 
+pub use crate::member_sites::ObjectHints;
 use rustc_hash::FxHashSet;
 use tcl_compiler::analyser::{AnalysisResult, MemberSide};
 use tcl_compiler::segmenter::SegmentedCommand;
@@ -181,6 +182,11 @@ pub struct MethodRenameTarget<'a> {
     /// the result is a class definition real Tcl refuses to run
     /// ([`renamed_member_would_abort`]).
     pub new_name: &'a str,
+    /// The analysis of this document alone, when the one that is checked also
+    /// holds the classes of other files.
+    pub alone: Option<&'a AnalysisResult>,
+    /// What the other files of the program do with objects.
+    pub elsewhere: &'a [&'a ObjectHints],
 }
 
 /// Whether renaming `target`'s member is unsafe **in this document**.
@@ -221,7 +227,8 @@ fn unproven_member_site(
             is_classmethod: target.is_classmethod,
         };
         let (span, reason) =
-            crate::member_sites::method_sites(source, dialect, analysis, member).unclear?;
+            crate::member_sites::method_sites(source, dialect, analysis, member, target.elsewhere)
+                .unclear?;
         Some(RenameRefusal::new(
             format!("cannot rename `{}`: {reason}", target.method),
             source,
@@ -528,6 +535,8 @@ fn unlocatable_member_reference(
     target: MethodRenameTarget<'_>,
     line_index: &LineIndex,
 ) -> Option<RenameRefusal> {
+    // A word that another file writes is found when that file is checked.
+    let analysis = target.alone.unwrap_or(analysis);
     for class_q in target.family {
         let Some(class_def) = analysis.all_classes.get(class_q) else {
             continue;
@@ -1206,6 +1215,8 @@ mod tests {
                 method,
                 is_classmethod,
                 new_name,
+                alone: None,
+                elsewhere: &[],
             },
             &LineIndex::new(source),
         )

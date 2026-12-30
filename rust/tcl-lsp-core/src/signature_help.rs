@@ -232,6 +232,44 @@ pub fn signature_help_in_program_with_options(
     builtin_signature_help(spec, active_param)
 }
 
+/// Whether the cursor is in an argument that may name a member of a class: an
+/// argument of an object, of a class definition or of one of its words, or of
+/// a command that only methods have.
+#[must_use]
+pub fn may_name_a_member(
+    source: &str,
+    line: u32,
+    character: u32,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+) -> bool {
+    let profile = crate::profile_for_dialect(&analysis.dialect);
+    let Some((head, args, _)) =
+        command_context_with_args(source, line, character, profile, registry)
+    else {
+        return false;
+    };
+    let offset = crate::definition::byte_offset_at(
+        &tcl_lexer::LineIndex::new(source),
+        source,
+        line,
+        character,
+    );
+    let after_a_word = source
+        .get(..offset as usize)
+        .is_some_and(|before| before.ends_with([' ', '\t']));
+    let in_definition = || {
+        let in_class =
+            |(_, body): &(String, tcl_lexer::Span)| body.start() <= offset && offset <= body.end();
+        analysis.class_body_spans.iter().any(in_class)
+            && !crate::oo_dispatch::OoFrame::at(analysis, offset).method
+    };
+    (after_a_word || !args.is_empty())
+        && (registry.get(&head).is_none_or(|spec| {
+            spec.definition_body.is_some() || registry.resolves_only_in_method_context(&head)
+        }) || in_definition())
+}
+
 /// Lexer-driven command-context detection.
 ///
 /// Returns `(command_name, args, active_parameter_index)` for

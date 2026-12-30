@@ -1028,6 +1028,8 @@ fn member_rename_hazard(
             method,
             is_classmethod,
             new_name,
+            alone: None,
+            elsewhere: &[],
         },
         line_index,
     )
@@ -1456,6 +1458,69 @@ pub fn method_target_with_access_in_workspace(
         }
     }
     None
+}
+
+/// The class, the name and the side of the method that the word at the cursor
+/// names without calling it (`filter m`, `export m`, `forward x my m`), or
+/// calls in a way that only the scan of a whole document finds.
+#[must_use]
+pub fn method_named_at(
+    source: &str,
+    line: u32,
+    character: u32,
+    analysis: &AnalysisResult,
+) -> Option<(String, String, bool)> {
+    let (word, ..) = find_word_span_at_position(source, line, character)?;
+    let dialect = crate::profile_for_dialect(&analysis.dialect);
+    let line_index = LineIndex::new(source);
+    let cursor = crate::definition::byte_offset_at(&line_index, source, line, character);
+    let mut candidates: Vec<(&String, bool)> = analysis
+        .all_classes
+        .iter()
+        .flat_map(|(class_q, class)| {
+            let instance = class
+                .methods
+                .contains_key(&word)
+                .then_some((class_q, false));
+            let class_side = class
+                .class_methods
+                .contains_key(&word)
+                .then_some((class_q, true));
+            instance.into_iter().chain(class_side)
+        })
+        .collect();
+    candidates.sort_unstable();
+    candidates
+        .into_iter()
+        .find(|(class_q, is_classmethod)| {
+            method_spans_in_document(source, dialect, analysis, class_q, &word, *is_classmethod)
+                .iter()
+                .any(|span| span.start() <= cursor && cursor <= span.end())
+        })
+        .map(|(class_q, is_classmethod)| (class_q.clone(), word.clone(), is_classmethod))
+}
+
+/// The edits that give the variable words at `spans` (`v`, `$v`, `${v}`) the
+/// name `new_name`.
+#[must_use]
+pub fn variable_word_edits(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    spans: &[tcl_lexer::Span],
+    new_name: &str,
+) -> Vec<TextEdit> {
+    let config = tcl_lexer::LexerConfig::for_profile(Some(dialect));
+    let line_index = LineIndex::new(source);
+    spans
+        .iter()
+        .map(|span| {
+            let word = var_ref_edit_span(source, *span);
+            TextEdit {
+                range: span_to_range(source, &line_index, word),
+                new_text: build_var_ref_replacement(source, word, new_name, config),
+            }
+        })
+        .collect()
 }
 
 /// Every span (declaration + intra-class `my method` calls + external

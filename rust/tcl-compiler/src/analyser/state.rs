@@ -1478,6 +1478,9 @@ pub struct Analyser {
     /// method-arity check (#2613).  `None` — the default, and every
     /// single-file analysis — leaves such an instance unchecked.
     pub workspace_class_defs: Option<std::sync::Arc<super::types::WorkspaceClassDefs>>,
+    /// What the other files say about the program's objects, for the analysis
+    /// that [`Self::analyse_in_program`] makes.
+    pub(super) program_objects: Option<std::sync::Arc<crate::object_types::ProgramObjects>>,
     /// When `true` (the per-item shell walk), `handle_proc_command` / OO method
     /// walks record their body for separate analysis (`deferred_bodies`) instead
     /// of recursing into it immediately.  Set only for the shell pass; the
@@ -2160,6 +2163,7 @@ impl Analyser {
             workspace_class_factories: None,
             workspace_subclass_methods: None,
             workspace_class_defs: None,
+            program_objects: None,
             defer_proc_bodies: false,
             structural_rebind: false,
             deferred_bodies: Vec::new(),
@@ -3434,6 +3438,7 @@ impl Analyser {
             .with_file_path(self.file_path.clone());
         // The host's unit carries its cross-file call evidence.
         fresh.cu_override.clone_from(&self.cu_override);
+        fresh.program_objects.clone_from(&self.program_objects);
         fresh.capture_event_substitutions = self.capture_event_substitutions;
         fresh.analyse(new_text, dialect)
     }

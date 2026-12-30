@@ -186,6 +186,30 @@ impl ObjectHandleFacts {
             })
     }
 
+    /// The namespace variables that hold an object: the namespace, the simple
+    /// name and a class.
+    pub fn namespace_variables(&self) -> impl Iterator<Item = (&str, &str, &str)> {
+        let scoped = self.by_scope.iter().filter_map(|((cell, name), classes)| {
+            let namespace = if cell == crate::cfg::TOP_LEVEL_KEY {
+                "::"
+            } else {
+                cell.strip_prefix(NAMESPACE_CELL)?
+            };
+            (!name.contains("::")).then_some((namespace, name.as_str(), classes))
+        });
+        let qualified = self.global_object_cells.iter().map(|(name, classes)| {
+            let (holder, tail) = tcl_syntax::naming::key_holder_and_tail(name);
+            (if holder.is_empty() { "::" } else { holder }, tail, classes)
+        });
+        scoped
+            .chain(qualified)
+            .flat_map(|(namespace, name, classes)| {
+                classes
+                    .iter()
+                    .map(move |class| (namespace, name, class.as_str()))
+            })
+    }
+
     /// The key `unit`'s variables are bound under in [`Self::by_scope`].
     fn owner_cell<'a>(&'a self, unit: &'a str) -> &'a str {
         self.body_cells.get(unit).map_or(unit, String::as_str)
@@ -261,7 +285,7 @@ pub fn object_handle_classes_full_walk(
         registry,
         FactMode::AnyScopeOnly,
         false,
-        (&HashSet::new(), None),
+        (&HashSet::new(), None, None),
     )
     .0
     .any_scope
@@ -314,7 +338,13 @@ pub fn object_handle_facts_instrumented(
     cu: &CompilationUnit,
     registry: &CommandRegistry,
 ) -> (ObjectHandleFacts, LatticeStats) {
-    build_facts_gated(cu, registry, FactMode::Full, true, (&HashSet::new(), None))
+    build_facts_gated(
+        cu,
+        registry,
+        FactMode::Full,
+        true,
+        (&HashSet::new(), None, None),
+    )
 }
 
 /// The full owner-attributed object-handle fact set for `cu` — the carrier
@@ -341,8 +371,43 @@ pub(crate) fn object_handle_facts_without(
     registry: &CommandRegistry,
     unproved: &HashSet<String>,
     hierarchy: Option<&ClassHierarchy>,
+    elsewhere: Option<&ProgramObjects>,
 ) -> ObjectHandleFacts {
-    build_facts_gated(cu, registry, FactMode::Full, true, (unproved, hierarchy)).0
+    let context = (unproved, hierarchy, elsewhere);
+    build_facts_gated(cu, registry, FactMode::Full, true, context).0
+}
+
+/// What [`namespace_cell`] writes in front of a namespace's name.
+const NAMESPACE_CELL: &str = "namespace ";
+
+/// The owner under which [`ObjectHandleFacts::by_scope`] keeps the variables of
+/// `namespace`.
+fn namespace_cell(namespace: &str) -> String {
+    if namespace == "::" {
+        crate::cfg::TOP_LEVEL_KEY.to_owned()
+    } else {
+        format!("{NAMESPACE_CELL}{namespace}")
+    }
+}
+
+/// What the other files of a program say about its objects.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ProgramObjects {
+    /// The class records of the other files, by qualified name. Their spans
+    /// belong to those files.
+    pub classes: crate::analyser::WorkspaceClassDefs,
+    /// The methods that `oo::objdefine` gives those classes themselves, by
+    /// qualified name.
+    pub class_object_methods: HashMap<String, Vec<crate::analyser::ObjectMethodDef>>,
+    /// Their [`ObjectHandleFacts::returns_object`].
+    pub returns_object: HashMap<String, String>,
+    /// Their [`ObjectHandleFacts::method_returns`].
+    pub method_returns: HashMap<String, ReturnedObjects>,
+    /// Namespace and name of the variables they leave an object in, with its
+    /// class.
+    pub variables: std::collections::BTreeSet<(String, String, String)>,
+    /// Qualified name of the object commands they create, with the class.
+    pub commands: std::collections::BTreeSet<(String, String)>,
 }
 
 /// How much of [`ObjectHandleFacts`] a build populates.
@@ -364,7 +429,7 @@ fn build_facts(
     registry: &CommandRegistry,
     mode: FactMode,
 ) -> (ObjectHandleFacts, LatticeStats) {
-    build_facts_gated(cu, registry, mode, true, (&HashSet::new(), None))
+    build_facts_gated(cu, registry, mode, true, (&HashSet::new(), None, None))
 }
 
 /// The one implementation behind both public entry points.
@@ -378,7 +443,11 @@ fn build_facts_gated(
     registry: &CommandRegistry,
     mode: FactMode,
     empty_seed_fast_path: bool,
-    (unproved, hierarchy): (&HashSet<String>, Option<&ClassHierarchy>),
+    (unproved, hierarchy, elsewhere): (
+        &HashSet<String>,
+        Option<&ClassHierarchy>,
+        Option<&ProgramObjects>,
+    ),
 ) -> (ObjectHandleFacts, LatticeStats) {
     let owners = OwnerIndex::build(cu, mode);
     let mut sink = FactSink {
@@ -394,6 +463,11 @@ fn build_facts_gated(
         .chain(cu.methods.values());
     for fu in units {
         harvest_unit(fu, registry, &mut sink);
+    }
+    for (namespace, name, class) in elsewhere.into_iter().flat_map(|other| &other.variables) {
+        let qualified = tcl_syntax::naming::qualify(namespace, name);
+        sink.bind(crate::cfg::TOP_LEVEL_KEY, &qualified, class);
+        sink.bind_scoped(&namespace_cell(namespace), name, class);
     }
     if mode == FactMode::Full {
         // The body lattices already know their own receiver types. Keep them
@@ -439,6 +513,15 @@ fn build_facts_gated(
         .iter()
         .map(|(proc, class)| ((*proc).to_owned(), (*class).to_owned()))
         .collect();
+    if let Some(elsewhere) = elsewhere {
+        let facts = &mut sink.facts;
+        facts.method_returns.clone_from(&elsewhere.method_returns);
+        for (proc, class) in &elsewhere.returns_object {
+            if !cu.ir_module.procedures.contains_key(proc) {
+                facts.returns_object.insert(proc.clone(), class.clone());
+            }
+        }
+    }
     if any_edge_can_fire || !empty_seed_fast_path {
         // VTA-lite object-flow propagation.  Having seeded the handles that are
         // locally provable (constructor assignments + SSA `OBJECT` values), push
@@ -552,7 +635,7 @@ impl OwnerIndex {
                     let cell = if body.execution_namespace == "::" {
                         crate::cfg::TOP_LEVEL_KEY.to_owned()
                     } else {
-                        format!("namespace {}", body.execution_namespace)
+                        namespace_cell(&body.execution_namespace)
                     };
                     cells.insert(unit.clone(), cell);
                 }

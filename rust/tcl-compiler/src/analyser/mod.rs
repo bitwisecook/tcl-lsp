@@ -59,6 +59,7 @@ mod object_teardown;
 pub mod oo;
 pub mod param_traits;
 pub mod per_item;
+pub mod program_objects;
 pub mod recovery;
 pub mod scope;
 pub mod snapshot;

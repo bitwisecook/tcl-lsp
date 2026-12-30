@@ -1241,6 +1241,27 @@ pub(crate) fn replaced_class_declarations(
     spans
 }
 
+/// The class whose earlier definition, one that a later one replaced, has its
+/// name at `offset`.
+#[must_use]
+pub fn class_replaced_after<'a>(
+    source: &str,
+    analysis: &'a AnalysisResult,
+    offset: u32,
+) -> Option<&'a str> {
+    let dialect = crate::profile_for_dialect(&analysis.dialect);
+    analysis
+        .class_body_spans
+        .iter()
+        .filter_map(|(name, _)| analysis.all_classes.get(name))
+        .find(|class| {
+            replaced_class_declarations(source, dialect, analysis, class)
+                .iter()
+                .any(|span| span.start() <= offset && offset < span.end())
+        })
+        .map(|class| class.qualified_name.as_str())
+}
+
 /// The words naming `qualified` in this document's own exact `namespace
 /// import`s, which the workspace pass leaves to this one (#3109, #3196).
 fn exact_import_words<'a>(
@@ -2027,7 +2048,7 @@ fn method_references_with_inherited_bodies(
         name: method,
         is_classmethod,
     };
-    let named = crate::member_sites::method_sites(source, dialect, analysis, member).spans;
+    let named = crate::member_sites::method_sites(source, dialect, analysis, member, &[]).spans;
     call_spans.extend(named.into_iter().filter(|span| *span != decl_span));
     call_spans.sort_unstable_by_key(|span| (span.start(), span.end()));
     call_spans.dedup();

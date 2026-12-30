@@ -93,6 +93,7 @@ pub mod rename;
 pub mod rename_safety;
 pub mod selection_range;
 pub mod semantic_tokens;
+pub mod shared_names;
 pub mod signature_help;
 pub mod snippets;
 pub mod source_decode;

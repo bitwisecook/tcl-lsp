@@ -1433,6 +1433,50 @@ fn next_dispatch_target(
     character: u32,
     keyword: &str,
 ) -> Option<tcl_lexer::Span> {
+    next_dispatch_member(analysis, source, line_index, (line, character), keyword)
+        .map(|(_, md)| md.name_span)
+}
+
+/// Whether the word at the cursor is `next` or `nextto`.
+#[must_use]
+pub fn is_next_chain_word(
+    source: &str,
+    line: u32,
+    character: u32,
+    dialect: &'static tcl_dialect::DialectProfile,
+) -> bool {
+    find_word_span_at_position(source, line, character)
+        .is_some_and(|(word, _, _)| is_next_chain_keyword_in(dialect, &word))
+}
+
+/// The class and the name of the member that `next` or `nextto` at the cursor
+/// calls. With the classes of other files in `analysis` the member may be
+/// written in one of those.
+#[must_use]
+pub fn next_member_at(
+    source: &str,
+    line: u32,
+    character: u32,
+    analysis: &AnalysisResult,
+) -> Option<(String, String)> {
+    let (word, _, _) = find_word_span_at_position(source, line, character)?;
+    if !is_next_chain_keyword_in(crate::profile_for_dialect(&analysis.dialect), &word) {
+        return None;
+    }
+    let line_index = LineIndex::new(source);
+    let (class, _) = next_dispatch_member(analysis, source, &line_index, (line, character), &word)?;
+    let cursor = byte_offset_at(&line_index, source, line, character);
+    let (_, member) = enclosing_method(analysis, cursor)?;
+    Some((class.to_owned(), member))
+}
+
+fn next_dispatch_member<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    line_index: &LineIndex,
+    (line, character): (u32, u32),
+    keyword: &str,
+) -> Option<(&'a str, &'a tcl_compiler::analyser::MethodDef)> {
     let cursor = byte_offset_at(line_index, source, line, character);
     let target = if next_chain_names_a_target(keyword) {
         // Byte offset of the cursor within its line, so `word_after` can pick
@@ -1443,7 +1487,7 @@ fn next_dispatch_target(
     } else {
         None
     };
-    next_member(analysis, source, cursor, target.as_deref()).map(|(_, md)| md.name_span)
+    next_member(analysis, source, cursor, target.as_deref())
 }
 
 /// The member that `next` at `offset` calls, or `nextto TARGET`, with the
@@ -1843,6 +1887,9 @@ pub(crate) fn returned_object_class<'a>(
                 .then(|| facts.returns_object.get(&proc.qualified_name))?
                 .and_then(|class| recorded(class));
         }
+        if let Some(class) = object_of_another_file(analysis, &namespace, &head) {
+            return recorded(class);
+        }
         receiver_class_and_bucket_at(analysis, &head, false, offset)
     };
     let (class, bucket) = binding?;
@@ -1857,6 +1904,22 @@ pub(crate) fn returned_object_class<'a>(
         (Some(class), None) => recorded(class),
         _ => None,
     }
+}
+
+/// The class of the object that the procedure `word`, which another file
+/// defines, returns when it is called from `namespace`.
+fn object_of_another_file<'a>(
+    analysis: &'a AnalysisResult,
+    namespace: &str,
+    word: &str,
+) -> Option<&'a String> {
+    let path = analysis
+        .namespace_paths
+        .get(namespace)
+        .map_or(&[][..], Vec::as_slice);
+    tcl_syntax::naming::command_resolution_candidates(namespace, path, word)
+        .iter()
+        .find_map(|name| analysis.object_handle_facts.returns_object.get(name))
 }
 
 /// The class whose new instance the constructor substitution `receiver`

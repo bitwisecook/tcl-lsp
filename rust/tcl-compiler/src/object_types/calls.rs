@@ -352,8 +352,11 @@ impl ValueScope<'_, '_> {
         let namespace = calls.namespaces.get(self.unit).copied().unwrap_or("::");
         let instance = |class: &str| Some(BTreeSet::from([ReturnedObject::Instance(class.into())]));
         for candidate in command_resolution_candidates(namespace, &[] as &[&str], head) {
+            if let Some(class) = self.facts.returns_object.get(&candidate) {
+                return instance(class);
+            }
             if calls.procs.contains(candidate.as_str()) {
-                return instance(self.facts.returns_object.get(&candidate)?);
+                return None;
             }
             let Some(class) = calls.class(&candidate) else {
                 continue;

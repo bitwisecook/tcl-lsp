@@ -144,6 +144,79 @@ pub(crate) fn classes_naming<'a>(
         .map(|word| word.class_q)
 }
 
+/// The classes in whose definition or methods this file declares or links the
+/// variable `name` of their objects.
+pub(crate) fn classes_declaring<'a>(document: Document<'a>, name: &str) -> Vec<&'a str> {
+    classes_naming(document, name).collect()
+}
+
+/// Every span that names the variable `name` of the objects of `classes`.
+pub(crate) fn places_in(document: Document<'_>, name: &str, classes: &[String]) -> Vec<Span> {
+    let mut spans: Vec<Span> = words_naming(document, name)
+        .iter()
+        .filter(|word| word.holder == Holder::Object)
+        .filter(|word| classes.iter().any(|class| class == word.class_q))
+        .map(|word| word.span)
+        .collect();
+    let declared = spans.clone();
+    let scope = &document.analysis.global_scope;
+    collect_references(scope, &declared, &mut spans, 0);
+    spans
+}
+
+/// The class and the name of the object variable that the cursor names.
+pub(crate) fn object_variable_at(
+    document: Document<'_>,
+    line: u32,
+    character: u32,
+    offset: u32,
+) -> Option<(String, String)> {
+    use crate::definition as def;
+    let analysis = document.analysis;
+    let scope = &analysis.global_scope;
+    let class_q = def::enclosing_class_at(analysis, offset)?;
+    let written = def::substituting_var_at_position(
+        document.source,
+        document.dialect,
+        line,
+        character,
+        offset,
+    );
+    let variable = match &written {
+        Some(name) => {
+            let fallback = analysis.ns_var_global_fallback();
+            def::lookup_var_in_scope_chain(scope, offset, name, fallback)
+        }
+        None => def::var_def_at_declaration_offset(scope, offset),
+    };
+    if let Some(variable) = variable
+        && let Some(word) = words_naming(document, &variable.name)
+            .into_iter()
+            .find(|word| word.span == variable.definition_span)
+    {
+        return (word.holder == Holder::Object)
+            .then(|| (word.class_q.to_owned(), variable.name.clone()));
+    }
+    // The declaration of the class is in another file.
+    let name = match written {
+        Some(name) => name,
+        None => variable?.name.clone(),
+    };
+    let class = analysis.all_classes.get(class_q)?;
+    let is_parameter = class
+        .methods
+        .values()
+        .chain(class.class_methods.values())
+        .chain(&class.constructors)
+        .filter(|method| contains(method.body_span, offset))
+        .any(|method| method.params.iter().any(|param| param.name == name));
+    let of_class = document.in_member_body(offset)
+        && !is_parameter
+        && class.variables.contains(&name)
+        && !classes_declaring(document, &name).contains(&class_q);
+    of_class.then(|| (class_q.to_owned(), name))
+}
+
 fn collect_references(scope: &Scope, declared: &[Span], out: &mut Vec<Span>, depth: u32) {
     if declared.is_empty() || crate::MAX_SCOPE_WALK_DEPTH.exceeded(depth) {
         return;

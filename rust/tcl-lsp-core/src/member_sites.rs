@@ -28,7 +28,8 @@
 //! What a command does with such a word is registry data; no command is named
 //! here.
 
-use tcl_compiler::analyser::{AnalysisResult, ClassDef, Scope, ScopeKind};
+use tcl_compiler::analyser::types::is_computed_class_name;
+use tcl_compiler::analyser::{AnalysisResult, Scope, ScopeKind};
 use tcl_compiler::segmenter::SegmentedCommand;
 use tcl_lexer::{LexerConfig, Span, Token, TokenType};
 use tcl_registry::definer::{
@@ -67,6 +68,55 @@ impl MemberSites {
     fn unclear(&mut self, span: Span, reason: impl FnOnce() -> String) {
         if self.unclear.is_none() {
             self.unclear = Some((span, reason()));
+        }
+    }
+}
+
+/// What one file does with objects that no record of theirs shows.
+#[derive(Debug, Default)]
+pub struct ObjectHints {
+    /// It changes the class or the mixins of an object.
+    changes_objects: bool,
+    /// The plain words it hands to commands: one can name a new object
+    /// (`oo::copy $o NAME`). The word that names a class in its definition is
+    /// not among them.
+    arguments: rustc_hash::FxHashSet<String>,
+}
+
+impl ObjectHints {
+    /// The hints that `source` gives.
+    #[must_use]
+    pub fn of(
+        source: &str,
+        dialect: &'static tcl_dialect::DialectProfile,
+        analysis: &AnalysisResult,
+    ) -> Self {
+        let document = Document::new(source, dialect, analysis);
+        Self::of_commands(document, &document.commands())
+    }
+
+    fn of_commands(document: Document<'_>, commands: &[SegmentedCommand]) -> Self {
+        let class_names: rustc_hash::FxHashSet<(u32, u32)> = document
+            .analysis
+            .all_classes
+            .values()
+            .map(|class| (class.name_span.start(), class.name_span.end()))
+            .collect();
+        let words = |command: &SegmentedCommand| -> Vec<String> {
+            (1..command.argv.len())
+                .filter_map(|index| literal(command, index))
+                .filter(|(text, token)| {
+                    !text.contains(char::is_whitespace)
+                        && !class_names.contains(&(token.span.start(), token.span.end()))
+                })
+                .map(|(text, _)| text.to_owned())
+                .collect()
+        };
+        Self {
+            changes_objects: commands
+                .iter()
+                .any(|command| changes_an_objects_class(document, command)),
+            arguments: commands.iter().flat_map(words).collect(),
         }
     }
 }
@@ -292,12 +342,14 @@ pub(crate) fn literal(command: &SegmentedCommand, index: usize) -> Option<(&str,
 }
 
 /// Every place that names the method `member`, apart from its calls and the
-/// definition words of its own class.
+/// definition words of its own class. `elsewhere` is what the other files of
+/// the program do with objects.
 pub(crate) fn method_sites(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     analysis: &AnalysisResult,
     member: Member<'_>,
+    elsewhere: &[&ObjectHints],
 ) -> MemberSites {
     let document = Document::new(source, dialect, analysis);
     let mut sites = MemberSites::default();
@@ -313,9 +365,10 @@ pub(crate) fn method_sites(
         });
     }
     let commands = document.commands();
-    let object_changes = commands
-        .iter()
-        .any(|command| changes_an_objects_class(document, command));
+    let here = ObjectHints::of_commands(document, &commands);
+    let hints: Vec<&ObjectHints> = std::iter::once(&here)
+        .chain(elsewhere.iter().copied())
+        .collect();
     let mut linked = false;
     for command in &commands {
         introspection_word(document, member, command, &mut sites);
@@ -325,13 +378,7 @@ pub(crate) fn method_sites(
         if own_method_call(document, member, command, &mut sites) {
             continue;
         }
-        unproven_call(
-            document,
-            member,
-            command,
-            (&commands, object_changes),
-            &mut sites,
-        );
+        unproven_call(document, member, command, (&commands, &hints), &mut sites);
     }
     if linked {
         for command in &commands {
@@ -675,7 +722,7 @@ fn unproven_call(
     document: Document<'_>,
     member: Member<'_>,
     command: &SegmentedCommand,
-    (commands, object_changes): (&[SegmentedCommand], bool),
+    (commands, hints): (&[SegmentedCommand], &[&ObjectHints]),
     sites: &mut MemberSites,
 ) {
     let Some((_, token)) = literal(command, 1).filter(|(name, _)| *name == member.name) else {
@@ -700,12 +747,8 @@ fn unproven_call(
         // An object whose class or mixins the program changes can answer
         // methods that its first class does not have, and so can one whose
         // class gets members through a computed name.
-        let extended = object_changes
-            || document
-                .analysis
-                .all_classes
-                .get(member.class_q)
-                .is_some_and(ClassDef::is_computed);
+        let extended =
+            hints.iter().any(|file| file.changes_objects) || is_computed_class_name(member.class_q);
         if extended
             && receiver.1 == MethodBucket::Instance
             && document.provider(&receiver, member.name).is_none()
@@ -721,13 +764,13 @@ fn unproven_call(
         return;
     }
     let unproven = match head.kind {
-        TokenType::Cmd => !is_another_construction(document, member, word, (commands, offset)),
+        TokenType::Cmd => !is_another_construction(document, member, word, (hints, offset)),
         // The command name was given to an object by a call this analysis does
         // not follow (`oo::copy $o NAME`).
         TokenType::Esc => {
             !document.is_definition_word(offset)
                 && !document.is_known_command(word, offset)
-                && is_an_argument(document, commands, word)
+                && is_an_argument(hints, word)
         }
         _ => false,
     };
@@ -738,20 +781,9 @@ fn unproven_call(
     }
 }
 
-/// Whether a command gets `word` as an argument, other than one that defines a
-/// class of the document by that name.
-fn is_an_argument(document: Document<'_>, commands: &[SegmentedCommand], word: &str) -> bool {
-    let classes = &document.analysis.all_classes;
-    commands.iter().any(|command| {
-        command
-            .texts
-            .iter()
-            .zip(&command.argv)
-            .skip(1)
-            .any(|(argument, token)| {
-                argument == word && !classes.values().any(|class| class.name_span == token.span)
-            })
-    })
+/// Whether a command of one of the files gets `word` as an argument.
+fn is_an_argument(hints: &[&ObjectHints], word: &str) -> bool {
+    hints.iter().any(|file| file.arguments.contains(word))
 }
 
 /// Whether `[K new]` at `offset`, which does not make an object of the
@@ -762,7 +794,7 @@ fn is_another_construction(
     document: Document<'_>,
     member: Member<'_>,
     receiver: &str,
-    (commands, offset): (&[SegmentedCommand], u32),
+    (hints, offset): (&[&ObjectHints], u32),
 ) -> bool {
     let analysis = document.analysis;
     let config = LexerConfig::for_profile(Some(document.dialect));
@@ -796,7 +828,7 @@ fn is_another_construction(
         .find_map(|name| analysis.all_classes.get(name));
     let Some(class) = class else {
         // `oo::copy C D` and the like make a class whose name is an argument.
-        return makes && !is_rebound && !is_an_argument(document, commands, &command);
+        return makes && !is_rebound && !is_an_argument(hints, &command);
     };
     if class.is_computed() || analysis.class_object_may_answer(class, called) {
         return false;

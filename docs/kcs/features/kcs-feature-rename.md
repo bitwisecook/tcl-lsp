@@ -94,6 +94,12 @@ bare-callable command (only `my method` dispatches it), a method / property
 rename only ever rewrites `my`-dispatched sites — never an unrelated bare
 command invocation that happens to share the renamed name.
 
+The object can also come from another file: from a variable or an object
+command that a file linked by `source` leaves behind (`set o [C new]` there,
+`$o method` here), or from a procedure or method there that returns it. An
+instance variable or a property that a class shares with its superclass or
+with an `oo::define` in another file is renamed in all of them.
+
 Renaming a method also rewrites the class's own `export` / `unexport` /
 `filter` lists, which name methods rather than merely mentioning them.
 Leaving one behind is not cosmetic: a `TclOO` method whose name starts with
@@ -153,6 +159,8 @@ when:
   `rex make` reaches is a runtime fact;
 - the member's **declaration is computed** (`foreach m {start stop} { method
   $m … }`), so there is no written name to change;
+- the method belongs to **one object** (`oo::objdefine $o method m …`) and
+  another file uses it too; the error names the file and the line;
 - the new name is **already a method of the same class object**. `self method
   make` and `oo::objdefine C method build` share one table, so renaming either
   to the other would replace it;
