@@ -346,6 +346,9 @@ fn lower_native_byte_calls(
     kind: tcl_binding::command_binding::ir::TopLevelKind,
 ) -> Result<Module, tcl_lexer::word_parts::NativeWordError> {
     lowerer.start_module();
+    // Plain dispatch invokes each command as C does once its compiler
+    // declines, so it leaves no compiler obligation.
+    let plain_command_dispatch = lowerer.target.is_trace_visible();
     let config = lowerer.config;
     let tokens = tcl_lexer::Lexer::with_source_image(source, config)
         .tokenise_all()
@@ -407,7 +410,8 @@ fn lower_native_byte_calls(
                 &module, entry, registry, context,
             )
         });
-    if !native_inline_disabled
+    if !plain_command_dispatch
+        && !native_inline_disabled
         && !original_byte_compilation
         && compiler_dialect
             .is_none_or(|dialect| dialect.family() != Some(tcl_dialect::model::Family::Jim))

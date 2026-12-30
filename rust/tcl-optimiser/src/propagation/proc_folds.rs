@@ -313,6 +313,7 @@ pub(super) fn try_o101_expr_arg_fold(
         dialect: ctx.dialect,
         registry: Some(registry),
         ir_module: Some(&cu.ir_module),
+        command_mutations: ctx.command_mutations.clone(),
         ..PassContext::default()
     };
     let actual = context.retained_metadata_context()?;
@@ -329,18 +330,13 @@ pub(super) fn try_o101_expr_arg_fold(
     .into_iter()
     .find(|expression| expression.span == call.span)?;
 
-    let env = constants
-        .iter()
-        .map(|(name, value)| {
-            (
-                name.clone(),
-                tcl_values::expr::EnvValue::text(value.as_str()),
-            )
-        })
-        .collect();
-    let value = context.eval_expression_at(&expression.expression, &env, call.span)?;
-
-    tcl_values::expr::format_tcl_value_with_policy(&value, context.fold_policy())
+    context
+        .folded_expression_text(
+            &expression.expression,
+            constants,
+            call.span,
+            super::command_substitution_folds::is_one_braced_argument(call),
+        )
         .and_then(|value| render_propagation_word(&value, input.lexer_config()))
 }
 

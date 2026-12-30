@@ -414,11 +414,13 @@ impl CfgBuilder<'_> {
     /// Condition-position effects combine registry variable roles, resolved
     /// procedure summaries, and whether a command the condition's
     /// substitutions run, in source order, is one the module cannot see.
-    pub(super) fn condition_out_vars(&self, condition: &ExprNode, span: Span) -> ConditionEffects {
+    /// `owner` is the span of the command whose condition this is: command
+    /// bindings and original words are recorded by whole command.
+    fn condition_out_vars(&self, condition: &ExprNode, owner: Span) -> ConditionEffects {
         let bindings = self
             .source_binding_timeline
             .as_ref()
-            .and_then(|timeline| timeline.before_substitutions(span))
+            .and_then(|timeline| timeline.before_substitutions(owner))
             .cloned()
             .unwrap_or_else(|| self.command_bindings.clone());
         let metadata = self
@@ -466,15 +468,15 @@ impl CfgBuilder<'_> {
                 self.config,
             );
         let upvar =
-            self.upvar_effects_from_commands(&embedded.commands, self.original_tokens_at(span));
+            self.upvar_effects_from_commands(&embedded.commands, self.original_tokens_at(owner));
         let opaque_upvar = upvar.opaque_arguments;
         for name in upvar.defs {
             if !defs.contains(&name) {
                 defs.push(name);
             }
         }
-        let (global_defs, mut opaque_global) =
-            self.global_write_defs_from_commands(&embedded.commands, self.original_tokens_at(span));
+        let (global_defs, mut opaque_global) = self
+            .global_write_defs_from_commands(&embedded.commands, self.original_tokens_at(owner));
         opaque_global |= embedded.opaque || opaque_upvar;
         opaque_global |= writes.opaque;
         for name in global_defs
@@ -505,7 +507,7 @@ impl CfgBuilder<'_> {
         // A condition's `[info exists a(y)]` observes the element it names,
         // not every element `a` holds (#2268).
         let mut reads = writes.exact_read_names;
-        let beside = self.read_beside_writes(&defs, self.original_tokens_at(span), |scanner| {
+        let beside = self.read_beside_writes(&defs, self.original_tokens_at(owner), |scanner| {
             tcl_binding::ir_helpers::condition_substituted_reads(
                 condition,
                 &embedded,
@@ -527,15 +529,22 @@ impl CfgBuilder<'_> {
         }
     }
 
-    /// Push the synthetic condition effects and analysis-only barriers.
-    pub(super) fn push_condition_effects(&mut self, condition: &ExprNode, span: Span, block: &str) {
+    /// Push the synthetic condition effects and analysis-only barriers at
+    /// `span`, for the condition of the command at `owner`.
+    pub(super) fn push_condition_effects(
+        &mut self,
+        condition: &ExprNode,
+        owner: Span,
+        span: Span,
+        block: &str,
+    ) {
         let ConditionEffects {
             defs,
             reads,
             opaque_global,
             unseen,
             registry_barrier,
-        } = self.condition_out_vars(condition, span);
+        } = self.condition_out_vars(condition, owner);
         if unseen {
             self.block_mut(block)
                 .statements

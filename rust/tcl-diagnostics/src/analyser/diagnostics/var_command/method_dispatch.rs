@@ -552,7 +552,7 @@ impl Analyser {
     /// `invalid command name "Dog"` in the child — a different error the
     /// unresolved-command machinery owns), so the `TclOO` zero-word E001
     /// abstains there rather than assert main-interp object semantics.
-    pub(super) fn site_in_child_interp(&self, off: u32) -> bool {
+    pub(in crate::analyser) fn site_in_child_interp(&self, off: u32) -> bool {
         let image = tcl_lexer::SourceImage::document(&self.source);
         self.result
             .source_interpreter_scope_relation(&image, self.file_lexer_config(), off)

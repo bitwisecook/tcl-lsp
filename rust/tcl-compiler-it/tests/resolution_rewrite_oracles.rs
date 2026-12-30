@@ -233,12 +233,21 @@ fn proved_constant_rewrite_changes_source_and_preserves_native_result() {
     }
 }
 
-/// The Jim half of the control above, for a machine with no Jim oracle.
+/// The Jim half of the control above, for a machine with no Jim oracle. `puts`
+/// there runs the `stdout` command, which a program may replace.
 #[test]
-fn jim_keeps_a_constant_procedure_call() {
+fn jim_folds_a_constant_procedure_call_unless_stdout_is_replaced() {
     crate::install_surfaces();
-    let source = "proc p {} {expr {2 + 3}}\nputs [p]\n";
-    assert_eq!(optimise(source, "jim"), source);
+    let define = "proc p {} {expr {2 + 3}}\n";
+    let folded = optimise(&format!("{define}puts a\nputs [p]\n"), "jim");
+    assert!(folded.ends_with("puts a\nputs 5\n"), "{folded}");
+    // Prints `a` and 9.
+    let replaced = format!(
+        "{define}rename stdout so\n\
+         proc stdout {{args}} {{proc ::p {{}} {{return 9}}; so {{*}}$args}}\n\
+         puts a\nputs [p]\n"
+    );
+    assert_eq!(optimise(&replaced, "jim"), replaced);
 }
 
 /// Installs the shipped command surfaces; every test calls it before its

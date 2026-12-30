@@ -31,10 +31,8 @@ Snapshot only; history below is unchanged. All cargo goes through safe-cargo.sh.
   - ListIndex/range/copy/member issuers, switch, tailcall, compiled list ops and fallbacks, each loops (recipe by object version), formal lists, package/info/regexp lists, array set, script images and the literal pool all take that recipe.
   - Authored `array set` stores members through byte names.
   - The `object-recipe-gate` xtask is OK.
-- **iRules state:** `each_realm_keeps_its_own_list_recipe` passes. In the two-test probe runs, harness and scf_loader now get past the seal split:
-  - harness next stops at `::tmm::_orig_dict` admission (NativePreflightRequired);
-  - scf_loader next stops at a "native string cache origin" refusal on the string axis.
-- Next: string-axis selector; `as_list` and the other physical string-protocol consumers outside the gate's reach; Jim namespace-helper cluster.
+- **iRules state (30 December 2026):** all 44 simulator tests pass. `both_realms_hold_the_engine_s_lists` replaces `each_realm_keeps_its_own_list_recipe`: values are the engine's in both realms (plan items 650 to 654).
+- Next: `as_list` and the other physical string-protocol consumers outside the gate's reach; Jim namespace-helper cluster.
 
 Last updated: 2026-10-28T21:30:00Z
 Area: standalone runtime, assigned shared-VM source triage and independent peers.

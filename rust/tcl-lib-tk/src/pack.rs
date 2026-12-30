@@ -108,7 +108,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-anchor",
-        value: OptionValue::enumerated(super::common::ANCHOR, true, "anchor"),
+        value: OptionValue::enumerated_by_prefix(super::common::ANCHOR, "anchor"),
         detail: "Anchor must be a valid anchor position: n, ne, e, se, s, sw, w, nw, or center.",
         surface: None,
         aliases: &[],

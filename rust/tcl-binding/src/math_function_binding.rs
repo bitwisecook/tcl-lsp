@@ -185,13 +185,12 @@ impl<'a> ExpressionMathBindings<'a> {
         let preparation = self.preparation_for_context(context)?;
         crate::native_numeric::expression_operands(preparation.witness.tree(), |node| {
             let (_, source) = preparation.original_variable_source(node)?;
-            let mut accesses = self
-                .reads
-                .iter()
-                .filter(|access| {
-                    access.source == source
-                        && matches!(&access.owner, crate::command_binding::SourceVariableEvaluationOwner::NativeExpression { invocation, .. } if invocation == &preparation.invocation)
-                });
+            let mut accesses = self.reads.iter().filter(|access| {
+                access.source == source
+                    && access
+                        .owner
+                        .evaluates_expression_of(&preparation.invocation)
+            });
             let access = accesses.next()?;
             if accesses.next().is_some() {
                 return None;
@@ -218,7 +217,9 @@ impl<'a> ExpressionMathBindings<'a> {
             let (_, source) = preparation.original_variable_source(node)?;
             let mut accesses = self.reads.iter().filter(|access| {
                 access.source == source
-                    && matches!(&access.owner, crate::command_binding::SourceVariableEvaluationOwner::NativeExpression { invocation, .. } if invocation == &preparation.invocation)
+                    && access
+                        .owner
+                        .evaluates_expression_of(&preparation.invocation)
             });
             let access = accesses.next()?;
             accesses.next().is_none().then_some(access)
@@ -271,7 +272,9 @@ impl<'a> ExpressionMathBindings<'a> {
         };
         let mut accesses = self.reads.iter().filter(|access| {
             access.source == source
-                && matches!(&access.owner, crate::command_binding::SourceVariableEvaluationOwner::NativeExpression { invocation, .. } if invocation == &preparation.invocation)
+                && access
+                    .owner
+                    .evaluates_expression_of(&preparation.invocation)
                 && access.original_spelling == *text
         });
         let Some(access) = accesses.next() else {
@@ -397,9 +400,13 @@ impl<'a> ExpressionMathBindings<'a> {
                 .get(id)
                 .map_or(&procedure.body, |declared| &declared.body)
         }));
-        let mut selected: Option<Self> = None;
+        // A `proc` command's own words hold its body's sites too, so the
+        // innermost statement around the expression is the one that runs it.
+        let mut selected: Option<(tcl_lexer::Span, Self)> = None;
         while let Some(script) = pending.pop() {
             for statement in &script.statements {
+                pending.extend(statement.child_scripts());
+                let host = statement.span();
                 let candidate = match statement {
                     crate::command_binding::ir::Statement::AssignExpr {
                         span: actual,
@@ -437,7 +444,6 @@ impl<'a> ExpressionMathBindings<'a> {
                 // reached invocation selects the prepared source.
                 let candidate = candidate.or_else(|| {
                     let site = span.start().checked_add(1)?;
-                    let host = statement.span();
                     if host.start() > span.start() || host.end() < span.end() {
                         return None;
                     }
@@ -466,7 +472,17 @@ impl<'a> ExpressionMathBindings<'a> {
                         ..candidate
                     };
                     let candidate = candidate.at_retained_preparation();
-                    if selected.is_some_and(|previous| {
+                    let encloses = |outer: tcl_lexer::Span, inner: tcl_lexer::Span| {
+                        outer != inner
+                            && outer.start() <= inner.start()
+                            && inner.end() <= outer.end()
+                    };
+                    match selected {
+                        Some((previous, _)) if encloses(host, previous) => continue,
+                        Some((previous, _)) if encloses(previous, host) => selected = None,
+                        _ => {}
+                    }
+                    if selected.is_some_and(|(_, previous)| {
                         previous.base != candidate.base
                             || previous.source != candidate.source
                             || previous.proofs != candidate.proofs
@@ -476,12 +492,11 @@ impl<'a> ExpressionMathBindings<'a> {
                     }) {
                         return None;
                     }
-                    selected = Some(candidate);
+                    selected = Some((host, candidate));
                 }
-                pending.extend(statement.child_scripts());
             }
         }
-        selected
+        selected.map(|(_, candidate)| candidate)
     }
 
     fn at_retained_preparation(self) -> Self {

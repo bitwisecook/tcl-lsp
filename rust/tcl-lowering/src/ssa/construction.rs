@@ -472,6 +472,8 @@ pub(super) struct RenameWalk<'a> {
     stacks: HashMap<SsaVariableIdentity, Vec<Version>>,
     source_may_calls:
         HashMap<(usize, u32), Vec<tcl_binding::command_binding::OriginalSourceCallMayWrites>>,
+    /// [`FunctionFacts::calls_that_never_run`](tcl_binding::command_binding::ir_facts::FunctionFacts).
+    calls_that_never_run: HashSet<u32>,
     scanner: VarReferenceScanner,
     interner: VarInterner,
     pub(super) out: RenameOutputs,

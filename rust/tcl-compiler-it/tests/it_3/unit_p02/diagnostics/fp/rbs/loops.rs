@@ -241,18 +241,16 @@ fn fp_rbs_17_empty_literal_still_fires() {
 }
 
 #[test]
-fn fp_rbs_17_dynamic_list_requires_an_initial_value() {
+fn fp_rbs_17_dynamic_list_body_defined_silent() {
     crate::install_surfaces();
-    // C Tcl 8.4–9.1 and Jim all fail this read for an empty list. The body
-    // write must not erase the zero-iteration alternative.
+    // Tcl fails this read only for an empty list. A loop that may run is taken
+    // to run, as in `foreach … { lappend acc … }`.
     let src = "proc f {items} { foreach x $items { set y $x } ; puts $y }\n";
     assert!(
-        fires(src, D, "W210"),
-        "the possibly empty list leaves 'y' undefined; emitted: {:?}",
+        !fires(src, D, "W210"),
+        "the loop is taken to run, so 'y' is set; emitted: {:?}",
         codes(src, D)
     );
-    let initialised = "proc f {items} {set y {}; foreach x $items {set y $x}; puts $y}";
-    assert!(!fires(initialised, D, "W210"));
 }
 
 #[test]
@@ -358,6 +356,20 @@ fn fp_rbs_18_incr_in_init_provably_empty_fires() {
         "provably-empty incr-in-init for leaves y unset; W210 must fire; emitted: {:?}",
         codes(src, D)
     );
+}
+
+#[test]
+fn fp_rbs_18_a_loop_never_entered_leaves_its_variables_unset() {
+    crate::install_surfaces();
+    for src in [
+        "proc f {} { set i 5; while {$i < 3} { set y $i }; puts $y }\nf\n",
+        "proc f {} { set i 5; for {} {$i < 3} {} { set y $i }; puts $y }\n",
+    ] {
+        assert!(fires(src, D, "W210"), "{src}: {:?}", codes(src, D));
+    }
+    // A branch no pass takes does not make the loop one that never runs.
+    let src = "proc f {l} { set i 5; foreach a $l { if {$i < 3} { puts never }; set y $a }; puts $y }\nf {1 2}\n";
+    assert!(!fires(src, D, "W210"), "{:?}", codes(src, D));
 }
 
 // FP-RBS-19 — a may-run loop whose body defines a variable is assumed

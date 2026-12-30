@@ -124,7 +124,8 @@ fn installed_procedures(
 
 /// A valid `proc` whose name lies in a namespace a closed world proves
 /// absent: tclsh 8.4 to 9.1 raise `can't create procedure "…": unknown
-/// namespace` and define nothing.
+/// namespace` and define nothing. The file of a package proves no namespace
+/// absent.
 fn procedure_into_absent_namespace(
     native: SourceNativeInvocation<'_>,
     facts: &InvocationFacts,
@@ -135,6 +136,7 @@ fn procedure_into_absent_namespace(
         facts.procedure_definition,
         Some(tcl_registry::native_procedure::NativeProcedureDefinitionSelection::Valid(_))
     ) && super::super::original_namespace_body::closed_original_world(state)
+        && !super::super::trusted_packages::provides_own_package(state)
         && original_command_table::OriginalCommandOperands::capture(native, facts, state, context)
             .procedure_namespace_missing(facts, state, &context.namespace_identity())
 }

@@ -53,7 +53,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-relief",
-        value: OptionValue::enumerated(super::common::RELIEF, true, "relief"),
+        value: OptionValue::enumerated_by_prefix(super::common::RELIEF, "relief"),
         detail: "Border relief style for the labelframe.",
         ..OptionSpec::DEFAULT
     },

@@ -394,6 +394,22 @@ pub(super) fn interpreter_provided_packages(
         .collect()
 }
 
+/// Whether this source has provided a package of its own. Another script loads
+/// such a file, and may have made namespaces the walk has not seen.
+pub(super) fn provides_own_package(state: &ModuleCommandBindings) -> bool {
+    let core = state
+        .baseline
+        .dialect
+        .and_then(|dialect| dialect.tcl_version)
+        .map_or(&[][..], tcl_dialect::TclVersion::core_provided_packages);
+    state.packages.iter().any(|(name, provisions)| {
+        !core.iter().any(|package| package.name == name)
+            && provisions
+                .iter()
+                .any(|provision| provision.present && provision.implementation.is_none())
+    })
+}
+
 /// Authored source requiring a package the registry declares trusts a loader
 /// of exactly that surface. Runtime and inherited entries never assert one.
 fn declared_surface_loader(

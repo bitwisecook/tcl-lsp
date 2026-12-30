@@ -1,0 +1,85 @@
+=== a known number beside an argument
+proc p {c} {set x 1; if {$c == $x} {puts same} else {puts other}; puts [expr {$c + $x}]}
+p 1
+p 1.0
+p 0x1
+puts [catch {p abc} m]
+puts $m
+=== a known negative number
+proc p {c} {set x -3; puts [expr {$c - $x}]; puts [expr {$c+$x}]; puts [expr {2 -$x*$c}]}
+p 4
+p -4
+=== a known string beside an argument
+proc p {c} {set x "a b"; if {$c eq $x} {puts same}; if {$c == $x} {puts equal}; if {$x < $c} {puts less}}
+p "a b"
+p "a c"
+p {}
+=== known values that are not plain numbers
+proc p {c} {
+    set a 010; set b 1.50; set d " 2 "; set e true; set f 1e3; set g {}
+    foreach v [list $a $b $d $e $f $g] {puts [expr {$c == $v}]}
+    puts [expr {$c == $a}][expr {$c == $b}][expr {$c == $d}][expr {$c == $e}][expr {$c == $f}][expr {$c == $g}]
+    puts [expr {$c eq $a}][expr {$c eq $b}][expr {$c eq $d}][expr {$c eq $e}][expr {$c eq $f}][expr {$c eq $g}]
+}
+p 8
+p 010
+p 2
+p 1.5
+p 1000
+=== a known string holding expression syntax
+proc p {c} {set x {$c || [puts bad]}; if {$c eq $x} {puts same} else {puts other}}
+p 1
+p {$c || [puts bad]}
+=== a known string is no number
+proc p {c} {set x abc; puts [catch {expr {$c + $x}} m]; puts $m}
+p 1
+p 2.5
+=== a known operand in each branch of a choice
+proc p {c} {set x 1; set y 007; puts [expr {$c ? $x : $y}]; puts [expr {!$c || $x}]}
+p 0
+p 1
+=== a read trace changes the known operand
+proc bump {args} {upvar 1 x x; set x 5}
+proc p {c} {set x 1; trace variable c r bump; if {$c == $x} {puts same} else {puts other}}
+p 1
+p 5
+=== the other operand's command changes the known one
+proc bump {} {upvar 1 x x; set x 5; return 5}
+proc p {} {set x 1; if {[bump] == $x} {puts same} else {puts other}}
+p
+p
+=== a loop counts up to a known limit
+proc p {c} {set x 3; while {$c < $x} {puts $c; incr c}; puts end$c}
+p 0
+p 9
+=== the limit moves inside the loop
+proc p {c} {set x 3; while {$c < $x} {puts $c; incr c; if {$c == 2} {set x 5}}; puts end$x}
+p 0
+p 9
+=== a loop that never runs
+set c 4
+set x 1
+while {$c < 3} {set x 2; break}
+puts $x
+for {set i 0} {$i < 0} {incr i} {set x 3}
+puts $x$i
+foreach i {} {set x 4}
+puts $x$i
+=== a loop inside a loop runs on the second pass only
+set x 1
+set n 0
+foreach k {0 1} {
+    while {$n < $k} {incr n; set x 2}
+    puts $x$n
+}
+puts $x
+=== a loop that never runs defines nothing
+proc p {c} {while {$c < 3} {proc q {} {puts bad}; set v 1; incr c}; puts [info exists v][info commands q]}
+p 4
+p 5
+=== an expression in a called body
+proc p {c} {set x 1; puts [expr {$x + 2}]; puts [expr {$x * 3 + $x}]; return [expr {$x - 9}]}
+puts [p 4]
+=== a variable the file never sets
+puts [catch {puts [expr {$requests + 1}]}]; set l [list a b]; puts $l
+set total 2; puts [expr {$requests + $total}]; set l [list a b]; puts $l

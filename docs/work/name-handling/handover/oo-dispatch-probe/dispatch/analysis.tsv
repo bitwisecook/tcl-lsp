@@ -88,11 +88,9 @@ c11-command-prefix.tcl	tcl9.0	analyser
 c11-command-prefix.tcl	tcl9.0	folder	O116
 c11-command-prefix.tcl	tcl9.0	folded	same
 c12-coroutine.tcl	tcl8.6	analyser	W241@1
-c12-coroutine.tcl	tcl8.6	folder	O101
-c12-coroutine.tcl	tcl8.6	folded	same
+c12-coroutine.tcl	tcl8.6	folder	
 c12-coroutine.tcl	tcl9.0	analyser	W241@1
-c12-coroutine.tcl	tcl9.0	folder	O101
-c12-coroutine.tcl	tcl9.0	folded	same
+c12-coroutine.tcl	tcl9.0	folder	
 c13-namespace-code.tcl	tcl8.6	analyser	
 c13-namespace-code.tcl	tcl8.6	folder	
 c13-namespace-code.tcl	tcl9.0	analyser	

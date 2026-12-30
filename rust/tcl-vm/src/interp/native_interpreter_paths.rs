@@ -114,8 +114,12 @@ impl Vm {
                     ValueError::CommandProtocolUnavailable("C interpreter path on Jim").into(),
                 );
             }
-            let elements =
-                self.native_object_list_elements_in(original, policy.string_protocol())?;
+            let protocol = self
+                .object_protocol()
+                .ok_or(ValueError::CommandProtocolUnavailable(
+                    "interpreter path list",
+                ))?;
+            let elements = self.native_object_list_elements_in(original, protocol)?;
             elements
                 .iter()
                 .map(|element| {

@@ -245,7 +245,8 @@ option is a flag. The value's own fields are flags on the same row:
 `-script-timing SameInvocation|Deferred|ReferenceOnly`,
 `-callback-taint-inputs {%P …}`,
 `-variable-scope CurrentFrame|Global`,
-`-values` / `-values-from`, `-closed`, `-integer`, `-appends`,
+`-values` / `-values-from`, `-closed`, `-accept-prefix` (since 2.3: a unique
+prefix of a value is accepted as that value), `-integer`, `-appends`,
 `-taints-var-write`. The last flag marks only a variable-valued option whose
 linked variable can receive external input; it does not taint display-only
 links. `-script-timing` applies to `Body`, `LambdaLiteral`, and

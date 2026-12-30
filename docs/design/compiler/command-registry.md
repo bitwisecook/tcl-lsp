@@ -313,7 +313,7 @@ own source, operand and applicability evidence.
 | `arg_types` | `&'static [(u8, ArgTypeHint)]` | `&[]` | Per-argument type expectations (e.g. `Int`, `List`).  Drives shimmer detection |
 | `return_type` | `Option<TclType>` | `None` | Return type of the command — one fact, right for the shape the command is usually called in |
 | `return_type_hook` | `Option<ReturnTypeHookId>` | `None` | Names the algorithm that types a call whose result shape moves with the call. See below |
-| `completion` | `Option<CompletionDescriptor>` | `None` | Tcl *completion-code* semantics: which return codes (`CompletionCodeDomain::Exact` / `Any`) the call can complete with, and its result / return-options payload obligations.  A resolved subcommand or invocation form may supply a more specific descriptor; `None` stays conservative |
+| `completion` | `Option<CompletionDescriptor>` | `None` | Tcl *completion-code* semantics: which return codes (`CompletionCodeDomain::Exact` / `Any`) the call can complete with, and its result / return-options payload obligations.  A resolved subcommand or invocation form may supply a more specific descriptor; `None` stays conservative: a file that runs such a command has no known command table once it is loaded, so no procedure body it leaves uncalled is rewritten. `CompletionDescriptor::NORMAL_OR_ERROR` states a command that finishes or raises; `.unless_command_prefix()` withdraws that from a call naming a command-prefix option (`lsort -command` lets its comparator's `break` out) |
 | `body_kind` | `BodyKind` | `Plain` | Whether body arguments run in the caller's frame or a separate definition context |
 
 #### Per-call return typing
@@ -2136,6 +2136,9 @@ read the actual top descriptor flag instead of a hardcoded exact policy.
 Other command descriptors retain their exact/default or open-value behavior;
 this does not automatically close any previously open vocabulary. Option and
 subcommand prefix selection remain independent.
+An option value set carries its own flag, `OptionArg::values_accept_prefix`,
+which `OptionValue::enumerated_by_prefix` sets for Tk's anchor, justify and
+relief values.
 
 The existing SpecTcl flag reader handles both scopes; Studio command schema,
 draft, Rust rendering, SpecTcl rendering and exhaustive coverage transport the

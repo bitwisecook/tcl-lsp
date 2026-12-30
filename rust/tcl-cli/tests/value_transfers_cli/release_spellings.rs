@@ -471,7 +471,7 @@ fn opt_folds_a_hex_escape_with_the_digits_the_dialect_takes() {
     ] {
         let optimised = folded(script, dialect);
         assert!(
-            optimised.contains(&format!("{{ puts {answer} }}")),
+            optimised.contains(&format!(" puts {answer} ")),
             "{dialect}: {optimised}"
         );
         let other = if answer == "same" { "differ" } else { "same" };

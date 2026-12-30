@@ -224,6 +224,9 @@ const fn array_named_compilation(
 static SUBCOMMANDS: &[SubCommand] = &[
     SubCommand {
         name: "anymore",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         surface: Some(SpecSurface::ALL_TCL),
         native_compilation: Some(array_named_compilation(0, Arity::exact(2))),
         arity: Arity::exact(2),
@@ -240,6 +243,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "default",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         native_compilation: Some(tcl_registry::native_compilation::NativeCompilationSpec {
             grammar: tcl_registry::native_compilation::NativeCompilationGrammar::NamedEnsembleInvocation {
                 lookup: &tcl_registry::native_compilation::NativeCompilerImplementationLookup {
@@ -284,6 +290,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "donesearch",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         surface: Some(SpecSurface::ALL_TCL),
         native_compilation: Some(array_named_compilation(1, Arity::exact(2))),
         arity: Arity::exact(2),
@@ -300,6 +309,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "exists",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         variable_receivers: Some(&[(
             0,
             tcl_registry::resolved_invocation::VariableReceiverOperandForm::Combined,
@@ -364,6 +376,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "get",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         variable_receivers: Some(&[(
             0,
             tcl_registry::resolved_invocation::VariableReceiverOperandForm::Combined,
@@ -383,6 +398,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "names",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         variable_receivers: Some(&[(
             0,
             tcl_registry::resolved_invocation::VariableReceiverOperandForm::Combined,
@@ -408,6 +426,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "nextelement",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         surface: Some(SpecSurface::ALL_TCL),
         native_compilation: Some(array_named_compilation(4, Arity::exact(2))),
         arity: Arity::exact(2),
@@ -424,6 +445,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "set",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         variable_receivers: Some(&[(
             0,
             tcl_registry::resolved_invocation::VariableReceiverOperandForm::Combined,
@@ -460,6 +484,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "size",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         native_compilation: Some(array_named_compilation(5, Arity::exact(1))),
         semantic_operation: Some(SemanticOperationId::Intrinsic(IntrinsicId::ArraySize)),
         arity: Arity::exact(1),
@@ -476,6 +503,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "startsearch",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         surface: Some(SpecSurface::ALL_TCL),
         native_compilation: Some(array_named_compilation(6, Arity::exact(1))),
         arity: Arity::exact(1),
@@ -492,6 +522,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "statistics",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         native_compilation: Some(array_named_compilation(7, Arity::exact(1))),
         arity: Arity::exact(1),
         detail: "Returns statistics about the distribution of data within the hashtable that represents the array.",
@@ -507,6 +540,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "unset",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         variable_receivers: Some(&[(
             0,
             tcl_registry::resolved_invocation::VariableReceiverOperandForm::Combined,

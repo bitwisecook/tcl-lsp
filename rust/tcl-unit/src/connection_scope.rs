@@ -109,6 +109,9 @@ pub struct EventVarSummary {
     worker_static_cells: HashSet<EventCell>,
     /// Written labels captured at the operation selecting each exact key.
     source_labels: VariableCellTable<HashSet<String>>,
+    /// The keys it stores ahead of every read, so that no read takes what an
+    /// earlier run of the event left.
+    stored_first: VariableCellSet,
 }
 
 /// Cross-event variable scope analysis result.
@@ -314,11 +317,45 @@ fn build_connection_scope_in<S: std::hash::BuildHasher>(
         cross_event_cells,
         scope_concerns,
     };
-    collect_handler_relations(&events, &mut scope);
+    // Handlers of one event run by priority, then in the order they are written.
+    let turns = scope
+        .handlers
+        .keys()
+        .filter_map(|id| {
+            let procedure = module.procedures.get(id)?;
+            Some((*id, (procedure.base_priority, procedure.span.start())))
+        })
+        .collect();
+    collect_handler_relations(&events, &turns, &mut scope);
     scope
 }
 
-fn collect_handler_relations(events: &EventRegistry, scope: &mut ConnectionScope) {
+/// When each handler runs among those of its event.
+type Turns = HashMap<tcl_binding::command_binding::ir::ProcedureId, (u32, u32)>;
+
+/// Whether the writing handler runs before the reading one, where the reader may
+/// see what it stored: `false` where only the next request of the connection
+/// does. `is_ahead` orders two handlers of one event.
+fn runs_first_or_again(
+    events: &EventRegistry,
+    writer: &str,
+    reader: &str,
+    is_ahead: bool,
+) -> Option<bool> {
+    let relation = events.lifecycle_relation(writer, reader);
+    let runs_first = match relation {
+        EventLifecycleRelation::InitialisationBeforeTraffic
+        | EventLifecycleRelation::MayPrecede => true,
+        EventLifecycleRelation::SameEvent => is_ahead,
+        EventLifecycleRelation::ReaderPrecedesWriter | EventLifecycleRelation::Unknown => false,
+    };
+    let read_again = relation != EventLifecycleRelation::Unknown
+        && events.variable_frame(reader) == EventVariableFrame::Connection
+        && events.may_run_again(reader);
+    (runs_first || read_again).then_some(runs_first)
+}
+
+fn collect_handler_relations(events: &EventRegistry, turns: &Turns, scope: &mut ConnectionScope) {
     let ConnectionScope {
         handlers,
         cross_event_defs: cross_defs,
@@ -333,10 +370,8 @@ fn collect_handler_relations(events: &EventRegistry, scope: &mut ConnectionScope
     } = scope;
     for (writer_name, writer) in handlers.iter() {
         for (reader_name, reader) in handlers.iter() {
-            if writer_name == reader_name {
-                continue;
-            }
-            if writer.event != reader.event {
+            let same_event = writer.event == reader.event;
+            if !same_event {
                 for cell in writer.cell_defs.keys().filter(|cell| cell.is_connection()) {
                     if reader.cell_reads.contains_key(cell)
                         && let Some(note) = events.variable_scope_note(&writer.event, &reader.event)
@@ -350,26 +385,33 @@ fn collect_handler_relations(events: &EventRegistry, scope: &mut ConnectionScope
                     }
                 }
             }
-            let relation = events.lifecycle_relation(&writer.event, &reader.event);
-            if !matches!(
-                relation,
-                EventLifecycleRelation::InitialisationBeforeTraffic
-                    | EventLifecycleRelation::MayPrecede
-            ) {
+            let is_ahead = turns.get(writer_name) < turns.get(reader_name);
+            let Some(runs_first) =
+                runs_first_or_again(events, &writer.event, &reader.event, is_ahead)
+            else {
                 continue;
-            }
+            };
             for (cell, names) in &writer.cell_defs {
                 let Some(read_names) = reader.cell_reads.get(cell) else {
                     continue;
                 };
+                if !runs_first
+                    && read_names
+                        .iter()
+                        .all(|key| reader.stored_first.contains(key))
+                {
+                    continue;
+                }
                 cross_event_def_keys
                     .entry(*writer_name)
                     .or_default()
                     .extend(names.iter().cloned());
-                cross_event_import_keys
-                    .entry(*reader_name)
-                    .or_default()
-                    .extend(read_names.iter().cloned());
+                if runs_first {
+                    cross_event_import_keys
+                        .entry(*reader_name)
+                        .or_default()
+                        .extend(read_names.iter().cloned());
+                }
                 cross_event_cells
                     .entry(*writer_name)
                     .or_default()
@@ -378,6 +420,9 @@ fn collect_handler_relations(events: &EventRegistry, scope: &mut ConnectionScope
                     .entry(*reader_name)
                     .or_default()
                     .insert(cell.clone());
+                if same_event || !runs_first {
+                    continue;
+                }
                 for key in names {
                     if let Some(labels) = writer.source_labels.get(key) {
                         cross_defs.extend(labels.iter().cloned());
@@ -719,6 +764,16 @@ fn extract_event_summary(
         &mut cell_reads,
     );
     let must_defs = definite_exit_cells(fu, commands, contexts, module);
+    let stored_first = cell_reads
+        .values()
+        .flatten()
+        .filter(|key| {
+            fu.ssa
+                .cell_symbol(key)
+                .is_some_and(|read| stores_first(fu, read))
+        })
+        .cloned()
+        .collect();
     EventVarSummary {
         event: event.to_string(),
         defs,
@@ -729,7 +784,31 @@ fn extract_event_summary(
         must_defs,
         worker_static_cells,
         source_labels,
+        stored_first,
     }
+}
+
+/// Whether no read of `symbol` takes the value it has on entry.
+fn stores_first(fu: &FunctionUnit, symbol: tcl_lowering::ssa::Symbol) -> bool {
+    let mut from_entry = HashSet::from([0]);
+    let phis = || fu.ssa.blocks.values().flat_map(|block| &block.phis);
+    while phis()
+        .filter(|phi| phi.name == symbol && !from_entry.contains(&phi.version))
+        .find(|phi| {
+            phi.incoming
+                .values()
+                .any(|&version| from_entry.contains(&fu.ssa.binding_version(symbol, version)))
+        })
+        .is_some_and(|phi| from_entry.insert(phi.version))
+    {}
+    !fu.def_use.chains.values().any(|chain| {
+        fu.def_use.symbol(&fu.ssa, chain.key.0) == Some(symbol)
+            && from_entry.contains(&fu.ssa.binding_version(symbol, chain.key.1))
+            && chain
+                .uses
+                .iter()
+                .any(|usage| usage.kind != tcl_lowering::def_use::UseKind::PhiIncoming)
+    })
 }
 
 fn collect_event_reads(

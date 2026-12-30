@@ -67,6 +67,15 @@ namespace eval ::tmm {
         string map {* \\* ? \\? [ \\[ ] \\] \\ \\\\} $s
     }
 
+    # Whether a framework command exists; `info commands` hides them once the
+    # info override is installed.
+    proc _has_command {name} {
+        if {[catch {::tmm::_orig_info commands $name} found]} {
+            set found [::info commands $name]
+        }
+        return [llength $found]
+    }
+
     # Initialisation
 
     proc init {args} {

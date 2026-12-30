@@ -64,9 +64,8 @@
 //!   callback or a value a later scope / event observes.
 //!
 //! The actual function metadata and typed selected operation own the source
-//! recipe. Executable grouped rewrites require retained Logical compatibility
-//! and a separate setter-binding guard. Native layouts remain hints because
-//! source pattern and quiet hazards do not certify Native erasure equivalence.
+//! recipe. A grouped rewrite requires every command of the chain, and the
+//! setter it writes, to keep the binding and the traces the module gave it.
 
 use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
@@ -91,7 +90,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     // A dynamic variable-trace target (`trace add variable $n …`) means
     // *every* name is potentially traced, so no intermediate write is
     // provably unobserved anywhere in the module.
-    if cu.ir_module.has_dynamic_variable_trace {
+    if cu.ir_module.has_dynamic_variable_trace || cu.ir_module.has_dynamic_trace {
         return;
     }
     let mut cross = ctx.cross_event_vars.clone();
@@ -189,6 +188,7 @@ impl<'a> FunctionLattice<'a> {
         &self,
         span: tcl_lexer::Span,
         word: &tcl_source::words::WordExpr,
+        mutations: &tcl_binding::command_binding::ModuleCommandMutations,
     ) -> Option<String> {
         let unit = self.unit?;
         let located = self.statements.get(&(span.start(), span.end()))?.as_ref()?;
@@ -212,7 +212,8 @@ impl<'a> FunctionLattice<'a> {
                     unit.source_metadata_input()?.unit_profile(),
                 ),
                 Some(unit.source_metadata_input()?.unit_profile()),
-            ),
+            )
+            .with_precision_unwritten(!mutations.may_set_precision()),
         )
     }
 
@@ -244,6 +245,8 @@ struct ChainSourceContext<'a> {
     config: LexerConfig,
     mutations: &'a tcl_binding::command_binding::ModuleCommandMutations,
     lattice: &'a FunctionLattice<'a>,
+    /// Commands the module puts an execution trace on.
+    traced_commands: &'a std::collections::BTreeSet<String>,
 }
 
 fn fold_function(
@@ -274,6 +277,7 @@ fn fold_function(
         config: function.source_lexer_config(),
         mutations,
         lattice: &lattice,
+        traced_commands: &module.traced_commands,
     };
     fold_script(ctx, script, &protected, semantics, 0);
 }
@@ -522,6 +526,17 @@ fn classify_write(
     {
         return None;
     }
+    if purpose != tcl_binding::native::OriginalInvocationSourcePurpose::Logical
+        && tcl_binding::registry_invocation::source_fold_has_execution_trace(
+            semantics.registry,
+            semantics.metadata,
+            tokens,
+            invocation.facts.descriptor_key(),
+            semantics.traced_commands,
+        )
+    {
+        return None;
+    }
     let layout = source_write_layout(&invocation, semantics, binding.invocation_realm()?)?;
     let rules = tcl_syntax::word_rules::WordValueRules::from_config(&semantics.config);
     let var =
@@ -542,9 +557,11 @@ fn classify_write(
                 .or_else(|| {
                     (purpose == tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
                         .then_some(())?;
-                    semantics
-                        .lattice
-                        .constant_at(span, invocation.effective.words.get(index + 1)?)
+                    semantics.lattice.constant_at(
+                        span,
+                        invocation.effective.words.get(index + 1)?,
+                        semantics.mutations,
+                    )
                 })
         })
         .collect::<Option<Vec<_>>>()?;
@@ -575,6 +592,11 @@ fn replacement_setter(semantics: ChainSourceContext<'_>) -> Option<String> {
         )
         .find(|name| {
             semantics.mutations.trusts(name)
+                && !tcl_binding::command_binding::trace_registrations::command_may_be_traced(
+                    semantics.traced_commands,
+                    false,
+                    name,
+                )
                 && semantics
                     .metadata
                     .context()
@@ -633,12 +655,7 @@ fn try_fold_chain_at(
     semantics: ChainSourceContext<'_>,
 ) -> Option<usize> {
     let stmts = &script.statements;
-    let original = script.retained_source_tokens_for_statement(&stmts[start])?;
     let first = script_writes.at(start)?;
-    let logical = original
-        .source_binding()?
-        .original_invocation_source_purpose(original, semantics.metadata, semantics.registry)?
-        == tcl_binding::native::OriginalInvocationSourcePurpose::Logical;
     let InitialChainValue {
         variable: var,
         value: mut chain_value,
@@ -648,7 +665,6 @@ fn try_fold_chain_at(
     if !semantics.mutations.trusts(&setter) {
         return None;
     }
-    let replacement_head = tcl_syntax::naming::qualify("::", &setter);
     let mut writes = vec![start];
 
     let mut j = start + 1;
@@ -718,11 +734,8 @@ fn try_fold_chain_at(
         code,
         fold_msg,
         last_span,
-        format!("{replacement_head} {var_word} {rendered}"),
+        format!("{setter} {var_word} {rendered}"),
     );
-    // A selected Native layout is source advice; no chain result/erasure
-    // owner has certified changing its original objects or intermediate writes.
-    fold.hint_only = !logical;
     fold.group = Some(group);
     ctx.report(fold);
 
@@ -733,7 +746,6 @@ fn try_fold_chain_at(
         let next_start = stmts.get(w + 1).map(|s| s.span().start() as usize);
         let del_span = statement_delete_rewrite_range(source, full, next_start);
         let mut del = Optimisation::new(code, dead_msg, del_span, "");
-        del.hint_only = !logical;
         del.group = Some(group);
         ctx.report(del);
     }

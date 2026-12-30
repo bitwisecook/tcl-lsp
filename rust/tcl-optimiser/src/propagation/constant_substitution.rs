@@ -51,9 +51,7 @@ pub(super) fn try_substitute_assign_expr(
     constants: &std::collections::HashMap<String, String>,
     numeric: NumericCtx<'_>,
 ) {
-    use super::super::helpers::expr_simplify::{
-        instcombine_expr_typed, substitute_expr_constants_for_execution,
-    };
+    use super::super::helpers::expr_simplify::instcombine_expr_typed;
     use tcl_binding::word_subst::expr_has_command_subst;
     use tcl_values::expr::{Env, format_tcl_value_with_policy};
 
@@ -82,15 +80,9 @@ pub(super) fn try_substitute_assign_expr(
         )
     });
     let expr_text = tcl_expr::ast::render_expr(expr);
-    let result = substitute_expr_constants_for_execution(
-        &expr_text,
-        constants,
-        ctx.dialect,
-        &tcl_binding::native_numeric::SourceOperandProofs::new(),
-    );
-    if !result.changed {
+    let Some(substituted) = ctx.with_constant_operands(expr, &expr_text, constants) else {
         return;
-    }
+    };
     // After substitution, try to fold the result to a constant
     // — the cascade where O100 enables O101. When
     // the substituted expression is fully constant we can emit
@@ -127,18 +119,20 @@ pub(super) fn try_substitute_assign_expr(
     // Not fully constant; try one pass of instcombine on the
     // substituted expression to pick up identity simplifications
     // (e.g. ``$a + 0`` after ``$a`` folds to ``3``).
-    let (simplified, _changed) = instcombine_expr_typed(&result.text, false, numeric, ctx.dialect);
+    let (simplified, _changed) = instcombine_expr_typed(&substituted, false, numeric, ctx.dialect);
     let final_text = if simplified.trim().is_empty() {
-        result.text.clone()
+        substituted.clone()
     } else {
         simplified
     };
-    if ctx
+    let final_text = if ctx
         .expression_rewrite_equivalence_at(expr, &final_text, &env, span)
-        .is_err()
+        .is_ok()
     {
-        return;
-    }
+        final_text
+    } else {
+        substituted
+    };
     let Some(replacement) = original
         .as_ref()
         .and_then(|source| source.simplified(&final_text))

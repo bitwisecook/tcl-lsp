@@ -26,9 +26,8 @@
 //!   it folded to.
 //! - `optimise_branch_proc_calls`: for every branch
 //!   condition SCCP could *not* fold, tries propagation via
-//!   [`substitute_expr_constants_for_execution`] (from the
-//!   [`super::helpers::expr_simplify`] toolkit).
-//!   `propagate_into_branches` runs `substitute_expr_constants_for_execution`
+//!   [`PassContext::with_constant_operands`].
+//!   `propagate_into_branches` runs it
 //!   first to build a working text, then probes the four AST
 //!   rewriters in priority order — `strength_reduce` (`O113`)
 //!   → `strlen` (`O117`) → `streq` (`O120`) → `instcombine`
@@ -47,13 +46,13 @@ use std::collections::HashSet;
 use tcl_core_types::DiagCode;
 
 use tcl_analysis::sccp::{BranchFactKind, ConstantBranch};
-use tcl_binding::command_binding::cfg::Terminator;
+use tcl_binding::command_binding::cfg::{BlockId, Terminator};
 use tcl_expr::ast::{BinOp, ExprNode};
 use tcl_unit::api::{CompilationUnit, FunctionUnit};
 
 use super::helpers::expr_simplify::{
-    OperandTypes, instcombine_expr_typed, operand_types, substitute_expr_constants_for_execution,
-    try_eq_ne_string_compare_simplify_expr, try_fold_expr, try_strength_reduce_expr_typed,
+    OperandTypes, instcombine_expr_typed, operand_types, try_eq_ne_string_compare_simplify_expr,
+    try_fold_expr, try_strength_reduce_expr_typed,
 };
 use super::propagation::sccp_constants_for;
 use super::{Optimisation, PassContext};
@@ -81,16 +80,20 @@ use super::{Optimisation, PassContext};
 ///   `Const` value participate.
 pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     for fu in cu.analysable_functions() {
-        fold_constant_branches(ctx, cu, fu);
-        propagate_into_branches(ctx, fu);
+        let folded = fold_constant_branches(ctx, cu, fu);
+        propagate_into_branches(ctx, fu, &folded);
     }
 }
 
-/// For every branch the SCCP pass *did not* fold, project the
+/// For every branch [`fold_constant_branches`] left as written, project the
 /// per-function lattice into a constants map and try to rewrite
-/// the condition text via [`substitute_expr_constants_for_execution`]. Emits
+/// the condition text via [`PassContext::with_constant_operands`]. Emits
 /// `O100` on any text change.
-fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
+fn propagate_into_branches(
+    ctx: &mut PassContext<'_>,
+    fu: &FunctionUnit,
+    folded: &HashSet<BlockId>,
+) {
     // Note: `constants` may be empty — the cascade (strength-reduce, streq,
     // instcombine) and the O115 redundant-`expr` unwrap still apply to a
     // branch condition with no propagable constants; this does not gate on a
@@ -105,20 +108,8 @@ fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
     // Numeric-type context so identity rewrites (`$x + 0` → `$x`, etc.) on a
     // branch condition fire only when the dropped operand is provably numeric.
     let numeric = operand_types(fu);
-    // A `Selected` fact is no branch: its block holds a statement, and the
-    // terminator it ends in is some other condition's to fold.
-    let folded: HashSet<String> = fu
-        .sccp
-        .constant_branches
-        .iter()
-        .filter(|cb| cb.kind != BranchFactKind::Selected)
-        .map(|cb| cb.block.clone())
-        .collect();
-
     for (bn, block) in &fu.cfg.blocks {
-        // `folded` holds block *names* (from each `ConstantBranch.block`);
-        // resolve the iterated `BlockId` to its name to test membership.
-        if folded.contains(fu.cfg.block_name(*bn)) {
+        if folded.contains(bn) {
             continue;
         }
         let Some(Terminator::Branch {
@@ -174,23 +165,15 @@ fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
 
         // Cascade: substitute → strength-reduce → strlen → streq →
         // instcombine, with an O101 fold short-circuit.
-        let sub = substitute_expr_constants_for_execution(
-            inner,
-            &constants,
-            ctx.dialect,
-            &tcl_binding::native_numeric::SourceOperandProofs::new(),
-        );
-        let working = if sub.changed {
-            sub.text.clone()
-        } else {
-            inner.to_owned()
-        };
+        let substituted =
+            ctx.with_constant_operands(&branch_original_expression(ctx, inner), inner, &constants);
+        let working = substituted.as_deref().unwrap_or(inner);
 
         // O101: if constant propagation makes the whole condition fold to a
         // literal (`if {$flag > 0}` with `flag == 1` → `1`), emit the fold in
         // preference to the partial-canonicalisation codes.
-        if sub.changed
-            && let Some(folded) = try_fold_expr(&working, ctx.rewrite_folds())
+        if substituted.is_some()
+            && let Some(folded) = try_fold_expr(working, ctx.rewrite_folds())
             && folded != inner
             && branch_execution_equivalent(ctx, inner, &folded, &constants, binding_span)
         {
@@ -204,9 +187,8 @@ fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
         }
 
         let Some((code, message, final_text)) = branch_cascade(
-            &working,
-            sub.changed,
-            &sub.text,
+            working,
+            substituted.is_some(),
             &numeric,
             ctx.dialect,
             original_branch_strlen(ctx, inner, binding_span),
@@ -221,11 +203,25 @@ fn propagate_into_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
             &constants,
             binding_span,
         ) {
-            report_unproved_string_comparison(ctx, code, binding_span);
+            // The substitution stands where its simplification does not.
+            if let Some(substituted) = &substituted {
+                ctx.report(propagated_constants(span, rewrap(substituted)));
+            } else {
+                report_unproved_string_comparison(ctx, code, binding_span);
+            }
             continue;
         }
         ctx.report(Optimisation::new(code, message, span, rewrap(&final_text)));
     }
+}
+
+fn propagated_constants(span: tcl_lexer::Span, replacement: String) -> Optimisation {
+    Optimisation::new(
+        DiagCode::O100,
+        "Propagate constants into branch expression",
+        span,
+        replacement,
+    )
 }
 
 /// Exact written condition and its native expression binding extent.
@@ -440,8 +436,7 @@ fn original_branch_strlen(
 /// so a pure substitution (no further simplification) still emits O100.
 fn branch_cascade(
     working: &str,
-    sub_changed: bool,
-    sub_text: &str,
+    substituted: bool,
     numeric: &OperandTypes,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     strlen: Option<String>,
@@ -466,11 +461,11 @@ fn branch_cascade(
             combined,
         ));
     }
-    if sub_changed {
+    if substituted {
         return Some((
             DiagCode::O100,
             "Propagate constants into branch expression",
-            sub_text.to_owned(),
+            working.to_owned(),
         ));
     }
     None
@@ -486,7 +481,14 @@ fn is_switch_dispatch_cond(cond: &ExprNode) -> bool {
     )
 }
 
-fn fold_constant_branches(ctx: &mut PassContext<'_>, unit: &CompilationUnit, fu: &FunctionUnit) {
+/// Write each decided condition as its truth value, and return the blocks
+/// whose condition was rewritten.
+fn fold_constant_branches(
+    ctx: &mut PassContext<'_>,
+    unit: &CompilationUnit,
+    fu: &FunctionUnit,
+) -> HashSet<BlockId> {
+    let mut rewritten = HashSet::new();
     // No trace/alias filtering needed: `fu.sccp.constant_branches` is
     // derived entirely from `sccp()`'s own lattice `values`, and `sccp()`
     // itself already forces a traced or frame-aliased variable's lattice
@@ -499,6 +501,8 @@ fn fold_constant_branches(ctx: &mut PassContext<'_>, unit: &CompilationUnit, fu:
         .sccp
         .constant_branches
         .iter()
+        // A `Selected` fact is no branch: its block holds a statement, and the
+        // terminator it ends in is some other condition's to fold.
         .filter(|cb| cb.kind != BranchFactKind::Selected)
     {
         let Some(block) = fu.cfg.block_by_name(&cb.block) else {
@@ -565,7 +569,9 @@ fn fold_constant_branches(ctx: &mut PassContext<'_>, unit: &CompilationUnit, fu:
             span,
             replacement,
         ));
+        rewritten.insert(block_id);
     }
+    rewritten
 }
 
 /// Return `true` when a constant-branch is the synthetic

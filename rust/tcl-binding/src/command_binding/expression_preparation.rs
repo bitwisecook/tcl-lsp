@@ -1282,6 +1282,9 @@ impl SourceCommandBindings {
         state: &ModuleCommandBindings,
         context: SourceExecutionContext<'_>,
     ) {
+        if !self.declared_frame_observation.keeps(&state.variable_frame) {
+            return;
+        }
         // Preparation and reached operands may shimmer shared native values,
         // including expression operands of control handlers. Retain their
         // bytes/cell identities while withdrawing unproved representation.
@@ -1439,7 +1442,8 @@ impl SourceCommandBindings {
                 )
             }
             ExpressionPreparationProof::Unknown => {
-                Arc::make_mut(&mut state.source_variables).invalidate_shared_representations();
+                // The compiler converts objects and runs no code of theirs.
+                Arc::make_mut(&mut state.source_variables).coerce_representations_for_values(None);
                 if self.declaration_preview_depth == 0 {
                     self.expression_preparations.insert(invocation, None);
                 }

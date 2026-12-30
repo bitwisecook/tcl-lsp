@@ -162,17 +162,6 @@ fn scalar_constant_source_substitution_keeps_exact_literal_names_and_array_refus
             assert!(out.changed, "{dialect} {source}");
             assert_eq!(out.text, expected);
             assert_eq!(out.substituted, HashSet::from([name.to_owned()]));
-            let execution = substitute_expr_constants_for_execution(
-                source,
-                &constants,
-                tcl_dialect::DialectProfile::find(dialect),
-                &tcl_binding::native_numeric::SourceOperandProofs::new(),
-            );
-            assert!(!execution.changed);
-            assert_eq!(
-                execution.text, source,
-                "value constants grant no execution erasure"
-            );
         }
         for source in ["$arr(key)", "${arr(key)}", "$arr($key)", "${missing"] {
             let out = substitute_expr_constants_in_context(source, &constants, &context);

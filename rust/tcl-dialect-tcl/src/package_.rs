@@ -416,6 +416,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "forget",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         state_transitions: tcl_registry::knowledge::Knowledge::Partial(package_descriptor(
             forget_transitions,
         )),
@@ -437,6 +440,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "ifneeded",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         evaluation_contexts: Some(tcl_registry::evaluation_context::EvaluationContextSpec {
             roles: &[tcl_registry::evaluation_context::RoleEvaluationContext {
                 roles: &[ArgRole::Body],
@@ -482,6 +488,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "names",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         arity: Arity::exact(0),
         detail: "Returns a list of the names of all packages in the interpreter for which a version has been provided (via package provide) or for which a package ifneeded script is available. The order of elements in the list is arbitrary.",
         synopsis: "package names",
@@ -493,6 +502,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "prefer",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         state_transitions: tcl_registry::knowledge::Knowledge::Partial(package_descriptor(
             prefer_transitions,
         )),
@@ -502,6 +514,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         return_type: Some(TclType::String),
         arg_values: &[(0, PREFER_VALUES)],
         closed_value_args: &[0],
+        arg_values_accept_prefix: true,
         // The setter form writes interpreter-global state that every later
         // `package require` in *any* file reads — which release it selects
         // when the best acceptable version is a prerelease.
@@ -512,6 +525,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "present",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         arity: Arity::at_least(1),
         arity_windows: const {
             &[tcl_registry::arity::ArityWindow {
@@ -550,6 +566,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "provide",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         source_package_query: Some(
             tcl_registry::source_navigation::SourcePackageQuery::ProvidedVersion,
         ),
@@ -575,6 +594,10 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "require",
+        // tclsh 8.5 to 9.1: any other code from the loaded script is an error.
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         source_package_query: Some(
             tcl_registry::source_navigation::SourcePackageQuery::RequiredVersion,
         ),
@@ -647,6 +670,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "vcompare",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         arity: Arity::exact(2),
         detail: "Compares the two version numbers given by version1 and version2: returns -1 if version1 is earlier, 0 if they are equal, or 1 if version1 is later.",
         synopsis: "package vcompare version1 version2",
@@ -658,6 +684,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "versions",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         arity: Arity::exact(1),
         detail: "Returns a list of all the version numbers of package for which information has been provided by package ifneeded commands — a package known only via package provide, with no matching ifneeded entry, is not included.",
         synopsis: "package versions package",
@@ -669,6 +698,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "vsatisfies",
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         source_package_query: Some(
             tcl_registry::source_navigation::SourcePackageQuery::VersionSatisfies,
         ),

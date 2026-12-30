@@ -18,15 +18,38 @@
 
 //! What a registration's value is certain to be, whatever the commands in it find.
 
-use super::{Guards, Says, unbraced};
+use super::{Guards, Says, is_constraint_char, unbraced};
 use tcl_binding::existence_query::QueryReading;
 use tcl_binding::var_refs::command_subst_texts_with_config;
+use tcl_lexer::Span;
 use tcl_registry::Traits;
 use tcl_registry::completion::{CompletionBoundary, CompletionCode};
 use tcl_registry::registry::ExactInvocationCompletion;
 use tcl_source::segment::SegmentedCommand;
+use tcl_syntax::word_rules::WordValueRules;
 
 impl Guards<'_> {
+    /// Whether `guard` is a list of constraints one of which is certain to be
+    /// registered as false.
+    pub(super) fn never_admits(&self, guard: Span) -> bool {
+        let at = guard.start();
+        let text = unbraced(self.slice(guard));
+        let listed = |c: char| is_constraint_char(c) || c.is_whitespace();
+        let rules = WordValueRules::of_profile(self.registry.profile());
+        text.chars().all(listed)
+            && rules.split_list_tolerant(text).iter().any(|constraint| {
+                let made = self.registrations(constraint, at, self.is_deferred(at));
+                !made.is_empty()
+                    && made.iter().all(|&(id, value)| {
+                        let definer = &self.index().definers[id];
+                        definer.is_sure()
+                            && value.is_some_and(|value| {
+                                self.settled_truth(value, definer.start()) == Some(false)
+                            })
+                    })
+            })
+    }
+
     /// Whether the value word `value`, substituted at `at`, is certain to be
     /// true, or false. `None` where that is in question.
     pub(super) fn settled_truth(&self, value: &str, at: u32) -> Option<bool> {

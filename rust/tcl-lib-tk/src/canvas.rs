@@ -355,7 +355,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-relief",
-        value: OptionValue::enumerated(super::common::RELIEF, true, "relief"),
+        value: OptionValue::enumerated_by_prefix(super::common::RELIEF, "relief"),
         detail: "3-D effect: flat, groove, raised, ridge, solid, or sunken.",
         surface: None,
         aliases: &[],

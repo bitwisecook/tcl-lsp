@@ -203,7 +203,7 @@ fn apply_shared_option(
         use crate::command::native_ensemble_objects::NativeEnsembleRoot;
         use tcl_cmd_core::ensemble::{EnsembleObjectRole, SharedOption};
         let protocol = vm
-            .native_invocation_dialect()
+            .storage_dialect()
             .native_string_materialization(None)
             .ok_or_else(|| vm.refuse_host_command("ensemble original configured objects".into()))?
             .protocol();
@@ -694,10 +694,7 @@ fn ensemble_configuration_snapshot(
     def: &crate::command::EnsembleDef,
     options: tcl_native_model::native_ensemble::NativeEnsembleConfigurationProtocol,
 ) -> Completion<Value> {
-    let Some(recipe) = vm
-        .native_invocation_dialect()
-        .native_string_materialization(None)
-    else {
+    let Some(recipe) = vm.storage_dialect().native_string_materialization(None) else {
         return vm.refuse_host_command("ensemble configuration List recipe".into());
     };
     let mut pairs = Vec::new();
@@ -738,7 +735,7 @@ pub(super) fn ensemble_option_value(
         return Ok(original);
     }
     let recipe = vm
-        .native_invocation_dialect()
+        .storage_dialect()
         .native_string_materialization(None)
         .ok_or(tcl_syntax::value::ValueError::CommandProtocolUnavailable(
             "ensemble configuration original values",

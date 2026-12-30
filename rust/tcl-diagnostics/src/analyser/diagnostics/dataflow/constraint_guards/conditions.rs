@@ -25,8 +25,10 @@ use std::rc::Rc;
 use tcl_binding::existence_query::{ExistenceKind, QueryReading};
 use tcl_expr::ast::{BinOp, ExprNode, UnaryOp, expr_text};
 use tcl_registry::Traits;
+use tcl_registry::clause_grammar::ClauseTiming;
 use tcl_registry::facts::FactView as Registry;
 use tcl_source::limits::{MAX_BRACKET_TEXT_DEPTH, MAX_EXPR_NODE_DEPTH};
+use tcl_source::segment::SegmentedCommand;
 use tcl_syntax::word_rules::WordValueRules;
 use tcl_values::expr::{FoldPolicy, constant_condition};
 
@@ -293,20 +295,20 @@ impl Guards<'_> {
         namespace: &str,
     ) -> Option<bool> {
         let config = self.analyser.lexer_config();
-        let mut text = unbraced(value).to_owned();
-        if let Some(command) = self.bracketed_command(value)
-            && let [head, body] = command.texts.as_slice()
-            && self
-                .builtin(head, at)
-                .is_some_and(|spec| spec.traits.contains(Traits::EXPR_CONCATENATES_ARGS))
-        {
-            text.clone_from(body);
-        }
+        let text = self
+            .bracketed_command(value)
+            .and_then(|command| self.expression_of(&command, at))
+            .unwrap_or_else(|| unbraced(value).to_owned());
         let expr = tcl_expr::expr::parser::parse_expr_for_profile(&text, self.registry.profile());
         let queries = QueryReading::for_authored_text(self.registry, config);
         let mut atoms = Vec::new();
         bound_atoms(&expr, holds, &mut atoms, 0);
         atoms.into_iter().find_map(|(atom, bound)| {
+            let divisor = self.divisor_of_caught(atom, at);
+            let (atom, bound) = match &divisor {
+                Some(divisor) => (divisor, !bound),
+                None => (atom, bound),
+            };
             let query = queries.in_expr(atom)?;
             let ExprNode::Command { text, .. } = atom else {
                 return None;
@@ -318,6 +320,48 @@ impl Guards<'_> {
                 && containers(&name[0]).any(|name| name == place))
             .then_some(!bound)
         })
+    }
+
+    /// The expression `command` evaluates, if all it does is evaluate one.
+    fn expression_of(&self, command: &SegmentedCommand, at: u32) -> Option<String> {
+        let [head, body] = command.texts.as_slice() else {
+            return None;
+        };
+        self.builtin(head, at)?
+            .traits
+            .contains(Traits::EXPR_CONCATENATES_ARGS)
+            .then(|| body.clone())
+    }
+
+    /// What `[catch {expr {1/$divisor}}]` divides by: the call is true where
+    /// that is zero.
+    fn divisor_of_caught(&self, atom: &ExprNode, at: u32) -> Option<ExprNode> {
+        let command = self.bracketed_command(&expr_text(atom))?;
+        let [head, script] = command.texts.as_slice() else {
+            return None;
+        };
+        self.builtin(head, at)?;
+        self.registry
+            .clause_plan(head, &[script])?
+            .clauses
+            .iter()
+            .any(|clause| clause.timing == ClauseTiming::Protected)
+            .then_some(())?;
+        let [inner] = self.commands(script, 0).try_into().ok()?;
+        let text = self.expression_of(&inner, at)?;
+        let expr = tcl_expr::expr::parser::parse_expr_for_profile(&text, self.registry.profile());
+        let ExprNode::Binary {
+            op: BinOp::Div,
+            left,
+            right,
+        } = expr
+        else {
+            return None;
+        };
+        // A float divides by zero without an error.
+        matches!(&*left, ExprNode::Literal { text, .. }
+            if text.bytes().all(|digit| digit.is_ascii_digit()))
+        .then_some(*right)
     }
 }
 

@@ -47,6 +47,7 @@ pub(crate) fn rebase_function_unit(fu: &mut FunctionUnit, delta: i64) {
     }
     fu.invalidate_semantic_values();
     tcl_ir::rebase::rebase_function(&mut fu.cfg, delta);
+    fu.cfg.facts.rebase_offsets(delta);
     // SSA holds its own clones of the IR statements; some emitters read spans
     // from them (`stmt.statement.span()`), so rebase those too.
     for block in fu.ssa.blocks.values_mut() {

@@ -150,19 +150,23 @@ fn fold_return_expression(
     ctx: &PassContext<'_>,
     expression: &tcl_expr::ast::ExprNode,
     constants: &std::collections::HashMap<String, String>,
-    span: tcl_lexer::Span,
+    module: &tcl_binding::command_binding::ir::Module,
+    (statement, tokens): (&Statement, Option<&CommandTokens>),
 ) -> Option<String> {
-    let env = constants
-        .iter()
-        .map(|(name, value)| {
-            (
-                name.clone(),
-                tcl_values::expr::EnvValue::text(value.as_str()),
-            )
-        })
-        .collect::<tcl_values::expr::Env>();
-    let value = ctx.eval_expression_at(expression, &env, span)?;
-    let folded = tcl_values::expr::format_tcl_value_with_policy(&value, ctx.fold_policy())?;
+    let braced = || {
+        let Statement::Return {
+            value_word: Some(tcl_source::words::WordExpr::CommandSubstitution { source, .. }),
+            ..
+        } = statement
+        else {
+            return None;
+        };
+        let calls = retained_substitution_calls(tokens?, module, ctx.registry?)?;
+        retained_call_at(&calls, source.span.start())
+            .map(super::command_substitution_folds::is_one_braced_argument)
+    };
+    let braced = braced().unwrap_or(false);
+    let folded = ctx.folded_expression_text(expression, constants, statement.span(), braced)?;
     (!folded.contains(['$', '['])).then_some(folded)
 }
 
@@ -175,7 +179,6 @@ pub(super) fn try_fold_return_terminator(
     tokens: Option<&CommandTokens>,
 ) {
     let Statement::Return {
-        span,
         value,
         value_word,
         expr,
@@ -184,7 +187,6 @@ pub(super) fn try_fold_return_terminator(
     else {
         return;
     };
-    let span = *span;
     let value = value.as_deref();
     let expr = expr.as_ref();
 
@@ -225,7 +227,8 @@ pub(super) fn try_fold_return_terminator(
     }
 
     if let Some(expression) = expr
-        && let Some(folded) = fold_return_expression(ctx, expression, constants, span)
+        && let Some(folded) =
+            fold_return_expression(ctx, expression, constants, module, (statement, tokens))
         && let Some((rewrite_span, replacement)) = tokens
             .and_then(|tokens| original_return_value_replacement(ctx, statement, tokens, &folded))
     {

@@ -78,6 +78,7 @@ impl<'a> RenameWalk<'a> {
             version_counter: HashMap::new(),
             stacks: HashMap::new(),
             source_may_calls: func.facts.source_may_calls.clone(),
+            calls_that_never_run: func.facts.calls_that_never_run.clone(),
             scanner: VarReferenceScanner::with_config(
                 VarScanOptions {
                     include_var_read_roles: (standalone_owner && metadata.is_none())
@@ -196,12 +197,19 @@ impl<'a> RenameWalk<'a> {
             context,
             registry,
         ));
+        let never_runs = self
+            .points
+            .source_tokens_at(point.0, point.1)
+            .and_then(tcl_binding::dynamic_names::call_start)
+            .is_some_and(|start| self.calls_that_never_run.contains(&start));
         self.preserve_unknown_read_liveness(
             &raw_classified,
             context,
             registry,
-            self.points
-                .source_arguments_unknown_at(point.0, point.1, registry),
+            !never_runs
+                && self
+                    .points
+                    .source_arguments_unknown_at(point.0, point.1, registry),
             &mut classified,
         );
         self.retain_statement_symbols(

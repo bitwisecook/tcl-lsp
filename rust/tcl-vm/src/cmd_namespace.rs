@@ -896,10 +896,7 @@ fn ns_text_op(vm: &mut Vm, rest: &[Value], tail: bool) -> Completion<Value> {
             },
             NativeNamespaceTextResult::Counted(bytes) => Value::from_native_string_bytes(bytes),
             NativeNamespaceTextResult::Append(bytes) => {
-                let Some(append) = vm
-                    .native_invocation_dialect()
-                    .native_object_append_protocol(None)
-                else {
+                let Some(append) = vm.object_append_protocol() else {
                     return vm.refuse_host_command(
                         "namespace text append protocol is unavailable".into(),
                     );

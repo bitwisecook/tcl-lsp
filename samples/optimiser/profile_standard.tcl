@@ -8,9 +8,9 @@
 # --- Readability candidates (O111, O114, O115, O117, O120) ---
 
 # O114: incr idiom
-set count 0
+set count [llength $argv]
 incr count
-puts 1
+puts $count
 
 # O117: string length check -> eq ""
 proc is_empty {s} {
@@ -27,10 +27,7 @@ proc greet {name} {
     }
 }
 
-# O115: redundant nested expr.  O115 unwraps this `return` body — it is not
-# limited to branch conditions.  Only `aggressive` rewrites it *here*, and the
-# reason is elsewhere in this file: the `factorial` stanza below stops O115
-# being reported at all in a single pass (see README.md).
+# O115: redundant nested expr, in a `return` body as in a branch condition.
 proc double_expr {x} {
     return [expr {$x * 2}]
 }
@@ -42,13 +39,14 @@ proc add {a b} {
 }
 
 proc passthrough {x} {
-    return 42
+    return $x
 }
 
 set timeout 30
+set request_count [llength $argv]
 set half 15
 set threshold 40
-set candidate [expr {$request_count + 1 + 2}]
+set candidate [expr {$request_count + 3}]
 set route 42
 
 # O116: fold constant list
@@ -59,7 +57,7 @@ set second beta
 
 # O113: strength reduction
 proc square {r} {
-    return [expr {$r * $r}]
+    return [expr {$r ** 2}]
 }
 
 # --- Pattern recognition (O104, O119) ---
@@ -72,7 +70,9 @@ proc build_banner {} {
 
 # O119: pack consecutive sets into lassign
 proc init_vars {} {
-    lassign {1 2 3} a b c
+    set a 1
+    set b 2
+    set c 3
     list 1 2 3
 }
 
@@ -110,9 +110,7 @@ proc format_name {first last} {
 # --- Recursion transforms (O121, O122, O123) ---
 
 # O122: every self-call is in tail position and passes one argument per
-# parameter, so the whole proc becomes a `while {1}` loop. Overlap selection
-# prefers it over the per-site O121 `tailcall` rewrite covering the same
-# range. See README.md and `tail_call_loop_conversion_o122`.
+# parameter. See README.md for why it is left as written.
 proc factorial {n {acc 1}} {
     if {$n <= 1} {
         return $acc
@@ -130,31 +128,22 @@ proc sum_list {lst} {
 
 
 # -------------
-# optimised: 27 rewrite(s)
-# O102  Forward literal load of 'count' from its single reaching definition
-# O114  Use incr instead of set/expr
-# O100  Inline the constant value of 'count' proved at this read
-# O117  Simplify string length zero-check
-# O120  Use eq/ne for string comparison
-# O115  Remove redundant nested expr
-# O100  Fold return of constant variable
-# O100  Propagate constant and fold
-# O102  Forward literal load of 'timeout' from its single reaching definition
-# O100  Propagate constant and fold
-# O102  Forward literal load of 'timeout' from its single reaching definition
-# O103  Fold pure-proc call to '::passthrough' to its constant return
-# O116  Fold constant list command
-# O118  Fold constant lindex command
-# O110  Simplify expression (instcombine)
-# O104  Remove dead intermediate string write
-# O104  Remove dead intermediate string write
-# O104  Fold write-only string build chain
-# O119  Remove packed set (moved to lassign)
-# O119  Remove packed set (moved to lassign)
-# O119  Pack set statements into lassign
-# O102  Forward literal load of 'a' from its single reaching definition
-# O102  Forward literal load of 'b' from its single reaching definition
-# O102  Forward literal load of 'c' from its single reaching definition
+# optimised: 18 rewrite(s)
+# O102  Forward literal load of 'rolling' from its single reaching definition
 # O102  Forward literal load of 'stale' from its single reaching definition
-# O102  Forward literal load of 'rolling' from its single reaching definition
-# O102  Forward literal load of 'rolling' from its single reaching definition
+# O102  Forward literal load of 'c' from its single reaching definition
+# O102  Forward literal load of 'b' from its single reaching definition
+# O102  Forward literal load of 'a' from its single reaching definition
+# O104  Fold write-only string build chain
+# O104  Remove dead intermediate string write
+# O104  Remove dead intermediate string write
+# O118  Fold constant builtin command substitution
+# O116  Fold constant builtin command substitution
+# O103  Fold pure-proc call to '::passthrough' to its constant return
+# O110  Simplify expression (instcombine)
+# O101  Fold constant expression
+# O101  Fold constant expression
+# O115  Remove redundant nested expr
+# O120  Use eq/ne for string comparison
+# O117  Simplify string length zero-check
+# O114  Use incr instead of set/expr

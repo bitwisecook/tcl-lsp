@@ -578,6 +578,10 @@ fn binary_scan_arg_roles(argument_count: usize) -> Vec<(u8, ArgRole)> {
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "binary",
+        // tclsh 8.4 to 9.1: finishes normally or raises an error.
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         evaluation_contexts: Some(tcl_registry::evaluation_context::EvaluationContextSpec::CALLER),
         // Native compileProc registration: pinned C Tcl 8.4.20–9.1.0 tclBasic.c.
         native_compilation: Some(tcl_registry::native_compilation::NativeCompilationSpec {

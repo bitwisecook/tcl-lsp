@@ -101,6 +101,13 @@ pub(crate) struct NativeOperationCurrency {
     /// The interpreter's compile-service generation at capture.
     compiler_generation: u64,
 }
+/// Which configuration of an interpreter an operation belongs to.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) struct ConfigurationGeneration {
+    selected: Option<u64>,
+    authorised: Option<u64>,
+}
+
 /// Opaque readonly currentness; it exposes no entered or saved currency door.
 /// Original authored operations may retain this even when entry is absent.
 pub(crate) struct OriginalOperationObservation {
@@ -116,6 +123,22 @@ impl OriginalOperationObservation {
     }
     pub(crate) fn check(&self, vm: &mut Vm) -> Result<(), CmdError> {
         self.original.check(vm)
+    }
+
+    /// The interpreter's configuration generation and the one this operation
+    /// is authorised at.
+    pub(super) fn configuration_generation(&self) -> ConfigurationGeneration {
+        ConfigurationGeneration {
+            selected: self.original.owner.generation.get(),
+            authorised: self.original.authorised_generation.get(),
+        }
+    }
+
+    /// Return to the configuration `previous` numbered, once its inputs are
+    /// back in place, so the operations entered under it stay current.
+    pub(super) fn restore_configuration_generation(&self, previous: ConfigurationGeneration) {
+        self.original.owner.generation.set(previous.selected);
+        self.original.authorised_generation.set(previous.authorised);
     }
 
     /// Advance only at the actual measured-input publication point. Cache

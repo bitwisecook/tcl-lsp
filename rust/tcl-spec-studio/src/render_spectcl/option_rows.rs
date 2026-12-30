@@ -156,6 +156,9 @@ pub(super) fn option_row(out: &mut Out, ctx: &mut Ctx<'_>, option: &Value) {
         if value["closed"].as_bool() == Some(true) {
             row.push("-closed".to_owned());
         }
+        if value["values_accept_prefix"].as_bool() == Some(true) {
+            row.push("-accept-prefix".to_owned());
+        }
         if let Some(domain) = integer_domain_word(&value["integer"]) {
             row.push("-integer".to_owned());
             row.push(domain);

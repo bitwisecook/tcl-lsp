@@ -58,7 +58,7 @@ fn cmd_trace(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 "wrong # args: should be \"trace option ?arg ...?\"",
             );
         };
-        let protocol = vm.actual_native_string_protocol();
+        let protocol = option_declaration(vm);
         let option = match core_trace::resolve_option_original(vm, sub, protocol) {
             Ok(o) => o,
             Err(e) => return vm.cmd_error(e),
@@ -82,6 +82,20 @@ fn cmd_trace(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return crate::command::completion_from_cmd_error(vm, error);
     }
     reached
+}
+
+/// The release whose option table `trace` reads: the engine's own, or the older
+/// one of an authored dialect, whose legacy spellings 9.0 retired.
+fn option_declaration(vm: &Vm) -> Option<tcl_syntax::native_string::NativeStringProtocol> {
+    use tcl_syntax::native_string::NativeStringProtocol;
+    let engine = vm.actual_native_string_protocol();
+    let authored = vm.logical_execution_profile().runtime_version();
+    match (engine, authored) {
+        (Some(NativeStringProtocol::C(own)), Some(authored)) => {
+            Some(NativeStringProtocol::C(own.min(authored)))
+        }
+        _ => engine,
+    }
 }
 
 /// `trace add|remove TYPE name opList command` (the `sub` word is echoed in the

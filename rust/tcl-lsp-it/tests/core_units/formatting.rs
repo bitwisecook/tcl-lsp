@@ -1115,6 +1115,29 @@ fn enforce_braced_variables_rewrites_dollar_refs() {
     );
 }
 
+/// Each word means something else in the other form.
+#[test]
+fn issue_3603_enforced_braces_keep_what_a_word_means() {
+    super::install_surfaces();
+    let config = FormatterConfig {
+        enforce_braced_variables: true,
+        enforce_braced_expr: true,
+        ..FormatterConfig::default()
+    };
+    for source in [
+        "puts $b($k)\n",
+        "expr \"$a + 1\"\n",
+        "expr {$a} + 1\n",
+        "expr $a\\ +1\n",
+        "if $a\\ >1 {\n    puts 1\n}\n",
+    ] {
+        let formatted = fmt_with(source, &config);
+        let words = |text: &str| text.replace("${a}", "$a");
+        assert_eq!(words(&formatted), source);
+    }
+    assert_eq!(fmt_with("expr $a + 1\n", &config), "expr {${a} + 1}\n");
+}
+
 #[test]
 fn blank_lines_between_procs() {
     super::install_surfaces();

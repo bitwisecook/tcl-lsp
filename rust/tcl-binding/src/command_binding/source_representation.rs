@@ -269,16 +269,13 @@ pub(super) fn unobserved_read_result(
     access: &Place,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> SourceOutcomes {
+    use tcl_registry::completion::CompletionCode;
+    use tcl_registry::completion_route::InvocationCompletionRoute as Route;
     if state
         .source_variables
         .read_is_definitely_missing(access, registry)
     {
-        return SourceOutcomes::invocation(
-            state,
-            tcl_registry::completion_route::InvocationCompletionRoute::Tcl(
-                tcl_registry::completion::CompletionCode::Error,
-            ),
-        );
+        return SourceOutcomes::invocation(state, Route::Tcl(CompletionCode::Error));
     }
     let mut outcomes = if let Some(value) =
         state.source_variables.literal_contents_at(access, registry)
@@ -299,9 +296,10 @@ pub(super) fn unobserved_read_result(
     } else if state.source_variables.read_produces_value(access, registry) {
         SourceOutcomes::normal(state)
     } else {
+        // A trace that ends with any other code makes the read an error.
         SourceOutcomes::invocation(
             state,
-            tcl_registry::completion_route::InvocationCompletionRoute::Unknown,
+            Route::TclAlternatives(&[CompletionCode::Ok, CompletionCode::Error]),
         )
     };
     if state.source_variables.read_produces_value(access, registry) {

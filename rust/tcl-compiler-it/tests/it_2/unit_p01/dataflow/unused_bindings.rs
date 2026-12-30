@@ -578,3 +578,54 @@ fn w214_is_silent_for_an_unterminated_procedure_body_2579() {
     }
     assert!(codes("proc p {a b} {\n    return $a\n}\n").contains(&DiagCode::W214));
 }
+/// The text each W211 of `src` underlines.
+fn unused_at(src: &str) -> Vec<&str> {
+    let mut spans: Vec<_> = analyse(src, "tcl8.6")
+        .diagnostics
+        .iter()
+        .filter(|d| d.code == DiagCode::W211)
+        .map(|d| d.span)
+        .collect();
+    spans.sort_by_key(|span| span.start());
+    spans.iter().map(|span| &src[span.as_range()]).collect()
+}
+#[test]
+fn w211_a_script_handed_over_sets_a_variable_nothing_uses_3476() {
+    crate::install_surfaces();
+    let helper = "proc h {b} {uplevel 1 $b}\n";
+    let listed = "eval [list set unused 5]";
+    for (src, at) in [
+        (format!("proc p {{}} {{{listed}; return 1}}"), listed),
+        (
+            "proc p {} {uplevel 0 [list incr unused]; return 1}".to_owned(),
+            "uplevel 0 [list incr unused]",
+        ),
+        (
+            format!("{helper}proc p {{}} {{h {{{listed}}}; return 1}}"),
+            listed,
+        ),
+        (
+            format!("{helper}proc p {{}} {{h {{set unused 5}}; return 1}}"),
+            "unused",
+        ),
+        (listed.to_owned(), listed),
+    ] {
+        assert_eq!(unused_at(&src), [at], "{src}");
+    }
+    for src in [
+        "proc p {} {eval [list set a 5]; return $a}",
+        "proc p {} {eval [list set a 5]; puts \"is $a\"}",
+        "proc p {} {eval [list set a 5]; set n a; return [set $n]}",
+        "proc p {} {eval [list set a 5]; return [info locals]}",
+        "proc p {} {eval [list set a 5]; return [subst {$a}]}",
+        "proc p {x} {eval [list set a 5]; eval $x}",
+        "proc p {} {global a; eval [list set a 5]}",
+        "proc p {} {eval [list set ::a 5]}",
+        "proc p {} {eval [list set a 5]; command_from_elsewhere}",
+        "proc r {} {upvar 1 a q; return $q}\nproc p {} {eval [list set a 5]; return [r]}",
+        "proc h {b} {uplevel 1 $b}\nproc p {} {h {set a 5; set b $a}; return $b}",
+        "proc h {b} {uplevel 1 $b; return 1}\nproc p {} {h {set a 5}; return 1}",
+    ] {
+        assert_eq!(unused_at(src), Vec::<&str>::new(), "{src}");
+    }
+}

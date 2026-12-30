@@ -21,7 +21,6 @@
 
 use tcl_analysis::expression_rewrite::*;
 use tcl_binding::math_function_binding::ExpressionMathBindings;
-use tcl_values::expr::TclValue;
 use tcl_values::expr::{Env, FoldPolicy};
 
 fn witness(
@@ -103,11 +102,12 @@ fn a_contents_only_replacement_follows_the_result_recipe() {
 // tclsh 8.6.18 and 9.0.4: `expr {$a + 2}` is 18 for `set a 0x10`, 3 for
 // `set a " 1 "` and 3.5 for `set a 1.5`; the operand keeps its string.
 #[test]
-fn a_converted_operand_admits_an_integer_fold_and_not_a_double() {
+fn a_converted_operand_admits_a_fold() {
     crate::install_surfaces();
     for (source, folded) in [
         ("set a 0x10\nset c [expr {$a + 2}]\nputs $c\n", "18"),
         ("set a \" 1 \"\nset c [expr {$a + 2}]\nputs $c\n", "3"),
+        ("set a 1.5\nset c [expr {$a + 2}]\nputs $c\n", "3.5"),
     ] {
         let optimised = optimised_8_6(source);
         assert!(
@@ -116,36 +116,12 @@ fn a_converted_operand_admits_an_integer_fold_and_not_a_double() {
             "{source:?} -> {optimised:?}"
         );
     }
-    let double = optimised_8_6("set a 1.5\nset c [expr {$a + 2}]\nputs $c\n");
-    assert!(!double.contains("3.5"), "{double:?}");
+    let precision = optimised_8_6("set tcl_precision 3\nputs [expr {1.0 / 3}]\n");
+    assert!(precision.contains("[expr {1.0 / 3}]"), "{precision:?}");
     let traced = optimised_8_6(
         "trace add variable a read {apply {args {}}}\nset a 1\nset c [expr {$a + 2}]\nputs $c\n",
     );
     assert!(traced.contains("[expr {$a + 2}]"), "{traced:?}");
-}
-
-#[test]
-fn a_double_comparison_or_normalised_result_keeps_its_operation() {
-    crate::install_surfaces();
-    for version in ["tcl8.6", "tcl9.0"] {
-        // 8.6: with `tcl_precision 3` set before its string is generated,
-        // `expr {$a / 3.0}` reads back as 0.333 and the literal as
-        // 0.3333333333333333.
-        for (expression, value) in [
-            ("$a / 3.0", TclValue::Float(1.0 / 3.0)),
-            ("1.0 + $a", TclValue::Float(2.0)),
-            ("$a == 1", TclValue::Int(1)),
-            ("$a < 2", TclValue::Int(1)),
-            ("!$a", TclValue::Int(0)),
-            ("$a", TclValue::Int(1)),
-        ] {
-            assert_eq!(
-                contents_only_result_equivalence(&witness(version, expression), &value),
-                Err(ExpressionRewriteDecline::NativeResultAllocation),
-                "{version} {expression}"
-            );
-        }
-    }
 }
 
 #[test]
@@ -179,28 +155,25 @@ fn a_pooled_result_cannot_be_replaced_by_numeric_normalisation() {
     );
 }
 
-// tclsh 8.6.18 and 9.0.4, `tcl::unsupported::representation [expr {E}]`
-// with `set a 1`: every arithmetic E below is "a int ... no string
-// representation"; `$a * 1.0` is a double; `$a == 1` is an int.
+// Result objects differ from their literals only in representation, which no
+// program observes; `tcl_precision` is the fold policy's concern.
 #[test]
-fn an_integer_arithmetic_result_may_become_its_literal() {
+fn an_evaluated_result_may_become_its_literal() {
     crate::install_surfaces();
     for version in ["tcl8.6", "tcl9.0"] {
-        for (expression, value) in [
-            ("$a + 2", TclValue::Int(3)),
-            ("$a - 2", TclValue::Int(-1)),
-            ("$a * 2", TclValue::Int(2)),
-            ("$a / 2", TclValue::Int(0)),
-            ("$a ** 2", TclValue::Int(1)),
-            ("0x10 + $a", TclValue::Int(17)),
-            ("0o10 + $a", TclValue::Int(9)),
-            (
-                "$a ** 64 + 2 ** 64",
-                TclValue::Big(num_bigint::BigInt::from(2u8).pow(64) + 1u8),
-            ),
+        for expression in [
+            "$a + 2",
+            "$a / 2",
+            "$a ** 64 + 2 ** 64",
+            "0x10 + $a",
+            "$a / 3.0",
+            "$a == 1",
+            "$a < 2",
+            "!$a",
+            "$a",
         ] {
             assert_eq!(
-                contents_only_result_equivalence(&witness(version, expression), &value),
+                contents_only_result_equivalence(&witness(version, expression)),
                 Ok(()),
                 "{version} {expression}"
             );

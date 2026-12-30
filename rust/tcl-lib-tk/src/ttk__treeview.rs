@@ -250,7 +250,7 @@ const COLUMN_OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-anchor",
-        value: OptionValue::enumerated(super::common::ANCHOR, true, "anchor"),
+        value: OptionValue::enumerated_by_prefix(super::common::ANCHOR, "anchor"),
         detail: "Alignment of cell contents in the column.",
         ..OptionSpec::DEFAULT
     },
@@ -284,7 +284,7 @@ const COLUMN_OPTIONS: &[OptionSpec] = &[
 const HEADING_OPTIONS: &[OptionSpec] = &[
     OptionSpec {
         name: "-anchor",
-        value: OptionValue::enumerated(super::common::ANCHOR, true, "anchor"),
+        value: OptionValue::enumerated_by_prefix(super::common::ANCHOR, "anchor"),
         detail: "Alignment of the heading contents.",
         ..OptionSpec::DEFAULT
     },
@@ -337,7 +337,7 @@ const ITEM_OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-imageanchor",
-        value: OptionValue::enumerated(super::common::ANCHOR, true, "anchor"),
+        value: OptionValue::enumerated_by_prefix(super::common::ANCHOR, "anchor"),
         detail: "Alignment of the item image relative to its text.",
         lifecycle: Lifecycle::introduced_in("9.0"),
         ..OptionSpec::DEFAULT
@@ -404,7 +404,7 @@ const INSERT_OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-imageanchor",
-        value: OptionValue::enumerated(super::common::ANCHOR, true, "anchor"),
+        value: OptionValue::enumerated_by_prefix(super::common::ANCHOR, "anchor"),
         detail: "Alignment of the item image relative to its text.",
         lifecycle: Lifecycle::introduced_in("9.0"),
         ..OptionSpec::DEFAULT
@@ -676,7 +676,7 @@ const TAG_CONFIGURE_OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-imageanchor",
-        value: OptionValue::enumerated(super::common::ANCHOR, true, "anchor"),
+        value: OptionValue::enumerated_by_prefix(super::common::ANCHOR, "anchor"),
         detail: "Alignment of a tagged image.",
         lifecycle: Lifecycle::introduced_in("9.0"),
         ..OptionSpec::DEFAULT

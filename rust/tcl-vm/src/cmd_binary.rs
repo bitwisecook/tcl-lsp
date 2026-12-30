@@ -132,11 +132,7 @@ codec_members!(DECODE_MEMBERS, binary_decode; decode_hex => "hex", decode_base64
 
 /// Retain the selected producer's actual byte-array or string result.
 pub(crate) fn bytes_to_value(vm: &Vm, bytes: &[u8]) -> Value {
-    if vm
-        .native_invocation_dialect()
-        .binary_scripted_ingress()
-        .is_some()
-    {
+    if vm.storage_dialect().binary_scripted_ingress().is_some() {
         return Value::from_string_bytes(bytes);
     }
     if let Some(materialization) = vm.object_materialization()
@@ -151,12 +147,12 @@ pub(crate) fn bytes_to_value(vm: &Vm, bytes: &[u8]) -> Value {
 
 /// Enter the selected native byte conversion door on the actual object.
 fn value_to_bytes(vm: &mut Vm, value: &Value) -> Result<Vec<u8>, Completion<Value>> {
-    let Some(conversion) = vm.native_invocation_dialect().binary_data_conversion() else {
+    let Some(conversion) = vm.storage_dialect().binary_data_conversion() else {
         return Err(
             vm.refuse_host_command("native binary byte conversion is unresolved".to_owned())
         );
     };
-    let Some(protocol) = vm.native_invocation_dialect().native_string_protocol() else {
+    let Some(protocol) = vm.storage_dialect().native_string_protocol() else {
         return Err(
             vm.refuse_host_command("native binary string protocol is unresolved".to_owned())
         );
@@ -204,15 +200,12 @@ fn binary_wrong_args(
         header.push(Value::string(codec));
     }
     let header = vm.rewritten_usage_words(&header);
-    let Some(tail) = vm
-        .native_invocation_dialect()
-        .binary_argument_usage(operation)
-    else {
+    let Some(tail) = vm.storage_dialect().binary_argument_usage(operation) else {
         return vm.refuse_host_command(
             "native binary argument usage protocol is not selected".to_owned(),
         );
     };
-    let Some(protocol) = vm.native_invocation_dialect().usage_protocol(Some(
+    let Some(protocol) = vm.storage_dialect().usage_protocol(Some(
         tcl_native_model::native_usage::LogicalUsageProvider::Tcl84CoreSimulation,
     )) else {
         return vm.refuse_host_command("native argument usage protocol is not selected".to_owned());
@@ -321,7 +314,7 @@ fn cmd_binary_in_original_using(
         "binary",
         BINARY_SUBS,
     );
-    let canon = if vm.native_invocation_dialect().binary_root_dispatch()
+    let canon = if vm.storage_dialect().binary_root_dispatch()
         == Some(tcl_native_model::native_binary_usage::NativeBinaryRootDispatch::Indexed)
     {
         match vm.native_static_option_index_checked(sub, subs, false, "option") {
@@ -538,7 +531,7 @@ fn binary_encode_wrapped_in_original(
                 i += 2;
             }
             EncodeOption::Wrap => {
-                let Some(policy) = vm.native_invocation_dialect().binary_decode_source() else {
+                let Some(policy) = vm.storage_dialect().binary_decode_source() else {
                     return Ok(vm.refuse_host_command(
                         "native binary wrap conversion is unresolved".to_owned(),
                     ));
@@ -733,7 +726,7 @@ fn decode_args(
             });
         }
     };
-    let Some(policy) = vm.native_invocation_dialect().binary_decode_source() else {
+    let Some(policy) = vm.storage_dialect().binary_decode_source() else {
         return Err(
             vm.refuse_host_command("native binary decoder protocol is unresolved".to_owned())
         );
@@ -752,7 +745,7 @@ fn decode_invalid(
     input: &tcl_native_model::native_binary_value::NativeBinaryDecodeInput,
     error: tcl_cmd_core::binary::DecodeError,
 ) -> Completion<Value> {
-    vm.native_invocation_dialect()
+    vm.storage_dialect()
         .binary_decode_error(what, input, error.pos)
         .map_or_else(
             || vm.refuse_host_command("native binary decoder diagnostic is unresolved".to_owned()),
@@ -785,18 +778,16 @@ fn binary_format_with_invocation(
                         ));
                     };
                     let grammar = original.binary_grammar()?;
-                    let conversion = vm
-                        .native_invocation_dialect()
-                        .binary_data_conversion()
-                        .ok_or(tcl_syntax::value::ValueError::CommandProtocolUnavailable(
+                    let conversion = vm.storage_dialect().binary_data_conversion().ok_or(
+                        tcl_syntax::value::ValueError::CommandProtocolUnavailable(
                             "original binary format bytes",
-                        ))?;
-                    let narrowing = vm
-                        .native_invocation_dialect()
-                        .binary_format_conversion()
-                        .ok_or(tcl_syntax::value::ValueError::CommandProtocolUnavailable(
+                        ),
+                    )?;
+                    let narrowing = vm.storage_dialect().binary_format_conversion().ok_or(
+                        tcl_syntax::value::ValueError::CommandProtocolUnavailable(
                             "original binary format narrowing",
-                        ))?;
+                        ),
+                    )?;
                     let syntax = vm.native_invocation_dialect().numbers;
                     let numeric = vm.authored_numeric_context();
                     let fmt_bytes = original.binary_string(vm, fmt)?;
@@ -947,7 +938,7 @@ impl tcl_cmd_core::binary::FormatValueOps for Vm {
     type Value = Value;
 
     fn binary_format_bytes(&mut self, value: &Value) -> Result<Vec<u8>, tcl_cmd_core::CmdError> {
-        let dialect = self.native_invocation_dialect();
+        let dialect = self.storage_dialect();
         let Some(conversion) = dialect.binary_format_conversion() else {
             let _ = self.refuse_host_command(
                 "native binary format byte conversion is unresolved".to_owned(),
@@ -1053,13 +1044,12 @@ fn binary_scan_with_invocation(
                         ));
                     };
                     let grammar = original.binary_grammar()?;
-                    let conversion = vm
-                        .native_invocation_dialect()
-                        .binary_data_conversion()
-                        .ok_or(tcl_syntax::value::ValueError::CommandProtocolUnavailable(
+                    let conversion = vm.storage_dialect().binary_data_conversion().ok_or(
+                        tcl_syntax::value::ValueError::CommandProtocolUnavailable(
                             "original binary scan bytes",
-                        ))?;
-                    let dialect = vm.native_invocation_dialect();
+                        ),
+                    )?;
+                    let dialect = vm.storage_dialect();
                     // Preserve the actual data getter before the format String getter.
                     let data = original.binary_bytes(vm, data_v, conversion, None)?;
                     let fmt = original.binary_string(vm, fmt_v)?;

@@ -284,6 +284,13 @@ impl SourceCommandBindings {
             dispatch_join_memo: super::site_queries::DispatchJoinMemo::default(),
             declaration_flow_cache: super::declaration_flow::SourceDeclarationFlowCache::default(),
             derived_indexes: super::shared_inventory::DerivedIndexes::default(),
+            normal_variable_continuations: SharedSourceInventory::default(),
+            original_variable_invocations: SharedSourceInventory::default(),
+            invocation_normal_results: SharedSourceInventory::default(),
+            rhs_read_store_observations: SharedSourceInventory::default(),
+            conditional_expression_evaluations: SharedSourceInventory::default(),
+            declared_frame_observation:
+                super::declared_frame_view::DeclaredFrameObservation::Declared(None),
             ..conditional.clone()
         };
         for (root, entry) in &entries {
@@ -429,6 +436,7 @@ impl SourceCommandBindings {
         let parent = Arc::clone(&branch.source_variables);
         let frame = deferred_source_frame(root, &mut branch, &parent);
         seed_deferred_inputs(&mut branch, root, &frame, registry);
+        self.declared_frame_observation.enter(&frame);
         if let Some((parent, argument, script)) = &root.executed_script {
             self.record_executed_script(parent.clone(), *argument, script.clone(), None, None);
             if let Some((origin, span)) = &root.executed_word {

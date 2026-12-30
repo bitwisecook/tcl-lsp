@@ -256,8 +256,8 @@ impl<F: Facts> CommandTokens<F> {
 
     /// Whether this synthetic statement's `defs`/`reads` are literal names
     /// its producer already proved (iteration bindings, `[…]` substitution
-    /// effects, a condition's kill-set, upvar invalidations, opaque arm
-    /// writes). Such a statement invokes nothing; its names resolve directly.
+    /// effects, a condition's kill-set, an empty clause's none, upvar
+    /// invalidations, opaque arm writes). Such a statement invokes nothing; its names resolve directly.
     #[must_use]
     pub fn carries_proved_names(&self) -> bool {
         matches!(
@@ -266,6 +266,7 @@ impl<F: Facts> CommandTokens<F> {
                 SyntheticMarker::IterationBindings(_)
                     | SyntheticMarker::WordEffects(_)
                     | SyntheticMarker::Condition
+                    | SyntheticMarker::EmptyClause
                     | SyntheticMarker::UpvarInvalidate
                     | SyntheticMarker::ArmWrites
             )

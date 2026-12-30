@@ -25,9 +25,12 @@ use super::{
 };
 use std::collections::HashMap;
 use std::sync::Arc;
+use tcl_binding::command_binding::SourceVariableReadResidual;
 use tcl_binding::command_binding::cfg::{CfgModule, Function as CfgFunction};
 use tcl_binding::command_binding::ir::Module as IrModule;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lowering::cfg_builder::PreparedCfgContext;
+use tcl_names::variable::VariableExecutionFrame;
 use tcl_registry::facts::FactView;
 
 #[derive(Clone, Copy)]
@@ -221,6 +224,27 @@ enum PreparedProcedureBuild<'a> {
     Ready(ProcedureBuildInfo<'a>),
 }
 
+/// Whether several activations entered `body`: their join names no procedure
+/// frame for any of its commands. A command that ran code out of sight also
+/// loses its frame, but each of its reads still has the one activation.
+fn joins_activations(body: &tcl_binding::command_binding::ir::Script) -> bool {
+    !body
+        .statements
+        .iter()
+        .filter_map(|statement| body.retained_source_tokens_for_statement(statement))
+        .any(|tokens| {
+            tokens.source_binding().is_some_and(|binding| {
+                matches!(
+                    binding.variable_frame.layout(),
+                    VariableExecutionFrame::Procedure { .. }
+                )
+            }) || tokens.facts.variable_accesses.iter().any(|access| {
+                access.context_alternatives().len() == 1
+                    && access.context_residual() == SourceVariableReadResidual::Closed
+            })
+        })
+}
+
 fn prepare_procedure_build<'a>(
     ctx: &'a ProcedureBuildContext<'a>,
     id: &'a tcl_binding::command_binding::ir::ProcedureId,
@@ -233,6 +257,18 @@ fn prepare_procedure_build<'a>(
         .get(id)
         .map_or(&[][..], |p| p.params.as_slice());
     let proc = ctx.ir_module.procedures.get(id);
+    // Several callers join their activations, and the joined frame names no
+    // cell. The body's own declared frame serves them all.
+    let declared = proc
+        .filter(|proc| joins_activations(&proc.body))
+        .and_then(|_| {
+            Some((
+                ctx.cfg_module.declared_frame_procedures.get(id)?,
+                ctx.ir_module.declared_frame_bodies.get(id)?,
+            ))
+        });
+    let cfg = declared.map_or(cfg, |(cfg, _)| cfg);
+    let proc = declared.map(|(_, body)| body).or(proc);
     let qname = cfg.name.as_str();
     let event_body = retained_procedure_event_body(ctx, id, proc, config);
     if procedure_is_complexity_guarded(proc, cfg) {

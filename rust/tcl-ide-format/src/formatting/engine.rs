@@ -36,6 +36,7 @@ use tcl_registry::facts::FactView;
 use tcl_registry::{ArgRole, CaseListSpec, Traits};
 
 use super::config::FormatterConfig;
+use super::source_layout::trim_line_end;
 
 mod argument_roles;
 mod command_parsing;
@@ -271,9 +272,9 @@ fn format_comment(comment_text: &str, config: &FormatterConfig) -> String {
             normalise_backslash_newline(after_hashes, false)
         )
     } else if config.space_after_comment_hash {
-        format!("{hashes}{}", after_hashes.trim_end())
+        format!("{hashes}{}", trim_line_end(after_hashes))
     } else {
-        format!("{hashes}{}", after_hashes.trim())
+        format!("{hashes}{}", trim_line_end(after_hashes).trim_start())
     }
 }
 

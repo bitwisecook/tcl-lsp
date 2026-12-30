@@ -580,8 +580,15 @@ impl Builder<'_> {
                     )
                 })
                 .collect();
-            match tcl_values::expr::eval_tcl_expr_with_policy(&condition.expression, &env, policy)
-                .map(|value| value.is_truthy())
+            // The branch needs only the value: a conversion the operands may go
+            // through does not change which way it goes.
+            match tcl_values::expr::analyse_tcl_expr_with_resolved_math_bindings(
+                &condition.expression,
+                &env,
+                policy,
+                &|_, _| None,
+            )
+            .map(|evaluation| evaluation.value.is_truthy())
             {
                 Some(true) => vec![condition.yes],
                 Some(false) => vec![condition.no],

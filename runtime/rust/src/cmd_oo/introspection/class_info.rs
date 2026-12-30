@@ -31,7 +31,7 @@ use super::{
 use crate::interp::{Code, Interp};
 use crate::obj;
 use crate::obj::TclObj;
-use tcl_native_model::native_tcloo_info::InfoOoEnsembleKind;
+use tcl_native_model::native_tcloo_info::{info_oo_arity_error, InfoOoEnsembleKind};
 use tcl_registry::info_oo_subcommands;
 
 /// The methods of `oo::object` that dispatch answers itself, and whether each
@@ -61,8 +61,9 @@ pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             Ok(sub) => sub.as_bytes(),
             Err(message) => return interp.set_error(&message),
         };
-        if sub == b"call" && argv.len() != 5 {
-            return wrong_args(interp, b"info class call className methodName");
+        let name = std::str::from_utf8(sub).unwrap_or_default();
+        if let Some(usage) = info_oo_arity_error(InfoOoEnsembleKind::Class, name, argv.len() - 3) {
+            return wrong_args(interp, usage.as_bytes());
         }
         let private_variables = if sub == b"variables" {
             match variable_info_options(interp, InfoOoEnsembleKind::Class, &argv[3..]) {
@@ -73,16 +74,13 @@ pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             false
         };
         if argv.len() < 4 {
-            if sub == b"methods" {
-                return wrong_args(
-                    interp,
-                    tcl_native_model::native_tcloo_info::NativeTclooMethodInfoProtocol::usage(
-                        InfoOoEnsembleKind::Class,
-                    )
-                    .as_bytes(),
-                );
-            }
-            return wrong_args(interp, b"info class subcommand className ?arg ...?");
+            return wrong_args(
+                interp,
+                tcl_native_model::native_tcloo_info::NativeTclooMethodInfoProtocol::usage(
+                    InfoOoEnsembleKind::Class,
+                )
+                .as_bytes(),
+            );
         }
         let cls = oo_original_object!(interp, originals, 3);
         // C (`TclOOGetClassFromObj`) resolves the object first: a non-object name
@@ -297,9 +295,16 @@ pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 Code::Ok
             }
             b"constructor" => {
-                let body = match interp.oo.borrow().classes[&cls].constructor.get() {
+                let constructor = interp.oo.borrow().classes[&cls].constructor.get();
+                let body = match constructor {
                     Some(Method::Body { procedure, .. }) => {
                         list_procedure_body(interp, &procedure.declaration())
+                    }
+                    None if interp.oo.borrow().class_root == Some(cls) => {
+                        return interp.error_with_code(
+                            b"definition not available for this kind of method",
+                            b"TCL OO METHOD_TYPE",
+                        );
                     }
                     _ => obj::new_string_bytes(b""),
                 };
@@ -324,9 +329,6 @@ pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             }
             b"definitionnamespace" => {
                 // `info class definitionnamespace className ?kind?` (TIP 524).
-                if argv.len() > 5 {
-                    return wrong_args(interp, b"info class definitionnamespace className ?kind?");
-                }
                 let kind = if let Some(&original) = argv.get(4) {
                     interp.native_static_option_index(
                         original,

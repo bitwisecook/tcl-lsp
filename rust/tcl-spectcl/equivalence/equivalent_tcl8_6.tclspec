@@ -3,7 +3,7 @@
 # The native `tcl8.6` command surface (2225 commands) as SpecTcl, for
 # like-for-like comparison with the compiled-in specs. Not loaded by any
 # product; see docs/design/registry/spectcl-compiled-surface-plan.md.
-# Fields the renderer cannot carry: 1825.
+# Fields the renderer cannot carry: 1896.
 
 # Rendered from the tcl-lsp command registry by the spec studio's SpecTcl
 #   renderer (rust/tcl-spec-studio/src/render_spectcl.rs).
@@ -2260,6 +2260,10 @@ command ::tcl::mathfunc::rand {
     return_type Numeric
     representation_effect {CoerceNumericValues 0}
 
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
+
     # TODO(spectcl): `world_effects` is set on the source spec. The DSL spells
     #   it `world_effects none|NAME|{ … } ?-partial? ?-complete WINDOW?…`,
     #   but a draft records only that the field is set, never the expression
@@ -2456,6 +2460,10 @@ command ::tcl::mathfunc::srand {
 
     return_type Numeric
     representation_effect {CoerceNumericValues 0}
+
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
 
     # TODO(spectcl): `world_effects` is set on the source spec. The DSL spells
     #   it `world_effects none|NAME|{ … } ?-partial? ?-complete WINDOW?…`,
@@ -4279,6 +4287,10 @@ array unset fruit banana}
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         arg 0 -role VarRead
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -reads
     }
 
@@ -4295,6 +4307,10 @@ array unset fruit banana}
         arg_values_accept_prefix
         arg 1 -role VarWrite
         arg 0 -values-from array-default-arg0 -closed
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -reads -writes
     }
 
@@ -4308,6 +4324,10 @@ array unset fruit banana}
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         arg 0 -role VarRead
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -reads
     }
 
@@ -4322,6 +4342,10 @@ array unset fruit banana}
         variable_receivers {0}
         arg 0 -role VarRead
         semantic_operation {Intrinsic ArrayExists}
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -reads
     }
 
@@ -4368,6 +4392,10 @@ array unset fruit banana}
         #   only that the field is set, never the expression that set it.
         variable_receivers {0}
         arg 0 -role VarRead
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -reads
     }
 
@@ -4383,6 +4411,10 @@ array unset fruit banana}
         arg 0 -role VarRead
         arg 1 -values-from array-names-arg1
         semantic_operation {Intrinsic ArrayNames}
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -reads
     }
 
@@ -4396,6 +4428,10 @@ array unset fruit banana}
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         arg 0 -role VarRead
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -reads
     }
 
@@ -4419,6 +4455,10 @@ array unset fruit banana}
         mutator
         arg 0 -role VarWrite
         codegen_hook -native ArraySet -introduced 8.6
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -writes
     }
 
@@ -4432,6 +4472,10 @@ array unset fruit banana}
         #   only that the field is set, never the expression that set it.
         arg 0 -role VarRead
         semantic_operation {Intrinsic ArraySize}
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -reads
     }
 
@@ -4445,6 +4489,10 @@ array unset fruit banana}
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         arg 0 -role VarRead
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -reads
     }
 
@@ -4457,6 +4505,10 @@ array unset fruit banana}
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         arg 0 -role VarRead
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -reads
     }
 
@@ -4474,6 +4526,10 @@ array unset fruit banana}
         destructive
         arg 0 -role VarWrite
         codegen_hook -native ArrayUnset -introduced 8.6
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect Variable -writes
     }
 }
@@ -5866,6 +5922,10 @@ command binary {
     #   spells it `native_compilation -native CONTRACT`, but a draft records
     #   only that the field is set, never the expression that set it.
 
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
+
     side_effect Variable -writes
 
     runtime_backing shipped-builtin binary
@@ -6271,7 +6331,7 @@ command button {
         -detail {Desired width of the button in characters (text) or pixels (image).}
     option -height -takes {} \
         -detail {Desired height of the button in lines (text) or pixels (image).}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -borderwidth -takes width -aliases -bd -detail {Width of the 3-D border.}
     option -bg -takes {} -detail {Shorthand for -background.}
@@ -6285,9 +6345,9 @@ command button {
         -detail {Whether to display both image and text: none, bottom, top, left, right, or center.}
     option -padx -takes {} -detail {Extra horizontal padding inside the button.}
     option -pady -takes {} -detail {Extra vertical padding inside the button.}
-    option -anchor -takes anchor -values-from button-anchor -closed \
+    option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
         -detail {How information is positioned: n, ne, e, se, s, sw, w, nw, or center.}
-    option -justify -takes justify -values-from button-justify -closed \
+    option -justify -takes justify -values-from button-justify -closed -accept-prefix \
         -detail {Justification of multi-line text: left, center, or right.}
     option -wraplength -takes {} \
         -detail {Maximum line length for word wrapping, in screen units.}
@@ -6583,7 +6643,7 @@ command canvas {
     option -height -takes {} -detail {Desired height of the canvas in screen units.}
     option -bg -takes {} -detail {Shorthand for -background.}
     option -background -takes {} -detail {Background colour of the canvas.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -offset -takes offset \
         -detail {Origin of stipple patterns: x,y or a compass anchor.}
@@ -7008,6 +7068,10 @@ command cd {
     #   spells it `native_compilation -native CONTRACT`, but a draft records
     #   only that the field is set, never the expression that set it.
 
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
+
     side_effect FileIo -writes
     # TODO(spectcl): `state_transitions` is set on the source spec. The DSL
     #   spells it `state_transitions NAME|{ composition … argument_shape …
@@ -7110,6 +7174,10 @@ chan close $sock}
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         arg 0 -role Channel
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect FileIo -reads
     }
 
@@ -7127,6 +7195,10 @@ chan close $sock}
         arg_values_accept_prefix
         arg 0 -role Channel
         arg 1 -values-from chan-close-arg1 -closed
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect FileIo -writes
     }
 
@@ -7138,6 +7210,10 @@ chan close $sock}
         option_prefix_words 1
         arg 0 -role Channel
         literal_argument_validator -native chan::configure::literal_argument_validator
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect FileIo -reads -writes
         channel_configuration EncodingTranslation
 
@@ -7225,6 +7301,10 @@ chan close $sock}
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         arg 0 -role Channel
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect FileIo -reads
     }
 
@@ -7241,6 +7321,7 @@ chan close $sock}
         # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
+        arg_values_accept_prefix
         arg 0 -role Channel
         arg 2 -role Body
         arg 1 -values-from chan-event-arg1 -closed
@@ -7257,6 +7338,10 @@ chan close $sock}
         #   only that the field is set, never the expression that set it.
         mutator
         arg 0 -role Channel
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect FileIo -writes
     }
 
@@ -7271,6 +7356,10 @@ chan close $sock}
         #   only that the field is set, never the expression that set it.
         arg 0 -role Channel
         arg 1 -role VarWrite
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect FileIo -reads
         side_effect Variable -writes
     }
@@ -7285,6 +7374,10 @@ chan close $sock}
         #   only that the field is set, never the expression that set it.
         pattern_type Glob
         arg 0 -role Pattern
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect InterpState -reads
     }
 
@@ -7296,8 +7389,13 @@ chan close $sock}
         # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
+        arg_values_accept_prefix
         arg 1 -role Channel
         arg 0 -values-from chan-pending-arg0 -closed
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect FileIo -reads
     }
 
@@ -7310,6 +7408,10 @@ chan close $sock}
         # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect FileIo -writes
     }
 
@@ -7324,6 +7426,10 @@ chan close $sock}
         #   only that the field is set, never the expression that set it.
         mutator
         arg 0 -role Channel
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect FileIo -writes
     }
 
@@ -7354,6 +7460,10 @@ chan close $sock}
         prefix_matching Strict
         arg_role_layout_resolver -native chan::puts::arg_role_layout_resolver
         arg_role_resolver_roles Channel
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect FileIo -writes
 
         option -nonewline \
@@ -7370,6 +7480,10 @@ chan close $sock}
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         prefix_matching Strict
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect FileIo -reads
 
         option -nonewline \
@@ -7388,6 +7502,10 @@ chan close $sock}
         arg_values_accept_prefix
         arg 0 -role Channel
         arg 2 -values-from chan-seek-arg2 -closed
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect FileIo -writes
     }
 
@@ -7400,6 +7518,10 @@ chan close $sock}
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         arg 0 -role Channel
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect FileIo -reads
     }
 
@@ -7412,6 +7534,10 @@ chan close $sock}
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         arg 0 -role Channel
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect FileIo -writes
     }
 
@@ -7425,6 +7551,10 @@ chan close $sock}
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         arg 0 -role Channel
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect FileIo -reads
     }
 
@@ -7569,9 +7699,9 @@ command checkbutton {
         -detail {Desired width of the checkbutton in characters (text) or pixels (image).}
     option -height -takes {} \
         -detail {Desired height of the checkbutton in lines (text) or pixels (image).}
-    option -anchor -takes anchor -values-from button-anchor -closed \
+    option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
         -detail {How information is positioned: n, ne, e, se, s, sw, w, nw, or center.}
-    option -justify -takes justify -values-from button-justify -closed \
+    option -justify -takes justify -values-from button-justify -closed -accept-prefix \
         -detail {Justification of multi-line text: left, center, or right.}
     option -wraplength -takes {} \
         -detail {Maximum line length for word wrapping, in screen units.}
@@ -7586,7 +7716,7 @@ command checkbutton {
         -detail {Foreground colour when the checkbutton is active.}
     option -disabledforeground -takes {} \
         -detail {Foreground colour when the checkbutton is disabled.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -padx -takes {} -detail {Extra horizontal padding inside the checkbutton.}
     option -pady -takes {} -detail {Extra vertical padding inside the checkbutton.}
@@ -7839,6 +7969,10 @@ command clock {
     # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
     #   spells it `native_compilation -native CONTRACT`, but a draft records
     #   only that the field is set, never the expression that set it.
+
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
 
     runtime_backing shipped-builtin clock
 
@@ -9945,6 +10079,10 @@ dict with d {
         mutator
         arg 0 -role VarWrite -type Dict -shimmers
         semantic_operation {Intrinsic DictAppend}
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         # TODO(spectcl): `world_effects` is set on the source spec. The DSL
         #   spells it `world_effects none|NAME|{ … } ?-partial? ?-complete
         #   WINDOW?…`, but a draft records only that the field is set, never
@@ -10109,6 +10247,10 @@ dict with d {
         mutator
         arg 0 -role VarWrite -type Dict -shimmers
         semantic_operation {Intrinsic DictIncr}
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         # TODO(spectcl): `world_effects` is set on the source spec. The DSL
         #   spells it `world_effects none|NAME|{ … } ?-partial? ?-complete
         #   WINDOW?…`, but a draft records only that the field is set, never
@@ -10167,6 +10309,10 @@ dict with d {
         mutator
         arg 0 -role VarWrite -type Dict -shimmers
         semantic_operation {Intrinsic DictListAppend}
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         # TODO(spectcl): `world_effects` is set on the source spec. The DSL
         #   spells it `world_effects none|NAME|{ … } ?-partial? ?-complete
         #   WINDOW?…`, but a draft records only that the field is set, never
@@ -10310,6 +10456,10 @@ dict with d {
         mutator
         arg 0 -role VarWrite -type Dict -shimmers
         semantic_operation {Intrinsic DictSet}
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         # TODO(spectcl): `world_effects` is set on the source spec. The DSL
         #   spells it `world_effects none|NAME|{ … } ?-partial? ?-complete
         #   WINDOW?…`, but a draft records only that the field is set, never
@@ -10366,6 +10516,10 @@ dict with d {
         destructive
         arg 0 -role VarWrite -type Dict -shimmers
         semantic_operation {Intrinsic DictUnset}
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         # TODO(spectcl): `world_effects` is set on the source spec. The DSL
         #   spells it `world_effects none|NAME|{ … } ?-partial? ?-complete
         #   WINDOW?…`, but a draft records only that the field is set, never
@@ -10504,6 +10658,10 @@ dict with d {
         available {tcl 9.0-}
         return_type String
         arg 0 -type Dict -shimmers
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
     }
 
     subcommand getdef {
@@ -11079,6 +11237,10 @@ command encoding {
     #   spells it `native_compilation -native CONTRACT`, but a draft records
     #   only that the field is set, never the expression that set it.
 
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
+
     side_effect Unknown -reads -writes
 
     runtime_backing shipped-builtin encoding
@@ -11418,9 +11580,9 @@ command entry {
         -detail {Help text shown when the entry is empty (Tk 8.7+).}
     option -placeholderforeground -takes color -introduced 8.7 \
         -detail {Foreground colour of the placeholder text (Tk 8.7+).}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
-    option -justify -takes justify -values-from button-justify -closed \
+    option -justify -takes justify -values-from button-justify -closed -accept-prefix \
         -detail {Justification of text within the entry: left, center, or right.}
     option -insertbackground -takes {} -detail {Colour of the insertion cursor.}
     option -insertborderwidth -takes {} \
@@ -11621,6 +11783,10 @@ command eof {
     #   spells it `native_compilation -native CONTRACT`, but a draft records
     #   only that the field is set, never the expression that set it.
     arg 0 -role Channel
+
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
 
     side_effect FileIo -reads
 
@@ -11874,6 +12040,10 @@ command exec {
     #   only that the field is set, never the expression that set it.
     prefix_matching Strict
 
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
+
     side_effect Process -reads -writes
     side_effect InterpState -writes
 
@@ -11998,6 +12168,10 @@ command fblocked {
     #   only that the field is set, never the expression that set it.
     arg 0 -role Channel
 
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
+
     side_effect FileIo -reads
 
     runtime_backing shipped-builtin fblocked
@@ -12037,6 +12211,9 @@ command fconfigure {
     option_prefix_words 1
 
     literal_argument_validator -native fconfigure::literal_argument_validator
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
 
     side_effect FileIo -reads -writes
 
@@ -12152,6 +12329,9 @@ command file {
     #   only that the field is set, never the expression that set it.
 
     literal_argument_validator -native file::literal_argument_validator
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
 
     side_effect FileIo -reads -writes
 
@@ -12727,6 +12907,7 @@ command fileevent {
     available {tcl 8.4-}
     traits {BYTE_COMPILED DEFERS_BODY}
     arity 2..3
+    arg_values_accept_prefix
 
     return_type String
     body_kind Structural
@@ -13498,6 +13679,10 @@ command flush {
     #   only that the field is set, never the expression that set it.
     arg 0 -role Channel
 
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
+
     side_effect FileIo -writes
 
     runtime_backing shipped-builtin flush
@@ -13891,7 +14076,7 @@ command frame {
 
     option -width -takes {} -detail {Desired width of the frame in screen units.}
     option -height -takes {} -detail {Desired height of the frame in screen units.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -backgroundimage -takes image -aliases -bgimg -introduced 9.0 \
         -detail {Image drawn as the frame's background.}
@@ -14498,6 +14683,9 @@ command glob {
 
     arg_role_layout_resolver -native glob::arg_role_layout_resolver
     arg_role_resolver_roles Pattern
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
 
     side_effect FileIo -reads
 
@@ -17689,6 +17877,10 @@ command info {
     #   spells it `native_compilation -native CONTRACT`, but a draft records
     #   only that the field is set, never the expression that set it.
 
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
+
     side_effect InterpState -reads
 
     runtime_backing shipped-builtin info
@@ -19929,13 +20121,13 @@ command label {
         -detail {Desired width of the label in characters (text) or pixels (image).}
     option -height -takes {} \
         -detail {Desired height of the label in lines (text) or pixels (image).}
-    option -anchor -takes anchor -values-from button-anchor -closed \
+    option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
         -detail {How information is positioned: n, ne, e, se, s, sw, w, nw, or center.}
-    option -justify -takes justify -values-from button-justify -closed \
+    option -justify -takes justify -values-from button-justify -closed -accept-prefix \
         -detail {Justification of multi-line text: left, center, or right.}
     option -wraplength -takes {} \
         -detail {Maximum line length for word wrapping, in screen units.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -borderwidth -takes width -aliases -bd -detail {Width of the 3-D border.}
     option -background -takes {} -aliases -bg -detail {Shorthand for -background.}
@@ -20028,7 +20220,7 @@ command labelframe {
         -detail {Path name of a widget to use as the label instead of text.}
     option -width -takes {} -detail {Desired width of the labelframe in screen units.}
     option -height -takes {} -detail {Desired height of the labelframe in screen units.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -borderwidth -takes {} -aliases -bd \
         -detail {Width of the border around the labelframe.}
@@ -20910,7 +21102,7 @@ command listbox {
     option -font -takes {} -detail {Font to use for text in the listbox.}
     option -bg -takes {} -detail {Shorthand for -background.}
     option -fg -takes {} -detail {Shorthand for -foreground.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -selectbackground -takes {} -detail {Background colour for selected items.}
     option -selectborderwidth -takes {} -detail {Width of the border around selected items.}
@@ -22248,6 +22440,9 @@ command lsort {
     reserved_trailing_words 1
 
     const_fold -native lsort::const_fold
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
 
     runtime_backing shipped-builtin lsort
 
@@ -29325,7 +29520,7 @@ command menu {
         -detail {Foreground colour for disabled menu entries.}
     option -selectcolor -takes {} \
         -detail {Colour of the indicator for checkbutton and radiobutton entries.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -activerelief -takes relief -introduced 9.0 \
         -detail {Relief of the active menu entry.}
@@ -29562,16 +29757,16 @@ command menubutton {
         -detail {Desired width of the menubutton in characters (text) or pixels (image).}
     option -height -takes {} \
         -detail {Desired height of the menubutton in lines (text) or pixels (image).}
-    option -anchor -takes anchor -values-from button-anchor -closed \
+    option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
         -detail {How information is positioned: n, ne, e, se, s, sw, w, nw, or center.}
-    option -justify -takes justify -values-from button-justify -closed \
+    option -justify -takes justify -values-from button-justify -closed -accept-prefix \
         -detail {Justification of multi-line text: left, center, or right.}
     option -wraplength -takes {} \
         -detail {Maximum line length for word wrapping, in screen units.}
     option -underline -takes {} \
         -detail {Index of character to underline for keyboard traversal (0-based).}
     option -state -takes {} -detail {State of the menubutton: normal, active, or disabled.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -borderwidth -takes width -aliases -bd -detail {Width of the 3-D border.}
     option -background -takes {} -aliases -bg -detail {Shorthand for -background.}
@@ -29663,14 +29858,14 @@ command message {
     option -width -takes {} -detail {Maximum line length for the message in screen units.}
     option -aspect -takes {} \
         -detail {Aspect ratio (100*width/height) for line wrapping; default is 150.}
-    option -anchor -takes anchor -values-from button-anchor -closed \
+    option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
         -detail {How information is positioned: n, ne, e, se, s, sw, w, nw, or center.}
-    option -justify -takes justify -values-from button-justify -closed \
+    option -justify -takes justify -values-from button-justify -closed -accept-prefix \
         -detail {Justification of multi-line text: left, center, or right.}
     option -font -takes {} -detail {Font to use for the message text.}
     option -background -takes {} -aliases -bg -detail {Shorthand for -background.}
     option -foreground -takes {} -aliases -fg -detail {Shorthand for -foreground.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -borderwidth -takes width -aliases -bd -detail {Width of the 3-D border.}
     option -padx -takes {} -detail {Extra horizontal padding inside the message widget.}
@@ -30555,6 +30750,10 @@ namespace eval ::client {
         #   only that the field is set, never the expression that set it.
         arg 0 -role NamespaceName
         arg 1 -role Pattern
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
     }
 
     subcommand code {
@@ -30738,6 +30937,10 @@ namespace eval ::client {
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         arg 0 -role NamespaceName
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
     }
 
     subcommand export {
@@ -30751,6 +30954,10 @@ namespace eval ::client {
         max_leading_option_words 1
         prefix_matching Strict
         analyser_hook -native NamespaceExport
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         # TODO(spectcl): `world_effects` is set on the source spec. The DSL
         #   spells it `world_effects none|NAME|{ … } ?-partial? ?-complete
         #   WINDOW?…`, but a draft records only that the field is set, never
@@ -30840,6 +31047,10 @@ namespace eval ::client {
         #   only that the field is set, never the expression that set it.
         arg 0 -role CommandName
         inline_codegen_hook -native NamespaceOrigin
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
     }
 
     subcommand parent {
@@ -30851,6 +31062,10 @@ namespace eval ::client {
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         arg 0 -role NamespaceName
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
     }
 
     subcommand path {
@@ -30863,6 +31078,10 @@ namespace eval ::client {
         #   spells it `native_compilation -native CONTRACT`, but a draft records
         #   only that the field is set, never the expression that set it.
         analyser_hook -native NamespacePath
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         # TODO(spectcl): `world_effects` is set on the source spec. The DSL
         #   spells it `world_effects none|NAME|{ … } ?-partial? ?-complete
         #   WINDOW?…`, but a draft records only that the field is set, never
@@ -31023,6 +31242,10 @@ namespace eval ::client {
         reserved_trailing_words 1
         arg_role_layout_resolver -native namespace::which::arg_role_layout_resolver
         arg_role_resolver_roles {VarRead CommandNameProbe}
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
 
         option -command -min-abbrev 8 -detail {Resolve name as a command (the default).}
         option -variable -min-abbrev 9 -detail {Resolve name as a variable.}
@@ -31981,6 +32204,7 @@ command oo::Helpers::self {
     traits {LANGUAGE_KEYWORD REFLECTS_COMMAND_NAMES}
     arity ..1
     implementation_namespace ::oo::Helpers
+    arg_values_accept_prefix
 
     return_type String
     # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
@@ -32525,7 +32749,7 @@ command pack {
         -detail {If a slave's parcel is larger than its requested dimensions, this option may be used to stretch the slave.}
     option -expand -takes boolean -role Boolean \
         -detail {Specifies whether the slave should be expanded to consume extra space in its master.}
-    option -anchor -takes anchor -values-from button-anchor -closed \
+    option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
         -detail {Anchor must be a valid anchor position: n, ne, e, se, s, sw, w, nw, or center.}
     option -padx -takes amount \
         -detail {Specifies how much external horizontal padding to leave on each side of the slave.}
@@ -32566,7 +32790,7 @@ command pack {
             -detail {If a slave's parcel is larger than its requested dimensions, this option may be used to stretch the slave.}
         option -expand -takes boolean -role Boolean \
             -detail {Specifies whether the slave should be expanded to consume extra space in its master.}
-        option -anchor -takes anchor -values-from button-anchor -closed \
+        option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
             -detail {Anchor must be a valid anchor position: n, ne, e, se, s, sw, w, nw, or center.}
         option -padx -takes amount \
             -detail {Specifies how much external horizontal padding to leave on each side of the slave.}
@@ -32666,6 +32890,10 @@ package provide mypkg 1.0}
         detail {Removes all information about each specified package from this interpreter, clearing both its package ifneeded script(s) and its package provide record.}
         synopsis {package forget ?package package ...?}
         return_type String
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         side_effect InterpState -writes
         # TODO(spectcl): `state_transitions` is set on the source spec. The DSL
         #   spells it `state_transitions NAME|{ composition … argument_shape
@@ -32689,6 +32917,10 @@ package provide mypkg 1.0}
         arg 1 -role Value
         arg 2 -role Body
         analyser_hook -native PackageIfneeded
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         # TODO(spectcl): `world_effects` is set on the source spec. The DSL
         #   spells it `world_effects none|NAME|{ … } ?-partial? ?-complete
         #   WINDOW?…`, but a draft records only that the field is set, never
@@ -32706,6 +32938,10 @@ package provide mypkg 1.0}
         detail {Returns a list of the names of all packages in the interpreter for which a version has been provided (via package provide) or for which a package ifneeded script is available. The order of elements in the list is arbitrary.}
         synopsis {package names}
         return_type List
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
     }
 
     subcommand prefer {
@@ -32714,8 +32950,13 @@ package provide mypkg 1.0}
         synopsis {package prefer ?latest|stable?}
         available {tcl 8.5-}
         return_type String
+        arg_values_accept_prefix
         arg 0 -values-from package-prefer-arg0 -closed
         analyser_hook -native PackagePrefer
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         # TODO(spectcl): `state_transitions` is set on the source spec. The DSL
         #   spells it `state_transitions NAME|{ composition … argument_shape
         #   … resolver none|from-frame-effect|-native ID|{words ctx} {…}
@@ -32731,6 +32972,10 @@ package provide mypkg 1.0}
         synopsis {package present ?-exact? package ?requirement...?}
         return_type String
         prefix_matching Strict
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
 
         option -exact \
             -detail {Restricts the match to exactly the given version — a single version word, not a requirement list. Equivalent to `package present package version-version`; since present never loads, an exact version that has not already been provided is a hard error, not an attempt to load it.}
@@ -32745,6 +32990,10 @@ package provide mypkg 1.0}
         arg 0 -role Name
         arg 1 -role Value
         analyser_hook -native PackageProvide
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
 
         refine query {
             arity 1
@@ -32776,6 +33025,10 @@ package provide mypkg 1.0}
         arg_role_layout_resolver -native package::require::arg_role_layout_resolver
         arg_role_resolver_roles {Name Value}
         analyser_hook -native PackageRequire
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
         # TODO(spectcl): `state_transitions` is set on the source spec. The DSL
         #   spells it `state_transitions NAME|{ composition … argument_shape
         #   … resolver none|from-frame-effect|-native ID|{words ctx} {…}
@@ -32837,6 +33090,10 @@ package provide mypkg 1.0}
         detail {Returns a list of all the version numbers of package for which information has been provided by package ifneeded commands — a package known only via package provide, with no matching ifneeded entry, is not included.}
         synopsis {package versions package}
         return_type List
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
     }
 
     subcommand vsatisfies {
@@ -33497,7 +33754,7 @@ command panedwindow {
     option -height -takes {} -detail {Desired height of the panedwindow in screen units.}
     option -bg -takes {} -detail {Shorthand for -background.}
     option -background -takes {} -detail {Background colour of the panedwindow.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -proxybackground -takes color -introduced 8.5 \
         -detail {Background colour of the sash proxy shown while dragging.}
@@ -33925,7 +34182,7 @@ command place {
         -detail {Specifies the width as a fraction of the master width (0.0 to 1.0).}
     option -relheight -takes size \
         -detail {Specifies the height as a fraction of the master height (0.0 to 1.0).}
-    option -anchor -takes anchor -values-from button-anchor -closed \
+    option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
         -detail {Specifies which point of the slave is positioned at the (x,y) location.}
     option -bordermode -takes inside|outside|ignore \
         -detail {Determines the degree to which borders within the master are used.}
@@ -33965,7 +34222,7 @@ command place {
             -detail {Specifies the width as a fraction of the master width (0.0 to 1.0).}
         option -relheight -takes size \
             -detail {Specifies the height as a fraction of the master height (0.0 to 1.0).}
-        option -anchor -takes anchor -values-from button-anchor -closed \
+        option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
             -detail {Specifies which point of the slave is positioned at the (x,y) location.}
         option -bordermode -takes inside|outside|ignore \
             -detail {Determines the degree to which borders within the master are used.}
@@ -34709,6 +34966,10 @@ command pwd {
     #   spells it `native_compilation -native CONTRACT`, but a draft records
     #   only that the field is set, never the expression that set it.
 
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
+
     side_effect FileIo -reads
 
     runtime_backing shipped-builtin pwd
@@ -34844,9 +35105,9 @@ command radiobutton {
         -detail {Desired width of the radiobutton in characters (text) or pixels (image).}
     option -height -takes {} \
         -detail {Desired height of the radiobutton in lines (text) or pixels (image).}
-    option -anchor -takes anchor -values-from button-anchor -closed \
+    option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
         -detail {How information is positioned: n, ne, e, se, s, sw, w, nw, or center.}
-    option -justify -takes justify -values-from button-justify -closed \
+    option -justify -takes justify -values-from button-justify -closed -accept-prefix \
         -detail {Justification of multi-line text: left, center, or right.}
     option -wraplength -takes {} \
         -detail {Maximum line length for word wrapping, in screen units.}
@@ -34861,7 +35122,7 @@ command radiobutton {
         -detail {Foreground colour when the radiobutton is active.}
     option -disabledforeground -takes {} \
         -detail {Foreground colour when the radiobutton is disabled.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -offrelief -takes relief \
         -detail {Relief used when the indicator is off and -indicatoron is false.}
@@ -36499,7 +36760,7 @@ command scale {
         -detail {Colour of the highlight region when the scale has focus.}
     option -highlightthickness -takes {} \
         -detail {Width of the highlight rectangle drawn around the scale.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -borderwidth -takes {} -aliases -bd \
         -detail {Width of the border around the scale.}
@@ -36741,7 +37002,7 @@ command scrollbar {
     option -activebackground -takes {} \
         -detail {Background colour when the mouse is over the scrollbar elements.}
     option -troughcolor -takes {} -detail {Colour of the trough area behind the slider.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -borderwidth -takes {} -aliases -bd \
         -detail {Width of the border around the scrollbar.}
@@ -36786,6 +37047,10 @@ command seek {
     #   only that the field is set, never the expression that set it.
     arg 0 -role Channel
     arg 2 -values-from seek-arg2
+
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
 
     side_effect FileIo -writes
 
@@ -36908,6 +37173,7 @@ command self {
     available {tcl 8.6-}
     traits {LANGUAGE_KEYWORD REFLECTS_COMMAND_NAMES TCLOO_INTROSPECTION TCLOO_METHOD_CONTEXT TCLOO_REQUIRES_METHOD_FRAME}
     arity ..1
+    arg_values_accept_prefix
 
     return_type String
     # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
@@ -38302,7 +38568,7 @@ command spinbox {
         -detail {Cursor to display when the mouse is over the buttons.}
     option -buttondownrelief -takes {} -detail {Relief of the down (decrement) button.}
     option -buttonuprelief -takes {} -detail {Relief of the up (increment) button.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -selectbackground -takes {} -detail {Background colour for selected text.}
     option -selectborderwidth -takes {} -detail {Width of the border around selected text.}
@@ -39053,6 +39319,10 @@ if {[string first "World" $s] >= 0} {
         const_fold_versioned -native string::is::const_fold_versioned
         inline_codegen_hook -native StringIs -introduced 8.6
         semantic_operation {Intrinsic StringIs}
+        # TODO(spectcl): `completion` is set on the source spec. The DSL spells
+        #   it `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a
+        #   draft records only that the field is set, never the expression that
+        #   set it.
 
         refine value {
             arity 2
@@ -40154,6 +40424,7 @@ command struct::set {
         detail {Add an element to a set variable.}
         synopsis {struct::set include setVar element}
         traits READS_BEFORE_WRITE
+        safe_on_uninit all-tcl
         arg 0 -role VarWrite
     }
 
@@ -40174,6 +40445,7 @@ command struct::set {
         detail {Add elements of set B to set variable A.}
         synopsis {struct::set add setVar setB}
         traits READS_BEFORE_WRITE
+        safe_on_uninit all-tcl
         arg 0 -role VarWrite
     }
 
@@ -42035,6 +42307,10 @@ command tcl::mathfunc::rand {
     return_type Numeric
     representation_effect {CoerceNumericValues 0}
 
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
+
     # TODO(spectcl): `world_effects` is set on the source spec. The DSL spells
     #   it `world_effects none|NAME|{ … } ?-partial? ?-complete WINDOW?…`,
     #   but a draft records only that the field is set, never the expression
@@ -42231,6 +42507,10 @@ command tcl::mathfunc::srand {
 
     return_type Numeric
     representation_effect {CoerceNumericValues 0}
+
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
 
     # TODO(spectcl): `world_effects` is set on the source spec. The DSL spells
     #   it `world_effects none|NAME|{ … } ?-partial? ?-complete WINDOW?…`,
@@ -44709,6 +44989,10 @@ command tell {
     #   only that the field is set, never the expression that set it.
     arg 0 -role Channel
 
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
+
     side_effect FileIo -reads
 
     runtime_backing shipped-builtin tell
@@ -46224,7 +46508,7 @@ command text {
     option -font -takes {} -detail {Font to use for text in the widget.}
     option -bg -takes {} -detail {Shorthand for -background.}
     option -fg -takes {} -detail {Shorthand for -foreground.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -spacing1 -takes {} \
         -detail {Extra space above each line of text, in screen units.}
@@ -50221,7 +50505,7 @@ command tk::button {
         -detail {Desired width of the button in characters (text) or pixels (image).}
     option -height -takes {} \
         -detail {Desired height of the button in lines (text) or pixels (image).}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -borderwidth -takes width -aliases -bd -detail {Width of the 3-D border.}
     option -bg -takes {} -detail {Shorthand for -background.}
@@ -50235,9 +50519,9 @@ command tk::button {
         -detail {Whether to display both image and text: none, bottom, top, left, right, or center.}
     option -padx -takes {} -detail {Extra horizontal padding inside the button.}
     option -pady -takes {} -detail {Extra vertical padding inside the button.}
-    option -anchor -takes anchor -values-from button-anchor -closed \
+    option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
         -detail {How information is positioned: n, ne, e, se, s, sw, w, nw, or center.}
-    option -justify -takes justify -values-from button-justify -closed \
+    option -justify -takes justify -values-from button-justify -closed -accept-prefix \
         -detail {Justification of multi-line text: left, center, or right.}
     option -wraplength -takes {} \
         -detail {Maximum line length for word wrapping, in screen units.}
@@ -50534,7 +50818,7 @@ command tk::canvas {
     option -height -takes {} -detail {Desired height of the canvas in screen units.}
     option -bg -takes {} -detail {Shorthand for -background.}
     option -background -takes {} -detail {Background colour of the canvas.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -offset -takes offset \
         -detail {Origin of stipple patterns: x,y or a compass anchor.}
@@ -50946,9 +51230,9 @@ command tk::checkbutton {
         -detail {Desired width of the checkbutton in characters (text) or pixels (image).}
     option -height -takes {} \
         -detail {Desired height of the checkbutton in lines (text) or pixels (image).}
-    option -anchor -takes anchor -values-from button-anchor -closed \
+    option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
         -detail {How information is positioned: n, ne, e, se, s, sw, w, nw, or center.}
-    option -justify -takes justify -values-from button-justify -closed \
+    option -justify -takes justify -values-from button-justify -closed -accept-prefix \
         -detail {Justification of multi-line text: left, center, or right.}
     option -wraplength -takes {} \
         -detail {Maximum line length for word wrapping, in screen units.}
@@ -50963,7 +51247,7 @@ command tk::checkbutton {
         -detail {Foreground colour when the checkbutton is active.}
     option -disabledforeground -takes {} \
         -detail {Foreground colour when the checkbutton is disabled.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -padx -takes {} -detail {Extra horizontal padding inside the checkbutton.}
     option -pady -takes {} -detail {Extra vertical padding inside the checkbutton.}
@@ -51255,9 +51539,9 @@ command tk::entry {
         -detail {Help text shown when the entry is empty (Tk 8.7+).}
     option -placeholderforeground -takes color -introduced 8.7 \
         -detail {Foreground colour of the placeholder text (Tk 8.7+).}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
-    option -justify -takes justify -values-from button-justify -closed \
+    option -justify -takes justify -values-from button-justify -closed -accept-prefix \
         -detail {Justification of text within the entry: left, center, or right.}
     option -insertbackground -takes {} -detail {Colour of the insertion cursor.}
     option -insertborderwidth -takes {} \
@@ -51500,7 +51784,7 @@ command tk::frame {
 
     option -width -takes {} -detail {Desired width of the frame in screen units.}
     option -height -takes {} -detail {Desired height of the frame in screen units.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -backgroundimage -takes image -aliases -bgimg -introduced 9.0 \
         -detail {Image drawn as the frame's background.}
@@ -51602,13 +51886,13 @@ command tk::label {
         -detail {Desired width of the label in characters (text) or pixels (image).}
     option -height -takes {} \
         -detail {Desired height of the label in lines (text) or pixels (image).}
-    option -anchor -takes anchor -values-from button-anchor -closed \
+    option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
         -detail {How information is positioned: n, ne, e, se, s, sw, w, nw, or center.}
-    option -justify -takes justify -values-from button-justify -closed \
+    option -justify -takes justify -values-from button-justify -closed -accept-prefix \
         -detail {Justification of multi-line text: left, center, or right.}
     option -wraplength -takes {} \
         -detail {Maximum line length for word wrapping, in screen units.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -borderwidth -takes width -aliases -bd -detail {Width of the 3-D border.}
     option -background -takes {} -aliases -bg -detail {Shorthand for -background.}
@@ -51702,7 +51986,7 @@ command tk::labelframe {
         -detail {Path name of a widget to use as the label instead of text.}
     option -width -takes {} -detail {Desired width of the labelframe in screen units.}
     option -height -takes {} -detail {Desired height of the labelframe in screen units.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -borderwidth -takes {} -aliases -bd \
         -detail {Width of the border around the labelframe.}
@@ -51980,7 +52264,7 @@ command tk::listbox {
     option -font -takes {} -detail {Font to use for text in the listbox.}
     option -bg -takes {} -detail {Shorthand for -background.}
     option -fg -takes {} -detail {Shorthand for -foreground.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -selectbackground -takes {} -detail {Background colour for selected items.}
     option -selectborderwidth -takes {} -detail {Width of the border around selected items.}
@@ -52286,16 +52570,16 @@ command tk::menubutton {
         -detail {Desired width of the menubutton in characters (text) or pixels (image).}
     option -height -takes {} \
         -detail {Desired height of the menubutton in lines (text) or pixels (image).}
-    option -anchor -takes anchor -values-from button-anchor -closed \
+    option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
         -detail {How information is positioned: n, ne, e, se, s, sw, w, nw, or center.}
-    option -justify -takes justify -values-from button-justify -closed \
+    option -justify -takes justify -values-from button-justify -closed -accept-prefix \
         -detail {Justification of multi-line text: left, center, or right.}
     option -wraplength -takes {} \
         -detail {Maximum line length for word wrapping, in screen units.}
     option -underline -takes {} \
         -detail {Index of character to underline for keyboard traversal (0-based).}
     option -state -takes {} -detail {State of the menubutton: normal, active, or disabled.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -borderwidth -takes width -aliases -bd -detail {Width of the 3-D border.}
     option -background -takes {} -aliases -bg -detail {Shorthand for -background.}
@@ -52388,14 +52672,14 @@ command tk::message {
     option -width -takes {} -detail {Maximum line length for the message in screen units.}
     option -aspect -takes {} \
         -detail {Aspect ratio (100*width/height) for line wrapping; default is 150.}
-    option -anchor -takes anchor -values-from button-anchor -closed \
+    option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
         -detail {How information is positioned: n, ne, e, se, s, sw, w, nw, or center.}
-    option -justify -takes justify -values-from button-justify -closed \
+    option -justify -takes justify -values-from button-justify -closed -accept-prefix \
         -detail {Justification of multi-line text: left, center, or right.}
     option -font -takes {} -detail {Font to use for the message text.}
     option -background -takes {} -aliases -bg -detail {Shorthand for -background.}
     option -foreground -takes {} -aliases -fg -detail {Shorthand for -foreground.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -borderwidth -takes width -aliases -bd -detail {Width of the 3-D border.}
     option -padx -takes {} -detail {Extra horizontal padding inside the message widget.}
@@ -52541,7 +52825,7 @@ command tk::panedwindow {
     option -height -takes {} -detail {Desired height of the panedwindow in screen units.}
     option -bg -takes {} -detail {Shorthand for -background.}
     option -background -takes {} -detail {Background colour of the panedwindow.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -proxybackground -takes color -introduced 8.5 \
         -detail {Background colour of the sash proxy shown while dragging.}
@@ -52761,9 +53045,9 @@ command tk::radiobutton {
         -detail {Desired width of the radiobutton in characters (text) or pixels (image).}
     option -height -takes {} \
         -detail {Desired height of the radiobutton in lines (text) or pixels (image).}
-    option -anchor -takes anchor -values-from button-anchor -closed \
+    option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
         -detail {How information is positioned: n, ne, e, se, s, sw, w, nw, or center.}
-    option -justify -takes justify -values-from button-justify -closed \
+    option -justify -takes justify -values-from button-justify -closed -accept-prefix \
         -detail {Justification of multi-line text: left, center, or right.}
     option -wraplength -takes {} \
         -detail {Maximum line length for word wrapping, in screen units.}
@@ -52778,7 +53062,7 @@ command tk::radiobutton {
         -detail {Foreground colour when the radiobutton is active.}
     option -disabledforeground -takes {} \
         -detail {Foreground colour when the radiobutton is disabled.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -offrelief -takes relief \
         -detail {Relief used when the indicator is off and -indicatoron is false.}
@@ -53000,7 +53284,7 @@ command tk::scale {
         -detail {Colour of the highlight region when the scale has focus.}
     option -highlightthickness -takes {} \
         -detail {Width of the highlight rectangle drawn around the scale.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -borderwidth -takes {} -aliases -bd \
         -detail {Width of the border around the scale.}
@@ -53195,7 +53479,7 @@ command tk::scrollbar {
     option -activebackground -takes {} \
         -detail {Background colour when the mouse is over the scrollbar elements.}
     option -troughcolor -takes {} -detail {Colour of the trough area behind the slider.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -borderwidth -takes {} -aliases -bd \
         -detail {Width of the border around the scrollbar.}
@@ -53473,7 +53757,7 @@ command tk::spinbox {
         -detail {Cursor to display when the mouse is over the buttons.}
     option -buttondownrelief -takes {} -detail {Relief of the down (decrement) button.}
     option -buttonuprelief -takes {} -detail {Relief of the up (increment) button.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -selectbackground -takes {} -detail {Background colour for selected text.}
     option -selectborderwidth -takes {} -detail {Width of the border around selected text.}
@@ -54392,7 +54676,7 @@ command tk::text {
     option -font -takes {} -detail {Font to use for text in the widget.}
     option -bg -takes {} -detail {Shorthand for -background.}
     option -fg -takes {} -detail {Shorthand for -foreground.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -spacing1 -takes {} \
         -detail {Extra space above each line of text, in screen units.}
@@ -55172,7 +55456,7 @@ command tk::toplevel {
     option -height -takes {} -detail {Desired height of the toplevel in screen units.}
     option -bg -takes {} -detail {Shorthand for -background.}
     option -background -takes {} -detail {Background colour of the toplevel window.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -backgroundimage -takes image -aliases -bgimg -introduced 9.0 \
         -detail {Image drawn as the frame's background.}
@@ -55576,7 +55860,7 @@ command toplevel {
     option -height -takes {} -detail {Desired height of the toplevel in screen units.}
     option -bg -takes {} -detail {Shorthand for -background.}
     option -background -takes {} -detail {Background colour of the toplevel window.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {3-D effect: flat, groove, raised, ridge, solid, or sunken.}
     option -backgroundimage -takes image -aliases -bgimg -introduced 9.0 \
         -detail {Image drawn as the frame's background.}
@@ -56015,6 +56299,7 @@ command try {
     available {tcl 8.6-}
     traits {CONTROL_FLOW LANGUAGE_KEYWORD NEVER_INLINE_BODY BYTE_COMPILED NOT_PROC_FACTORY BRANCH_SELECTED_BODY}
     arity 1..
+    arg_values_accept_prefix
 
     return_type String
     # TODO(spectcl): `evaluation_contexts` is set on the source spec. The DSL
@@ -57213,7 +57498,7 @@ command ttk::combobox {
         -detail {Command prefix for horizontal scroll communication.}
     option -exportselection -takes boolean -role Boolean \
         -detail {Whether the selection is exported to the X selection.}
-    option -justify -takes justify -values-from button-justify -closed \
+    option -justify -takes justify -values-from button-justify -closed -accept-prefix \
         -detail {How to justify the text within the combobox.}
     option -font -takes font -detail {Font to use for the combobox text.}
     option -foreground -takes colour -detail {Foreground colour for the combobox text.}
@@ -57665,7 +57950,7 @@ command ttk::entry {
         -detail {Whether the selection is exported to the X selection.}
     option -font -takes font -detail {Font to use for the entry text.}
     option -foreground -takes colour -detail {Foreground colour for the entry text.}
-    option -justify -takes justify -values-from button-justify -closed \
+    option -justify -takes justify -values-from button-justify -closed -accept-prefix \
         -detail {How to justify the text within the entry.}
     option -style -takes style -detail {Style to use for the widget.}
     option -class -takes className -detail {Widget class name for option-database lookups.}
@@ -57969,7 +58254,7 @@ command ttk::frame {
 
     option -width -takes width -detail {Desired width of the frame.}
     option -height -takes height -detail {Desired height of the frame.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {Border relief style for the frame.}
     option -borderwidth -takes width -detail {Width of the frame border.}
     option -padding -takes padSpec -detail {Internal padding around the frame content.}
@@ -58171,9 +58456,9 @@ command ttk::label {
     option -image -takes imageName -detail {Image to display in the label.}
     option -compound -takes compoundType -detail {How to display image relative to text.}
     option -width -takes width -detail {Desired width of the label.}
-    option -anchor -takes anchor -values-from button-anchor -closed \
+    option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
         -detail {How the text or image is positioned within the widget.}
-    option -justify -takes justify -values-from button-justify -closed \
+    option -justify -takes justify -values-from button-justify -closed -accept-prefix \
         -detail {How to justify multiple lines of text.}
     option -wraplength -takes length -detail {Maximum line length for word wrapping.}
     option -style -takes style -detail {Style to use for the widget.}
@@ -58185,7 +58470,7 @@ command ttk::label {
     option -padding -takes padSpec -detail {Internal padding around the widget content.}
     option -underline -takes index \
         -detail {Index of the character to underline for mnemonic activation.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {Border relief style for the label.}
     option -font -takes font -detail {Font to use for the label text.}
     option -foreground -takes colour -detail {Foreground colour for the label text.}
@@ -58381,7 +58666,7 @@ command ttk::labelframe {
         -detail {Cursor to display when the pointer is over the widget.}
     option -padding -takes padSpec -detail {Internal padding around the labelframe content.}
     option -borderwidth -takes width -detail {Width of the labelframe border.}
-    option -relief -takes relief -values-from button-relief -closed \
+    option -relief -takes relief -values-from button-relief -closed -accept-prefix \
         -detail {Border relief style for the labelframe.}
     option -style -takes style -detail {Style to use for the widget.}
     option -takefocus -takes focusSpec \
@@ -61748,7 +62033,7 @@ command ttk::treeview {
             }
 
             option -id -takes columnName -detail {Return the column's read-only identifier.}
-            option -anchor -takes anchor -values-from button-anchor -closed \
+            option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
                 -detail {Alignment of cell contents in the column.}
             option -minwidth -takes pixels -detail {Minimum permitted width of the column.}
             option -separator -takes boolean -role Boolean -introduced 9.0 \
@@ -61900,7 +62185,7 @@ command ttk::treeview {
                 side_effect InterpState -reads -writes
             }
 
-            option -anchor -takes anchor -values-from button-anchor -closed \
+            option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
                 -detail {Alignment of the heading contents.}
             option -command -takes {} -role Body -body-kind Structural -script-timing Deferred \
                 -detail {Script evaluated when the heading is pressed.}
@@ -61968,7 +62253,7 @@ command ttk::treeview {
                 -detail {Height of the item in row-height multiples.}
             option -image -takes imageName \
                 -detail {Image displayed beside the tree-column label.}
-            option -imageanchor -takes anchor -values-from button-anchor -closed -introduced 9.0 \
+            option -imageanchor -takes anchor -values-from button-anchor -closed -accept-prefix -introduced 9.0 \
                 -detail {Alignment of the item image relative to its text.}
             option -hidden -takes boolean -role Boolean -introduced 9.0 \
                 -detail {Whether the new item is hidden from the current view.}
@@ -62014,7 +62299,7 @@ command ttk::treeview {
                 -detail {Height of the item in row-height multiples.}
             option -image -takes imageName \
                 -detail {Image displayed beside the tree-column label.}
-            option -imageanchor -takes anchor -values-from button-anchor -closed -introduced 9.0 \
+            option -imageanchor -takes anchor -values-from button-anchor -closed -accept-prefix -introduced 9.0 \
                 -detail {Alignment of the item image relative to its text.}
             option -hidden -takes boolean -role Boolean -introduced 9.0 \
                 -detail {Whether the item is hidden from the current view.}
@@ -62353,7 +62638,7 @@ command ttk::treeview {
                 option -font -takes font -detail {Font used for tagged text.}
                 option -image -takes imageName \
                     -detail {Image used for tagged items or cells.}
-                option -imageanchor -takes anchor -values-from button-anchor -closed -introduced 9.0 \
+                option -imageanchor -takes anchor -values-from button-anchor -closed -accept-prefix -introduced 9.0 \
                     -detail {Alignment of a tagged image.}
                 option -padding -takes amount -introduced 9.0 \
                     -detail {Padding around tagged cell contents.}
@@ -62661,7 +62946,7 @@ command ttk::treeview {
         }
 
         option -id -takes columnName -detail {Return the column's read-only identifier.}
-        option -anchor -takes anchor -values-from button-anchor -closed \
+        option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
             -detail {Alignment of cell contents in the column.}
         option -minwidth -takes pixels -detail {Minimum permitted width of the column.}
         option -separator -takes boolean -role Boolean -introduced 9.0 \
@@ -62813,7 +63098,7 @@ command ttk::treeview {
             side_effect InterpState -reads -writes
         }
 
-        option -anchor -takes anchor -values-from button-anchor -closed \
+        option -anchor -takes anchor -values-from button-anchor -closed -accept-prefix \
             -detail {Alignment of the heading contents.}
         option -command -takes {} -role Body -body-kind Structural -script-timing Deferred \
             -detail {Script evaluated when the heading is pressed.}
@@ -62881,7 +63166,7 @@ command ttk::treeview {
             -detail {Height of the item in row-height multiples.}
         option -image -takes imageName \
             -detail {Image displayed beside the tree-column label.}
-        option -imageanchor -takes anchor -values-from button-anchor -closed -introduced 9.0 \
+        option -imageanchor -takes anchor -values-from button-anchor -closed -accept-prefix -introduced 9.0 \
             -detail {Alignment of the item image relative to its text.}
         option -hidden -takes boolean -role Boolean -introduced 9.0 \
             -detail {Whether the new item is hidden from the current view.}
@@ -62926,7 +63211,7 @@ command ttk::treeview {
             -detail {Height of the item in row-height multiples.}
         option -image -takes imageName \
             -detail {Image displayed beside the tree-column label.}
-        option -imageanchor -takes anchor -values-from button-anchor -closed -introduced 9.0 \
+        option -imageanchor -takes anchor -values-from button-anchor -closed -accept-prefix -introduced 9.0 \
             -detail {Alignment of the item image relative to its text.}
         option -hidden -takes boolean -role Boolean -introduced 9.0 \
             -detail {Whether the item is hidden from the current view.}
@@ -63262,7 +63547,7 @@ command ttk::treeview {
                 -detail {Background colour for tagged items or cells.}
             option -font -takes font -detail {Font used for tagged text.}
             option -image -takes imageName -detail {Image used for tagged items or cells.}
-            option -imageanchor -takes anchor -values-from button-anchor -closed -introduced 9.0 \
+            option -imageanchor -takes anchor -values-from button-anchor -closed -accept-prefix -introduced 9.0 \
                 -detail {Alignment of a tagged image.}
             option -padding -takes amount -introduced 9.0 \
                 -detail {Padding around tagged cell contents.}
@@ -64182,6 +64467,9 @@ command variable {
 
     lowering_hook -native Variable
     codegen_hook -native Variable
+    # TODO(spectcl): `completion` is set on the source spec. The DSL spells it
+    #   `completion {CODE …} ?-partial? ?-complete WINDOW?…`, but a draft
+    #   records only that the field is set, never the expression that set it.
 
     side_effect Variable -writes
     # TODO(spectcl): `world_effects` is set on the source spec. The DSL spells
@@ -65404,6 +65692,7 @@ close $chan}
         detail {Push a compressing or decompressing transformation of the given mode onto channel; returns channel unchanged, so the call can be chained or used directly. Removed again with chan pop. Once pushed, chan configure gains extra transform-specific options on the channel: -checksum (read-only), -dictionary (read-write, same restriction as here), -flush (write-only, sync or full), -header (read-only, decompressing gzip transforms only), and -limit (read-write, decompressing transforms only).}
         synopsis {zlib push mode channel ?options ...?}
         return_type Channel
+        arg_values_accept_prefix
         arg 1 -role Channel
         arg 0 -values-from zlib-push-arg0 -closed
         side_effect FileIo -writes
@@ -65423,6 +65712,7 @@ close $chan}
         detail {Create a streaming compression/decompression command of the given mode and return its name. The returned command is used by calling its put subcommand one or more times to load data in and its get subcommand one or more times to extract the transformed data; its full subcommand set is add, checksum, close, eof, finalize, flush, fullflush, get, header (gunzip streams only — returns the gzip header dict), put, and reset. put also takes options: -dictionary (sets the compression dictionary), and the mutually exclusive -finalize/-flush/-fullflush (mark the stream finished / flushable-for-recovery / flushable-and-restartable, each at an increasing performance cost).}
         synopsis {zlib stream mode ?options?}
         return_type String
+        arg_values_accept_prefix
         arg 0 -values-from zlib-stream-arg0 -closed
         side_effect InterpState -writes
 

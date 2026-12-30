@@ -400,6 +400,33 @@ pub enum SourceCallbackRetention {
     Unproven,
 }
 
+/// The completion this call can have, given whether it names a command prefix.
+fn selected_completion(
+    semantics: &InvocationSemantics<'_, '_>,
+    words: InvocationWords<'_>,
+) -> crate::knowledge::Knowledge<crate::completion::CompletionDescriptor> {
+    let conditional = semantics.completion.stated().is_some_and(|descriptor| {
+        descriptor.value_semantics
+            == crate::completion::CompletionValueSemantics::UnlessCommandPrefix
+    });
+    if !conditional {
+        return semantics.completion;
+    }
+    let arguments = words.arguments().slice_from(semantics.argument_offset);
+    match semantics.options.value_roles(arguments) {
+        Some(roles)
+            if roles
+                .iter()
+                .all(|(_, role)| *role != ArgRole::CommandPrefix) =>
+        {
+            crate::knowledge::Knowledge::Partial(
+                crate::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+            )
+        }
+        _ => crate::knowledge::Knowledge::Unknown,
+    }
+}
+
 impl<'r, 'w> ResolvedInvocation<'r, 'w> {
     /// Exact selected Registry label, independently of the original written head.
     #[must_use]
@@ -449,6 +476,7 @@ impl<'r, 'w> ResolvedInvocation<'r, 'w> {
         );
         semantics.options = invocation_options(spec, sub, form, availability);
         semantics.options = selected_nested_options(semantics.options, spec, sub, words);
+        semantics.completion = selected_completion(&semantics, words);
         if let Some(nested) = sub.and_then(|sub| {
             sub.nested_native_compilation(words.arguments().slice_from(semantics.argument_offset))
         }) {

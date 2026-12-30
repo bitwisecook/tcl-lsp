@@ -175,6 +175,10 @@ static REPEATED: &[RepeatedArgLayout] = &[RepeatedArgLayout::strided(ArgRole::Va
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "variable",
+        // tclsh 8.4 to 9.1: finishes normally or raises an error.
+        completion: tcl_registry::knowledge::Knowledge::Partial(
+            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
+        ),
         evaluation_contexts: Some(tcl_registry::evaluation_context::EvaluationContextSpec {
             resolver: Some(variable_evaluation_context),
             resolver_roles: &[ArgRole::VarWrite],

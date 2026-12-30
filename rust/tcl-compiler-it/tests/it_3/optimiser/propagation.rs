@@ -209,10 +209,13 @@ fn loop_constants_and_post_loop_folding() {
     assert_eq!(optimised(loop_src, TCL), loop_src);
     assert_eq!(opt_codes(loop_src, TCL), [] as [std::string::String; 0]);
 
-    // After a statically-bounded loop, $total > 5 is known true ⇒ `if {1}` (O101).
+    // After a statically-bounded loop, $total > 5 is known true, so its body
+    // replaces the `if` (O112).
     let post = "set total 0\nfor {set i 0} {$i < 5} {incr i} {\n    set total [expr {$total + $i}]\n}\nif {$total > 5} {\n    puts ok\n}\n";
-    assert!(optimised(post, TCL).contains("if {1}"));
-    assert!(opt_fires(post, TCL, "O101"));
+    let folded = optimised(post, TCL);
+    assert!(!folded.contains("if"), "{folded}");
+    assert!(folded.contains("puts ok"), "{folded}");
+    assert!(opt_fires(post, TCL, "O112"));
 }
 
 #[test]

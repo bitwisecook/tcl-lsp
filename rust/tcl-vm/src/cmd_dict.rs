@@ -49,10 +49,12 @@ impl VmDictionaryObjects {
         self
     }
     pub(crate) fn selected(vm: &Vm) -> Result<Self, tcl_cmd_core::CmdError> {
-        let dialect = vm.native_invocation_dialect();
-        let string = dialect.native_string_materialization(Some(
-            tcl_native_model::native_string_materialization::LogicalStringProvider::Tcl84CoreSimulation,
-        )).ok_or(tcl_syntax::value::ValueError::CommandProtocolUnavailable("native dictionary object protocol"))?.protocol();
+        let string = vm
+            .object_protocol()
+            .or_else(|| vm.character_storage().map(|(protocol, _)| protocol))
+            .ok_or(tcl_syntax::value::ValueError::CommandProtocolUnavailable(
+                "native dictionary object protocol",
+            ))?;
         // The selected name policy, including an installed authored logical
         // simulation, formats diagnostics; the physical point alone cannot.
         let names = vm
@@ -442,10 +444,7 @@ fn dictionary_append(
             Err(error) => return crate::command::completion_from_cmd_error(vm, error),
         };
     let reached = (|| {
-        let Some(policy) = vm
-            .native_invocation_dialect()
-            .native_dictionary_append_policy()
-        else {
+        let Some(policy) = vm.storage_dialect().native_dictionary_append_policy() else {
             return vm.refuse_host_command(
                 "native dictionary append primitive policy is unavailable".into(),
             );
@@ -499,7 +498,7 @@ pub(crate) fn dictionary_path_update_bytes(
         .map_err(|error| crate::command::completion_from_cmd_error(vm, error))
     };
     match vm
-        .native_invocation_dialect()
+        .storage_dialect()
         .native_dictionary_path_publication()
     {
         Some(tcl_native_model::native_dictionary::NativeDictionaryPathPublication::COriginalName) => {
@@ -571,12 +570,11 @@ pub(crate) fn append_compiled_member_value(
     let Some(original) = original else {
         return Ok(source.clone());
     };
-    let issued = vm
-        .native_invocation_dialect()
-        .native_object_append_protocol(None)
-        .ok_or(tcl_syntax::value::ValueError::CommandProtocolUnavailable(
+    let issued = vm.object_append_protocol().ok_or(
+        tcl_syntax::value::ValueError::CommandProtocolUnavailable(
             "native compiled dictionary append",
-        ))?;
+        ),
+    )?;
     tcl_cmd_core::native_append::append_dictionary_operands(
         &crate::value::VmAppendObjects,
         issued.recipe(),
@@ -593,17 +591,16 @@ pub(crate) fn append_member_values(
 ) -> Result<Value, tcl_cmd_core::CmdError> {
     use tcl_native_model::native_dictionary::NativeDictionaryMissingAppendMember;
     let policy = vm
-        .native_invocation_dialect()
+        .storage_dialect()
         .native_dictionary_append_policy()
         .ok_or(tcl_syntax::value::ValueError::CommandProtocolUnavailable(
             "native dictionary member append policy",
         ))?;
-    let issued = vm
-        .native_invocation_dialect()
-        .native_object_append_protocol(None)
-        .ok_or(tcl_syntax::value::ValueError::CommandProtocolUnavailable(
+    let issued = vm.object_append_protocol().ok_or(
+        tcl_syntax::value::ValueError::CommandProtocolUnavailable(
             "native dictionary member append",
-        ))?;
+        ),
+    )?;
     let empty = Value::empty();
     let receiver = if sources.is_empty()
         || policy.missing == NativeDictionaryMissingAppendMember::FreshEmptyReceiver

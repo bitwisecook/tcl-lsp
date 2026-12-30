@@ -165,7 +165,7 @@ const OPTIONS: &[OptionSpec] = &[
     },
     OptionSpec {
         name: "-justify",
-        value: OptionValue::enumerated(super::common::JUSTIFY, true, "justify"),
+        value: OptionValue::enumerated_by_prefix(super::common::JUSTIFY, "justify"),
         detail: "How to justify the text within the combobox.",
         surface: None,
         aliases: &[],

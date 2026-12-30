@@ -103,6 +103,13 @@ pub(in super::super) fn collect_existence_guards(
                         })
                 }
             };
+            let resolve = |condition| {
+                resolve(condition)
+                    .or_else(|| spelled_query(fu, condition_block, condition, registry, config))
+                    .or_else(|| {
+                        two_way_query(fu, (condition_block, *condition_base), condition, registry)
+                    })
+            };
             for (edge, target) in [(true, *true_target), (false, *false_target)] {
                 let mut atoms = Vec::new();
                 bound_atoms(condition, edge, &mut atoms, 0);
@@ -119,29 +126,113 @@ pub(in super::super) fn collect_existence_guards(
     guards
 }
 
-/// An original read inside a condition can be guarded by an earlier operand,
-/// before the CFG branch reaches either successor block.
-pub(in super::super) fn original_condition_read_is_guarded(
+/// The query of a condition after `catch {unset x}`, whose lookup has two
+/// outcomes and so no single cell.
+fn two_way_query(
+    fu: &tcl_unit::api::FunctionUnit,
+    (block, base): (BlockId, Option<u32>),
+    condition: &tcl_syntax::expr::ExprNode,
+    registry: tcl_registry::facts::FactView<'_>,
+) -> Option<(
+    tcl_binding::existence_query::ExistenceQuery,
+    tcl_names::variable::VariableCellKey,
+)> {
+    let tokens =
+        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, usize::MAX).source_tokens();
+    let query = tcl_binding::existence_query::QueryReading::for_cfg(
+        &fu.cfg,
+        registry,
+        fu.source_lexer_config(),
+        tokens,
+        base,
+    )
+    .for_diagnostics()
+    .in_expr(condition)?;
+    let symbol = fu.ssa.var_symbol(&query.var)?;
+    Some((query, fu.ssa.cell_key(symbol)?.clone()))
+}
+
+/// The query an iRules event spells, which has no resolved lookup there. A
+/// procedure runs only through `call`, so none takes the command's place.
+fn spelled_query(
     fu: &tcl_unit::api::FunctionUnit,
     block: BlockId,
+    condition: &tcl_syntax::expr::ExprNode,
+    registry: tcl_registry::facts::FactView<'_>,
+    config: tcl_lexer::LexerConfig,
+) -> Option<(
+    tcl_binding::existence_query::ExistenceQuery,
+    tcl_names::variable::VariableCellKey,
+)> {
+    registry.profile().filter(|profile| profile.is_irules())?;
+    let query = tcl_binding::existence_query::QueryReading::for_authored_text(registry, config)
+        .in_expr(condition)?;
+    let tokens = tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, usize::MAX)
+        .source_tokens()?;
+    let context = &tokens.source_binding()?.variable_context;
+    let place =
+        tcl_binding::var_resolve::resolve_literal_place(&query.var, context, false, registry);
+    Some((
+        query,
+        tcl_binding::var_resolve::canonical_place_key(&place)?,
+    ))
+}
+
+/// The expression evaluated at `(block, index)`, and where its text starts.
+pub(in super::super) fn expression_at(
+    fu: &tcl_unit::api::FunctionUnit,
+    (block, index): (BlockId, usize),
+) -> Option<(&tcl_expr::ast::ExprNode, u32)> {
+    use tcl_binding::command_binding::cfg::Terminator;
+    use tcl_binding::command_binding::ir::Statement;
+    let block = fu.cfg.blocks.get(&block)?;
+    let (expr, base) = match (block.statements.get(index), block.terminator.as_ref()) {
+        (
+            Some(
+                Statement::AssignExpr {
+                    expr, expr_base, ..
+                }
+                | Statement::ExprEval {
+                    expr, expr_base, ..
+                },
+            ),
+            _,
+        )
+        | (
+            None,
+            Some(Terminator::Return {
+                expr: Some(expr),
+                expr_base,
+                ..
+            }),
+        ) => (expr, expr_base),
+        (
+            None,
+            Some(Terminator::Branch {
+                condition,
+                condition_base,
+                ..
+            }),
+        ) => (condition, condition_base),
+        _ => return None,
+    };
+    Some((expr, (*base)?))
+}
+
+/// An original read inside an expression can be guarded by an earlier operand,
+/// as in `[info exists x] && $x`.
+pub(in super::super) fn original_condition_read_is_guarded(
+    fu: &tcl_unit::api::FunctionUnit,
+    point: (BlockId, usize),
     span: tcl_lexer::Span,
     cell: &tcl_names::variable::VariableCellKey,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
-    let Some(tcl_binding::command_binding::cfg::Terminator::Branch {
-        condition,
-        condition_base: Some(base),
-        ..
-    }) = fu
-        .cfg
-        .blocks
-        .get(&block)
-        .and_then(|block| block.terminator.as_ref())
-    else {
+    let Some((condition, base)) = expression_at(fu, point) else {
         return false;
     };
     let tokens =
-        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, usize::MAX).source_tokens();
+        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, point.0, point.1).source_tokens();
     let reading = tcl_analysis::condition_facts::ConditionReading {
         registry,
         config: fu.source_lexer_config(),
@@ -152,11 +243,11 @@ pub(in super::super) fn original_condition_read_is_guarded(
             registry,
             fu.source_lexer_config(),
             tokens,
-            Some(*base),
+            Some(base),
         )
         .for_diagnostics(),
     };
-    tcl_analysis::condition_facts::condition_read_guards(condition, *base, reading)
+    tcl_analysis::condition_facts::condition_read_guards(condition, base, reading)
         .iter()
         .any(|(read, guarded)| fu.abs_span(*read) == span && guarded == cell)
 }
@@ -231,6 +322,11 @@ pub(in super::super) fn collect_condition_writes(
             });
             out.spelled.extend(names.map(|name| (name, block_id)));
         }
+        for tested in condition.vars_with_config(fu.source_lexer_config()) {
+            let along = written_along_with(fu, &tested, block_id);
+            out.written
+                .extend(along.into_iter().map(|name| (name, block_id)));
+        }
         for statement in &block.statements {
             let Statement::Call {
                 defs,
@@ -252,6 +348,42 @@ pub(in super::super) fn collect_condition_writes(
         }
     }
     out
+}
+
+/// The other names a statement ahead of the branch in `block` writes where it
+/// sets `tested`: `fd`, for `if {$rc}` after `set rc [catch {set fd [open $f]}]`.
+fn written_along_with(
+    fu: &tcl_unit::api::FunctionUnit,
+    tested: &str,
+    block: BlockId,
+) -> Vec<String> {
+    use tcl_binding::command_binding::ir::Statement;
+    let ahead = |id: BlockId| block_dominated_by(&fu.ssa, block, id);
+    let names = |statement: &Statement| match statement {
+        Statement::Call { defs, .. } => defs.clone(),
+        _ => tcl_lowering::ssa::defs_of(statement),
+    };
+    // What a command's substitutions write is a statement of its own, at the
+    // command's span.
+    let written_at = |statements: &[Statement], span| -> Vec<String> {
+        statements
+            .iter()
+            .filter(|statement| statement.span() == span)
+            .flat_map(names)
+            .collect()
+    };
+    fu.cfg
+        .blocks
+        .iter()
+        .filter(|(id, _)| ahead(**id))
+        .flat_map(|(_, data)| {
+            data.statements
+                .iter()
+                .filter(|statement| names(statement).iter().any(|name| name == tested))
+                .flat_map(|statement| written_at(&data.statements, statement.span()))
+        })
+        .filter(|name| name != tested)
+        .collect()
 }
 
 /// True when `block` is dominated by `dom` (walking the SSA immediate

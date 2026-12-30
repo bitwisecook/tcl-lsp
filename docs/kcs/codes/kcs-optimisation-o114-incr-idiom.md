@@ -22,20 +22,31 @@ What does O114 rewrite, and when does it fire?
 ## Before
 
 ```tcl
-set count 0
-set count [expr {$count + 1}]
+proc next {names} {
+    set count [llength $names]
+    set count [expr {$count + 1}]
+    return $count
+}
 ```
 
 ## After
 
 ```tcl
-set count 0
-incr count
+proc next {names} {
+    set count [llength $names]
+    incr count
+    return $count
+}
 ```
+
+Where the variable may hold an integer that is still text, the rewrite first
+converts it as `expr` does: `expr {+$count}; incr count`. A step straight after
+`set count 0` is left to constant folding (`O101`).
+An amount other than 1 or -1 is written as `incr count [expr {5}]`.
 
 This shows O114 in isolation (`tcl opt --profile off --enable O114`).
 With other rewrites enabled, constant propagation or dead-store removal can
-take precedence on this constant example.
+take precedence where the value is known.
 
 ## Safety conditions
 

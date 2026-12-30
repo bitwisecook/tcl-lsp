@@ -2459,7 +2459,7 @@ actual compiler prerequisite or proof that execution did not occur.
 
 Evaluation has two purposes. `FoldEvaluation` can supply a numeric analysis value while retaining reached object-coercion and result-object obligations. Execution erasure additionally requires those native effects to be proved. `NativeOperandProofs` describes the actual object, incarnation and existing representation; a constant in an SSA contents map does not supply that evidence. Jim's selected-object result can preserve bytes such as `003` and sharing even when numeric analysis yields `3`. Preserve its result dependency instead of returning a newly formatted integer.
 
-Source substitutions must call `substitute_expr_constants_for_execution` on the original AST with actual operand proofs. An empty proof set deliberately preserves a retained variable when evaluation would coerce its object. Substituting a literal first and then folding manufactures a fresh object and loses the original obligations. Keep mathematical helpers separate from execution transformations, and test both a foldable literal and a retained/shared object whose representation or returned bytes are observable afterward.
+The optimiser writes a known operand into an expression through `PassContext::with_constant_operands`, which accepts the new text only when `expression_rewrite::writes_constant_operands` finds the same tree with some variable reads replaced by their values. It writes a whole result through `PassContext::folded_expression_text`. Substituting a literal first and then folding manufactures a fresh object and loses the original obligations. Keep mathematical helpers separate from execution transformations, and test both a foldable literal and a retained/shared object whose representation or returned bytes are observable afterward.
 
 Diagnostic value queries use `FunctionUnit::semantic_values()` and its immutable `SemanticValueFacts` view. This view resolves chained producer contents through the same SSA solver as execution SCCP, while retaining each expression's `FoldEvaluation`, native preparation, reached function dependencies and coercion/result obligations. `contents((symbol, version))` answers a particular represented store, rather than a display-name search. `expression(ExpressionEvaluationPoint::Statement { block, index })` or `Branch { block }` exposes the corresponding producer obligations. A guarded unit can decline this view. The projection is lazy. `FunctionUnit` retains the exact projection issued by its construction; substituting another function's populated projection remains unavailable even when both inputs compare equal. Call `invalidate_semantic_values()` before every semantic CFG/SSA change. Source-proof restoration, physical relocation and lexical rebasing use this central lifecycle to detach the cache and retain the new original producer together. Cache invalidation does not establish source/input correspondence or restore missing original words. Do not copy known advisory values into `SccpResult::values`: that map independently requires execution-erasure proof.
 
@@ -2518,9 +2518,11 @@ original stored-result recipe and rewrite eligibility independently.
 Stored and returned expression constants need their output protocol too.
 `ConstValue` preserves contents, so strict SCCP replaces a retained result
 instruction with a raw literal only where
-`expression_rewrite::contents_only_result_equivalence` admits it: a pooled
-constant tree, or an arithmetic operator whose evaluated result is an integer.
-Normalisation, double, comparison and logical results keep their instruction.
+`expression_rewrite::contents_only_result_equivalence` admits it: any evaluated
+result whose native syntax is known. The evaluator owns the string, and answers
+none where it is not certain: a double whose spelling the program may change
+through `tcl_precision`, or a parenthesised literal such as `(0x10)`, which the
+compiled command returns as written from 8.5.
 Semantic values and consumed branch truth have separate purposes; faithful
 codegen can retain the original selected native instruction recipe.
 `expression_rewrite_equivalence` additionally compares the original and proposed
@@ -4195,14 +4197,12 @@ rather than borrowing the paired-list selector.
 `expression_rewrite::expression_result_protocol_equivalence` compares the
 retained prepared result instruction family separately from mathematical
 values and operand effects. A contents-only replacement carries no native
-normalisation or fresh result allocation, so the query admits it only where
+normalisation or fresh result allocation, so this query admits it only where
 the difference is confined to object identity and representation: a pooled
 constant tree, which C already compiles to the same literal, or an operator
-that always yields an integer. `contents_only_result_equivalence` also admits
-an arithmetic result whose evaluated value is an integer (wide or bignum),
-whose canonical spelling C generates identically. A double stays refused: in
-C 8.6 its spelling follows `tcl_precision` when its string is generated.
-Comparison, logical and normalised-operand results stay refused. SCCP
+that always yields an integer. `contents_only_result_equivalence` admits every
+evaluated result, because the evaluator answers none where the string is not
+certain, such as a double in a program that may set `tcl_precision`. SCCP
 stored/returned execution constants and the optimiser's whole-expression fold
 entry evaluate first and then use this query. A proved operand conversion
 that succeeds during that evaluation changes only the operand's internal
@@ -10399,9 +10399,9 @@ stays whole. The scalar constant map supplies no selected array-element key:
 separate indexed references and braced combined-element names therefore
 retain their original source. A legacy profile wrapper delegates to the same
 emitter; Jim uses its retained context without a catalogue profile. This is
-source projection only. `substitute_expr_constants_for_execution` still
-requires independently matching native operand proofs and original checked
-evaluation before emitting any replacement.
+source projection only. `expression_rewrite::writes_constant_operands` still
+compares the replacement's tree with the original before the optimiser emits
+it.
 
 For native Jim inventory, retain `NativeJimInfoScope` from the original
 dispatch. Only the original exact `-nons` option selects `DirectCore`; rooting

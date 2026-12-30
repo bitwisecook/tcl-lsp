@@ -70,7 +70,8 @@ impl NativeReturnOps {
                 )
             })
             .ok_or(ValueError::CommandProtocolUnavailable("return options"))?;
-        let string = dialect
+        let string = vm
+            .storage_dialect()
             .native_string_protocol()
             .or_else(|| {
                 dialect

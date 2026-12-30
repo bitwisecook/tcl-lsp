@@ -94,6 +94,12 @@ impl<'g> FactView<'g> {
         self.registry.call_traits(name, args)
     }
 
+    /// [`crate::CommandRegistry::needs_its_target_set`] under this view.
+    #[must_use]
+    pub fn needs_its_target_set(self, name: &str, args: &[&str]) -> bool {
+        self.registry.needs_its_target_set(name, args)
+    }
+
     /// [`crate::CommandRegistry::arg_indices_for_role_words`] under this view.
     #[must_use]
     pub fn arg_indices_for_role_words(

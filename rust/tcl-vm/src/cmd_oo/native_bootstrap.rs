@@ -22,6 +22,7 @@ use super::{
     Rc, Value, Vm, foundation_object, native_context, native_method_cache,
 };
 use tcl_dialect::TclVersion;
+use tcl_native_model::native_tcloo_bootstrap as bootstrap;
 use tcl_runtime_api::{
     NativeCompilationEntry,
     native_oo::{
@@ -47,6 +48,23 @@ fn intrinsic(role: NativeOoIntrinsicMethod, public: bool) -> Method {
         exported: public,
         private: false,
     }
+}
+
+/// The `<cloned>` method of `oo::object`: a script in 8.6, native from 9.0.
+fn object_cloned_method(vm: &Vm) -> Method {
+    let mut method = intrinsic(NativeOoIntrinsicMethod::ObjectCloned, false);
+    if let Some(body) = bootstrap::object_cloned_body(vm.actual_native_invocation_dialect()) {
+        method.intrinsic = None;
+        method.body_src = Value::string(body);
+        method.parameters = MethodParameters {
+            values: vec![crate::command::Param {
+                name: NameBytes::from(bootstrap::OBJECT_CLONED_PARAMETERS),
+                default: None,
+            }],
+            has_args: false,
+        };
+    }
+    method
 }
 
 /// A record that changes a method's visibility and runs nothing.
@@ -219,7 +237,7 @@ pub(super) fn install(vm: &mut Vm) {
         );
     }
     let version = vm.actual_native_invocation_dialect().tcl_version;
-    let cloned = intrinsic(NativeOoIntrinsicMethod::ObjectCloned, false);
+    let cloned = object_cloned_method(vm);
     install_method(vm, object_root, b"<cloned>", cloned);
     if version.is_some_and(|version| version >= TclVersion::V9_0) {
         let cloned = intrinsic(NativeOoIntrinsicMethod::ClassCloned, false);

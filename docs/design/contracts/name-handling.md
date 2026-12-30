@@ -3270,10 +3270,9 @@ and native source-word callers retain their original codec mode and bytes.
 This new facet is one explicit lexical constructor purpose on the existing
 codec, not an independent parser or a Native operand proof. Complete actual
 parent postimage/caller source configuration and Native result, conversion,
-observer and equivalence obligations are not discharged. The existing
-for_execution adapter still requires its genuine NativeOperandProofs and does
-not obtain them from a successful mathematical/source projection. Existing
-empty-proof production paths remain unable to erase those reads. No Source
+observer and equivalence obligations are not discharged. An optimiser rewrite
+that writes known operands compares its tree with the original through
+expression_rewrite::writes_constant_operands instead. No Source
 Authoring substitute for semantic optimiser equivalence is introduced.
 Fixed substitution/brace-container controls remain unexecuted.
 

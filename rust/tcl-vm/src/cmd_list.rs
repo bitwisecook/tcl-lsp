@@ -683,6 +683,13 @@ fn original_comparison_result(
         original: Some(original.original_scope()),
         authored: vm.authored_numeric_context(),
     };
+    if let Some(authored) = context.authored {
+        let reached = result.as_int_with_stages(Some(authored));
+        context.current(vm)?;
+        return reached
+            .map(|integer| integer.cmp(&0))
+            .map_err(|error| crate::expr::numeric_command_guest_error(vm, context, error));
+    }
     original_numeric_command_ops(
         vm,
         context,

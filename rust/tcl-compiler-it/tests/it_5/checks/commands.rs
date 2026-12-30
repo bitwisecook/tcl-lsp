@@ -598,3 +598,25 @@ mod declared_command_call {
         assert!(found.iter().any(|c| c == "W210"), "{found:?}");
     }
 }
+
+// A variable other procedures may write is no input: only a tainted store
+// makes its use in `expr` one.
+mod namespace_variable_operands {
+    use super::super::*;
+
+    #[test]
+    fn t100_needs_a_tainted_store_in_a_namespace_variable() {
+        crate::install_surfaces();
+        for link in ["global x", "variable x", "upvar #0 x x"] {
+            for (store, tainted) in [("", false), ("set x [gets stdin]", true)] {
+                let src = format!("proc f {{}} {{\n  {link}\n  {store}\n  expr {{$x + 1}}\n}}\n");
+                assert_eq!(
+                    fires(&src, D, "T100"),
+                    tainted,
+                    "{src}: {:?}",
+                    codes(&src, D)
+                );
+            }
+        }
+    }
+}

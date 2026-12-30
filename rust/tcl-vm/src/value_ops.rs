@@ -536,12 +536,12 @@ impl ValueOps for Vm {
     }
 
     fn native_unicode_units(&mut self, value: &Value) -> Result<Rc<[u32]>, ValueError> {
-        let policy = self
-            .name_policy_protocol()
-            .ok_or(ValueError::CommandProtocolUnavailable(
-                "native original object Unicode issuer",
-            ))?;
-        value.native_unicode_units(policy.string_protocol())
+        let (protocol, _) =
+            self.character_storage()
+                .ok_or(ValueError::CommandProtocolUnavailable(
+                    "native original object Unicode issuer",
+                ))?;
+        value.native_unicode_units(protocol)
     }
 
     fn native_unicode_string_result(
@@ -906,20 +906,11 @@ impl ValueOps for Vm {
     }
 
     fn native_char_len(&mut self, value: &Value) -> Result<usize, ValueError> {
-        use tcl_native_model::native_string_materialization::LogicalStringProvider;
-        let dialect = self.native_invocation_dialect();
-        let provider = Some(LogicalStringProvider::Tcl84CoreSimulation);
-        let protocol = dialect
-            .native_string_materialization(provider)
-            .ok_or(ValueError::CommandProtocolUnavailable(
-                "native string length",
-            ))?
-            .protocol();
-        let representation = dialect
-            .string_length_representation_with_provider(provider)
-            .ok_or(ValueError::CommandProtocolUnavailable(
-                "native string length representation",
-            ))?;
+        let (protocol, representation) =
+            self.character_storage()
+                .ok_or(ValueError::CommandProtocolUnavailable(
+                    "native string length",
+                ))?;
         value.native_character_count_with_protocol(protocol, representation)
     }
 

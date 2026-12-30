@@ -158,6 +158,8 @@ impl Vm {
             profile: self.dialect_profile(),
             engine: self.actual_engine_profile,
         };
+        let unobserved = original.observed().configuration_generation();
+        let mut observed = None;
         let mut names_reached = false;
         let mut storage_reached = false;
         let reached = (|| {
@@ -184,6 +186,7 @@ impl Vm {
             storage_reached = true;
             let names = self.observed_names.clone();
             original.replace_observed_inputs(self, names, Some(storage), false)?;
+            observed = Some(original.observed().configuration_generation());
             body(self).map_err(CmdError::from_execution_refusal)
         })();
         if let Err(first) = &reached {
@@ -201,6 +204,7 @@ impl Vm {
         }
         let reached = saved
             .in_original(self, |vm| {
+                let unchanged = observed == Some(original.observed().configuration_generation());
                 if storage_reached {
                     let names = vm.observed_names.clone();
                     let _ = original.replace_observed_inputs(vm, names, None, true);
@@ -212,6 +216,11 @@ impl Vm {
                         previous_storage,
                         true,
                     );
+                }
+                if unchanged {
+                    original
+                        .observed()
+                        .restore_configuration_generation(unobserved);
                 }
                 let _ = original.check(vm);
                 // SavedExecutionTarget disposes unpublished completion ownership
@@ -387,6 +396,25 @@ impl Vm {
         Ok(changed)
     }
 
+    /// A generation for the changed measured inputs. Leaving them restores the
+    /// configuration they replaced, and so its generation: an activation that
+    /// waited for the measured event continues.
+    fn advance_observed_profile_generation(&mut self) {
+        let before = self.profile_generation;
+        let replaced = match self.unobserved_profile_generation.take() {
+            Some((replaced, given)) if given == before => Some(replaced),
+            Some(_) => None,
+            None => Some(before),
+        };
+        self.advance_profile_generation();
+        let Some(replaced) = replaced else { return };
+        if self.observed_names.is_none() && self.observed_frame_storage.is_none() {
+            self.profile_generation = replaced;
+        } else {
+            self.unobserved_profile_generation = Some((replaced, self.profile_generation));
+        }
+    }
+
     fn invalidate_execution_name_policy_using(
         &mut self,
         changed: bool,
@@ -397,7 +425,7 @@ impl Vm {
         self.bump_cmd_epoch();
         self.bump_trace_deopt_epoch();
         self.invalidate_guard_domain(super::GuardDomain::Interpreter);
-        self.profile_generation = self.profile_generation.wrapping_add(1);
+        self.advance_observed_profile_generation();
         let mut first = self
             .check_observed_input_stage(stage, ObservedInputReplacementStage::Published { changed })
             .err();

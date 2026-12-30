@@ -1154,6 +1154,9 @@ pub struct SourceCommandBindings {
     /// This interpretation with every called procedure's body also walked
     /// in its own declared frame, where a [`Self::declared_frame_view`] reads.
     declared_frame_walk: Option<Arc<SourceCommandBindings>>,
+    /// While walking called procedures in their own declared frames, which
+    /// frame's commands keep per-site observations.
+    declared_frame_observation: declared_frame_view::DeclaredFrameObservation,
     final_state: Arc<ModuleCommandBindings>,
     /// Closed normal root world, independently of the partial fallback state.
     /// This source-model fact grants no physical interpreter execution.

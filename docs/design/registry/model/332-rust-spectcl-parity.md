@@ -254,7 +254,7 @@ types:
 | `SubCommand`: `detail`, `synopsis`, `mutator`, `destructive`, `returns_path`, `is_unescape`, `loop_list_header`, `creates_scope_alias`, `cfg_rewrite_name`, `credential_arg`, `min_abbrev`, `max_leading_option_words`, `source_path_operation`, `source_configuration_reference`, `sub_subcommands`, `subcommand_forms` | the same words (`sub_subcommand`, `refine`) | S |
 | `SubCommand`: `source_package_query`; `SubSubCommand`: `native_compilation` | none, excluded | X |
 | `OptionSpec`: `name`, `value`, `detail`, `aliases`, `min_abbrev`, `effect`; `surface`, `lifecycle` | `option NAME -takes …`; `available` | S; R |
-| `OptionArg`: 13 fields; `callback_protocol` | `option` flags (`-also`, `-closed`, `-integer`, …); `-callback-protocol` | S; G |
+| `OptionArg`: 15 fields; `callback_protocol` | `option` flags (`-also`, `-closed`, `-integer`, …); `-callback-protocol` | S; G |
 | `ArgValue`: `value`, `detail`, `code`; `min_tcl`, `lifecycle` | `arg N -values`; `available` | S; R |
 | `HoverSnippet` (6), `FormSpec` `kind`, `synopsis` | `hover {…}`, `form` | S |
 | `Lifecycle`: `introduced`, `deprecated`, `retired`, `deprecation_fix` | `available`, `deprecated -from`, `deprecation_fix` | R |

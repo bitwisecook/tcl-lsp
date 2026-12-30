@@ -350,6 +350,20 @@ fn w220_fires_on_a_dead_store_in_an_irules_handler() {
     assert!(dead_local_store(src), "codes: {:?}", codes(src, IRULES));
 }
 
+/// A handler that reads a variable ahead of its own store reads what the
+/// request before left, so its last store is used.
+#[test]
+fn a_handlers_store_is_used_where_its_next_run_reads_it_first() {
+    crate::install_surfaces();
+    let carried = "when HTTP_REQUEST {\n    if {[info exists last]} { log local0. $last }\n    \
+                   set last [HTTP::uri]\n}\n";
+    let found = codes(carried, IRULES);
+    assert!(
+        !found.iter().any(|code| code == "W211" || code == "W220"),
+        "codes: {found:?}"
+    );
+}
+
 /// TN: the same handler reading the first value before overwriting it has no
 /// dead store under `f5-irules` (Tcl 8.4 core).
 #[test]

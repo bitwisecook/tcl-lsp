@@ -30,11 +30,14 @@ pub(super) type OriginalVariableInvocations =
 impl SourceCommandBindings {
     pub(super) fn retain_original_variable_operands(
         &mut self,
-        origin: Option<&Arc<SourceOriginId>>,
+        state: &super::ModuleCommandBindings,
         offset: u32,
         operands: &OriginalVariableInvocation,
     ) {
-        let Some(origin) = origin else {
+        if !self.declared_frame_observation.keeps(&state.variable_frame) {
+            return;
+        }
+        let Some(origin) = state.current_source_origin.as_ref() else {
             return;
         };
         self.original_variable_invocations

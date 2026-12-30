@@ -63,6 +63,23 @@ pub enum SourceVariableEvaluationOwner {
 }
 
 impl SourceVariableEvaluationOwner {
+    /// Whether every evaluation that reached the read is the expression
+    /// `site` runs. A procedure body entered from several places has one
+    /// alternative for each entry.
+    #[must_use]
+    pub fn evaluates_expression_of(&self, site: &CommandAllocationSite) -> bool {
+        match self {
+            Self::NativeExpression { invocation, .. } => invocation == site,
+            Self::Alternatives(owners) => {
+                !owners.is_empty()
+                    && owners
+                        .iter()
+                        .all(|owner| owner.evaluates_expression_of(site))
+            }
+            _ => false,
+        }
+    }
+
     pub(super) fn is_argument_evaluation_of(&self, site: &CommandAllocationSite) -> bool {
         match self {
             Self::InvocationArguments { invocation, parent } => {

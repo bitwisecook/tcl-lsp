@@ -41,6 +41,54 @@ pub enum InfoOoEnsembleKind {
     Class,
 }
 
+/// The usage of `info object|class subcommand` when `count` operands are wrong
+/// for it. Members that read their operands in steps answer for themselves:
+/// `isa`, `methods` and `variables`.
+#[must_use]
+pub fn info_oo_arity_error(
+    kind: InfoOoEnsembleKind,
+    subcommand: &str,
+    count: usize,
+) -> Option<&'static str> {
+    use InfoOoEnsembleKind::{Class, Object};
+    let (accepted, usage) = match (kind, subcommand) {
+        (Class, "call") => (2..=2, "info class call className methodName"),
+        (Class, "constructor") => (1..=1, "info class constructor className"),
+        (Class, "definition") => (2..=2, "info class definition className methodName"),
+        (Class, "definitionnamespace") => {
+            (1..=2, "info class definitionnamespace className ?kind?")
+        }
+        (Class, "destructor") => (1..=1, "info class destructor className"),
+        (Class, "filters") => (1..=1, "info class filters className"),
+        (Class, "forward") => (2..=2, "info class forward className methodName"),
+        (Class, "instances") => (1..=2, "info class instances className ?pattern?"),
+        (Class, "methodtype") => (2..=2, "info class methodtype className methodName"),
+        (Class, "mixins") => (1..=1, "info class mixins className"),
+        (Class, "properties") => (
+            1..=usize::MAX,
+            "info class properties className ?options...?",
+        ),
+        (Class, "subclasses") => (1..=2, "info class subclasses className ?pattern?"),
+        (Class, "superclasses") => (1..=1, "info class superclasses className"),
+        (Object, "call") => (2..=2, "info object call objName methodName"),
+        (Object, "class") => (1..=2, "info object class objName ?className?"),
+        (Object, "creationid") => (1..=1, "info object creationid objName"),
+        (Object, "definition") => (2..=2, "info object definition objName methodName"),
+        (Object, "filters") => (1..=1, "info object filters objName"),
+        (Object, "forward") => (2..=2, "info object forward objName methodName"),
+        (Object, "methodtype") => (2..=2, "info object methodtype objName methodName"),
+        (Object, "mixins") => (1..=1, "info object mixins objName"),
+        (Object, "namespace") => (1..=1, "info object namespace objName"),
+        (Object, "properties") => (
+            1..=usize::MAX,
+            "info object properties objName ?options...?",
+        ),
+        (Object, "vars") => (1..=2, "info object vars objName ?pattern?"),
+        _ => return None,
+    };
+    (!accepted.contains(&count)).then_some(usage)
+}
+
 /// C8.6/C9 declared-variable introspection before target lookup.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NativeTclooVariableInfoProtocol {

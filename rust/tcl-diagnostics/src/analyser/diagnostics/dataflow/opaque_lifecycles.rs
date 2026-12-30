@@ -213,9 +213,7 @@ impl Analyser {
         }
         let config = self.lexer_config().nested();
         let text = |span: Span| super::super::helpers::source_slice(&self.source, span);
-        let condition_writes = super::super::helpers::collect_condition_writes(fu, |text| {
-            super::spelled_reads::set_names(text, registry, config)
-        });
+        let condition_writes = self.condition_writes(fu);
         let mut names: Vec<String> = calls
             .iter()
             .flat_map(|call| &call.scripts)
@@ -243,8 +241,9 @@ impl Analyser {
                 continue;
             }
             let sets_by_name = |head: &str, naming| self.setting_in_caller(head, naming, plain);
-            let mut walk =
-                SpelledReads::new(&name, registry, config, false).with_procedures(&sets_by_name);
+            let mut walk = SpelledReads::new(&name, registry, config, false)
+                .with_procedures(&sets_by_name)
+                .with_imports(ctx.constrained.shipped.as_ref());
             let mut walked = 0;
             for call in &calls {
                 if ctx.initial_global && walked < call.span.start() {

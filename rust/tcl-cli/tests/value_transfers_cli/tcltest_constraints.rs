@@ -783,3 +783,26 @@ fn w210_guarded_test_bodies_wait_on_their_constraint_3144() {
         .collect();
     check_w210(&cases);
 }
+
+/// tclsh 8.4 to 9.1: each of the first three bodies fails with `can't read
+/// "x": no such variable`.
+#[test]
+fn w210_a_constraint_that_holds_with_the_variable_unset_still_warns_3564() {
+    let guarded = |constraint: &str| {
+        format!(
+            "package require tcltest\n{constraint}\n::tcltest::test t d -constraints c -body {{\nputs $x}}\n"
+        )
+    };
+    let c = |value: &str| guarded(&format!("::tcltest::testConstraint c [{value}]"));
+    let again = guarded(
+        "::tcltest::testConstraint c [info exists ::x]; expr \"\\[::tcltest::testConstraint c \\\"1\\\"\\]\"",
+    );
+    check_w210(&[
+        (c("subst {[return 1][info exists ::x]}"), vec![(4, 6)]),
+        (c("catch {expr {1/[info exists ::x]}}"), vec![(4, 6)]),
+        (again, vec![(4, 6)]),
+        (c("catch {expr {1/![info exists ::x]}}"), vec![]),
+        (c("expr {![catch {expr {1/[info exists ::x]}}]}"), vec![]),
+        (c("catch {expr {1.0/[info exists ::x]}}"), vec![]),
+    ]);
+}

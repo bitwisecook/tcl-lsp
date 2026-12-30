@@ -70,12 +70,12 @@ pub(crate) use captured_targets::{
     retain_array_element_target, retain_array_target, take_array_default_at_target,
     unset_element_at_target,
 };
+pub(crate) use link_installation::{
+    declare_namespace_variable, publish_upvar, publish_upvar_in, publish_variable_mapped,
+    select_tcloo_compiled_variable, PublishedVariableLink,
+};
 #[cfg(test)]
 pub(crate) use link_installation::{make_upvar, make_upvar_in, make_variable};
-pub(crate) use link_installation::{
-    publish_upvar, publish_upvar_in, publish_variable_mapped, select_tcloo_compiled_variable,
-    PublishedVariableLink,
-};
 pub(crate) use named_access::{
     capture_static_source, const_names, is_constant, is_constant_at, mark_constant,
     replace_array_default_classified, CapturedByteStore,

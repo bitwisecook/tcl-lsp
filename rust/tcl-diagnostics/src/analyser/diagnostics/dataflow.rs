@@ -35,17 +35,22 @@ mod constant_conditions;
 mod constraint_guards;
 mod dead_stores;
 mod declared_reads;
+mod handed_scripts;
 mod later_events;
+mod method_reads;
 mod no_match_outputs;
 mod opaque_lifecycles;
 mod read_before_set;
 mod return_reads;
 mod signed_scans;
+mod spelled_calls;
 mod spelled_reads;
+mod unset_reads;
 mod unused_bindings;
 mod value_domains;
 pub(super) use constraint_guards::ConstrainedScripts;
 
+pub(super) use spelled_reads::spelled_names;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 #[cfg(test)]
 use value_domains::collect_expr_command_texts;

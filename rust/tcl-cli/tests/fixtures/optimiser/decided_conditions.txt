@@ -1,0 +1,41 @@
+=== conditions a file decides
+set a foo; if {$a eq "foo"} {puts m} else {puts n}; puts x
+set a 1; if {$a == 2} {puts two} elseif {$a == 1} {puts $a; set b 3} else {puts none}; puts $b
+set a 1; while {$a == 2} {puts never}; puts $a
+for {set i 5} {$i < $a} {incr i} {puts $i}; puts $i
+set b(x) 1; if {$b(x) == 1} {puts elem}; puts x
+set x 1; puts $x; set x 2; if {$x == 2} {puts two} else {puts one}
+=== conditions that do something
+set a 1; if {[incr a] == 2} {puts m}; puts $a
+if {$a && [incr a]} {puts m}; puts $a
+if {0 && [incr a]} {puts m}; puts $a
+set b(1) 1; set i 0; if {$b([incr i]) == 1} {puts elem}; puts $i
+=== conditions whose reads are seen
+proc seen args {puts read}
+set a 1; trace add variable a read seen
+if {$a == 1} {puts m}; puts x
+while {$a == 2} {puts never}
+=== conditions that raise
+set a abc; puts [catch {if {$a} {puts x}} m]; puts $m
+puts [catch {if {$a == 1 || $a} {puts x}} m]; puts $m
+if {"0x10" == 16} {puts same}
+=== conditions on arguments
+proc cl {n} {if {$n > 100} {puts big} else {puts small}; puts x}
+cl 150; cl 3
+proc one {n} {if {$n > 100} {return big}; return small}
+puts [one 150]
+=== the last command's result
+proc p {} {set a 1; if {$a == 1} {set r kept}}
+proc q {} {set a 1; set r last; if {$a == 2} {set r kept}}
+proc r {} {set a 1; if {$a == 2} {set r kept} else {set r other}}
+puts [p],[q],[r]
+=== a function the file replaces
+proc ::tcl::mathfunc::abs {x} {puts called; return 9}
+set a -2; puts [catch {if {abs($a) == 2} {puts two} else {puts other}}]; puts x
+=== conditions in loops
+foreach i {1 2} {set a 1; if {$a == 1} {puts x}; set a 2; if {$a == 1} {puts y}}
+set done 0; while {!$done} {puts once; set done 1}
+set n 0; while {$n < 3} {if {$n == 1} {puts one}; incr n}
+foreach i {1 2} {if {$i == 1} {puts first}; set a 1; if {$a == 1} {puts x}; puts $a}
+foreach i {1 2} {if {$n == 3} {puts three}; puts $i}
+foreach i {1 2} {if {$n == $i} {puts same} else {puts $i}}

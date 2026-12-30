@@ -378,10 +378,40 @@ pub(super) fn command_world_closed_on_normal_return(
                     fact.transition,
                     tcl_registry::StateTransition::VariableCellAlias(_)
                 )
-            }) && !facts.effects.requires_world_barrier()
+            }) && (!facts.effects.requires_world_barrier()
+                // Establishing the trace already withheld the world.
+                || facts.effects.callback().kinds == tcl_registry::CallbackKinds::TRACE)
+                || leaves_commands_alone(transitions, facts)
         }
         None => undeclared_transitions_leave_command_world_closed(facts),
     }
+}
+
+/// `open`, `cd` or `file delete` may change which packages and autoload files
+/// are found later, and `package provide` records a version. The interpreter
+/// already provides `Tcl`, so requiring it loads nothing. None of these
+/// touches a command that already exists.
+fn leaves_commands_alone(
+    transitions: &tcl_registry::StateTransitions,
+    facts: &InvocationFacts,
+) -> bool {
+    use tcl_registry::StateTransition;
+    use tcl_registry::model::binding::PackageTransition;
+    transitions
+        .facts()
+        .iter()
+        .all(|fact| match &fact.transition {
+            StateTransition::Package(
+                PackageTransition::DiscoveryDependencyChanged { .. }
+                | PackageTransition::Provide { .. },
+            ) => true,
+            StateTransition::Package(PackageTransition::Require { package, .. }) => {
+                package.literal() == Some("Tcl")
+            }
+            _ => false,
+        })
+        && tcl_registry::purity::completes_normally_or_raises(facts.completion)
+        && undeclared_transitions_leave_command_world_closed(facts)
 }
 
 /// A literal `namespace ensemble create` whose one installed command the

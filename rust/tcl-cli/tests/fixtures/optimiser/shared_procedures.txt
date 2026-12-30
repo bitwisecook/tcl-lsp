@@ -1,0 +1,63 @@
+=== constants fold for every caller
+proc p {c} {set x 1; if {$x} {puts a}; set y [expr {$x + 2}]; puts $y$c}
+p 1
+p 2
+=== an argument differs between the callers
+proc p {c} {set n $c; if {$n > 1} {puts big} else {puts small}; puts [expr {$n * 2}]}
+p 1
+p 5
+=== every caller passes the same argument, and a later one does not
+proc p {c} {if {$c == 3} {puts three} else {puts other}}
+p 3
+p 3
+set script {p 4}
+eval $script
+=== a callee writes the frame of each caller
+proc set_it {} {upvar 1 v v; set v new}
+proc p {} {set v old; set_it; puts $v}
+proc q {} {set v other; set_it; puts $v}
+p
+p
+q
+=== an uplevel reaches the caller, not the body
+proc p {} {set x own; uplevel 1 {set x theirs}; puts $x}
+set x before
+p
+puts $x
+p
+puts $x
+=== a computed key reads any element
+proc p {k} {set a(x) 1; set a(y) 2; set a($k)}
+puts [p x]
+puts [p y]
+=== a computed key updates any element
+proc p {k} {set a(x) 1; set a(y) 2; incr a($k); puts $a(x)$a(y)}
+p x
+p y
+=== a global changes between the calls
+proc p {} {global g; set l 1; incr g $l; puts $g}
+set g 1
+p
+set g 10
+p
+=== the procedure calls itself
+proc p {n} {set k 1; if {$n <= $k} {return $k}; return [expr {$n * [p [expr {$n - $k}]]}]}
+puts [p 5]
+puts [p 3]
+=== the second call finds a command renamed
+proc p {} {set x 3; puts [expr {$x + 1}]; puts [string length abc]}
+p
+rename string string_
+proc string {args} {return mine}
+p
+=== one of the calls fails
+proc p {c} {set n 1; if {$c} {error stop}; puts $n; set n 2; puts $n}
+catch {p 1} m
+puts $m
+p 0
+=== a trace added after the first call
+proc p {} {set ::t 1; set l 2; puts $::t$l}
+p
+trace add variable ::t write {apply {{args} {set ::t traced}}}
+catch {p} m
+puts $m

@@ -574,12 +574,18 @@ impl Vm {
         }
         // The remembered result is only an identity to share. Once its object
         // is released (an error a host command re-raised from an evaluation
-        // of its own) the message bytes are all that is left to start from.
+        // of its own) the message bytes are all that is left to start from. A
+        // variable can also keep the result of an earlier error alive.
         let original = self
             .native_errors
             .native_error_result
             .as_ref()
             .and_then(crate::value::WeakNativeObject::upgrade)
+            .filter(|result| {
+                self.materialization_protocol(result)
+                    .and_then(|protocol| result.native_string_bytes(protocol).ok())
+                    .is_some_and(|message| message.as_ref() == bytes)
+            })
             .unwrap_or_else(|| Value::new_native_string_bytes(bytes));
         self.native_errors.native_error_info = Some(original);
         self.native_errors.native_error_info_len = bytes.len();

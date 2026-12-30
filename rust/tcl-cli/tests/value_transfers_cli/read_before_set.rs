@@ -61,15 +61,12 @@ fn same_frame_alias_reads_follow_word_evaluation_2658() {
 fn w210_ordered_reads_keep_bound_array_indices_3121() {
     for release in RELEASES {
         let dialect = format!("tcl{release}");
-        for source in [
-            "set k 1\nputs [set a($k) 1]\n",
-            "proc p {} {\n    set key a\n    puts [incr cnt($key)]\n}\np\n",
-        ] {
-            assert!(
-                w210_positions(source, &dialect).is_empty(),
-                "{dialect}: {source}"
-            );
-        }
+        let source = "set k 1\nputs [set a($k) 1]\n";
+        assert!(w210_positions(source, &dialect).is_empty(), "{dialect}");
+        // tclsh 8.4: `incr` fails on an element that is not set.
+        let counts = "proc p {} {\n    set key a\n    puts [incr cnt($key)]\n}\np\n";
+        let expected: &[_] = if release == "8.4" { &[(3, 16)] } else { &[] };
+        assert_eq!(w210_positions(counts, &dialect), expected, "{dialect}");
         let source = "puts [set a($k) 1]\nset k 1\n";
         assert_eq!(w210_positions(source, &dialect), [(1, 13)], "{dialect}");
         let same_call = "puts [list $k [set a($k) 1] [set k 1]]\n";

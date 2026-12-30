@@ -43,6 +43,9 @@ use tcl_runtime_api::{Completion, NativeExecutionError};
 use tcl_syntax::list::{join_list, list_element};
 use tcl_vm::{Code, NativeCommand, Value, Vm};
 
+/// The release whose engine runs the framework and holds every value.
+const ENGINE_RELEASE: tcl_dialect::TclVersion = tcl_dialect::TclVersion::V9_1;
+
 /// The framework files the orchestrator depends on, in source order — mirrors
 /// the `source` block at the top of `runner.tcl`. `_mock_stubs.tcl` is sourced
 /// conditionally (it may not be generated), matching the runner.
@@ -520,8 +523,17 @@ impl LiveSession {
         &mut self,
         script: &str,
     ) -> Result<Completion<tcl_vm::Value>, SessionError> {
+        // The engine has already read the text, as `eval` of a string would
+        // find it: only the words are read by the authored 8.4 rules.
+        let engine = tcl_syntax::native_string::NativeStringProtocol::C(ENGINE_RELEASE);
+        let source = tcl_syntax::backslash::native_source_literal_bytes(
+            script.as_bytes(),
+            tcl_lexer::SourceChannel::Document,
+            engine,
+        )
+        .expect("a str is Unicode");
         self.vm
-            .try_eval_source(script)
+            .try_eval_source_bytes(&source)
             .map_err(SessionError::Execution)
     }
 

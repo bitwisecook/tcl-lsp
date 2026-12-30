@@ -403,6 +403,28 @@ impl<'a> ConstrainedScripts<'a> {
         constraints
             .any(|guard| guards.may_rest_on(guard, name) || guards.may_be_set_with(guard, name))
     }
+
+    /// Whether the script at `script` never runs: its constraint is one the
+    /// document registers as false.
+    pub(super) fn never_runs(
+        &self,
+        analyser: &Analyser,
+        frame: ReadFrame<'_>,
+        script: Span,
+    ) -> bool {
+        let within = |inner: Span| script.start() <= inner.start() && inner.end() <= script.end();
+        let mut constraints = self
+            .scripts
+            .iter()
+            .filter(|(inner, _)| within(*inner))
+            .peekable();
+        if constraints.peek().is_none() {
+            return false;
+        }
+        let registry = analyser.profile_registry();
+        let guards = Guards::new(analyser, registry.facts(), self, frame);
+        constraints.any(|&(_, guard)| guards.never_admits(guard))
+    }
 }
 
 /// The guards of one document's scripts, indexed on first use.

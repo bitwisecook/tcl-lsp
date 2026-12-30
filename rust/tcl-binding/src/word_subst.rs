@@ -504,6 +504,15 @@ pub fn lifted_calls_in_text(
     out.calls
 }
 
+/// The substitutions of a template: text a command substitutes after the
+/// parser passed it on, as `subst` does its braced argument.
+#[must_use]
+pub fn lifted_calls_in_template(text: &str, config: tcl_lexer::LexerConfig) -> Vec<LiftedCall> {
+    let mut out = LiftedCallCollection::default();
+    collect_surface_text_with_surface(text, None, config, None, 0, &mut out);
+    out.calls
+}
+
 fn collect_surface_text(
     text: &str,
     base: Option<u32>,

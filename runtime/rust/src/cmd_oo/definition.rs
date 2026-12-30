@@ -149,7 +149,9 @@ fn install_original_method_vis(
 ) -> Code {
     let apply = |methods: &mut native_method_cache::MethodTable,
                  unexp: &mut BTreeSet<Vec<u8>>,
+                 exp: &mut BTreeSet<Vec<u8>>,
                  priv_set: &mut BTreeSet<Vec<u8>>| {
+        exp.remove(&name);
         let retired = methods.insert_original(name.clone(), original, m);
         methods
             .owner(&name)
@@ -178,15 +180,25 @@ fn install_original_method_vis(
     let retired = match &target {
         DefTarget::Class(c) => {
             let mut oo = interp.oo.borrow_mut();
-            oo.classes
-                .get_mut(c)
-                .map(|cl| apply(&mut cl.methods, &mut cl.unexported, &mut cl.private))
+            oo.classes.get_mut(c).map(|cl| {
+                apply(
+                    &mut cl.methods,
+                    &mut cl.unexported,
+                    &mut cl.exported,
+                    &mut cl.private,
+                )
+            })
         }
         DefTarget::Object(o) => {
             let mut oo = interp.oo.borrow_mut();
-            oo.objects
-                .get_mut(o)
-                .map(|ob| apply(&mut ob.methods, &mut ob.unexported, &mut ob.private))
+            oo.objects.get_mut(o).map(|ob| {
+                apply(
+                    &mut ob.methods,
+                    &mut ob.unexported,
+                    &mut ob.exported,
+                    &mut ob.private,
+                )
+            })
         }
     };
     let Some(retired) = retired else {

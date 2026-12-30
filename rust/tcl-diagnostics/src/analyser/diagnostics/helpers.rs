@@ -37,13 +37,13 @@ pub(in crate::analyser) mod phi_undef;
 mod undef_suppression;
 
 pub(super) use existence_guards::{
-    ExistenceGuard, block_dominated_by, bound_atoms, collect_condition_writes,
-    collect_existence_guards, original_condition_read_is_guarded,
+    ConditionWrites, ExistenceGuard, block_dominated_by, bound_atoms, collect_condition_writes,
+    collect_existence_guards, expression_at, original_condition_read_is_guarded,
 };
 pub(super) use hidden_writes::ShippedCommands;
 pub(super) use original_cells::{
     DiagnosticCellFacts, collect_defined_vars, definition_has_cell_fact, globals_read_by_procs,
-    globals_written_by_procs, original_argument_use_has_no_read,
+    globals_written_by_procs, original_argument_use_has_no_read, original_read_at_span,
     original_read_cannot_be_undefined_at_span, original_read_cell, original_read_cells_at,
     original_read_is_live_array_scalar, original_read_occurrence_at_span, read_has_cell_fact,
     special_variable_definition_at_span,

@@ -47,7 +47,14 @@ impl crate::Vm {
         purpose: EvalObjectPurpose,
     ) -> Result<Option<LogicalEvalSourceEntry>, ValueError> {
         let dialect = self.native_invocation_dialect();
-        if purpose != EvalObjectPurpose::Eval || dialect.native_eval_object_protocol().is_some() {
+        if !matches!(
+            purpose,
+            EvalObjectPurpose::Eval
+                | EvalObjectPurpose::NamespaceConcat
+                | EvalObjectPurpose::AfterCallback
+                | EvalObjectPurpose::TraceCallback
+        ) || dialect.native_eval_object_protocol().is_some()
+        {
             return Ok(None);
         }
         let Some(provider) = self.logical_providers.eval_object else {
