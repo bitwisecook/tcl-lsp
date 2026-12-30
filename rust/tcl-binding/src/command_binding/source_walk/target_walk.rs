@@ -489,13 +489,15 @@ impl SourceCommandBindings {
         ) {
             return *outcomes;
         }
-        if let Some(outcomes) = logical_operation::hosted_scalar_transfer(
-            words,
-            target,
-            segment.span.start(),
-            state,
-            *context,
-        ) {
+        if self.declaration_preview_depth > 0
+            && let Some(outcomes) = logical_operation::hosted_scalar_transfer(
+                words,
+                target,
+                segment.span.start(),
+                state,
+                *context,
+            )
+        {
             return outcomes;
         }
         let incoming = boxed_source_branch(state);

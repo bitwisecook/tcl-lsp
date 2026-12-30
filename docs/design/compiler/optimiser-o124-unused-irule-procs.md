@@ -42,11 +42,6 @@ from event handlers through `call` indirection and flags unreachable procs.
   by ordinary impure built-ins (`pool`, `puts`, …) that cannot invoke a user
   proc, so treating it as dynamic dispatch would suppress O124 on almost
   every real iRule.
-- **A computed procedure name** — `call $name` may name any proc of the rule,
-  so the pass returns without reporting anything.
-- **The proc is named in a substitution** — `switch [call p] {…}` or
-  `log local0. "{[call p]}"` keeps `p`, as does any command of a reachable
-  body that has the proc's name as one of its literal words.
 
 ## Examples
 
@@ -190,16 +185,13 @@ comment as its directive step, and the master toggle as its optimiser gate.
 3. Collect event names via `when_event_name`; if all are `RULE_INIT` (or
    none exist), `is_library_irule` classifies the file as a library and the
    pass returns.
-4. `mentioned_procs` lists the procs that the commands of each body name,
-   those in a `[…]` included; it answers `None`, and the pass returns, where a
-   command computes the name of the proc it runs.
-5. `reachable_procs` walks the call graph from every event handler, following
+4. `reachable_procs` walks the call graph from every event handler, following
    `InterproceduralAnalysis::procedures[*].calls` (already the transitive
-   closure) and the mentions with a visited set, so cycles terminate.
-6. **Dynamic dispatch guard**: if any reachable proc's summary has
+   closure) with a visited set, so cycles terminate.
+5. **Dynamic dispatch guard**: if any reachable proc's summary has
    `has_barrier`, return without reporting — dynamic dispatch could target
    any proc, so none can safely be called unused.
-7. Sort the unreachable user procs by qualified name for deterministic
+6. Sort the unreachable user procs by qualified name for deterministic
    output, and for each emit an `Optimisation` whose span is
    `full_rewrite_span(ctx.source, ir_proc.span)` and whose replacement is
    `comment_out(...)`: the banner line followed by every source line prefixed
@@ -222,7 +214,6 @@ comment as its directive step, and the master toggle as its optimiser gate.
 ## Tests
 
 - `rust/tcl-optimiser/src/unused_procs.rs` unit tests
-- `rust/tcl-cli/tests/optimiser_programs/irules_events.rs`
 
 ## Failure modes
 

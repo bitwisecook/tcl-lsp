@@ -498,20 +498,6 @@ pub trait FunctionSourceTokens {
     ) -> Option<&crate::command_binding::ir::CommandTokens>;
 }
 
-/// Whether `block` heads a loop that binds its variables from a list, whose own
-/// test reads nothing.
-fn binds_iteration(block: &crate::command_binding::cfg::Block) -> bool {
-    use crate::command_binding::ir::SyntheticMarker;
-    block.statements.iter().any(|statement| {
-        statement.tokens().is_some_and(|tokens| {
-            matches!(
-                tokens.synthetic,
-                Some(SyntheticMarker::IterationBindings(_))
-            )
-        })
-    })
-}
-
 impl FunctionSourceTokens for Function {
     fn source_tokens_at(
         &self,
@@ -531,7 +517,18 @@ impl FunctionSourceTokens for Function {
         let tokens = if index == usize::MAX {
             match &block_data.terminator {
                 Some(crate::command_binding::cfg::Terminator::Branch { .. })
-                    if binds_iteration(block_data) =>
+                    if block_data.statements.iter().any(|statement| {
+                        statement.tokens().is_some_and(|tokens| {
+                            matches!(
+                                tokens.synthetic,
+                                Some(
+                                    crate::command_binding::ir::SyntheticMarker::IterationBindings(
+                                        _
+                                    )
+                                )
+                            )
+                        })
+                    }) =>
                 {
                     // The loop's own test reads nothing. A condition opening
                     // the body of a loop over a literal shares this block and
@@ -920,23 +917,20 @@ fn retain_source_tokens(result: &mut PointResolveContexts, cfg: &Function, regis
                     .insert((block_id, index), tokens.clone());
             } else if !result.metadata_context.is_standalone() {
                 let missing_arguments = if index == usize::MAX {
-                    let own_test = binds_iteration(block)
-                        && !cfg.condition_binding_sites.contains_key(&block_id);
-                    !own_test
-                        && matches!(
-                            block.terminator,
-                            Some(
-                                crate::command_binding::cfg::Terminator::Branch { .. }
-                                    | crate::command_binding::cfg::Terminator::Return {
-                                        value: Some(_),
-                                        ..
-                                    }
-                                    | crate::command_binding::cfg::Terminator::Return {
-                                        expr: Some(_),
-                                        ..
-                                    }
-                            )
+                    matches!(
+                        block.terminator,
+                        Some(
+                            crate::command_binding::cfg::Terminator::Branch { .. }
+                                | crate::command_binding::cfg::Terminator::Return {
+                                    value: Some(_),
+                                    ..
+                                }
+                                | crate::command_binding::cfg::Terminator::Return {
+                                    expr: Some(_),
+                                    ..
+                                }
                         )
+                    )
                 } else {
                     let statement = &block.statements[index];
                     statement

@@ -136,15 +136,3 @@ fn a_read_after_a_call_that_may_write_is_kept() {
         assert!(rewritten.contains(read), "{source}\n---\n{rewritten}");
     }
 }
-
-/// An event body, and a procedure it calls, run in the world the loaded rule
-/// leaves, so what they compute from constants is folded.
-#[test]
-fn constants_fold_in_an_event_and_the_procedure_it_calls() {
-    let rewritten = statements_of(&optimised(
-        "proc p {} {\n    log local0. [expr {2 + 3}]\n}\nwhen HTTP_REQUEST {\n    call p\n    \
-         log local0. [expr {010 + 1}]\n}\n",
-    ));
-    assert!(rewritten.contains("log local0. 5"), "{rewritten}");
-    assert!(rewritten.contains("log local0. 9"), "{rewritten}");
-}

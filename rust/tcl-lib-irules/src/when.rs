@@ -71,9 +71,6 @@ const WHEN_TIMING_VALUES: &[ArgValue] = &[
 pub const fn spec() -> CommandSpec {
     CommandSpec {
         name: "when",
-        completion: tcl_registry::knowledge::Knowledge::Partial(
-            tcl_registry::completion::CompletionDescriptor::NORMAL_OR_ERROR,
-        ),
         traits: Traits::LANGUAGE_KEYWORD
             .union(Traits::IS_EVENT_HANDLER)
             .union(Traits::IRULES_TOP_LEVEL_ONLY)

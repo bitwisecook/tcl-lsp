@@ -222,7 +222,8 @@ impl SourceCommandBindings {
         }
     }
 
-    /// A source-model read: Logical source, or a hosted F5 rule's body.
+    /// A source-model read: Logical source, or a hosted F5 rule's advisory
+    /// walk of a handler body.
     fn source_model_substitution_access(
         &self,
         original: Option<&(&str, tcl_source::words::SourceSite)>,
@@ -234,9 +235,13 @@ impl SourceCommandBindings {
             original, arena, state, context,
         )
         .or_else(|| {
-            original_variable_compilation::hosted_original_substitution_access(
-                original, arena, state, context,
-            )
+            (self.declaration_preview_depth > 0)
+                .then(|| {
+                    original_variable_compilation::hosted_original_substitution_access(
+                        original, arena, state, context,
+                    )
+                })
+                .flatten()
         })
     }
 

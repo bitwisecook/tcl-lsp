@@ -16,8 +16,8 @@ The existence-query metadata siblings consume actual borrowed availability and g
 
 The strict-refusal fixtures use a genuinely Conditional factory child, retained
 only in an uncalled outer procedure's deferred outcome. An ordinary installed
-uncalled procedure, or the body of an iRules event handler, in a fresh
-whole-document analysis instead follows the explicit `world after load` model: selected query and successful-transfer
+uncalled procedure in a fresh whole-document analysis instead follows the
+explicit `world after load` model: selected query and successful-transfer
 metadata may be available as if called after the document. That model grants
 no supplied Native entry or total-completion proof. Unknown interpreter history
 does not receive the fresh-world assumption. The after-load/reached contrasts

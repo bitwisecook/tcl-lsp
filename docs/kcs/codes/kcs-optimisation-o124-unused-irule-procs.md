@@ -39,7 +39,6 @@ The proc is commented out, not deleted, and a header line says why.
 ## Safety conditions
 
 - Skipped when the proc is called from any `when` event block, directly or indirectly.
-- Skipped for the whole rule when a `call` computes the name of the proc it runs, as in `call $name`.
 - Skipped when the proc name matches a pattern registered as externally callable.
 
 ## How to disable
