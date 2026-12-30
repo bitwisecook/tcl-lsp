@@ -4794,6 +4794,9 @@ pub(crate) enum ConstructorTrust {
     /// takes not to rebind it. A word whose value is computed is read as one
     /// unknown value.
     SeenCode,
+    /// As [`Self::SeenCode`], but a word that another constructor builds, at
+    /// most this many levels deep, is read as the text it gives.
+    SeenScripts(u8),
 }
 
 /// The words the constructor returns, `None` for one whose value the source
@@ -4825,7 +4828,8 @@ fn constructed_script_words_with(
     let words: Vec<Option<String>> = tokens
         .words()
         .iter()
-        .map(|word| {
+        .zip(&command.texts)
+        .map(|(word, text)| {
             match crate::registry_invocation::effective_invocation_word(
                 word,
                 &config,
@@ -4834,9 +4838,17 @@ fn constructed_script_words_with(
                 crate::registry_invocation::EffectiveInvocationWord::Literal(value) => {
                     Some(Some(value))
                 }
-                crate::registry_invocation::EffectiveInvocationWord::Dynamic => {
-                    (trust == ConstructorTrust::SeenCode).then_some(None)
-                }
+                crate::registry_invocation::EffectiveInvocationWord::Dynamic => match trust {
+                    ConstructorTrust::Sound => None,
+                    ConstructorTrust::SeenCode | ConstructorTrust::SeenScripts(0) => Some(None),
+                    ConstructorTrust::SeenScripts(levels) => Some(constructed_script_text(
+                        text,
+                        registry,
+                        bindings,
+                        &crate::ir_helpers::ExecutionNamespace::Exact(namespace.to_owned()),
+                        ConstructorTrust::SeenScripts(levels - 1),
+                    )),
+                },
                 crate::registry_invocation::EffectiveInvocationWord::Expanded
                 | crate::registry_invocation::EffectiveInvocationWord::Opaque => None,
             }
@@ -4850,7 +4862,9 @@ fn constructed_script_words_with(
     // on the same conservative rule.
     let may_be_unknown = match trust {
         ConstructorTrust::Sound => bindings.target_may_be_unknown(builder, namespace),
-        ConstructorTrust::SeenCode => bindings.target_resolution_may_be_unknown(builder, namespace),
+        ConstructorTrust::SeenCode | ConstructorTrust::SeenScripts(_) => {
+            bindings.target_resolution_may_be_unknown(builder, namespace)
+        }
     };
     if may_be_unknown {
         return None;

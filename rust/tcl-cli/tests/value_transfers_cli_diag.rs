@@ -4030,6 +4030,54 @@ fn w210_a_nested_catch_does_not_stop_a_caught_global_script() {
     }
 }
 
+/// A script built by `list` has a known command wherever it stands: a loop's or
+/// a condition's own commands are no part of it.
+#[test]
+fn w210_a_script_built_by_list_counts_where_its_command_may_set_a_variable() {
+    let hosts = [
+        "if {[catch SCRIPT m]} {puts $m}",
+        "if {$c eq {}} {} elseif {[catch SCRIPT]} {puts e}",
+        "while {[catch SCRIPT]} {break}",
+        "if {[string length [if 1 SCRIPT]]} {puts y}",
+        "if {$c ne {}} SCRIPT",
+        "set n 0; while {[incr n] < 3} SCRIPT",
+        "for {set i 0} {$i < 1} {incr i} SCRIPT",
+        "for {set i 0} {$i < 2} SCRIPT {incr i}",
+    ];
+    let scripts = [
+        ("[list puts $c]", 1),
+        ("[list string length $c]", 1),
+        ("[list if 1 {puts $c}]", 1),
+        ("[list incr z]", 1),
+        ("[list set z(b) 1]", 1),
+        ("[list if 1 {incr z}]", 1),
+        ("[list eval {incr z}]", 1),
+        ("[list if 1 [list incr z]]", 1),
+        ("[list if 1 [list set b $c]]", 0),
+        ("[list helper z]", 1),
+        ("[list helper b]", 0),
+        ("[list set b 1]", 0),
+        ("[list append b $c]", 0),
+        ("[list unset -nocomplain b]", 0),
+        ("[list $c x]", 0),
+        ("[list {*}$c]", 0),
+        ("[list eval $c]", 0),
+        ("$c", 0),
+    ];
+    for host in hosts {
+        for (script, expected) in scripts {
+            let host = host.replace("SCRIPT", script);
+            let source = format!(
+                "proc helper {{name}} {{upvar 1 $name v; set v 1}}\n\
+                 proc q {{c}} {{\n    {host}\n    puts $b\n}}\n"
+            );
+            let found = diagnostics_at(&source, "tcl8.6", &["W210"]);
+            let count = found.iter().filter(|(_, _, code)| code == "W210").count();
+            assert_eq!(count, expected, "{source}");
+        }
+    }
+}
+
 /// A read that no script known only at run time can precede, and one after an
 /// `unset` that follows the script, keep their warning, in a procedure and at
 /// the top level (#3724).
