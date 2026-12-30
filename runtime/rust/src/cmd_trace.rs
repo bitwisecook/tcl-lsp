@@ -363,13 +363,11 @@ pub fn install(interp: &mut Interp) {
 /// legacy forms are gated to `the retired availability mask::TCL8X`, so 9.0+ sees only
 /// `add`/`info`/`remove` (C drops them behind `TCL_REMOVE_OBSOLETE_TRACES`).
 fn visible_options(interp: &Interp) -> Vec<&'static str> {
-    // The one subcommand gate profile resolves through the ingress seam once,
-    // and yields both the generation whose store the spec is read from and the
-    // document authoring mask the option table is gated on.
-    let profile =
-        crate::environment::gate_profile(interp.dialect_profile(), interp.runtime_version());
-    let dialect = Some(crate::environment::surface_point(profile));
-    let Some(spec) = crate::environment::store_for_profile(profile).get("trace") else {
+    let Some((spec, point)) = crate::environment::gated_command(
+        interp.dialect_profile(),
+        interp.runtime_version(),
+        "trace",
+    ) else {
         return Vec::new();
     };
     spec.subcommands
@@ -377,7 +375,7 @@ fn visible_options(interp: &Interp) -> Vec<&'static str> {
         .filter(|sub| {
             sub.surface
                 .or(spec.surface)
-                .is_none_or(|gate| surface_admits(gate, dialect.as_ref()))
+                .is_none_or(|gate| surface_admits(gate, Some(&point)))
         })
         .map(|sub| sub.name)
         .collect()

@@ -42,7 +42,7 @@ use tcl_syntax::expr::{BinOp, UnaryOp};
 use crate::arity::Rewrite;
 use crate::cmd_control::ControlStep;
 use crate::cmd_frames::{CommandFrame, FrameOwner, ScriptFrame};
-use crate::command::{Command, ProcDef, command_lookup_error};
+use crate::command::{Command, ProcDef, command_lookup_error, import_indexed_command};
 use crate::expr;
 use crate::interp::{
     CmdTraceEntry, CommandSidecarHandle, CommandSidecarKey, DispatchedWords, IncrDispatch, Vm, err,
@@ -1052,17 +1052,6 @@ fn pop(f: &mut Frame) -> Value {
     f.stack.pop().unwrap_or_else(Value::empty)
 }
 
-fn dict_from_pairs_with_hash_bucket_count(
-    ps: &[(String, Value)],
-    bucket_count: Option<usize>,
-) -> Value {
-    let mut v = Vec::with_capacity(ps.len());
-    for (k, val) in ps {
-        v.push((Value::string(k.as_str()), val.clone()));
-    }
-    Value::dict_with_hash_bucket_count(v, bucket_count)
-}
-
 /// Re-word a list-parse failure as the **dict** failure C reports, and attach
 /// the matching `-errorcode`.
 ///
@@ -1101,17 +1090,6 @@ pub(crate) fn dict_parse_err(message: &str) -> Completion<Value> {
     crate::command::err_with_code(msg, code)
 }
 
-/// The dict decode/rebuild helpers behind the `dict*` opcodes.
-///
-/// Every one of them starts from [`Vm::dict_pairs`], the VM's binding of the
-/// shared [`ValueOps::dict_pairs`] owner — so the opcodes see the same
-/// **canonical** pair list `dict size`, `dict get` via `dispatch_canon`, and
-/// the WASM runtime see: first-occurrence position, **last value winning** on a
-/// duplicate key (`SetDictFromAny`, tclDictObj.c(9.0.4):589, feeding
-/// `Tcl_DictObjPut`'s hash overwrite). Decoding the list rep straight into
-/// `chunks_exact(2)` pairs instead would leave both values of a duplicate key
-/// in the list, so every `find` would read or rewrite the *first* one instead
-/// of the canonical last.
 /// The innermost activation that has code: a loop's or a control command's own
 /// has none.
 fn code_holder(acts: &[Frame]) -> Option<&Frame> {
@@ -1128,131 +1106,6 @@ fn appended_list(current: Option<Value>, items: &[Value]) -> Result<Value, crate
     };
     list.extend_from_slice(items);
     Ok(Value::list(list))
-}
-
-impl Vm {
-    /// The dict's canonical ordered `(key-string, value)` pairs.
-    ///
-    /// A parse failure is reported as a **dict**, not a list: C's
-    /// `SetDictFromAny` passes the type strings `dict`/`DICTIONARY` down to
-    /// `FindElement`, so `dict size {a 1 {b}c d}` says `dict element in braces
-    /// …` with `errorCode` `TCL VALUE DICTIONARY JUNK`. The shared codec is
-    /// list-worded (it is the *list* element codec), so the noun is restored
-    /// here — the one place every VM dict path decodes through, so the wording
-    /// only needs to be right in one place.
-    pub(crate) fn dict_pairs(
-        &mut self,
-        v: &Value,
-    ) -> Result<Vec<(String, Value)>, Completion<Value>> {
-        Ok(self
-            .dict_value_pairs(v)?
-            .into_iter()
-            .map(|(k, val)| (k.to_str().to_string(), val))
-            .collect())
-    }
-
-    fn dict_value_pairs(
-        &mut self,
-        value: &Value,
-    ) -> Result<Vec<(Value, Value)>, Completion<Value>> {
-        tcl_syntax::value::ValueOps::dict_pairs(self, value)
-            .map_err(|error| dict_parse_err(&error.message()))
-    }
-
-    /// Set the nested `keys` path of dict `cur` to `value`, creating
-    /// intermediate dicts as needed. Returns the new top-level dict value.
-    fn dict_set_path(
-        &mut self,
-        cur: &Value,
-        keys: &[Value],
-        value: Value,
-    ) -> Result<Value, Completion<Value>> {
-        self.dict_set_path_cow(cur, keys, value, 2, false)
-    }
-
-    fn dict_set_path_cow(
-        &mut self,
-        cur: &Value,
-        keys: &[Value],
-        value: Value,
-        owned_references: usize,
-        parent_was_copied: bool,
-    ) -> Result<Value, Completion<Value>> {
-        let (bucket_count, copied) = cur
-            .dict_mutation_hash_state(owned_references, parent_was_copied)
-            .map_err(|e| dict_parse_err(&e.message))?;
-        let mut ps = self.dict_pairs(cur)?;
-        let k = keys[0].to_str().to_string();
-        let newv = if keys.len() == 1 {
-            value
-        } else {
-            let sub = ps
-                .iter()
-                .find(|(pk, _)| pk == &k)
-                .map_or_else(Value::empty, |(_, v)| v.clone());
-            // The parent representation, its decoded traversal snapshot and
-            // `sub` are the immutable VM's three necessary handles here.
-            self.dict_set_path_cow(&sub, &keys[1..], value, 3, copied)?
-        };
-        if let Some(slot) = ps.iter_mut().find(|(pk, _)| pk == &k) {
-            slot.1 = newv;
-        } else {
-            ps.push((k, newv));
-        }
-        Ok(dict_from_pairs_with_hash_bucket_count(&ps, bucket_count))
-    }
-
-    /// Remove the nested `keys` path from dict `cur`. Returns the new top-level
-    /// dict value; a missing intermediate key is `key "…" not known in
-    /// dictionary`, as in C.
-    fn dict_unset_path(&mut self, cur: &Value, keys: &[Value]) -> Result<Value, Completion<Value>> {
-        self.dict_unset_path_cow(cur, keys, 2, false)
-    }
-
-    fn dict_unset_path_cow(
-        &mut self,
-        cur: &Value,
-        keys: &[Value],
-        owned_references: usize,
-        parent_was_copied: bool,
-    ) -> Result<Value, Completion<Value>> {
-        let (bucket_count, copied) = cur
-            .dict_mutation_hash_state(owned_references, parent_was_copied)
-            .map_err(|e| dict_parse_err(&e.message))?;
-        let mut ps = self.dict_pairs(cur)?;
-        let k = keys[0].to_str().to_string();
-        if keys.len() == 1 {
-            ps.retain(|(pk, _)| pk != &k);
-        } else if let Some(idx) = ps.iter().position(|(pk, _)| pk == &k) {
-            let inner = ps[idx].1.clone();
-            ps[idx].1 = self.dict_unset_path_cow(&inner, &keys[1..], 3, copied)?;
-        } else {
-            return Err(self.cmd_error(tcl_cmd_core::dict::key_not_known(&k)));
-        }
-        Ok(dict_from_pairs_with_hash_bucket_count(&ps, bucket_count))
-    }
-
-    /// Update the single-level `key` of dict `cur` via `f` (given the current
-    /// value if present), returning the new top-level dict value. Shared by the
-    /// `DICT_INCR_IMM` / `DICT_APPEND` / `DICT_LAPPEND` opcodes.
-    fn dict_update_single(
-        &mut self,
-        cur: &Value,
-        key: &str,
-        f: impl FnOnce(Option<&Value>) -> Result<Value, Completion<Value>>,
-    ) -> Result<Value, Completion<Value>> {
-        let (bucket_count, _) = cur
-            .dict_mutation_hash_state(2, false)
-            .map_err(|e| dict_parse_err(&e.message))?;
-        let mut ps = self.dict_pairs(cur)?;
-        let newv = f(ps.iter().find(|(k, _)| k == key).map(|(_, v)| v))?;
-        if let Some(slot) = ps.iter_mut().find(|(k, _)| k == key) {
-            slot.1 = newv;
-        } else {
-            ps.push((key.to_string(), newv));
-        }
-        Ok(dict_from_pairs_with_hash_bucket_count(&ps, bucket_count))
-    }
 }
 
 /// Whether `s` can be safely wrapped in `{…}`: braces are balanced (ignoring
@@ -5132,12 +4985,9 @@ impl Vm {
             Op::DICT_FIRST => {
                 let slot = imm0(instr);
                 let dict = pop(f);
-                let ps = match self.dict_pairs(&dict) {
-                    Ok(p) => p
-                        .into_iter()
-                        .map(|(k, v)| (Value::string(k), v))
-                        .collect::<Vec<(Value, Value)>>(),
-                    Err(c) => return Tick::Return(c),
+                let ps = match dict.dict_pairs() {
+                    Ok(p) => p,
+                    Err(e) => return Tick::Return(dict_parse_err(&e.message)),
                 };
                 let (k, v) = ps
                     .first()
@@ -5185,9 +5035,9 @@ impl Vm {
                 // the paired `dictUpdateEnd`.
                 let dict_name = lvt_name(imm0(instr));
                 let vars = instr.dict_vars.clone().unwrap_or_default();
-                let keys: Vec<String> = match f.stack.last() {
+                let keys: Vec<_> = match f.stack.last() {
                     Some(v) => match v.as_list() {
-                        Ok(l) => l.iter().map(|e| e.to_str().to_string()).collect(),
+                        Ok(l) => l.iter().map(Value::to_text).collect(),
                         Err(e) => return Tick::Return(err(e.message)),
                     },
                     None => return Tick::Return(err("dictUpdateStart: stack underflow")),
@@ -5196,14 +5046,13 @@ impl Vm {
                     let miss = self.variable_error(VarOp::Read, &dict_name, None, VarLookup::Slot);
                     return Tick::Return(crate::command::completion_from_cmd_error(miss));
                 };
-                let ps = match self.dict_pairs(&dict) {
-                    Ok(p) => p,
-                    Err(c) => return Tick::Return(c),
-                };
+                if let Err(e) = dict.dict_len() {
+                    return Tick::Return(dict_parse_err(&e.message));
+                }
                 for (i, key) in keys.iter().enumerate() {
                     let Some(var) = vars.get(i) else { break };
-                    match ps.iter().find(|(k, _)| k == key) {
-                        Some((_, val)) => try_op!(self.set_var(var, val.clone())),
+                    match dict.dict_lookup(key).ok().flatten() {
+                        Some(val) => try_op!(self.set_var(var, val)),
                         // A missing variable is no error here; a confined
                         // removal is.
                         None => try_op!(self.unset_one(var, false)),
@@ -5236,7 +5085,7 @@ impl Vm {
                 // pushing the snapshot dict as the recombine state.
                 let _path = pop(f);
                 let dict = pop(f);
-                let ps = match self.dict_pairs(&dict) {
+                let ps = match crate::cmd_dict::pairs(&dict) {
                     Ok(p) => p,
                     Err(c) => return Tick::Return(c),
                 };
@@ -5258,7 +5107,7 @@ impl Vm {
                 } else {
                     lvt_name(imm0(instr))
                 };
-                let bindings: Vec<_> = match self.dict_pairs(&state) {
+                let bindings: Vec<_> = match crate::cmd_dict::pairs(&state) {
                     Ok(p) => p.into_iter().map(|(k, _)| (k.clone(), k)).collect(),
                     Err(c) => return Tick::Return(c),
                 };
@@ -5275,7 +5124,7 @@ impl Vm {
             Op::VERIFY_DICT => {
                 // C's `Tcl_DictObjSize`: the value (the literal `dup` shares
                 // with the stored result) becomes a dict, not a list.
-                if let Err(e) = pop(f).dict_pairs() {
+                if let Err(e) = pop(f).dict_len() {
                     return Tick::Return(err(e.message));
                 }
             }
@@ -5922,14 +5771,8 @@ impl Vm {
                     return Tick::Return(err("dictSet: stack underflow"));
                 }
                 let keys = f.stack.split_off(f.stack.len() - nkeys);
-                let cur = self.get_var(&name).unwrap_or_else(Value::empty);
-                match self.dict_set_path(&cur, &keys, value) {
-                    Ok(result) => {
-                        try_op!(self.set_var(&name, result.clone()));
-                        f.stack.push(result);
-                    }
-                    Err(c) => return Tick::Return(c),
-                }
+                let result = try_op!(crate::cmd_dict::set_path(self, &name, &keys, value));
+                f.stack.push(result);
             }
             // `dict unset var k1 ?k2 …?` — operands [Imm(N), Imm(slot)]; stack
             // holds the N keys.
@@ -5940,80 +5783,39 @@ impl Vm {
                     return Tick::Return(err("dictUnset: stack underflow"));
                 }
                 let keys = f.stack.split_off(f.stack.len() - nkeys);
-                let cur = self.get_var(&name).unwrap_or_else(Value::empty);
-                match self.dict_unset_path(&cur, &keys) {
-                    Ok(result) => {
-                        try_op!(self.set_var(&name, result.clone()));
-                        f.stack.push(result);
-                    }
-                    Err(c) => return Tick::Return(c),
-                }
+                let result = try_op!(crate::cmd_dict::unset_path(self, &name, &keys));
+                f.stack.push(result);
             }
             // `dict incr var key ?amount?` — operands [Imm(amount), Imm(slot)];
             // stack holds the key.
             Op::DICT_INCR_IMM => {
-                let amount = i64::from(imm0(instr));
+                let inc = Value::int(i64::from(imm0(instr)));
                 let name = lvt_name(imm_at(instr, 1));
-                let key = pop(f).to_str().to_string();
-                let cur = self.get_var(&name).unwrap_or_else(Value::empty);
-                let inc = Value::int(amount);
-                let updated = self.dict_update_single(&cur, &key, |old| {
-                    // The same tower addition `incr` uses (`value_ops::int_add`):
-                    // a sum past `i64` promotes to `i128` and past that to an
-                    // arbitrary-precision bignum rather than erroring, matching
-                    // tclsh.
-                    crate::cmd_dict::dict_incr(old, &inc)
+                let key = pop(f);
+                let result = crate::cmd_dict::update_key(self, &name, &key, |_, old| {
+                    crate::cmd_dict::dict_incr(old.as_ref(), &inc)
                 });
-                match updated {
-                    Ok(result) => {
-                        try_op!(self.set_var(&name, result.clone()));
-                        f.stack.push(result);
-                    }
-                    Err(c) => return Tick::Return(c),
-                }
+                f.stack.push(try_op!(result));
             }
             // `dict append var key value` — operand [Imm(slot)]; stack holds the
             // key then the value.
             Op::DICT_APPEND => {
                 let name = lvt_name(imm0(instr));
                 let value = pop(f);
-                let key = pop(f).to_str().to_string();
-                let cur = self.get_var(&name).unwrap_or_else(Value::empty);
-                let updated = self.dict_update_single(&cur, &key, |old| {
-                    let mut s = old.map_or_default(|v| v.to_str().to_string());
-                    s.push_str(&value.to_str());
-                    Ok(Value::string(s))
-                });
-                match updated {
-                    Ok(result) => {
-                        try_op!(self.set_var(&name, result.clone()));
-                        f.stack.push(result);
-                    }
-                    Err(c) => return Tick::Return(c),
-                }
+                let key = pop(f);
+                let items = std::slice::from_ref(&value);
+                let result = crate::cmd_dict::append_to_key(self, &name, &key, items);
+                f.stack.push(try_op!(result));
             }
             // `dict lappend var key value` — operand [Imm(slot)]; stack holds the
             // key then the value.
             Op::DICT_LAPPEND => {
                 let name = lvt_name(imm0(instr));
                 let value = pop(f);
-                let key = pop(f).to_str().to_string();
-                let cur = self.get_var(&name).unwrap_or_else(Value::empty);
-                let updated = self.dict_update_single(&cur, &key, |old| {
-                    let mut items = match old {
-                        Some(v) => (*v.as_list().map_err(|e| err(e.message))?).clone(),
-                        None => Vec::new(),
-                    };
-                    items.push(value.clone());
-                    Ok(Value::list(items))
-                });
-                match updated {
-                    Ok(result) => {
-                        try_op!(self.set_var(&name, result.clone()));
-                        f.stack.push(result);
-                    }
-                    Err(c) => return Tick::Return(c),
-                }
+                let key = pop(f);
+                let items = std::slice::from_ref(&value);
+                let result = crate::cmd_dict::extend_key(self, &name, &key, items);
+                f.stack.push(try_op!(result));
             }
             // `dict get $d k1 ?k2 …?` — operand [Imm(N)]; stack holds the dict
             // then the N keys. Leaves the looked-up value on the stack.
@@ -6025,18 +5827,14 @@ impl Vm {
                 let keys = f.stack.split_off(f.stack.len() - nkeys);
                 let mut cur = pop(f);
                 for k in &keys {
-                    let ps = match self.dict_value_pairs(&cur) {
-                        Ok(p) => p,
-                        Err(c) => return Tick::Return(c),
-                    };
-                    let ks = k.to_text();
-                    match ps.iter().find(|(pk, _)| pk.to_text() == ks) {
-                        Some((_, v)) => cur = v.clone(),
-                        None => {
-                            return Tick::Return(
-                                self.cmd_error(tcl_cmd_core::dict::key_not_known(&ks.to_unicode())),
-                            );
+                    let key = k.to_text();
+                    match cur.dict_lookup(&key) {
+                        Ok(Some(v)) => cur = v,
+                        Ok(None) => {
+                            let unknown = tcl_cmd_core::dict::key_not_known(&key.to_unicode());
+                            return Tick::Return(self.cmd_error(unknown));
                         }
+                        Err(e) => return Tick::Return(dict_parse_err(&e.message)),
                     }
                 }
                 f.stack.push(cur);
@@ -6056,16 +5854,13 @@ impl Vm {
                 let mut cur = pop(f);
                 let mut found = true;
                 for k in &keys {
-                    let ps = match self.dict_value_pairs(&cur) {
-                        Ok(p) => p,
-                        Err(c) => return Tick::Return(c),
-                    };
-                    let ks = k.to_text();
-                    if let Some((_, v)) = ps.iter().find(|(pk, _)| pk.to_text() == ks) {
-                        cur = v.clone();
-                    } else {
-                        found = false;
-                        break;
+                    match cur.dict_lookup(&k.to_text()) {
+                        Ok(Some(v)) => cur = v,
+                        Ok(None) => {
+                            found = false;
+                            break;
+                        }
+                        Err(e) => return Tick::Return(dict_parse_err(&e.message)),
                     }
                 }
                 f.stack.push(if found { cur } else { default });
@@ -6081,13 +5876,8 @@ impl Vm {
                 let mut cur = pop(f);
                 let mut found = true;
                 for k in &keys {
-                    let Ok(ps) = self.dict_value_pairs(&cur) else {
-                        found = false;
-                        break;
-                    };
-                    let ks = k.to_text();
-                    if let Some((_, v)) = ps.iter().find(|(pk, _)| pk.to_text() == ks) {
-                        cur = v.clone();
+                    if let Ok(Some(v)) = cur.dict_lookup(&k.to_text()) {
+                        cur = v;
                     } else {
                         found = false;
                         break;
@@ -7281,10 +7071,8 @@ impl Vm {
             // ensembles, and the iRule command mocks); else a hard error.
             None => {
                 let (dispatched, added) = if let Some(handler) = self.ns_unknown_handler() {
-                    let Some(head) = handler.first() else {
-                        return Err(command_lookup_error(name));
-                    };
-                    if self.lookup_command(&head.to_str()).is_none() {
+                    let head = handler.first().map(Value::to_str);
+                    if head.is_none_or(|head| self.lookup_command(&head).is_none()) {
                         return Err(command_lookup_error(name));
                     }
                     let added = handler.len();
@@ -7298,6 +7086,8 @@ impl Vm {
                     unknown_words.push(Value::string("::unknown"));
                     unknown_words.extend_from_slice(words);
                     (self.dispatch_words(f, &unknown_words), 1)
+                } else if import_indexed_command(self, name) {
+                    return self.dispatch_words(f, words);
                 } else {
                     return Err(command_lookup_error(name));
                 };
@@ -7670,6 +7460,8 @@ impl Vm {
             full.push(Value::string(name));
             full.extend_from_slice(argv);
             self.invoke_command("::unknown", &full)
+        } else if import_indexed_command(self, name) {
+            self.invoke_command(name, argv)
         } else {
             command_lookup_error(name)
         }
@@ -8241,18 +8033,6 @@ mod tests {
     use crate::value::Value;
     use tcl_bytecode::INDEX_END;
 
-    /// A dict `Value`'s top-level `(key, value-string)` pairs, mirroring the
-    /// production `dict_pairs` decode.
-    fn top_pairs(v: &Value) -> Vec<(String, String)> {
-        v.as_list()
-            .expect("dict value is a valid list")
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|c| (c[0].to_str().to_string(), c[1].to_str().to_string()))
-            .collect()
-    }
-
     #[test]
     fn brace_safe_tracks_balance_and_escapes() {
         // No braces / balanced braces are safe to `{…}`-wrap.
@@ -8312,67 +8092,6 @@ mod tests {
         assert_eq!(char_find("hello", "", false), -1);
         assert_eq!(char_find("hello", "", true), -1);
         assert_eq!(char_find("", "", false), -1);
-    }
-
-    #[test]
-    fn dict_set_path_creates_updates_and_autovivifies() {
-        let mut vm = Vm::new();
-        let s = Value::string;
-        // `dict set {} a 1` → {a 1}.
-        let d = vm
-            .dict_set_path(&Value::list(vec![]), &[s("a")], s("1"))
-            .unwrap();
-        assert_eq!(top_pairs(&d), [("a".into(), "1".into())]);
-
-        // Updating an existing key keeps its position (order-preserving).
-        let base = Value::list(vec![s("a"), s("1"), s("b"), s("2")]);
-        let updated = vm.dict_set_path(&base, &[s("a")], s("9")).unwrap();
-        assert_eq!(
-            top_pairs(&updated),
-            [("a".into(), "9".into()), ("b".into(), "2".into())]
-        );
-
-        // A new key appends at the end.
-        let appended = vm.dict_set_path(&base, &[s("c")], s("3")).unwrap();
-        assert_eq!(
-            top_pairs(&appended),
-            [
-                ("a".into(), "1".into()),
-                ("b".into(), "2".into()),
-                ("c".into(), "3".into())
-            ]
-        );
-
-        // A multi-key path auto-vivifies intermediate dicts: the inner dict's
-        // list string-rep is "b 1".
-        let nested = vm
-            .dict_set_path(&Value::list(vec![]), &[s("a"), s("b")], s("1"))
-            .unwrap();
-        assert_eq!(top_pairs(&nested), [("a".into(), "b 1".into())]);
-    }
-
-    #[test]
-    fn dict_unset_path_removes_and_is_a_noop_when_absent() {
-        let mut vm = Vm::new();
-        let s = Value::string;
-        let base = Value::list(vec![s("a"), s("1"), s("b"), s("2")]);
-
-        // Removing a present key drops just that pair.
-        let removed = vm.dict_unset_path(&base, &[s("a")]).unwrap();
-        assert_eq!(top_pairs(&removed), [("b".into(), "2".into())]);
-
-        // Removing an absent key leaves the dict unchanged (matching Tcl).
-        let untouched = vm.dict_unset_path(&base, &[s("z")]).unwrap();
-        assert_eq!(
-            top_pairs(&untouched),
-            [("a".into(), "1".into()), ("b".into(), "2".into())]
-        );
-
-        // A nested unset rewrites only the inner dict: {a {b 1 c 2}} → {a {c 2}}.
-        let inner = Value::list(vec![s("b"), s("1"), s("c"), s("2")]);
-        let outer = Value::list(vec![s("a"), inner]);
-        let nested = vm.dict_unset_path(&outer, &[s("a"), s("b")]).unwrap();
-        assert_eq!(top_pairs(&nested), [("a".into(), "c 2".into())]);
     }
 
     /// The shared `lset` core backs the compiled `INST_LSET_LIST`/`INST_LSET_FLAT`

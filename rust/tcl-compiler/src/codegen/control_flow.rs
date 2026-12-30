@@ -1177,6 +1177,7 @@ impl CodegenCtx<'_> {
         );
         self.instructions[start_idx].dict_vars = Some(vars.clone());
 
+        let command = self.current_command();
         let begin_idx = self.begin_inline_catch_range();
 
         // Body; strip the trailing pop so its result stays on the stack (the
@@ -1187,6 +1188,7 @@ impl CodegenCtx<'_> {
                 ctx.emit_stmt(stmt, &mut ugi);
             }
         });
+        self.set_current_command(command);
         if self.instructions.last().map(|i| i.op) != Some(Op::POP) {
             self.instructions.truncate(insns_mark);
             self.inline_loops.truncate(loops_mark);
@@ -1280,6 +1282,7 @@ impl CodegenCtx<'_> {
         );
         self.emit(Op::POP, vec![]);
 
+        let command = self.current_command();
         let begin_idx = self.begin_inline_catch_range();
 
         self.in_catch_range(|ctx| {
@@ -1288,6 +1291,7 @@ impl CodegenCtx<'_> {
                 ctx.emit_stmt(stmt, &mut ugi);
             }
         });
+        self.set_current_command(command);
         if self.instructions.last().map(|i| i.op) != Some(Op::POP) {
             self.instructions.truncate(insns_mark);
             self.inline_loops.truncate(loops_mark);

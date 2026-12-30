@@ -237,7 +237,9 @@ impl TclText {
             return Some(u32::from(head[index]));
         }
         match self.as_utf8() {
-            Some(text) if chars_are_units(text, model) => text.chars().nth(index).map(u32::from),
+            Some(text) if chars_are_units(text, model) => {
+                skip_chars(text, index).chars().next().map(u32::from)
+            }
             _ => self.indexed_units(model).nth(index),
         }
     }
@@ -271,11 +273,7 @@ fn chars_are_units(text: &str, model: StringCharacterModel) -> bool {
 
 /// `text` after its first `count` characters.
 fn skip_chars(text: &str, count: usize) -> &str {
-    let mut chars = text.chars();
-    if let Some(last) = count.checked_sub(1) {
-        chars.nth(last);
-    }
-    chars.as_str()
+    &text[crate::stored_text::char_offset(text.as_bytes(), count)..]
 }
 
 impl From<&str> for TclText {

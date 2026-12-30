@@ -261,7 +261,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `oo::Helpers::next` | shipped-builtin | builtin | builtin |  |
 | `oo::Helpers::nextto` | shipped-builtin | builtin | builtin |  |
 | `oo::Helpers::self` | shipped-builtin | builtin | builtin |  |
-| `oo::abstract` | shipped-builtin | object | absent |  |
+| `oo::abstract` | shipped-builtin | object | object |  |
 | `oo::class` | shipped-builtin | object | object |  |
 | `oo::configurable` | shipped-builtin | object | object |  |
 | `oo::copy` | shipped-builtin | builtin | builtin |  |

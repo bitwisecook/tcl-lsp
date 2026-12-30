@@ -6476,18 +6476,6 @@ impl Interp {
             .ensure_namespace(self.current_ns.get(), name)
     }
 
-    /// Create an OO command's default instance namespace under the exact
-    /// namespace token that will receive the command. This differs from public
-    /// `namespace eval` creation only during a synchronous delete callback,
-    /// where the command and its owned namespace must both join the dying
-    /// generation.
-    pub(crate) fn ensure_command_owned_namespace(&mut self, name: &[u8]) -> NsId {
-        self.on_namespace_event(NamespaceEvent::Ensured);
-        self.namespaces
-            .borrow_mut()
-            .ensure_command_owned_namespace(self.current_ns.get(), name)
-    }
-
     /// Resolve (creating if needed) a namespace by name, anchored at the
     /// **global** namespace regardless of the current one — C's
     /// `TclGetNamespaceForQualName(..., TCL_GLOBAL_ONLY |
@@ -8241,6 +8229,16 @@ impl Interp {
         exc.already_logged = false;
     }
 
+    /// Forget the error so far: a compiled command's instruction `inner`
+    /// raised the one that replaces it.
+    pub(crate) fn restart_error(&self, inner: &str) {
+        self.keep_new_error_only();
+        if self.runtime_version().has_error_stack() {
+            let mut stack = self.error_stack.borrow_mut();
+            stack.restart_inner(b"INNER".to_vec(), inner.as_bytes().to_vec());
+        }
+    }
+
     /// Append a frame with no `line N` suffix — `"\n    (<text>)"`, e.g.
     /// `("for" initial command)` / `("for" loop-end command)` (C's
     /// `Tcl_AddErrorInfo` for the `for` init/next scripts) — seeding errorInfo
@@ -9921,9 +9919,27 @@ impl Interp {
     /// active variable frame activates, which a script the release compiles
     /// in that frame finds (`TclFindCompiledLocal` without a `procPtr`).
     pub(crate) fn frame_compiled_locals(&self, names: &[Vec<u8>]) -> bool {
-        let Some(unit) = self.frames.borrow().active_unit() else {
-            return false;
+        let unit = self.frames.borrow().active_unit();
+        unit.is_some_and(|unit| self.unit_has_locals(&unit, names))
+    }
+
+    /// Unbind the variables of a gone object from the method frame at `index`
+    /// where the body has no compiled local for them: C looks those up again.
+    pub(crate) fn drop_tcloo_instance_links(&self, index: usize) {
+        let (unit, names) = {
+            let frames = self.frames.borrow();
+            (frames.unit_at(index), frames.tcloo_instance_names_at(index))
         };
+        for name in names {
+            let local = std::slice::from_ref(&name);
+            let compiled = unit.as_ref();
+            if !compiled.is_some_and(|unit| self.unit_has_locals(unit, local)) {
+                self.frames.borrow_mut().drop_link_at(index, &name);
+            }
+        }
+    }
+
+    fn unit_has_locals(&self, unit: &crate::compiled_locals::ProcUnit, names: &[Vec<u8>]) -> bool {
         let Some(registry) = self.0.profile_registry.get() else {
             return false;
         };
@@ -10535,7 +10551,22 @@ impl Interp {
             release_all(&new_argv);
             return code;
         }
+        if self.import_indexed_command(name) {
+            return self.dispatch(argv);
+        }
         self.invalid_command(name)
+    }
+
+    /// Without the Tcl library there is no `unknown` to read its `tclIndex`.
+    /// Of every release's, one entry needs no library file, and it is made
+    /// good here: 8.6 imports `timerate` when it is first called.
+    fn import_indexed_command(&mut self, name: &[u8]) -> bool {
+        self.runtime_version() == tcl_dialect::TclVersion::V8_6
+            && !self.is_safe.get()
+            && name.strip_prefix(b"::").unwrap_or(name) == b"timerate"
+            && self.eval_str(b"namespace eval :: {namespace import ::tcl::unsupported::timerate}")
+                == Code::Ok
+            && self.resolve_dispatchable(GLOBAL, b"::timerate").is_some()
     }
 
     /// Invoke an already-resolved command handle with `argv`.

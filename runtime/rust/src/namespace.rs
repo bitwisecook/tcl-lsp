@@ -1045,20 +1045,6 @@ impl Namespaces {
         }
     }
 
-    /// Create the namespace owned by a command at `name` under the exact
-    /// namespace token that receives the command binding. During synchronous
-    /// namespace teardown that may be a detached dying token; TclOO objects
-    /// created by a delete trace must join that generation and its fixed-point
-    /// sweep, not recreate the visible qualifier chain.
-    pub(crate) fn ensure_command_owned_namespace(&mut self, current: NsId, name: &[u8]) -> NsId {
-        let home = self.command_home_ns(current, name);
-        let tail = tcl_syntax::naming::written_command_tail(name);
-        if tail.is_empty() {
-            return home;
-        }
-        self.ensure_child(home, tail)
-    }
-
     /// Find (creating if needed) the namespace named `qualified`, rooted at
     /// `current` (absolute if it leads with `::`). For `namespace eval`.
     pub fn ensure_namespace(&mut self, current: NsId, qualified: &[u8]) -> NsId {

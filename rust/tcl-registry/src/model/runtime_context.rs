@@ -47,6 +47,8 @@ use crate::model::ingress::{
     DocumentEnvironment, environments, resolve_environment, resolve_known_environment,
     static_context_for_profile, static_document_context_for_profile,
 };
+use crate::registry::core_spec;
+use crate::spec::CommandSpec;
 
 /// The profile used to gate ensemble members. A matching environment
 /// supplies its runtime profile. A broadened command surface uses the
@@ -64,6 +66,23 @@ pub fn subcommand_gate_profile(
     } else {
         resolve_environment(release.dialect_profile_name()).runtime_profile()
     }
+}
+
+/// The spec of the core command `command` and the point it is gated at, where
+/// `gate` is a plain Tcl release. They come from the shipped specs alone:
+/// assembling the generation of an environment, which any other profile needs,
+/// takes milliseconds.
+#[must_use]
+pub fn plain_command(
+    gate: &'static DialectProfile,
+    command: &str,
+) -> Option<(&'static CommandSpec, SurfaceQuery<'static>)> {
+    TclVersion::ALL
+        .iter()
+        .any(|release| release.dialect_profile_name() == gate.name)
+        .then(|| core_spec(command))
+        .flatten()
+        .map(|spec| (spec, gate.surface_query()))
 }
 
 /// The availability point of a running interpreter. A document profile can
@@ -133,17 +152,17 @@ impl<Word: AsRef<[u8]> + Copy> ReleaseSubcommandCache<Word> {
         }
 
         let profile = subcommand_gate_profile(surface, release);
-        let (profile, spec) =
-            if let Some(spec) = static_context_for_profile(profile).commands().get(command) {
-                (profile, Some(spec))
-            } else {
-                let plain = resolve_environment(release.dialect_profile_name()).runtime_profile();
-                (
-                    plain,
-                    static_context_for_profile(plain).commands().get(command),
-                )
-            };
-        let point = execution_surface_point(profile, release);
+        let (spec, point) = if let Some((spec, point)) = plain_command(profile, command) {
+            (Some(spec), point)
+        } else if let Some(spec) = static_context_for_profile(profile).commands().get(command) {
+            (Some(spec), execution_surface_point(profile, release))
+        } else {
+            let plain = resolve_environment(release.dialect_profile_name()).runtime_profile();
+            (
+                static_context_for_profile(plain).commands().get(command),
+                execution_surface_point(plain, release),
+            )
+        };
         let filtered: Vec<Word> = table
             .iter()
             .copied()

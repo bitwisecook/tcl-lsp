@@ -281,6 +281,15 @@ impl ValueOps for Vm {
         v.dict_pairs().map_err(|e| ValueError::BadList(e.message))
     }
 
+    fn dict_lookup(&mut self, v: &Value, key: &Value) -> Result<Option<Value>, ValueError> {
+        v.dict_lookup(&key.to_text())
+            .map_err(|e| ValueError::BadList(e.message))
+    }
+
+    fn dict_len(&mut self, v: &Value) -> Result<usize, ValueError> {
+        v.dict_len().map_err(|e| ValueError::BadList(e.message))
+    }
+
     fn dict_hash_bucket_count(&mut self, v: &Value) -> Result<Option<usize>, ValueError> {
         v.dict_hash_bucket_count()
             .map(Some)

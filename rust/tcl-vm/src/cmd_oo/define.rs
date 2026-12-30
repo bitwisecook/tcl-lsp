@@ -252,17 +252,12 @@ fn definition_namespace(vm: &Vm, object: OoId, side: Side) -> Option<(String, Ns
         .filter(|step| !step.is_object)
         .find_map(|step| {
             let class = vm.oo.classes.get(&step.provider)?;
-            let configurable = match side {
-                Side::Class => Some(step.provider) == vm.oo.configurable_root,
-                Side::Object => class.configurable,
-            };
             let root = match side {
                 Side::Class => vm.oo.class_root,
                 Side::Object => vm.oo.object_root,
             };
             let name = match class.definition_namespaces.of(side) {
                 Some(name) => name.clone(),
-                None if configurable => display(side.configurable_namespace()),
                 None if Some(step.provider) == root => display(side.namespace()),
                 None => return None,
             };
@@ -280,6 +275,17 @@ pub(super) struct DefinitionNamespaces {
 }
 
 impl DefinitionNamespaces {
+    /// The one that a configurable class adds `property` in.
+    pub(super) fn configurable(side: Side) -> Self {
+        let mut namespaces = Self::default();
+        let name = Some(display(side.configurable_namespace()));
+        match side {
+            Side::Class => namespaces.class = name,
+            Side::Object => namespaces.object = name,
+        }
+        namespaces
+    }
+
     pub(super) const fn of(&self, side: Side) -> Option<&String> {
         match side {
             Side::Class => self.class.as_ref(),

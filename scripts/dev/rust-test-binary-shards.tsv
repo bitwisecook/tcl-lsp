@@ -404,6 +404,7 @@
 5	tcl-registry	lib	tcl-registry	tcl_registry
 5	tcl-registry::bigip_object_query	test	tcl-registry	bigip_object_query
 5	tcl-registry::dialect_profile	test	tcl-registry	dialect_profile
+5	tcl-registry::plain_release_speed	test	tcl-registry	plain_release_speed
 5	tcl-registry::registry_sweep	test	tcl-registry	registry_sweep
 5	tcl-registry::sslictcl_pack	test	tcl-registry	sslictcl_pack
 5	tcl-registry::tcl91_dialect	test	tcl-registry	tcl91_dialect
