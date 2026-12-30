@@ -5628,14 +5628,15 @@ impl CommandRegistry {
     /// barrier-creating ([`Traits::CREATES_BARRIER`]) traits.  Like
     /// [`Self::is_byte_compiled`], checks every spec registered under the
     /// name.  Drives the inline-proc code action's safety decline and the
-    /// negative half of [`Self::is_splice_safe`].
+    /// negative half of [`Self::is_splice_safe`].  `::variable` is
+    /// `variable`, as in [`Self::get`].
     #[must_use]
     pub fn is_frame_sensitive(&self, name: &str) -> bool {
-        self.by_name.get(name).is_some_and(|specs| {
-            specs
-                .iter()
-                .any(|s| s.traits.intersects(FRAME_SENSITIVE_TRAITS))
-        })
+        let sensitive = |spec: &CommandSpec| spec.traits.intersects(FRAME_SENSITIVE_TRAITS);
+        match self.by_name.get(name) {
+            Some(specs) => specs.iter().any(|spec| sensitive(spec)),
+            None => self.get(name).is_some_and(sensitive),
+        }
     }
 
     /// Which substitutions `name` performs over its own argument text for a

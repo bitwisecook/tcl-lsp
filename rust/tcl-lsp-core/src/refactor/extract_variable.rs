@@ -22,7 +22,8 @@
 use std::borrow::Cow;
 
 use rustc_hash::FxHashSet;
-use tcl_lexer::{LexerConfig, TokenType, word_span_at};
+use tcl_compiler::brace_edit::written_span;
+use tcl_lexer::{LexerConfig, TokenType};
 use tcl_registry::CommandRegistry;
 
 use super::{RefactorEdit, Refactoring, find_command_at};
@@ -79,9 +80,9 @@ pub fn extract_variable(
     }
     let value = source.get(start_off as usize..end_off as usize)?;
     let command = find_command_at(source, start_off, None, registry, config)?;
-    let argument = command.argv.iter().position(|token| {
-        let span = word_span_at(source, token.span);
-        span.start() == start_off && span.end() == end_off
+    let argument = command.word_fragments.iter().position(|fragments| {
+        written_span(fragments, source, config)
+            .is_some_and(|span| span.start() == start_off && span.end() == end_off)
     })?;
     if argument == 0
         || command.is_partial
@@ -151,6 +152,27 @@ mod tests {
             "{applied:?}"
         );
         assert!(applied.contains("$len"), "{applied:?}");
+    }
+
+    /// An assignment between the clauses of a `switch` would be a clause.
+    #[test]
+    fn an_assignment_stays_inside_the_clause_that_uses_it() {
+        assert_eq!(
+            run("switch $a {b {puts [f]} c {puts n}}", 19, 22, "v").as_deref(),
+            Some("switch $a {b {set v [f]; puts $v} c {puts n}}")
+        );
+        assert_eq!(run("switch $a {b {puts y} c {puts n}}", 13, 21, "v"), None);
+    }
+
+    /// The last bracket of `![f x]` is part of the word.
+    #[test]
+    fn a_word_of_several_parts_is_taken_whole() {
+        let source = "if ![f x] {puts y}";
+        assert_eq!(run(source, 3, 8, "v"), None);
+        assert_eq!(
+            run(source, 3, 9, "v").as_deref(),
+            Some("set v ![f x]\nif $v {puts y}")
+        );
     }
 
     #[test]

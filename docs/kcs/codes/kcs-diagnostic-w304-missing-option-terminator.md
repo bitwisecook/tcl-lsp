@@ -21,7 +21,9 @@ User-controlled values starting with `-` are interpreted as options, enabling op
 
 Only commands that document a `--` terminator are checked: `file delete` /
 `copy` / `rename`, `exec`, `glob`, `regexp`, `regsub`, `unset`, and their
-peers. `file exists` takes no options, so it is never flagged.
+peers. `file exists` takes no options, so it is never flagged. Nor is a
+command whose terminator the document's release does not have: `vwait` takes
+`--` only from Tcl 9.0.
 
 ## Symptoms
 

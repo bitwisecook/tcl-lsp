@@ -59,6 +59,9 @@ puts $x
 
 Wrap the expression in braces to prevent double substitution and enable byte-compilation.
 
+The quick fix is not offered where the braced text would be another expression,
+such as `expr $e` with the whole expression in `e`, or `expr "1 + 1" * $x`.
+
 For `expr 0x$hex` or `expr 0x[...]`, use `scan` with `%x` to convert the
 hexadecimal text. W100 suggests `scan` because wrapping that expression in
 braces would produce a syntax error.

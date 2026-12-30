@@ -430,6 +430,9 @@ pub fn code_actions_in_program(
         return Vec::new();
     };
     let line_index = LineIndex::new(source);
+    let config = tcl_lexer::LexerConfig::from_grammar(
+        crate::environment_for_dialect(&analysis.dialect).grammar(),
+    );
     let mut actions = Vec::new();
 
     push_brace_expr_refactors(&mut actions, source, range, report, &line_index);
@@ -476,7 +479,8 @@ pub fn code_actions_in_program(
             &line_index,
         );
         if is_shimmer_family(finding.code)
-            && let Some(action) = build_shimmer_noqa_suppress_action(source, finding, &line_index)
+            && let Some(action) =
+                build_shimmer_noqa_suppress_action(source, finding, &line_index, config)
         {
             actions.push(action);
         }
@@ -486,7 +490,11 @@ pub fn code_actions_in_program(
 
     // Range-based refactors / source actions that don't depend on a diagnostic.
     actions.extend(ip_conversion_actions(source, range, &line_index));
-    actions.extend(expr_rewrite_actions(source, range, &line_index));
+    actions.extend(expr_rewrite_actions(
+        source,
+        range,
+        crate::profile_for_dialect(&analysis.dialect),
+    ));
     actions.extend(docstring_actions(
         source,
         range,
@@ -614,17 +622,35 @@ fn is_shimmer_family(code: DiagCode) -> bool {
 /// supports is the inline suppression directive (see
 /// `docs/kcs/kcs-howto-suppress-diagnostics.md`): `# noqa: CODE` on the line
 /// **before** the command. This inserts that line, indented to match the
-/// command's own line, immediately above it.
+/// command's own line, immediately above it. A finding on a continued line, or
+/// inside a string or a `[…]`, belongs to the command around it: a comment
+/// between two of its lines would be read as its words.
 ///
-/// Returns `None` when the diagnostic's start offset doesn't resolve to a
-/// source line (defensive; `LineIndex` is built from the same `source`).
+/// Returns `None` when no command around the finding starts its line.
 fn build_shimmer_noqa_suppress_action(
     source: &str,
     finding: &Finding,
     line_index: &LineIndex,
+    config: tcl_lexer::LexerConfig,
 ) -> Option<CodeAction> {
-    let line = line_index.line_at(finding.span.start());
-    let line_start = line_index.line_start(line);
+    let mut at = finding.span.start();
+    let line_start = loop {
+        let command =
+            crate::refactor::find_command_at(source, at, None, action_registry(), config)?;
+        let start = command.span.start();
+        let line_start = line_index.line_start(line_index.line_at(start));
+        let before = source.get(line_start as usize..start as usize)?;
+        let blank = before.len() - before.trim_start_matches([' ', '\t']).len();
+        if blank == before.len() {
+            break line_start;
+        }
+        let outer = line_start + u32::try_from(blank).ok()?;
+        // Every step has to go further out.
+        if outer >= at {
+            return None;
+        }
+        at = outer;
+    };
     let line_text = source.get(line_start as usize..)?.lines().next()?;
     let indent: String = line_text
         .chars()
@@ -1143,7 +1169,11 @@ fn char_col_to_utf16_local(line_text: &str, char_col: usize) -> u32 {
 
 // Expression rewrites: De Morgan + invert comparison.
 
-fn expr_rewrite_actions(source: &str, range: LspRange, _line_index: &LineIndex) -> Vec<CodeAction> {
+fn expr_rewrite_actions(
+    source: &str,
+    range: LspRange,
+    profile: &tcl_dialect::DialectProfile,
+) -> Vec<CodeAction> {
     // Single-line, non-empty selection only.
     if range.start_line != range.end_line || range.start_character >= range.end_character {
         return Vec::new();
@@ -1165,7 +1195,9 @@ fn expr_rewrite_actions(source: &str, range: LspRange, _line_index: &LineIndex) 
         end_line: range.end_line,
         end_character: range.end_character,
     };
-    if let Some(rewritten) = demorgan_transform(&sel) {
+    if let Some(rewritten) =
+        demorgan_transform(&sel, is_whole_operand(&chars[..s], &chars[e..]), profile)
+    {
         out.push(CodeAction {
             title: "Apply De Morgan's law".to_string(),
             edits: vec![crate::rename::TextEdit {
@@ -1194,175 +1226,87 @@ fn expr_rewrite_actions(source: &str, range: LspRange, _line_index: &LineIndex) 
     out
 }
 
-/// De Morgan: `!(X && Y)` ↔ `!X || !Y`, `!(X || Y)` ↔ `!X && !Y` — plus the
-/// iRules word-operator equivalents (`not`/`and`/`or`, i.e.
-/// `UnaryOp::WordNot`/`BinOp::WordAnd`/`BinOp::WordOr`). Recognising only
-/// the symbolic forms would never offer the rewrite for a selection written
-/// in iRules' word style (`!($a and $b)`) — an inconsistent gap given the
-/// sibling `invert_comparison` rewrite in this same file handles TIP 461's
-/// word operators (`lt`/`le`/`gt`/`ge`).
-fn demorgan_transform(sel: &str) -> Option<String> {
-    let t = sel.trim();
-    let word_and = tcl_syntax::expr::ast::BinOp::WordAnd.spec().spelling;
-    let word_or = tcl_syntax::expr::ast::BinOp::WordOr.spec().spelling;
-    let word_not = tcl_syntax::expr::ast::UnaryOp::WordNot.spec().spelling;
-
-    // Forward: `!( X <op> Y )` or `not ( X <op> Y )`. The outer negation
-    // prefix and the inner operator's symbol/word spelling are independent
-    // choices in iRules — `!($a and $b)` mixes both — so each outer prefix
-    // tries every inner operator spelling, negating operands in the same
-    // style as its own prefix.
-    if let Some(inner) = t.strip_prefix("!(").and_then(|s| s.strip_suffix(')')) {
-        return demorgan_forward_inner(inner, word_and, word_or, negate);
-    }
-    if let Some(inner) = t
-        .strip_prefix(word_not)
-        .map(str::trim_start)
-        .and_then(|s| s.strip_prefix('('))
-        .and_then(|s| s.strip_suffix(')'))
-    {
-        return demorgan_forward_inner(inner, word_and, word_or, |o| negate_word(o, word_not));
-    }
-    // Reverse: `!X || !Y` → `!(X && Y)`, `!X && !Y` → `!(X || Y)` — and the
-    // word-operator equivalents (`not X or not Y` → `not (X and Y)`, …).
-    if let Some((l, r)) = split_top_logical(t, "||")
-        && let (Some(li), Some(ri)) = (l.trim().strip_prefix('!'), r.trim().strip_prefix('!'))
-    {
-        return Some(format!("!({} && {})", li.trim(), ri.trim()));
-    }
-    if let Some((l, r)) = split_top_logical(t, "&&")
-        && let (Some(li), Some(ri)) = (l.trim().strip_prefix('!'), r.trim().strip_prefix('!'))
-    {
-        return Some(format!("!({} || {})", li.trim(), ri.trim()));
-    }
-    if let Some((l, r)) = split_top_logical_word(t, word_or)
-        && let (Some(li), Some(ri)) = (
-            strip_word_not(l.trim(), word_not),
-            strip_word_not(r.trim(), word_not),
-        )
-    {
-        return Some(format!(
-            "{word_not} ({} {word_and} {})",
-            li.trim(),
-            ri.trim()
-        ));
-    }
-    if let Some((l, r)) = split_top_logical_word(t, word_and)
-        && let (Some(li), Some(ri)) = (
-            strip_word_not(l.trim(), word_not),
-            strip_word_not(r.trim(), word_not),
-        )
-    {
-        return Some(format!(
-            "{word_not} ({} {word_or} {})",
-            li.trim(),
-            ri.trim()
-        ));
-    }
-    None
-}
-
-/// The body of forward-direction De Morgan (`negate_op` applies whichever
-/// negation spelling matches the outer prefix that was stripped — `!` or
-/// `not`), tried against every inner connective spelling (`&&`/`||` and
-/// their word-operator equivalents `and`/`or`).
-fn demorgan_forward_inner(
-    inner: &str,
-    word_and: &str,
-    word_or: &str,
-    negate_op: impl Fn(&str) -> String,
+/// De Morgan: `!(X && Y)` ↔ `!X || !Y`, `!(X || Y)` ↔ `!X && !Y`, in the
+/// symbols or in the iRules words (`not ($a and $b)`). `whole` says that the
+/// selection is a complete operand, so nothing around it binds more tightly.
+fn demorgan_transform(
+    sel: &str,
+    whole: bool,
+    profile: &tcl_dialect::DialectProfile,
 ) -> Option<String> {
-    if let Some((l, r)) = split_top_logical(inner, "&&") {
-        return Some(format!(
-            "{} || {}",
-            negate_op(l.trim()),
-            negate_op(r.trim())
-        ));
+    use tcl_syntax::expr::ast::{ExprNode, UnaryOp, render_expr};
+
+    let node = tcl_syntax::expr::parser::parse_expr_for_profile(sel.trim(), Some(profile));
+    let is_not = |op: &UnaryOp| op.yields_boolean();
+    if let ExprNode::Unary { op: not, operand } = &node
+        && is_not(not)
+        && let ExprNode::Binary { op, left, right } = &**operand
+    {
+        // `!` and `not` differ only in spelling, so `!($a and $b)` keeps both.
+        let negated = |side: &ExprNode| match side {
+            ExprNode::Unary { op, operand } if is_not(op) => operand.clone(),
+            other => Box::new(ExprNode::Unary {
+                op: *not,
+                operand: Box::new(other.clone()),
+            }),
+        };
+        let text = render_expr(&ExprNode::Binary {
+            op: demorgan_dual(*op)?,
+            left: negated(left),
+            right: negated(right),
+        });
+        return Some(if whole { text } else { format!("({text})") });
     }
-    if let Some((l, r)) = split_top_logical(inner, "||") {
-        return Some(format!(
-            "{} && {}",
-            negate_op(l.trim()),
-            negate_op(r.trim())
-        ));
+    // Between other operators the selected text need not be an operand.
+    if !whole {
+        return None;
     }
-    if let Some((l, r)) = split_top_logical_word(inner, word_and) {
-        return Some(format!(
-            "{} {word_or} {}",
-            negate_op(l.trim()),
-            negate_op(r.trim())
-        ));
-    }
-    if let Some((l, r)) = split_top_logical_word(inner, word_or) {
-        return Some(format!(
-            "{} {word_and} {}",
-            negate_op(l.trim()),
-            negate_op(r.trim())
-        ));
-    }
-    None
+    let ExprNode::Binary { op, left, right } = node else {
+        return None;
+    };
+    let (
+        ExprNode::Unary {
+            op: not,
+            operand: a,
+        },
+        ExprNode::Unary {
+            op: other,
+            operand: b,
+        },
+    ) = (*left, *right)
+    else {
+        return None;
+    };
+    (is_not(&not) && not == other).then_some(())?;
+    Some(render_expr(&ExprNode::Unary {
+        op: not,
+        operand: Box::new(ExprNode::Binary {
+            op: demorgan_dual(op)?,
+            left: a,
+            right: b,
+        }),
+    }))
 }
 
-/// Like [`split_top_logical`], but for a whitespace-delimited word operator
-/// (`and`/`or`) rather than a punctuation symbol — requires a single space
-/// on each side (via [`find_top_level`]) so the word appearing inside a
-/// longer identifier or string (`for`, `orange`, …) is never mistaken for
-/// the operator.
-fn split_top_logical_word<'a>(expr: &'a str, word: &str) -> Option<(&'a str, &'a str)> {
-    let needle = format!(" {word} ");
-    let pos = find_top_level(expr, &needle)?;
-    Some((&expr[..pos], &expr[pos + needle.len()..]))
-}
-
-/// Negate a word-style operand: `$a` → `not $a`, `not $a` → `$a`, a bare
-/// `!`-prefixed operand also collapses (mixed-style input) — mirrors
-/// [`negate`] but for iRules' `not` spelling.
-fn negate_word(operand: &str, word_not: &str) -> String {
-    let o = operand.trim();
-    if let Some(rest) = o.strip_prefix('!') {
-        return rest.trim().to_string();
-    }
-    if let Some(rest) = strip_word_not(o, word_not) {
-        return rest.trim().to_string();
-    }
-    format!("{word_not} {o}")
-}
-
-/// `Some(rest)` when `operand` is `"<word_not> rest"` — a word-boundary
-/// check (a required space after `word_not`) so `notify_x` is never
-/// mistaken for a negated `x`.
-fn strip_word_not<'a>(operand: &'a str, word_not: &str) -> Option<&'a str> {
-    operand.strip_prefix(word_not)?.strip_prefix(' ')
-}
-
-/// Negate an operand: `$a` → `!$a`, `!$a` → `$a`, `($a && $b)` → `!($a && $b)`.
-fn negate(operand: &str) -> String {
-    let o = operand.trim();
-    if let Some(rest) = o.strip_prefix('!') {
-        rest.trim().to_string()
-    } else {
-        format!("!{o}")
+/// The connective that De Morgan's law turns `op` into.
+fn demorgan_dual(op: tcl_syntax::expr::ast::BinOp) -> Option<tcl_syntax::expr::ast::BinOp> {
+    use tcl_syntax::expr::ast::BinOp;
+    match op {
+        BinOp::And => Some(BinOp::Or),
+        BinOp::Or => Some(BinOp::And),
+        BinOp::WordAnd => Some(BinOp::WordOr),
+        BinOp::WordOr => Some(BinOp::WordAnd),
+        _ => None,
     }
 }
 
-/// Split `expr` on the top-level (brace/paren-depth 0) occurrence of `op`.
-fn split_top_logical<'a>(expr: &'a str, op: &str) -> Option<(&'a str, &'a str)> {
-    let bytes = expr.as_bytes();
-    let opb = op.as_bytes();
-    let mut depth = 0i32;
-    let mut i = 0;
-    while i + opb.len() <= bytes.len() {
-        match bytes[i] {
-            b'(' | b'{' | b'[' => depth += 1,
-            b')' | b'}' | b']' => depth -= 1,
-            _ => {}
-        }
-        if depth == 0 && &bytes[i..i + opb.len()] == opb {
-            return Some((&expr[..i], &expr[i + opb.len()..]));
-        }
-        i += 1;
-    }
-    None
+/// Whether `before` and `after` delimit the text between them.
+fn is_whole_operand(before: &[char], after: &[char]) -> bool {
+    let is_edge = |c: Option<&char>, edges: &[char]| c.is_some_and(|c| edges.contains(c));
+    is_edge(
+        before.iter().rfind(|c| !c.is_whitespace()),
+        &['{', '(', '"'],
+    ) && is_edge(after.iter().find(|c| !c.is_whitespace()), &['}', ')', '"'])
 }
 
 /// Every comparison operator spelling paired with its inverse — derived
@@ -1563,6 +1507,19 @@ fn body_docstring_edit(
     }
 }
 
+/// The registry every action reads: the Tcl catalogue with the iRules commands
+/// added, so that `when` bodies and the `class` forms resolve. An action that
+/// writes an iRules command asks the document's own dialect for it first.
+fn action_registry() -> &'static tcl_registry::CommandRegistry {
+    static REGISTRY: std::sync::LazyLock<tcl_registry::CommandRegistry> =
+        std::sync::LazyLock::new(|| {
+            let mut registry = tcl_registry::CommandRegistry::build_default();
+            registry.load_surface(SurfaceLayer::Core(Family::F5Irules, ""));
+            registry
+        });
+    &REGISTRY
+}
+
 fn extract_inline_actions(
     source: &str,
     range: LspRange,
@@ -1570,18 +1527,6 @@ fn extract_inline_actions(
     line_index: &LineIndex,
     program: Option<crate::definition::ProgramExports<'_>>,
 ) -> Vec<CodeAction> {
-    // Load the iRules dialect so `when`-body descent and the
-    // `class match` / `class lookup` data-group form resolve.  Loading is
-    // additive — vanilla command resolution is unchanged — so we do it
-    // unconditionally rather than threading the document dialect through
-    // the code-action signature (the data-group transform self-gates on
-    // the registry resolving a `class` form).
-    static REGISTRY: std::sync::LazyLock<tcl_registry::CommandRegistry> =
-        std::sync::LazyLock::new(|| {
-            let mut registry = tcl_registry::CommandRegistry::build_default();
-            registry.load_surface(SurfaceLayer::Core(Family::F5Irules, ""));
-            registry
-        });
     let mut out = Vec::new();
     out.extend(refactor_engine_actions(
         source,
@@ -1589,7 +1534,7 @@ fn extract_inline_actions(
         analysis,
         line_index,
         crate::definition::CallResolution {
-            registry: Some(&REGISTRY),
+            registry: Some(action_registry()),
             program,
         },
     ));
@@ -1600,10 +1545,8 @@ fn extract_inline_actions(
 /// if↔switch, switch→dict, extract-to-datagroup) as `CodeAction`s.
 ///
 /// The cursor is `range`'s start; extract-variable additionally needs a
-/// non-empty selection.  The data-group transform is iRules-only — it is
-/// gated by [`crate::refactor::extract_to_datagroup`]'s registry
-/// resolution (a non-iRules registry resolves no `class match` /
-/// `class lookup` form), so offering it unconditionally here is safe.
+/// non-empty selection.  The data-group transform is offered only in iRules,
+/// which have `class`.
 fn refactor_engine_actions(
     source: &str,
     range: LspRange,
@@ -1666,8 +1609,9 @@ fn refactor_engine_actions(
     {
         out.push(refactoring_to_action(&r, source, line_index));
     }
-    if let Some(r) =
-        refactor::extract_to_datagroup(source, cursor, "", registry, line_index, config)
+    if crate::profile_for_dialect(&analysis.dialect).is_irules()
+        && let Some(r) =
+            refactor::extract_to_datagroup(source, cursor, "", registry, line_index, config)
     {
         out.push(refactoring_to_action(&r, source, line_index));
     }
@@ -3355,6 +3299,39 @@ mod tests {
     /// see `build_shimmer_noqa_suppress_action`'s doc comment), so the
     /// provider must synthesise the suppress action itself rather than
     /// only lifting `diag.fixes`.
+    /// A comment inside a continued command would end it, so the suppression
+    /// goes above the command that starts the line.
+    #[test]
+    fn a_suppression_goes_above_the_command_that_starts_the_line() {
+        for (src, line) in [
+            (
+                "set y 7\nif {1} {set l [list 1 2]; puts [string length $l]; lappend l 3; puts $l}\n",
+                1,
+            ),
+            (
+                "set l [list 1 2]\nputs \\\n    [string length $l]\nlappend l 3\nputs $l\n",
+                1,
+            ),
+        ] {
+            let registry = tcl_registry::CommandRegistry::build_default();
+            let unit =
+                tcl_compiler::compilation_unit::CompilationUnit::build_for(src, &registry, false);
+            let checks = tcl_compiler::compiler_checks::run_all_checks(&unit, &registry, None);
+            let actions = check_actions(
+                src,
+                whole_document_range(src),
+                &checks,
+                &std::collections::HashSet::new(),
+                &no_suppression(),
+            );
+            let edit = actions
+                .iter()
+                .find(|a| a.title.contains("noqa"))
+                .unwrap_or_else(|| panic!("no suppression: {src}: {actions:?}"));
+            assert_eq!(edit.edits[0].range.start_line, line, "{src}");
+        }
+    }
+
     #[test]
     fn check_actions_surface_shimmer_noqa_suppress_action() {
         use tcl_compiler::compilation_unit::CompilationUnit;
@@ -3748,7 +3725,7 @@ mod tests {
     #[test]
     fn extract_datagroup_surfaces_and_carries_definition() {
         let src = "if {$host eq \"a.com\"} {\n    pool web_pool\n} elseif {$host eq \"b.com\"} {\n    pool web_pool\n} elseif {$host eq \"c.com\"} {\n    pool web_pool\n}";
-        let analysis = analyse(src);
+        let analysis = Analyser::new().analyse(src, "f5-irules").clone();
         let cursor = LspRange {
             start_line: 0,
             start_character: 0,

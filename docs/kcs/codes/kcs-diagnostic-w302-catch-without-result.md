@@ -62,9 +62,9 @@ new word after the body's last character.
 ## Limits
 
 - The variable names are `result` and `options` (or `var` under Tcl 8.4 and
-  iRules), taken from the command's documented argument names. If the
-  surrounding code already uses a variable of that name, applying the fix
-  overwrites it — rename the inserted variable after applying.
+  iRules), taken from the command's documented argument names. Where the file
+  already uses such a name, the fix takes the first free one of `result_2`,
+  `result_3`, …, so that it never overwrites a variable.
 - Because the fix writes a variable into the caller's frame, it is
   classified **behaviour-hardening**, not semantics-preserving, so
   **Fix All Safe Issues** never applies it. See

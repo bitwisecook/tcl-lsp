@@ -48,7 +48,7 @@ The `[string totitle $name]` expression is extracted into `$result`, and the ori
 
 ## Operational context
 
-The refactoring inserts a `set var expr` line before the line containing the selection, then replaces the selected span with `$var`. Edits are applied bottom-to-top by offset so the insertion does not shift the replacement position.
+The refactoring inserts a `set var expr` line before the command that contains the selection, inside the body or `switch` clause that runs it, then replaces the selected span with `$var`. Edits are applied bottom-to-top by offset so the insertion does not shift the replacement position.
 
 ## Failure modes
 
