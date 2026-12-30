@@ -22,7 +22,12 @@ fn main() {
     let os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     let architecture = std::env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
     // This contract is the local native backend, not a browser or foreign WASI libc.
-    if architecture != "wasm32" && matches!(os.as_str(), "linux" | "macos" | "ios" | "freebsd") {
+    if architecture != "wasm32"
+        && matches!(
+            os.as_str(),
+            "linux" | "macos" | "ios" | "freebsd" | "windows"
+        )
+    {
         cc::Build::new()
             .file("src/native_list_sort.c")
             .std("c11")

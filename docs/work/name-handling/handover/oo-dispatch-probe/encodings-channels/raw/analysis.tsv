@@ -23,9 +23,9 @@ s05-latin1.tcl	tcl8.6	analyser
 s05-latin1.tcl	tcl8.6	folder	
 s05-latin1.tcl	tcl9.0	analyser	
 s05-latin1.tcl	tcl9.0	folder	
-s06-ctrlz.tcl	tcl8.6	analyser	W123@2 E203@3
+s06-ctrlz.tcl	tcl8.6	analyser	W123@2 E203@3 W123@3
 s06-ctrlz.tcl	tcl8.6	folder	
-s06-ctrlz.tcl	tcl9.0	analyser	W123@2 E203@3
+s06-ctrlz.tcl	tcl9.0	analyser	W123@2 E203@3 W123@3
 s06-ctrlz.tcl	tcl9.0	folder	
 s07-utf16le.tcl	tcl8.6	analyser	W108@1 W108@1 W108@1 W108@1 W123@1
 s07-utf16le.tcl	tcl8.6	folder	

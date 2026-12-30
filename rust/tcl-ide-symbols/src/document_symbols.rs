@@ -192,6 +192,11 @@ pub fn document_symbols_from_analysis(
     }
     let mut symbols = original::source_outline(source, analysis)
         .unwrap_or_else(|| scope_outline(source, analysis));
+    let recovered = recovered_tail_symbols(source, analysis, &LineIndex::new(source))
+        .into_iter()
+        .filter(|symbol| !selects(&symbols, symbol.selection_range))
+        .collect::<Vec<_>>();
+    symbols.extend(recovered);
     if !analysis.object_methods.is_empty() {
         objects::add_object_symbols(source, analysis, &mut symbols);
     }
@@ -227,11 +232,6 @@ fn scope_outline(source: &str, analysis: &AnalysisResult) -> Vec<DocumentSymbol>
             symbols.push(unplaced);
         }
     }
-    let recovered = recovered_tail_symbols(source, analysis, &line_index)
-        .into_iter()
-        .filter(|symbol| !selects(&symbols, symbol.selection_range))
-        .collect::<Vec<_>>();
-    symbols.extend(recovered);
     symbols
 }
 
@@ -333,14 +333,16 @@ impl RecoveredTail<'_> {
             if let Some(word) = commands.last().and_then(|command| command.argv.last())
                 && word.kind == tcl_lexer::TokenType::Str
                 && word.content_offset == 1
-                && word.span.end() as usize >= text.len().saturating_sub(1)
-                && text.as_bytes().get(word.span.end() as usize) != Some(&b'}')
-                && !text.ends_with('}')
+                && tcl_lexer::script_image_is_complete(
+                    &tcl_lexer::SourceImage::document(text),
+                    config,
+                ) == Ok(false)
             {
                 self.collect(base + word.span.start() + 1, depth + 1, true, out);
             }
             return;
         }
+        let before = out.len();
         let readable: Vec<_> = commands
             .iter()
             .filter(|command| {
@@ -379,6 +381,17 @@ impl RecoveredTail<'_> {
                 selection_range: name_range,
                 children: Vec::new(),
             });
+        }
+        // Nothing follows the cut: the procedures are in its open brace.
+        if out.len() == before
+            && let Some(word) = commands
+                .iter()
+                .find(|command| command.is_partial)
+                .and_then(|command| command.argv.last())
+            && word.kind == tcl_lexer::TokenType::Str
+            && word.content_offset == 1
+        {
+            self.collect(base + word.span.start() + 1, depth + 1, true, out);
         }
     }
 }

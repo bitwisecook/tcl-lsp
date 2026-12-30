@@ -20,6 +20,7 @@
 
 use super::super::state::Analyser;
 use std::sync::Arc;
+use tcl_binding::registry_invocation::source_structure::original_registry_words_for_tokens;
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_registry::ArgRole;
 
@@ -187,6 +188,24 @@ fn original_bare_body_command(word: &tcl_lexer::NativeWord) -> Option<(&str, Tok
         .then_some((word.try_text().ok()?, *token))
 }
 
+/// The scripts in the option lists of `words`, for a command that takes any.
+fn option_list_scripts(
+    words: Option<&tcl_binding::registry_invocation::source_structure::OriginalRegistryWords>,
+    context: &tcl_registry::model::ContextRegistry,
+) -> Vec<tcl_binding::registry_invocation::OriginalSourceScriptBody> {
+    let Some(words) = words else {
+        return Vec::new();
+    };
+    let takes_any = words.with_source_schema(context, |schema| {
+        !schema.authored_source_option_list_bodies().is_empty()
+    });
+    if takes_any == Some(true) {
+        words.source_script_bodies(context)
+    } else {
+        Vec::new()
+    }
+}
+
 fn named_call_traits(
     registry: tcl_registry::facts::FactView<'_>,
     cmd_name: &str,
@@ -317,8 +336,10 @@ impl Analyser {
     /// still walked, as its other arguments are still checked. A body that
     /// declares members holds no commands to run.
     fn presumed_body_indices(
-        &self,
+        &mut self,
         words: Option<&tcl_binding::registry_invocation::source_structure::OriginalRegistryWords>,
+        spec: Option<&tcl_registry::spec::CommandSpec>,
+        scope_path: &[usize],
     ) -> Vec<usize> {
         let declares_members =
             |words: &tcl_binding::registry_invocation::source_structure::OriginalRegistryWords| {
@@ -330,9 +351,15 @@ impl Analyser {
                         .unwrap_or_default()
                 })
             };
-        words
+        let bodies = words
             .filter(|words| !declares_members(words))
-            .map_or_else(Vec::new, authored_body_indices)
+            .map_or_else(Vec::new, authored_body_indices);
+        // A body that this command may run may store anything in this scope,
+        // whether or not the analysis could enter it.
+        if !bodies.is_empty() || spec.is_some_and(may_run_a_body) {
+            self.withdraw_dominating_constants(scope_path);
+        }
+        bodies
     }
 
     fn emit_unbraced_bodies(
@@ -348,19 +375,6 @@ impl Analyser {
             {
                 self.emit_w105_unbraced_body(cmd_name, word);
             }
-        }
-    }
-
-    /// A body that this command may run may store anything in this scope,
-    /// whether or not the analysis could enter it.
-    fn withdraw_constants_of_a_body(
-        &mut self,
-        bodies: &[usize],
-        spec: Option<&tcl_registry::CommandSpec>,
-        scope_path: &[usize],
-    ) {
-        if !bodies.is_empty() || spec.is_some_and(may_run_a_body) {
-            self.withdraw_dominating_constants(scope_path);
         }
     }
 
@@ -394,12 +408,7 @@ impl Analyser {
             tcl_binding::registry_invocation::LogicalStructuredInvocation::traits,
         );
         let mut body_indices = body_argument_indices(&view, logical.as_ref());
-        let source_words =
-            tcl_binding::registry_invocation::source_structure::original_registry_words_for_tokens(
-                &self.source,
-                &self.result,
-                &tokens,
-            );
+        let source_words = original_registry_words_for_tokens(&self.source, &self.result, &tokens);
         #[cfg(debug_assertions)]
         tcl_binding::registry_invocation::trace_jim_body_dispatch(
             invocation_offset,
@@ -410,9 +419,8 @@ impl Analyser {
         let unproved = body_indices.is_empty();
         let presumed = unproved && logical.is_none();
         if presumed {
-            body_indices = self.presumed_body_indices(source_words.as_ref());
             let spec = registry.facts().get(cmd_name);
-            self.withdraw_constants_of_a_body(&body_indices, spec, scope_path);
+            body_indices = self.presumed_body_indices(source_words.as_ref(), spec, scope_path);
         }
         let listed = body_indices.is_empty();
         if listed {
@@ -421,6 +429,12 @@ impl Analyser {
                 self.listed_body_indices(cmd_name, args, arg_tokens, invocation_offset, residual);
         }
         if body_indices.is_empty() {
+            self.dispatch_option_list_bodies(
+                source_words.as_ref(),
+                (&view, logical.as_ref()),
+                args,
+                scope_path,
+            );
             return;
         }
         let call = (cmd_name, args, arg_tokens);
@@ -450,7 +464,9 @@ impl Analyser {
             self.dispatch_concatenated_script(args, arg_tokens, body_indices[0], scope_path);
             return;
         }
-        let body_scope = self.selected_body_scope(registry.facts(), &view, logical.as_ref(), args);
+        let facts = registry.facts();
+        let body_scope =
+            self.selected_body_scope(facts, &view, logical.as_ref(), args, Some(cmd_name));
         let (_, entered_event, prev_event) =
             self.enter_body_event_context(cmd_name, &view, args, arg_tokens, arg_single);
         let plan = self.prepare_body_clause_variables(
@@ -477,6 +493,57 @@ impl Analyser {
         }
         if entered_event {
             self.current_event = prev_event;
+        }
+    }
+
+    /// Walk the scripts that a command without a body word takes in the values
+    /// of an option list.
+    fn dispatch_option_list_bodies(
+        &mut self,
+        words: Option<&tcl_binding::registry_invocation::source_structure::OriginalRegistryWords>,
+        (view, logical): (
+            &tcl_binding::registry_invocation::InvocationBodyAssistance,
+            Option<&tcl_binding::registry_invocation::LogicalStructuredInvocation>,
+        ),
+        args: &[String],
+        scope_path: &[usize],
+    ) {
+        let generation = self.analysis_context();
+        let scripts = option_list_scripts(words, &generation);
+        if !scripts.is_empty() {
+            let registry = generation.commands().facts();
+            let scope = self.selected_body_scope(registry, view, logical, args, None);
+            self.dispatch_listed_scripts(&scripts, scope_path, scope);
+        }
+    }
+
+    /// Walk the scripts written as elements of one argument, as in
+    /// `test a-1 {} {-body {…}}`.
+    fn dispatch_listed_scripts(
+        &mut self,
+        scripts: &[tcl_binding::registry_invocation::OriginalSourceScriptBody],
+        scope_path: &[usize],
+        body_scope: Option<&'static tcl_registry::scoped::ScopedCommandEnv>,
+    ) {
+        for script in scripts {
+            let content = script.content_span();
+            let Some(open) = content
+                .start()
+                .checked_sub(1)
+                .filter(|&open| self.source.as_bytes().get(open as usize) == Some(&b'{'))
+            else {
+                continue;
+            };
+            let Some(text) = self.source.get(content.as_range()).map(str::to_owned) else {
+                continue;
+            };
+            let token = Token {
+                kind: TokenType::Str,
+                span: tcl_lexer::Span::new(open, content.end()),
+                content_offset: 1,
+                in_quote: false,
+            };
+            self.dispatch_one_body_argument(&text, token, None, scope_path, body_scope);
         }
     }
 
@@ -558,19 +625,24 @@ impl Analyser {
         }
     }
 
+    /// The commands that only a body of this call has. No proof gives them
+    /// before the `package require` of the command `named`.
     fn selected_body_scope(
         &mut self,
         registry: tcl_registry::facts::FactView<'_>,
         view: &tcl_binding::registry_invocation::InvocationBodyAssistance,
         logical: Option<&tcl_binding::registry_invocation::LogicalStructuredInvocation>,
         args: &[String],
+        named: Option<&str>,
     ) -> Option<&'static tcl_registry::scoped::ScopedCommandEnv> {
         let logical_roles = logical
             .map(tcl_binding::registry_invocation::LogicalStructuredInvocation::written_roles);
         let logical_scope = logical
             .and_then(|selected| selected.body_scope(registry, self.analysis_context().as_ref()));
         self.record_scoped_sibling_definition(
-            logical_scope.or(view.definite_scope),
+            logical_scope
+                .or(view.definite_scope)
+                .or_else(|| registry.get(named?)?.body_scope),
             logical_roles.as_deref().unwrap_or(&view.definite_roles),
             args,
         )

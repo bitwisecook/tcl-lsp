@@ -1,0 +1,740 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+{method m ::M method}
+0M
+{unknown unknown ::oo::object {core method: "unknown"}}
+1unknown method "n": must be destroy or m
+{unknown unknown ::oo::object {core method: "unknown"}}
+1unknown method "m": must be destroy or n
+{method n ::C method}
+0n
+{method p ::M method}
+1no next method implementation
+{method n ::M method} {method n ::C method}
+0n
+{unknown unknown ::oo::object {core method: "unknown"}}
+1unknown method "p": must be destroy or n
+{method m ::N method}
+{method m ::N method}
+1no next method implementation
+{unknown unknown ::oo::object {core method: "unknown"}}
+{method m ::M method}
+{method m ::M method}
+0M
+p zz => 1 unknown method "zz": must be Hid, b, destroy or try
+p try => 1 unknown method "zz": must be <cloned>, Hid, a, b, destroy, eval, try, unknown, variable or varname
+lsort [info object methods p -all] => 0 Hid b destroy try
+lsort [info object methods p -all -private] => 0 <cloned> Hid a b destroy eval try unknown variable varname
+info class methods B -all => 0 Hid b destroy try
+info class methods X -all => 0 a destroy eval x
+p zz => 1 unknown method "zz": must be Hid, b, destroy, try or x
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, a, b, destroy, eval, try, unknown, variable, varname or x
+lsort [info object methods p -all] => 0 Hid b destroy try x
+lsort [info object methods p -all -private] => 0 <cloned> Hid Low a b destroy eval try unknown variable varname x
+p a => 0 Xa
+p b => 0 
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, a, b, destroy, eval, try, unknown, variable, varname or x
+p Hid => 0 
+p eval {set q 3} => 0 3
+p zz => 1 unknown method "zz": must be Hid, Low, b, destroy, own or try
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, Own, a, b, destroy, eval, own, try, unknown, variable, varname or x
+lsort [info object methods p -all] => 0 Hid Low b destroy own try
+lsort [info object methods p -all -private] => 0 <cloned> Hid Low Own a b destroy eval own try unknown variable varname x
+p a => 1 unknown method "a": must be Hid, Low, b, destroy, own or try
+p x => 1 unknown method "x": must be Hid, Low, b, destroy, own or try
+p Low => 0 
+p own => 0 
+p Own => 1 unknown method "Own": must be Hid, Low, b, destroy, own or try
+p zz => 1 unknown method "zz": must be Hid, Low, b, own, try or varname
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, Own, a, b, destroy, eval, own, try, unknown, variable, varname or x
+lsort [info object methods p -all] => 0 Hid Low b own try varname
+lsort [info object methods p -all -private] => 0 <cloned> Hid Low Own a b destroy eval own try unknown variable varname x
+p varname v => 0 ::oo::Obj20::v
+p destroy => 1 unknown method "destroy": must be Hid, Low, b, own, try or varname
+p nothere => 1 unknown method "nothere": must be Hid, Low, b, own, try or varname
+info object call p a => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call B a => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X a => 0 {method a ::X method}
+info object call p b => 0 {method b ::B method} {method b ::A method}
+info class call B b => 0 {method b ::B method} {method b ::A method}
+info class call X b => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p x => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call B x => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X x => 0 {method x ::X method}
+info object call p Low => 0 {method Low ::X method}
+info class call B Low => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X Low => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p own => 0 {method own object method}
+info class call B own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p Own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call B Own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X Own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p eval => 0 {method eval ::oo::object {core method: "eval"}}
+info class call B eval => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X eval => 0 {method eval ::oo::object {core method: "eval"}}
+info object call p variable => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call B variable => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X variable => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p varname => 0 {method varname ::oo::object {core method: "varname"}}
+info class call B varname => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X varname => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p destroy => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call B destroy => 0 {method destroy ::oo::object {core method: "destroy"}}
+info class call X destroy => 0 {method destroy ::oo::object {core method: "destroy"}}
+info object call p zz => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call B zz => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X zz => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p unknown => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call B unknown => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X unknown => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p nothere => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call B nothere => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X nothere => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+Q new => 1 unknown method "new": must be create or destroy
+Q create q => 0 ::q
+q destroy => 1 object "::q" has no visible methods
+Q zz => 1 unknown method "zz": must be create or destroy
+lsort [info object methods Q -all] => 0 create destroy
+info object call Q new => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call Q create => 0 {method create ::oo::class {core method: "create"}}
+info object call Q createWithNamespace => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+q destroy => 0 
+Q createWithNamespace a b => 1 unknown method "createWithNamespace": must be create or destroy
+Q createWithNamespace a b => 0 ::a
+oo::class new => 1 unknown method "new": must be create or destroy
+oo::class zz => 1 unknown method "zz": must be create or destroy
+Q destroy => 1 unknown method "destroy": must be create or createWithNamespace
+info object isa object Q => 0 1
+d3 zz => 1 unknown method "zz": must be a, destroy or try
+d3 try => 1 unknown method "zz": must be <cloned>, Hid, a, b, destroy, eval, try, unknown, variable or varname
+lsort [info object methods d3 -all] => 0 a destroy try
+lsort [info object methods d3 -all -private] => 0 <cloned> Hid a b destroy eval try unknown variable varname
+d3 b => 0 
+info object call d3 b => 0 {method b ::A method}
+info class call D3 b => 0 {method b ::A method}
+d3 zz => 1 unknown method "zz": must be a, destroy, eval or x
+d3 try => 1 unknown method "zz": must be <cloned>, Hid, Low, a, b, destroy, eval, try, unknown, variable, varname or x
+lsort [info object methods d3 -all] => 0 a destroy eval x
+lsort [info object methods d3 -all -private] => 0 <cloned> Hid Low a b destroy eval try unknown variable varname x
+d3 a => 0 Xa
+d3 b => 0 
+info object call d3 b => 0 {method b ::A method}
+info object call d3 a => 0 {method a ::X method} {method a ::A method}
+==== 8.6 stdin ====
+{method m ::M method}
+0M
+{unknown unknown ::oo::object {core method: "unknown"}}
+1unknown method "n": must be destroy or m
+{unknown unknown ::oo::object {core method: "unknown"}}
+1unknown method "m": must be destroy or n
+{method n ::C method}
+0n
+{method p ::M method}
+1no next method implementation
+{method n ::M method} {method n ::C method}
+0n
+{unknown unknown ::oo::object {core method: "unknown"}}
+1unknown method "p": must be destroy or n
+{method m ::N method}
+{method m ::N method}
+1no next method implementation
+{unknown unknown ::oo::object {core method: "unknown"}}
+{method m ::M method}
+{method m ::M method}
+0M
+p zz => 1 unknown method "zz": must be Hid, b, destroy or try
+p try => 1 unknown method "zz": must be <cloned>, Hid, a, b, destroy, eval, try, unknown, variable or varname
+lsort [info object methods p -all] => 0 Hid b destroy try
+lsort [info object methods p -all -private] => 0 <cloned> Hid a b destroy eval try unknown variable varname
+info class methods B -all => 0 Hid b destroy try
+info class methods X -all => 0 a destroy eval x
+p zz => 1 unknown method "zz": must be Hid, b, destroy, try or x
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, a, b, destroy, eval, try, unknown, variable, varname or x
+lsort [info object methods p -all] => 0 Hid b destroy try x
+lsort [info object methods p -all -private] => 0 <cloned> Hid Low a b destroy eval try unknown variable varname x
+p a => 0 Xa
+p b => 0 
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, a, b, destroy, eval, try, unknown, variable, varname or x
+p Hid => 0 
+p eval {set q 3} => 0 3
+p zz => 1 unknown method "zz": must be Hid, Low, b, destroy, own or try
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, Own, a, b, destroy, eval, own, try, unknown, variable, varname or x
+lsort [info object methods p -all] => 0 Hid Low b destroy own try
+lsort [info object methods p -all -private] => 0 <cloned> Hid Low Own a b destroy eval own try unknown variable varname x
+p a => 1 unknown method "a": must be Hid, Low, b, destroy, own or try
+p x => 1 unknown method "x": must be Hid, Low, b, destroy, own or try
+p Low => 0 
+p own => 0 
+p Own => 1 unknown method "Own": must be Hid, Low, b, destroy, own or try
+p zz => 1 unknown method "zz": must be Hid, Low, b, own, try or varname
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, Own, a, b, destroy, eval, own, try, unknown, variable, varname or x
+lsort [info object methods p -all] => 0 Hid Low b own try varname
+lsort [info object methods p -all -private] => 0 <cloned> Hid Low Own a b destroy eval own try unknown variable varname x
+p varname v => 0 ::oo::Obj20::v
+p destroy => 1 unknown method "destroy": must be Hid, Low, b, own, try or varname
+p nothere => 1 unknown method "nothere": must be Hid, Low, b, own, try or varname
+info object call p a => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call B a => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X a => 0 {method a ::X method}
+info object call p b => 0 {method b ::B method} {method b ::A method}
+info class call B b => 0 {method b ::B method} {method b ::A method}
+info class call X b => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p x => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call B x => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X x => 0 {method x ::X method}
+info object call p Low => 0 {method Low ::X method}
+info class call B Low => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X Low => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p own => 0 {method own object method}
+info class call B own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p Own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call B Own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X Own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p eval => 0 {method eval ::oo::object {core method: "eval"}}
+info class call B eval => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X eval => 0 {method eval ::oo::object {core method: "eval"}}
+info object call p variable => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call B variable => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X variable => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p varname => 0 {method varname ::oo::object {core method: "varname"}}
+info class call B varname => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X varname => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p destroy => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call B destroy => 0 {method destroy ::oo::object {core method: "destroy"}}
+info class call X destroy => 0 {method destroy ::oo::object {core method: "destroy"}}
+info object call p zz => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call B zz => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X zz => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p unknown => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call B unknown => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X unknown => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p nothere => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call B nothere => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X nothere => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+Q new => 1 unknown method "new": must be create or destroy
+Q create q => 0 ::q
+q destroy => 1 object "::q" has no visible methods
+Q zz => 1 unknown method "zz": must be create or destroy
+lsort [info object methods Q -all] => 0 create destroy
+info object call Q new => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call Q create => 0 {method create ::oo::class {core method: "create"}}
+info object call Q createWithNamespace => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+q destroy => 0 
+Q createWithNamespace a b => 1 unknown method "createWithNamespace": must be create or destroy
+Q createWithNamespace a b => 0 ::a
+oo::class new => 1 unknown method "new": must be create or destroy
+oo::class zz => 1 unknown method "zz": must be create or destroy
+Q destroy => 1 unknown method "destroy": must be create or createWithNamespace
+info object isa object Q => 0 1
+d3 zz => 1 unknown method "zz": must be a, destroy or try
+d3 try => 1 unknown method "zz": must be <cloned>, Hid, a, b, destroy, eval, try, unknown, variable or varname
+lsort [info object methods d3 -all] => 0 a destroy try
+lsort [info object methods d3 -all -private] => 0 <cloned> Hid a b destroy eval try unknown variable varname
+d3 b => 0 
+info object call d3 b => 0 {method b ::A method}
+info class call D3 b => 0 {method b ::A method}
+d3 zz => 1 unknown method "zz": must be a, destroy, eval or x
+d3 try => 1 unknown method "zz": must be <cloned>, Hid, Low, a, b, destroy, eval, try, unknown, variable, varname or x
+lsort [info object methods d3 -all] => 0 a destroy eval x
+lsort [info object methods d3 -all -private] => 0 <cloned> Hid Low a b destroy eval try unknown variable varname x
+d3 a => 0 Xa
+d3 b => 0 
+info object call d3 b => 0 {method b ::A method}
+info object call d3 a => 0 {method a ::X method} {method a ::A method}
+==== 9.0 file ====
+{method m ::M method}
+0M
+{unknown unknown ::oo::object {core method: "unknown"}}
+1unknown method "n": must be destroy or m
+{unknown unknown ::oo::object {core method: "unknown"}}
+1unknown method "m": must be destroy or n
+{method n ::C method}
+0n
+{method p ::M method}
+1no next method implementation
+{method n ::M method} {method n ::C method}
+0n
+{method p ::M method}
+1no next method implementation
+{method m ::N method}
+{method m ::N method}
+1no next method implementation
+{unknown unknown ::oo::object {core method: "unknown"}}
+{method m ::M method}
+{method m ::M method}
+0M
+p zz => 1 unknown method "zz": must be Hid, b, destroy or try
+p try => 1 unknown method "zz": must be <cloned>, Hid, a, b, destroy, eval, try, unknown, variable or varname
+lsort [info object methods p -all] => 0 Hid b destroy try
+lsort [info object methods p -all -private] => 0 <cloned> Hid a b destroy eval try unknown variable varname
+info class methods B -all => 0 Hid b destroy try
+info class methods X -all => 0 a destroy eval x
+p zz => 1 unknown method "zz": must be Hid, b, destroy, try or x
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, a, b, destroy, eval, try, unknown, variable, varname or x
+lsort [info object methods p -all] => 0 Hid b destroy try x
+lsort [info object methods p -all -private] => 0 <cloned> Hid Low a b destroy eval try unknown variable varname x
+p a => 0 Xa
+p b => 0 
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, a, b, destroy, eval, try, unknown, variable, varname or x
+p Hid => 0 
+p eval {set q 3} => 0 3
+p zz => 1 unknown method "zz": must be Hid, Low, b, destroy, own or try
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, Own, a, b, destroy, eval, own, try, unknown, variable, varname or x
+lsort [info object methods p -all] => 0 Hid Low b destroy own try
+lsort [info object methods p -all -private] => 0 <cloned> Hid Low Own a b destroy eval own try unknown variable varname x
+p a => 0 Xa
+p x => 0 x
+p Low => 0 
+p own => 0 
+p Own => 1 unknown method "Own": must be Hid, Low, b, destroy, own or try
+p zz => 1 unknown method "zz": must be Hid, Low, b, own, try or varname
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, Own, a, b, destroy, eval, own, try, unknown, variable, varname or x
+lsort [info object methods p -all] => 0 Hid Low b own try varname
+lsort [info object methods p -all -private] => 0 <cloned> Hid Low Own a b destroy eval own try unknown variable varname x
+p varname v => 0 ::oo::Obj35::v
+p destroy => 0 
+p nothere => 1 invalid command name "p"
+info object call p a => 1 p does not refer to an object
+info class call B a => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X a => 0 {method a ::X method}
+info object call p b => 1 p does not refer to an object
+info class call B b => 0 {method b ::B method} {method b ::A method}
+info class call X b => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p x => 1 p does not refer to an object
+info class call B x => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X x => 0 {method x ::X method}
+info object call p Low => 1 p does not refer to an object
+info class call B Low => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X Low => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p own => 1 p does not refer to an object
+info class call B own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p Own => 1 p does not refer to an object
+info class call B Own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X Own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p eval => 1 p does not refer to an object
+info class call B eval => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X eval => 0 {method eval ::oo::object {core method: "eval"}}
+info object call p variable => 1 p does not refer to an object
+info class call B variable => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X variable => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p varname => 1 p does not refer to an object
+info class call B varname => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X varname => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p destroy => 1 p does not refer to an object
+info class call B destroy => 0 {method destroy ::oo::object {core method: "destroy"}}
+info class call X destroy => 0 {method destroy ::oo::object {core method: "destroy"}}
+info object call p zz => 1 p does not refer to an object
+info class call B zz => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X zz => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p unknown => 1 p does not refer to an object
+info class call B unknown => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X unknown => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p nothere => 1 p does not refer to an object
+info class call B nothere => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X nothere => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+Q new => 1 unknown method "new": must be create or destroy
+Q create q => 0 ::q
+q destroy => 1 object "::q" has no visible methods
+Q zz => 1 unknown method "zz": must be create or destroy
+lsort [info object methods Q -all] => 0 create destroy
+info object call Q new => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call Q create => 0 {method create ::oo::class {core method: "create"}}
+info object call Q createWithNamespace => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+q destroy => 0 
+Q createWithNamespace a b => 1 unknown method "createWithNamespace": must be create or destroy
+Q createWithNamespace a b => 0 ::a
+oo::class new => 1 unknown method "new": must be create or destroy
+oo::class zz => 1 unknown method "zz": must be create or destroy
+Q destroy => 0 
+info object isa object Q => 0 0
+d3 zz => 1 unknown method "zz": must be a, destroy or try
+d3 try => 1 unknown method "zz": must be <cloned>, Hid, a, b, destroy, eval, try, unknown, variable or varname
+lsort [info object methods d3 -all] => 0 a destroy try
+lsort [info object methods d3 -all -private] => 0 <cloned> Hid a b destroy eval try unknown variable varname
+d3 b => 0 
+info object call d3 b => 0 {method b ::A method}
+info class call D3 b => 0 {method b ::A method}
+d3 zz => 1 unknown method "zz": must be a, destroy, eval or x
+d3 try => 1 unknown method "zz": must be <cloned>, Hid, Low, a, b, destroy, eval, try, unknown, variable, varname or x
+lsort [info object methods d3 -all] => 0 a destroy eval x
+lsort [info object methods d3 -all -private] => 0 <cloned> Hid Low a b destroy eval try unknown variable varname x
+d3 a => 0 Xa
+d3 b => 0 
+info object call d3 b => 0 {method b ::A method}
+info object call d3 a => 0 {method a ::X method} {method a ::A method}
+==== 9.0 stdin ====
+{method m ::M method}
+0M
+{unknown unknown ::oo::object {core method: "unknown"}}
+1unknown method "n": must be destroy or m
+{unknown unknown ::oo::object {core method: "unknown"}}
+1unknown method "m": must be destroy or n
+{method n ::C method}
+0n
+{method p ::M method}
+1no next method implementation
+{method n ::M method} {method n ::C method}
+0n
+{method p ::M method}
+1no next method implementation
+{method m ::N method}
+{method m ::N method}
+1no next method implementation
+{unknown unknown ::oo::object {core method: "unknown"}}
+{method m ::M method}
+{method m ::M method}
+0M
+p zz => 1 unknown method "zz": must be Hid, b, destroy or try
+p try => 1 unknown method "zz": must be <cloned>, Hid, a, b, destroy, eval, try, unknown, variable or varname
+lsort [info object methods p -all] => 0 Hid b destroy try
+lsort [info object methods p -all -private] => 0 <cloned> Hid a b destroy eval try unknown variable varname
+info class methods B -all => 0 Hid b destroy try
+info class methods X -all => 0 a destroy eval x
+p zz => 1 unknown method "zz": must be Hid, b, destroy, try or x
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, a, b, destroy, eval, try, unknown, variable, varname or x
+lsort [info object methods p -all] => 0 Hid b destroy try x
+lsort [info object methods p -all -private] => 0 <cloned> Hid Low a b destroy eval try unknown variable varname x
+p a => 0 Xa
+p b => 0 
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, a, b, destroy, eval, try, unknown, variable, varname or x
+p Hid => 0 
+p eval {set q 3} => 0 3
+p zz => 1 unknown method "zz": must be Hid, Low, b, destroy, own or try
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, Own, a, b, destroy, eval, own, try, unknown, variable, varname or x
+lsort [info object methods p -all] => 0 Hid Low b destroy own try
+lsort [info object methods p -all -private] => 0 <cloned> Hid Low Own a b destroy eval own try unknown variable varname x
+p a => 0 Xa
+p x => 0 x
+p Low => 0 
+p own => 0 
+p Own => 1 unknown method "Own": must be Hid, Low, b, destroy, own or try
+p zz => 1 unknown method "zz": must be Hid, Low, b, own, try or varname
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, Own, a, b, destroy, eval, own, try, unknown, variable, varname or x
+lsort [info object methods p -all] => 0 Hid Low b own try varname
+lsort [info object methods p -all -private] => 0 <cloned> Hid Low Own a b destroy eval own try unknown variable varname x
+p varname v => 0 ::oo::Obj35::v
+p destroy => 0 
+p nothere => 1 invalid command name "p"
+info object call p a => 1 p does not refer to an object
+info class call B a => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X a => 0 {method a ::X method}
+info object call p b => 1 p does not refer to an object
+info class call B b => 0 {method b ::B method} {method b ::A method}
+info class call X b => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p x => 1 p does not refer to an object
+info class call B x => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X x => 0 {method x ::X method}
+info object call p Low => 1 p does not refer to an object
+info class call B Low => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X Low => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p own => 1 p does not refer to an object
+info class call B own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p Own => 1 p does not refer to an object
+info class call B Own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X Own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p eval => 1 p does not refer to an object
+info class call B eval => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X eval => 0 {method eval ::oo::object {core method: "eval"}}
+info object call p variable => 1 p does not refer to an object
+info class call B variable => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X variable => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p varname => 1 p does not refer to an object
+info class call B varname => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X varname => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p destroy => 1 p does not refer to an object
+info class call B destroy => 0 {method destroy ::oo::object {core method: "destroy"}}
+info class call X destroy => 0 {method destroy ::oo::object {core method: "destroy"}}
+info object call p zz => 1 p does not refer to an object
+info class call B zz => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X zz => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p unknown => 1 p does not refer to an object
+info class call B unknown => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X unknown => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p nothere => 1 p does not refer to an object
+info class call B nothere => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X nothere => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+Q new => 1 unknown method "new": must be create or destroy
+Q create q => 0 ::q
+q destroy => 1 object "::q" has no visible methods
+Q zz => 1 unknown method "zz": must be create or destroy
+lsort [info object methods Q -all] => 0 create destroy
+info object call Q new => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call Q create => 0 {method create ::oo::class {core method: "create"}}
+info object call Q createWithNamespace => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+q destroy => 0 
+Q createWithNamespace a b => 1 unknown method "createWithNamespace": must be create or destroy
+Q createWithNamespace a b => 0 ::a
+oo::class new => 1 unknown method "new": must be create or destroy
+oo::class zz => 1 unknown method "zz": must be create or destroy
+Q destroy => 0 
+info object isa object Q => 0 0
+d3 zz => 1 unknown method "zz": must be a, destroy or try
+d3 try => 1 unknown method "zz": must be <cloned>, Hid, a, b, destroy, eval, try, unknown, variable or varname
+lsort [info object methods d3 -all] => 0 a destroy try
+lsort [info object methods d3 -all -private] => 0 <cloned> Hid a b destroy eval try unknown variable varname
+d3 b => 0 
+info object call d3 b => 0 {method b ::A method}
+info class call D3 b => 0 {method b ::A method}
+d3 zz => 1 unknown method "zz": must be a, destroy, eval or x
+d3 try => 1 unknown method "zz": must be <cloned>, Hid, Low, a, b, destroy, eval, try, unknown, variable, varname or x
+lsort [info object methods d3 -all] => 0 a destroy eval x
+lsort [info object methods d3 -all -private] => 0 <cloned> Hid Low a b destroy eval try unknown variable varname x
+d3 a => 0 Xa
+d3 b => 0 
+info object call d3 b => 0 {method b ::A method}
+info object call d3 a => 0 {method a ::X method} {method a ::A method}
+==== 9.1 file ====
+{method m ::M method}
+0M
+{unknown unknown ::oo::object {core method: "unknown"}}
+1unknown method "n": must be destroy or m
+{unknown unknown ::oo::object {core method: "unknown"}}
+1unknown method "m": must be destroy or n
+{method n ::C method}
+0n
+{method p ::M method}
+1no next method implementation
+{method n ::M method} {method n ::C method}
+0n
+{method p ::M method}
+1no next method implementation
+{method m ::N method}
+{method m ::N method}
+1no next method implementation
+{unknown unknown ::oo::object {core method: "unknown"}}
+{method m ::M method}
+{method m ::M method}
+0M
+p zz => 1 unknown method "zz": must be Hid, b, destroy or try
+p try => 1 unknown method "zz": must be <cloned>, Hid, a, b, destroy, eval, try, unknown, variable or varname
+lsort [info object methods p -all] => 0 Hid b destroy try
+lsort [info object methods p -all -private] => 0 <cloned> Hid a b destroy eval try unknown variable varname
+info class methods B -all => 0 Hid b destroy try
+info class methods X -all => 0 a destroy eval x
+p zz => 1 unknown method "zz": must be Hid, b, destroy, try or x
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, a, b, destroy, eval, try, unknown, variable, varname or x
+lsort [info object methods p -all] => 0 Hid b destroy try x
+lsort [info object methods p -all -private] => 0 <cloned> Hid Low a b destroy eval try unknown variable varname x
+p a => 0 Xa
+p b => 0 
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, a, b, destroy, eval, try, unknown, variable, varname or x
+p Hid => 0 
+p eval {set q 3} => 0 3
+p zz => 1 unknown method "zz": must be Hid, Low, b, destroy, own or try
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, Own, a, b, destroy, eval, own, try, unknown, variable, varname or x
+lsort [info object methods p -all] => 0 Hid Low b destroy own try
+lsort [info object methods p -all -private] => 0 <cloned> Hid Low Own a b destroy eval own try unknown variable varname x
+p a => 0 Xa
+p x => 0 x
+p Low => 0 
+p own => 0 
+p Own => 1 unknown method "Own": must be Hid, Low, b, destroy, own or try
+p zz => 1 unknown method "zz": must be Hid, Low, b, own, try or varname
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, Own, a, b, destroy, eval, own, try, unknown, variable, varname or x
+lsort [info object methods p -all] => 0 Hid Low b own try varname
+lsort [info object methods p -all -private] => 0 <cloned> Hid Low Own a b destroy eval own try unknown variable varname x
+p varname v => 0 ::oo::Obj35::v
+p destroy => 0 
+p nothere => 1 invalid command name "p"
+info object call p a => 1 p does not refer to an object
+info class call B a => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X a => 0 {method a ::X method}
+info object call p b => 1 p does not refer to an object
+info class call B b => 0 {method b ::B method} {method b ::A method}
+info class call X b => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p x => 1 p does not refer to an object
+info class call B x => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X x => 0 {method x ::X method}
+info object call p Low => 1 p does not refer to an object
+info class call B Low => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X Low => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p own => 1 p does not refer to an object
+info class call B own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p Own => 1 p does not refer to an object
+info class call B Own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X Own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p eval => 1 p does not refer to an object
+info class call B eval => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X eval => 0 {method eval ::oo::object {core method: "eval"}}
+info object call p variable => 1 p does not refer to an object
+info class call B variable => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X variable => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p varname => 1 p does not refer to an object
+info class call B varname => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X varname => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p destroy => 1 p does not refer to an object
+info class call B destroy => 0 {method destroy ::oo::object {core method: "destroy"}}
+info class call X destroy => 0 {method destroy ::oo::object {core method: "destroy"}}
+info object call p zz => 1 p does not refer to an object
+info class call B zz => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X zz => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p unknown => 1 p does not refer to an object
+info class call B unknown => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X unknown => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p nothere => 1 p does not refer to an object
+info class call B nothere => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X nothere => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+Q new => 1 unknown method "new": must be create or destroy
+Q create q => 0 ::q
+q destroy => 1 object "::q" has no visible methods
+Q zz => 1 unknown method "zz": must be create or destroy
+lsort [info object methods Q -all] => 0 create destroy
+info object call Q new => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call Q create => 0 {method create ::oo::class {core method: "create"}}
+info object call Q createWithNamespace => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+q destroy => 0 
+Q createWithNamespace a b => 1 unknown method "createWithNamespace": must be create or destroy
+Q createWithNamespace a b => 0 ::a
+oo::class new => 1 unknown method "new": must be create or destroy
+oo::class zz => 1 unknown method "zz": must be create or destroy
+Q destroy => 0 
+info object isa object Q => 0 0
+d3 zz => 1 unknown method "zz": must be a, destroy or try
+d3 try => 1 unknown method "zz": must be <cloned>, Hid, a, b, destroy, eval, try, unknown, variable or varname
+lsort [info object methods d3 -all] => 0 a destroy try
+lsort [info object methods d3 -all -private] => 0 <cloned> Hid a b destroy eval try unknown variable varname
+d3 b => 0 
+info object call d3 b => 0 {method b ::A method}
+info class call D3 b => 0 {method b ::A method}
+d3 zz => 1 unknown method "zz": must be a, destroy, eval or x
+d3 try => 1 unknown method "zz": must be <cloned>, Hid, Low, a, b, destroy, eval, try, unknown, variable, varname or x
+lsort [info object methods d3 -all] => 0 a destroy eval x
+lsort [info object methods d3 -all -private] => 0 <cloned> Hid Low a b destroy eval try unknown variable varname x
+d3 a => 0 Xa
+d3 b => 0 
+info object call d3 b => 0 {method b ::A method}
+info object call d3 a => 0 {method a ::X method} {method a ::A method}
+==== 9.1 stdin ====
+{method m ::M method}
+0M
+{unknown unknown ::oo::object {core method: "unknown"}}
+1unknown method "n": must be destroy or m
+{unknown unknown ::oo::object {core method: "unknown"}}
+1unknown method "m": must be destroy or n
+{method n ::C method}
+0n
+{method p ::M method}
+1no next method implementation
+{method n ::M method} {method n ::C method}
+0n
+{method p ::M method}
+1no next method implementation
+{method m ::N method}
+{method m ::N method}
+1no next method implementation
+{unknown unknown ::oo::object {core method: "unknown"}}
+{method m ::M method}
+{method m ::M method}
+0M
+p zz => 1 unknown method "zz": must be Hid, b, destroy or try
+p try => 1 unknown method "zz": must be <cloned>, Hid, a, b, destroy, eval, try, unknown, variable or varname
+lsort [info object methods p -all] => 0 Hid b destroy try
+lsort [info object methods p -all -private] => 0 <cloned> Hid a b destroy eval try unknown variable varname
+info class methods B -all => 0 Hid b destroy try
+info class methods X -all => 0 a destroy eval x
+p zz => 1 unknown method "zz": must be Hid, b, destroy, try or x
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, a, b, destroy, eval, try, unknown, variable, varname or x
+lsort [info object methods p -all] => 0 Hid b destroy try x
+lsort [info object methods p -all -private] => 0 <cloned> Hid Low a b destroy eval try unknown variable varname x
+p a => 0 Xa
+p b => 0 
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, a, b, destroy, eval, try, unknown, variable, varname or x
+p Hid => 0 
+p eval {set q 3} => 0 3
+p zz => 1 unknown method "zz": must be Hid, Low, b, destroy, own or try
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, Own, a, b, destroy, eval, own, try, unknown, variable, varname or x
+lsort [info object methods p -all] => 0 Hid Low b destroy own try
+lsort [info object methods p -all -private] => 0 <cloned> Hid Low Own a b destroy eval own try unknown variable varname x
+p a => 0 Xa
+p x => 0 x
+p Low => 0 
+p own => 0 
+p Own => 1 unknown method "Own": must be Hid, Low, b, destroy, own or try
+p zz => 1 unknown method "zz": must be Hid, Low, b, own, try or varname
+p try => 1 unknown method "zz": must be <cloned>, Hid, Low, Own, a, b, destroy, eval, own, try, unknown, variable, varname or x
+lsort [info object methods p -all] => 0 Hid Low b own try varname
+lsort [info object methods p -all -private] => 0 <cloned> Hid Low Own a b destroy eval own try unknown variable varname x
+p varname v => 0 ::oo::Obj35::v
+p destroy => 0 
+p nothere => 1 invalid command name "p"
+info object call p a => 1 p does not refer to an object
+info class call B a => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X a => 0 {method a ::X method}
+info object call p b => 1 p does not refer to an object
+info class call B b => 0 {method b ::B method} {method b ::A method}
+info class call X b => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p x => 1 p does not refer to an object
+info class call B x => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X x => 0 {method x ::X method}
+info object call p Low => 1 p does not refer to an object
+info class call B Low => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X Low => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p own => 1 p does not refer to an object
+info class call B own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p Own => 1 p does not refer to an object
+info class call B Own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X Own => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p eval => 1 p does not refer to an object
+info class call B eval => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X eval => 0 {method eval ::oo::object {core method: "eval"}}
+info object call p variable => 1 p does not refer to an object
+info class call B variable => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X variable => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p varname => 1 p does not refer to an object
+info class call B varname => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X varname => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p destroy => 1 p does not refer to an object
+info class call B destroy => 0 {method destroy ::oo::object {core method: "destroy"}}
+info class call X destroy => 0 {method destroy ::oo::object {core method: "destroy"}}
+info object call p zz => 1 p does not refer to an object
+info class call B zz => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X zz => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p unknown => 1 p does not refer to an object
+info class call B unknown => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X unknown => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call p nothere => 1 p does not refer to an object
+info class call B nothere => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info class call X nothere => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+Q new => 1 unknown method "new": must be create or destroy
+Q create q => 0 ::q
+q destroy => 1 object "::q" has no visible methods
+Q zz => 1 unknown method "zz": must be create or destroy
+lsort [info object methods Q -all] => 0 create destroy
+info object call Q new => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+info object call Q create => 0 {method create ::oo::class {core method: "create"}}
+info object call Q createWithNamespace => 0 {unknown unknown ::oo::object {core method: "unknown"}}
+q destroy => 0 
+Q createWithNamespace a b => 1 unknown method "createWithNamespace": must be create or destroy
+Q createWithNamespace a b => 0 ::a
+oo::class new => 1 unknown method "new": must be create or destroy
+oo::class zz => 1 unknown method "zz": must be create or destroy
+Q destroy => 0 
+info object isa object Q => 0 0
+d3 zz => 1 unknown method "zz": must be a, destroy or try
+d3 try => 1 unknown method "zz": must be <cloned>, Hid, a, b, destroy, eval, try, unknown, variable or varname
+lsort [info object methods d3 -all] => 0 a destroy try
+lsort [info object methods d3 -all -private] => 0 <cloned> Hid a b destroy eval try unknown variable varname
+d3 b => 0 
+info object call d3 b => 0 {method b ::A method}
+info class call D3 b => 0 {method b ::A method}
+d3 zz => 1 unknown method "zz": must be a, destroy, eval or x
+d3 try => 1 unknown method "zz": must be <cloned>, Hid, Low, a, b, destroy, eval, try, unknown, variable, varname or x
+lsort [info object methods d3 -all] => 0 a destroy eval x
+lsort [info object methods d3 -all -private] => 0 <cloned> Hid Low a b destroy eval try unknown variable varname x
+d3 a => 0 Xa
+d3 b => 0 
+info object call d3 b => 0 {method b ::A method}
+info object call d3 a => 0 {method a ::X method} {method a ::A method}

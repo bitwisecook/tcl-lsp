@@ -45,6 +45,7 @@ pub mod integer_formatter;
 pub mod native_list_sort;
 pub mod numeric_environment;
 pub mod posix;
+pub mod registry;
 /// The time-zone type [`Clock`] speaks, re-exported so hosts need no jiff
 /// dependency of their own to implement it.
 pub use jiff::tz::TimeZone;
@@ -456,6 +457,61 @@ pub trait Filesystem {
     fn readlink(&self, _path: &str) -> Result<String, HostError> {
         Err(HostError::Unsupported)
     }
+    /// The absolute name of the existing `path` with every link followed and
+    /// each element spelt as its directory has it, separated by `/`
+    /// (`realpath`).
+    ///
+    /// # Errors
+    ///
+    /// `Unsupported` where the host has no links, so that names can be resolved
+    /// as text; else why `path` cannot be reached.
+    fn canonical(&self, _path: &str) -> Result<String, HostError> {
+        Err(HostError::Unsupported)
+    }
+    /// The last element of the existing `path`, as its directory spells it, a
+    /// link not followed. `None` where names match only as they are written.
+    fn stored_name(&self, _path: &str) -> Option<String> {
+        None
+    }
+    /// Whether `path` is an entry its attributes hide, whatever its name.
+    fn is_hidden(&self, _path: &str) -> bool {
+        false
+    }
+    /// The attribute bits Windows keeps for `path`, a link not followed.
+    ///
+    /// # Errors
+    ///
+    /// `Unsupported` where files have none, else why they cannot be read.
+    fn attribute_bits(&self, _path: &str) -> Result<u32, HostError> {
+        Err(HostError::Unsupported)
+    }
+    /// Sets the bits that [`Self::attribute_bits`] reads.
+    ///
+    /// # Errors
+    ///
+    /// Why they cannot be set.
+    fn set_attribute_bits(&self, _path: &str, _bits: u32) -> Result<(), HostError> {
+        Err(HostError::Unsupported)
+    }
+    /// The last element of the existing `path` in the 8.3 form Windows keeps
+    /// beside a longer name.
+    fn short_name(&self, _path: &str) -> Option<String> {
+        None
+    }
+    /// Whether the user of this program owns `path`. `None` where the entry's
+    /// `uid` tells.
+    fn is_owned(&self, _path: &str) -> Option<bool> {
+        None
+    }
+    /// What the system calls the kind of filesystem that the absolute `path` is
+    /// on. `None` where Tcl does not ask.
+    fn volume_kind(&self, _path: &str) -> Option<String> {
+        None
+    }
+    /// The volumes there are: on Unix the root directory.
+    fn volumes(&self) -> Vec<String> {
+        vec!["/".to_owned()]
+    }
     /// Create a symbolic or hard link. Hosts without link support report
     /// `Unsupported` rather than emulating links by copying bytes.
     fn link(&self, _link: &str, _target: &str, _hard: bool) -> Result<(), HostError> {
@@ -661,6 +717,10 @@ pub trait Host {
     fn process(&self) -> Option<&dyn Process> {
         None
     }
+    /// The Windows registry, or `None` on every other system.
+    fn registry(&self) -> Option<&dyn registry::Registry> {
+        None
+    }
 }
 
 /// Canonical bootstrap schema for the predefined `tcl_platform` array.
@@ -720,9 +780,46 @@ pub mod bootstrap {
         "tcl_pkgPath",
     ];
 
-    /// Shared-library suffix exposed by `info sharedlibextension` for the
-    /// canonical Unix platform both Rust interpreters currently publish.
-    pub const SHARED_LIBRARY_EXTENSION: &str = ".so";
+    /// Shared-library suffix exposed by `info sharedlibextension`.
+    pub const SHARED_LIBRARY_EXTENSION: &str = if cfg!(windows) {
+        ".dll"
+    } else if cfg!(target_vendor = "apple") {
+        ".dylib"
+    } else {
+        ".so"
+    };
+
+    /// The operating system as `tcl_platform` names it.
+    const OS: &str = if cfg!(windows) {
+        "Windows NT"
+    } else if cfg!(target_vendor = "apple") {
+        "Darwin"
+    } else {
+        "Linux"
+    };
+
+    /// The version of every Windows that Rust programs run on; empty elsewhere.
+    const OS_VERSION: &str = if cfg!(windows) { "10.0" } else { "" };
+
+    /// The processor as the operating system names it, where that differs from
+    /// the target's name.
+    const MACHINE: &str = {
+        let windows = cfg!(windows);
+        if windows && cfg!(target_arch = "x86_64") {
+            "amd64"
+        } else if windows && cfg!(target_arch = "x86") {
+            "intel"
+        } else if cfg!(target_arch = "aarch64") && (windows || cfg!(target_vendor = "apple")) {
+            "arm64"
+        } else {
+            std::env::consts::ARCH
+        }
+    };
+
+    const PLATFORM: &str = if cfg!(windows) { "windows" } else { "unix" };
+    const PATH_SEPARATOR: &str = if cfg!(windows) { ";" } else { ":" };
+    /// The bytes of a C `long`.
+    const WORD_SIZE: &str = if cfg!(windows) { "4" } else { "8" };
 
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     enum ValueSource {
@@ -836,14 +933,14 @@ pub mod bootstrap {
     }
 
     const ENTRIES: &[Entry] = &[
-        Entry::new("platform", ValueSource::Literal("unix"), false),
-        Entry::new("os", ValueSource::Literal("Linux"), true),
+        Entry::new("platform", ValueSource::Literal(PLATFORM), false),
+        Entry::new("os", ValueSource::Literal(OS), true),
         Entry::new("osVersion", ValueSource::OsVersion, true),
         Entry::new("machine", ValueSource::Machine, true),
         Entry::new("byteOrder", ValueSource::Literal("littleEndian"), false),
-        Entry::new("wordSize", ValueSource::Literal("8"), false),
+        Entry::new("wordSize", ValueSource::Literal(WORD_SIZE), false),
         Entry::new("pointerSize", ValueSource::Literal("8"), false),
-        Entry::new("pathSeparator", ValueSource::Literal(":"), false),
+        Entry::new("pathSeparator", ValueSource::Literal(PATH_SEPARATOR), false),
         Entry::new("engine", ValueSource::Literal("Tcl"), false),
         // Tcl itself keeps `threaded` in a safe child.  It reports build
         // capability rather than host identity; an embedder may change it to
@@ -929,8 +1026,8 @@ pub mod bootstrap {
         let bpf_level = detected(key::EBPF, backend::compiled_ebpf_spec())?;
         let user = user_name(host, user, &mut check, get)?;
         let values = Values {
-            os_version: "",
-            machine: std::env::consts::ARCH,
+            os_version: OS_VERSION,
+            machine: MACHINE,
             user: &user,
             runtime,
             runtime_version,

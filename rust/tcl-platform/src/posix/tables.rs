@@ -1116,5 +1116,5 @@ pub(super) const NUMBERS: &[(i32, &str)] = &[
     (libc::EXFULL, "EXFULL"),
 ];
 
-#[cfg(not(any(unix, target_os = "wasi")))]
+#[cfg(not(any(unix, windows, target_os = "wasi")))]
 pub(super) const NUMBERS: &[(i32, &str)] = &[];

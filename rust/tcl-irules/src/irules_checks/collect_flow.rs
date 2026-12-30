@@ -18,6 +18,7 @@
 
 //! IRULE1005 to IRULE1008: collect, release and payload pairing across events and connection sides.
 
+use super::flow_walk::unreached_statements;
 use super::{
     CollectFlowState, CollectionCall, CollectionSourceObligationKind,
     ConditionalCollectionSourcePairing, ConditionalCollectionSourcePairingAdvice,
@@ -25,8 +26,9 @@ use super::{
     IrulesCheckWarning, IrulesSourceQuery, PayloadCall, conditional_source_pairing_message,
     is_irules,
 };
+use std::borrow::Cow;
 use tcl_analysis::sccp::cfg_order;
-use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir::{CommandTokens, Procedure, Statement, SyntheticMarker};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
@@ -220,6 +222,27 @@ fn scan_selected_collection_side_body(
     Some(())
 }
 
+/// Whether `stmt` only states what the statement beside it writes, as for the
+/// arms of a `switch -glob` or the result variable of a `catch`.
+fn states_writes_only(stmt: &Statement) -> bool {
+    stmt.tokens().is_some_and(|tokens| {
+        tokens.carries_proved_names()
+            || tokens.synthetic == Some(SyntheticMarker::CapturedCatchOutputs)
+    })
+}
+
+/// The written command of `tokens`. A command that runs a body is also in the
+/// flow graph as a copy that marks where its words are substituted.
+fn written_tokens(tokens: &CommandTokens) -> Cow<'_, CommandTokens> {
+    if tokens.synthetic == Some(SyntheticMarker::EvaluatedArguments) {
+        let mut written = tokens.clone();
+        written.synthetic = None;
+        Cow::Owned(written)
+    } else {
+        Cow::Borrowed(tokens)
+    }
+}
+
 fn classify_stmt_for_collect_flow(
     stmt: &Statement,
     event_side: CollectionEventSide<'_>,
@@ -239,7 +262,11 @@ fn classify_stmt_for_collect_flow(
             .insert(CollectionSourceObligationKind::EffectOnly(marker));
         return Some(());
     }
+    if states_writes_only(stmt) {
+        return Some(());
+    }
     if let Some(tokens) = stmt.tokens() {
+        let tokens = &*written_tokens(tokens);
         tokens
             .source_binding()?
             .original_lexer_config_for_tokens(tokens)?;
@@ -266,7 +293,7 @@ fn classify_stmt_for_collect_flow(
     };
     let (span, parent) = match stmt {
         Statement::Call { span, tokens, .. } | Statement::Barrier { span, tokens, .. } => {
-            (*span, tokens.as_ref()?)
+            (*span, written_tokens(tokens.as_ref()?))
         }
         Statement::AssignValue { tokens: None, .. } => return None,
         _ => return Some(()),
@@ -275,7 +302,7 @@ fn classify_stmt_for_collect_flow(
         tcl_binding::registry_invocation::original_registry_invocation_assistance_with_metadata_context(
             registry,
             source.metadata(),
-            parent,
+            &parent,
         )?;
     retain_collection_source_obligations(&possible, state);
     for (ordinal, shape) in possible.candidates.iter().enumerate() {
@@ -300,7 +327,7 @@ fn classify_stmt_for_collect_flow(
             }
             let inner_side = target.execution_side(side);
             scan_selected_collection_side_body(
-                parent,
+                &parent,
                 written,
                 CollectionEventSide {
                     event,
@@ -312,7 +339,7 @@ fn classify_stmt_for_collect_flow(
                 base_offset,
             )?;
         } else if let Some(operation) = shape.data_collection {
-            let Some(arguments) = collection_source_arguments(parent, shape, operation, source)
+            let Some(arguments) = collection_source_arguments(&parent, shape, operation, source)
             else {
                 continue;
             };
@@ -545,6 +572,7 @@ pub(super) fn collect_flow_state(
         let tcl_core_types::Knowledge::Proven(event) = source.event(fu)? else {
             continue;
         };
+        let procedure = event.procedure;
         let event = event.body.event();
         events_seen.push(event.to_owned());
         let Some(side) = events
@@ -557,9 +585,23 @@ pub(super) fn collect_flow_state(
             })
         else {
             retain_handler_source_vectors(fu, &mut state, source)?;
+            for tokens in typed_statement_tokens(fu, procedure, source) {
+                retain_source_vectors(tokens, fu, &mut state, source)?;
+            }
             continue;
         };
         scan_when_body_for_collect_flow(fu, event, side, &mut state, source)?;
+        for tokens in typed_statement_tokens(fu, procedure, source) {
+            scan_nested_collection_words(
+                tokens,
+                CollectionEventSide { event, side },
+                &mut state,
+                source,
+                fu.body_id,
+                source.function_config(fu)?,
+                0,
+            )?;
+        }
     }
     Some((state, events_seen))
 }
@@ -575,8 +617,6 @@ fn retain_handler_source_vectors(
     if source.standalone {
         return Some(());
     }
-    let config = source.function_config(fu)?;
-    let body = fu.body_id?;
     for bn in cfg_order(&fu.cfg) {
         if !fu.sccp.executable_blocks.contains(&bn) {
             continue;
@@ -588,27 +628,63 @@ fn retain_handler_source_vectors(
             if matches!(
                 stmt.original_argv_inventory_disposition(),
                 tcl_binding::command_binding::ir::OriginalArgvInventoryDisposition::EffectOnly(_)
-            ) {
+            ) || states_writes_only(stmt)
+            {
                 continue;
             }
             let Some(tokens) = stmt.tokens() else {
                 continue;
             };
+            let tokens = &*written_tokens(tokens);
             tokens
                 .source_binding()?
                 .original_lexer_config_for_tokens(tokens)?;
-            let children = source.argument_calls(tokens, config)?;
-            state
-                .source_argv
-                .push((body, source.original_argv(tokens)?));
-            for call in children {
-                state
-                    .source_argv
-                    .push((body, source.original_argv(call.tokens.as_ref()?)?));
-            }
+            retain_source_vectors(tokens, fu, state, source)?;
         }
     }
     Some(())
+}
+
+fn retain_source_vectors(
+    tokens: &CommandTokens,
+    fu: &FunctionUnit,
+    state: &mut CollectFlowState,
+    source: &IrulesSourceQuery<'_>,
+) -> Option<()> {
+    let body = fu.body_id?;
+    let children = source.argument_calls(tokens, source.function_config(fu)?)?;
+    state
+        .source_argv
+        .push((body, source.original_argv(tokens)?));
+    for call in children {
+        state
+            .source_argv
+            .push((body, source.original_argv(call.tokens.as_ref()?)?));
+    }
+    Some(())
+}
+
+/// The written commands of the statements that lowering gave a type of their
+/// own, such as `set a 0`. The flow graph holds them without their words.
+fn typed_statement_tokens<'a>(
+    fu: &FunctionUnit,
+    procedure: &'a Procedure,
+    source: &IrulesSourceQuery<'_>,
+) -> Vec<&'a CommandTokens> {
+    if source.standalone {
+        return Vec::new();
+    }
+    let unreached = unreached_statements(fu);
+    procedure
+        .body
+        .statements_with_source_tokens()
+        .filter(|(statement, _)| {
+            statement.tokens().is_none()
+                && statement.child_scripts().is_empty()
+                && !unreached.contains(&statement.span())
+        })
+        .filter_map(|(_, tokens)| tokens)
+        .collect()
 }
 
 /// Project missing source collection candidates within the certified handler census.

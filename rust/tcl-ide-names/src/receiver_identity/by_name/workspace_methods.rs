@@ -23,9 +23,12 @@
 use std::collections::{HashMap, HashSet};
 
 use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::indirection::in_effect;
 use tcl_lexer::{Span, Token, TokenType};
+use tcl_model::class_members::MemberSide;
+use tcl_registry::MethodDispatchKind;
 use tcl_source::segment::{SegmentedCommand, segment_commands_with_offset_and_config};
-use tcl_syntax::naming;
+use tcl_syntax::{glob, naming};
 
 use super::{NamedScan, literal_through, sole_token, whole_variable};
 use crate::call_resolution::{command_indirection, namespace_context_at};
@@ -35,6 +38,8 @@ use crate::call_resolution::{command_indirection, namespace_context_at};
 pub struct WorkspaceCommands {
     pub classes: HashSet<String>,
     pub procedures: HashSet<String>,
+    /// The classes their namespaces export.
+    pub exported: HashSet<String>,
     pub replaced: ReplacedManufacturers,
     /// Every method name a class of the workspace declares.
     pub methods: HashSet<String>,
@@ -123,6 +128,11 @@ pub struct WorkspaceMethodWord {
     pub class: String,
     pub start: u32,
     pub end: u32,
+    /// Whether `my` runs the method, which reaches an unexported one too.
+    pub internal: bool,
+    /// Whether a callback runs the method on the object of the enclosing
+    /// method, as `after idle [list [self] m]` does.
+    pub self_callback: bool,
 }
 
 impl WorkspaceMethodWord {
@@ -131,6 +141,8 @@ impl WorkspaceMethodWord {
             class,
             start: span.start(),
             end: span.end(),
+            internal: false,
+            self_callback: false,
         }
     }
 
@@ -230,8 +242,14 @@ pub fn workspace_method_words(
         &mut |command, _, _| {
             words.named.extend(scan.defined_words(command, query));
             scan.instance_call(command, 0, query, &mut words);
+            words.named.extend(scan.own_call(command, 0, method));
             for (prefix, receiver) in scan.callback_prefixes(command) {
                 scan.instance_call(&prefix, receiver, query, &mut words);
+                let own = scan.own_call(&prefix, receiver, method);
+                words.named.extend(own.map(|word| WorkspaceMethodWord {
+                    self_callback: !word.internal,
+                    ..word
+                }));
             }
             false
         },
@@ -300,19 +318,48 @@ pub fn made_instances(
     }
 }
 
-/// The word after a command's first one that holds `cursor`: the method, where
-/// the command is an object.
+/// The class of the workspace whose instance, or whose own command, `command`
+/// calls.
+#[must_use]
+pub fn workspace_dispatch_at_command(
+    analysis: &AnalysisResult,
+    source: &str,
+    command: &SegmentedCommand,
+    known: &WorkspaceCommands,
+) -> Option<(String, MemberSide)> {
+    let scan = NamedScan::new(analysis, source)?;
+    let head = sole_token(command, 0)?;
+    if let Some(class) = scan.workspace_class(head, known) {
+        return Some((class, MemberSide::ClassObject));
+    }
+    let query = Query {
+        method: "",
+        known,
+        objects: &scan.created_objects(known),
+    };
+    Some((scan.instance_class(head, query)?, MemberSide::Instance))
+}
+
+/// The word after a command's first one that holds `cursor`, in a callback
+/// too: the method, where the command is an object.
 #[must_use]
 pub fn selector_at(analysis: &AnalysisResult, source: &str, cursor: u32) -> Option<String> {
+    let scan = NamedScan::new(analysis, source)?;
     let mut selector = None;
+    let mut select = |command: &SegmentedCommand, word: usize| {
+        let on_selector = sole_token(command, word)
+            .is_some_and(|word| word.span.start() <= cursor && cursor <= word.span.end());
+        if on_selector {
+            selector = command.texts.get(word).cloned();
+        }
+    };
     tcl_ide_model::executable_regions::visit_analysis_executable_commands(
         source,
         analysis,
         &mut |command, _, _| {
-            let on_selector = sole_token(command, 1)
-                .is_some_and(|word| word.span.start() <= cursor && cursor <= word.span.end());
-            if on_selector {
-                selector = command.texts.get(1).cloned();
+            select(command, 1);
+            for (prefix, receiver) in scan.callback_prefixes(command) {
+                select(&prefix, receiver + 1);
             }
             false
         },
@@ -375,21 +422,7 @@ impl NamedScan<'_, '_> {
     /// The class of the object that a body of one `return [CLS new ...]`
     /// returns.
     fn made_instance(&self, body: Span, known: &WorkspaceCommands) -> Option<String> {
-        let text = self.source.get(body.as_range())?;
-        let (text, start) = match text.strip_prefix('{') {
-            Some(inner) => (inner.strip_suffix('}').unwrap_or(inner), body.start() + 1),
-            None => (text, body.start()),
-        };
-        let commands = segment_commands_with_offset_and_config(text, start, self.config.nested());
-        let [command] = commands.as_slice() else {
-            return None;
-        };
-        let returns = self.registry.get(command.texts.first()?)?.lowering_hook
-            == Some(tcl_registry::hooks::LoweringHookId::Return);
-        if !returns || command.texts.len() != 2 {
-            return None;
-        }
-        match self.constructed(sole_token(command, 1)?, known)? {
+        match self.constructed(self.returned_word(body)?, known)? {
             Constructed::Instance(class) => Some(class),
             Constructed::Computed(_) | Constructed::Fails => None,
         }
@@ -503,6 +536,45 @@ impl NamedScan<'_, '_> {
         }
     }
 
+    /// `my m` or `[self] m` in an instance method.
+    fn own_call(
+        &self,
+        prefix: &SegmentedCommand,
+        receiver: usize,
+        method: &str,
+    ) -> Option<WorkspaceMethodWord> {
+        let (token, selector) =
+            sole_token(prefix, receiver).zip(sole_token(prefix, receiver + 1))?;
+        if prefix.texts.get(receiver + 1).map(String::as_str) != Some(method)
+            || self.object_overrides(token, method)
+        {
+            return None;
+        }
+        let offset = token.span.start();
+        let internal = match token.kind {
+            TokenType::Esc => {
+                let keyword = self.registry.method_dispatch_keyword(self.text(token)?);
+                (keyword == Some(MethodDispatchKind::SelfDispatch)).then_some(true)?
+            }
+            TokenType::Cmd => {
+                let inner = self.sole_substitution(token)?;
+                let words: Vec<&str> = inner.texts.iter().skip(1).map(String::as_str).collect();
+                (literal_through(&inner, words.len())
+                    && words.len() <= 1
+                    && self
+                        .registry
+                        .is_self_receiver_call(inner.texts.first()?, words.first().copied()))
+                .then_some(false)?
+            }
+            _ => return None,
+        };
+        let object = self.enclosing_object(offset)?;
+        (object.side == MemberSide::Instance).then(|| WorkspaceMethodWord {
+            internal,
+            ..WorkspaceMethodWord::new(object.class.qualified_name.clone(), selector.span)
+        })
+    }
+
     /// What the constructor-shaped substitution `token` returns.
     fn constructed(&self, token: Token, known: &WorkspaceCommands) -> Option<Constructed> {
         let inner = self.sole_substitution(token)?;
@@ -614,9 +686,15 @@ impl NamedScan<'_, '_> {
             .map_or(&[][..], Vec::as_slice);
         let candidates =
             naming::command_resolution_candidates_from_namespace_keys(&namespace, path, word);
-        let nearest = candidates
-            .iter()
-            .position(|name| known.classes.contains(name) || known.procedures.contains(name));
+        let nearest = candidates.iter().position(|name| {
+            known.classes.contains(name)
+                || known.procedures.contains(name)
+                || self.imported_class(name, offset, known).is_some()
+        });
+        let source = |name: &String| {
+            self.imported_class(name, offset, known)
+                .unwrap_or_else(|| name.clone())
+        };
         let own = self.command_name(word, offset);
         let own_place = own
             .as_ref()
@@ -625,12 +703,32 @@ impl NamedScan<'_, '_> {
         match (own, own_place, unmoved) {
             // Another file fills a name that is tried before this one.
             (Some(_), Some(own), Some(nearest)) if nearest < own => {
-                Some(candidates[nearest].clone())
+                Some(source(&candidates[nearest]))
             }
             (Some(name), ..) => Some(name),
-            (None, _, Some(nearest)) => Some(candidates[nearest].clone()),
+            (None, _, Some(nearest)) => Some(source(&candidates[nearest])),
             (None, ..) => None,
         }
+    }
+
+    /// The class of another file that an import of this document, in effect at
+    /// `offset`, makes callable as `name`.
+    fn imported_class(&self, name: &str, offset: u32, known: &WorkspaceCommands) -> Option<String> {
+        let (holder, tail) = naming::key_holder_and_tail(name);
+        let holder = if holder.is_empty() { "::" } else { holder };
+        self.analysis
+            .namespace_imports
+            .iter()
+            .filter(|import| {
+                import.ns == holder && in_effect(self.analysis, import.range.start(), offset)
+            })
+            .filter_map(|import| import.source.as_ref())
+            .filter(|source| {
+                glob::string_match(&source.tail_pattern, tail)
+                    && !self.forgotten(holder, &source.namespace, tail, offset)
+            })
+            .map(|source| naming::qualify(&source.namespace, tail))
+            .find(|class| known.classes.contains(class) && known.exported.contains(class))
     }
 
     /// Whether this document renamed, aliased or deleted one of `names`.

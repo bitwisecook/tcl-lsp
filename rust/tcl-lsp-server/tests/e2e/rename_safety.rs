@@ -706,18 +706,14 @@ fn fn_guard_namespace_variable_rename_ignores_a_computed_alias_of_another_cell()
 fn tp_namespace_rename_spans_documents() {
     let mut lsp = Lsp::tcl();
     let decl = unique_uri("tcl");
-    lsp.open_ready(
-        &decl,
-        "namespace eval ::old {\n\
+    let decl_source = "namespace eval ::old {\n\
          \x20   variable v 1\n\
          \x20   proc p {} { return P }\n\
-         }\n",
-    );
+         }\n";
+    lsp.open_ready(&decl, decl_source);
     let user = unique_uri("tcl");
-    lsp.open_ready(
-        &user,
-        "namespace children ::old\nputs $::old::v\nputs [::old::p]\n",
-    );
+    let user_source = "namespace children ::old\nputs $::old::v\nputs [::old::p]\n";
+    lsp.open_ready(&user, user_source);
 
     // The cursor is on the `NamespaceName`-role word, which is what makes the
     // request a *namespace* rename rather than a proc one.
@@ -732,14 +728,12 @@ fn tp_namespace_rename_spans_documents() {
         Some(3),
         "the namespace word, the qualified variable, and the call all move: {edits:?}",
     );
-    for (uri, es) in &edits {
-        for e in es {
-            assert_eq!(
-                e.get("newText").and_then(Value::as_str),
-                Some("new"),
-                "only the namespace's own segment is rewritten ({uri}): {e:?}",
-            );
-        }
+    for (uri, source) in [(&decl, decl_source), (&user, user_source)] {
+        assert_eq!(
+            apply_all_edits(&edits[uri], source),
+            source.replace("::old", "::new"),
+            "only the namespace's own segment is rewritten ({uri}): {edits:?}",
+        );
     }
 }
 

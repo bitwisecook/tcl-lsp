@@ -94,13 +94,13 @@ impl Backend {
                         source.inputs_epoch,
                         source.factory_generation,
                     ))
-                .then_some(())
-            },
-            |_, ()| {
+                .then_some(())?;
+                // A moved index asks for a new capture; the guard keeps it
+                // still until the answer is issued.
                 let index = self.session.workspace.workspace_index.try_read().ok()?;
-                if index.generation() != source.index_generation {
-                    return None;
-                }
+                (index.generation() == source.index_generation).then_some(index)
+            },
+            |_, _index| {
                 Some(lift_versioned_code_actions(
                     actions.take()?,
                     &source.uri,

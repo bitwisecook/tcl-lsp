@@ -28,6 +28,8 @@ use crate::path::{self, PathReading};
 use crate::prefix::OptionTable;
 use crate::switch::wide_int;
 
+mod windows;
+
 /// The filesystem of a host as the `file` command of `release` works on it.
 ///
 /// Names are the script's own words: a message quotes them as written, and the
@@ -112,11 +114,7 @@ impl<'a> Files<'a> {
             ("executable", [name]) => Ok(Truth(self.allows(name, FileAccess::Execute))),
             ("isdirectory", [name]) => Ok(Truth(self.is(name, |entry| entry.is_dir))),
             ("isfile", [name]) => Ok(Truth(self.is(name, |entry| entry.is_file))),
-            ("owned", [name]) => {
-                Ok(Truth(self.is(name, |entry| {
-                    self.env.effective_user() == Some(entry.uid)
-                })))
-            }
+            ("owned", [name]) => Ok(Truth(self.is_owned(name))),
             ("size", [name]) => self.stat(name, true).map(|entry| Integer(wide(entry.len))),
             ("atime", [name]) => self.time(name, FileTime::Access).map(Integer),
             ("mtime", [name]) => self.time(name, FileTime::Modification).map(Integer),
@@ -124,7 +122,10 @@ impl<'a> Files<'a> {
                 .stat(name, false)
                 .map(|entry| Text(kind(&entry).to_owned())),
             ("system", [name]) => self.system(name).map(Text),
-            ("volumes", []) => Ok(List(vec!["/".to_owned()])),
+            ("volumes", []) => {
+                let zipfs = (self.release >= TclVersion::V9_0).then(|| "//zipfs:/".to_owned());
+                Ok(List(zipfs.into_iter().chain(self.fs.volumes()).collect()))
+            }
             ("attributes", [name, words @ ..]) => self.attributes(name, words),
             ("readlink", [name]) => self.read_link(name, member).map(Text),
             ("link", _) => return self.link(words).map(|made| made.map(Text)),
@@ -152,7 +153,7 @@ impl<'a> Files<'a> {
     }
 
     pub(crate) fn reading(&self) -> PathReading {
-        PathReading::of_release(self.release)
+        PathReading::of_host(self.release)
     }
 
     fn allows(&self, name: &str, access: FileAccess) -> bool {
@@ -161,7 +162,7 @@ impl<'a> Files<'a> {
     }
 
     /// Whether `name` is an entry for which `test` holds.
-    fn is(&self, name: &str, test: impl Fn(&Metadata) -> bool) -> bool {
+    pub(crate) fn is(&self, name: &str, test: impl Fn(&Metadata) -> bool) -> bool {
         self.reached(name)
             .is_ok_and(|name| self.fs.metadata(&name).is_ok_and(|entry| test(&entry)))
     }
@@ -210,7 +211,7 @@ impl<'a> Files<'a> {
             ("gid", wide(entry.gid)),
             ("size", wide(entry.len)),
         ];
-        if self.release > TclVersion::V8_4 {
+        if self.release > TclVersion::V8_4 && !self.reading().is_windows() {
             fields.push(("blocks", wide(entry.blocks)));
             fields.push(("blksize", wide(entry.blksize)));
         }
@@ -263,10 +264,21 @@ impl<'a> Files<'a> {
         self.time(name, which)
     }
 
+    fn is_owned(&self, name: &str) -> bool {
+        let owned = self
+            .reached(name)
+            .ok()
+            .and_then(|reached| self.fs.is_owned(&reached));
+        owned.unwrap_or_else(|| self.is(name, |entry| self.env.effective_user() == Some(entry.uid)))
+    }
+
     fn system(&self, name: &str) -> Result<String, CmdError> {
-        self.reached(name)?;
+        let reached = self.reached(name)?;
         if !name.is_empty() {
-            return Ok("native".to_owned());
+            let absolute =
+                path::normalize(reached.as_bytes(), self.release, self.env, Some(self.fs))?;
+            let kind = self.fs.volume_kind(&String::from_utf8_lossy(&absolute));
+            return Ok(kind.map_or_else(|| "native".to_owned(), |kind| format!("native {kind}")));
         }
         Err(if self.release < TclVersion::V8_6 {
             CmdError::new("Unrecognised path")
@@ -287,6 +299,13 @@ impl<'a> Files<'a> {
         let target = self
             .fs
             .readlink(&reached)
+            .map_err(|error| {
+                if self.reading().is_windows() && self.is(name, |entry| entry.is_file) {
+                    HostError::Posix(posix("ENOTDIR"))
+                } else {
+                    error
+                }
+            })
             .map_err(|error| self.host_error(&format!("could not {verb} \"{name}\""), &error))?;
         Ok(target)
     }
@@ -294,6 +313,9 @@ impl<'a> Files<'a> {
     /// `file attributes name ?option ?value ...??`, with the words after `name`.
     fn attributes(&self, name: &str, words: &[&str]) -> Result<FileAnswer, CmdError> {
         self.reached(name)?;
+        if self.reading().is_windows() {
+            return self.windows_attributes(name, words);
+        }
         match words {
             [] => {
                 let entry = self.stat(name, true)?;
@@ -409,6 +431,11 @@ impl<'a> Files<'a> {
                 )
             })
     }
+}
+
+/// The error `name`, which every table has.
+fn posix(name: &str) -> tcl_platform::posix::Posix {
+    tcl_platform::posix::Posix::named(name).expect("a known errno")
 }
 
 fn wide(value: u64) -> i64 {

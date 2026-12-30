@@ -59,6 +59,11 @@ impl Backend {
                  variable",
             );
         }
+        let mut variable = variable.clone();
+        while documents
+            .iter()
+            .any(|(_, source, analysis)| variable.widen(source, analysis))
+        {}
         let mut changes = HashMap::new();
         for (owner, source, analysis) in &documents {
             if !variable.is_shared() && owner != uri.as_str() {

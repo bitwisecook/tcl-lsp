@@ -102,6 +102,7 @@ impl Analyser {
         self.objdefine_bindings.clear();
         self.objdefine_abort_candidates.clear();
         self.objdefine_unresolved_receiver = false;
+        self.unread_members = super::super::diagnostics::UnreadMembers::default();
         self.seed_namespace_key = None;
         self.path_constant_source_namespace = None;
         self.seed_scope_path.clear();

@@ -368,6 +368,7 @@ impl Interp {
 
     /// Evaluate a `[…]` operand of an expression, which the release compiles
     /// with the expression wherever that stands.
+    #[cfg(have_tommath)]
     pub(crate) fn eval_expression_substitution(&mut self, src: &[u8], shared: bool) -> Code {
         self.next_evaluation.set(Some(CommandEvaluation::Compiled));
         let (code, logged) =

@@ -39,10 +39,10 @@ n06-import-renamed-origin.tcl	tcl9.0	folder
 n06-import-renamed-origin.tcl	tcl9.0	editor	f | def=["L1c48"] | refs=["L1c48", "L2c40", "L3c7", "L4c6"] | rename=[] | hover=proc ::lib::f {} {...}
 n07-forward-target.tcl	tcl8.6	analyser	
 n07-forward-target.tcl	tcl8.6	folder	
-n07-forward-target.tcl	tcl8.6	editor	f | def=["L2c29"] | refs=["L2c29", "L3c14"] | rename=[] | hover=-
+n07-forward-target.tcl	tcl8.6	editor	f | def=["L2c29"] | refs=["L2c29", "L3c14"] | rename=[] | hover=**method** `::C::f` (0 param(s))
 n07-forward-target.tcl	tcl9.0	analyser	
 n07-forward-target.tcl	tcl9.0	folder	
-n07-forward-target.tcl	tcl9.0	editor	f | def=["L2c29"] | refs=["L2c29", "L3c14"] | rename=[] | hover=-
+n07-forward-target.tcl	tcl9.0	editor	f | def=["L2c29"] | refs=["L2c29", "L3c14"] | rename=[] | hover=**method** `::C::f` (0 param(s))
 n08-alias-to-renamed.tcl	tcl8.6	analyser	W123@4
 n08-alias-to-renamed.tcl	tcl8.6	folder	
 n08-alias-to-renamed.tcl	tcl8.6	editor	al | def=[] | refs=["L1c5", "L2c22", "L3c7"] | rename=[] | hover=-

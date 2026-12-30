@@ -22,10 +22,12 @@
 #![recursion_limit = "256"]
 
 pub mod call_resolution;
+pub mod called_constructor;
 pub mod caller_frame;
 pub mod command_invocation;
 pub mod declaration_outline;
 pub mod declarations;
+pub mod instance_variables;
 pub mod itcl_class_procs;
 pub mod logical_call_target;
 pub mod math_function_symbol;
@@ -57,3 +59,5 @@ pub mod vendor_declaration;
 pub mod workspace_classes;
 pub mod workspace_invocations;
 pub mod workspace_records;
+pub mod written_call;
+pub mod written_member;

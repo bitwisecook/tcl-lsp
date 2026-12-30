@@ -132,6 +132,10 @@ mod issue3109_import_lifetime;
 mod issue3110_failed_rename;
 #[path = "e2e/issue3248_rename_current_text.rs"]
 mod issue3248_rename_current_text;
+#[path = "e2e/issue3617_instance_variables.rs"]
+mod issue3617_instance_variables;
+#[path = "e2e/issue3618_written_words.rs"]
+mod issue3618_written_words;
 #[path = "e2e/issue923_class_refs.rs"]
 mod issue923_class_refs;
 #[path = "e2e/issue923_crossdoc.rs"]

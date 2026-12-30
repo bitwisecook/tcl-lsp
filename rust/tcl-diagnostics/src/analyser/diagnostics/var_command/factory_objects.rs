@@ -57,8 +57,7 @@ impl Analyser {
     ) -> (bool, Option<BodyFrameId>) {
         use tcl_binding::registry_invocation::registry_invocation_assistance_in_context;
         let context = self.analysis_context();
-        let object_metadata =
-            registry_invocation_assistance_in_context(&context, tokens).is_some_and(|assistance| {
+        let object_metadata = registry_invocation_assistance_in_context(&context, tokens).is_some_and(|assistance| {
                 assistance
                     .candidates
                     .iter()
@@ -74,7 +73,10 @@ impl Analyser {
                                 .iter()
                                 .any(|required| required.name == package)
                         })
-            }) == Some(true);
+            }) == Some(true)
+                // Where all names are known, an unknown class is no evidence.
+                || (!self.names_are_settled()
+                    && self.makes_an_object_by_name(&tokens.argv_texts, registry));
         let Some(binding) = &tokens.facts.source_binding else {
             return (object_metadata, None);
         };
@@ -106,6 +108,124 @@ impl Analyser {
                 .map(|(id, _)| BodyFrameId::Body(id))
         });
         (object_metadata || object_class || dispatcher_name, callee)
+    }
+
+    /// Whether `words` read as a class making an object, `CLASS new …` or
+    /// `CLASS create NAME …`, where this document does not say what CLASS is.
+    fn makes_an_object_by_name(
+        &self,
+        words: &[String],
+        registry: tcl_registry::facts::FactView<'_>,
+    ) -> bool {
+        let [class, method, ..] = words else {
+            return false;
+        };
+        registry.is_manufacturer_method(method)
+            && registry
+                .get(tcl_syntax::naming::without_leading_colons(class))
+                .is_none()
+            && !self
+                .result
+                .all_procs
+                .contains_key(&tcl_registry::rooted_command_descriptor_label(class))
+    }
+
+    /// The object names that such commands before `at` were given.
+    pub(super) fn is_created_by_name(&self, name: &str, at: u32) -> bool {
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        // After a call that fails, no run records the words of the later ones.
+        let config = self.file_lexer_config();
+        self.result.command_invocations.iter().any(|call| {
+            let off = call.range.start();
+            let line = self
+                .source
+                .get(off as usize..at as usize)
+                .and_then(|rest| rest.lines().next())
+                .filter(|line| line.contains(name));
+            line.is_some_and(|line| {
+                tcl_source::segment::segment_commands_with_offset_and_config(line, off, config)
+                    .first()
+                    .is_some_and(|command| {
+                        let words = &command.texts;
+                        self.makes_an_object_by_name(words, registry.facts())
+                            && registry
+                                .uniform_manufacturer_names_instance_at(&words[1])
+                                .and_then(|index| words.get(index + 1))
+                                .is_some_and(|given| given == name)
+                    })
+            })
+        })
+    }
+
+    /// Whether `variable` walks a written list of names at `at`, each of which
+    /// an earlier `CLASS create NAME` made.
+    pub(super) fn walks_objects_created_by_name(&self, variable: &str, at: u32) -> bool {
+        let Some(registry) = self.registry.clone() else {
+            return false;
+        };
+        let config = self.file_lexer_config();
+        let mut commands =
+            tcl_source::segment::segment_commands_with_offset_and_config(&self.source, 0, config);
+        let mut walked = None;
+        while let Some(command) = commands
+            .into_iter()
+            .find(|command| command.span.start() <= at && at < command.span.end())
+        {
+            walked = self
+                .written_loop_values(registry.facts(), &command, variable)
+                .or(walked);
+            commands = self.nested_commands(registry.facts(), &command);
+        }
+        walked.is_some_and(|names| {
+            !names.is_empty() && names.iter().all(|name| self.is_created_by_name(name, at))
+        })
+    }
+
+    /// The elements `command` gives `variable` one at a time, when it is a
+    /// loop over a list written in full.
+    fn written_loop_values(
+        &self,
+        registry: tcl_registry::facts::FactView<'_>,
+        command: &tcl_source::segment::SegmentedCommand,
+        variable: &str,
+    ) -> Option<Vec<String>> {
+        let arguments: Vec<&str> = command.args().iter().map(String::as_str).collect();
+        let list = registry
+            .arg_indices_for_role(
+                command.name(),
+                &arguments,
+                tcl_registry::ArgRole::LoopVarList,
+            )
+            .into_iter()
+            .find(|&index| arguments.get(index) == Some(&variable))?
+            + 1;
+        let token = command.argv.get(list + 1)?;
+        if token.kind != tcl_lexer::TokenType::Cmd {
+            return tcl_analysis::sccp::extract_foreach_elements(
+                arguments.get(list)?,
+                self.word_rules(),
+            )
+            .filter(|names| names.iter().all(|name| !name.contains(['$', '['])));
+        }
+        let (start, script) = self.token_interior(token)?;
+        let calls = tcl_source::segment::segment_commands_with_offset_and_config(
+            script,
+            start,
+            tcl_lexer::SourceSegmentationPurpose::NestedScript.config(self.file_lexer_config()),
+        );
+        let [call] = calls.as_slice() else {
+            return None;
+        };
+        let builds_list = registry.get(call.name()).is_some_and(|spec| {
+            spec.native_result.is_some_and(|result| {
+                result
+                    == tcl_registry::native_result::NativeResultContract::ListArguments { from: 0 }
+            })
+        });
+        (builds_list && call.args().iter().all(|word| !word.contains(['$', '['])))
+            .then(|| call.args().to_vec())
     }
 
     pub(super) fn compute_factory_object_ranges(

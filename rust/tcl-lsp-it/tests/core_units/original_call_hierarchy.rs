@@ -55,7 +55,7 @@ fn original_own_object_calls_and_references_keep_the_canonical_object_worker() {
     assert!(identity.is_object_method());
     let declaration = source.find(r"p\uD800 {} {}; object").unwrap();
     assert_eq!(identity.span().start(), u32::try_from(declaration).unwrap());
-    assert_eq!(incoming(identity, &documents, None).len(), 1);
+    assert_eq!(incoming(identity, &documents, None, &[]).len(), 1);
     assert_eq!(references(identity, &documents, None).len(), 1);
     let changed = format!("{source} ");
     let stale = [OriginalCallDocument {
@@ -64,7 +64,7 @@ fn original_own_object_calls_and_references_keep_the_canonical_object_worker() {
         analysis: &analysis,
     }];
     assert_eq!(
-        incoming(identity, &stale, None),
+        incoming(identity, &stale, None, &[]),
         [] as [(
             std::string::String,
             tcl_ide_nav::call_hierarchy::IncomingCall
@@ -102,7 +102,7 @@ fn original_math_navigation_and_reference_edges_share_expression_allocations() {
             vec![(documents[0].uri.to_owned(), function_span)],
             "{dialect}"
         );
-        assert_eq!(incoming(identity, &documents, None).len(), 1);
+        assert_eq!(incoming(identity, &documents, None, &[]).len(), 1);
         assert_eq!(
             reference_spans(identity, source, &analysis, true),
             vec![function_span]
@@ -167,7 +167,7 @@ fn original_call_edges_keep_opaque_declarations_and_independent_source_owners() 
             .iter()
             .find(|identity| identity.span().start() == header)
             .unwrap();
-        let incoming = incoming(target, &documents, None);
+        let incoming = incoming(target, &documents, None, &[]);
         assert_eq!(incoming.len(), 1, "{incoming:?}");
         assert_eq!(incoming[0].1.from_ranges.len(), 1);
         assert_eq!(
@@ -186,7 +186,7 @@ fn original_call_edges_keep_opaque_declarations_and_independent_source_owners() 
         analysis: &analysis,
     }];
     assert_eq!(
-        incoming(&identities[0], &stale, None),
+        incoming(&identities[0], &stale, None, &[]),
         [] as [(
             std::string::String,
             tcl_ide_nav::call_hierarchy::IncomingCall
@@ -198,7 +198,7 @@ fn original_call_edges_keep_opaque_declarations_and_independent_source_owners() 
         analysis: &analysis,
     }];
     assert_eq!(
-        outgoing(&identities[0], &foreign_owner, None),
+        outgoing(&identities[0], &foreign_owner, None, &[]),
         [] as [(
             std::string::String,
             tcl_ide_nav::call_hierarchy::OutgoingCall
@@ -219,7 +219,7 @@ fn original_call_ranges_follow_lsp_lone_cr_positions_after_exact_selection() {
     let selected = prepare(documents[0].uri, 1, 0, &documents, None);
     assert_eq!(selected.len(), 1);
     let identity = selected[0].identity.as_ref().unwrap();
-    let incoming = incoming(identity, &documents, None);
+    let incoming = incoming(identity, &documents, None, &[]);
     assert_eq!(incoming.len(), 1);
     assert_eq!(incoming[0].1.from_ranges[0].start_line, 1);
     assert_eq!(incoming[0].1.from_ranges[0].end_line, 1);
@@ -285,7 +285,10 @@ fn original_call_fallback_does_not_restore_deleted_or_unknown_occupied_headers()
         let header = u32::try_from(source.find("proc ::target").unwrap() + "proc ".len()).unwrap();
         let targets = prepare(documents[0].uri, 0, header, &documents, None);
         let identity = targets[0].identity.as_ref().unwrap();
-        assert!(incoming(identity, &documents, None).is_empty(), "{source}");
+        assert!(
+            incoming(identity, &documents, None, &[]).is_empty(),
+            "{source}"
+        );
         assert!(
             references(identity, &documents, None).is_empty(),
             "{source}"

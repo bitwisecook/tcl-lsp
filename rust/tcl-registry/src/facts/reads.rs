@@ -491,6 +491,17 @@ impl<'g> FactView<'g> {
         self.registry.is_manufacturer_method(word)
     }
 
+    /// The declaration behind [`Self::is_manufacturer_method`].
+    #[must_use]
+    pub fn manufacturer_method(
+        self,
+        word: &str,
+    ) -> Option<&'static crate::definer::ManufacturerMethod> {
+        self.registry
+            .manufacturer_methods(word)
+            .find(|method| method.visibility == crate::definer::MemberVisibility::Exported)
+    }
+
     /// [`crate::CommandRegistry::is_not_proc_factory`] under this view.
     #[must_use]
     pub fn is_not_proc_factory(self, name: &str) -> bool {
@@ -1264,6 +1275,12 @@ impl<'g> FactView<'g> {
     #[must_use]
     pub fn math_function_names(self, profile: &'static DialectProfile) -> Vec<&'g str> {
         self.registry.math_function_names(profile)
+    }
+
+    /// [`crate::CommandRegistry::is_destructive_object_method`] under this view.
+    #[must_use]
+    pub fn is_destructive_object_method(self, word: &str) -> bool {
+        self.registry.is_destructive_object_method(word)
     }
 
     /// [`crate::CommandRegistry::outer_definition_body_grammar`] under this view.

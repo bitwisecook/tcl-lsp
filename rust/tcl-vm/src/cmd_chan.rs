@@ -264,6 +264,9 @@ fn cmd_open_in_original(
             .truncate(access.truncates())
             .create(access.creates())
             .create_new(access.creates() && access.is_exclusive());
+        // Nobody may remove or rename an open file.
+        #[cfg(windows)]
+        std::os::windows::fs::OpenOptionsExt::share_mode(&mut opts, 0x3);
         // `Tcl_FSOpenFileChannel` starts an appending channel at the end.
         let opened = opts.open(&name).and_then(|mut file| {
             if access.appends() {

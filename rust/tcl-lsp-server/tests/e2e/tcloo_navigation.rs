@@ -329,7 +329,7 @@ fn tp_list_built_self_bind_callback_is_a_method_reference_everywhere() {
     );
 
     let command = resolve_lens_on_line(&mut lsp, &uri, 2);
-    assert_eq!(command["title"], expected_title(1), "{command:?}");
+    assert_eq!(lens_title(&command), expected_title(1), "{command:?}");
     assert_eq!(
         location_lines(&lens_locations(&command), &uri),
         std::collections::BTreeSet::from([4]),
@@ -394,7 +394,7 @@ fn tp_stored_callback_prefix_agrees_across_navigation_providers() {
         "stored callback must be a method reference: {refs:?}"
     );
     let command = resolve_lens_on_line(&mut lsp, &uri, 1);
-    assert_eq!(command["title"], expected_title(1), "{command:?}");
+    assert_eq!(lens_title(&command), expected_title(1), "{command:?}");
     assert_eq!(
         location_lines(&lens_locations(&command), &uri),
         std::collections::BTreeSet::from([3]),
@@ -669,7 +669,7 @@ fn tp_namespace_wrapped_my_callback_agrees_across_navigation_providers() {
         std::collections::BTreeSet::from([3, 5])
     );
     let command = resolve_lens_on_line(&mut lsp, &uri, 2);
-    assert_eq!(command["title"], expected_title(2), "{command:?}");
+    assert_eq!(lens_title(&command), expected_title(2), "{command:?}");
     assert_eq!(
         location_lines(&lens_locations(&command), &uri),
         std::collections::BTreeSet::from([3, 5]),
@@ -763,7 +763,7 @@ fn tp_method_lens_click_and_count_match_find_all_references() {
         "the lens click must open exactly what Find All References returns: {command:?}"
     );
     assert_eq!(
-        command["title"],
+        lens_title(&command),
         expected_title(ref_sites.len()),
         "the lens count must be the number of sites its click opens: {command:?}"
     );
@@ -808,7 +808,7 @@ fn tp_lattice_typed_receiver_agrees_across_references_lens_and_rename() {
         "the lens click must open exactly what Find All References returns: {command:?}"
     );
     assert_eq!(
-        command["title"],
+        lens_title(&command),
         expected_title(ref_sites.len()),
         "the lens count must match: {command:?}"
     );
@@ -880,7 +880,7 @@ fn tp_classmethod_lens_click_and_count_reach_a_consumer_document() {
         "the classmethod lens click must match Find All References: {command:?}"
     );
     assert_eq!(
-        command["title"],
+        lens_title(&command),
         expected_title(ref_sites.len()),
         "and its count must be that same number: {command:?}"
     );

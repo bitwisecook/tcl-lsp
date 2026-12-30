@@ -30,7 +30,7 @@ use tcl_ide_names::receiver_identity::{
     constructed_receiver, constructor_call_at, made_instances, selector_at, workspace_method_words,
 };
 use tcl_ide_nav::references as core_references;
-use tcl_ide_workspace::workspace_index::{MethodAccess, WorkspaceIndex};
+use tcl_ide_workspace::workspace_index::MethodAccess;
 use tower_lsp_server::ls_types::{Position, Range, Uri};
 
 /// How wide a document set a pure-consumer method scan covers.
@@ -77,14 +77,34 @@ pub(in super::super) struct ConsumerSites {
     /// Words that spell the name and reach another command or class. A scan
     /// that knows only its own document may list them.
     pub(in super::super) foreign: Vec<(Uri, Vec<Range>)>,
+    /// The `calls` in a callback on the object's own command that run another
+    /// declaration of the family. A rename still edits them.
+    pub(in super::super) other_callbacks: Vec<(Uri, Vec<Range>)>,
+}
+
+/// The sites of one document, as [`ConsumerSites`] lists them.
+#[derive(Default)]
+struct DocumentSites {
+    calls: Vec<Range>,
+    foreign: Vec<Range>,
+    other_callbacks: Vec<Range>,
 }
 
 impl ConsumerSites {
     pub(in super::super) fn is_foreign(&self, uri: &Uri, range: &Range) -> bool {
-        self.foreign
-            .iter()
-            .any(|(owner, ranges)| owner == uri && ranges.contains(range))
+        lists(&self.foreign, uri, range)
     }
+
+    /// Whether the word is a callback that runs another member of the family.
+    pub(in super::super) fn is_other_callback(&self, uri: &Uri, range: &Range) -> bool {
+        lists(&self.other_callbacks, uri, range)
+    }
+}
+
+fn lists(sites: &[(Uri, Vec<Range>)], uri: &Uri, range: &Range) -> bool {
+    sites
+        .iter()
+        .any(|(owner, ranges)| owner == uri && ranges.contains(range))
 }
 
 fn lift_spans(doc: &ConsumerDoc, spans: Vec<tcl_lexer::Span>) -> Vec<Range> {
@@ -110,30 +130,6 @@ fn lift_spans(doc: &ConsumerDoc, spans: Vec<tcl_lexer::Span>) -> Vec<Range> {
     ranges
 }
 
-/// The commands the workspace's files create.
-fn workspace_commands(
-    index: &WorkspaceIndex,
-    registry: &tcl_registry::CommandRegistry,
-) -> WorkspaceCommands {
-    let replaced = index.replaced_manufacturers(|word| registry.is_manufacturer_method(word));
-    WorkspaceCommands {
-        classes: index.all_class_qnames(),
-        procedures: index
-            .live_procs()
-            .map(|procedure| procedure.qualified_name.clone())
-            .collect(),
-        methods: index
-            .classes()
-            .flat_map(|class| {
-                let members = class.methods.iter().map(|method| &method.name);
-                members.chain(&class.object_methods).cloned()
-            })
-            .collect(),
-        unrelated: HashSet::new(),
-        replaced,
-    }
-}
-
 impl Backend {
     /// The method and the receiver of a `[CLS new] m` call at `pos`, resolved
     /// against the commands of the whole workspace.
@@ -151,7 +147,7 @@ impl Backend {
         let call = constructor_call_at(&view, source, cursor)?;
         let registry = crate::registry_for_dialect(&self.session.packs, dialect.name).await;
         let index = self.session.workspace.workspace_index.read().await;
-        let commands = workspace_commands(&index, &registry);
+        let commands = index.commands(registry.facts());
         drop(index);
         let receiver = constructed_receiver(&view, source, &call, &commands);
         Some((call.texts.get(1)?.clone(), receiver))
@@ -173,17 +169,28 @@ impl Backend {
         let method = selector_at(&view, source, cursor)?;
         let registry = crate::registry_for_dialect(&self.session.packs, dialect.name).await;
         let index = self.session.workspace.workspace_index.read().await;
-        let commands = workspace_commands(&index, &registry);
+        let commands = index.commands(registry.facts());
         drop(index);
         if !commands.methods.contains(&method) {
             return None;
         }
-        let class = workspace_method_words(&view, source, &method, &commands)
+        let at_cursor = |word: &WorkspaceMethodWord| word.start <= cursor && cursor <= word.end;
+        let Some(word) = workspace_method_words(&view, source, &method, &commands)
             .named
             .into_iter()
-            .find(|word| word.start <= cursor && cursor <= word.end)?
-            .class;
-        Some((class, method, false, MethodAccess::External))
+            .find(at_cursor)
+        else {
+            let call = class_object_calls(&view, source, &method, &commands)
+                .into_iter()
+                .find(at_cursor)?;
+            return Some((call.class, method, true, MethodAccess::External));
+        };
+        let access = if word.internal {
+            MethodAccess::Internal
+        } else {
+            MethodAccess::External
+        };
+        Some((word.class, method, false, access))
     }
 
     /// Cross-file references from **pure-consumer** documents: `$obj method`
@@ -278,14 +285,18 @@ impl Backend {
                     line_index: state.line_index.clone(),
                 }
             };
-            let (calls, foreign) = self
+            let sites = self
                 .consumer_ranges_in_document(&doc, &plan, method, is_classmethod)
                 .await?;
-            if !foreign.is_empty() {
-                out.foreign.push((doc.uri.clone(), foreign));
+            if !sites.foreign.is_empty() {
+                out.foreign.push((doc.uri.clone(), sites.foreign));
             }
-            if !calls.is_empty() && callers.contains(&u) {
-                out.calls.push((doc.uri, calls));
+            if !sites.other_callbacks.is_empty() {
+                out.other_callbacks
+                    .push((doc.uri.clone(), sites.other_callbacks));
+            }
+            if !sites.calls.is_empty() && callers.contains(&u) {
+                out.calls.push((doc.uri, sites.calls));
             }
         }
         Ok(out)
@@ -395,7 +406,21 @@ impl Backend {
         };
         consumer_uris.sort();
         consumer_uris.dedup();
-        let mut commands = workspace_commands(&index, &dialect_registry);
+        let answered_elsewhere = if is_classmethod {
+            HashSet::new()
+        } else {
+            let provider = |class: &str, access| {
+                let chain = index.method_dispatch_chain(class, method, access);
+                chain.first().map(|class| class.qualified_name.clone())
+            };
+            let seed = provider(seed_class, MethodAccess::Internal);
+            family
+                .iter()
+                .filter(|class| provider(class, MethodAccess::External) != seed)
+                .cloned()
+                .collect()
+        };
+        let mut commands = index.commands(dialect_registry.facts());
         let maker_files = index.maker_files(&commands.replaced);
         drop(index);
         if !maker_files.is_empty()
@@ -414,6 +439,7 @@ impl Backend {
             consumer_uris,
             classmethod_cmd_names,
             commands,
+            answered_elsewhere,
         })
     }
 
@@ -427,7 +453,7 @@ impl Backend {
         plan: &ConsumerScan,
         method: &str,
         is_classmethod: bool,
-    ) -> DocumentSourceResult<(Vec<Range>, Vec<Range>)> {
+    ) -> DocumentSourceResult<DocumentSites> {
         let analysis = self
             .analyse_with_workspace_classes(
                 &doc.uri,
@@ -442,7 +468,8 @@ impl Backend {
         let commands = Arc::clone(&plan.commands);
         let method_owned = method.to_owned();
         let classmethod_cmd_names = plan.classmethod_cmd_names.clone();
-        let (calls, foreign) = crate::rt::spawn_blocking(move || {
+        let answered_elsewhere = plan.answered_elsewhere.clone();
+        let (calls, foreign, other_callbacks) = crate::rt::spawn_blocking(move || {
             // Resolved once for the whole closure rather than per class in the
             // family — the profile is a pure function of `dialect`.
             let profile = tcl_registry::model::ingress::profile_for_dialect(&dialect);
@@ -459,6 +486,7 @@ impl Backend {
                 ));
             }
             let mut foreign = Vec::new();
+            let mut other_callbacks = Vec::new();
             if is_classmethod {
                 // A class of another file can shadow the one this file declares.
                 foreign.extend(
@@ -484,15 +512,23 @@ impl Backend {
                         .map(tcl_ide_names::receiver_identity::WorkspaceMethodWord::span),
                 );
                 all.retain(|site| !foreign.contains(site));
-                all.extend(
+                all.extend(ours.iter().map(WorkspaceMethodWord::span));
+                other_callbacks.extend(
                     ours.iter()
-                        .map(tcl_ide_names::receiver_identity::WorkspaceMethodWord::span),
+                        .filter(|word| {
+                            word.self_callback && answered_elsewhere.contains(&word.class)
+                        })
+                        .map(WorkspaceMethodWord::span),
                 );
             }
-            (all, foreign)
+            (all, foreign, other_callbacks)
         })
         .await
         .unwrap_or_default();
-        Ok((lift_spans(doc, calls), lift_spans(doc, foreign)))
+        Ok(DocumentSites {
+            calls: lift_spans(doc, calls),
+            foreign: lift_spans(doc, foreign),
+            other_callbacks: lift_spans(doc, other_callbacks),
+        })
     }
 }

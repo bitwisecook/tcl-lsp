@@ -1123,6 +1123,7 @@ mod tests {
     async fn the_walk_reads_no_file_past_its_cap() {
         use std::fmt::Write as _;
 
+        crate::tests::install_surfaces();
         let root =
             std::env::temp_dir().join(format!("tcl-lsp-load-tree-cap-{}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();

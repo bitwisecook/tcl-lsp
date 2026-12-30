@@ -123,6 +123,19 @@ impl Backend {
                         continue;
                     }
                 }
+                CursorRenameGate::OriginalVariable
+                    if let Some(variable) = NamedVariable::instance_at(
+                        &doc.text,
+                        analysis,
+                        pos.line,
+                        pos.character,
+                    ) =>
+                {
+                    if !core_rename::is_safe_symbol_name(new_name) {
+                        return Ok(Some(Ok(None)));
+                    }
+                    self.named_variable_rename(uri, &variable, new_name).await?
+                }
                 CursorRenameGate::OriginalVariable => {
                     // Original variable selection owns the cursor even when
                     // it cannot prove the occurrence's symbol.
@@ -134,13 +147,10 @@ impl Backend {
                     ) else {
                         continue;
                     };
-                    let proved = if let Some(occurrence) = selected {
+                    let symbol = selected.map(tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence::symbol);
+                    let proved = if let Some(symbol) = symbol {
                         self.cross_document_original_variable_rename(
-                            uri,
-                            doc,
-                            analysis,
-                            occurrence.symbol(),
-                            new_name,
+                            uri, doc, analysis, symbol, new_name,
                         )
                         .await
                     } else {
@@ -153,6 +163,7 @@ impl Backend {
                         && core_rename::is_safe_symbol_name(new_name)
                         && let Some(variable) =
                             NamedVariable::at(&doc.text, analysis, pos.line, pos.character)
+                                .or_else(|| declared_elsewhere(analysis, symbol?))
                     {
                         self.named_variable_rename(uri, &variable, new_name).await?
                     } else {
@@ -274,7 +285,43 @@ impl Backend {
     }
 }
 
+/// A variable that only another file declares.
+fn declared_elsewhere(
+    analysis: &AnalysisResult,
+    symbol: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+) -> Option<NamedVariable> {
+    tcl_ide_names::variable_symbol::declaration_spans(analysis, symbol)
+        .is_empty()
+        .then(|| NamedVariable::of_symbol(symbol.clone()))?
+}
+
 impl Backend {
+    /// The rename of a procedure that an `expr` calls as a function, which only
+    /// the rename by name edits.
+    async fn expression_function_rename(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+        analysis: &AnalysisResult,
+        request: (Position, &str),
+        registry: &CommandRegistry,
+    ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
+        use super::advised::CommandAdvice;
+        let advice = self
+            .advised_command_rename(uri, doc, analysis, request, registry)
+            .await?;
+        match advice {
+            CommandAdvice::Answer(edit) => edit.map(Some),
+            CommandAdvice::Blocked(reason) => {
+                Err(rename_refusal_error(&core_rename_safety::RenameRefusal {
+                    reason,
+                    range: None,
+                }))
+            }
+            CommandAdvice::None => Ok(None),
+        }
+    }
+
     /// One whole rename against one workspace snapshot. `plan` receives the
     /// snapshot token once it is captured.
     pub(in super::super) async fn rename_attempt(
@@ -311,7 +358,11 @@ impl Backend {
             .original_procedure_expression_coverage_is_editable(&uri, &doc.text, &analysis, pos)
             .await?
         {
-            return Ok(None);
+            let request = (pos, new_name.as_str());
+            return Box::pin(
+                self.expression_function_rename(&uri, &doc, &analysis, request, &registry),
+            )
+            .await;
         }
         // Reconcile source-site views before capturing the workspace snapshot
         // used by rename planning. Any later rehoming/index mutation makes the

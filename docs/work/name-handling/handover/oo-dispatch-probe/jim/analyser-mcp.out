@@ -50,8 +50,8 @@ j16-array-is-dict.tcl	jimtcl	-	review
 j17-defer.tcl	tcl8.6	W123@2	review
 j17-defer.tcl	tcl9.0	W123@2	review
 j17-defer.tcl	jimtcl	-	review
-j18-loop-range.tcl	tcl8.6	W002@1	review
-j18-loop-range.tcl	tcl9.0	W002@1	review
+j18-loop-range.tcl	tcl8.6	W002@1 W123@3	review
+j18-loop-range.tcl	tcl9.0	W002@1 W123@3	review
 j18-loop-range.tcl	jimtcl	-	review
 j19-proc-statics.tcl	tcl8.6	E003@2	review
 j19-proc-statics.tcl	tcl9.0	E003@2	review

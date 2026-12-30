@@ -39,7 +39,11 @@ pub use by_name::{
     ConstructedReceiver, MadeInstances, ObjectMethodRename, ObjectMethodSites,
     ReplacedManufacturers, WorkspaceCommands, WorkspaceMethodWord, WorkspaceMethodWords,
     class_object_calls, constructed_receiver, constructor_call_at, made_instances,
-    object_method_rename_at, object_method_sites_at, selector_at, workspace_method_words,
+    object_method_rename_at, object_method_sites_at, selector_at, workspace_dispatch_at_command,
+    workspace_method_words,
+};
+pub use by_name::{
+    NamedDispatch, calls_unexported_method, dispatch_at_command, named_instance_class,
 };
 
 /// Original class and member selected by a retained temporal receiver receipt.

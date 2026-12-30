@@ -511,6 +511,36 @@ fn a_wildcard_import_chain_follows_to_the_original_source_cross_document() {
     assert_eq!(start_line(&locs[0]), 1, "proc p is declared on line 1");
 }
 
+/// `namespace import ::C::p` names one command, not a pattern. tclsh 8.6 and
+/// 9.0 run `::C::p` for the bare call, also through `::B`, and answer "invalid
+/// command name" for a call written before the import.
+#[test]
+fn an_exact_import_reaches_its_source_cross_document() {
+    let mut lsp = Lsp::tcl();
+    let c_uri = unique_uri("tcl");
+    lsp.open_ready(
+        &c_uri,
+        "namespace eval C {\n    proc p {} { return CP }\n    namespace export p\n}\n",
+    );
+    let main_uri = unique_uri("tcl");
+    lsp.open_ready(&main_uri, "catch p\nnamespace import ::C::p\np\n");
+    assert!(locations(&lsp.definition(&main_uri, 0, 6)).is_empty());
+    let locs = locations(&lsp.definition(&main_uri, 2, 0));
+    assert_eq!(locs.len(), 1, "{locs:?}");
+    assert_eq!((&locs[0].uri, start_line(&locs[0])), (&c_uri, 1));
+
+    let b_uri = unique_uri("tcl");
+    lsp.open_ready(
+        &b_uri,
+        "namespace eval B {\n    namespace import ::C::p\n    namespace export p\n}\n",
+    );
+    let chain_uri = unique_uri("tcl");
+    lsp.open_ready(&chain_uri, "namespace import ::B::p\np\n");
+    let locs = locations(&lsp.definition(&chain_uri, 1, 0));
+    assert_eq!(locs.len(), 1, "{locs:?}");
+    assert_eq!((&locs[0].uri, start_line(&locs[0])), (&c_uri, 1));
+}
+
 #[test]
 fn deleting_the_source_command_kills_the_import_cross_document() {
     // TN: the alias holds the command *object*, so

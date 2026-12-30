@@ -83,6 +83,76 @@ impl Analyser {
         self.result.diagnostics.extend(emitted);
     }
 
+    /// Whether `head` at `offset` is the `myclass` that Tcl 9.0 puts in every
+    /// object's namespace.
+    pub(in crate::analyser) fn calls_own_class(&self, head: &str, offset: u32) -> bool {
+        head == tcl_registry::definer::TCLOO_OWN_CLASS_COMMAND
+            && self
+                .profile
+                .effective_tcl_version(None)
+                .is_some_and(|version| version >= tcl_dialect::TclVersion::V9_0)
+            && self.enclosing_class_at_offset(offset).is_some()
+    }
+
+    /// W308 for `myclass method` where every object that can run the enclosing
+    /// body has the enclosing class. tclsh 9.0.5: `unknown method "nope": must
+    /// be …`.
+    pub(super) fn w308_for_own_class(
+        &self,
+        site: &crate::analyser::state::VarCommandSite,
+        hierarchy: &ClassHierarchy,
+    ) -> Option<Diagnostic> {
+        let method = site.method_name.as_deref()?;
+        let head = site.var_name.as_str();
+        if self.disabled_diagnostics.contains("W308")
+            || !self.calls_own_class(head, site.cmd_span.start())
+            || self.recovered_tail_head_is_rebound(head)
+            || !Self::method_word_is_literal(method)
+            || self.site_in_child_interp(site.cmd_span.start())
+        {
+            return None;
+        }
+        let class = self.enclosing_class_at_offset(site.cmd_span.start())?;
+        let name = class.qualified_name.as_str();
+        let inherited =
+            hierarchy.mro_map.iter().any(|(other, order)| {
+                other != name && order.iter().any(|ancestor| ancestor == name)
+            }) || self
+                .workspace_subclass_methods
+                .as_ref()
+                .is_some_and(|classes| classes.contains_key(name));
+        let built_in = self
+            .class_definer_grammar(name)?
+            .builtin_object_method(method, MethodReach::SelfDispatch)
+            .is_some();
+        if inherited
+            || built_in
+            || self.class_object_method_set_open(
+                tcl_syntax::naming::key_tail(name),
+                class,
+                method,
+                hierarchy,
+            )
+            || hierarchy
+                .dispatch_provider(name, method, false, MemberSide::ClassObject)
+                .is_some()
+            || self.class_object_has_method(class, method, hierarchy)
+        {
+            return None;
+        }
+        Some(self.w308_with_candidates(
+            method,
+            name,
+            &self.class_object_candidates(class, hierarchy),
+            super::W308DiagnosticSite {
+                reach: MethodReach::SelfDispatch,
+                receiver: ReceiverKind::ClassObject,
+                method_span: site.method_span,
+                cmd_span: site.cmd_span,
+            },
+        ))
+    }
+
     /// The call written at `head_span`, when the command it dispatches to is
     /// proved to be the class `class_q` at that point, or declared so with
     /// nothing in the command table against it.
@@ -195,6 +265,7 @@ impl Analyser {
             .any(|k| self.objdefined_vars.contains(*k));
         objdefined
             || self.objdefine_unresolved_receiver
+            || self.unread_members.may_name(method)
             || !cd.class_object_relations.is_empty()
             || !cd.class_filters.is_empty()
             || cd.class_exports.contains(method)

@@ -23,10 +23,10 @@ use super::super::{
     method_invocation, native_context, native_method_cache, wrong_args, CallStep, FilterDeclarer,
     MethodDispatch, OriginalOoInvocationView, MAX_MRO_VISITS,
 };
+use super::provider_is_open;
 use crate::interp::{Code, Interp};
 use crate::obj;
 use crate::obj::TclObj;
-use std::collections::BTreeSet;
 use std::rc::Rc;
 use tcl_core_types::OoId;
 use tcl_native_model::native_tcloo_method_definition::NativeTclooMethodReportRole;
@@ -35,105 +35,26 @@ impl Interp {
     /// `unknown method "X": must be <public methods + built-ins>` — the C TclOO
     /// error, listing the callable methods (sorted, `a, b or c` style).
     pub(in super::super) fn oo_unknown_method(&mut self, obj: OoId, requested: &[u8]) -> Code {
-        // `destroy` is a real (overridable, unexportable) method on every
-        // object; it is visible unless unexported anywhere in the method chain
-        // (e.g. `::oo::Slot`) without a re-export.
-        let (destroy_exp, destroy_unexp, _) = self.method_visibility_flags(obj, b"destroy");
-        let destroy_hidden = destroy_unexp && !destroy_exp;
-        let mut names: BTreeSet<Vec<u8>> = BTreeSet::new();
-        if self.oo.borrow().classes.contains_key(&obj) {
-            // A class object responds to the class built-ins. `::oo::class`
-            // is a singleton with `new` unexported, so it lists only `create`.
-            // A class that unexports its own `create`/`new` (e.g. a metaclass
-            // with a custom factory) hides them from an external miss.
-            let ext = self.oo.borrow().unknown_external;
-            let cre_unexp = self.factory_export_record(obj, b"create") == Some(false);
-            let new_unexp = self.factory_export_record(obj, b"new") == Some(false);
-            if !(ext && cre_unexp) {
-                names.insert(b"create".to_vec());
-            }
-            if Some(obj) != self.oo.borrow().class_root && !(ext && new_unexp) {
-                names.insert(b"new".to_vec());
-            }
-        }
-        if !destroy_hidden {
-            names.insert(b"destroy".to_vec());
-        }
-        // The miss's origin: an internal (`my m`) call also lists unexported
-        // methods and the `oo::object` built-ins; an external one lists only
-        // public (exported) methods.
+        // An internal (`my m`) miss also lists the unexported methods.
         let external = self.oo.borrow().unknown_external;
-        // An internal call reaches the unexported `oo::object` built-ins too.
-        if !external {
-            for b in [
-                &b"<cloned>"[..],
-                b"eval",
-                b"unknown",
-                b"variable",
-                b"varname",
-            ] {
-                names.insert(b.to_vec());
-            }
-        }
-        // Collect method names from each provider: public always; unexported
-        // (non-private) only for an internal call; explicitly-exported names
-        // (a promoted built-in) always.
-        let collect = |methods: &native_method_cache::MethodTable,
-                       unexp: &BTreeSet<Vec<u8>>,
-                       exp: &BTreeSet<Vec<u8>>,
-                       priv_set: &BTreeSet<Vec<u8>>,
-                       names: &mut BTreeSet<Vec<u8>>| {
-            for m in methods.keys() {
-                if priv_set.contains(m) {
-                    continue; // private: handled separately (scope-gated)
-                }
-                if !unexp.contains(m) || !external {
-                    names.insert(m.clone());
-                }
-            }
-            // An explicitly-exported name is listed only if it is a real method
-            // or a promotable built-in — not a name merely `export`ed without a
-            // backing implementation (oo-4.3).
-            const PROMOTABLE: &[&[u8]] =
-                &[b"eval", b"variable", b"varname", b"unknown", b"<cloned>"];
-            for m in exp {
-                if methods.contains_key(m) || PROMOTABLE.contains(&m.as_slice()) {
-                    names.insert(m.clone());
-                }
-            }
-        };
+        let mut names = self.object_method_names(obj, !external);
         // A private method named is visible (and so listed) only from its own
         // declaring scope — the scope captured at the original invocation (the
         // `unknown` handler's own frame must not mask it; TIP 500). From
         // non-method code there is no scope, so none are listed.
         let caller_scope = self.oo.borrow().unknown_scope;
-        for (p, is_object) in self.method_chain_faceted(obj) {
-            let in_scope = caller_scope == Some((p, is_object));
-            let oo = self.oo.borrow();
-            if is_object {
-                if let Some(o) = oo.objects.get(&p) {
-                    collect(
-                        &o.methods,
-                        &o.unexported,
-                        &o.exported,
-                        &o.private,
-                        &mut names,
-                    );
-                    if in_scope {
-                        names.extend(o.private.iter().cloned());
-                    }
-                }
-            } else if let Some(c) = oo.classes.get(&p) {
-                collect(
-                    &c.methods,
-                    &c.unexported,
-                    &c.exported,
-                    &c.private,
-                    &mut names,
-                );
-                if in_scope {
-                    names.extend(c.private.iter().cloned());
-                }
+        if let Some((provider, is_object)) = caller_scope {
+            if self
+                .method_chain_faceted(obj)
+                .contains(&(provider, is_object))
+            {
+                let oo = self.oo.borrow();
+                let private = if is_object {
+                    oo.objects.get(&provider).map(|object| &object.private)
+                } else {
+                    oo.classes.get(&provider).map(|class| &class.private)
+                };
+                names.extend(private.into_iter().flatten().cloned());
             }
         }
         let names: Vec<Vec<u8>> = names.into_iter().collect();
@@ -295,7 +216,6 @@ impl Interp {
                 })
         };
         let caller_is_self = caller_context.is_some_and(|(caller, _, _)| caller == obj);
-        let enforce = external;
         // Native class hierarchies containing true-private methods never stash a chain.
         let selected_original =
             if let Some(original) = original_argv.and_then(|words| words.get(1).copied()) {
@@ -340,9 +260,7 @@ impl Interp {
                 return self.oo_run(obj, chain, 0, method, args, invocation);
             }
         }
-        // An `export` of the method anywhere in the chain (e.g. on the object)
-        // makes every step callable, overriding a class-level unexport.
-        let exported_anywhere = self.method_exported(obj, method);
+        let reach = external.then(|| self.external_object_reach(obj, method));
         // TIP 500: a TRUE_PRIVATE method is scoped to its declaring class/object.
         // The general call chain skips private methods (C's
         // `AddSimpleClassChainToCallContext`: `if (!IS_PRIVATE(mPtr))`); a
@@ -353,10 +271,8 @@ impl Interp {
         let caller_scope = caller_context.and_then(|(caller, provider, is_object)| {
             (!is_object || caller == obj).then_some((provider, is_object))
         });
-        // The target-method steps: every provider that defines `method`. For an
-        // external call, skip steps the provider unexports (unless overridden by
-        // an export) — so a public override still runs while a private one is
-        // skipped.
+        // The target-method steps: every provider that defines `method` and that
+        // the call may run.
         let mut steps: Vec<CallStep> = providers
             .iter()
             .filter(|(p, is_obj)| {
@@ -368,7 +284,7 @@ impl Interp {
                 if self.method_is_private(*p, method, is_obj) {
                     return caller_scope == Some((*p, is_obj));
                 }
-                !(enforce && !exported_anywhere && self.method_unexported(*p, method, is_obj))
+                provider_is_open(reach.as_ref(), (*p, is_obj))
             })
             .map(|(p, is_obj)| CallStep {
                 method_owner: None,
@@ -397,14 +313,12 @@ impl Interp {
             // through `oo_run`; the filter's `next` reaches the built-in terminus
             // in `next_cmd` (oo-12.2/12.3). Only when the built-in is reachable —
             // otherwise the call still misses and falls to the unknown handler.
+            let core_is_open = || !external || self.external_core_is_open(obj, method);
             if !self.oo.borrow().filter_handling {
-                let reachable = !external || exported_anywhere;
-                let destroy_ok = method == b"destroy"
-                    && (reachable || !self.method_visibility_flags(obj, b"destroy").1);
+                let destroy_ok = method == b"destroy" && core_is_open();
                 let objbuiltin_ok =
-                    matches!(method, b"eval" | b"variable" | b"varname") && reachable;
-                let factory_ok =
-                    self.class_factory_applies(obj, method, enforce && !exported_anywhere);
+                    matches!(method, b"eval" | b"variable" | b"varname") && core_is_open();
+                let factory_ok = self.class_factory_applies(obj, method, external);
                 if destroy_ok || objbuiltin_ok || factory_ok {
                     let filters = self.active_filters(&providers);
                     if !filters.is_empty() {
@@ -441,11 +355,7 @@ impl Interp {
             // down. Reachable both externally (`$obj destroy`) and internally
             // (`my destroy`). When a class unexports it (e.g. `::oo::Slot`), an
             // external call misses and falls through to the unknown handler.
-            if method == b"destroy"
-                && (!enforce
-                    || exported_anywhere
-                    || !self.method_visibility_flags(obj, b"destroy").1)
-            {
+            if method == b"destroy" && core_is_open() {
                 return self.oo_builtin_destroy(obj, args, original_argv);
             }
             // The class instantiation built-ins (`create`/`new`/
@@ -457,7 +367,7 @@ impl Interp {
                 &self.oo_name(obj),
                 method,
                 args,
-                enforce && !exported_anywhere,
+                external,
                 original_argv,
             ) {
                 return code;
@@ -466,7 +376,7 @@ impl Interp {
             // method table; they are unexported by default (reachable internally
             // via `my`), but a public call reaches them too once explicitly
             // `export`ed.
-            if !external || exported_anywhere {
+            if !external || self.external_core_is_open(obj, method) {
                 if let Some(code) =
                     self.oo_builtin_method(obj, method, args, external, original_argv)
                 {

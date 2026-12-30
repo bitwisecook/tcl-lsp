@@ -28,6 +28,7 @@ use tcl_lexer::{LexerConfig, NativeWord, SourceImage, Token};
 use tcl_model::class_members::MemberSide;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::command::CommandAllocationSite;
+use tcl_names::namespace::SignatureNamespaceScope;
 use tcl_names::word::SignatureSourceNameKey;
 use tcl_registry::{
     native_compilation::NativeCompilationGrammar, native_tcloo_compilation::NativeTclOoHelper,
@@ -285,7 +286,7 @@ impl OriginalLexicalMemberContext {
 }
 
 /// Exact Registry source helper shape retained with its lexical body owner.
-/// Relative `nextto` targets lacking the actual object namespace remain unknown.
+/// A relative `nextto` target is looked up in the global namespace.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OriginalLexicalNextCall {
     context: OriginalLexicalMemberContext,
@@ -367,14 +368,17 @@ impl OriginalLexicalNextCall {
         };
         let target = if has_target {
             let original = invocation.operands().first()?.as_ref()?.input()?;
-            let namespace = context.class.body_scope()?;
+            let mut namespace = context.class.body_scope()?;
             let projection = original
                 .policy()
                 .recipe()
                 .command_lookup_input(namespace.context()?, original.bytes())
                 .ok()?;
             if projection.qualification() != NativeNameQualification::Absolute {
-                return None;
+                // A method runs in its object's own namespace, which holds no
+                // class of the program, so the global one answers. The word
+                // never sees the namespace that the class was written in.
+                namespace = SignatureNamespaceScope::root(Some(context.class.policy()));
             }
             Some(SignatureSourceLookup::from_input(namespace, original)?)
         } else {

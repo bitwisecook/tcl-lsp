@@ -650,3 +650,23 @@ fn an_opted_in_project_tier_keeps_w123_for_a_name_with_an_apostrophe() {
         assert_eq!(lines, [0, 2], "[{surface}] {diags:?}");
     }
 }
+
+/// A command only another dialect has (Jim's `local`) is no W002 when an open
+/// sibling defines a procedure of that name; tclsh 8.6 runs the call.
+#[test]
+fn a_sibling_definition_answers_a_command_the_dialect_lacks() {
+    let mut lsp = Lsp::tcl();
+    let caller = unique_uri("tcl");
+    lsp.open_ready(&caller, "local x\nneverDefinedAnywhereAtAll\n");
+    let before = final_diagnostics(&mut lsp, &caller);
+    assert!(has(&before, "W002"), "{before:?}");
+
+    let lib = unique_uri("tcl");
+    lsp.open_ready(&lib, "proc local {a} { return $a }\n");
+    let pushed = settled(&lsp, &caller, |d| !has(d, "W002"));
+    let pulled = final_diagnostics(&mut lsp, &caller);
+    for (surface, diags) in [("push", &pushed), ("pull", &pulled)] {
+        assert!(!has(diags, "W002"), "[{surface}] {diags:?}");
+        assert!(has(diags, "W123"), "[{surface}] {diags:?}");
+    }
+}

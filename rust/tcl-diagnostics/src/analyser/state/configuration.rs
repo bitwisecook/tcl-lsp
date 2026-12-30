@@ -122,6 +122,7 @@ impl Analyser {
             objdefine_bindings: HashMap::new(),
             objdefine_abort_candidates: Vec::new(),
             objdefine_unresolved_receiver: false,
+            unread_members: super::super::diagnostics::UnreadMembers::default(),
             interpreters: HashMap::new(),
             dynamic_interp_ops: false,
             possible_interp_creates: HashSet::new(),

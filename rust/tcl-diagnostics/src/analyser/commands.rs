@@ -256,6 +256,7 @@ struct BarewordDispatch<'a> {
     cmd_name: &'a str,
     cmd_tok: Token,
     args: &'a [String],
+    arg_tokens: &'a [Token],
     method_span: Option<tcl_lexer::Span>,
     in_method: bool,
     arg_expand: &'a [bool],

@@ -349,6 +349,15 @@ impl SourceRenderedContext<'_> {
                 if static_word {
                     return Some(analyse_literal(&normal.argument_literal(1)?));
                 }
+                if let WordExpr::Template {
+                    parts,
+                    rejected: None,
+                    ..
+                } = word
+                    && parts.len() > 1
+                {
+                    return Some(scan_value_text(value));
+                }
                 // Captured alias-prefix objects cannot donate positioned nested
                 // source. The original effective-word owner supplies this mapping.
                 normal.effective_words().written_argument(1)?;

@@ -30,6 +30,9 @@ mod construction;
 mod destruction;
 mod method_execution;
 mod method_invocation;
+mod visibility;
+
+pub(super) use visibility::provider_is_open;
 
 pub(super) use method_invocation::oo_object_unknown;
 
@@ -186,7 +189,10 @@ impl Interp {
                 }
                 .as_deref()
                 {
-                    Some(b"destroy") if !interp.wraps_builtin(object, b"destroy") => {
+                    Some(b"destroy")
+                        if interp.external_core_is_open(object, b"destroy")
+                            && !interp.wraps_builtin(object, b"destroy") =>
+                    {
                         interp.oo_builtin_destroy(object, &argv[2..], Some(argv))
                     }
                     // Any other subcommand is a class-object method (defined via
@@ -232,8 +238,7 @@ impl Interp {
                     // the unknown handler instead of tearing the object down.
                     Some(m)
                         if m == b"destroy"
-                            && (interp.method_exported(object, b"destroy")
-                                || !interp.method_visibility_flags(object, b"destroy").1)
+                            && interp.external_core_is_open(object, b"destroy")
                             && !interp.wraps_builtin(object, b"destroy") =>
                     {
                         interp.oo_builtin_destroy(object, &argv[2..], Some(argv))

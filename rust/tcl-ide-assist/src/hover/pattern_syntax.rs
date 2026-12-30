@@ -110,10 +110,10 @@ pub(super) fn regex_hover_text(text: &str, components: &[tcl_regex::PatternCompo
         let meaning = match component.role {
             Role::Options => "Pattern options",
             Role::Comment => "Pattern comment",
-            Role::Anchor => "Zero-width position anchor",
-            Role::CharacterClass => "Character class",
+            Role::Anchor => regex_anchor_text(spelling),
+            Role::CharacterClass => regex_class_text(spelling),
             Role::Alternation => "Alternation",
-            Role::CaptureOpen => "Group open",
+            Role::CaptureOpen => "Capture group open",
             Role::NoncaptureOpen => "Non-capturing group",
             Role::PositiveLookahead => "Positive lookahead",
             Role::NegativeLookahead => "Negative lookahead",
@@ -130,4 +130,32 @@ pub(super) fn regex_hover_text(text: &str, components: &[tcl_regex::PatternCompo
         parts.push(format!("| `{}` | {meaning} |", gfm_table_cell(spelling)));
     }
     parts.join("\n")
+}
+
+fn regex_anchor_text(spelling: &str) -> &'static str {
+    match spelling {
+        "^" => "Start of line or string anchor",
+        "$" => "End of line or string anchor",
+        "\\A" => "Start of string anchor",
+        "\\Z" | "\\z" => "End of string anchor",
+        "\\m" => "Start of word anchor",
+        "\\M" => "End of word anchor",
+        "\\y" => "Word boundary anchor",
+        "\\Y" => "Anchor away from a word boundary",
+        _ => "Zero-width position anchor",
+    }
+}
+
+fn regex_class_text(spelling: &str) -> &'static str {
+    match spelling {
+        "." => "Any single character",
+        "\\d" => "Digit",
+        "\\D" => "Any character but a digit",
+        "\\s" => "Whitespace character",
+        "\\S" => "Any character but whitespace",
+        "\\w" => "Word character: a letter, a digit or `_`",
+        "\\W" => "Any character but a word character",
+        _ if spelling.starts_with("[^") => "Negated character class",
+        _ => "Character class",
+    }
 }

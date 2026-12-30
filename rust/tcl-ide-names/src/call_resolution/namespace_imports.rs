@@ -432,6 +432,7 @@ pub(super) fn wildcard_import_source_namespace(
         let qualified = tcl_syntax::naming::qualify(&hop, word);
         if analysis.all_procs.contains_key(&qualified)
             || analysis.all_classes.contains_key(&qualified)
+            || is_library_command(ctx, &hop, word)
         {
             return Some(hop);
         }
@@ -439,6 +440,15 @@ pub(super) fn wildcard_import_source_namespace(
         first_hop = false;
     }
     None
+}
+
+/// Whether the registry has `word` in `namespace` as a command that a package
+/// provides. Packages export the commands they document.
+pub(super) fn is_library_command(ctx: CallResolution<'_>, namespace: &str, word: &str) -> bool {
+    let qualified = tcl_syntax::naming::qualify(namespace, word);
+    ctx.registry
+        .and_then(|registry| registry.get(tcl_syntax::naming::without_leading_colons(&qualified)))
+        .is_some_and(|spec| spec.required_package.is_some() || spec.tcllib_package.is_some())
 }
 
 /// The namespace whose live import a qualified `word` names, when no candidate

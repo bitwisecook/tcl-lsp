@@ -574,6 +574,10 @@ impl Analyser {
         &self,
         site: &DispatchSite<'_>,
     ) -> Option<super::super::diagnostic_registry::OriginalDiagnosticInvocation> {
+        // `package` in a `tclpkg.tcl` manifest is not the builtin.
+        if self.runs_file_scoped_command(site.cmd_name) {
+            return None;
+        }
         let (segment, first) = self.original_diagnostic_segment(site)?;
         let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
             &self.source,
