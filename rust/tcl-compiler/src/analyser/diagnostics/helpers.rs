@@ -2030,6 +2030,54 @@ fn concretely_defined(
     names
 }
 
+/// The names that only code in another frame spells: every definition of one is
+/// in `elsewhere`, and nothing else spells it.
+fn spelled_only_elsewhere(
+    fu: &crate::compilation_unit::FunctionUnit,
+    elsewhere: &FxHashMap<(String, crate::ssa::Version), crate::ssa::Version>,
+) -> HashSet<String> {
+    use crate::def_use::{DefKind, UseKind};
+    use crate::ssa::UseClass;
+    let mut names: HashSet<String> = elsewhere.keys().map(|(name, _)| name.clone()).collect();
+    if names.is_empty() {
+        return names;
+    }
+    // An `unset a` reads `::a` too, without a word that says so.
+    let spells = |site: &crate::def_use::UseSite, name: &str| {
+        use crate::ir::Statement;
+        let body = fu.cfg.block_id(&site.block);
+        let Some(body) = body.and_then(|id| fu.ssa.blocks.get(&id)) else {
+            return true;
+        };
+        let runs_it = |entry: &crate::ssa::SsaStatement| {
+            let written = fu.cfg.elsewhere_writes.get(&entry.statement.span());
+            written.is_some_and(|names| names.contains(name))
+        };
+        let at = usize::try_from(site.statement_index).ok();
+        let Some(entry) = at.and_then(|at| body.statements.get(at)) else {
+            // A condition runs its code in the statement before it.
+            return match site.kind {
+                UseKind::PhiIncoming => false,
+                _ => site.class != UseClass::Quoted || !body.statements.last().is_some_and(runs_it),
+            };
+        };
+        let words = match &entry.statement {
+            Statement::Call { args, .. } | Statement::Barrier { args, .. } => Some(args),
+            _ => None,
+        };
+        !runs_it(entry) && words.is_none_or(|words| words.iter().any(|word| word.contains(name)))
+    };
+    for (key, chain) in &fu.def_use.chains {
+        let made_elsewhere =
+            key.1 == 0 || chain.definition.kind == DefKind::Phi || elsewhere.contains_key(key);
+        let spelled = chain.uses.iter().any(|site| spells(site, &key.0));
+        if !made_elsewhere || spelled {
+            names.remove(&key.0);
+        }
+    }
+    names
+}
+
 pub(super) fn build_undef_suppression(
     fu: &crate::compilation_unit::FunctionUnit,
     considered: &HashSet<BlockId>,
@@ -2112,13 +2160,17 @@ pub(super) fn build_undef_suppression(
     }
     let loop_entry_only_undef =
         build_loop_entry_only_undef(fu, &can_undef, &undef_ctx, rules, &mut memo);
+    let (root_frame_peers, linked_peers) = crate::optimiser::store_observers::spelled_frame_peers(
+        &fu.cfg,
+        &fu.ssa,
+        commands,
+        &spelled_only_elsewhere(fu, &elsewhere),
+    );
     let mut s = UndefSuppression {
         cmd_sub_writes: collect_expr_cmd_sub_writes(fu, considered, commands),
         script_concat_writes: collect_script_concat_writes(fu, considered, commands),
-        root_frame_peers: crate::optimiser::store_observers::spelled_frame_peers(&fu.cfg, &fu.ssa),
-        linked_peers: crate::optimiser::store_observers::root_frame_peers(
-            &fu.cfg, &fu.ssa, commands,
-        ),
+        root_frame_peers,
+        linked_peers,
         killed,
         phi_def,
         phi_block,

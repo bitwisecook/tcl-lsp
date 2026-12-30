@@ -2225,6 +2225,17 @@ fn a_grouped_number_keeps_its_spelling() {
                 "5.\n",
                 "",
             ),
+            // `08`, `1_0` and `0d9` are numbers from 9.0 only.
+            (
+                "proc p {x} {set b 5; set c [expr {$x > $b ? 1 : (\"08\")}]; return $c$x}\nputs [p 1]\n",
+                "081\n",
+                "",
+            ),
+            (
+                "proc p {x} {set b 5; set c [expr {$x > $b ? ({1_0}) : ((\"0d9\"))}]; return $c$x}\nputs [p 1][p 6]\n",
+                "0d911_06\n",
+                "",
+            ),
             // An inner choice of constants has no result converted.
             (
                 "proc p {x} {set b 5; set c [expr {$x eq $b ? ($b ? 5. : 1) : (1.50)}]; return $c}\nputs [p 5]\nputs [p 1]\n",

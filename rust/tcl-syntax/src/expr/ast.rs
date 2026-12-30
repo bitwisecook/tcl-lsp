@@ -1202,11 +1202,7 @@ pub fn render_expr(node: &ExprNode) -> String {
 #[must_use]
 pub fn render_result_expr(node: &ExprNode) -> String {
     match node {
-        ExprNode::CompiledWord { text, .. }
-            if text.starts_with(|first: char| first.is_ascii_digit())
-                && !text.ends_with(char::is_whitespace)
-                && crate::number::parse_whole(text).is_some() =>
-        {
+        ExprNode::CompiledWord { text, .. } if is_number_in_every_release(text) => {
             format!("({text})")
         }
         ExprNode::CompiledWord {
@@ -1223,6 +1219,22 @@ pub fn render_result_expr(node: &ExprNode) -> String {
         }
         _ => render_expr(node),
     }
+}
+
+/// Whether every release reads `text` as an unsigned number without its quotes.
+/// `08` is one from 9.0 and an invalid bareword before, as `0d9` and `1_0` are,
+/// and 8.4 rejects one that is out of range.
+fn is_number_in_every_release(text: &str) -> bool {
+    use crate::number::{Number, Numbers, ParseFlags, is_out_of_range_double, parse_whole_with};
+    let is_number = Numbers::Unknown.resolve(|syntax| {
+        matches!(
+            parse_whole_with(text, ParseFlags::for_syntax(syntax)),
+            Some(Number::Int(_) | Number::Double(_))
+        ) && !is_out_of_range_double(text, syntax)
+    });
+    text.starts_with(|first: char| first.is_ascii_digit())
+        && !text.ends_with(char::is_whitespace)
+        && is_number == Some(true)
 }
 
 /// Get the string form of an expression.
