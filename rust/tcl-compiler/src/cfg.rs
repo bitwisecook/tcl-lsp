@@ -395,6 +395,20 @@ impl CaughtStep {
     }
 }
 
+/// The frame a body runs in.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum BodyFrame {
+    /// A procedure's own, or one the build does not know.
+    #[default]
+    Procedure,
+    /// The global frame with `::` current, where a bare `x` and `::x` name
+    /// one variable: a top-level script in the root namespace, not a
+    /// procedure body analysed as one (#2305).
+    Root,
+    /// That of a `namespace eval`.
+    Namespace,
+}
+
 /// A complete control-flow graph for a single procedure or top-level script.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Function {
@@ -406,17 +420,11 @@ pub struct Function {
     /// procedure body. Like C Tcl's `CompileEnv.procPtr == NULL`, the role is
     /// structural, so a procedure named `::top` keeps its procedure role.
     pub top_level: bool,
-    /// Whether this body runs in the global frame with `::` current, where a
-    /// bare `x` and `::x` name one variable: a top-level script in the root
-    /// namespace, not a procedure body analysed as one (#2305).
-    pub(crate) root_frame: bool,
+    pub(crate) frame: BodyFrame,
     /// The namespace a bare `variable x` in this body names, from the body's
     /// [`crate::ir::ExecutionNamespace`]; `None` where it is selected at run
     /// time (a method's object namespace).
     pub(crate) variable_namespace: Option<String>,
-    /// Whether the body runs in the frame of a `namespace eval`, which is no
-    /// procedure's.
-    pub(crate) namespace_frame: bool,
     /// Id of the entry block.
     pub entry: BlockId,
     /// All blocks in the function, keyed by block id.
@@ -566,6 +574,11 @@ pub struct Function {
 }
 
 impl Function {
+    /// Whether the body runs in the root frame ([`BodyFrame::Root`]).
+    pub(crate) fn in_root_frame(&self) -> bool {
+        self.frame == BodyFrame::Root
+    }
+
     /// The same retained procedure is called everywhere this head dispatches.
     pub(crate) fn calls_procedure(&self, head: &str, procedure: &str) -> bool {
         self.procedure_calls.get(head).and_then(Option::as_deref) == Some(procedure)
@@ -577,9 +590,8 @@ impl Function {
         let mut f = Self {
             name: name.into(),
             top_level: false,
-            root_frame: false,
+            frame: BodyFrame::default(),
             variable_namespace: None,
-            namespace_frame: false,
             entry: BlockId(0),
             blocks: HashMap::new(),
             loop_nodes: HashMap::new(),

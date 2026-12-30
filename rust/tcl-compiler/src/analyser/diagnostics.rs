@@ -947,6 +947,39 @@ impl Analyser {
         );
     }
 
+    /// The variables of `function_unit` the source reads other than through
+    /// SSA: in its text, in another event, by name.
+    fn textual_references(
+        &self,
+        function_unit: &crate::compilation_unit::FunctionUnit,
+        cross_event_vars: &HashSet<String>,
+    ) -> HashSet<String> {
+        let mut textually_referenced =
+            crate::optimiser::elimination::collect_textual_var_references(
+                &self.source,
+                &function_unit.cfg,
+                function_unit.base_offset,
+                self.grammar().braced_var,
+                self.grammar().var_syntax,
+            );
+        // A var read in another iRule event, or consumed *by name* via a
+        // call-by-name upvar callee, is "used" — suppress
+        // the unused-variable (W211) hint too, not just the dead store
+        // (W220).
+        textually_referenced.extend(cross_event_vars.iter().cloned());
+        // A read-modify-write command's target buried in a substitution
+        // (`lappend r [incr i $j]` reads `i`) keeps a feeding `set i 0` alive —
+        // recover those name-level reads so they suppress the dead-store /
+        // unused-variable hints.
+        if let Some(registry) = self.registry.as_deref() {
+            textually_referenced.extend(crate::optimiser::elimination::collect_rmw_hidden_reads(
+                function_unit,
+                registry,
+            ));
+        }
+        textually_referenced
+    }
+
     /// Per-function diagnostic dispatcher with the full
     /// suppression context.
     ///
@@ -996,29 +1029,7 @@ impl Analyser {
             |name| params.contains(name) || extra_known_defined.contains(name),
             scan_registry,
         );
-        let mut textually_referenced =
-            crate::optimiser::elimination::collect_textual_var_references(
-                &self.source,
-                &function_unit.cfg,
-                function_unit.base_offset,
-                self.grammar().braced_var,
-                self.grammar().var_syntax,
-            );
-        // A var read in another iRule event, or consumed *by name* via a
-        // call-by-name upvar callee, is "used" — suppress
-        // the unused-variable (W211) hint too, not just the dead store
-        // (W220).
-        textually_referenced.extend(cross_event_vars.iter().cloned());
-        // A read-modify-write command's target buried in a substitution
-        // (`lappend r [incr i $j]` reads `i`) keeps a feeding `set i 0` alive —
-        // recover those name-level reads so they suppress the dead-store /
-        // unused-variable hints.
-        if let Some(registry) = self.registry.as_deref() {
-            textually_referenced.extend(crate::optimiser::elimination::collect_rmw_hidden_reads(
-                function_unit,
-                registry,
-            ));
-        }
+        let textually_referenced = self.textual_references(function_unit, cross_event_vars);
         // Frame identity comes from the caller, which knows which of the
         // compilation unit's body maps it is iterating.  It must not be
         // re-derived by probing those maps for `function_unit.name`: a

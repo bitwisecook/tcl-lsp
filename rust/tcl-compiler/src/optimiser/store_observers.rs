@@ -53,7 +53,7 @@ pub(crate) fn root_frame_peers(
     ssa: &SsaFunction,
     registry: &CommandRegistry,
 ) -> HashSet<String> {
-    if !cfg.root_frame {
+    if !cfg.in_root_frame() {
         return HashSet::new();
     }
     let names = ssa.var_names();
