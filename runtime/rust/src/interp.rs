@@ -316,8 +316,8 @@ struct ArgLoc {
     index: usize,
     /// How many command frames were active at the call.
     depth: usize,
-    /// A procedure body holds the word.
-    in_procedure: bool,
+    /// Compiled code holds the word.
+    compiled: bool,
 }
 
 /// One variable-trace callback collected during namespace teardown: the
@@ -9473,13 +9473,13 @@ impl Interp {
 
     /// `uplevel` of a single body **object** — the redirected-scope variant of
     /// [`eval_body_obj`](Self::eval_body_obj). A located literal keeps its source
-    /// provenance unless a procedure body holds it; any other body is
+    /// provenance unless compiled code holds it; any other body is
     /// `type eval`, no file.
     pub(crate) fn eval_uplevel_obj(&mut self, target_level: usize, obj: *mut TclObj) -> Code {
         self.clear_return_options();
         let loc = (self.arg_locs.borrow().iter().rev())
             .find(|loc| loc.obj == obj && loc.file.is_some())
-            .map(|loc| (loc.file.clone(), loc.line, loc.in_procedure));
+            .map(|loc| (loc.file.clone(), loc.line, loc.compiled));
         let prev_level = self.frames.borrow_mut().set_active_level(target_level);
         let prev_ns = self.current_ns.get();
         self.current_ns
@@ -9646,7 +9646,7 @@ impl Interp {
                 let idx = argv.len();
                 argv.push(obj); // already owned (+1)
                 arg_lines.push(word_line);
-                if file.is_some() && is_literal {
+                if file.is_some() && w.is_known() {
                     labc.push(idx);
                 }
                 if is_literal {
@@ -9709,7 +9709,7 @@ impl Interp {
         let mut locations = self.arg_locs.borrow_mut();
         let argv_end = argv.as_ptr_range().end;
         let depth = self.cmd_frames.borrow().len();
-        let in_procedure = self.in_proc();
+        let compiled = self.evaluation.get() == CommandEvaluation::Compiled;
         locations.extend(indices.iter().map(|&index| ArgLoc {
             obj: argv[index],
             file: file.cloned(),
@@ -9717,7 +9717,7 @@ impl Interp {
             argv_end,
             index,
             depth,
-            in_procedure,
+            compiled,
         }));
     }
 
@@ -9744,7 +9744,7 @@ impl Interp {
                     argv_end: target_end,
                     depth: loc.depth,
                     index: loc.index,
-                    in_procedure: loc.in_procedure,
+                    compiled: loc.compiled,
                 };
                 locations.push(forwarded);
             }
@@ -10010,10 +10010,12 @@ impl Interp {
         obj: *mut TclObj,
         include_fileless: bool,
     ) -> Option<(Option<Rc<[u8]>>, u32)> {
+        let depth = self.cmd_frames.borrow().len();
         self.arg_locs
             .borrow()
             .iter()
             .rev()
+            .filter(|loc| loc.depth >= depth || !loc.compiled)
             .find(|loc| loc.obj == obj && (include_fileless || loc.file.is_some()))
             .map(|loc| (loc.file.clone(), loc.line))
     }
