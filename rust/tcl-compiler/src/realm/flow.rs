@@ -27,6 +27,8 @@
 //! effects then hold from the call, and its own heads read what its first
 //! call finds, or the finished document when no call is seen.
 
+use std::rc::Rc;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_registry::completion::CompletionCode;
 use tcl_registry::frame_effect::FrameArgLayout;
@@ -37,8 +39,8 @@ use tcl_registry::{
 };
 
 use super::{
-    CommandBindingRealm, FactBinding, ImportScan, NamespaceScope, PathFact, View, available_spec,
-    command_slot, is_static_name, namespace_tree_contains, qualify_namespace,
+    CommandBindingRealm, FactBinding, ImportScan, ImportState, NamespaceScope, PathFact, View,
+    available_spec, command_slot, is_static_name, namespace_tree_contains, qualify_namespace,
     record_binding_transition, static_subject, valid_irules_procedure_declaration,
 };
 use crate::alias::command_table_transitions;
@@ -171,55 +173,35 @@ struct Fork {
     log: usize,
     paths: usize,
     seq: u32,
-    imports: ImportState,
+    imports: Rc<ImportState>,
 }
 
 /// What such a body leaves.
 struct Outcome {
     slots: FxHashMap<Slot, Option<FactBinding>>,
     paths: FxHashMap<u32, Vec<String>>,
-    imports: ImportState,
-}
-
-/// The part of [`ImportScan`] a statement changes.
-#[derive(Clone)]
-struct ImportState {
-    imported: FxHashMap<(String, String), (String, String)>,
-    defined: FxHashSet<(String, String)>,
-    export_patterns: FxHashMap<String, Option<Vec<String>>>,
+    imports: Rc<ImportState>,
 }
 
 impl ImportState {
-    fn of(scan: &ImportScan) -> Self {
-        Self {
-            imported: scan.imported.clone(),
-            defined: scan.defined.clone(),
-            export_patterns: scan.export_patterns.clone(),
-        }
-    }
-
-    fn restore(self, scan: &mut ImportScan) {
-        scan.imported = self.imported;
-        scan.defined = self.defined;
-        scan.export_patterns = self.export_patterns;
-    }
-
     /// Everything either path may have left.
-    fn merge(&mut self, other: Self) {
-        for (slot, origin) in other.imported {
-            self.imported.entry(slot).or_insert(origin);
+    fn merge(&mut self, other: &Self) {
+        for (slot, origin) in &other.imported {
+            self.imported
+                .entry(slot.clone())
+                .or_insert_with(|| origin.clone());
         }
-        self.defined.extend(other.defined);
-        for (namespace, patterns) in other.export_patterns {
-            match self.export_patterns.entry(namespace) {
+        self.defined.extend(other.defined.iter().cloned());
+        for (namespace, patterns) in &other.export_patterns {
+            match self.export_patterns.entry(namespace.clone()) {
                 std::collections::hash_map::Entry::Vacant(entry) => {
-                    entry.insert(patterns);
+                    entry.insert(patterns.clone());
                 }
                 std::collections::hash_map::Entry::Occupied(mut entry) => {
                     if let (Some(known), Some(more)) = (entry.get_mut(), patterns) {
                         for pattern in more {
-                            if !known.contains(&pattern) {
-                                known.push(pattern);
+                            if !known.contains(pattern) {
+                                known.push(pattern.clone());
                             }
                         }
                     }
@@ -278,7 +260,14 @@ pub(super) struct Scan<'a> {
     dying: Vec<(usize, String)>,
     /// Variables just given a literal, by the statements immediately before.
     literals: Env,
+    /// The commands of each script followed, by its text and offset: a body is
+    /// read again at every call.
+    segmented: FxHashMap<String, Vec<(u32, Commands)>>,
+    /// The scripts that each text substitutes.
+    substitutes: FxHashMap<String, Rc<[Commands]>>,
 }
+
+type Commands = Rc<[SegmentedCommand]>;
 
 /// A command that rebinds names, or the subcommands of it that do.
 struct Mutator {
@@ -424,6 +413,8 @@ impl<'a> Scan<'a> {
             frames: Vec::new(),
             dying: Vec::new(),
             literals: Env::new(),
+            segmented: FxHashMap::default(),
+            substitutes: FxHashMap::default(),
         }
     }
 
@@ -447,6 +438,33 @@ impl<'a> Scan<'a> {
         map
     }
 
+    fn commands(&mut self, text: &str, start: u32) -> Commands {
+        let mut known = self.segmented.get(text).into_iter().flatten();
+        if let Some((_, commands)) = known.find(|(at, _)| *at == start) {
+            return Rc::clone(commands);
+        }
+        let commands: Commands =
+            segment_commands_with_offset_and_config(text, start, self.config).into();
+        self.segmented
+            .entry(text.to_owned())
+            .or_default()
+            .push((start, Rc::clone(&commands)));
+        commands
+    }
+
+    fn substituted_commands(&mut self, text: &str) -> Rc<[Commands]> {
+        if let Some(scripts) = self.substitutes.get(text) {
+            return Rc::clone(scripts);
+        }
+        let scripts: Rc<[Commands]> = command_subst_texts_with_config(text, self.config)
+            .iter()
+            .map(|script| self.commands(script, 0))
+            .collect();
+        self.substitutes
+            .insert(text.to_owned(), Rc::clone(&scripts));
+        scripts
+    }
+
     fn cursor(&mut self) -> &mut Cursor {
         self.map.cursor.get_or_insert_default()
     }
@@ -456,13 +474,13 @@ impl<'a> Scan<'a> {
         let mut next = 0;
         while let Some(body) = self.map.bodies.get(next as usize) {
             if body.called.is_none() && self.changes_bindings(next) {
-                let imports = ImportState::of(&self.imports);
+                let imports = Rc::clone(&self.imports.state);
                 self.cursor().readers = vec![Reader {
                     body: Some(next),
                     at: None,
                 }];
                 self.body_of(next, Stops::default(), 0, true);
-                imports.restore(&mut self.imports);
+                self.imports.state = imports;
             }
             next += 1;
         }
@@ -793,8 +811,13 @@ impl<'a> Scan<'a> {
             .filter_map(|((_, tail), procedure)| Some((tail.clone(), procedure.body?)))
             .filter(|(_, body)| !self.effective.contains(body))
             .collect();
+        // Each was read for the mutators and the names before this one when it
+        // was placed or when that name was added.
         for (tail, body) in waiting {
-            if self.changes_bindings(body) {
+            let calls = self
+                .body_text(body)
+                .is_some_and(|text| mentions_word(text, name, |_| true));
+            if calls || self.effective.contains(&body) {
                 self.name_effective(body, &tail);
             }
         }
@@ -847,7 +870,7 @@ impl<'a> Scan<'a> {
                 end,
             });
         }
-        let inner = segment_commands_with_offset_and_config(text, start, self.config);
+        let inner = self.commands(text, start);
         self.in_frame(&name, Some(namespace), end, |scan| {
             scan.script(
                 &inner,
@@ -901,10 +924,9 @@ impl<'a> Scan<'a> {
         for reader in &mut self.cursor().readers {
             reader.at.get_or_insert(at);
         }
-        for script in command_subst_texts_with_config(text, self.config) {
-            let inner = segment_commands_with_offset_and_config(&script, 0, self.config);
+        for inner in self.substituted_commands(text).iter() {
             self.script(
-                &inner,
+                inner,
                 Walk {
                     depth: walk.depth + 1,
                     placed: false,
@@ -957,7 +979,7 @@ impl<'a> Scan<'a> {
         [namespace, "::"].into_iter().find_map(|namespace| {
             let mut slot = command_slot(namespace, head)?;
             for _ in 0..MAX_BODY_DEPTH {
-                let Some(origin) = self.imports.imported.get(&slot) else {
+                let Some(origin) = self.imports.state.imported.get(&slot) else {
                     break;
                 };
                 slot = origin.clone();
@@ -1011,7 +1033,7 @@ impl<'a> Scan<'a> {
             ..
         } = self.map.bodies[body as usize];
         let name = namespace_name.clone();
-        let inner = segment_commands_with_offset_and_config(text, start, self.config);
+        let inner = self.commands(text, start);
         self.active.push(body);
         self.in_frame(&name, namespace, end, |scan| {
             scan.script(
@@ -1032,7 +1054,7 @@ impl<'a> Scan<'a> {
             return Next::Runs;
         };
         self.literals.clear();
-        let inner = segment_commands_with_offset_and_config(text, start, self.config);
+        let inner = self.commands(text, start);
         self.script(
             &inner,
             Walk {
@@ -1225,7 +1247,7 @@ impl<'a> Scan<'a> {
             log: self.cursor().log.len(),
             paths: self.map.paths.len(),
             seq: self.map.stated,
-            imports: ImportState::of(&self.imports),
+            imports: Rc::clone(&self.imports.state),
         }
     }
 
@@ -1274,7 +1296,7 @@ impl<'a> Scan<'a> {
         Outcome {
             slots,
             paths,
-            imports: ImportState::of(&self.imports),
+            imports: Rc::clone(&self.imports.state),
         }
     }
 
@@ -1288,7 +1310,7 @@ impl<'a> Scan<'a> {
             let before = self.binding(&slot, fork.seq);
             self.set(&slot, before, at);
         }
-        fork.imports.clone().restore(&mut self.imports);
+        self.imports.state = Rc::clone(&fork.imports);
     }
 
     fn set(&mut self, slot: &Slot, binding: Option<FactBinding>, at: u32) {
@@ -1331,8 +1353,12 @@ impl<'a> Scan<'a> {
             .map(|outcome| outcome.imports)
             .chain(skipped.then_some(fork.imports));
         if let Some(mut state) = states.next() {
-            states.for_each(|other| state.merge(other));
-            state.restore(&mut self.imports);
+            for other in states {
+                if !Rc::ptr_eq(&state, &other) {
+                    Rc::make_mut(&mut state).merge(&other);
+                }
+            }
+            self.imports.state = state;
         }
         let cursor = self.cursor();
         cursor.branches -= 1;
@@ -1728,5 +1754,42 @@ mod tests {
         assert_eq!(last_format(inside), "");
         let after = format!("{inside}\nnamespace eval n {{format x}}");
         assert_eq!(last_format(&after), "format");
+    }
+    /// Each body is read once, so what a call does must still follow the
+    /// procedure its name reaches at that call.
+    #[test]
+    fn a_call_runs_the_procedure_its_name_reaches_then() {
+        let chain = "proc q {} {}\nproc p {} {q}\np\n";
+        let taker = "proc q {} {proc format args {}}";
+        for (rest, expected) in [
+            (String::new(), "format"),
+            (format!("{taker}\np"), ""),
+            (format!("{taker}\nproc q {{}} {{}}\np"), "format"),
+            (format!("{taker}\nrename q {{}}\ncatch p"), "format"),
+            (format!("if {{$x}} {{{taker}}}\np"), ""),
+            (format!("if {{$x}} {{puts a}} else {{{taker}}}\np"), ""),
+            (format!("catch {{{taker}}}\np"), ""),
+            (format!("proc go {{}} {{{taker}}}\ngo\np"), ""),
+            (format!("foreach i {{1 2}} {{{taker}}}\np"), ""),
+            (
+                format!("{taker}\nrename q old\nproc q {{}} {{}}\np"),
+                "format",
+            ),
+        ] {
+            let src = format!("{chain}{rest}\nformat x");
+            assert_eq!(last_format(&src), expected, "{src}");
+        }
+    }
+
+    /// Two procedures with one body text act in their own namespaces.
+    #[test]
+    fn equal_bodies_act_where_each_is_written() {
+        let body = "{proc h {} {proc format args {}}}";
+        for (space, expected) in [("a", ""), ("b", "format")] {
+            let src = format!(
+                "namespace eval a {body}\nnamespace eval b {body}\na::h\na::h\nnamespace eval {space} {{format x}}"
+            );
+            assert_eq!(last_format(&src), expected, "{src}");
+        }
     }
 }

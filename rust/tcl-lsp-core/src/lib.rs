@@ -51,6 +51,7 @@ pub mod code_lens;
 pub mod completion;
 pub mod config_ini;
 pub mod cross_file_calls;
+mod cursor_command;
 pub mod declaration;
 pub mod declaration_outline;
 pub mod definition;

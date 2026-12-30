@@ -25,21 +25,15 @@ use tcl_registry::{
     CallerFrameSelection, CommandRegistry, StateTransition, Traits, VariableAliasTarget,
 };
 
-use crate::command_binding::ModuleCommandMutations;
 use crate::compilation_unit::{ExistencePoint, FunctionUnit};
 use crate::ir::{Statement, SyntheticMarker};
 use crate::naming::split_element_ref;
-
-mod ordered_host;
-
-use ordered_host::HostProof;
 
 #[derive(Default)]
 pub(super) struct ReadFacts {
     names: HashSet<String>,
     block: String,
     reads: HashMap<i32, HashMap<String, Existence>>,
-    ordered: Option<(i32, HashSet<String>)>,
 }
 
 impl ReadFacts {
@@ -49,7 +43,6 @@ impl ReadFacts {
         params: &HashSet<&str>,
         opaque: &HashSet<String>,
         realm: &crate::realm::CommandBindingRealm,
-        (source, mutations): (&str, Option<&ModuleCommandMutations>),
     ) -> Self {
         let Some(registry) = registry else {
             return Self::default();
@@ -68,7 +61,6 @@ impl ReadFacts {
         // to the ordinary reaching-definition and existence checks.
         let mut cell_state = Cells::new(params, registry, opaque);
         let mut reads = HashMap::new();
-        let mut ordered = None;
         for (index, statement) in block.statements.iter().enumerate() {
             let Ok(index) = i32::try_from(index) else {
                 break;
@@ -82,8 +74,13 @@ impl ReadFacts {
                 break;
             }
             let state = &cell_state;
-            for &symbol in statement.uses.keys() {
-                let name = unit.ssa.var_name(symbol);
+            // The effects of a host's words stand before it and name none of
+            // its reads.
+            let of_words = statement.statement.word_effects_host().is_some();
+            let named = (statement.uses.keys().chain(statement.defs.keys()))
+                .map(|&symbol| unit.ssa.var_name(symbol));
+            let observed = state.observed.iter().map(String::as_str);
+            for name in named.chain(observed.filter(|_| of_words)) {
                 if state.observed.contains(name) {
                     let fact = state.existence(name);
                     if split_element_ref(name).is_some() && fact == Existence::Unbound {
@@ -95,50 +92,15 @@ impl ReadFacts {
                         .insert(name.to_owned(), fact);
                 }
             }
-            let mut proof = HostProof::Unexamined;
-            if index == 1
-                && cell_state.aliases.len() == 1
-                && !cell_state.jim
-                && let Some(mutations) = mutations
-                && mutations.trusts(block.statements[0].statement.canonical_command_or_source())
-                && let Statement::Call {
-                    tokens: Some(tokens),
-                    ..
-                } = &statement.statement
-            {
-                proof = ordered_host::prove(&cell_state, tokens, unit, source, registry, mutations);
-            }
-            match proof {
-                HostProof::Nested(bound) => {
-                    ordered = Some((index, bound));
-                    break;
-                }
-                HostProof::NoCommands => {
-                    if !cell_state.advance_direct(statement, unit, registry) {
-                        break;
-                    }
-                }
-                HostProof::Unexamined => {
-                    if !cell_state.advance(statement, unit, registry) {
-                        break;
-                    }
-                }
+            if !cell_state.advance(statement, unit, registry) {
+                break;
             }
         }
         Self {
             names: cell_state.observed,
             block: block.name.clone(),
             reads,
-            ordered,
         }
-    }
-
-    pub(super) fn ordered_bound(&self, block: &str, at: i32, name: &str) -> bool {
-        block == self.block
-            && self
-                .ordered
-                .as_ref()
-                .is_some_and(|(index, bound)| at == *index && bound.contains(name))
     }
 
     pub(super) fn tracks(&self, name: &str) -> bool {
@@ -264,16 +226,6 @@ impl<'a> Cells<'a> {
         if nested.opaque || nested.all_commands().next().is_some() {
             return false;
         }
-        self.advance_direct(statement, unit, registry)
-    }
-
-    fn advance_direct(
-        &mut self,
-        statement: &crate::ssa::SsaStatement,
-        unit: &FunctionUnit,
-        registry: &CommandRegistry,
-    ) -> bool {
-        let direct = &statement.statement;
         match direct {
             Statement::AssignConst {
                 name, name_braced, ..

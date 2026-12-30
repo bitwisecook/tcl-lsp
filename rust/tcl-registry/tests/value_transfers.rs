@@ -6753,6 +6753,23 @@ fn a_template_plan_joins_proven_switches_and_reads_indexes() {
     );
 }
 
+/// Every index of a deep nest is a read of its own, the innermost first
+/// (#2979).
+#[test]
+fn a_template_plan_reads_every_nested_index() {
+    let nest = |depth: usize| format!("{}$v{}", "$m(k".repeat(depth), ")".repeat(depth));
+    let template: &'static str = nest(80).leak();
+    let PlanAnswer::TemplateWord(plan) = template_plan_of("tcl8.6", &[], template) else {
+        panic!("a template plan");
+    };
+    assert_eq!(plan.reads.len(), 81);
+    assert_eq!(plan.reads[0].name, "v");
+    for (depth, read) in plan.reads[1..].iter().enumerate() {
+        assert_eq!(read.name, "m");
+        assert_eq!(read.element, Some(format!("k{}", nest(depth))));
+    }
+}
+
 /// `switch words…` under `dialect` (`tcl` is the lenient sink, which names
 /// no release) over literal words, the operand at `subject` holding `fact`
 /// when one is given: the inputs a selection runs over.

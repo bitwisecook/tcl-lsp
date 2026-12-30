@@ -700,49 +700,53 @@ pub(crate) fn local_instance_classes_with_initial(
     initial: &InstanceClassState,
 ) -> LocalInstanceClasses {
     let predecessors = cfg.predecessors();
-    let mut outputs: HashMap<crate::cfg::BlockId, InstanceClassState> = HashMap::new();
-    let mut changed = true;
-    while changed {
-        changed = false;
-        for (&block_id, block) in &cfg.blocks {
-            let mut state = if block_id == cfg.entry {
-                initial.clone()
-            } else {
-                let Some(joined) = join_instance_predecessors(
-                    predecessors
-                        .get(&block_id)
-                        .into_iter()
-                        .flatten()
-                        .filter_map(|pred| outputs.get(pred)),
-                ) else {
-                    continue;
-                };
-                joined
+    let entry_state = |block: BlockId, outputs: &HashMap<BlockId, InstanceClassState>| {
+        if block == cfg.entry {
+            return Some(initial.clone());
+        }
+        join_instance_predecessors(
+            predecessors
+                .get(&block)
+                .into_iter()
+                .flatten()
+                .filter_map(|pred| outputs.get(pred)),
+        )
+    };
+    let mut inputs: HashMap<BlockId, InstanceClassState> = HashMap::new();
+    let mut outputs: HashMap<BlockId, InstanceClassState> = HashMap::new();
+    let order = cfg.reverse_postorder();
+    let mut pending: HashSet<BlockId> = order.iter().copied().collect();
+    while !pending.is_empty() {
+        for &block_id in &order {
+            if !pending.remove(&block_id) {
+                continue;
+            }
+            let (Some(block), Some(mut state)) =
+                (cfg.blocks.get(&block_id), entry_state(block_id, &outputs))
+            else {
+                continue;
             };
+            // A rename can turn a lost fact into a new one, so the incoming
+            // facts must only ever weaken or a loop never settles.
+            if let Some(joined) =
+                join_instance_predecessors(inputs.get(&block_id).into_iter().chain([&state]))
+            {
+                state = joined;
+            }
+            inputs.insert(block_id, state.clone());
             for statement in &block.statements {
                 transfer_instance_statement(&mut state, statement, registry);
             }
             if outputs.get(&block_id) != Some(&state) {
                 outputs.insert(block_id, state);
-                changed = true;
+                pending.extend(cfg.block_successors(block_id));
             }
         }
     }
 
     let mut classes = LocalInstanceClasses::default();
     for (&block_id, block) in &cfg.blocks {
-        let mut state = if block_id == cfg.entry {
-            initial.clone()
-        } else {
-            join_instance_predecessors(
-                predecessors
-                    .get(&block_id)
-                    .into_iter()
-                    .flatten()
-                    .filter_map(|pred| outputs.get(pred)),
-            )
-            .unwrap_or_default()
-        };
+        let mut state = inputs.remove(&block_id).unwrap_or_default();
         for statement in &block.statements {
             classes.at.insert(statement.span().start(), state.clone());
             transfer_instance_statement(&mut state, statement, registry);
@@ -6776,6 +6780,7 @@ mod tests {
             value_entries: HashMap::new(),
             query_places: Vec::new(),
             existence_guards: Vec::new(),
+            unseen_unset_arms: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
             completion: crate::sccp::RunCompletion::default(),
@@ -6805,6 +6810,34 @@ mod tests {
             None,
             &instance_classes,
         )
+    }
+
+    /// The classes known for `receiver` where `marker` starts in `source`.
+    fn classes_at(source: &str, marker: &str, receiver: &str) -> Option<HashSet<String>> {
+        let registry = tcl_registry::default_registry();
+        let cu = crate::compilation_unit::CompilationUnit::build_for(source, registry, false);
+        let at = u32::try_from(source.find(marker).unwrap()).unwrap();
+        let classes = local_instance_classes(&cu.top_level.cfg, registry);
+        classes.at.get(&at)?.get(receiver).cloned()
+    }
+
+    /// The first pass alone sees `.k`; the swap then used to pass its class
+    /// between `.a` and `.b` for ever.
+    #[test]
+    fn a_loop_that_swaps_widget_commands_settles() {
+        let swap = "rename .a .t\nrename .b .a\nrename .t .b\nrename .k .a\n";
+        for head in ["foreach x $l", "while {$more}"] {
+            let source = format!("entry .a\ntext .b\nlistbox .k\n{head} {{\n{swap}}}\nputs done\n");
+            assert_eq!(classes_at(&source, "puts done", ".k"), None);
+        }
+    }
+
+    #[test]
+    fn a_loop_keeps_the_class_of_a_widget_it_leaves_alone() {
+        let source = "entry .a\nlistbox .k\nforeach x $l {\nputs body\nrename .k .m\n}\n";
+        let entry = Some(HashSet::from(["entry".to_owned()]));
+        assert_eq!(classes_at(source, "puts body", ".a"), entry);
+        assert_eq!(classes_at(source, "puts body", ".k"), None);
     }
 
     #[test]

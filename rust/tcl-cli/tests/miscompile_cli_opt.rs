@@ -804,17 +804,17 @@ fn a_line_loop_binds_one_name() {
         "9.0",
         &[
             (
-                "cd [file dirname [info script]]\nset h [open tcl-lsp-one-name.txt w]; puts $h a\\nb; close $h\nproc f {} {set {l m} 1; foreachLine {l m} tcl-lsp-one-name.txt {puts ${l m}}; puts <${l m}>}\nf\nfile delete tcl-lsp-one-name.txt\n",
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-line-file.txt w]; puts $h a\\nb; close $h\nproc f {} {set {l m} 1; foreachLine {l m} tcl-lsp-line-file.txt {puts ${l m}}; puts <${l m}>}\nf\nfile delete tcl-lsp-line-file.txt\n",
                 "a\nb\n<>\n",
                 "",
             ),
             (
-                "cd [file dirname [info script]]\nset h [open tcl-lsp-one-name.txt w]; puts $h a; close $h\nproc f {} {set {l m} 1; foreachLine {l m} tcl-lsp-one-name.txt {}; if {${l m} == 1} {puts one} else {puts z}}\nf\nfile delete tcl-lsp-one-name.txt\n",
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-line-file.txt w]; puts $h a; close $h\nproc f {} {set {l m} 1; foreachLine {l m} tcl-lsp-line-file.txt {}; if {${l m} == 1} {puts one} else {puts z}}\nf\nfile delete tcl-lsp-line-file.txt\n",
                 "z\n",
                 "",
             ),
             (
-                "cd [file dirname [info script]]\nset h [open tcl-lsp-one-name.txt w]; puts $h a; close $h\nproc f {} {foreachLine l\\ m tcl-lsp-one-name.txt {puts ${l m}}; puts <${l m}>}\nf\nfile delete tcl-lsp-one-name.txt\n",
+                "cd [file dirname [info script]]\nset h [open tcl-lsp-line-file.txt w]; puts $h a; close $h\nproc f {} {foreachLine l\\ m tcl-lsp-line-file.txt {puts ${l m}}; puts <${l m}>}\nf\nfile delete tcl-lsp-line-file.txt\n",
                 "a\n<>\n",
                 "",
             ),

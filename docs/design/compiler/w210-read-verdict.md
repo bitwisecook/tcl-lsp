@@ -72,18 +72,32 @@ place never bound stays missing past calls whose replay leaves it alone.
 The host can skip a test, so its writes are possible bindings for a later
 selected call in the same block. An intervening write or clobber can
 invalidate that evidence. An explicitly constrained test supplies no
-bindings to later calls. Its own scripts run only where the constraint
+bindings to later calls. A host in a loop is replayed twice: the first replay
+finds the places the loop's own statements and scripts bind, and in the second
+a read that the first pass may skip takes such a place as possibly bound. A
+read every first pass makes gets no such reading. Its own scripts run only where the constraint
 holds, so a read there of a variable the constraint may rest on is unproven
 (`ordered_guards`): the registration's value, or a variable or procedure
 that value uses, uses the variable. Code behind a condition constant in
 itself gives no such evidence; code behind an existence test does, since
-that is what is in question. The walk is a dependency search, not an
-evaluation. Where it cannot tell which value is in force it stays silent: a
+that is what is in question. The walk is a dependency search, and it evaluates
+only what decides a registered `expr` or `catch` outright: a constant operand
+(`[info exists x] || 1`), a comparison of a 0-or-1 operand with 0 or 1
+(`[info exists x] == 0`), and a caught script that is certain not to complete
+(`[catch {expr {[info exists x] + [error e]}}]`), whose value is discarded.
+Where it cannot tell which value is in force it stays silent: a
 value only one branch replaces, a write an earlier command in the same `catch`
-or template may prevent, one element of a list or dictionary, or a
-negation other than `![info exists x]`. A registration replaces no earlier
-one if a procedure makes it when called, or if its name is computed other
-than from a variable that holds that one name. The walk does not look through
+or template may prevent, one element of a list or dictionary, a `subst`
+template whose text happens to be true, or a caught expression that only fails
+for some values (`1/[info exists x]`).
+
+A registration replaces the earlier ones where it is certain to be made and
+its name is known: spelled out, held by a variable with that one value, or
+folded from a constant command (`[format c]`). Besides the document's own
+commands, that holds for one a procedure always makes, when a command of the
+document's own calls it without arguments, and for one in a phase of an
+earlier test that has no constraint. One in a quoted script with escapes
+(`expr "\[testConstraint c \"1\"\]"`) replaces nothing. The walk does not look through
 command aliases, renames, traces or sourced files. A constraint that holds only where the
 variable is unset, or that says nothing of it, leaves the read alone, as does
 an `||` with such a side or an `unset` of the variable after the
@@ -101,7 +115,8 @@ applies a conditional loop's true edge at body entry and its false edge to
 the skipped-entry route. Reachable breaks carry their own existence facts.
 A loop that is not proven to run is taken to, as rule 5 takes a CFG loop: a
 place every pass binds is unproven, not missing, on the route that skips it.
-A condition the literals set before it make false gets no such reading.
+A condition the literals set before it make false gets no such reading, nor
+does a loop that is a command substitution's own command (`[while {$c} {…}]`).
 An isolated top-level script can omit the normal successor of a direct
 continuation loop when the lexical termination check proves repetition.
 This proof also requires trace absence from the module and the selected
@@ -112,6 +127,63 @@ one place, and `ordered_entry_existence` asks after both. A test body runs in
 that frame, and may be the only code that uses one of the spellings, which the
 pairing of the names SSA holds (`root_frame_peers`) then cannot see. A
 procedure's `x` stays its own.
+`ordered_links` holds the variable links (`upvar 0 x z`) the function and its
+scripts make, so a write to `z` writes `x`. A link to a computed name, or one
+only some paths make, may reach any place.
+
+A `namespace eval`, `namespace inscope` or `uplevel #0` script in the root
+frame runs in a frame of its own and may still set the root's variables
+(`set ::x 1`, a sourced file, a procedure that does so).
+`Guards::script_elsewhere_may_set` answers that per name, for a read in a test
+script and for any other read of the root frame. A script that cannot set the
+name leaves the read's fact alone: a bare name in a namespace's script creates
+no global (`namespace eval q {set x 1}`), and `uplevel #0 {…}` answers only for
+the names it or a procedure it calls writes. One that sources a file, or writes
+a global by a computed name, may set any. Such a script counts wherever the
+document runs it before the read: as a command, or in a substitution or an `if`
+condition.
+
+A script that only may write the name does not silence the read either, as in
+`uplevel #0 {foreach a {} {}}`, which warns as it does without `uplevel`. The
+solver runs the part of the script that is in the root frame, after the
+constants it reads, with the name unset (`Guards::command_may_leave`). The read
+stays silent where the solver cannot follow a command that names the variable,
+where a loop may write it, and where a bracket does. A procedure the script
+calls counts if it writes the global, not a local of the same name, or if it may
+write its caller's variables. One that reaches those only by names its caller
+gives (`upvar 1 $n q`) counts for these alone.
+
+Two forms stay silent, though Tcl raises. An `unset` in another frame does not
+undo a write before it (`set a 1`, then `uplevel #0 {unset a}`). A `while` whose
+test the solver cannot decide counts as run in such a script
+(`uplevel #0 {while {[llength $argv]} {set a 1}}`), as `for` and `foreach` do
+anywhere.
+
+A link gives no value (`uplevel #0 {upvar 0 b a}`). It answers for `a` only
+where something ahead of the read may write `a`, `b` or another name the
+document's links tie to them (`Guards::sets_through_links`), and so does one in
+the script of an opaque `catch` (`Guards::caught_link_may_set`). In a procedure
+a caught link counts as a possible value, unless its script runs in another
+frame (`catch {uplevel #0 {global a}}`).
+
+The name behind a link of the root frame is judged the same way: after
+`upvar 0 b a`, a read of `b` is silent only where something may write one of the
+two first. A procedure whose scripts only link does not count as one that may
+write its caller's variables. Three forms stay silent, though Tcl raises: a
+link to an array element (`upvar 0 b(k) a`), a link whose target the procedure
+gets as an argument (`upvar #0 $n a`), and a name the body also spells
+absolutely (`global ::a`).
+
+A script that runs before a read, in an earlier test, may have bound the name
+it reads (`Replays::may_have_bound`): where it bound that name, or may write any
+name because it sources a file, evaluates computed text or names a variable by
+a computed word. One that writes `a(k)` says nothing of `a(z)`. A later `unset`
+of the name, in either spelling, or of its array ends that.
+
+A test that calls a procedure of the document which may use its caller's frame
+(`upvar`, `uplevel`) may have any variable bound after the call
+(`Guards::procedure_reaches_caller`). Any other procedure leaves them alone.
+
 A write through one spelling answers for the other only where every path makes
 it: `if {$c} {set ::x 1}` leaves `$x` to what `x` itself says.
 
@@ -153,7 +225,8 @@ it: `if {$c} {set ::x 1}` leaves `$x` to what `x` itself says.
    A command of the body that never completes ends what it reaches, and a
    later `unset` there takes the name back. A handler of a nested `try` counts
    for certain only where it takes the completion code its body is known to
-   leave with.
+   leave with. A constant that the first commands of a caught body set is
+   there wherever the body stops (#3559).
 6. **Links and elements.** A link-only read reports only where the link
    fact is `Unbound`; a literal-element read only where the rung holds the
    element `Unbound` and no whole-array or computed write may define it; a
@@ -163,7 +236,9 @@ it: `if {$c} {set ::x 1}` leaves `$x` to what `x` itself says.
    an absent-tolerant argument (`Traits::TOLERATES_ABSENT_VAR_READ`), an
    `expr` guard, or the region of an `info exists` guard — unless the rung
    holds the place unbound there after the guard's test found it possibly
-   bound, as after an `unset` in the guarded body (#2371, #2827).
+   bound, as after an `unset` in the guarded body (#2371, #2827). A `proc`
+   with a computed name does not cancel the guard, though it may replace
+   `info`; a computed `rename`, delete or alias does (#3644).
 8. **Destroying reads.** A `Traits::DESTROYS_VARIABLE` command is W213's:
    nothing with `-nocomplain`, nothing for an eager startup binding, nothing
    for a lazy one an earlier read in the block materialised.
@@ -180,19 +255,60 @@ only at 8: every silencing rule above it also silences W213.
 
 ## Reads after a same-frame alias write
 
-A Deep root-namespace procedure can prove a read after an earlier eager
-substitution writes through a scalar `upvar 0` link. The existing
-same-frame prefix supplies the cell identity. Its bracket recovery can
-retain source words long enough to visit each argument read, the
-invocation's by-name reads, and a normally completed registry-owned cell
-write in evaluation order. A later word can read the stored cell once the
-eager writer has returned.
+The replay of a call's words (`ordered_scripts`) follows the variable links
+the function's own statements make. A write through `alias` after
+`upvar 0 target alias` sets `target` for every later word of the same call,
+condition or `return`, and the other way round (#2658, #3124). Links to a link
+and to an array element count.
 
-The proof requires trusted builtin dispatch, complete source recovery, and
-absence of variable and execution traces. Resolved command binding replay
-accounts for trace registrations in substitutions and through prefixed
-aliases. The proof suppresses W210 for a name only when it observes at
-least one read of that name and every observed read finds its cell bound.
+The replay needs to know the place behind each linked name. Where the function
+also has a link that leaves the frame (`global`, `upvar 1`, a computed target),
+or the module may trace a command or a linked variable, its calls are not replayed and the statement's own verdict stands. In the
+straight-line start of a procedure the link facts of `same_frame_links` give
+the state of a linked name before the call. Elsewhere a name an earlier
+statement may have written through a link is `Pending`, and silent.
+
+## Words a procedure never looks at
+
+A braced word given to a procedure of the module is text until something
+evaluates it. Where the interprocedural summary shows that the procedure never
+reads that argument, a read inside it does not happen and gives no W210
+(`only_in_unread_arguments`). `args`, `uplevel`, `info level` and any call the
+summary cannot follow count as looking at every argument. So does a call with
+the wrong number of words, which reports although the call fails first.
+
+## Procedures whose text states a computed command
+
+A procedure with a computed command may write any variable, so after a call of
+it every global read is silent. Two forms say more (`cfg_builder::
+stated_commands`, #3142):
+
+- `set c set; $c absent 1`: every `set` of `c` gives it the same bare word.
+- `proc run {args} {eval $args}` or `{*}$args`, called with bare words only.
+
+The body must be a straight line of registry commands. Where the commands so
+read write no variable of another frame, the call is listed in
+`cfg::Function::own_frame_calls` and the lenient view of unseen code leaves it
+out. `global`, `variable`, `upvar`, `uplevel`, a `::` name or a call of another
+procedure keeps the call unseen. The optimiser never uses this: a trace may
+change the variable first.
+
+## Scripts a procedure builds for its caller
+
+`uplevel 1 [list set from $from]` sets `from` in the caller and nothing else:
+`list` quotes the value, so the script reads it as one word. A word with a
+computed value is therefore an unknown value to the summary of the procedure
+(`UpvarInfo::caller_frame_spelled_writes`), and a read after a call of it is
+judged as after `uplevel 1 {set from 1}` (#2290). A computed word that names
+the command or a variable, an expansion, and a script the call joins itself
+(`"set from $from"`) still leave every name possibly set. A rewrite takes the
+call to write any name in each case.
+
+Two existence proofs hold across such a call: `set new [expr {![info exists
+x]}]` with a later `if {$new}`, and the last test of a chain under
+`if {[info exists a] || [info exists b]}`. They need only that no statement
+between the two tests may set or unset the names, so a computed name elsewhere
+in the function does not end them.
 
 ## Inputs the verdict does not compute
 

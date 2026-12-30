@@ -42,7 +42,7 @@ use tcl_compiler::codegen::format::format_module_asm;
 use tcl_compiler::codegen::wasm::{WasmCompileOptions, compile_wasm};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect;
-use tcl_compiler::optimiser::{apply_optimisations, manager::optimise_declaring};
+use tcl_compiler::optimiser::{DocumentFacts, apply_optimisations, manager::optimise_declaring};
 use tcl_registry::CommandRegistry;
 
 use crate::cli::InputArgs;
@@ -60,9 +60,13 @@ fn maybe_optimise(
 ) -> String {
     if optimise_on {
         let profile = tcl_cli_support::environment::profile_for_dialect(dialect);
+        let facts = DocumentFacts {
+            source_encoding: encoding,
+            ..Default::default()
+        };
         apply_optimisations(
             source,
-            &optimise_declaring(source, &[], registry, Some(profile), encoding),
+            &optimise_declaring(source, facts, registry, Some(profile)),
         )
     } else {
         source.to_owned()

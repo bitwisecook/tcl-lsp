@@ -20,6 +20,11 @@ all-editors, analyser
 
 Semantic tokens add highlighting for constructs the TextMate grammar cannot handle: regular expression syntax inside `regexp`/`regsub`, `format`/`scan` specifiers, `binary format`/`scan` field descriptors, and `clock format`/`scan` directives.
 
+The words of a `TclOO` definition are read the same way whether the definition
+command is short or qualified: the body in
+`oo::objdefine $o ::oo::objdefine::method show {} {…}` is highlighted as a
+script, and the method appears in the outline, references and rename.
+
 A word in a **variable-name argument position** is painted as a variable
 whether it is a bareword or brace-quoted: `set n 1` and `set {$n} 1` are both
 declarations, and `[set n]` / `[set {$n}]` both references. `{$n}` really does

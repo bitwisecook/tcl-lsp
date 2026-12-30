@@ -31,7 +31,7 @@ use crate::ir_helpers::CommandWord;
 
 impl CfgBuilder<'_> {
     /// The links the commands a substitution runs make.
-    pub(super) fn substituted_links<'w>(
+    pub(super) fn substituted_link_commands<'w>(
         &self,
         commands: impl IntoIterator<Item = &'w Vec<CommandWord>>,
         span: Span,
@@ -56,7 +56,7 @@ impl CfgBuilder<'_> {
             let resolve = self.embedded_head_resolver();
             let scripts =
                 crate::ir_helpers::commands_of_scripts(&words, self.registry, Some(&resolve));
-            links.extend(self.substituted_links(scripts.all_commands(), stmt.span()));
+            links.extend(self.substituted_link_commands(scripts.all_commands(), stmt.span()));
         }
         links
     }

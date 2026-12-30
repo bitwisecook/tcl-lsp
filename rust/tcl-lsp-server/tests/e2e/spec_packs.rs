@@ -2031,6 +2031,75 @@ fn a_pack_procedure_definer_binds_its_formal_parameters() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// #2955: a pack procedure-definer inside a procedure keeps its body's
+/// findings in the final publication, which reads the outer body from the
+/// incremental lowering.
+#[test]
+fn a_pack_procedure_definer_inside_a_procedure_reports_an_unset_name() {
+    let root = workspace("pack-formals-nested");
+    write(&root.join(".tcl-lsp/definer.tclspec"), KEYWORD_DEFINER_PACK);
+    let source = "proc host {} { MyDef q {a} { puts $a$absent } }\n";
+    let doc = root.join("use.tcl");
+    write(&doc, source);
+
+    let mut lsp = Lsp::with_config_at_root(json!({}), &root);
+    await_pack_named(&mut lsp, "definer");
+    let uri = file_uri(&doc);
+    let since = lsp.notification_cursor();
+    lsp.open_document(&uri, source);
+    let diagnostics = lsp.await_deep_diagnostics(&uri, std::time::Duration::from_secs(20), since);
+    let unset: Vec<&Value> = diagnostics.iter().filter(|d| d["code"] == "W210").collect();
+    assert_eq!(unset.len(), 1, "{diagnostics:#?}");
+    assert!(
+        unset[0]["message"]
+            .as_str()
+            .is_some_and(|message| message.contains("'absent'")),
+        "{unset:?}"
+    );
+
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// #3555: a command that a pack's definer creates is known to the calls after
+/// it, wherever in the file the definer runs.
+#[test]
+fn a_command_a_pack_definer_creates_is_known_in_its_own_file() {
+    let root = workspace("pack-definer-created");
+    write(&root.join(".tcl-lsp/definer.tclspec"), KEYWORD_DEFINER_PACK);
+    let mut lsp = Lsp::with_config_at_root(json!({}), &root);
+    await_pack_named(&mut lsp, "definer");
+    for (name, source) in [
+        ("top", "MyDef q {} { puts hi }\nq\nmissing\n"),
+        (
+            "branch",
+            "if {$argc} { MyDef q {} { puts hi } }\nq\nmissing\n",
+        ),
+        (
+            "body",
+            "proc host {} { MyDef q {} { puts hi }; q }\nq\nmissing\n",
+        ),
+    ] {
+        let doc = root.join(format!("{name}.tcl"));
+        write(&doc, source);
+        let uri = file_uri(&doc);
+        let since = lsp.notification_cursor();
+        lsp.open_document(&uri, source);
+        let diagnostics =
+            lsp.await_deep_diagnostics(&uri, std::time::Duration::from_secs(20), since);
+        let unknown: Vec<&Value> = diagnostics.iter().filter(|d| d["code"] == "W123").collect();
+        assert_eq!(unknown.len(), 1, "{name}: {unknown:#?}");
+        assert!(
+            unknown[0]["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("'missing'")),
+            "{name}: {unknown:?}"
+        );
+        lsp.close_document(&uri);
+        let _ = std::fs::remove_file(&doc);
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 #[test]
 fn pack_environment_roles_survive_document_edits() {
     let root = workspace("environment-edit-roles");

@@ -2540,6 +2540,7 @@ impl Analyser {
                 is_mathfunc_call: false,
                 ensemble_dispatch: None,
                 subcommand_word: None,
+                command_end: None,
             });
         }
         self.result.command_invocations.extend(new_invocations);
