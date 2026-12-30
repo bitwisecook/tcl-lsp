@@ -861,11 +861,12 @@ fn arguments_before_options(document: Document<'_>, class_q: &str) -> Option<usi
     let provider = analysis
         .class_hierarchy()
         .constructor_provider(class_q, document.source)?;
+    // drift-ok: `provider` is a qualified name from the class hierarchy.
     let constructor = analysis.all_classes.get(provider)?.constructors.last()?;
     let rest = constructor
         .params
         .last()
-        .filter(|param| param.name == "args")?;
+        .filter(|_| tcl_compiler::signature_scan::arity::is_variadic(&constructor.params))?;
     let accessors = analysis
         .class_hierarchy()
         .property_accessor_methods(Some(document.registry), class_q);

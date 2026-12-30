@@ -39,6 +39,7 @@ const SIDE_EFFECTS: &[SideEffect] = &[SideEffect {
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "myclass",
+        runtime_backing: RuntimeBacking::shipped("myclass"),
         traits: Traits::LANGUAGE_KEYWORD | Traits::TCLOO_METHOD_CONTEXT,
         surface: Some(SpecSurface::TCL90_PLUS),
         arity: Arity::at_least(1),

@@ -435,12 +435,13 @@ fn named_variable_refusal(
         None => crate::definition::var_def_at_declaration_offset(&analysis.global_scope, offset),
     }?;
     let new_name = crate::references::strip_var_decoration(new_name).unwrap_or(new_name);
-    if (variable.name == REST_PARAMETER) != (new_name == REST_PARAMETER)
+    let collects = tcl_compiler::signature_scan::arity::is_variadic_formal_name;
+    if collects(&variable.name) != collects(new_name)
         && is_last_parameter(analysis, variable)
     {
         return Some(crate::rename_safety::RenameRefusal::at(
             format!(
-                "cannot rename `{}`: a last parameter with the name `{REST_PARAMETER}` collects \
+                "cannot rename `{}`: a last parameter with the name `args` collects \
                  all remaining arguments, and one with another name does not.",
                 variable.name
             ),
@@ -461,9 +462,6 @@ fn named_variable_refusal(
         Some(property),
     ))
 }
-
-/// The name of a last parameter that takes a list of all remaining arguments.
-const REST_PARAMETER: &str = "args";
 
 /// Whether `variable` is the last parameter of a procedure or method.
 fn is_last_parameter(

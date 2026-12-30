@@ -21,11 +21,11 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | none | unsupported | 5 |
 | shipped-builtin | absent (known gap) | 13 |
 | shipped-builtin | builtin | 309 |
-| shipped-builtin | object | 6 |
+| shipped-builtin | object | 7 |
 | tcl-body init.tcl | stdlib init.tcl | 7 |
 | tcl-body package.tcl | stdlib package.tcl | 3 |
 | tcl-body parray.tcl | stdlib parray.tcl | 1 |
-| **total** | | 394 |
+| **total** | | 395 |
 
 | command | backing | wasm | vm | note |
 | --- | --- | --- | --- | --- |
@@ -248,6 +248,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `memory` | none | absent | absent |  |
 | `modf` | shipped-builtin | builtin | builtin |  |
 | `my` | shipped-builtin | object | builtin |  |
+| `myclass` | shipped-builtin | object | absent |  |
 | `mymethod` | shipped-builtin | absent (known gap) | absent | TclOO oo::Helpers::mymethod (issue #923 idx 51) — `callback` under its Tcllib-compatibility name; same missing runtime handler |
 | `namespace` | shipped-builtin | builtin | builtin |  |
 | `ne` | none | absent | absent |  |
