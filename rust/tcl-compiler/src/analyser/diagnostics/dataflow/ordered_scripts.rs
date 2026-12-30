@@ -1391,13 +1391,14 @@ impl Reads<'_> {
         };
         self.script_word(&args[shape.body_index], base, &mut protected, depth);
         let mut handled = Flow::default();
+        let escapes = self.analyser.lexer_config().escapes;
         for (code, facts) in completion_paths(protected) {
             let mut caught = false;
             for (index, handler) in handlers.iter().enumerate() {
                 let traps = (handler.kind == TryClauseKind::Trap)
                     .then(|| {
                         let pattern = literals[handler.selector_index?];
-                        error_code_starts_with(facts.error_code.as_deref()?, pattern)
+                        error_code_starts_with(facts.error_code.as_deref()?, pattern, escapes)
                     })
                     .flatten();
                 if traps == Some(false) || code.is_some_and(|code| chain.misses(index, code)) {
@@ -2544,9 +2545,9 @@ fn completion_paths(flow: Flow) -> impl Iterator<Item = (Option<Code>, Facts)> {
 }
 
 /// Whether the elements of `pattern` begin the error code `code`.
-fn error_code_starts_with(code: &str, pattern: &str) -> Option<bool> {
-    let code = tcl_syntax::list::split_list(code).ok()?;
-    let pattern = tcl_syntax::list::split_list(pattern).ok()?;
+fn error_code_starts_with(code: &str, pattern: &str, escapes: EscapeSyntax) -> Option<bool> {
+    let code = tcl_syntax::list::split_list_in(code, escapes).ok()?;
+    let pattern = tcl_syntax::list::split_list_in(pattern, escapes).ok()?;
     Some(code.starts_with(&pattern))
 }
 
