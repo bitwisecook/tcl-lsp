@@ -1397,16 +1397,16 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-30T17:45Z, 155 open, 35 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-30T17:59Z, 141 open, 32 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
 | 01 | — | #3284 #3404 #3574 #3575 #3590 #3592 #3656 |
 | 02 | — | #3126 #3143 #3471 #3593 #3651 #3663 #3673 #3677 #3716 #3718 #3724 #3729 |
 | 03 | #3691 | #3675 |
-| 04 | #3629 #3699 | #3095 #3563 #3473 #3474 #3533 #3688 #3689 #3726 |
-| 05 | #3682 | #3551 #3607 #3608 |
-| 06 | #3606 | #3196 #3569 #3630 #3649 |
+| 04 | — | #3688 #3689 #3726 |
+| 05 | #3682 | #3608 |
+| 06 | — | — |
 | 07 | — | #3093 #3106 #3250 #3251 #3548 #3564 |
 | 08 | — | #3539 #3720 #3721 #3722 |
 | 09 | — | #3609 #3610 #3611 #3612 #3613 #3614 #3623 #3147 #3669 #3671 |
