@@ -82,7 +82,7 @@ pub(super) fn settle_event_handlers(
     // A handler runs once the module has defined its procedures. The bindings
     // of the whole module also hold each of them as still missing.
     let namespace = crate::ir::ExecutionNamespace::exact(module.top_level_command_namespace());
-    let loaded = command_bindings
+    let entries = command_bindings
         .source_binding_timeline(
             &module.top_level,
             registry,
@@ -91,8 +91,11 @@ pub(super) fn settle_event_handlers(
             &module.procedures,
             read,
         )
-        .entry_after(u32::MAX, &command_bindings)
-        .unwrap_or_else(|| command_bindings.clone());
+        .body_entries(&command_bindings);
+    let loaded = entries.as_ref().map_or_else(
+        || command_bindings.clone(),
+        |entries| entries.after(u32::MAX).clone(),
+    );
     let mut builder = CfgBuilder::new_with_upvars_and_classes(
         true,
         CalledProcedures::new(upvar_procs, proc_params, global_write_procs),

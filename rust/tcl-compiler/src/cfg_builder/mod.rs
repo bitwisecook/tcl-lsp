@@ -5878,6 +5878,7 @@ fn build_cfg_inner_with_context(
     }
 
     let reach = body_entry_reach(module, registry, command_bindings);
+    let entries = top_timeline.body_entries(command_bindings);
     let mut proc_cfgs = HashMap::new();
     for (qname, proc) in &module.procedures {
         let namespace = crate::ir::ExecutionNamespace::exact(proc.execution_namespace.as_str());
@@ -5885,8 +5886,9 @@ fn build_cfg_inner_with_context(
         let after = reach
             .as_ref()
             .map_or(definition, |reach| reach.body_runs_after(qname, definition));
-        let timeline = top_timeline
-            .entry_after(after, command_bindings)
+        let timeline = entries
+            .as_ref()
+            .map(|entries| entries.after(after))
             .map_or_else(
                 || {
                     command_bindings.source_binding_timeline(
@@ -5903,7 +5905,7 @@ fn build_cfg_inner_with_context(
                         &proc.body,
                         registry,
                         &namespace,
-                        &initial,
+                        initial,
                         Some(&module.procedures),
                         false,
                         &context.read_scripts,
