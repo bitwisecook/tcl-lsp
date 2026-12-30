@@ -522,6 +522,9 @@ pub(super) fn rebase_fragment_pending(frag: &mut BodyFragment, d: u32) {
     );
     for cand in &mut frag.pending_user_call_arity {
         cand.call_off += d;
+        for span in cand.built_words.iter_mut().flatten() {
+            *span = shift(*span, d);
+        }
     }
     assert_eq!(
         frag.pending_ctor_arity,

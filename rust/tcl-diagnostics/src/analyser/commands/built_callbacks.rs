@@ -136,7 +136,7 @@ impl Analyser {
     }
 
     /// Whether the file gives `head` no command of its own.
-    fn reads_as_catalogue_command(&self, head: &str) -> bool {
+    pub(in crate::analyser) fn reads_as_catalogue_command(&self, head: &str) -> bool {
         let name = tcl_syntax::naming::qualify("::", head);
         !self.result.all_procs.contains_key(&name)
             && !self.result.command_aliases.contains_key(&name)

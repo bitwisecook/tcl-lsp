@@ -274,3 +274,67 @@ fn issue_3623_a_built_script_keeps_its_expansion() {
         &["E00"],
     );
 }
+
+/// A command that `[list …]` builds is counted like a written one. tclsh 8.6
+/// raises `wrong # args` for each of these when the script runs.
+#[test]
+fn issue_3623_a_built_command_is_counted() {
+    for script in [
+        "eval [list string equal x]",
+        "uplevel 1 [list string equal x]",
+        "after 0 [list string equal x]",
+        "namespace eval a [list string equal x]",
+        "catch [list string equal x]",
+    ] {
+        assert_reported("tcl8.6", script, "E002", "'string equal'");
+    }
+    assert_reported("tcl8.6", "eval [list set a b c]", "E003", "'set'");
+    assert_reported(
+        "tcl8.6",
+        "eval [list dict create a]",
+        "E005",
+        "'dict create'",
+    );
+    assert_reported("tcl8.6", "eval [list if 1]", "E004", "No script");
+    assert_reported("tcl8.6", "eval [list string]", "E001", "'string'");
+    assert_reported("tcl8.6", "eval [list string foo x]", "W001", "'foo'");
+}
+
+/// The same for the file's own procedures, wherever the script runs.
+#[test]
+fn issue_3623_a_built_procedure_call_is_counted() {
+    for (call, code) in [
+        ("after 0 [list p 1]", "E002"),
+        ("eval [list p 1]", "E002"),
+        ("proc q {} {uplevel 1 [list ::p 1]}", "E002"),
+        ("uplevel #0 [list p $x \"q r\" [pid]]", "E003"),
+    ] {
+        assert_reported(
+            "tcl8.6",
+            &format!("proc p {{a b}} {{}}\n{call}\n"),
+            code,
+            "p'",
+        );
+    }
+}
+
+/// Another interpreter, another namespace, a later definition or an expanded
+/// word may give the built name a different procedure or count.
+#[test]
+fn issue_3623_an_uncertain_built_call_is_not_counted() {
+    for source in [
+        "proc p {a b} {}\nafter 0 [list p 1 2]\n",
+        "proc p {a b} {}\nafter 0 [list p {*}$x]\n",
+        "proc p {a b} {}\nuplevel 1 [list p 1] $x\n",
+        "proc p {a} {}\nproc p {} {}\neval [list p]\n",
+        "proc p {a} {}\nrename p q\nproc p {} {}\neval [list p]\n",
+        "proc p {a} {}\ninterp create c\ninterp eval c [list p]\n",
+        "proc p {a} {}\ninterp create c\nc eval [list p]\n",
+        "proc p {a} {}\nnamespace eval n {\n    proc p {} {}\n    \
+         proc q {} {uplevel 1 [list p]}\n}\n",
+        "proc list {args} {}\nproc p {a} {}\neval [list p]\n",
+        "proc p {a} {}\nset x [list p]\n",
+    ] {
+        assert_silent("tcl8.6", source, &["E00"]);
+    }
+}
