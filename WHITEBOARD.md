@@ -2895,10 +2895,13 @@ STOPPED 2026-12-24T11:25Z: all work pushed
 ### 05 W140 child interpreters
 - Owner: Claude Code cloud / Opus 5.6 / session_017u5g3LbxKUeYJoZ1LtQAka (before: Codex Cloud / GPT-6 / 6b2288bb-ef6c-83eb-ab8b-fe2e249e404f)
 - State: active
-- Last check-in: 2026-12-29T20:00Z
-- Synced to rust at: `bbe237a204` (this session). Earlier: `113a5c631` (this session). Earlier: 3cc1251deedde14edd4d6719ba40f47940fcc28e (merged #2927 and verified from clean)
+- Last check-in: 2026-12-30T16:17Z
+- Synced to rust at: `e7bc2978d0` (this session). Earlier: `bbe237a204` (this session). Earlier: `113a5c631` (this session). Earlier: 3cc1251deedde14edd4d6719ba40f47940fcc28e (merged #2927 and verified from clean)
 - Claimed: #3165, #3108 and #2143 (from 01 through the steward), on `claude/project-thread-xek249`, no PR until the call. #2911 is replayed on merged `rust` and closed; follow-up #3551 is done on the same branch. #3542 is done and on 11's branch (`544610e68b`).
 - Branches & PRs:
+  - #3727 is pull request 6 (warnings) on `rust` `e7bc2978d0`, head `801e8bd997` of `claude/project-thread-xek249`, waiting for CI. It holds the warning fixes of 01, 02, 03, 04, 05, 06, 07, 09, 14, 15 and tcltest.
+    - On this head: 27,401 tests of the 52 workspace crates, Clippy of the changed crates and `make xtask-check` pass. The checks of the steward and the cloud are clean.
+    - #3593, #3592 and #3724 stay open after it. The limits are in its text.
   - `claude/project-thread-xek249` at `98a020e2b3`, ready to join the warnings PR (01, 04, 05, 07), no PR of its own: #3551, on top of the W210 branch `8be7dc193b`.
     - W140 now follows a deletion to an eval inside a constant `if`, `while` or `for`, `foreach` over a literal list, `catch`, `try` and `namespace eval`. `interp create` without a path no longer causes a false W140 for `interp0`. Takes over the tests of #3583 (`work`, untouched).
     - 14,310 generated programs against Tcl 8.6: correct W140 rise from 246 to 1,023, none lost, no new false one. 13 false ones were there before (`foreach i {1 2} {if {$i==2} {interp eval c …}; catch {interp create c}}` after a direct `interp delete c`).
