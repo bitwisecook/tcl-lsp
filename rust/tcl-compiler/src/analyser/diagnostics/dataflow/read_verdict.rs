@@ -838,6 +838,14 @@ impl Analyser {
             || supp.written_by_substitution_before(read.name, &fu.ssa, read.block, read.index)
             || (facts.kill.is_none()
                 && supp.written_by_dictionary_before(read.name, &fu.ssa, read.block, read.index))
+            || (facts.kill.is_none()
+                && self.registry.as_deref().is_some_and(|registry| {
+                    Guards::new(self, registry, frame).caught_link_may_set(
+                        fu,
+                        (read.block, read.index),
+                        read.name,
+                    )
+                }))
             || (unseen_may_supply_entry(fu, frame, facts, read)
                 && (frame
                     .unseen

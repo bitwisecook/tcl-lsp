@@ -2546,7 +2546,18 @@ impl<'r> Lowerer<'r> {
                 self.root_bindings.resolve(seg.name(), before).is_rebound()
             })
             && self.structured_dispatch(seg.name(), seg.args()).is_some_and(|(hook, _, _)| {
-                matches!(hook, LoweringHookId::If | LoweringHookId::Switch)
+                matches!(
+                    hook,
+                    LoweringHookId::If
+                        | LoweringHookId::Switch
+                        | LoweringHookId::For
+                        | LoweringHookId::While
+                        | LoweringHookId::Foreach
+                        | LoweringHookId::ForeachLine
+                        | LoweringHookId::Lmap
+                        | LoweringHookId::Catch
+                        | LoweringHookId::Try
+                )
             })
     }
 

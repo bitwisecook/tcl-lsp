@@ -3515,6 +3515,7 @@ impl Hosts<'_> {
                     let version = version_before(fu, at, name);
                     projected.may_have_bound(fu, registry, &frame.supp.killed, at, (name, version))
                         || (version == 0 && guards.script_elsewhere_may_set(fu, at, name))
+                        || guards.caught_link_may_set(fu, at, name)
                 };
                 if matches!(fact, Existence::Unbound | Existence::MayBound)
                     && (inherited.contains(name)

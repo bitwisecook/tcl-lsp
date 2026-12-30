@@ -687,7 +687,7 @@ impl CommandBindingRealm {
     /// available — a body the consumer re-lexed out of its own decoded text.
     ///
     /// Every fact the document states for certain about the spelling is
-    /// considered at once.  With none, the
+    /// considered at once, and so is that either of two commands may answer.  With none, the
     /// head keeps its own spelling; with facts that all name the same target,
     /// that target; otherwise [`RealmBinding::Rebound`], because the reader
     /// cannot tell which of two bindings is in force and the written spelling
@@ -697,7 +697,9 @@ impl CommandBindingRealm {
         let Some(facts) = self.facts_for_spelling(head) else {
             return RealmBinding::Command(head);
         };
-        let stated = |fact: &&RealmFact| !fact.conditional && fact.body.is_none();
+        let stated = |fact: &&RealmFact| {
+            fact.body.is_none() && (!fact.conditional || fact.binding == FactBinding::Ambiguous)
+        };
         let Some(first) = facts.iter().find(stated) else {
             return RealmBinding::Command(head);
         };

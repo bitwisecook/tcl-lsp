@@ -143,6 +143,13 @@ a global by a computed name, may set any. Such a script counts wherever the
 document runs it before the read: as a command, or in a substitution or an `if`
 condition.
 
+A link gives no value (`uplevel #0 {upvar 0 b a}`). It answers for `a` only
+where something ahead of the read may write `a`, `b` or another name the
+document's links tie to them (`Guards::sets_through_links`), and so does one in
+the script of an opaque `catch` (`Guards::caught_link_may_set`). In a procedure
+a caught link counts as a possible value, unless its script runs in another
+frame (`catch {uplevel #0 {global a}}`).
+
 A script that runs before a read, in an earlier test, may have bound the name
 it reads (`Replays::may_have_bound`): where it bound that name, or may write any
 name because it sources a file, evaluates computed text or names a variable by
