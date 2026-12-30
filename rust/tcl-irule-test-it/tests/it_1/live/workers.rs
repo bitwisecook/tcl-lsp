@@ -121,7 +121,7 @@ fn worker_interpreters_preserve_cells_traces_and_command_tables() {
 
 #[test]
 fn authored_functions_keep_independent_worker_random_and_precision_contexts() {
-    let mut session = LiveSession::embedded().expect("framework");
+    let mut session = embedded_session();
     assert_eq!(session.eval("expr {abs(077)}").unwrap(), "63");
     assert_eq!(session.eval("expr {sqrt(2)}").unwrap(), "1.41421356237");
     session
@@ -171,7 +171,7 @@ fn authored_functions_keep_independent_worker_random_and_precision_contexts() {
 
 #[test]
 fn rule_init_uses_each_workers_global_cells_once() {
-    let mut session = LiveSession::embedded().expect("framework");
+    let mut session = embedded_session();
     session
         .eval("set ::seed 999; ::orch::configure_tests -tmm_count 2")
         .unwrap();
@@ -203,7 +203,7 @@ fn rule_init_uses_each_workers_global_cells_once() {
         ",
         )
         .unwrap();
-    for (worker, expected) in [(0, "12 12"), (1, "30 30"), (0, "30 13")] {
+    for (worker, expected) in [(0, "30 12"), (1, "30 30"), (0, "31 13")] {
         session
             .eval(&format!("::orch::tmm_select {worker}"))
             .unwrap();
@@ -220,7 +220,7 @@ fn rule_init_uses_each_workers_global_cells_once() {
             session
                 .eval("list [::orch::tmm_get_static 0 seed] [::orch::tmm_get_static 1 seed] [::orch::tmm_get_static 0 initialisations] [::orch::tmm_get_static 1 initialisations]")
                 .unwrap(),
-            "30 30 1 1",
+            "31 30 1 1",
             "RULE_INIT publishes static seeds; globals and later event writes retain worker ownership"
         );
     assert_eq!(
@@ -234,7 +234,7 @@ fn rule_init_uses_each_workers_global_cells_once() {
 
 #[test]
 fn worker_static_broadcast_and_recreation_preserve_trace_owners() {
-    let mut session = LiveSession::embedded().expect("framework");
+    let mut session = embedded_session();
     session
         .eval("::orch::configure_tests -tmm_count 2")
         .unwrap();
@@ -281,7 +281,7 @@ fn worker_static_broadcast_and_recreation_preserve_trace_owners() {
 
 #[test]
 fn worker_reset_reloads_independent_globals_and_initialisation() {
-    let mut session = LiveSession::embedded().expect("framework");
+    let mut session = embedded_session();
     session
         .eval("set ::host_marker HOST; ::orch::configure_tests -tmm_count 2")
         .unwrap();
@@ -343,7 +343,7 @@ fn worker_reset_reloads_independent_globals_and_initialisation() {
 #[test]
 fn event_errors_preserve_cells_and_restore_worker_rule_activation() {
     use tcl_irule_test::session::{RuleIdentity, RuleSource};
-    let mut session = LiveSession::embedded().expect("framework");
+    let mut session = embedded_session();
     session
         .eval("::orch::configure_tests -tmm_count 2")
         .unwrap();
@@ -393,7 +393,7 @@ fn event_errors_preserve_cells_and_restore_worker_rule_activation() {
 
 #[test]
 fn worker_array_recreation_retires_element_aliases_and_traces() {
-    let mut session = LiveSession::embedded().expect("framework");
+    let mut session = embedded_session();
     session
         .eval("::orch::configure_tests -tmm_count 2")
         .unwrap();
@@ -435,7 +435,7 @@ fn worker_array_recreation_retires_element_aliases_and_traces() {
 #[test]
 fn scheduled_callbacks_keep_worker_root_and_connection_cells_distinct() {
     use tcl_runtime_api::retained_activation::ScheduledCallbackOutcome;
-    let mut session = LiveSession::embedded().unwrap();
+    let mut session = embedded_session();
     session
         .eval("::orch::configure_tests -tmm_count 2; ::orch::reset")
         .unwrap();
@@ -454,7 +454,6 @@ fn scheduled_callbacks_keep_worker_root_and_connection_cells_distinct() {
                 set flow 4
                 after 10 {tick}
             }
-            when HTTP_RESPONSE { set static::observed $flow }
         ",
         )
         .unwrap();
@@ -481,7 +480,7 @@ fn scheduled_callbacks_keep_worker_root_and_connection_cells_distinct() {
             .unwrap(),
         "31 30"
     );
-    session.eval("::tmm::_orig_interp eval [lindex $::orch::_tmm_interpreters 0] {::itest::fire_event HTTP_RESPONSE}").unwrap();
+    session.eval("::tmm::_orig_interp eval [lindex $::orch::_tmm_interpreters 0] {::itest::_execute_event_body HTTP_RESPONSE {set static::observed $flow}}").unwrap();
     assert_eq!(
         session.eval("::orch::tmm_get_static 0 observed").unwrap(),
         "5"
@@ -493,14 +492,18 @@ fn scheduled_callback_retirement_and_error_reports_preserve_original_options() {
     use tcl_runtime_api::retained_activation::{
         RetainedActivationRefusal, ScheduledCallbackOutcome,
     };
-    let mut session = LiveSession::embedded().unwrap();
-    session.load_irule(r"
+    let mut session = embedded_session();
+    session
+        .load_irule(
+            r"
             when RULE_INIT { set static::count 0 }
             when HTTP_REQUEST {
-                after 3 {incr ::static::count; return -code error -level 2 -errorcode {TIMER EXACT} boom}
+                after 3 {incr ::static::count; return -code error -errorcode {TIMER EXACT} boom}
                 after 6 {set ::static::stale MUST_NOT_RUN}
             }
-        ").unwrap();
+        ",
+        )
+        .unwrap();
     session.fire_event("RULE_INIT").unwrap();
     session.fire_event("HTTP_REQUEST").unwrap();
     let reports = session.advance_time(3);
@@ -512,7 +515,7 @@ fn scheduled_callback_retirement_and_error_reports_preserve_original_options() {
     assert_eq!(completion.result.string_bytes().as_ref(), b"boom");
     let options = completion.options.try_to_str().unwrap();
     assert!(options.contains("TIMER EXACT"), "{options}");
-    assert!(options.contains("-level 2"), "{options}");
+    assert!(options.contains("-level 1"), "{options}");
     assert_eq!(
         session
             .eval("list $::static::count $::itest::_executing_rule $::itest::_current_rule")

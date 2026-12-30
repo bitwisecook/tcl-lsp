@@ -150,6 +150,9 @@ fn run_catch_body(
             );
         }
     };
+    if let Some(crate::embed::FrameworkCaller(caller)) = vm.framework_caller.take() {
+        vm.active_native_profile = caller;
+    }
     let script = &args[selected.script_at];
     let resvar = selected.result_var_at.map(|index| &args[index]);
     let optvar = selected.options_var_at.map(|index| &args[index]);

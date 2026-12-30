@@ -582,12 +582,8 @@ impl Vm {
         let reached: Result<Option<NsId>, CmdError> = (|| {
             let dialect = self.native_invocation_dialect();
             let Some(protocol) = dialect.native_namespace_name_protocol() else {
-                if original.native_namespace_name_cache().is_some() {
-                    return Err(ValueError::CommandProtocolUnavailable(
-                        "native namespace-name object issuer",
-                    )
-                    .into());
-                }
+                // An authored policy resolves the name itself, whatever the
+                // engine has cached on the word.
                 let bytes = entered.read(self)?;
                 return Namespaces::find_namespace_bytes_checked(self, current, &bytes)
                     .map_err(Into::into);

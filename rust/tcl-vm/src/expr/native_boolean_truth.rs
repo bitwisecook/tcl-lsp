@@ -498,14 +498,35 @@ pub(crate) fn logical_right_for_vm(
     finish(vm, result)
 }
 
+/// The number an authored expression's result spells, or the result itself.
+fn authored_expression_result(vm: &Vm, context: super::NumericContext<'_>, value: &Value) -> Value {
+    use tcl_syntax::logical_numeric_simulation::LogicalNumericInputStage;
+    use tcl_syntax::number::Number;
+    if value.integer_representation().is_some() || value.double_representation().is_some() {
+        return value.clone();
+    }
+    let parsed = context.simulation.and_then(|simulation| {
+        simulation
+            .parse_number(&value.string_bytes(), LogicalNumericInputStage::Number)
+            .ok()
+    });
+    match parsed {
+        Some(Number::Int(integer)) => Value::int(integer),
+        Some(Number::Double(double)) if double.is_finite() => {
+            vm.format_authored_math_result(Value::double(double))
+        }
+        _ => value.clone(),
+    }
+}
+
 pub(crate) fn normalize_result_for_vm(
     vm: &mut Vm,
     value: &Value,
     production: Production,
 ) -> Result<Value, TclError> {
     pending(vm)?;
-    if vm.authored_numeric_context().is_some() {
-        return Ok(value.clone());
+    if let Some(context) = vm.authored_numeric_context() {
+        return Ok(authored_expression_result(vm, context, value));
     }
     let result = (|| {
         let mut ops = OriginalOps::entered(vm)?;
@@ -523,8 +544,8 @@ pub(crate) fn normalize_numeric_instruction_for_vm(
     value: &Value,
 ) -> Result<Value, TclError> {
     pending(vm)?;
-    if vm.authored_numeric_context().is_some() {
-        return Ok(value.clone());
+    if let Some(context) = vm.authored_numeric_context() {
+        return Ok(authored_expression_result(vm, context, value));
     }
     let result = (|| {
         let mut ops = OriginalOps::entered(vm)?;
@@ -546,7 +567,8 @@ pub(crate) fn unary_for_vm(
     if matches!(
         op,
         tcl_syntax::expr::UnaryOp::Not | tcl_syntax::expr::UnaryOp::WordNot
-    ) {
+    ) && vm.authored_numeric_context().is_none()
+    {
         let boolean = boolean_for_vm(vm, value, Purpose::LogicalNot)?;
         return Ok(super::native_boolean_result(
             vm.numeric_policy_context(),

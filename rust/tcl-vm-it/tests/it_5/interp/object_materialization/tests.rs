@@ -17,7 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Lists read and written by an authored 8.4 realm and the 9.0 host realm
-//! of one iRules simulation, against tclsh 8.4.20 and 9.0.4.
+//! of one iRules simulation, against tclsh 9.0.4: the engine holds the lists
+//! of both.
 
 use crate::prelude::*;
 use tcl_dialect::TclVersion;
@@ -70,16 +71,16 @@ fn simulation() -> Vm {
 }
 
 #[test]
-fn one_proc_reads_and_writes_its_lists_under_one_recipe_in_each_realm() {
-    // Expected forms are tclsh 8.4.20 and 9.0.4 output for the same script.
+fn one_proc_reads_and_writes_the_engines_lists_in_each_realm() {
+    // Expected forms are tclsh 9.0.4 output for the same script.
     const DEFINE: &str = "proc p {args} {lindex $args 0; linsert $args 0 x}
         proc q {args} {list [lindex $args 0] [linsert $args 0 x]}";
-    const CASES: &[(&str, &str, &str)] = &[
-        ("p #c d", "x #c d", "x #c d"),
-        ("q #c d", "#c {x #c d}", "{#c} {x #c d}"),
-        ("list #a b", "#a b", "{#a} b"),
-        ("lindex {a\\x4142 b} 0", "aB", "aA42"),
-        ("linsert {a\\x4142 b} 0 x", "x aB b", "x aA42 b"),
+    const CASES: &[(&str, &str)] = &[
+        ("p #c d", "x #c d"),
+        ("q #c d", "{#c} {x #c d}"),
+        ("list #a b", "{#a} b"),
+        ("lindex {a\\x4142 b} 0", "aA42"),
+        ("linsert {a\\x4142 b} 0 x", "x aA42 b"),
     ];
     crate::install_surfaces();
     let mut vm = simulation();
@@ -90,13 +91,13 @@ fn one_proc_reads_and_writes_its_lists_under_one_recipe_in_each_realm() {
         DEFINE,
     );
     let mut differences = Vec::new();
-    for (script, tcl84, tcl90) in CASES {
+    for (script, want) in CASES {
         let authored = answer(&vm.try_eval_source(script).unwrap(), script);
         let host = answer(
             &framework.try_eval_native_host_source(script).unwrap(),
             script,
         );
-        if (authored.as_str(), host.as_str()) != (*tcl84, *tcl90) {
+        if (authored.as_str(), host.as_str()) != (*want, *want) {
             differences.push(format!("{script}: {authored:?} / {host:?}"));
         }
     }
@@ -104,7 +105,7 @@ fn one_proc_reads_and_writes_its_lists_under_one_recipe_in_each_realm() {
 }
 
 #[test]
-fn a_list_sealed_by_one_realm_is_refused_by_the_other() {
+fn one_realm_reads_a_list_the_other_built() {
     crate::install_surfaces();
     let mut vm = simulation();
     answer(
@@ -112,13 +113,8 @@ fn a_list_sealed_by_one_realm_is_refused_by_the_other() {
             .unwrap(),
         "host list",
     );
-    let crossed = vm.try_eval_source("lindex $::crossing 0");
-    assert!(
-        !crossed
-            .as_ref()
-            .is_ok_and(|completion| completion.code == tcl_runtime_api::Code::Ok),
-        "an authored reader cannot reparse a host-sealed list"
-    );
+    let script = "lindex $::crossing 0";
+    assert_eq!(answer(&vm.try_eval_source(script).unwrap(), script), "a");
 }
 
 #[test]

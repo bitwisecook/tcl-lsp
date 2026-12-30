@@ -57,7 +57,7 @@ impl Vm {
             return false;
         }
         self.bump_cmd_epoch();
-        self.profile_generation = self.profile_generation.wrapping_add(1);
+        self.advance_profile_generation();
         self.eval_cache.clear();
         self.eval_cache_plain.clear();
         self.module_procs.clear();
@@ -89,7 +89,7 @@ impl Vm {
         self.advance_native_operation_context();
         self.logical_providers.quote = Some(provider);
         self.bump_cmd_epoch();
-        self.profile_generation = self.profile_generation.wrapping_add(1);
+        self.advance_profile_generation();
         self.eval_cache.clear();
         self.eval_cache_plain.clear();
         self.module_procs.clear();
@@ -115,7 +115,7 @@ impl Vm {
             self.advance_native_operation_context();
             self.logical_providers.eval_object = Some(provider);
             self.bump_cmd_epoch();
-            self.profile_generation = self.profile_generation.wrapping_add(1);
+            self.advance_profile_generation();
             self.eval_cache.clear();
             self.eval_cache_plain.clear();
             self.module_procs.clear();
@@ -148,7 +148,7 @@ impl Vm {
             self.advance_native_operation_context();
             self.logical_providers.source_words = Some(provider);
             self.bump_cmd_epoch();
-            self.profile_generation = self.profile_generation.wrapping_add(1);
+            self.advance_profile_generation();
             self.eval_cache.clear();
             self.eval_cache_plain.clear();
             self.module_procs.clear();
@@ -194,7 +194,7 @@ impl Vm {
             self.advance_native_operation_context();
             self.logical_providers.expression_parse = Some(provider);
             self.bump_cmd_epoch();
-            self.profile_generation = self.profile_generation.wrapping_add(1);
+            self.advance_profile_generation();
             self.eval_cache.clear();
             self.eval_cache_plain.clear();
             self.module_procs.clear();
@@ -235,7 +235,7 @@ impl Vm {
         self.advance_native_operation_context();
         self.logical_providers.numeric = Some(provider);
         self.bump_cmd_epoch();
-        self.profile_generation = self.profile_generation.wrapping_add(1);
+        self.advance_profile_generation();
         self.eval_cache.clear();
         self.eval_cache_plain.clear();
         self.module_procs.clear();
@@ -264,7 +264,7 @@ impl Vm {
         self.advance_native_operation_context();
         self.logical_providers.compiled_variables = Some(provider);
         self.bump_cmd_epoch();
-        self.profile_generation = self.profile_generation.wrapping_add(1);
+        self.advance_profile_generation();
         self.eval_cache.clear();
         self.eval_cache_plain.clear();
         self.module_procs.clear();
@@ -294,7 +294,7 @@ impl Vm {
         self.advance_native_operation_context();
         self.logical_providers.names = Some(provider);
         self.bump_cmd_epoch();
-        self.profile_generation = self.profile_generation.wrapping_add(1);
+        self.advance_profile_generation();
         self.eval_cache.clear();
         self.eval_cache_plain.clear();
         self.module_procs.clear();

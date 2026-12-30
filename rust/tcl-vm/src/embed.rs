@@ -90,6 +90,10 @@ impl std::error::Error for VmCompilationError {}
 /// The host procedure-definition error uses the shared compilation boundary.
 pub type ProcedureDefinitionError = VmCompilationError;
 
+/// The native profile that was active where a framework builtin was called.
+#[derive(Clone, Copy)]
+pub(crate) struct FrameworkCaller(pub(crate) Option<&'static tcl_dialect::DialectProfile>);
+
 /// A native implementation and grammar explicitly granted by an embedding host.
 /// Command spelling and source namespace never confer this capability.
 #[derive(Clone)]
@@ -97,15 +101,21 @@ pub(crate) struct FrameworkBuiltinCapability {
     alias: String,
     implementation: BuiltinFn,
     profile: &'static tcl_dialect::DialectProfile,
+    /// The script the command runs stays its caller's.
+    runs_caller_script: bool,
 }
 
 impl NativeCommand for FrameworkBuiltinCapability {
     fn invoke(&self, vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         let saved = vm.active_native_profile.replace(self.profile);
+        let outer = std::mem::replace(
+            &mut vm.framework_caller,
+            self.runs_caller_script.then_some(FrameworkCaller(saved)),
+        );
         let result = (self.implementation)(vm, args);
-        // A body the builtin deferred (a `catch` script, an `eval` body) was
-        // compiled under this host activation, so it also runs inside it: a
-        // nested drive settles it before the scope ends.
+        vm.framework_caller = outer;
+        // A body the builtin deferred runs in the activation it was compiled
+        // under, so a nested drive settles it before the scope ends.
         let result = vm.settle_native_invoke(result);
         vm.active_native_profile = saved;
         result
@@ -1127,6 +1137,7 @@ impl Vm {
             alias: alias.to_owned(),
             implementation,
             profile,
+            runs_caller_script: original == "catch",
         };
         if !self.install_framework_builtin(capability.clone()) {
             return false;

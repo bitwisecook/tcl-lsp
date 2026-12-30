@@ -256,7 +256,10 @@ impl NativeIndexOps for Vm {
         original: &Value,
         command: tcl_cmd_core::native_option_index::OptionCommand,
     ) -> Result<Option<i64>, CmdError> {
-        use crate::expr::{original_numeric_command_ops, with_original_numeric_command};
+        use crate::expr::{
+            numeric_command_guest_error, original_numeric_command_ops,
+            with_original_numeric_command,
+        };
         use tcl_native_model::native_numeric_error::NativeNumericCommandPurpose as Purpose;
         use tcl_syntax::scalar_getter::NativeScalarGetterValue;
         let purpose = match command {
@@ -264,6 +267,23 @@ impl NativeIndexOps for Vm {
             tcl_cmd_core::native_option_index::OptionCommand::Sort => Purpose::ListSortStride,
         };
         with_original_numeric_command(self, CmdError::from, |vm, context| {
+            if let Some(authored) = context.authored {
+                let reached = original.as_int_with_stages(Some(authored));
+                context.current(vm)?;
+                let integer =
+                    reached.map_err(|error| numeric_command_guest_error(vm, context, error))?;
+                return match vm
+                    .actual_native_invocation_dialect()
+                    .native_numeric_command_protocol(purpose)
+                    .and_then(|selected| selected.invalid_list_stride_error(integer))
+                {
+                    Some(error) => Err(CmdError::with_error_code_bytes(
+                        error.message,
+                        error.error_code,
+                    )),
+                    None => Ok(Some(integer)),
+                };
+            }
             original_numeric_command_ops(vm, context, purpose, |numeric, selected| {
                 let reached = numeric.getter(original, selected.getter_kind());
                 if let Err(first) = &reached {
@@ -289,7 +309,10 @@ impl NativeIndexOps for Vm {
         command: tcl_cmd_core::native_option_index::OptionCommand,
         kind: tcl_cmd_core::index::ListNumericKind,
     ) -> Result<Option<tcl_cmd_core::index::ListNumber>, CmdError> {
-        use crate::expr::{original_numeric_command_ops, with_original_numeric_command};
+        use crate::expr::{
+            numeric_command_guest_error, original_numeric_command_ops,
+            with_original_numeric_command,
+        };
         use tcl_cmd_core::index::{ListNumber, ListNumericKind};
         use tcl_cmd_core::native_option_index::OptionCommand;
         use tcl_native_model::native_numeric_error::NativeNumericCommandPurpose as Purpose;
@@ -301,6 +324,20 @@ impl NativeIndexOps for Vm {
             (OptionCommand::Sort, ListNumericKind::Real) => Purpose::ListSortReal,
         };
         with_original_numeric_command(self, CmdError::from, |vm, context| {
+            if let Some(authored) = context.authored {
+                let reached = match kind {
+                    ListNumericKind::Integer => original
+                        .as_int_with_stages(Some(authored))
+                        .map(ListNumber::Integer),
+                    ListNumericKind::Real => original
+                        .as_double_with_stages(Some(authored))
+                        .map(ListNumber::Real),
+                };
+                context.current(vm)?;
+                return reached
+                    .map(Some)
+                    .map_err(|error| numeric_command_guest_error(vm, context, error));
+            }
             original_numeric_command_ops(vm, context, purpose, |numeric, selected| {
                 let reached = numeric.getter(original, selected.getter_kind());
                 if let Err(first) = &reached {
@@ -724,21 +761,11 @@ impl NativeIndexOps for Vm {
     }
     fn index_character_count(&mut self, original: &Value) -> Result<usize, CmdError> {
         let operation = NativeOperationScope::enter(self)?;
-        let dialect = self.native_invocation_dialect();
-        let provider = Some(
-            tcl_native_model::native_string_materialization::LogicalStringProvider::Tcl84CoreSimulation,
-        );
-        let protocol = dialect
-            .native_string_materialization(provider)
-            .ok_or(ValueError::CommandProtocolUnavailable(
-                "original Index character String producer",
-            ))?
-            .protocol();
-        let representation = dialect
-            .string_length_representation_with_provider(provider)
-            .ok_or(ValueError::CommandProtocolUnavailable(
-                "original Index character count representation",
-            ))?;
+        let (protocol, representation) =
+            self.character_storage()
+                .ok_or(ValueError::CommandProtocolUnavailable(
+                    "original Index character String producer",
+                ))?;
         let numeric = OriginalNumericOps::in_original_scope(self, &operation)?;
         original.native_character_count_checked(
             protocol,

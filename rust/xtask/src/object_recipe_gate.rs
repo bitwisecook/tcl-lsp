@@ -19,12 +19,13 @@
 //! `object-recipe-gate` — one selector for list and dictionary recipes in
 //! `tcl-vm`.
 //!
-//! Inside the iRules simulation a list or dictionary is a Tcl 8.4 object
-//! while the physical engine is Tcl 9, so a producer and a consumer that
-//! pick their recipe from different selectors seal one object twice and the
+//! Every value of the iRules simulation belongs to the Tcl 9 engine that runs
+//! it, while its source is read by 8.4 rules. A producer and a consumer that
+//! pick their recipe from different selectors seal one object twice, and the
 //! second seal is refused. Every list or dictionary constructor, conversion
 //! or seal therefore takes its protocol from `ObjectMaterialization` (or an
-//! `OriginalAuthoredOperandScope`), never from the physical engine.
+//! `OriginalAuthoredOperandScope`), which also answers for a host with no
+//! engine of its own.
 //!
 //! The gate is lexical. A production function that both calls a list or
 //! dictionary sink and reads a physical string protocol (a physical dialect

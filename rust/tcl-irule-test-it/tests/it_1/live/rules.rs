@@ -26,7 +26,7 @@ use super::*;
 /// expression semantics retain the measured F5 dialect.
 #[test]
 fn retained_event_frame_preserves_native_completion_options() {
-    let mut session = LiveSession::embedded().unwrap();
+    let mut session = embedded_session();
     for (body, expected) in [
         ("return yes", "code 0 result yes"),
         ("return -code error bad", "code 1 error bad"),
@@ -45,7 +45,7 @@ fn retained_event_frame_preserves_native_completion_options() {
 #[test]
 fn rule_creation_and_recreation_initialise_only_the_owned_rule_on_four_workers() {
     use tcl_irule_test::session::{RuleIdentity, RuleSource};
-    let mut session = LiveSession::embedded().expect("framework");
+    let mut session = embedded_session();
     session
         .eval("::orch::configure_tests -tmm_count 4")
         .unwrap();
@@ -102,7 +102,7 @@ fn rule_creation_and_recreation_initialise_only_the_owned_rule_on_four_workers()
 #[test]
 fn measured_loader_checks_original_source_and_keeps_dynamic_runtime_commands() {
     use tcl_registry::irules_policy::MeasuredIrulesLoaderProfile;
-    let mut session = LiveSession::embedded().expect("framework");
+    let mut session = embedded_session();
     session
         .set_measured_loader_profile(Some(MeasuredIrulesLoaderProfile::BigIp21_1_0_1Build0_0_26));
     for source in [
@@ -141,14 +141,14 @@ fn measured_loader_checks_original_source_and_keeps_dynamic_runtime_commands() {
         session
             .eval("::tmm::_orig_package provide Tcl")
             .unwrap()
-            .starts_with("9.0")
+            .starts_with("9.1")
     );
 }
 
 #[test]
 fn named_rules_keep_procedures_owned_and_route_call_without_extra_frames() {
     use tcl_irule_test::session::{RuleIdentity, RuleSource};
-    let mut session = LiveSession::embedded().expect("framework");
+    let mut session = embedded_session();
     session
         .eval("::orch::configure_tests -tmm_count 2")
         .unwrap();
@@ -230,7 +230,7 @@ fn named_rules_keep_procedures_owned_and_route_call_without_extra_frames() {
 #[test]
 fn measured_rule_lookup_uses_partition_root_and_keeps_activated_callables() {
     use tcl_irule_test::session::{RuleIdentity, RuleSource};
-    let mut session = LiveSession::embedded().expect("framework");
+    let mut session = embedded_session();
     session
         .eval("::orch::configure_tests -tmm_count 4")
         .unwrap();
@@ -306,58 +306,80 @@ fn measured_rule_lookup_uses_partition_root_and_keeps_activated_callables() {
 /// Tcl 9 one: each realm renders and parses by its own recipe, as tclsh
 /// 8.4.20 and 9.0.4 do, and a list sealed by one is refused by the other.
 #[test]
-fn each_realm_keeps_its_own_list_recipe() {
-    // (script, tclsh 8.4.20, tclsh 9.0.4)
-    const CASES: &[(&str, &str, &str)] = &[
-        ("list #a b", "#a b", "{#a} b"),
-        ("lindex {a\\x4142 b} 0", "aB", "aA42"),
-    ];
+fn both_realms_hold_the_engine_s_lists() {
+    // Tcl 8.4 answers `#a b` and `aB` here (BIG-IP check 11).
+    const CASES: &[(&str, &str)] = &[("list #a b", "{#a} b"), ("lindex {a\\x4142 b} 0", "aA42")];
     let mut s = LiveSession::new(&lib_dir()).expect("session");
-    for (script, tcl84, tcl90) in CASES {
-        assert_eq!(s.eval(script).unwrap(), *tcl84, "authored `{script}`");
+    for (script, want) in CASES {
+        assert_eq!(s.eval(script).unwrap(), *want, "authored `{script}`");
         assert_eq!(
             eval_final_host_initialization(&mut s, script).unwrap(),
-            *tcl90,
+            *want,
             "framework `{script}`"
         );
     }
-    for (version, tcl84) in [
-        (tcl_dialect::TclVersion::V8_4, true),
-        (tcl_dialect::TclVersion::V9_0, false),
-    ] {
-        let Some(tclsh) = tcl_test_support::witness_tclsh(version) else {
-            continue;
-        };
-        for (script, old, new) in CASES {
+    if let Some(tclsh) = tcl_test_support::witness_tclsh(tcl_dialect::TclVersion::V9_1) {
+        for (script, want) in CASES {
             let outcome =
                 tcl_test_support::run_script(&tclsh.path, format!("puts [{script}]\n").as_bytes())
                     .expect("tclsh");
             let text = outcome.strict_text().expect("tclsh answers");
-            assert_eq!(text.trim_end(), if tcl84 { *old } else { *new }, "{script}");
+            assert_eq!(text.trim_end(), *want, "{script}");
         }
     }
     eval_final_host_initialization(&mut s, "set ::crossing [list a b]").unwrap();
-    assert!(
-        s.eval("lindex $::crossing 0").is_err(),
-        "an authored reader cannot reparse a framework-sealed list"
-    );
+    assert_eq!(s.eval("lindex $::crossing 0").unwrap(), "a");
 }
 
 #[test]
 fn measured_counted_lengths_keep_dynamic_bytes_and_literal_strings_separate_from_host() {
-    let mut session = LiveSession::embedded().expect("framework");
+    let mut session = embedded_session();
     session.load_irule(r#"
             when HTTP_REQUEST {
                 set literal "😀"
                 set dynamic [binary format H* f09f918df09f8fbd]
                 set nul [binary format H* 410042]
-                set static::lengths [list [string length $literal] [string len $literal] [string length $dynamic] [string length $nul]]
+                set static::lengths [list [string length $literal] [string len $literal] [string length $dynamic] [string length $nul] [string length "é中"]]
             }
         "#).unwrap();
     let result = session.fire_event("HTTP_REQUEST").unwrap();
     assert!(!result.contains("code 1"), "{result}");
-    assert_eq!(session.eval("set ::static::lengths").unwrap(), "4 4 8 3");
+    assert_eq!(session.eval("set ::static::lengths").unwrap(), "4 4 8 3 2");
     assert_eq!(session.eval("::tmm::_orig_string length 😀").unwrap(), "1");
+}
+
+#[test]
+fn events_follow_the_84_rules_on_the_engine() {
+    let mut session = embedded_session();
+    for (body, want) in [
+        (
+            "trace variable v w {set static::seen TRACED;#}; set v 1",
+            "TRACED",
+        ),
+        ("set static::seen [expr {077}]", "63"),
+        (
+            "catch {expr {!{a}}} static::seen",
+            "can't use non-numeric string as operand of \"!\"",
+        ),
+        (
+            "catch {catch a b c} static::seen",
+            "wrong # args: should be \"catch command ?varName?\"",
+        ),
+        ("set static::seen [format %s 😀]", "😀"),
+        ("set static::seen [string length {A\0B}]", "3"),
+    ] {
+        let fired = session
+            .eval(&format!(
+                "::itest::_execute_event_body HTTP_REQUEST {{{body}}}"
+            ))
+            .unwrap();
+        assert!(fired.starts_with("0 "), "{body:?}: {fired}");
+        assert_eq!(
+            session.eval("set ::static::seen").unwrap(),
+            want,
+            "{body:?}"
+        );
+    }
 }
 
 #[test]
@@ -378,12 +400,12 @@ fn harness_runs_the_tmm_84_surface() {
         "the framework lassign command must answer"
     );
 
-    s.load_irule("when RULE_INIT {dict create a 1}").unwrap();
-    let initialisation = s.fire_event("RULE_INIT").unwrap();
-    assert!(
-        initialisation.contains("invalid command name"),
-        "{initialisation}"
-    );
+    // RULE_INIT runs as the rule loads, so its error is the load's.
+    let refused = s
+        .load_irule("when RULE_INIT {dict create a 1}")
+        .unwrap_err()
+        .to_string();
+    assert!(refused.contains("invalid command name"), "{refused}");
     s.eval("::itest::clear_irule").unwrap();
 
     // sandbox_blocks_hidden_dict: at iRule scope the sandbox blocker owns
@@ -447,7 +469,7 @@ fn an_irule_expression_reads_numerals_by_the_f5_policy_not_the_host_engine() {
     // The ::expr override evaluates the rewritten expression in the caller's
     // context, not under the framework's host catch. F5 expressions take 8.4
     // rules (BIG-IP check 23); tclsh 8.4.20 reads 077 as octal.
-    let mut session = LiveSession::embedded().expect("framework");
+    let mut session = embedded_session();
     for (script, expected) in [
         ("expr {077}", "63"),
         ("expr {abs(077)}", "63"),

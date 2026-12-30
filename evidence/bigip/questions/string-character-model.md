@@ -1,6 +1,6 @@
 # How many characters does `string length` count for non-ASCII text in TMM and scriptd, and which literals can a rule contain?
 
-- **Status:** answered on 21.1
+- **Status:** partly answered
 - **Asked by:** `docs/work/name-handling/plan.md` Q28; `docs/work/name-handling/bigip-name-checks.md` section 6 item 11 (issue #2151); item 23 (TS-05)
 - **Waiting on it:** `character_model` in `rust/tcl-dialect/src/model/family.rs` (`Family::F5Tcl`, `Family::F5Irules` answer `Utf16CodeUnits` with no measurement); `canonical_builds_resolve_measured_capabilities`; `measured_counted_lengths_keep_dynamic_bytes_and_literal_strings_separate_from_host`
 - **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
@@ -83,6 +83,10 @@ From `docs/work/name-handling/bigip-name-checks.md` section 6 item 23:
 
 F5 is `BmpCharsElseUtf8Bytes` in every context, like stock 8.4: `Utf16CodeUnits` is wrong for `Family::F5Tcl` and `Family::F5Irules`. Separately, a rule cannot contain BMP non-ASCII text at all on 21.1.
 
+## What the simulator does
+
+The iRule simulator runs on the Tcl 9.1 engine, so a list an iRule builds is written and read by 9.1's rules. `string length` alone follows the counts above. Two answers differ from Tcl 8.4: `list #a b` gives `{#a} b` where 8.4 gives `#a b`, and `lindex {a\x4142 b} 0` gives `aA42` where 8.4 gives `aB`. `both_realms_hold_the_engine_s_lists` pins them.
+
 ## Still open
 
-Nothing for 21.x.
+Both list answers, in TMM: `log local0. "[list #a b] [lindex {a\x4142 b} 0]"`. Stock 8.4 answers `#a b aB`.

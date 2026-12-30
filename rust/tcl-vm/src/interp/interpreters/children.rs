@@ -190,6 +190,9 @@ impl Vm {
                 scope.check_native(vm)
             })();
             vm.active_native_profile = saved;
+            if entered.is_ok() && vm.authored_math.is_some() {
+                vm.install_native_precision_trace();
+            }
             entered
         })
     }

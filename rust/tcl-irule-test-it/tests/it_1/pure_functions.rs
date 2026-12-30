@@ -389,7 +389,7 @@ const UNMODELLED: &[(&str, &[&str])] = &[
     ("URI::port", &["myproto://example.com/file.ext"]),
     ("getfield", &["a:b", ":", "3"]),
     ("URI::path", &["/path/to/file.ext", "0"]),
-    ("IP::addr", &["10.0.0.0/8", "equals", "10.0.0.0/16"]),
+    ("IP::addr", &["10.0.0.01", "equals", "10.0.0.1"]),
 ];
 
 fn lib_dir() -> PathBuf {
@@ -636,6 +636,7 @@ fn optional_stub_lookup_accepts_only_actual_selected_action_members() {
     let vm = session.vm_mut();
     let call = format!("{address} {UNMODELLED_INPUT}");
     let table = format!("::itest::cmd::_stub_actions({mock})");
+    vm.unset_variable(&table).unwrap();
     let absent = vm.try_eval_source(&call).unwrap();
     assert_eq!(absent.code, Code::Ok);
     assert!(absent.result.string_bytes().is_empty());

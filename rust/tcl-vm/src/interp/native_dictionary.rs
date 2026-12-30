@@ -38,7 +38,7 @@ impl Vm {
         &mut self,
         name: &[u8],
     ) -> Result<Option<(VarTraceCell, Option<tcl_core_types::VarId>)>, Completion<Value>> {
-        self.native_invocation_dialect()
+        self.storage_dialect()
             .native_dictionary_variable_lookup()
             .ok_or_else(|| {
                 self.refuse_host_command("native dictionary initial lookup is unavailable".into())
@@ -135,7 +135,7 @@ impl Vm {
         objects: &O,
         operation: impl FnOnce(&mut Self, O::Prepared) -> Result<Value, Completion<Value>>,
     ) -> Result<VariableUpdateResult<Value>, Completion<Value>> {
-        if self.native_invocation_dialect().native_dictionary_path_publication()
+        if self.storage_dialect().native_dictionary_path_publication()
             != Some(tcl_native_model::native_dictionary::NativeDictionaryPathPublication::JimOriginalVariable)
         {
             return Err(self.refuse_host_command("original Jim dictionary path worker is unavailable".into()));

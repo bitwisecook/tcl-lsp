@@ -27,3 +27,9 @@ pub fn install_surfaces() {
         tcl_catalogue::install().expect("install shipped registry surfaces");
     });
 }
+
+/// A session over the embedded framework, with the surfaces it reads installed.
+pub fn embedded_session() -> tcl_irule_test::live::LiveSession {
+    install_surfaces();
+    tcl_irule_test::live::LiveSession::embedded().expect("embedded framework")
+}

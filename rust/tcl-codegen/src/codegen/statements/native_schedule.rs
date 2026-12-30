@@ -21,6 +21,7 @@
 use super::super::{CodegenCtx, Op, Operand};
 use super::{
     NativeEmissionSource, NativeEmissionTask, NativeRegisteredBoundary, PreparedNativeRegistered,
+    authored_name_policy,
 };
 
 impl CodegenCtx<'_> {
@@ -98,8 +99,10 @@ impl CodegenCtx<'_> {
             });
         }
         // Plain dispatch invokes every command, nested substitutions
-        // included, without native compiler selection.
+        // included, without native compiler selection. So does an authored
+        // naming simulation.
         let plan = if self.plain_command_dispatch
+            || self.native_entry.is_some_and(authored_name_policy)
             || self
                 .invocation_dialect
                 .is_some_and(|dialect| dialect.family() == Some(tcl_dialect::model::Family::Jim))

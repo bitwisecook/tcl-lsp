@@ -65,7 +65,7 @@ impl Vm {
         self.logical_providers.math_functions = provider;
         self.authored_math = provider.map(|_| AuthoredMathState::default());
         self.bump_cmd_epoch();
-        self.profile_generation = self.profile_generation.wrapping_add(1);
+        self.advance_profile_generation();
         self.eval_cache.clear();
         self.eval_cache_plain.clear();
         self.module_procs.clear();

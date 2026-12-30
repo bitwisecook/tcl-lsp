@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::support::install_surfaces;
+use crate::support::{embedded_session, install_surfaces};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;

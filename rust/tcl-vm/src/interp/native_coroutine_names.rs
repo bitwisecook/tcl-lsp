@@ -35,11 +35,15 @@ impl Vm {
             crate::interp::native_name_consumers::OriginalNameConsumerScope::enter(self)?;
         let reached = (|| {
             let bytes = original_names.read(self, original)?;
-            let policy =
-                self.name_policy_protocol()
-                    .ok_or(ValueError::CommandProtocolUnavailable(
-                        "coroutine publication naming issuer",
-                    ))?;
+            // Tcl 8.4, which the authored policy follows, has no coroutines, so
+            // their names are the engine's.
+            let policy = self
+                .name_policy_protocol()
+                .filter(|policy| policy.authority() == NamePolicyAuthority::Native)
+                .or_else(|| self.actual_native_protocols().name_policy)
+                .ok_or(ValueError::CommandProtocolUnavailable(
+                    "coroutine publication naming issuer",
+                ))?;
             let current = self.current_ns_id();
             let path = self.namespace_path_for_token(current);
             let selected = policy

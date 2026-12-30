@@ -59,7 +59,7 @@ namespace eval ::scf {
 
     proc load_file {path} {
         # Use framework-internal file access (not blocked by TMM shim)
-        if {[llength [info commands ::tmm::_orig_open]]} {
+        if {[::tmm::_has_command ::tmm::_orig_open]} {
             set fd [::tmm::_orig_open $path r]
             set data [::tmm::_orig_read $fd]
             ::tmm::_orig_close $fd
