@@ -2291,6 +2291,19 @@ fn propagate_phi_taints(
     }
 }
 
+/// The taint `var` had before `ssa_stmt`, if it is an opaque `switch` whose arms
+/// may write it: the name keeps that when no arm runs.
+fn taint_without_an_arm(
+    ssa_stmt: &crate::ssa::SsaStatement,
+    var: Symbol,
+    taints: &HashMap<ValueKey, TaintLattice>,
+) -> Option<TaintLattice> {
+    let may_write =
+        crate::ssa::has_arm_may_defs(&ssa_stmt.statement) && ssa_stmt.may_defs.contains(&var);
+    let prior = *ssa_stmt.uses.get(&var).filter(|_| may_write)?;
+    taints.get(&(var, prior)).copied()
+}
+
 /// Apply the per-statement taint transfer for one block's statements,
 /// joining the results into the solve's values.
 fn propagate_statement_taints(
@@ -2370,16 +2383,8 @@ fn propagate_statement_taints(
                 Some((placed, left)) => placed.scripts.after(ssa.var_name(var), left, own),
                 None => own(),
             };
-            // A name an opaque `switch`'s arms may write keeps the taint it had
-            // when no arm runs.
-            if crate::ssa::has_arm_may_defs(stmt)
-                && ssa_stmt.may_defs.contains(&var)
-                && let Some(before) = ssa_stmt
-                    .uses
-                    .get(&var)
-                    .and_then(|&prior| solve.taints.get(&(var, prior)))
-            {
-                inferred = inferred.join(*before);
+            if let Some(before) = taint_without_an_arm(ssa_stmt, var, solve.taints) {
+                inferred = inferred.join(before);
             }
             let is_placed = |shared: SharedTaints<'_>| {
                 let calls = calls.as_ref();
