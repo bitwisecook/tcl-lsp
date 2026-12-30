@@ -128,8 +128,8 @@ use tcl_lexer::{LineIndex, Span, TokenType};
 use crate::definition::LspRange;
 use crate::definition::span_to_range;
 use crate::references::{
-    DispatchScan, MAX_DISPATCH_SCAN_DEPTH, collect_member_bodies_scoped, dispatch_scan_regions,
-    strip_outer_braces, strip_var_decoration,
+    DispatchScan, MAX_DISPATCH_SCAN_DEPTH, dispatch_scan_regions, strip_outer_braces,
+    strip_var_decoration,
 };
 
 /// A refused rename: why, and (when there is one) the offending site.

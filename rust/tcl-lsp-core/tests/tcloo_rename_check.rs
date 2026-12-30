@@ -753,8 +753,8 @@ fn a_computed_method_that_the_old_name_cannot_reach() {
 fn a_computed_method_from_outside_the_program() {
     let class = "oo::class create C {\n method |work {} {puts w}\n method run m {my $m}\n}\n\
                  set o [C new]\n$o work\n";
-    refused(&format!("{class}$o [gets stdin]\n"), "wait", "line 7");
-    refused(&format!("{class}gets stdin m\n$o $m\n"), "wait", "line 8");
+    refused(&format!("{class}$o [gets stdin]\n"), "wait", "input");
+    refused(&format!("{class}gets stdin m\n$o $m\n"), "wait", "input");
     refused(
         &format!("{class}$o run [lindex $argv 0]\n"),
         "wait",
