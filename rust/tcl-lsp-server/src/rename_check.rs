@@ -29,7 +29,7 @@ use tcl_lsp_core::rename_check::{self, RenamedDocument, has_word};
 use tcl_lsp_core::rename_safety::RenameRefusal;
 use tcl_lsp_core::workspace_index::WorkspaceIndex;
 use tower_lsp_server::jsonrpc;
-use tower_lsp_server::ls_types::{RenameParams, TextEdit, Uri, WorkspaceEdit};
+use tower_lsp_server::ls_types::{Range, RenameParams, TextEdit, Uri, WorkspaceEdit};
 
 use crate::{Backend, DocumentState, WorkspaceClassNames, rename_refusal_error};
 
@@ -37,6 +37,15 @@ struct File {
     uri: Uri,
     doc: DocumentState,
     analysis: Arc<AnalysisResult>,
+}
+
+fn range_of(range: Range) -> LspRange {
+    LspRange {
+        start_line: range.start.line,
+        start_character: range.start.character,
+        end_line: range.end.line,
+        end_character: range.end.character,
+    }
 }
 
 impl File {
@@ -47,15 +56,7 @@ impl File {
             source: &self.doc.text,
             dialect: tcl_lsp_core::profile_for_dialect(&self.doc.dialect),
             analysis: &self.analysis,
-            edits: edits
-                .iter()
-                .map(|edit| LspRange {
-                    start_line: edit.range.start.line,
-                    start_character: edit.range.start.character,
-                    end_line: edit.range.end.line,
-                    end_character: edit.range.end.character,
-                })
-                .collect(),
+            edits: edits.iter().map(|edit| range_of(edit.range)).collect(),
         }
     }
 }
@@ -70,11 +71,36 @@ impl Backend {
     ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
         let edit = self.rename_edits_in(params, index).await?;
         if let Some(changes) = edit.as_ref().and_then(|edit| edit.changes.as_ref())
+            && !self.changes_word_at(params, changes).await
+        {
+            return Ok(None);
+        }
+        if let Some(changes) = edit.as_ref().and_then(|edit| edit.changes.as_ref())
             && let Some(refusal) = self.rename_leaves_a_fault(params, changes, index).await
         {
             return Err(rename_refusal_error(&refusal));
         }
         Ok(edit)
+    }
+
+    async fn changes_word_at(
+        &self,
+        params: &RenameParams,
+        changes: &HashMap<Uri, Vec<TextEdit>>,
+    ) -> bool {
+        let place = &params.text_document_position;
+        let uri = &place.text_document.uri;
+        let Some(doc) = self.read_document(uri).await else {
+            return true;
+        };
+        let edits: Vec<LspRange> = changes
+            .get(uri)
+            .into_iter()
+            .flatten()
+            .map(|edit| range_of(edit.range))
+            .collect();
+        let position = (place.position.line, place.position.character);
+        rename_check::changes_word_at(&doc.text, &edits, position)
     }
 
     async fn rename_leaves_a_fault(

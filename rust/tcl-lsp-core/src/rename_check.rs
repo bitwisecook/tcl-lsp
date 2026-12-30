@@ -41,7 +41,7 @@ mod sources;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::{LineIndex, Span};
 
-use crate::definition::LspRange;
+use crate::definition::{LspRange, byte_offset_at};
 use crate::rename_safety::RenameRefusal;
 use program::{Kind, Program};
 
@@ -105,6 +105,25 @@ fn word_places<'a>(text: &'a str, name: &'a str) -> impl Iterator<Item = usize> 
         .filter(move |at| {
             !text[..*at].ends_with(is_part) && !text[at + name.len()..].starts_with(is_part)
         })
+}
+
+/// Whether one of `edits` changes the word at the position. A word that only
+/// looks like the name of something is no place to rename it from.
+#[must_use]
+pub fn changes_word_at(source: &str, edits: &[LspRange], (line, character): (u32, u32)) -> bool {
+    let index = LineIndex::new(source);
+    let offset = |line, character| byte_offset_at(&index, source, line, character) as usize;
+    let at = offset(line, character);
+    let ends = |c: char| c.is_whitespace() || "[]{}()\";$,".contains(c);
+    let from = source[..at]
+        .char_indices()
+        .rfind(|(_, c)| ends(*c))
+        .map_or(0, |(at, c)| at + c.len_utf8());
+    let to = source[at..].find(ends).map_or(source.len(), |end| at + end);
+    edits.iter().any(|edit| {
+        offset(edit.start_line, edit.start_character) <= to
+            && from <= offset(edit.end_line, edit.end_character)
+    })
 }
 
 /// Why the rename that writes `new_name` over the edited places of
