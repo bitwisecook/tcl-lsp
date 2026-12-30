@@ -1,0 +1,1 @@
+$ (cd run/wfold; python3 p.py 9.0 p4m p3)

@@ -1,0 +1,9 @@
+$ (cd run/wmin; python3 p.py 27/40 p4j p3)
+8.6 8420 210
+  p4j a wrong 0 {}
+  p4j b wrong 0 {}
+  p4j c wrong 0 {}
+  p3 a wrong 0 {}
+  p3 b wrong 0 {}
+  p3 c wrong 0 {}
+[exit 0, 51 s]

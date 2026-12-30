@@ -1,0 +1,10 @@
+$ (cd run/wflow; python3 p.py 8.6 p4j p3)
+8.6 413 programs; neither run raises: 276 ; one raises: 76
+  p4j rewrite wrong 0 []
+   false 7 {'E003 noarg.if0': 2, 'E002 swap2.if0': 2, 'E002 arity.if0': 1, 'W123 swap.catch': 1, 'W123 swap.ns': 1}
+   silent where both runs raise 16 {'away': 7, 'del': 7, 'swap2': 2}
+  p3 rewrite wrong 0 []
+   false 7 {'E003 noarg.if0': 2, 'E002 swap2.if0': 2, 'E002 arity.if0': 1, 'W123 swap.catch': 1, 'W123 swap.ns': 1}
+   silent where both runs raise 16 {'away': 7, 'del': 7, 'swap2': 2}
+diag p4j vs p3 differs in 0
+[exit 0, 331 s]

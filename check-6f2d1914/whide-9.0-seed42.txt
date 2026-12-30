@@ -1,0 +1,9 @@
+$ (cd run/whide; python3 p.py 9.0 p4j p3)
+9.0 seed 42 600 programs, tclsh errors 62 timeouts 0
+p4j opt changed 300 wrong 26 ['g00003', 'g00013', 'g00204', 'g00258', 'g00314', 'g00393', 'g00448', 'g00464', 'g00528', 'g00558', 'h00135', 'h00136']
+p4j opt --profile full changed 300 wrong 26 ['g00003', 'g00013', 'g00204', 'g00258', 'g00314', 'g00393', 'g00448', 'g00464', 'g00528', 'g00558', 'h00135', 'h00136']
+p3 opt changed 304 wrong 32 ['g00003', 'g00013', 'g00204', 'g00258', 'g00314', 'g00319', 'g00393', 'g00448', 'g00464', 'g00528', 'g00558', 'h00001']
+p3 opt --profile full changed 304 wrong 32 ['g00003', 'g00013', 'g00204', 'g00258', 'g00314', 'g00319', 'g00393', 'g00448', 'g00464', 'g00528', 'g00558', 'h00001']
+vs p3 opt WORSE 0 [] better 6
+vs p3 opt --profile full WORSE 0 [] better 6
+[exit 0, 37 s]

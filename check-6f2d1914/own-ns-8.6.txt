@@ -1,0 +1,11 @@
+$ (cd run/own; python3 ns.py 8.6 p4j p3)
+checked: opt 1560 minify 780
+8.6 780 fail in tclsh 136
+p4j full wrong 0 {} []
+p4j minify wrong 0 {} []
+p4j --aggressive wrong 0 {} []
+p3 full wrong 0 {} []
+p3 minify wrong 0 {} []
+p3 --aggressive wrong 0 {} []
+vs p3 WORSE 0 []
+[exit 0, 198 s]

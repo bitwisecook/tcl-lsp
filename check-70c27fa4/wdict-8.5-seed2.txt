@@ -1,0 +1,19 @@
+$ (cd run/wdict; python3 p.py 8.5 p7c p7b)
+8.5 700 programs, stopped in tclsh 0
+vm p7c wrong 1 ['00513']
+vm p7b wrong 23 ['00051', '00059', '00066', '00071', '00079', '00087', '00164', '00172', '00187', '00204']
+  vm WORSE than p7b 0 []
+    00513 want A=odd|B=a 1 c 3|C=a {c 1 d 2} b {$x}|L=| 
+      got A=odd|B=a 1 c 3|C=a {c 1 d 2} b $x|L=|
+rs p7c wrong 6 ['00119', '00364', '00513', '00572', '00617', '00669']
+rs p7b wrong 81 ['00006', '00051', '00059', '00066', '00071', '00074', '00079', '00087', '00091', '00119']
+  rs WORSE than p7b 0 []
+    00119 want 7 1:missing value to go with key 
+      got 7 1:expected integer but got "x"
+    00364 want 10 1:missing value to go with key 
+      got 10 1:expected integer but got "x"
+    00513 want A=odd|B=a 1 c 3|C=a {c 1 d 2} b {$x}|L=| 
+      got A=odd|B=a 1 c 3|C=a {c 1 d 2} b $x|L=|
+    00572 want 8 1:missing value to go with key 
+      got 8 1:expected integer but got "x"
+[exit 0, 164 s]

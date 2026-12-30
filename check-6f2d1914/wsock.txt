@@ -1,0 +1,6 @@
+$ (cd run/wsock; python3 p.py p4j p3)
+2368 programs, with a T warning {'p4j': 896, 'p3': 1472}
+vs p3 LOST 576 {'cli': 432, 'async': 144} {'peer': 64, 'sock': 64, 'cpeer': 64, 'csock': 64, 'all': 64, 'peer0': 64, 'peer1': 64, 'err': 64, 'self': 64} {'eval': 36, 'evalc': 36, 'exec': 36, 'exec2': 36, 'open': 36, 'openp': 36, 'openf': 36, 'puts': 36, 'expr': 36, 'exprb': 36, 'subst': 36, 'up': 36, 'src': 36, 'file': 36, 'regexp': 36, 'sock': 36} ['cli.peer.eval.top', 'cli.peer.eval.proc', 'cli.peer.eval.arg', 'cli.peer.evalc.top']
+vs p3 NEW 0 {} {} {} []
+p4j silent 1024 {'cli': 448, 'srv': 144, 'srvl': 144, 'async': 112, 'tls': 112, 'srvm': 32, 'srva': 32} {'whg': 128, 'peer': 128, 'cpeer': 128, 'all': 128, 'peer0': 128, 'peer1': 128, 'err': 128, 'arg-addr': 64, 'arg-port': 64} {'eval': 64, 'evalc': 64, 'exec': 64, 'exec2': 64, 'open': 64, 'openp': 64, 'openf': 64, 'puts': 64, 'expr': 64, 'exprb': 64, 'subst': 64, 'up': 64, 'src': 64, 'file': 64, 'regexp': 64, 'sock': 64}
+[exit 0, 43 s]

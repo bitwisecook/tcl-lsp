@@ -1,0 +1,3 @@
+$ (cd run/wparen; python3 p.py 8.4 p4m p3)
+PANIC p4m opt ['00984']  thread '<unnamed>' (16793) panicked at rust/tcl-lexer/src/source_map.rs:197:22: end byte index 207 is out of bounds for string of length 201 note: run with `RUST_BACKTRACE=1` environment variable to 
+PANIC p4m opt --profile full ['00984']  thread '<unnamed>' (21946) panicked at rust/tcl-lexer/src/source_map.rs:197:22: end byte index 207 is out of bounds for string of length 201 note: run with `RUST_BACKTRACE=1` environment variable to 

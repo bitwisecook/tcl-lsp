@@ -1,0 +1,26 @@
+$ (cd run/w3582; python3 tok82.py p4j p3)
+p4j obj method 33 same
+p4j obj oo::objdefine::method 33 same
+p4j obj ::oo::objdefine::method 33 same
+p4j objbody method 33 same
+p4j objbody oo::objdefine::method 33 same
+p4j objbody ::oo::objdefine::method 33 same
+p4j cls method 33 same
+p4j cls oo::define::method 33 same
+p4j cls ::oo::define::method 33 same
+p4j clsbody method 33 same
+p4j clsbody oo::define::method 33 same
+p4j clsbody ::oo::define::method 33 same
+p3 obj method 33 same
+p3 obj oo::objdefine::method 33 same
+p3 obj ::oo::objdefine::method 33 same
+p3 objbody method 33 same
+p3 objbody oo::objdefine::method 33 same
+p3 objbody ::oo::objdefine::method 33 same
+p3 cls method 33 same
+p3 cls oo::define::method 33 same
+p3 cls ::oo::define::method 33 same
+p3 clsbody method 33 same
+p3 clsbody oo::define::method 33 same
+p3 clsbody ::oo::define::method 33 same
+[exit 0, 2 s]

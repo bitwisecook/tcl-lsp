@@ -1,0 +1,8 @@
+$ (cd run/wsock; python3 p.py p4k p3 v227)
+2368 programs, with a T warning {'p4k': 1344, 'p3': 1472, 'v227': 1472}
+vs p3 LOST 128 {'cli': 96, 'async': 32} {'sock': 64, 'csock': 64} {'eval': 8, 'evalc': 8, 'exec': 8, 'exec2': 8, 'open': 8, 'openp': 8, 'openf': 8, 'puts': 8, 'expr': 8, 'exprb': 8, 'subst': 8, 'up': 8, 'src': 8, 'file': 8, 'regexp': 8, 'sock': 8} ['cli.sock.eval.top', 'cli.sock.eval.proc', 'cli.sock.eval.arg', 'cli.sock.evalc.top']
+vs p3 NEW 0 {} {} {} []
+vs v227 LOST 128 {'cli': 96, 'async': 32} {'sock': 64, 'csock': 64} {'eval': 8, 'evalc': 8, 'exec': 8, 'exec2': 8, 'open': 8, 'openp': 8, 'openf': 8, 'puts': 8, 'expr': 8, 'exprb': 8, 'subst': 8, 'up': 8, 'src': 8, 'file': 8, 'regexp': 8, 'sock': 8} ['cli.sock.eval.top', 'cli.sock.eval.proc', 'cli.sock.eval.arg', 'cli.sock.evalc.top']
+vs v227 NEW 0 {} {} {} []
+p4k silent 640 {'cli': 160, 'srv': 144, 'srvl': 144, 'tls': 112, 'srvm': 32, 'srva': 32, 'async': 16} {'whg': 128, 'peer': 64, 'cpeer': 64, 'all': 64, 'peer0': 64, 'peer1': 64, 'err': 64, 'arg-addr': 64, 'arg-port': 64} {'eval': 40, 'evalc': 40, 'exec': 40, 'exec2': 40, 'open': 40, 'openp': 40, 'openf': 40, 'puts': 40, 'expr': 40, 'exprb': 40, 'subst': 40, 'up': 40, 'src': 40, 'file': 40, 'regexp': 40, 'sock': 40}
+[exit 0, 171 s]

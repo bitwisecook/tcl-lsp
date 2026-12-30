@@ -1,0 +1,35 @@
+p4k vs p4j ADDED modules/imap4/imap4.tcl 1220 T101 Tainted variable $chan flows into puts; output may contain injected content
+p4k vs p4j ADDED modules/imap4/imap4.tcl 1221 T101 Tainted variable $chan flows into puts; output may contain injected content
+== p4k against p4j {('ADDED', 'T101'): 2} totals 48605 48603 882 files
+p4k vs p3 ADDED config/installFile.tcl 117 T100 Tainted variable $attr flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p4k vs p3 ADDED config/installFile.tcl 129 T101 Tainted variable $actions flows into puts; output may contain injected content
+p4k vs p3 ADDED examples/dns/tk_sample.tcl 80 T104 Tainted variable $url in network address argument of http::geturl; risk of SSRF (server-side request forgery)
+p4k vs p3 REMOVED examples/struct/diff.tcl 35 T100 Tainted variable $i flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validati
+p4k vs p3 REMOVED examples/struct/diff.tcl 37 T101 Tainted variable $i flows into puts; output may contain injected content
+p4k vs p3 REMOVED examples/struct/diff.tcl 39 T100 Tainted variable $j flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validati
+p4k vs p3 REMOVED examples/struct/diff.tcl 41 T101 Tainted variable $j flows into puts; output may contain injected content
+p4k vs p3 REMOVED examples/struct/diff.tcl 44 T101 Tainted variable $i flows into puts; output may contain injected content
+p4k vs p3 REMOVED examples/struct/diff.tcl 44 T101 Tainted variable $j flows into puts; output may contain injected content
+p4k vs p3 REMOVED examples/struct/diff.tcl 46 T100 Tainted variable $i flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validati
+p4k vs p3 REMOVED examples/struct/diff.tcl 48 T101 Tainted variable $i flows into puts; output may contain injected content
+p4k vs p3 REMOVED examples/struct/diff.tcl 50 T100 Tainted variable $j flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-validati
+p4k vs p3 REMOVED examples/struct/diff.tcl 52 T101 Tainted variable $j flows into puts; output may contain injected content
+p4k vs p3 REMOVED modules/cron/cron.tcl 365 W210 Variable 'frequency' is read before it is set
+p4k vs p3 REMOVED modules/cron/cron.tcl 427 W210 Variable 'errdat' is read before it is set
+p4k vs p3 REMOVED modules/cron/cron.tcl 427 W210 Variable 'errtxt' is read before it is set; did you mean 'errdat'?
+p4k vs p3 REMOVED modules/cron/cron.tcl 427 W210 Variable 'result' is read before it is set
+p4k vs p3 REMOVED modules/cron/cron.tcl 556 W210 Variable 'cron_delay' is read before it is set
+p4k vs p3 ADDED modules/math/calculus.tcl 470 S102 'x' oscillates between double and numeric across loop iterations (thunking)
+p4k vs p3 ADDED modules/math/calculus.tcl 488 S102 'x' oscillates between double and numeric across loop iterations (thunking)
+p4k vs p3 ADDED modules/math/calculus.tcl 699 S103 mutation of a potentially shared value copies it — 'lappend' duplicates 'cmd' (still shared with 'f') before w
+p4k vs p3 REMOVED modules/math/optimize.tcl 418 S101 variable 'fc' has string intrep used in arithmetic expression (operand of '-')
+p4k vs p3 ADDED modules/math/statistics.tcl 147 S102 'first' oscillates between string and double across loop iterations (thunking)
+p4k vs p3 ADDED modules/math/statistics.tcl 155 S102 'min' oscillates between string and double across loop iterations (thunking)
+p4k vs p3 ADDED modules/math/statistics.tcl 158 S102 'max' oscillates between string and double across loop iterations (thunking)
+p4k vs p3 ADDED modules/math/statistics.tcl 772 S102 'lower_count' oscillates between int and string across loop iterations (thunking)
+p4k vs p3 ADDED modules/math/statistics.tcl 776 S102 'quant' oscillates between numeric and string across loop iterations (thunking)
+p4k vs p3 REMOVED modules/practcl/build/buildutil.tcl 589 W210 Variable 'local' is read before it is set
+p4k vs p3 REMOVED modules/practcl/practcl.tcl 3036 W210 Variable 'local' is read before it is set
+p4k vs p3 REMOVED modules/tiff/tiff.tcl 236 S101 'block' merges string and list at control-flow join
+p4k vs p3 REMOVED modules/tiff/tiff.tcl 272 S101 'block' merges string and list at control-flow join
+== p4k against p3 {('ADDED', 'T100'): 1, ('ADDED', 'T101'): 1, ('ADDED', 'T104'): 1, ('REMOVED', 'T100'): 4, ('REMOVED', 'T101'): 6, ('REMOVED', 'W210'): 7, ('ADDED', 'S102'): 7, ('ADDED', 'S103'): 1, ('REMOVED', 'S101'): 3} totals 48605 48614 882 files

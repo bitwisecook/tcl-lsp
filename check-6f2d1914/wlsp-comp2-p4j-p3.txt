@@ -1,0 +1,4 @@
+$ (cd run/wlsp; python3 comp2.py p4j p3)
+p4j 66 wrong 0 []
+p3 66 wrong 0 []
+[exit 0, 4 s]

@@ -1,0 +1,1 @@
+$ (cd run/own; python3 rt.py 8.5 p7c p7b)

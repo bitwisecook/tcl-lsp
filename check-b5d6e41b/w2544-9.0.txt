@@ -1,0 +1,4 @@
+$ (cd run/w2544; python3 p.py 4/7 p5 p3)
+9.0 p5 3422 489 skip 0 wrong 0 {}
+9.0 p3 3422 489 skip 0 wrong 5 {'A.bre': 1, 'A.brb': 1, 'P.4': 1, 'P.6': 1, 'E.1': 1}
+[exit 0, 66 s]

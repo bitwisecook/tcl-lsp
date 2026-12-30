@@ -1,43 +1,4 @@
 $ (cd run/w2544; python3 p.py 4/7 p5 p3)
 8.5 p5 632 90 skip 0 wrong 0 {}
-Traceback (most recent call last):
-  File "/tmp/steward/run/w2544/p.py", line 53, in <module>
-    with ThreadPoolExecutor(6) as e:L=list(e.map(f,I))
-                                      ~~~~^^^^^^^^^^^^
-  File "/root/.local/share/uv/python/cpython-3.14.6-linux-x86_64-gnu/lib/python3.14/concurrent/futures/_base.py", line 645, in result_iterator
-    yield _result_or_cancel(fs.pop())
-          ~~~~~~~~~~~~~~~~~^^^^^^^^^^
-  File "/root/.local/share/uv/python/cpython-3.14.6-linux-x86_64-gnu/lib/python3.14/concurrent/futures/_base.py", line 312, in _result_or_cancel
-    return fut.result(timeout)
-           ~~~~~~~~~~^^^^^^^^^
-  File "/root/.local/share/uv/python/cpython-3.14.6-linux-x86_64-gnu/lib/python3.14/concurrent/futures/_base.py", line 454, in result
-    return self.__get_result()
-           ~~~~~~~~~~~~~~~~~^^
-  File "/root/.local/share/uv/python/cpython-3.14.6-linux-x86_64-gnu/lib/python3.14/concurrent/futures/_base.py", line 396, in __get_result
-    raise self._exception
-  File "/root/.local/share/uv/python/cpython-3.14.6-linux-x86_64-gnu/lib/python3.14/concurrent/futures/thread.py", line 86, in run
-    result = ctx.run(self.task)
-  File "/root/.local/share/uv/python/cpython-3.14.6-linux-x86_64-gnu/lib/python3.14/concurrent/futures/thread.py", line 73, in run
-    return fn(*args, **kwargs)
-  File "/tmp/steward/run/w2544/p.py", line 48, in f
-    g=tc([S+b,'--tcl-version',V,p]);return k,('ok' if g[:2]==w[:2] else 'BAD'),(w,g)
-  File "/tmp/steward/run/w2544/p.py", line 42, in tc
-    try:r=subprocess.run(c,capture_output=True,text=True,timeout=10)
-          ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/root/.local/share/uv/python/cpython-3.14.6-linux-x86_64-gnu/lib/python3.14/subprocess.py", line 555, in run
-    with Popen(*popenargs, **kwargs) as process:
-         ~~~~~^^^^^^^^^^^^^^^^^^^^^^
-  File "/root/.local/share/uv/python/cpython-3.14.6-linux-x86_64-gnu/lib/python3.14/subprocess.py", line 1039, in __init__
-    self._execute_child(args, executable, preexec_fn, close_fds,
-    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-                        pass_fds, cwd, env,
-                        ^^^^^^^^^^^^^^^^^^^
-    ...<5 lines>...
-                        gid, gids, uid, umask,
-                        ^^^^^^^^^^^^^^^^^^^^^^
-                        start_new_session, process_group)
-                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/root/.local/share/uv/python/cpython-3.14.6-linux-x86_64-gnu/lib/python3.14/subprocess.py", line 1990, in _execute_child
-    raise child_exception_type(errno_num, err_msg, err_filename)
-FileNotFoundError: [Errno 2] No such file or directory: '/tmp/steward/bin/tclvm-p3'
-[exit 1, 3 s]
+8.5 p3 632 90 skip 0 wrong 8 {'A.brq': 1, 'A.brl': 1, 'P.0': 1, 'P.5': 1, 'P.7': 1, 'E.0': 1, 'E.10': 1, 'E.14': 1}
+[exit 0, 11 s]

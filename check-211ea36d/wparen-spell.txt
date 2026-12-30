@@ -1,0 +1,148 @@
+8.4 p4m wrong 42 errors 42
+8.4 p3 wrong 0 errors 0
+  WORSE than p3 42
+     ("08") in $x eq $b ? "y" : %s want 0:<08> got 1:expected integer but got "08" (looks like i
+     ("08") in $x eq $b ? %s : %s want 0:<08> got 1:expected integer but got "08" (looks like i
+     (("08")) in $x eq $b ? "y" : %s want 0:<08> got 1:expected integer but got "08" (looks like i
+     (("08")) in $x eq $b ? %s : %s want 0:<08> got 1:expected integer but got "08" (looks like i
+     ({08}) in $x eq $b ? "y" : %s want 0:<08> got 1:expected integer but got "08" (looks like i
+     ({08}) in $x eq $b ? %s : %s want 0:<08> got 1:expected integer but got "08" (looks like i
+     ("09") in $x eq $b ? "y" : %s want 0:<09> got 1:expected integer but got "09" (looks like i
+     ("09") in $x eq $b ? %s : %s want 0:<09> got 1:expected integer but got "09" (looks like i
+     (("09")) in $x eq $b ? "y" : %s want 0:<09> got 1:expected integer but got "09" (looks like i
+     (("09")) in $x eq $b ? %s : %s want 0:<09> got 1:expected integer but got "09" (looks like i
+     ({09}) in $x eq $b ? "y" : %s want 0:<09> got 1:expected integer but got "09" (looks like i
+     ({09}) in $x eq $b ? %s : %s want 0:<09> got 1:expected integer but got "09" (looks like i
+     ("0o17") in $x eq $b ? "y" : %s want 0:<0o17> got 1:syntax error in expression "$x eq 5 ? "y" :
+     ("0o17") in $x eq $b ? %s : %s want 0:<0o17> got 1:syntax error in expression "$x eq 5 ? (0o17
+     (("0o17")) in $x eq $b ? "y" : %s want 0:<0o17> got 1:syntax error in expression "$x eq 5 ? "y" :
+     (("0o17")) in $x eq $b ? %s : %s want 0:<0o17> got 1:syntax error in expression "$x eq 5 ? (0o17
+     ({0o17}) in $x eq $b ? "y" : %s want 0:<0o17> got 1:syntax error in expression "$x eq 5 ? "y" :
+     ({0o17}) in $x eq $b ? %s : %s want 0:<0o17> got 1:syntax error in expression "$x eq 5 ? (0o17
+     ("0b11") in $x eq $b ? "y" : %s want 0:<0b11> got 1:syntax error in expression "$x eq 5 ? "y" :
+     ("0b11") in $x eq $b ? %s : %s want 0:<0b11> got 1:syntax error in expression "$x eq 5 ? (0b11
+     (("0b11")) in $x eq $b ? "y" : %s want 0:<0b11> got 1:syntax error in expression "$x eq 5 ? "y" :
+     (("0b11")) in $x eq $b ? %s : %s want 0:<0b11> got 1:syntax error in expression "$x eq 5 ? (0b11
+     ({0b11}) in $x eq $b ? "y" : %s want 0:<0b11> got 1:syntax error in expression "$x eq 5 ? "y" :
+     ({0b11}) in $x eq $b ? %s : %s want 0:<0b11> got 1:syntax error in expression "$x eq 5 ? (0b11
+     ("1_0") in $x eq $b ? "y" : %s want 0:<1_0> got 1:syntax error in expression "$x eq 5 ? "y" :
+     ("1_0") in $x eq $b ? %s : %s want 0:<1_0> got 1:syntax error in expression "$x eq 5 ? (1_0)
+     (("1_0")) in $x eq $b ? "y" : %s want 0:<1_0> got 1:syntax error in expression "$x eq 5 ? "y" :
+     (("1_0")) in $x eq $b ? %s : %s want 0:<1_0> got 1:syntax error in expression "$x eq 5 ? (1_0)
+     ({1_0}) in $x eq $b ? "y" : %s want 0:<1_0> got 1:syntax error in expression "$x eq 5 ? "y" :
+     ({1_0}) in $x eq $b ? %s : %s want 0:<1_0> got 1:syntax error in expression "$x eq 5 ? (1_0)
+     ("0d9") in $x eq $b ? "y" : %s want 0:<0d9> got 1:syntax error in expression "$x eq 5 ? "y" :
+     ("0d9") in $x eq $b ? %s : %s want 0:<0d9> got 1:syntax error in expression "$x eq 5 ? (0d9)
+     (("0d9")) in $x eq $b ? "y" : %s want 0:<0d9> got 1:syntax error in expression "$x eq 5 ? "y" :
+     (("0d9")) in $x eq $b ? %s : %s want 0:<0d9> got 1:syntax error in expression "$x eq 5 ? (0d9)
+     ({0d9}) in $x eq $b ? "y" : %s want 0:<0d9> got 1:syntax error in expression "$x eq 5 ? "y" :
+     ({0d9}) in $x eq $b ? %s : %s want 0:<0d9> got 1:syntax error in expression "$x eq 5 ? (0d9)
+     ("1e400") in $x eq $b ? "y" : %s want 0:<1e400> got 1:floating-point value too large to represent
+     ("1e400") in $x eq $b ? %s : %s want 0:<1e400> got 1:floating-point value too large to represent
+     (("1e400")) in $x eq $b ? "y" : %s want 0:<1e400> got 1:floating-point value too large to represent
+     (("1e400")) in $x eq $b ? %s : %s want 0:<1e400> got 1:floating-point value too large to represent
+8.5 p4m wrong 24 errors 24
+8.5 p3 wrong 78 errors 6
+  WORSE than p3 24
+     ("08") in $x eq $b ? "y" : %s want 0:<08> got 1:invalid bareword "08"
+in expression "$x eq 
+     ("08") in $x eq $b ? %s : %s want 0:<08> got 1:invalid bareword "08"
+in expression "$x eq 
+     (("08")) in $x eq $b ? "y" : %s want 0:<08> got 1:invalid bareword "08"
+in expression "$x eq 
+     (("08")) in $x eq $b ? %s : %s want 0:<08> got 1:invalid bareword "08"
+in expression "$x eq 
+     ({08}) in $x eq $b ? "y" : %s want 0:<08> got 1:invalid bareword "08"
+in expression "$x eq 
+     ({08}) in $x eq $b ? %s : %s want 0:<08> got 1:invalid bareword "08"
+in expression "$x eq 
+     ("09") in $x eq $b ? "y" : %s want 0:<09> got 1:invalid bareword "09"
+in expression "$x eq 
+     ("09") in $x eq $b ? %s : %s want 0:<09> got 1:invalid bareword "09"
+in expression "$x eq 
+     (("09")) in $x eq $b ? "y" : %s want 0:<09> got 1:invalid bareword "09"
+in expression "$x eq 
+     (("09")) in $x eq $b ? %s : %s want 0:<09> got 1:invalid bareword "09"
+in expression "$x eq 
+     ({09}) in $x eq $b ? "y" : %s want 0:<09> got 1:invalid bareword "09"
+in expression "$x eq 
+     ({09}) in $x eq $b ? %s : %s want 0:<09> got 1:invalid bareword "09"
+in expression "$x eq 
+     ("1_0") in $x eq $b ? "y" : %s want 0:<1_0> got 1:invalid bareword "1_0"
+in expression "$x eq
+     ("1_0") in $x eq $b ? %s : %s want 0:<1_0> got 1:invalid bareword "1_0"
+in expression "$x eq
+     (("1_0")) in $x eq $b ? "y" : %s want 0:<1_0> got 1:invalid bareword "1_0"
+in expression "$x eq
+     (("1_0")) in $x eq $b ? %s : %s want 0:<1_0> got 1:invalid bareword "1_0"
+in expression "$x eq
+     ({1_0}) in $x eq $b ? "y" : %s want 0:<1_0> got 1:invalid bareword "1_0"
+in expression "$x eq
+     ({1_0}) in $x eq $b ? %s : %s want 0:<1_0> got 1:invalid bareword "1_0"
+in expression "$x eq
+     ("0d9") in $x eq $b ? "y" : %s want 0:<0d9> got 1:invalid bareword "0d9"
+in expression "$x eq
+     ("0d9") in $x eq $b ? %s : %s want 0:<0d9> got 1:invalid bareword "0d9"
+in expression "$x eq
+     (("0d9")) in $x eq $b ? "y" : %s want 0:<0d9> got 1:invalid bareword "0d9"
+in expression "$x eq
+     (("0d9")) in $x eq $b ? %s : %s want 0:<0d9> got 1:invalid bareword "0d9"
+in expression "$x eq
+     ({0d9}) in $x eq $b ? "y" : %s want 0:<0d9> got 1:invalid bareword "0d9"
+in expression "$x eq
+     ({0d9}) in $x eq $b ? %s : %s want 0:<0d9> got 1:invalid bareword "0d9"
+in expression "$x eq
+8.6 p4m wrong 24 errors 24
+8.6 p3 wrong 78 errors 6
+  WORSE than p3 24
+     ("08") in $x eq $b ? "y" : %s want 0:<08> got 1:invalid bareword "08"
+in expression "$x eq 
+     ("08") in $x eq $b ? %s : %s want 0:<08> got 1:invalid bareword "08"
+in expression "$x eq 
+     (("08")) in $x eq $b ? "y" : %s want 0:<08> got 1:invalid bareword "08"
+in expression "$x eq 
+     (("08")) in $x eq $b ? %s : %s want 0:<08> got 1:invalid bareword "08"
+in expression "$x eq 
+     ({08}) in $x eq $b ? "y" : %s want 0:<08> got 1:invalid bareword "08"
+in expression "$x eq 
+     ({08}) in $x eq $b ? %s : %s want 0:<08> got 1:invalid bareword "08"
+in expression "$x eq 
+     ("09") in $x eq $b ? "y" : %s want 0:<09> got 1:invalid bareword "09"
+in expression "$x eq 
+     ("09") in $x eq $b ? %s : %s want 0:<09> got 1:invalid bareword "09"
+in expression "$x eq 
+     (("09")) in $x eq $b ? "y" : %s want 0:<09> got 1:invalid bareword "09"
+in expression "$x eq 
+     (("09")) in $x eq $b ? %s : %s want 0:<09> got 1:invalid bareword "09"
+in expression "$x eq 
+     ({09}) in $x eq $b ? "y" : %s want 0:<09> got 1:invalid bareword "09"
+in expression "$x eq 
+     ({09}) in $x eq $b ? %s : %s want 0:<09> got 1:invalid bareword "09"
+in expression "$x eq 
+     ("1_0") in $x eq $b ? "y" : %s want 0:<1_0> got 1:invalid bareword "1_0"
+in expression "$x eq
+     ("1_0") in $x eq $b ? %s : %s want 0:<1_0> got 1:invalid bareword "1_0"
+in expression "$x eq
+     (("1_0")) in $x eq $b ? "y" : %s want 0:<1_0> got 1:invalid bareword "1_0"
+in expression "$x eq
+     (("1_0")) in $x eq $b ? %s : %s want 0:<1_0> got 1:invalid bareword "1_0"
+in expression "$x eq
+     ({1_0}) in $x eq $b ? "y" : %s want 0:<1_0> got 1:invalid bareword "1_0"
+in expression "$x eq
+     ({1_0}) in $x eq $b ? %s : %s want 0:<1_0> got 1:invalid bareword "1_0"
+in expression "$x eq
+     ("0d9") in $x eq $b ? "y" : %s want 0:<0d9> got 1:invalid bareword "0d9"
+in expression "$x eq
+     ("0d9") in $x eq $b ? %s : %s want 0:<0d9> got 1:invalid bareword "0d9"
+in expression "$x eq
+     (("0d9")) in $x eq $b ? "y" : %s want 0:<0d9> got 1:invalid bareword "0d9"
+in expression "$x eq
+     (("0d9")) in $x eq $b ? %s : %s want 0:<0d9> got 1:invalid bareword "0d9"
+in expression "$x eq
+     ({0d9}) in $x eq $b ? "y" : %s want 0:<0d9> got 1:invalid bareword "0d9"
+in expression "$x eq
+     ({0d9}) in $x eq $b ? %s : %s want 0:<0d9> got 1:invalid bareword "0d9"
+in expression "$x eq
+9.0 p4m wrong 0 errors 0
+9.0 p3 wrong 114 errors 6
+  WORSE than p3 0

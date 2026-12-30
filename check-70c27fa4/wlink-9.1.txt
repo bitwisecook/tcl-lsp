@@ -1,0 +1,33 @@
+$ (cd run/wlink; python3 p.py 9.1 p7c p7b)
+9.1 400 programs, stopped in tclsh 0
+vm p7c wrong 94 crash 0
+vm p7b wrong 94 crash 0
+  WORSE than p7b 0 [] better 0
+     26 00015 ga=(1 2 k l) h=2 ::g=1 ::h=2 | 2 k l) h=2 ::g=1 ::h=2 ::ns::w=5
+     17 00085 namespace "nope" not found in "::" <TCL | namespace "nope" not found <NONE>
+     9 00024 can't set "a(k)": variable isn't array <TCL | can't set "a(k)": variable isn't array <TCL
+     5 00000 namespace "nope" not found in "::ns" <TCL | namespace "nope" not found <NONE>
+     3 00011 namespace "ns" not found in "::ns" <TCL | namespace "ns" not found <NONE>
+     3 00025 can't set "arr(k)": variable isn't array <TCL | can't set "arr(k)": variable isn't array <TCL
+     3 00134 g=1 ::g=1 ::h=2 ::ns::w=5 | ::g=1 ::h=2 ::ns::w=5
+     3 00267 ::g=1 ::h=2 ::ns::w=5 | ::h=2 ::ns::w=5
+     2 00094 k) g=1 h=2 ::g=1 ::h=2 ::ns::w=5 | k) h=2 ::g=1 ::h=2 ::ns::w=5
+     2 00100 arr=1 ::g=1 ::h=2 ::ns::w=5 | arr=1 ga=(1 2 k l) ::g=1 ::h=2
+     2 00154 g=1 ga=(1 2 k l) ::g=1 ::h=2 | ga=(1 2 k l) ::g=1 ::h=2 ::ns::w=5
+     2 00191 ga=(1 2 k l) h=2 ::g=1 ::h=2 | 2 k l) h=2 ::g=1 ::h=2 ::ns::w=6
+rs p7c wrong 136 crash 0
+rs p7b wrong 266 crash 0
+  WORSE than p7b 0 [] better 130
+     15 00015 can't define "a(k)": name refers to an | can't define "a(k)": name refers to an
+     13 00005 can't unset "g": no such variable <TCL | can't unset "g": no such variable <TCL
+     13 00016 bad variable name "arr(k)": can't create a | <NONE>
+     11 00121 bad variable name "a(k)": can't create a | <NONE>
+     10 00008 bad variable name "ga(k)": can't create a | <NONE>
+     9 00004 can't define "ga(k)": name refers to an | can't define "ga(k)": name refers to an
+     9 00133 can't read "w": no such variable <TCL | can't read "w": no such variable <TCL
+     6 00173 can't define "arr(k)": name refers to an | can't define "arr(k)": name refers to an
+     6 00190 can't create "q::a": parent namespace doesn't exist | <NONE>
+     3 00116 can't unset "b": no such variable <TCL | can't unset "b": no such variable <TCL
+     3 00174 variable "::ns::w" already exists <TCL UPVAR EXISTS> | <NONE>
+     3 00219 a args b arr <NONE> | a args arr b <NONE>
+[exit 0, 103 s]

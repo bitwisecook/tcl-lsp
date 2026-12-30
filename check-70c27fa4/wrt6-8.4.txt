@@ -1,0 +1,8 @@
+$ (cd run/wrt; python3 p.py 6/24 vm-p7c vm-p7b rs-p7c rs-p7b)
+8.4 7199 300 skip 0
+  vm-p7c wrong 12 [('C.lsort -integer', 1), ('C.lsort -real', 1), ('C.namespace children', 1), ('C.namespace parent', 1), ('C.linsert {a b c}', 1), ('E.0', 1), ('E.4', 1), ('E.5', 1), ('E.6', 1), ('E.7', 1), ('E.10', 1), ('U.bg', 1)]
+  vm-p7b wrong 12 [('C.lsort -integer', 1), ('C.lsort -real', 1), ('C.namespace children', 1), ('C.namespace parent', 1), ('C.linsert {a b c}', 1), ('E.0', 1), ('E.4', 1), ('E.5', 1), ('E.6', 1), ('E.7', 1), ('E.10', 1), ('U.bg', 1)]
+  rs-p7c wrong 13 [('C.lsort -integer', 1), ('C.lsort -real', 1), ('C.namespace children', 1), ('C.namespace parent', 1), ('C.linsert {a b c}', 1), ('E.0', 1), ('E.4', 1), ('E.5', 1), ('E.6', 1), ('E.7', 1), ('E.10', 1), ('U.tr', 1), ('U.bg', 1)]
+  rs-p7b wrong 13 [('C.lsort -integer', 1), ('C.lsort -real', 1), ('C.namespace children', 1), ('C.namespace parent', 1), ('C.linsert {a b c}', 1), ('E.0', 1), ('E.4', 1), ('E.5', 1), ('E.6', 1), ('E.7', 1), ('E.10', 1), ('U.tr', 1), ('U.bg', 1)]
+  worse than rs-p7b 0 []
+[exit 0, 75 s]

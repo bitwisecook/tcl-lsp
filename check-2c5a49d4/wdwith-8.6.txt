@@ -1,0 +1,14 @@
+$ (cd run/wdwith; python3 p.py 8.6 p4k p3 v227)
+8.6 4032 {'runs': 1022, 'raises': 2661, 'other': 349}
+p4k false 297 silent 262
+p3 false 297 silent 334
+v227 false 297 silent 334
+vs p3 raises LOST 0 {} {} {} {} {} []
+vs p3 raises NEW 72 {'proc': 24, 'proc0': 24, 'top': 24} {'arg': 9, 'cre': 9, 'cre0': 9, 'lit': 9, 'lit0': 9, 'nest': 9, 'set': 9, 'uns': 9} {'fe0': 72} {'-': 24, 'd': 24, 'i': 24} {'c': 24, 'i': 24, 'n': 24} ['proc.arg.fe0.-.c', 'proc.arg.fe0.d.i', 'proc.arg.fe0.i.n', 'proc.cre.fe0.-.c', 'proc.cre.fe0.d.i', 'proc.cre.fe0.i.n']
+vs p3 runs LOST 0 {} {} {} {} {} []
+vs p3 runs NEW 0 {} {} {} {} {} []
+vs v227 raises LOST 0 {} {} {} {} {} []
+vs v227 raises NEW 72 {'proc': 24, 'proc0': 24, 'top': 24} {'arg': 9, 'cre': 9, 'cre0': 9, 'lit': 9, 'lit0': 9, 'nest': 9, 'set': 9, 'uns': 9} {'fe0': 72} {'-': 24, 'd': 24, 'i': 24} {'c': 24, 'i': 24, 'n': 24} ['proc.arg.fe0.-.c', 'proc.arg.fe0.d.i', 'proc.arg.fe0.i.n', 'proc.cre.fe0.-.c', 'proc.cre.fe0.d.i', 'proc.cre.fe0.i.n']
+vs v227 runs LOST 0 {} {} {} {} {} []
+vs v227 runs NEW 0 {} {} {} {} {} []
+[exit 0, 224 s]

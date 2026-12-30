@@ -1,0 +1,3 @@
+$ (cd run/w3594; python3 sel.py 8.6 p4j)
+p4j selections 614 changed 572 wrong 0 []
+[exit 0, 1 s]

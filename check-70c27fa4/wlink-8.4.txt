@@ -1,0 +1,33 @@
+$ (cd run/wlink; python3 p.py 8.4 p7c p7b)
+8.4 400 programs, stopped in tclsh 0
+vm p7c wrong 206 crash 0
+vm p7b wrong 207 crash 0
+  WORSE than p7b 0 [] better 1
+     22 00024 wrong # args: should be "upvar ?level? | bad level "x" <NONE>
+     21 00002 wrong # args: should be "upvar ?level? | bad level "-1" <NONE>
+     18 00023 <NONE> | bad variable name "a(k)": can't create a
+     18 00090 expected integer but got "1a" <NONE> | bad level "1a" <NONE>
+     17 00022 <NONE> | bad variable name "ga(k)": can't create a
+     11 00003 expected integer but got "1a" <NONE> | bad level "1" <NONE>
+     10 00029 <NONE> | bad variable name "arr(k)": can't create a
+     8 00011 ga=(1 2 k l) h=2 ::g=1 ::h=2 | 2 k l) h=2 ::g=1 ::h=2 ::ns::w=5
+     6 00039 bad variable name "::g": upvar won't create | bad variable name "::g": can't create namespace
+     5 00001 wrong # args: should be "upvar ?level? | bad level "1" <NONE>
+     4 00162 bad variable name "a::b": upvar won't create | bad variable name "a::b": can't create namespace
+     3 00043 ::g=1 ::h=2 ::ns::w=5 | ::h=2 ::ns::w=5
+rs p7c wrong 199 crash 0
+rs p7b wrong 284 crash 0
+  WORSE than p7b 0 [] better 85
+     24 00024 wrong # args: should be "upvar ?level? | bad level "x" <NONE>
+     22 00002 wrong # args: should be "upvar ?level? | bad level "-1" <NONE>
+     19 00090 expected integer but got "1a" <NONE> | bad level "1a" <NONE>
+     15 00011 ga=(1 2 k l) h=2 ::g=1 ::h=2 | 2 k l) h=2 ::g=1 ::h=2 ::ns::w=5
+     11 00003 expected integer but got "1a" <NONE> | bad level "1" <NONE>
+     11 00023 <NONE> | bad variable name "a(k)": can't create a
+     10 00022 <NONE> | bad variable name "ga(k)": can't create a
+     7 00070 <NONE> | bad variable name "arr(k)": can't create a
+     6 00039 bad variable name "::g": upvar won't create | bad variable name "::g": can't create namespace
+     5 00001 wrong # args: should be "upvar ?level? | bad level "1" <NONE>
+     4 00052 bad variable name "q::a": upvar won't create | bad variable name "q::a": can't create namespace
+     4 00162 bad variable name "a::b": upvar won't create | bad variable name "a::b": can't create namespace
+[exit 0, 79 s]

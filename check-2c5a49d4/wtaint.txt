@@ -1,0 +1,5 @@
+$ (cd run/wtaint; python3 p.py p4k p3)
+p4k 864 warn w/o flow 70 {'app': 7, 'aset': 17, 'dyn': 15, 'foreach': 4, 'lapp': 7, 'lass': 7, 'otht': 7, 'clr': 6} silent with flow 36 {'appj': 3, 'asetc': 9, 'dync': 9, 'proc': 15} {'tm': 3, 'ev': 9, 'loop': 9, 'pl': 9, 'evif': 3, 'sub': 3}
+p3 864 warn w/o flow 70 {'app': 7, 'aset': 17, 'dyn': 15, 'foreach': 4, 'lapp': 7, 'lass': 7, 'otht': 7, 'clr': 6} silent with flow 36 {'appj': 3, 'asetc': 9, 'dync': 9, 'proc': 15} {'tm': 3, 'ev': 9, 'loop': 9, 'pl': 9, 'evif': 3, 'sub': 3}
+vs p3 ADDED 0 [] GONE 0 [] 0 with flow
+[exit 0, 47 s]

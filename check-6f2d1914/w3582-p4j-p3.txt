@@ -1,0 +1,23 @@
+$ (cd run/w3582; python3 p.py 8.6 p4j p3)
+8.6 200 fail 0
+p4j wrong []
+   ('E002', 'badargs') {'class.short': 2, 'class.full': 2, 'class.abs': 2, 'class.imp': 2, 'obj.short': 2, 'obj.full': 2, 'obj.abs': 2, 'obj.imp': 2}
+   ('W111', 'cat') {'obj.full': 1, 'obj.abs': 1}
+   ('W210', 'unset') {'class.short': 1, 'class.full': 1, 'class.abs': 1, 'obj.short': 1, 'obj.full': 1, 'obj.abs': 1}
+   ('W220', 'cat') {'class.short': 1, 'class.full': 1, 'class.abs': 1, 'obj.short': 1, 'obj.full': 1, 'obj.abs': 1}
+   ('W308', 'badargs') {'class.local': 2}
+   ('W308', 'cat') {'class.local': 2}
+   ('W308', 'ok') {'class.local': 2}
+   ('W308', 'unset') {'class.local': 2}
+   ('W308', 'upv') {'class.local': 2}
+p3 wrong []
+   ('E002', 'badargs') {'class.short': 2, 'class.full': 2, 'class.abs': 2, 'class.imp': 2, 'obj.short': 2, 'obj.full': 2, 'obj.abs': 2, 'obj.imp': 2}
+   ('W111', 'cat') {'obj.full': 1, 'obj.abs': 1}
+   ('W210', 'unset') {'class.short': 1, 'class.full': 1, 'class.abs': 1, 'obj.short': 1, 'obj.full': 1, 'obj.abs': 1}
+   ('W220', 'cat') {'class.short': 1, 'class.full': 1, 'class.abs': 1, 'obj.short': 1, 'obj.full': 1, 'obj.abs': 1}
+   ('W308', 'badargs') {'class.local': 2}
+   ('W308', 'cat') {'class.local': 2}
+   ('W308', 'ok') {'class.local': 2}
+   ('W308', 'unset') {'class.local': 2}
+   ('W308', 'upv') {'class.local': 2}
+[exit 0, 213 s]

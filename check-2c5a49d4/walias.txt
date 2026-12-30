@@ -1,0 +1,5 @@
+$ (cd run/walias; python3 p.py p4k p3)
+3612 {'p4k': 1138, 'p3': 1138}
+ADDED vs p3 0
+LOST vs p3 0
+[exit 0, 197 s]
