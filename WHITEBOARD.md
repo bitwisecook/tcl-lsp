@@ -1425,7 +1425,7 @@ The pool is empty: every open issue has an owner. This table is the complete lis
 | 09 | — | #3669 |
 | 10 | — | — |
 | 11 | — | #3008 #3659 #3719 #3730 |
-| 12 | #3650 #3738 | #3701 |
+| 12 | #3738 | #3701 |
 | 13 | #3702 #3703 #3704 #3705 #3706 #3707 #3708 #3709 #3710 #3711 #3712 #3713 | #3014 #3714 #3715 #3735 |
 | 14 | — | #2551 #3010 #3692 |
 | 15 | — | — |
@@ -1477,12 +1477,12 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-30T22:33Z on `rust` `a059a8b845`. The titles with "(2.2.8)" decide what blocks 2.2.8: 27 of 121 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693) were merged at 11:36Z, 6 (#3727) at 17:36Z, 7 (#3732) at 22:02Z.** 8 opens next.
+Checked 2026-12-30T22:57Z on `rust` `a059a8b845`. The titles with "(2.2.8)" decide what blocks 2.2.8: 17 of 83 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693) were merged at 11:36Z, 6 (#3727) at 17:36Z, 7 (#3732) at 22:02Z.** 8 opens next.
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | 7 merged, its issues being replayed; 8 (`b4fb1abdb5`) checked; 9 (`b2d80a1bbd`) checked, waits for the `[list …]` repair | #3503: draft, on hold | Merges 7, replays, 8, 9 |
-| 01 | active | #3593 (stored bodies) in 7 | — | 7 |
+| 00 | active | 7 merged and its issues closed. 8's repair is being checked: some returned objects still get a wrong class. 9 (`b2d80a1bbd`) checked, waits for the `[list …]` repair | #3503: draft, on hold | Merges 8, then 9 |
+| 01 | active | #3593 (stored bodies) merged in 7 | — | — |
 | 02 | active | Lost W210 for scripts built by `[list …]`, for 9; #3729 and #3734 for 10 | — | 9 and 10 |
 | 03 | active | #3691 in 7; #3675 ready for 9 (`70fe16279b`) | — | 7 and 9 |
 | 04 | active | #3736 (taint in tcltest files) for 10 | — | 10 |
@@ -1491,7 +1491,7 @@ Checked 2026-12-30T22:33Z on `rust` `a059a8b845`. The titles with "(2.2.8)" deci
 | 07 | active | tcltest F | — | 10 |
 | 08 | active | tcltest E; #3720 and #3721 ready for 9 (`e421767c36`); #3722 after the release | — | 9 and 10 |
 | 09 | active | Issues of 4 and 5 replayed | — | 7 and 9 |
-| 10, 12, 16 | active | Replays of 7; #2978 (loading) for 10 | — | 10 |
+| 10, 12, 16 | active | #3738 (`clock` with the 8.5 library) and the version check of the macOS release build, both chunk 12; #2978 (loading), chunk 16 | — | 10 |
 | 11 | active | #3719 ready for 9 (`e06ccea332`); #3730 | — | 9 |
 | 13 | active | #3702 to #3715 and #3735 ready for 10 (`e7dec0db0c`) | — | 10 |
 | 14 | active | Rename of procedures, namespaces and variables (#3692) | — | 10 |
@@ -1499,14 +1499,14 @@ Checked 2026-12-30T22:33Z on `rust` `a059a8b845`. The titles with "(2.2.8)" deci
 | 17 | active | #2978 in 7; #2546 and #2950 after the release | — | 7 |
 | 18 | active | Replays the other issues of #3727; #3090 after the release | #3090: conflicts | 7 |
 | tcltest | active | A in 7, C and D in 9, E and F in 10 | — | 9 and 10 |
-| TclOO | active | 8 at `b4fb1abdb5`, full run without a failure; needless refusals for 10 (#3731) | — | Opens 8 |
+| TclOO | active | Repairs the classes of returned objects in 8; needless refusals for 10 (#3731) | #3737 `a8c139d6ab`: changes needed, no merge at this head | 8, then 10 |
 
 ## Chunks
 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (on the maintainer's Mac) / Opus / project thread of James (takes over from session_017u5g3M54Ux3THkRMpJ3oSg)
 - State: active, resumed from the handoff below
-- Last check-in: 2026-12-30T22:04Z
+- Last check-in: 2026-12-30T22:57Z
 - Synced to rust at: `a059a8b845`
 - **State, 2026-12-24T11:21Z.** #3402 merged and accepted (564 older and 1,080 new iRules, none wrong; 267 of the 564 wrong before it). Comparison builds: `08636d0f1`, `b1337f041` and v2.2.7. All earlier merges up to #3392 and #3410 are accepted. My program sets: `notes/release-2.2.8/validation/steward/` on the audit branch. **To do:** each merge as it comes; tracker rows from #3228 on; then freeze, RC and replay.
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
