@@ -881,3 +881,23 @@ fn did_rename_files_retires_the_old_path_and_keeps_source_rehoming() {
         "after the rename the re-homed definition must follow the file",
     );
 }
+
+#[test]
+fn the_mapped_name_in_a_script_word_renames_its_command() {
+    let source = "namespace eval n {
+    proc work {x} {return $x}
+    namespace ensemble create -map {go work}
+}
+eval {n go a}
+";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, source);
+    let edits = rename_edits(&lsp.rename(&uri, 4, 9, "fresh"));
+    let mut lines: Vec<u64> = edits[&uri]
+        .iter()
+        .filter_map(|edit| edit["range"]["start"]["line"].as_u64())
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [1, 2]);
+}
