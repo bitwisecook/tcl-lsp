@@ -128,7 +128,6 @@ impl UnseenSite {
 /// Code the module cannot see, for one function: each site where it may run
 /// and the function's own computed-name accesses. Built once with the
 /// [`crate::compilation_unit::FunctionUnit`]; read through [`Self::view`].
-#[allow(clippy::struct_excessive_bools)] // Independent facts of a body, not a state machine.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct UnseenEffects {
     /// Nothing was read: every query answers that unseen code may run and
@@ -147,11 +146,10 @@ pub struct UnseenEffects {
     /// that spells every name it writes: such a script may write another
     /// name only if code the module cannot see shadows one of its commands
     /// in the caller's namespace
-    /// ([`crate::cfg::Function::caller_frame_unspelled_writes`]).
+    /// ([`crate::cfg::CalleeNames::unspelled_writes`]).
     spelled_writes_only: bool,
-    /// Code run in another frame may read a global only a value spells
-    /// ([`crate::cfg::Function::callee_reads_by_value`]).
-    callee_reads_by_value: bool,
+    /// [`crate::cfg::Function::callee_names`].
+    callee_names: crate::cfg::CalleeNames,
     /// Where a script that is run-time data is all that may write another
     /// name; none where something else may.
     scripts: Option<UnspelledSites>,
@@ -362,7 +360,7 @@ impl UnseenEffects {
             sites,
             diagnostic_call_sites,
             by_name,
-            callee_reads_by_value: cfg.callee_reads_by_value,
+            callee_names: cfg.callee_names,
             spelled_writes_only: by_name.writes && !unspelled.anywhere,
             scripts: (!unspelled.elsewhere)
                 .then(|| UnspelledSites::of_opaque_scripts(cfg))
@@ -575,7 +573,7 @@ impl<'a> UnseenView<'a> {
     #[must_use]
     pub const fn may_read_by_name(self) -> bool {
         self.effects.by_name.reads
-            || (matches!(self.policy, Policy::Sound) && self.effects.callee_reads_by_value)
+            || (matches!(self.policy, Policy::Sound) && self.effects.callee_names.reads_by_value)
     }
 
     /// Whether the function itself may write a variable whose name it

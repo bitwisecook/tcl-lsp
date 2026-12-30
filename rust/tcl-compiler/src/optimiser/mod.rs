@@ -358,6 +358,15 @@ impl<'a> PassContext<'a> {
         self.optimisations.push(opt);
     }
 
+    /// Whether the command at `span` holds an expression that is left as it is
+    /// written ([`tcl_syntax::expr::parser::chooses_a_grouped_spelling`]).
+    #[must_use]
+    pub(crate) fn keeps_the_expression_at(&self, span: tcl_lexer::Span) -> bool {
+        self.source
+            .get(helpers::spans::full_rewrite_span(self.source, span).as_range())
+            .is_some_and(tcl_syntax::expr::parser::chooses_a_grouped_spelling)
+    }
+
     /// The fold inputs a rewrite evaluates under: this context's registry
     /// (the process default without one), its dialect, and the whole-module
     /// trust stance every rewrite re-proves under.
