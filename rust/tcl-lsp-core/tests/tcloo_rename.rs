@@ -274,3 +274,23 @@ fn a_variable_that_a_procedure_of_the_definition_gets() {
         "proc ::oo::define::accessor a {uplevel 1 [list method $a {} \"my variable $a; return \\$$a\"]}\noo::class create C {\n    accessor p\n    constructor {} {my variable |p; set p 1}\n}\nputs [[C new] p]\n",
     );
 }
+
+#[test]
+fn a_call_in_a_word_that_goes_on_after_the_bracket() {
+    for (inside, outside) in [
+        ("return [my #draw#]2", "puts [$w #draw#][$w two]"),
+        (
+            "return [my #draw#][my #draw#]",
+            "puts [$w #draw#][$w #draw#]",
+        ),
+        (
+            "return [string length [my #draw#]3][my #draw#]",
+            "puts [list [$w #draw#]x [$w #draw#]$w]",
+        ),
+    ] {
+        changes(&format!(
+            "oo::class create Widget {{method #draw# {{}} {{return d}}; method two {{}} {{{inside}}}}}\n\
+             set w [Widget new]\n{outside}\n"
+        ));
+    }
+}
