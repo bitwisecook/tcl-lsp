@@ -1,0 +1,60 @@
+## 3640
+  C        0.01s 5000 284 | 20000 1041 | 80000 3729 
+  r6 vm   13.89s 5000 28276 | 20000 383155 | 80000 13390475 
+  r6 rs    0.30s 5000 17002 | 20000 48004 | 80000 191132 
+  t7 vm    0.17s 5000 5824 | 20000 22894 | 80000 91436 
+  t7 rs    0.32s 5000 18068 | 20000 48454 | 80000 193233 
+## 3640arr
+  C        0.01s 5000 310 | 20000 1093 | 80000 4329 
+  r6 vm   13.98s 5000 29076 | 20000 379338 | 80000 13516077 
+  r6 rs    0.28s 5000 17573 | 20000 50596 | 80000 191425 
+  t7 vm    0.18s 5000 7050 | 20000 26734 | 80000 107730 
+  t7 rs    0.29s 5000 17059 | 20000 50858 | 80000 198227 
+## 3640shared
+  C        0.01s a b c|a b 
+  r6 vm    0.06s a b c|a b 
+  r6 rs    0.02s a b c|a b 
+  t7 vm    0.04s a b c|a b 
+  t7 rs    0.02s a b c|a b 
+## 3641
+  C        0.01s 200 0.1295 | 2000 0.124 | 20000 0.233 
+  r6 vm    1.86s 200 10.0165 | 2000 25.141 | 20000 247.9175 
+  r6 rs    0.56s 200 9.6 | 2000 29.779 | 20000 174.0135 
+  t7 vm    0.13s 200 7.2665 | 2000 7.317 | 20000 7.2025 
+  t7 rs    0.15s 200 9.501 | 2000 7.9345 | 20000 8.075 
+## 3641set
+  C        0.01s 6306 
+  r6 vm   40.21s 40140103 
+  r6 rs    0.18s 150323 
+  t7 vm    0.08s 36039 
+  t7 rs    0.14s 120409 
+## 3645
+  C        0.01s 153 | 7 | 6 
+  r6 vm    0.06s 1891 | 456 | 390 
+  r6 rs    0.05s 19663 | 5125 | 27 
+  t7 vm    0.04s 1387 | 349 | 401 
+  t7 rs    0.02s 810 | 59 | 72 
+## 3645ev
+  C        0.01s wrong # args: should be "string length string" |     while executing | "string length" |     ("after" script) wrong # args: should be "string length string" ;     while e
+  r6 vm    0.06s wrong # args: should be "string length string" |     while executing | "string length" |     ("after" script) wrong # args: should be "string length string" ;     while e
+  r6 rs    0.04s  error: can't read "errorInfo": no such variable
+  t7 vm    0.04s wrong # args: should be "string length string" |     while executing | "string length" |     ("after" script) wrong # args: should be "string length string" ;     while e
+  t7 rs    0.03s wrong # args: should be "string length string" |     while executing | "string length" |     ("after" script) wrong # args: should be "string length string" ;     while e
+## 3647
+  C        0.01s 1 
+  r6 vm    0.06s  invalid command name "timerate" ;     while executing ; "timerate {set x 1} 1 1" ;     inv
+  r6 rs    0.02s  error: invalid command name "timerate"
+  t7 vm    0.04s 1 
+  t7 rs    0.02s 1 
+## 3625
+  C        0.03s 255 microseconds per iteration | 15298 microseconds per iteration 
+  r6 vm    0.91s 125096 microseconds per iteration | 714852 microseconds per iteration 
+  r6 rs    0.06s 25175 microseconds per iteration | 7043 microseconds per iteration 
+  t7 vm    0.46s 1955 microseconds per iteration | 355645 microseconds per iteration 
+  t7 rs    0.03s 1482 microseconds per iteration | 8806 microseconds per iteration 
+## 3621
+  C        0.03s 2.6.1 
+  r6 vm    0.07s  can't find package tcltest ;     while executing ; "package require tcltest" ;     invoked
+  r6 rs    0.02s  error: can't find package tcltest
+  t7 vm    0.57s 2.6.1 
+  t7 rs    0.02s  error: can't find package tcltest

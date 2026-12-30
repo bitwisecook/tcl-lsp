@@ -1,0 +1,72 @@
+@@ 3008-1 tcl | r6: ok | s7: ok | C 8.6: 'example\n    while executing\n"error example"\n    (procedure "preceded" ' 
+@@ 3106-1 tcl | r6: ok | s7: ok | C 8.6: 'hi\n' 
+@@ 3143-1 tcl | r6: 8.4vm 8.4rs 8.5vm 8.5rs 8.6vm 8.6rs 9.0vm 9.0rs 9.1vm 9.1rs | s7: 8.4vm 8.4rs 8.5vm 8.5rs 8.6vm 8.6rs 9.0vm 9.0rs 9.1vm 9.1rs | C 8.6: '\n\n==== t1 d FAILED\n==== Contents of test case:\nregexp {a} a m(1); puts' 
+@@ 3147-1 tcl | r6: 8.4vm 8.4rs 8.5vm 8.5rs 8.6vm 8.6rs 9.0vm 9.0rs 9.1vm 9.1rs | s7: 8.4vm 8.4rs 8.5vm 8.5rs 8.6vm 8.6rs 9.0vm 9.0rs 9.1vm 9.1rs | C 8.6: '\n\n==== t2 d FAILED\n==== Contents of test case:\nputs $x\n---- Test gener' 
+@@ 3259-1 tcl | r6: ok | s7: ok | C 8.6: 'renamed: wrong # args: should be "ll2 list"\nqualified: wrong # args: s' 
+@@ 3267-1 tcl | r6: ok | s7: ok | C 8.6: '${a}\n${a} b\nx${a\n${a\n' 
+@@ 3573-1 tcl | r6: 8.6vm 9.0vm 9.1vm | s7: ok | C 8.6: '1:can\'t array set "a": variable isn\'t array\n' 
+@@ 3593-1 tcl | r6: ok | s7: ok | C 8.6: 'hello\n' 
+@@ 3615-1 tcl | r6: 8.6vm 9.0vm 9.1vm | s7: ok | C 8.6: 'made\n' err
+@@ 3616-1 tcl | r6: ok | s7: ok | C 8.6: 'red\n' 
+@@ 3620-1 tcl | r6: 8.4rs 8.5rs 8.6rs 9.0rs 9.1rs | s7: ok | C 8.6: '\n' 
+@@ 3622-1 tcl | r6: ok | s7: ok | C 8.6: '' err
+@@ 3625-1 tcl | r6: ok | s7: ok | C 8.6: '' err
+@@ 3628-1 tcl | r6: ok | s7: ok | C 8.6: '' err
+@@ 3628-2 tcl | r6: ok | s7: ok | C 8.6: '' err
+@@ 3628-3 tcl | r6: ok | s7: ok | C 8.6: '' 
+@@ 3628-4  | r6: ok | s7: ok | C 8.6: '' err
+@@ 3628-5 tcl | r6: ok | s7: ok | C 8.6: '' err
+@@ 3628-6 tcl | r6: ok | s7: ok | C 8.6: '' err
+@@ 3628-7 tcl | r6: ok | s7: ok | C 8.6: '' 
+@@ 3634-1 tcl | r6: 8.5vm 8.5rs 8.6vm 8.6rs 9.0vm 9.0rs 9.1vm 9.1rs | s7: ok | C 8.6: '{string length abc} enterstep\n{::tcl::string::length abc} enterstep\n{:' 
+@@ 3634-2  | r6: ok | s7: ok | C 8.6: '' err
+@@ 3634-3  | r6: ok | s7: ok | C 8.6: '' err
+@@ 3635-1 tcl | r6: 8.5vm 8.5rs 8.6vm 8.6rs 9.0vm 9.0rs 9.1vm 9.1rs | s7: ok | C 8.6: '1 invalid command name "::tcl::string::length"\n0 mineabc\n' 
+@@ 3635-2  | r6: ok | s7: ok | C 8.6: '' err
+@@ 3635-3  | r6: ok | s7: ok | C 8.6: '' err
+@@ 3639-1 tcl | r6: 8.5rs 8.6rs 9.0rs 9.1rs | s7: ok | C 8.6: '1.50\n' 
+@@ 3640-1 tcl | r6: 8.4vm 8.4rs 8.5vm 8.5rs 8.6vm 8.6rs 9.0vm 9.0rs 9.1vm 9.1rs | s7: 8.4vm 8.4rs 8.5vm 8.5rs 8.6vm 8.6rs 9.0vm 9.0rs 9.1vm 9.1rs | C 8.6: '5000 238\n20000 916\n80000 3665\n' 
+@@ 3641-1 tcl | r6: 8.5vm 8.5rs 8.6vm 8.6rs 9.0vm 9.0rs 9.1vm 9.1rs | s7: 8.5vm 8.5rs 8.6vm 8.6rs 9.0vm 9.0rs 9.1vm 9.1rs | C 8.6: '200 0.09\n2000 0.0865\n20000 0.21\n' 
+@@ 3645-1 tcl | r6: 8.4vm 8.4rs 8.5rs 8.6rs 9.0rs 9.1rs | s7: 8.4vm 8.4rs | C 8.6: 'wrong # args: should be "string length string"\n    while executing\n"st' 
+@@ 3647-1 tcl | r6: 8.6vm 8.6rs | s7: ok | C 8.6: '1\n' 
+@@ 3650-1  | r6: ok | s7: ok | C 8.6: '' err
+@@ 3651-1 tcl | r6: ok | s7: ok | C 8.6: 'Ozz\nOzz\n' 
+@@ 3653-1 tcl | r6: 8.4rs | s7: ok | C 8.6: '0:10 20\n' 
+@@ 3653-2 tcl | r6: 9.0rs 9.1rs | s7: ok | C 8.6: '' err
+@@ 3653-3 tcl | r6: 8.4rs 8.5rs 8.6rs 9.0rs 9.1rs | s7: ok | C 8.6: 'a(x) = 1\na(y) = 2\n' 
+@@ 3653-4 tcl | r6: 8.4rs | s7: ok | C 8.6: '0:\n1\n1\n1\n' 
+@@ 3653-5 tcl | r6: 8.6rs 9.0rs 9.1rs | s7: ok | C 8.6: '1:expected boolean value but got "abc"\n' 
+@@ 3653-6 tcl | r6: 8.5rs 8.6rs 9.0rs 9.1rs | s7: ok | C 8.6: '1.50\n0x10\n' 
+@@ 3657-1 tcl | r6: ok | s7: ok | C 8.6: 'proc p0 {a b} {return [list $a $b 0]}\nproc p1 {a b} {return [list $a $' 
+@@ 3663-1 tcl | r6: ok | s7: ok | C 8.6: 'boom\n    while executing\n"error boom"\n' 
+@@ 3663-2 tcl | r6: 8.4rs | s7: 8.4rs | C 8.6: '' err
+@@ 3664-1 tcl | r6: 8.5rs 8.6rs 9.0rs 9.1rs | s7: ok | C 8.6: 'a\nb\nend:a 1 b 2 q q\n' 
+@@ 3665-1 tcl | r6: 8.4vm 8.5vm 8.6vm 9.0vm 9.1vm | s7: ok | C 8.6: '0:ran 1\nran 2\n' 
+@@ 3671-1 tcl | r6: ok | s7: ok | C 8.6: '' err
+@@ 3673-1 tcl | r6: ok | s7: ok | C 8.6: '' err
+@@ 3673-2 tcl | r6: ok | s7: ok | C 8.6: '' err
+@@ 3673-3 tcl | r6: ok | s7: ok | C 8.6: '' err
+@@ 3673-4 tcl | r6: ok | s7: ok | C 8.6: 'bad\n' err
+@@ 3673-5 tcl | r6: ok | s7: ok | C 8.6: 'bad\n' err
+@@ 3673-6 tcl | r6: ok | s7: ok | C 8.6: '' err
+@@ 3673-7 tcl | r6: ok | s7: ok | C 8.6: '' err
+@@ 3673-8 tcl | r6: ok | s7: ok | C 8.6: '' err
+@@ 3677-1 tcl | r6: ok | s7: ok | C 8.6: '' 
+@@ 3677-2 tcl | r6: ok | s7: ok | C 8.6: '' 
+@@ 3677-3 tcl | r6: ok | s7: ok | C 8.6: '' 
+@@ 3677-4 tcl | r6: ok | s7: ok | C 8.6: '' 
+@@ 3677-5 tcl | r6: ok | s7: ok | C 8.6: '' 
+@@ 3681-1 tcl | r6: ok | s7: ok | C 8.6: 'changed\n' 
+@@ 3683-1 tcl | r6: ok | s7: ok | C 8.6: '' err
+@@ 3683-2  | r6: ok | s7: ok | C 8.6: '' err
+@@ 3684-1 tcl | r6: ok | s7: ok | C 8.6: '65\n' 
+@@ 3685-1 tcl | r6: 8.4vm 8.5vm 8.6vm 9.0vm 9.1vm | s7: ok | C 8.6: '5\n' 
+@@ 3691-1 tcl | r6: 8.5rs 8.6rs 9.0rs 9.1rs | s7: ok | C 8.6: '1e3z\n' 
+@@ 3691-2 tcl | r6: ok | s7: ok | C 8.6: '' err
+@@ 3694-1 tcl | r6: 8.4vm 8.4rs 8.5vm 8.5rs 8.6vm 8.6rs 9.0vm 9.0rs 9.1vm 9.1rs | s7: ok | C 8.6: '0:\n' 
+@@ 3694-2 tcl | r6: 8.5vm 8.5rs 8.6vm 8.6rs 9.0vm 9.0rs 9.1vm 9.1rs | s7: ok | C 8.6: 'foo0 foo1\n' 
+@@ 3694-3 tcl | r6: 8.4vm 8.4rs 8.5vm 8.5rs 8.6vm 8.6rs 9.0vm 9.0rs 9.1vm 9.1rs | s7: ok | C 8.6: '1:namespace "t1" not found in "::"\n' 
+@@ 3694-4 tcl | r6: 8.4vm 8.4rs 8.5vm 8.5rs 8.6vm 8.6rs 9.0vm 9.0rs 9.1vm 9.1rs | s7: ok | C 8.6: '1:can\'t create namespace "": only global namespace can have empty name' 
+@@ 3694-5 tcl | r6: 8.6vm 8.6rs 9.0vm 9.0rs 9.1vm 9.1rs | s7: ok | C 8.6: 'wrong # args: should be "e1 s2 s1 x y"\n' 
+@@ 3694-6 tcl | r6: 8.4vm 8.5vm 8.6vm 9.0vm 9.1vm | s7: ok | C 8.6: '::namespace inscope ::t cmd\n' 
+@@ 3694-7 tcl | r6: 8.5vm 8.6vm 9.0vm 9.1vm | s7: ok | C 8.6: '1:unknown or ambiguous subcommand "c": must be a, or b\n' 
