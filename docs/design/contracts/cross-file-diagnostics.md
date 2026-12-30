@@ -154,6 +154,8 @@ editor request of the document reads the call, and the script in it, as if the
 document had made the import. The language server keeps the list on the
 document (`SourceFile::loaded_imports`) and indexes a file that isn't open
 again when its list changes; `tcl diag` does the same for the files of one run.
+For a lone input it indexes the analysis that it reports, so none is made only
+for the index.
 
 The names count from the first line, also above the `source`. An import in a
 loop, or under an `if`, counts as run.
