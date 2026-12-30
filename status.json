@@ -2747,9 +2747,9 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3192#issuecomment-8201509637)"
   },
   "3196": {
-    "status": "partly fixed",
+    "status": "fixing",
     "owner": "2.2.8 chunk 06",
-    "note": "PR #3643 merged with #3693 at `rust` `e7bc2978d0`. Clean merge build: every case of chunk 06's replay is right. [Receipts](notes/release-2.2.8/chunk-06/merged-e7bc2978d0/README.md). Form L4 follows in pull request 6."
+    "note": "PR #3727 merged at `rust` `f3239f129f`. Clean merge build: every case of chunk 06's replay is right. [Receipts](notes/release-2.2.8/chunk-06/merged-f3239f129f/README.md). The steward closes the issue."
   },
   "3198": {
     "status": "verified complete",
@@ -3869,7 +3869,7 @@
   "3539": {
     "status": "partly fixed",
     "owner": "2.2.8 chunk 06",
-    "note": "PR #3643 merged with #3693 at `rust` `e7bc2978d0`. Clean merge build: every case of chunk 06's replay is right. [Receipts](notes/release-2.2.8/chunk-06/merged-e7bc2978d0/README.md). The five programs of the issue's table follow in pull request 6."
+    "note": "PR #3727 merged at `rust` `f3239f129f`. Four of the five programs in its table are right. A method rename still misses a call where its word starts with a bracket and goes on after it (`[my draw]2`); that part goes with #3617. [Receipts](notes/release-2.2.8/chunk-06/merged-f3239f129f/README.md)."
   },
   "3540": {
     "status": "verified complete",
@@ -3967,9 +3967,9 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3568#issuecomment-8052008452)"
   },
   "3569": {
-    "status": "reported",
+    "status": "fixing",
     "owner": "2.2.8 chunk 06",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "PR #3727 merged at `rust` `f3239f129f`. Clean merge build: every case of chunk 06's replay is right. [Receipts](notes/release-2.2.8/chunk-06/merged-f3239f129f/README.md). The steward closes the issue."
   },
   "3570": {
     "status": "verified complete",
@@ -4277,9 +4277,9 @@
     "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3605#issuecomment-8221022777)"
   },
   "3606": {
-    "status": "reported",
+    "status": "fixing",
     "owner": "2.2.8 chunk 06",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "PR #3727 merged at `rust` `f3239f129f`. Clean merge build: every case of chunk 06's replay is right. [Receipts](notes/release-2.2.8/chunk-06/merged-f3239f129f/README.md). The steward closes the issue."
   },
   "3607": {
     "status": "reported",
@@ -4387,9 +4387,9 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3630": {
-    "status": "reported",
+    "status": "fixing",
     "owner": "2.2.8 chunk 06",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "PR #3727 merged at `rust` `f3239f129f`. Clean merge build: every case of chunk 06's replay is right. [Receipts](notes/release-2.2.8/chunk-06/merged-f3239f129f/README.md). The steward closes the issue."
   },
   "3631": {
     "status": "verified complete",
@@ -4452,9 +4452,9 @@
     "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
   },
   "3649": {
-    "status": "reported",
+    "status": "fixing",
     "owner": "2.2.8 chunk 06",
-    "note": "Open. Owner and current work are on the [whiteboard](https://github.com/bitwisecook/tcl-lsp/blob/coord/whiteboard/WHITEBOARD.md)."
+    "note": "PR #3727 merged at `rust` `f3239f129f`. Clean merge build: every case of chunk 06's replay is right. [Receipts](notes/release-2.2.8/chunk-06/merged-f3239f129f/README.md). The steward closes the issue."
   },
   "3650": {
     "status": "reported",
