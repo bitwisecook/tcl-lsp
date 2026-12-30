@@ -44,6 +44,7 @@
 
 mod edit_methods;
 mod helpers;
+mod metaclasses;
 mod variables;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -51,6 +52,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use tcl_syntax::mro::{MroError, tcloo_linearise};
 
+use tcl_dialect::TclVersion;
 use tcl_registry::commands::tcl::{
     InfoOoEnsembleKind, InfoOoMethodScope, InfoOoPropertiesOption, TclOoPropertyKind,
     TclOoPropertyOption, info_oo_method_options, info_oo_private_option, info_oo_subcommands,
@@ -178,10 +180,6 @@ struct Class {
     /// reports them).
     readable_properties: BTreeSet<String>,
     writable_properties: BTreeSet<String>,
-    /// Set when the class was created by `oo::configurable` (TIP 558): enables
-    /// the `property` definition command in its body and the `configure`
-    /// instance method on its objects.
-    configurable: bool,
     definition_namespaces: DefinitionNamespaces,
 }
 
@@ -241,8 +239,9 @@ struct Object {
 const OBJECT_METHODS: &[&str] = &[
     "<cloned>", "destroy", "eval", "unknown", "variable", "varname",
 ];
-/// The methods `oo::class` defines in C.
-const CLASS_METHODS: &[&str] = &["create", "createWithNamespace", "new"];
+/// The methods `oo::class` defines in C, `<cloned>` from 9.0.
+const CLASS_METHODS: &[&str] = &["create", "createWithNamespace", "new", "<cloned>"];
+const CLASS_METHODS_8_6: &[&str] = &["create", "createWithNamespace", "new"];
 
 /// One resolved step in a method-call chain: the providing entity plus which
 /// facet (object-side per-instance method, or class-side instance method).
@@ -351,7 +350,9 @@ pub(crate) struct OoState {
     command_keys: BTreeMap<OoId, CommandSidecarKey>,
     object_root: Option<OoId>,
     class_root: Option<OoId>,
-    configurable_root: Option<OoId>,
+    /// The interpreter's release is 8.6.
+    before_9: bool,
+    metaclasses: metaclasses::Metaclasses,
     slot_class: Option<OoId>,
     /// The slots, with what each holds.
     slots: Vec<(OoId, slots::Field)>,
@@ -404,6 +405,14 @@ impl Object {
 /// Give the built-in classes what they have in the interpreter's release.
 pub(crate) fn select_release(vm: &mut Vm) {
     slots::select_release(vm);
+    vm.oo.before_9 = vm.runtime_version() < TclVersion::V9_0;
+    let first = TclVersion::V8_6.first_tcloo_object();
+    let objects = vm.oo.objects.iter();
+    let installed = objects.filter(|(_, object)| object.creation_id < first);
+    let installed: Vec<OoId> = installed.map(|(id, _)| *id).collect();
+    for object in installed {
+        select_myclass(vm, object);
+    }
 }
 
 impl OoState {
@@ -745,7 +754,7 @@ fn configure_method(vm: &mut Vm, obj_key: OoId, args: &[Value]) -> Completion<Va
                 Err(e) => e,
             }
         }
-        n if n % 2 == 0 => {
+        n => {
             let mut i = 0;
             while i < n {
                 let dashed = match gate_property(vm, obj_key, &args[i].to_str(), true) {
@@ -759,13 +768,6 @@ fn configure_method(vm: &mut Vm, obj_key: OoId, args: &[Value]) -> Completion<Va
             }
             ok(Value::empty())
         }
-        _ => err_code(
-            format!(
-                "wrong # args: should be \"{} configure ?-option value ...?\"",
-                display_oo(vm, obj_key)
-            ),
-            &["TCL", "WRONGARGS"],
-        ),
     }
 }
 
@@ -908,12 +910,13 @@ fn bootstrap(vm: &mut Vm) {
     let class_root = vm.oo.allocate("oo::class".to_string());
     vm.oo.object_root = Some(object_root);
     vm.oo.class_root = Some(class_root);
-    for (root, root_id) in [("oo::object", object_root), ("oo::class", class_root)] {
+    for (root, root_id, number) in [("oo::object", object_root, 1), ("oo::class", class_root, 2)] {
+        let namespace = format!("oo::Obj{number}");
         vm.oo.classes.insert(root_id, Class::default());
-        vm.oo.insert_object(
-            root_id,
-            Object::new(class_root, root.to_string(), root_id.0),
-        );
+        vm.declare_namespace(&namespace);
+        vm.oo
+            .insert_object(root_id, Object::new(class_root, namespace.clone(), number));
+        register_private_commands(vm, root_id, &namespace);
         let command_key = vm.register_command(root, Command::Object(root_id));
         vm.oo
             .command_keys
@@ -933,36 +936,26 @@ fn bootstrap(vm: &mut Vm) {
     }
 
     slots::bootstrap(vm);
-
-    // `oo::configurable` (TIP 558): a metaclass (subclass of `oo::class`, so
-    // `oo::configurable create C {…}` builds a *class*) whose `configurable`
-    // flag propagates to the classes it creates — enabling their `property`
-    // definition command and their instances' `configure` method.
-    // TIP 558 is Tcl 9.0: real tclsh 8.6.16 has no `oo::configurable`.
-    let configurable_root = install_root_class(vm, "oo::configurable", "oo::configurable");
-    vm.oo.configurable_root = Some(configurable_root);
-    if let Some(class) = vm.oo.classes.get_mut(&configurable_root) {
-        class.supers = vec![class_root];
-    }
     helpers::bootstrap(vm);
+    metaclasses::bootstrap(vm);
 }
 
 /// Install the class `name` for the engine, in the releases that have the
-/// registry's `identity`.
-fn install_root_class(vm: &mut Vm, name: &str, identity: &str) -> OoId {
-    let class = vm.oo.allocate(name.to_owned());
-    vm.oo.classes.insert(class, Class::default());
-    if let Some(root) = vm.oo.class_root {
-        vm.oo
-            .insert_object(class, Object::new(root, name.to_owned(), class.0));
-    }
-    vm.declare_namespace(name);
-    let command_key = vm.register_command(name, Command::Object(class));
-    vm.oo
-        .command_keys
-        .insert(class, CommandSidecarKey::visible(command_key));
-    vm.declare_registry_object_root_as(name, identity);
-    class
+/// registry's `identity`. C gives its namespace `number`.
+fn install_root_class(
+    vm: &mut Vm,
+    name: &str,
+    identity: &str,
+    superclass: Option<OoId>,
+    number: u64,
+) -> Option<OoId> {
+    let class = slots::install(vm, name, identity, vm.oo.class_root?, number);
+    let definition = Class {
+        supers: superclass.into_iter().collect(),
+        ..Class::default()
+    };
+    vm.oo.classes.insert(class, definition);
+    Some(class)
 }
 
 // Dispatch entry (called from the engine for a `Command::Object`).
@@ -1108,13 +1101,14 @@ fn install_object(vm: &mut Vm, class_key: OoId, obj_key: &str, obj_ns: &str) -> 
     );
     let lineage = vm.oo.class_linear_of(class_key);
     let descends = |root: Option<OoId>| lineage.iter().any(|step| Some(step.provider) == root);
-    let configurable = descends(vm.oo.configurable_root);
     if descends(vm.oo.class_root) {
+        // What the constructor of `oo::configurable` does.
+        let configurable = descends(vm.oo.metaclasses.configurable);
+        let support = vm.oo.metaclasses.support.filter(|_| configurable);
         vm.oo.classes.insert(
             object_id,
             Class {
-                // Its metaclass makes it configurable, unlike its superclasses.
-                configurable,
+                mixins: support.into_iter().collect(),
                 ..Class::default()
             },
         );
@@ -1439,7 +1433,9 @@ impl OoState {
     fn builtin_methods(&self, class: OoId) -> &'static [&'static str] {
         match Some(class) {
             root if root == self.object_root => OBJECT_METHODS,
+            root if root == self.class_root && self.before_9 => CLASS_METHODS_8_6,
             root if root == self.class_root => CLASS_METHODS,
+            root if root == self.metaclasses.support => metaclasses::SUPPORT_METHODS,
             _ => self.singletons.methods_of(class),
         }
     }
@@ -1551,10 +1547,6 @@ fn oo_invoke(
     };
     let caller = calling_method(vm);
     let chain = vm.oo.call_chain(subject, method, external, caller);
-    // `configure` with no user override is TIP 558's property accessor.
-    if chain.is_empty() && method == "configure" && vm.oo.object_is_configurable(obj_key) {
-        return configure_method(vm, obj_key, args);
-    }
     let (chain, method, args) = if chain.is_empty() {
         // A miss (or an unexported method called publicly) goes to the object's
         // `unknown` method, with the method name prepended to the arguments.
@@ -1608,17 +1600,12 @@ fn calling_method(vm: &Vm) -> Caller {
 /// The methods of `object` that `caller` can name, by its public command or
 /// by `my`.
 fn visible_methods(vm: &Vm, object: OoId, public: bool, caller: Caller) -> BTreeSet<String> {
-    let mut names = vm.oo.method_names(Subject::Object(object), public, caller);
-    // A configurable object also has the public `configure` method.
-    if vm.oo.object_is_configurable(object) {
-        names.insert("configure".to_owned());
-    }
-    names
+    vm.oo.method_names(Subject::Object(object), public, caller)
 }
 
 /// Whether the built-in method `name` is exported.
 fn exported_builtin(name: &str) -> bool {
-    matches!(name, "destroy" | "create" | "new")
+    matches!(name, "destroy" | "create" | "new" | "configure")
 }
 
 /// The error of a call on an object whose class is gone.
@@ -1907,6 +1894,10 @@ fn run_terminus(vm: &mut Vm, frame: OoFrame, args: &[Value], head: &[Value]) -> 
     };
     match (frame.method.as_str(), args) {
         ("destroy", []) => oo_destroy(vm, obj_key),
+        ("configure", _) if args.len() > 1 && args.len() % 2 == 1 => {
+            wrong_args("?-option value ...?")
+        }
+        ("configure", _) => configure_method(vm, obj_key, args),
         ("destroy", _) => wrong_args(""),
         ("variable", _) => variables::link(vm, obj_key, args),
         ("varname", [name]) => variables::full_name(vm, obj_key, name),
@@ -1925,6 +1916,9 @@ fn run_terminus(vm: &mut Vm, frame: OoFrame, args: &[Value], head: &[Value]) -> 
             crate::arity::texts(head),
             "method ?arg ...?",
         )),
+        ("<cloned>", [source, ..]) if resolve_object(vm, &source.to_str()).is_none() => {
+            not_an_object(&source.to_str())
+        }
         ("<cloned>", [source]) => {
             let cloned = clone_namespace(vm, &ns, source);
             match resolve_class(vm, &source.to_str()) {
@@ -2076,20 +2070,42 @@ fn register_private_commands(vm: &mut Vm, object: OoId, namespace: &str) {
     let namespace = display(namespace);
     let my = Command::Native(Rc::new(ObjectMy(object)));
     let key = vm.register_written_command(&format!("{namespace}::my"), my);
-    let mut generations = [vm.command_generation(&key), None];
+    let generations = [vm.command_generation(&key), None];
     let my = vm.command_token_identity(&CommandSidecarKey::visible(key));
     if let Some(object) = vm.oo.objects.get_mut(&object) {
         object.my = my;
     }
     let is_class = vm.oo.classes.contains_key(&object);
     vm.set_object_namespace_path(&namespace, is_class);
-    if vm.runtime_version().tcloo_objects_per_class() > 1 {
-        let myclass = Command::Native(Rc::new(ObjectMyClass(object)));
-        let myclass = vm.register_written_command(&format!("{namespace}::myclass"), myclass);
-        generations[1] = vm.command_generation(&myclass);
-    }
     if let Some(object) = vm.oo.objects.get_mut(&object) {
         object.private_commands = generations;
+    }
+    select_myclass(vm, object);
+}
+
+/// Give `object` its `myclass`, or take it, as the release has it.
+fn select_myclass(vm: &mut Vm, object: OoId) {
+    let wanted = vm.runtime_version().tcloo_objects_per_class() > 1;
+    let Some((ns, present)) = vm.oo.objects.get(&object).map(|object| {
+        let [_, present] = object.private_commands;
+        (display(&object.ns), present)
+    }) else {
+        return;
+    };
+    let myclass = match present {
+        None if wanted => {
+            let myclass = Command::Native(Rc::new(ObjectMyClass(object)));
+            let key = vm.register_written_command(&format!("{ns}::myclass"), myclass);
+            vm.command_generation(&key)
+        }
+        Some(generation) if !wanted => {
+            vm.delete_command_of_generation(generation);
+            None
+        }
+        _ => return,
+    };
+    if let Some(object) = vm.oo.objects.get_mut(&object) {
+        object.private_commands[1] = myclass;
     }
 }
 
@@ -2570,6 +2586,10 @@ fn teardown(vm: &mut Vm, obj_key: OoId) {
         vm.oo.namespace_owners.remove(&ns);
         vm.delete_namespace_written(&display(&ns));
     }
+    let running = vm.oo.call_stack.iter();
+    let running = running.filter(|frame| frame.object == obj_key);
+    let running: Vec<u64> = running.filter_map(|frame| frame.frame_id).collect();
+    vm.drop_tcloo_instance_links(&running);
     delete_object_command(vm, obj_key);
     vm.oo.objects.remove(&obj_key);
     vm.oo.classes.remove(&obj_key);
@@ -2712,27 +2732,6 @@ impl OoState {
             && self
                 .class_root
                 .is_some_and(|root| self.descends_from(class_key, root))
-    }
-
-    /// Whether `class_key`'s linearisation includes any `configurable` class —
-    /// i.e. it was built by `oo::configurable` or inherits from such a class
-    /// (TIP 558). Gates the `property` definition command.
-    fn class_is_configurable(&self, class_key: OoId) -> bool {
-        self.class_linear_of(class_key).iter().any(|s| {
-            self.classes
-                .get(&s.provider)
-                .is_some_and(|c| c.configurable)
-        })
-    }
-
-    /// Whether object `obj_key` should carry the `configure` method: its class
-    /// (via the MRO) is configurable, or it has per-object property slots.
-    fn object_is_configurable(&self, obj_key: OoId) -> bool {
-        self.objects.get(&obj_key).is_some_and(|o| {
-            !o.readable_properties.is_empty()
-                || !o.writable_properties.is_empty()
-                || self.class_is_configurable(o.class)
-        })
     }
 }
 
@@ -2942,9 +2941,11 @@ fn names_matching(vm: &Vm, ids: impl Iterator<Item = OoId>, pattern: Option<&Val
         let pattern = pattern.as_ref();
         pattern.is_none_or(|pattern| tcl_syntax::glob::string_match(pattern, name))
     };
-    let exists =
-        |name: &String| tcl_cmd_core::tcloo_define::command_exists(name, vm.runtime_version());
-    let names = ids.map(|id| display_oo(vm, id)).filter(exists);
+    let exists = |id: &OoId| {
+        let key = vm.oo.command_keys.get(id);
+        key.is_none_or(|key| vm.release_has_object(key.name()))
+    };
+    let names = ids.filter(exists).map(|id| display_oo(vm, id));
     Value::list(names.filter(matches).map(Value::string).collect())
 }
 
@@ -3064,10 +3065,12 @@ pub(crate) fn info_class(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 params_value(&m.params),
                 m.body_src.clone(),
             ])),
-            None if Some(cls) == vm.oo.class_root => err_code(
-                "definition not available for this kind of method".to_owned(),
-                &["TCL", "OO", "METHOD_TYPE"],
-            ),
+            None if [vm.oo.class_root, vm.oo.metaclasses.configurable].contains(&Some(cls)) => {
+                err_code(
+                    "definition not available for this kind of method".to_owned(),
+                    &["TCL", "OO", "METHOD_TYPE"],
+                )
+            }
             None => ok(Value::empty()),
         },
         "destructor" => match &vm.oo.classes[&cls].destructor {

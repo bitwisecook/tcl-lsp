@@ -44,6 +44,7 @@
 mod define;
 mod edit_methods;
 mod helpers;
+mod metaclasses;
 mod precedence;
 mod slots;
 mod variables;
@@ -322,6 +323,8 @@ pub struct OoState {
     object_root: Option<OoId>,
     class_root: Option<OoId>,
     configurable_root: Option<OoId>,
+    /// `oo::configuresupport::configurable`, mixed into its instances.
+    configurable_support: Option<OoId>,
     /// `oo::singleton`'s helper class.
     singleton_instance: Option<OoId>,
     next_oo_id: u64,
@@ -329,8 +332,6 @@ pub struct OoState {
     /// The runtime's own objects are all there. Theirs keep to namespaces of
     /// their own names, outside the numbering of a script's.
     installed: bool,
-    /// Monotonic source of object creation IDs (`info object creationid`).
-    next_id: u64,
     /// The definitions being run, innermost last.
     def_stack: Vec<define::DefScope>,
     call_stack: Vec<OoFrame>,
@@ -411,7 +412,7 @@ pub struct OoExec {
 
 impl OoState {
     /// Swap this interp's OO execution stacks with `e` (the class/object
-    /// *definitions* — `classes`/`objects`/`counter`/`next_id` — stay shared).
+    /// *definitions* — `classes`/`objects`/`counter` — stay shared).
     pub(crate) fn swap_exec(&mut self, e: &mut OoExec) {
         std::mem::swap(&mut self.def_stack, &mut e.def_stack);
         std::mem::swap(&mut self.call_stack, &mut e.call_stack);
@@ -455,17 +456,16 @@ pub fn install(interp: &mut Interp) {
     if let Some(c) = interp.oo.borrow_mut().classes.get_mut(&class_root) {
         c.class_def_ns = Some(b"::oo::define".to_vec());
     }
-    for (fqn, id) in [
-        (b"::oo::object".as_slice(), object_root),
-        (b"::oo::class".as_slice(), class_root),
+    for (fqn, id, number) in [
+        (b"::oo::object".as_slice(), object_root, 1),
+        (b"::oo::class".as_slice(), class_root, 2),
     ] {
-        let var_ns = interp.ensure_command_owned_namespace(fqn);
-        let creation_id = interp.creation_id();
+        let var_ns = interp.ensure_namespace(format!("::oo::Obj{number}").as_bytes());
         interp
             .oo
             .borrow_mut()
             .objects
-            .insert(id, Object::new(class_root, var_ns, creation_id));
+            .insert(id, Object::new(class_root, var_ns, number));
         interp.ns_register(fqn, Command::OoObject(id));
         // Engine-installed, not script-created: the registry dates these
         // (TCL86_PLUS) and the availability gate must honour that.
@@ -510,42 +510,8 @@ pub fn install(interp: &mut Interp) {
     let _ = interp.ns_eval(b"::oo", b"");
     interp.write_tcloo_versions();
     slots::install(interp);
-    install_configurable(interp);
+    metaclasses::install(interp);
     interp.oo.borrow_mut().installed = true;
-}
-
-/// TIP 558 `oo::configurable` metaclass + the `property` definition command and
-/// the `configure` method (C's tclOOProp.c / configurable wiring). A class made
-/// with `oo::configurable create` mixes in `::oo::configuresupport::configurable`
-/// (for `configure`) and resolves `property` in the configurableclass /
-/// configurableobject definition namespaces.
-fn install_configurable(interp: &mut Interp) {
-    // The mixin that gives configurable objects their `configure` method.
-    let _ = interp.eval_str(b"oo::class create ::oo::configuresupport::configurable {}");
-    let configurable_support = interp.oo_resolve_object(b"::oo::configuresupport::configurable");
-    if let Some(c) = interp
-        .oo
-        .borrow_mut()
-        .classes
-        .get_mut(&configurable_support)
-    {
-        c.methods
-            .insert(b"configure".to_vec(), Method::Builtin(oo_configure));
-    }
-    // The `oo::configurable` metaclass. Its instances (configurable classes) get
-    // the configurable support set up natively in `oo_new_ns` — mixing in the
-    // support class and pointing instance definitions at configurableobject —
-    // so the definition script still resolves class-name arguments in the
-    // caller's namespace. Its own definition namespace is configurableclass so
-    // `property` resolves while defining those classes.
-    let _ = interp.eval_str(
-        b"oo::class create ::oo::configurable { superclass ::oo::class }\n\
-          oo::define ::oo::configurable definitionnamespace ::oo::configuresupport::configurableclass",
-    );
-    let configurable_root = interp.oo_resolve_object(b"::oo::configurable");
-    interp.oo.borrow_mut().configurable_root = Some(configurable_root);
-    install_abstract_singleton(interp);
-    date_installed_objects(interp);
 }
 
 /// Give each object installed above the registry command that arrived in the
@@ -567,29 +533,6 @@ fn date_installed_objects(interp: &mut Interp) {
         };
         interp.declare_registry_object_root(id, arrived_with);
     }
-}
-
-/// TIP-less foundation metaclasses created by `InitFoundation` in C
-/// (`tclOO.c`): `oo::singleton`, `oo::SingletonInstance`, and `oo::abstract`.
-/// `oo-1.21` introspects them, so they must exist in every fresh interp with
-/// the same class/superclass relationships the C core sets up.
-fn install_abstract_singleton(interp: &mut Interp) {
-    // `oo::singleton`: a metaclass (superclass oo::class) whose instances only
-    // permit a single instance; it unexports `create`/`createWithNamespace`.
-    let _ = interp.eval_str(
-        b"oo::class create ::oo::singleton { superclass ::oo::class }\n\
-          oo::define ::oo::singleton unexport create createWithNamespace",
-    );
-    // `oo::SingletonInstance`: a plain class (superclass oo::object) mixed into
-    // singleton instances so they can't easily be destroyed or cloned.
-    let _ = interp.eval_str(b"oo::class create ::oo::SingletonInstance {}");
-    helpers::install_singleton_methods(interp);
-    // `oo::abstract`: a metaclass (superclass oo::class) whose instances can't
-    // be directly instantiated; it unexports `create`/`createWithNamespace`/`new`.
-    let _ = interp.eval_str(
-        b"oo::class create ::oo::abstract { superclass ::oo::class }\n\
-          oo::define ::oo::abstract unexport create createWithNamespace new",
-    );
 }
 
 /// `property name ?-get body? ?-set body? ?-kind k? …` (TIP 558,
@@ -785,15 +728,20 @@ fn set_property_membership(
     write_property_set(interp, target, use_instance, writable, set);
 }
 
+/// Whether the constructor of `class` is C's own.
+fn constructed_in_c(interp: &Interp, class: OoId) -> bool {
+    let oo = interp.oo.borrow();
+    [oo.class_root, oo.configurable_root].contains(&Some(class))
+}
+
 /// `configure` method (TIP 558, `TclOO_Configurable_Configure`): with no args
 /// returns the readable properties as an `-opt value …` dict; with one `-opt`
 /// reads it; with `-opt value …` pairs writes them.
-fn oo_configure(interp: &mut Interp, obj: OoId, args: &[*mut TclObj]) -> Code {
+pub(super) fn oo_configure(interp: &mut Interp, obj: OoId, args: &[*mut TclObj]) -> Code {
     let n = args.len();
     if n != 1 && n % 2 == 1 {
-        let mut u = interp.oo_name(obj);
-        u.extend_from_slice(b" configure ?-option value ...?");
-        return Interp::wrong_args(interp, &u);
+        let (head, _) = interp.native_call();
+        return wrong_call_args(interp, &head, b"?-option value ...?");
     }
     if n == 0 {
         // Read every readable property into a dict (sorted by name).
@@ -1084,10 +1032,18 @@ impl Interp {
 /// Invoked by `oo::copy`; a user `<cloned>` runs first and reaches this via
 /// `next`.
 fn oo_object_cloned(interp: &mut Interp, obj: OoId, args: &[*mut TclObj]) -> Code {
-    if args.len() != 1 {
-        return Interp::wrong_args(interp, b"my <cloned> originObject");
-    }
-    let src = interp.oo_resolve_object(&obj_bytes(args[0]));
+    let origin = args.first().map(|&origin| obj_bytes(origin));
+    let src = origin.as_ref().map(|name| interp.oo_resolve_object(name));
+    let src = match (src, origin) {
+        (Some(src), Some(name)) if !interp.oo.borrow().objects.contains_key(&src) => {
+            return not_object(interp, &name);
+        }
+        (Some(src), _) if args.len() == 1 => src,
+        _ => {
+            let (head, _) = interp.native_call();
+            return wrong_call_args(interp, &head, b"originObject");
+        }
+    };
     let pair = {
         let oo = interp.oo.borrow();
         match (oo.objects.get(&src), oo.objects.get(&obj)) {
@@ -1579,19 +1535,9 @@ impl Interp {
     }
 
     /// The creation id of a new object: the number its namespace has, or would
-    /// have. The runtime's own objects keep clear of a script's.
+    /// have.
     fn creation_id(&self) -> u64 {
-        let first = self.runtime_version().first_tcloo_object();
-        let mut oo = self.oo.borrow_mut();
-        if oo.installed {
-            return first + oo.counter - 1;
-        }
-        oo.next_id += 1;
-        if oo.next_id < 10 {
-            oo.next_id
-        } else {
-            i64::MAX.unsigned_abs() - oo.next_id
-        }
+        self.runtime_version().first_tcloo_object() + self.oo.borrow().counter - 1
     }
 }
 
@@ -2350,7 +2296,7 @@ pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             set_list(interp, &names);
             Code::Ok
         }
-        b"constructor" if Some(cls) == interp.oo.borrow().class_root => interp.error_with_code(
+        b"constructor" if constructed_in_c(interp, cls) => interp.error_with_code(
             b"definition not available for this kind of method",
             b"TCL OO METHOD_TYPE",
         ),
@@ -2655,11 +2601,7 @@ impl Interp {
                 return self.error_with_code(&m, b"TCL OPERATION NAMESPACE CREATEEXISTING");
             }
             Some(written) => self.fqn_for(written),
-            None if self.oo.borrow().installed => self.fresh_object_namespace(),
-            None => {
-                let name = named.as_ref().map(|(fqn, _)| fqn.clone());
-                name.unwrap_or_else(|| b"::oo::Bootstrap".to_vec())
-            }
+            None => self.fresh_object_namespace(),
         };
         let fqn = named.map_or_else(|| namespace.clone(), |(fqn, _)| fqn);
         let var_ns = self.ensure_namespace(&namespace);
@@ -2679,32 +2621,18 @@ impl Interp {
         let class_root = self.oo.borrow().class_root;
         let is_metaclass = class_root.is_some_and(|root| providers.contains(&(root, false)));
         if is_metaclass {
-            // A TIP 558 configurable class (instance of `::oo::configurable`)
-            // mixes in the configurable support (for `configure`) and points its
-            // instance definitions at the configurableobject namespace (so
-            // `oo::objdefine $inst property …` resolves). Done before the
-            // definition script runs, which still resolves class-name arguments
-            // in the caller's namespace.
-            let configurable_root = self.oo.borrow().configurable_root;
-            let configurable =
-                configurable_root.is_some_and(|root| providers.contains(&(root, false)));
-            let configurable_support =
-                self.oo_resolve_object(b"::oo::configuresupport::configurable");
+            // What the constructor of `oo::configurable` does.
+            let (configurable, support) = {
+                let oo = self.oo.borrow();
+                (oo.configurable_root, oo.configurable_support)
+            };
+            let configurable = configurable.is_some_and(|root| providers.contains(&(root, false)));
             let object_root = self.oo.borrow().object_root.into_iter().collect();
             self.oo.borrow_mut().classes.insert(
                 object,
                 Class {
                     supers: object_root,
-                    mixins: if configurable {
-                        vec![configurable_support]
-                    } else {
-                        Vec::new()
-                    },
-                    def_ns: if configurable {
-                        Some(b"::oo::configuresupport::configurableobject".to_vec())
-                    } else {
-                        None
-                    },
+                    mixins: support.filter(|_| configurable).into_iter().collect(),
                     ..Class::default()
                 },
             );
@@ -3569,6 +3497,14 @@ impl Interp {
         // method" (C's ObjectNamespaceDeleted order; oo-11.8).
         if let Some(ns) = var_ns {
             self.delete_namespace_by_id(ns);
+        }
+        let running: Vec<usize> = {
+            let oo = self.oo.borrow();
+            let frames = oo.call_stack.iter().filter(|frame| frame.object == obj);
+            frames.filter_map(|frame| frame.frame).collect()
+        };
+        for index in running {
+            self.drop_tcloo_instance_links(index);
         }
         // Finally retire every remaining public/private command token by identity,
         // wherever rename or hide moved it, before dropping the registry

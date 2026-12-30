@@ -158,7 +158,7 @@ pub(crate) fn array_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         .filter(|literal| literal[1]);
     // `TclCompileEnsemble` invokes the implementation of a literal `default`
     // by its own name; the other members' counts are checked as it compiles.
-    let invoked = if sub == "default" && literal.is_some() && argv.len() >= 4 {
+    let invoked = if sub == "default" && literal.is_some() && matches!(argv.len(), 4 | 5) {
         "::tcl::array::default".to_owned()
     } else {
         format!("{invoked} {sub}")

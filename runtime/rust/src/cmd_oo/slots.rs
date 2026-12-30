@@ -28,10 +28,11 @@ use tcl_dialect::TclVersion;
 
 use super::define::{is_private, not_a_class, outer_object, target, Side};
 use super::{
-    build_list, not_object, read_property_set, write_property_set, wrong_call_args, Class,
-    DefTarget, Method, MethodInvocation, NativeMethod, Object,
+    build_list, not_object, oo_object_cloned, read_property_set, write_property_set,
+    wrong_call_args, Class, DefTarget, Method, MethodInvocation, NativeMethod, Object,
 };
 use crate::interp::{obj_bytes, Code, Command, Interp};
+use crate::namespace::{NsId, GLOBAL};
 use crate::obj::{self, TclObj};
 
 /// The list a built-in slot holds.
@@ -230,9 +231,9 @@ pub(super) fn install(interp: &mut Interp) {
 }
 
 /// Install the built-in object `name`, whose namespace has `number`.
-fn install_object(interp: &mut Interp, name: &str, class: OoId, number: u64) -> OoId {
+pub(super) fn install_object(interp: &mut Interp, name: &str, class: OoId, number: u64) -> OoId {
     // A release without the object gives its number to a script's.
-    let namespace = if name.starts_with("::oo::configuresupport::") {
+    let namespace = if number >= TclVersion::V8_6.first_tcloo_object() {
         format!("::oo::configuresupport::Obj{number}")
     } else {
         format!("::oo::Obj{number}")
@@ -251,11 +252,46 @@ fn install_object(interp: &mut Interp, name: &str, class: OoId, number: u64) -> 
 }
 
 impl Interp {
+    /// Give the objects installed above their `myclass`, or take it, as
+    /// `release` has it.
+    fn oo_select_myclass(&mut self, release: TclVersion) {
+        let first = TclVersion::V8_6.first_tcloo_object();
+        let installed: Vec<(OoId, NsId)> = {
+            let oo = self.oo.borrow();
+            let objects = oo.objects.iter().filter(|(_, o)| o.creation_id < first);
+            objects.map(|(&id, object)| (id, object.var_ns)).collect()
+        };
+        for (object, namespace) in installed {
+            let mut name = self.namespaces().qualified_name(namespace);
+            name.extend_from_slice(b"::myclass");
+            let present = self.find_command_id(GLOBAL, &name).is_some();
+            if release.tcloo_objects_per_class() > 1 {
+                if !present {
+                    self.ns_register(&name, Command::OoMyClass(object));
+                }
+            } else if present {
+                self.delete_command(&name);
+            }
+        }
+    }
+
     /// Give `oo::Slot` and the slots the methods they have in the
     /// interpreter's release.
     pub(crate) fn oo_select_slot_release(&mut self) {
         let release = self.runtime_version();
+        self.oo_select_myclass(release);
         let mut oo = self.oo.borrow_mut();
+        let root = oo.class_root;
+        if let Some(class) = root.and_then(|root| oo.classes.get_mut(&root)) {
+            if release >= TclVersion::V9_0 {
+                let cloned = Method::Builtin(oo_object_cloned);
+                class.methods.insert(b"<cloned>".to_vec(), cloned);
+                class.unexported.insert(b"<cloned>".to_vec());
+            } else {
+                class.methods.remove(&b"<cloned>"[..]);
+                class.unexported.remove(&b"<cloned>"[..]);
+            }
+        }
         let slot = oo.slot_class;
         if let Some(class) = slot.and_then(|slot| oo.classes.get_mut(&slot)) {
             for (name, method, exported, since) in SLOT_METHODS {
