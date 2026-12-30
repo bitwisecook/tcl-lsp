@@ -957,6 +957,39 @@ impl Analyser {
         );
     }
 
+    /// The variables of `function_unit` the source reads other than through
+    /// SSA: in its text, in another event, by name.
+    fn textual_references(
+        &self,
+        function_unit: &crate::compilation_unit::FunctionUnit,
+        cross_event_vars: &HashSet<String>,
+    ) -> HashSet<String> {
+        let mut textually_referenced =
+            crate::optimiser::elimination::collect_textual_var_references(
+                &self.source,
+                &function_unit.cfg,
+                function_unit.base_offset,
+                self.grammar().braced_var,
+                self.grammar().var_syntax,
+            );
+        // A var read in another iRule event, or consumed *by name* via a
+        // call-by-name upvar callee, is "used" — suppress
+        // the unused-variable (W211) hint too, not just the dead store
+        // (W220).
+        textually_referenced.extend(cross_event_vars.iter().cloned());
+        // A read-modify-write command's target buried in a substitution
+        // (`lappend r [incr i $j]` reads `i`) keeps a feeding `set i 0` alive —
+        // recover those name-level reads so they suppress the dead-store /
+        // unused-variable hints.
+        if let Some(registry) = self.registry.as_deref() {
+            textually_referenced.extend(crate::optimiser::elimination::collect_rmw_hidden_reads(
+                function_unit,
+                registry,
+            ));
+        }
+        textually_referenced
+    }
+
     /// Per-function diagnostic dispatcher with the full
     /// suppression context.
     ///
@@ -997,29 +1030,16 @@ impl Analyser {
             &function_unit.cfg,
             scan_registry,
         );
-        let mut textually_referenced =
-            crate::optimiser::elimination::collect_textual_var_references(
-                &self.source,
-                &function_unit.cfg,
-                function_unit.base_offset,
-                self.grammar().braced_var,
-                self.grammar().var_syntax,
-            );
-        // A var read in another iRule event, or consumed *by name* via a
-        // call-by-name upvar callee, is "used" — suppress
-        // the unused-variable (W211) hint too, not just the dead store
-        // (W220).
-        textually_referenced.extend(cross_event_vars.iter().cloned());
-        // A read-modify-write command's target buried in a substitution
-        // (`lappend r [incr i $j]` reads `i`) keeps a feeding `set i 0` alive —
-        // recover those name-level reads so they suppress the dead-store /
-        // unused-variable hints.
-        if let Some(registry) = self.registry.as_deref() {
-            textually_referenced.extend(crate::optimiser::elimination::collect_rmw_hidden_reads(
-                function_unit,
-                registry,
-            ));
-        }
+        let params: HashSet<&str> = frame
+            .procedure()
+            .map_or_default(|p| p.params.iter().map(String::as_str).collect());
+        let read_aliases = dataflow::same_frame_links::without_unset_links(
+            observed.scope_aliases(),
+            function_unit,
+            |name| params.contains(name) || extra_known_defined.contains(name),
+            scan_registry,
+        );
+        let textually_referenced = self.textual_references(function_unit, cross_event_vars);
         // Frame identity comes from the caller, which knows which of the
         // compilation unit's body maps it is iterating.  It must not be
         // re-derived by probing those maps for `function_unit.name`: a
@@ -1071,10 +1091,10 @@ impl Analyser {
             },
             global_aliases: &global_aliases,
             defined_vars: &defined,
-            scope_aliases: observed.scope_aliases(),
+            scope_aliases: &read_aliases,
             extra_known_defined,
             guards,
-            params: ir_proc.map_or_default(|p| p.params.iter().map(String::as_str).collect()),
+            params,
             considered: &considered,
             supp: &supp,
             unseen: w210_unseen(function_unit, &considered, initial_global),

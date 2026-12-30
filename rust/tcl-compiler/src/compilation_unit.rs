@@ -470,6 +470,7 @@ pub struct FunctionUnit {
 /// grammar for a pack-layered registry or `tk`.
 fn frame_facts(
     cfg: &CfgFunction,
+    ssa: &SsaFunction,
     registry: &CommandRegistry,
     config: tcl_lexer::LexerConfig,
 ) -> (
@@ -483,14 +484,21 @@ fn frame_facts(
         config,
     );
     let barrier = own.union(cfg.caller_frame_barrier);
-    let elsewhere = own.writes || cfg.caller_frame_unspelled_writes;
+    let written = if own.writes {
+        crate::computed_links::LinkedWrites::of(cfg, ssa, registry, config)
+    } else {
+        crate::computed_links::LinkedWrites::default()
+    };
     let unseen = crate::unseen_effects::UnseenEffects::build(
         cfg,
         registry,
         barrier,
         crate::unseen_effects::UnspelledWrites {
-            anywhere: elsewhere || !cfg.opaque_scripts.is_empty(),
-            elsewhere,
+            anywhere: written.directly
+                || cfg.caller_frame_unspelled_writes
+                || !cfg.opaque_scripts.is_empty(),
+            elsewhere: written.directly || cfg.caller_frame_unspelled_writes,
+            through_links: written.sites,
         },
     );
     (barrier, unseen)
@@ -1015,7 +1023,7 @@ impl FunctionUnit {
         // chokepoint — so O100 / O101 / branch folds never propagate a value
         // across the barrier. A dynamic *read* only observes, so it leaves
         // the value lattice alone.
-        let (dynamic_names, unseen_effects) = frame_facts(&cfg, registry, config);
+        let (dynamic_names, unseen_effects) = frame_facts(&cfg, &ssa, registry, config);
         // A dispatch may give an instance variable any value, but hints about
         // its representation (S101, S102) read what this body stores. A
         // parameter of the same name is a local.
@@ -1854,6 +1862,16 @@ fn module_procedures<'a>(
     })
 }
 
+/// Complexity guard (block-count or body-byte half): whether to skip both the
+/// memo and the deep analysis. A flat generated proc is block-light yet
+/// byte-huge, so the byte test is what catches it.
+fn is_oversized(proc: Option<&crate::ir::Procedure>, cfg: &CfgFunction) -> bool {
+    let body_bytes = proc.map_or(0usize, |p| {
+        p.span.end().saturating_sub(p.span.start()) as usize
+    });
+    body_bytes > crate::ssa::DEEP_ANALYSIS_BODY_BYTES || crate::ssa::is_complexity_guarded(cfg)
+}
+
 /// Build one [`FunctionUnit`] per procedure: seed its SCCP with the
 /// caller-uniform literals [`crate::unit_scope`] proved, route the build
 /// through the per-procedure lattice memo when one is available, and skip
@@ -1878,16 +1896,7 @@ fn build_procedure_units(
         let param_constants =
             params_constants_from_call_sites(params, ctx.call_sites, qname, ctx.caller_view);
         let proc = ctx.ir_module.procedures.get(qname);
-        // Complexity guard (block-count or body-byte half): skip both the
-        // memo and the deep analysis for an oversized body. A flat
-        // generated proc is block-light yet byte-huge, so the byte test is
-        // what catches it.
-        let body_bytes = proc.map_or(0usize, |p| {
-            p.span.end().saturating_sub(p.span.start()) as usize
-        });
-        if body_bytes > crate::ssa::DEEP_ANALYSIS_BODY_BYTES
-            || crate::ssa::is_complexity_guarded(cfg)
-        {
+        if is_oversized(proc, cfg) {
             procedures.insert(
                 qname.clone(),
                 FunctionUnit::trivial_guarded(qname, cfg.clone()),
@@ -2678,7 +2687,9 @@ impl CompilationUnit {
                     .find_map(|caller| caller.body_unit_cfg(qname))
                     .expect("call-site scan prepares every body-unit CFG")
                     .clone();
-                cfg.namespace_frame = !ir_module.lambda_body_units.contains(qname);
+                if !ir_module.lambda_body_units.contains(qname) {
+                    cfg.frame = crate::cfg::BodyFrame::Namespace;
+                }
                 // Same body-byte complexity guard as procs/methods: a huge
                 // generated lambda body contributes trivial lattices instead of
                 // a deep (and slow) analysis.

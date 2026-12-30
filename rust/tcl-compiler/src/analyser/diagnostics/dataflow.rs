@@ -49,7 +49,7 @@ mod ordered_guards;
 mod ordered_links;
 mod ordered_scripts;
 mod read_verdict;
-mod same_frame_links;
+pub(super) mod same_frame_links;
 
 pub(super) use ordered_guards::GuardCache;
 use read_verdict::{Read, Verdict};
@@ -554,7 +554,6 @@ file; this call falls through to the 'unknown' handler."
     ) {
         use crate::def_use::DefKind;
         use crate::ir::Statement;
-        use crate::ir_helpers::expr_has_command;
         use std::fmt::Write as _;
         // A dynamic read (`[set $name]`, `subst $tmpl`) can observe *any*
         // store, so "this assignment is never read" is unprovable anywhere in
@@ -567,7 +566,9 @@ file; this call falls through to the 'unknown' handler."
         // name-level SSA mis-folds but that a read actually observes.
         let place_suppressed = self.place_suppressed_dead_stores(fu);
         for chain in fu.def_use.chains.values() {
-            if !is_unread(fu, chain) || chain.definition.kind != DefKind::Statement {
+            if !is_unread(fu, chain, self.registry.as_deref())
+                || chain.definition.kind != DefKind::Statement
+            {
                 continue;
             }
             let (var, version) = &chain.key;
@@ -661,7 +662,7 @@ file; this call falls through to the 'unknown' handler."
                     }
                 }
                 Statement::AssignExpr { expr, .. } => {
-                    if expr_has_command(expr) {
+                    if crate::ir_helpers::expr_has_command(expr) {
                         continue;
                     }
                 }
@@ -881,7 +882,9 @@ file; this call falls through to the 'unknown' handler."
             std::collections::HashMap::new();
         let observed_by_unseen_calls = names_observed_by_unseen_calls(fu);
         for chain in fu.def_use.chains.values() {
-            if !is_unread(fu, chain) || chain.definition.kind != DefKind::Statement {
+            if !is_unread(fu, chain, self.registry.as_deref())
+                || chain.definition.kind != DefKind::Statement
+            {
                 continue;
             }
             let (var, version) = &chain.key;
@@ -912,11 +915,9 @@ file; this call falls through to the 'unknown' handler."
             }
             // Only emit when no other SSA version of this var is
             // live — the W220 path handles overwritten cases.
-            let any_other_live = fu
-                .def_use
-                .chains
-                .iter()
-                .any(|(k, c)| k.0 == *var && k.1 != *version && !is_unread(fu, c));
+            let any_other_live = fu.def_use.chains.iter().any(|(k, c)| {
+                k.0 == *var && k.1 != *version && !is_unread(fu, c, self.registry.as_deref())
+            });
             if any_other_live {
                 continue;
             }
@@ -1017,7 +1018,9 @@ file; this call falls through to the 'unknown' handler."
         // chain in def_use, bucket by block.
         let mut dead_idx: FxHashMap<&str, FxHashSet<usize>> = FxHashMap::default();
         for chain in fu.def_use.chains.values() {
-            if !is_unread(fu, chain) || chain.definition.kind != DefKind::Statement {
+            if !is_unread(fu, chain, self.registry.as_deref())
+                || chain.definition.kind != DefKind::Statement
+            {
                 continue;
             }
             let Ok(idx) = usize::try_from(chain.definition.statement_index) else {
@@ -1207,7 +1210,7 @@ file; this call falls through to the 'unknown' handler."
                 .def_use
                 .chains
                 .iter()
-                .any(|(k, c)| k.0 == *param && !is_unread(fu, c));
+                .any(|(k, c)| k.0 == *param && !is_unread(fu, c, self.registry.as_deref()));
             if any_live {
                 continue;
             }
@@ -2580,12 +2583,15 @@ fn match_ipv6_candidate(bytes: &[u8], start: usize) -> Option<usize> {
 }
 
 /// Whether nothing the source shows reads the definition: it has no use, or
-/// only merges that a call to unseen code needs and writes that may not happen
-/// and leave a version nothing reads either.
+/// only merges that a call to unseen code needs, and writes that may not
+/// happen, or may run another command than the builtin, and leave a version
+/// nothing reads either.
 fn is_unread(
     fu: &crate::compilation_unit::FunctionUnit,
     chain: &crate::def_use::DefUseChain,
+    registry: Option<&tcl_registry::CommandRegistry>,
 ) -> bool {
+    let registry = registry.unwrap_or_else(|| tcl_registry::default_registry());
     let mut pending = vec![chain];
     let mut seen = HashSet::new();
     while let Some(chain) = pending.pop() {
@@ -2593,9 +2599,13 @@ fn is_unread(
             continue;
         }
         for site in &chain.uses {
-            if site.kind == crate::def_use::UseKind::PhiIncoming
-                && fu.ssa.is_call_merge(&site.variable, site.phi_version)
-            {
+            if site.kind == crate::def_use::UseKind::PhiIncoming {
+                if fu.ssa.is_call_merge(&site.variable, site.phi_version) {
+                    continue;
+                }
+                return false;
+            }
+            if is_overwritten(fu, &chain.key.0, site, registry) {
                 continue;
             }
             let Some(left) = version_left_by_kept_read(fu, &chain.key.0, site) else {
@@ -2605,6 +2615,24 @@ fn is_unread(
         }
     }
     true
+}
+
+/// Whether the statement at `site` only writes `name`, by a command that may
+/// be another than the builtin.
+fn is_overwritten(
+    fu: &crate::compilation_unit::FunctionUnit,
+    name: &str,
+    site: &crate::def_use::UseSite,
+    registry: &tcl_registry::CommandRegistry,
+) -> bool {
+    let Ok(index) = usize::try_from(site.statement_index) else {
+        return false;
+    };
+    let block = fu.cfg.block_by_name(&site.block);
+    block
+        .and_then(|block| block.statements.get(index))
+        .filter(|stmt| fu.cfg.rebound_command_bindings.contains(&stmt.span()))
+        .is_some_and(|stmt| crate::ssa::only_assigns(stmt, name, registry))
 }
 
 /// The version of `name` that the statement at `site` leaves, where it reads

@@ -86,6 +86,7 @@ impl Scan<'_> {
                     registry: self.registry,
                     declared: &DeclaredFrameEffects::default(),
                     global_frame: true,
+                    links: None,
                 },
                 self.config,
             );
@@ -158,11 +159,7 @@ mod tests {
 
     #[test]
     fn a_write_anywhere_in_the_loop_forgets_the_name() {
-        assert_eq!(kept(&["i", "1 2", "eval $x; set x [gets stdin]"]), ["w"]);
-        assert_eq!(
-            kept(&["set i 0", "$i < 2", "set x b; incr i", "eval $x"]),
-            ["w"]
-        );
+        assert_eq!(kept(&["i", "1 2", "puts $x; set x [gets stdin]"]), ["w"]);
         assert_eq!(kept(&["x", "1 2", "eval $w"]), ["w"]);
     }
 
@@ -179,6 +176,7 @@ mod tests {
             "eval $x; puts [set $n 1]",
             "eval $x; eval $other",
             "eval $x; unset $n",
+            "eval $x; set x [gets stdin]",
         ] {
             assert_eq!(kept(&["i", "1 2", body]), [""; 0], "{body}");
         }

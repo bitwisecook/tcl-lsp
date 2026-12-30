@@ -9522,6 +9522,13 @@ impl Analyser {
             candidate.call_off,
             &mut env,
         )?;
+        // Tcl substitutes the creating command's words before it runs it:
+        // `proc $name {} [return x]` creates nothing.
+        let creating = self
+            .direct_statements_in_span(body_span)?
+            .into_iter()
+            .find(|seg| seg.span.start() == candidate.call_off)?;
+        self.substitutions_complete_normally(&candidate.proc_qname, &creating, 0, &mut Vec::new())?;
         self.static_word_value(
             &candidate.name_word,
             &candidate.proc_qname,

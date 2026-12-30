@@ -930,6 +930,11 @@ impl CfgBuilder<'_> {
     fn lower_opaque_switch(&mut self, stmt: &Statement, block_name: &str) -> String {
         use crate::cfg_builder::Completion;
         self.block_mut(block_name).statements.push(stmt.clone());
+        crate::ir::for_each_script_in(stmt, &mut |script| {
+            for site in script.command_binding_sites.iter() {
+                self.record_rebound_binding(site);
+            }
+        });
         // A command an arm runs is inside the statement, so the scans of the
         // statements the graph lowers never reach it.
         for effect in self.opaque_arm_effects(stmt) {
@@ -1840,6 +1845,20 @@ impl CfgBuilder<'_> {
         }
     }
 
+    /// The variables handler `index` binds, and those it may, as definitions
+    /// in its block.
+    fn bind_handler(
+        &mut self,
+        handlers: &[crate::ir::TryHandler],
+        index: usize,
+        block: &str,
+        span: Span,
+    ) {
+        let (bound, maybe_bound) = handler_var_defs(handlers, index);
+        self.push_handler_var_defs(block, bound, false, span);
+        self.push_handler_var_defs(block, maybe_bound, true, span);
+    }
+
     /// The handler a `try` body that succeeds runs next: the one that takes
     /// `ok`, where there is one (#3275).
     fn after_success<'b>(&self, chain: &HandlerChain, blocks: &'b [String]) -> Option<&'b String> {
@@ -1863,12 +1882,8 @@ impl CfgBuilder<'_> {
         else {
             unreachable!("lower_try called with non-Try");
         };
-        self.observe_scalars_of_bound_elements(
-            handlers
-                .iter()
-                .flat_map(|handler| handler.var_name.iter().chain(&handler.options_var)),
-            raw_args,
-        );
+        let bound = (handlers.iter()).flat_map(|it| it.var_name.iter().chain(&it.options_var));
+        self.observe_scalars_of_bound_elements(bound, raw_args);
 
         let body_block = self.new_block("try_body");
         let end_block = self.new_block("try_end");
@@ -1876,11 +1891,10 @@ impl CfgBuilder<'_> {
 
         self.ensure_goto(block_name, &body_block, Some(*span));
 
-        // Where does control go after body succeeds?
-        let post_body = if handlers.is_empty() {
-            end_block.clone()
-        } else {
-            self.new_block("try_ok")
+        // Where control goes after the body succeeds.
+        let post_body = match handlers.as_slice() {
+            [] => end_block.clone(),
+            _ => self.new_block("try_ok"),
         };
 
         let first_body_id = self.block_ids.len();
@@ -1913,9 +1927,7 @@ impl CfgBuilder<'_> {
                 (body_terminal.as_deref(), body.statements.first()),
             );
 
-            let (bound, maybe_bound) = handler_var_defs(handlers, index);
-            self.push_handler_var_defs(&handler_block, bound, false, *span);
-            self.push_handler_var_defs(&handler_block, maybe_bound, true, *span);
+            self.bind_handler(handlers, index, &handler_block, *span);
 
             if let Some(tail) = self.lower_script(&handler.body, &handler_block) {
                 self.ensure_goto(&tail, &end_block, Some(handler.body_span));
@@ -1939,7 +1951,6 @@ impl CfgBuilder<'_> {
             first_handler_id,
         );
 
-        // Finally block.
         let Some(fb) = finally_body else {
             return end_block;
         };

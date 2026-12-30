@@ -100,6 +100,7 @@ mod compile_84;
 pub mod compile_service;
 pub mod compiler_checks;
 pub mod completion;
+pub mod computed_links;
 pub mod connection_scope;
 pub mod const_subst;
 pub mod dataflow_graph;

@@ -326,7 +326,7 @@ struct ConditionEffects {
     unseen: bool,
     /// [`ResolvedUpvarEffects::passed_names`] of the embedded commands.
     passed_names: BTreeSet<String>,
-    /// [`CfgBuilder::substituted_links`] of the condition.
+    /// [`CfgBuilder::substituted_links_marker`] of the condition.
     links: Option<Statement>,
 }
 
@@ -1010,6 +1010,7 @@ impl<'a> CfgBuilder<'a> {
                 registry: self.registry,
                 declared: &self.command_bindings.declared_frame_effects(),
                 global_frame: !self.is_proc_body,
+                links: None,
             },
             self.config,
         );
@@ -1069,6 +1070,7 @@ impl<'a> CfgBuilder<'a> {
                     registry: self.registry,
                     declared: &self.command_bindings.declared_frame_effects(),
                     global_frame: !self.is_proc_body,
+                    links: None,
                 },
                 self.config,
             );
@@ -2499,7 +2501,7 @@ impl<'a> CfgBuilder<'a> {
         embedded_effects: &ResolvedUpvarEffects,
     ) -> InvalidatedStatement {
         let direct_rebound = self.direct_rebound_effects(&stmt).unwrap_or_default();
-        let mut links = self.substituted_links(embedded.all_commands(), stmt.span());
+        let mut links = self.substituted_link_commands(embedded.all_commands(), stmt.span());
         links.extend(self.call_links(&stmt));
         let runs_unread = direct_rebound.runs_script
             || (self.command_bindings.holds_a_command_table()
@@ -3359,7 +3361,7 @@ impl<'a> CfgBuilder<'a> {
             jumps::LoopJumps::default()
         };
         let block = &self.fork_jumps(block.to_owned(), jumps, span);
-        let links = self.substituted_links(embedded.all_commands(), span);
+        let links = self.substituted_link_commands(embedded.all_commands(), span);
         self.block_mut(block).statements.extend(links);
         let ConditionEffects {
             defs,
@@ -3735,6 +3737,23 @@ impl<'a> CfgBuilder<'a> {
         with_called
     }
 
+    /// Move the blocks the commands of `func` start and join at into it.
+    fn take_command_joins(&mut self, func: &mut Function) {
+        func.command_boundary_sites = std::mem::take(&mut self.command_boundary_sites)
+            .into_iter()
+            .map(|(block, site)| (self.bid(&block), site))
+            .collect();
+        func.command_boundary_continuations =
+            std::mem::take(&mut self.command_boundary_continuations)
+                .into_iter()
+                .map(|(entry, continuation)| (self.bid(&entry), self.bid(&continuation)))
+                .collect();
+        func.branch_command_joins = std::mem::take(&mut self.branch_command_joins)
+            .into_iter()
+            .map(|(head, join)| (self.bid(&head), self.bid(&join)))
+            .collect();
+    }
+
     fn build_function_in_role(&mut self, name: &str, script: &Script, top_level: bool) -> Function {
         self.is_proc_body = !top_level || self.top_level_is_proc_body;
         let with_called = self.with_observed_scripts(script);
@@ -3824,6 +3843,7 @@ impl<'a> CfgBuilder<'a> {
         func.inline_body_error_sites = std::mem::take(&mut self.inline_body_error_sites);
         func.command_binding_sites = std::mem::take(&mut self.command_binding_sites);
         func.rebound_command_bindings = std::mem::take(&mut self.rebound_command_bindings);
+        func.knows_module_bindings = self.source_binding_timeline.is_some();
         func.diagnostic_call_frames = std::mem::take(&mut self.diagnostic_call_frames);
         func.handed_script_calls = std::mem::take(&mut self.handed_script_calls);
         func.own_frame_calls = std::mem::take(&mut self.own_frame_calls);
@@ -3836,19 +3856,7 @@ impl<'a> CfgBuilder<'a> {
         func.procedure_binding_requirements =
             std::mem::take(&mut self.procedure_binding_requirements);
         func.condition_owners = std::mem::take(&mut self.condition_owners);
-        func.command_boundary_sites = std::mem::take(&mut self.command_boundary_sites)
-            .into_iter()
-            .map(|(block, site)| (self.bid(&block), site))
-            .collect();
-        func.command_boundary_continuations =
-            std::mem::take(&mut self.command_boundary_continuations)
-                .into_iter()
-                .map(|(entry, continuation)| (self.bid(&entry), self.bid(&continuation)))
-                .collect();
-        func.branch_command_joins = std::mem::take(&mut self.branch_command_joins)
-            .into_iter()
-            .map(|(head, join)| (self.bid(&head), self.bid(&join)))
-            .collect();
+        self.take_command_joins(func);
         func.body_scripts = std::mem::take(&mut self.body_scripts);
         func.caller_frame_barrier = self.caller_frame_barrier;
         func.caller_frame_barrier_except_computed_heads =
@@ -3866,16 +3874,20 @@ impl<'a> CfgBuilder<'a> {
     }
 
     fn record_command_binding_site(&mut self, site: CommandBindingSite) {
+        self.record_rebound_binding(&site);
+        self.command_binding_sites.push(site);
+    }
+
+    fn record_rebound_binding(&mut self, site: &CommandBindingSite) {
         let bindings = self.bindings_before_call(site.span);
         if crate::command_binding::command_binding_site_may_be_rebound(
-            &site,
+            site,
             bindings,
             &self.invocation_namespace,
             self.registry,
         ) {
             self.rebound_command_bindings.insert(site.span);
         }
-        self.command_binding_sites.push(site);
     }
 
     /// Lower a script (sequence of IR statements) into CFG blocks.
@@ -4251,7 +4263,7 @@ impl<'a> CfgBuilder<'a> {
             .record(stmt.span(), receivers.unwrap_or_default());
         self.record_rebound_barrier(rebound_barrier);
 
-        let links = self.substituted_links(embedded.all_commands(), stmt.span());
+        let links = self.substituted_link_commands(embedded.all_commands(), stmt.span());
         self.block_mut(current).statements.extend(links);
         if !embedded_effects.passed_names.is_empty() {
             self.block_mut(current)
@@ -4306,6 +4318,7 @@ impl<'a> CfgBuilder<'a> {
             registry: self.registry,
             declared: &self.command_bindings.declared_frame_effects(),
             global_frame: !self.is_proc_body,
+            links: None,
         };
         let barrier = crate::dynamic_names::binder_words_barrier(stmt, commands, self.config);
         let mut scanner = crate::var_refs::VarReferenceScanner::with_config(
@@ -5721,8 +5734,9 @@ fn build_cfg_inner_with_context(
         .with_top_level_proc_body(module.top_level_kind == crate::ir::TopLevelKind::ProcedureBody);
     top_builder.unseen_writers = UnseenWriters::of(module);
     let mut top_cfg = top_builder.build_top_level_function(&module.top_level);
-    top_cfg.root_frame =
-        top_namespace == "::" && module.top_level_kind == crate::ir::TopLevelKind::Script;
+    if top_namespace == "::" && module.top_level_kind == crate::ir::TopLevelKind::Script {
+        top_cfg.frame = crate::cfg::BodyFrame::Root;
+    }
 
     let reach = body_entry_reach(module, registry, command_bindings);
     let mut proc_cfgs = HashMap::new();

@@ -403,7 +403,7 @@ impl Analyser {
         let array = crate::naming::split_element_ref(place).map(|(array, _)| array);
         for at in (0..index).rev() {
             match earlier(at, name) {
-                EarlierScript::Unbinds => return fu.cfg.root_frame,
+                EarlierScript::Unbinds => return fu.cfg.in_root_frame(),
                 EarlierScript::Binds => return false,
                 EarlierScript::Keeps => continue,
                 EarlierScript::NoScript | EarlierScript::Unknown => {}
@@ -992,7 +992,7 @@ fn root_twin_existence(
     index: i32,
     name: &str,
 ) -> Option<Existence> {
-    if !fu.cfg.root_frame {
+    if !fu.cfg.in_root_frame() {
         return None;
     }
     let base = crate::naming::split_element_ref(name).map(|(base, _)| base);

@@ -424,7 +424,7 @@ fn runtime_written_names(
     ssa: &crate::ssa::SsaFunction,
     registry: &CommandRegistry,
 ) -> std::collections::HashSet<String> {
-    if !cfg.root_frame {
+    if !cfg.in_root_frame() {
         return std::collections::HashSet::new();
     }
     ssa.var_names()

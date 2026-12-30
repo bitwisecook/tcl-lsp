@@ -1574,7 +1574,10 @@ pub(crate) fn variable_write_effects_from_commands<'a>(
 /// The variables a recovered command binds around the script it runs: a
 /// loop's, a `try` handler's, those `dict update` names. `None` where the
 /// words do not say: a list that substitutes, or the keys of `dict with`.
-fn bound_variables(words: &[CommandWord], registry: &CommandRegistry) -> Option<Vec<String>> {
+pub(crate) fn bound_variables(
+    words: &[CommandWord],
+    registry: &CommandRegistry,
+) -> Option<Vec<String>> {
     let Some(head) = words.first().and_then(CommandWord::literal) else {
         return Some(Vec::new());
     };

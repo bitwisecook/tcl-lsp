@@ -3086,7 +3086,7 @@ impl Replays {
             })
         });
         let twin = twin(name);
-        if !fu.cfg.root_frame
+        if !fu.cfg.in_root_frame()
             || self.completed.is_empty()
             || written(name, version)
             || written(&twin, version_there(&twin))
@@ -3507,7 +3507,7 @@ impl Hosts<'_> {
         let map = analyser.cached_source_map();
         let guards = Guards::new(analyser, registry, frame);
         let mut projected = Replays {
-            links: Links::new(fu.cfg.root_frame),
+            links: Links::new(fu.cfg.in_root_frame()),
             ..Replays::default()
         };
         let mut previous = None;
@@ -3644,7 +3644,7 @@ fn prior_script_writes(
             between.iter().all(|statement| {
                 !statement.defs.keys().any(|&symbol| {
                     let written = fu.ssa.var_name(symbol);
-                    let written = if fu.cfg.root_frame {
+                    let written = if fu.cfg.in_root_frame() {
                         crate::naming::root_variable_spelling(written)
                     } else {
                         written

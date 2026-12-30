@@ -48,7 +48,8 @@
 //!
 //! A loop's or a handler's variable list ([`ArgRole::LoopVarList`]) that
 //! substitutes writes a computed name, and an alias of a computed name in this
-//! frame stands for any of its variables. A lowered loop keeps only the names
+//! frame stands for any of its variables; a diagnostic counts it only where
+//! something writes through it ([`crate::computed_links`]). A lowered loop keeps only the names
 //! it could read, so its iterators say when the word was computed and the CFG
 //! records where ([`CfgFunction::computed_binders`]). The commands a nested
 //! script runs in this frame (`[catch {set $n}]`) are walked like the
@@ -137,6 +138,9 @@
 //!   and switch off `O101` / `O109` / `O126` for the whole function.  An
 //!   over-broad fact kills real diagnostics just as surely as a wrong one
 //!   invents false positives.
+
+use std::cell::RefCell;
+use std::collections::BTreeSet;
 
 use tcl_lexer::{
     LexerConfig, backslash_escape_end_in, backslash_subst_in, command_substitution_end,
@@ -480,15 +484,42 @@ pub fn dynamic_name_barrier_from(
     // Caller-frame injection the CFG builder already resolved against the
     // module-wide proc summaries — the same three bits, joined in.
     let mut barrier = caller_frame;
+    let commands = Commands::in_cfg(cfg, registry);
     for block in cfg.blocks.values() {
         for stmt in &block.statements {
-            barrier = barrier.union(statement_barrier_in_cfg(stmt, cfg, registry, config));
+            barrier = barrier.union(cfg_statement_barrier(stmt, cfg, commands, config));
         }
         if let Some(terminator) = &block.terminator {
-            barrier = barrier.union(terminator_barrier(terminator, cfg, registry, config));
+            barrier = barrier.union(scan_terminator(terminator, commands, config));
         }
     }
     barrier
+}
+
+/// Whether `cfg`'s own commands write a computed name when an alias of one is
+/// not counted as such a write, and the locals of those aliases. An alias
+/// whose local is computed too still counts.
+pub(crate) fn writes_beside_links(
+    cfg: &CfgFunction,
+    registry: &CommandRegistry,
+    config: LexerConfig,
+) -> (bool, BTreeSet<String>) {
+    let links = RefCell::new(BTreeSet::new());
+    let commands = Commands {
+        links: Some(&links),
+        ..Commands::in_cfg(cfg, registry)
+    };
+    let writes = cfg.blocks.values().any(|block| {
+        block
+            .statements
+            .iter()
+            .any(|stmt| cfg_statement_barrier(stmt, cfg, commands, config).writes)
+            || block
+                .terminator
+                .as_ref()
+                .is_some_and(|end| scan_terminator(end, commands, config).writes)
+    });
+    (writes, links.into_inner())
 }
 
 /// The computed-name facts one statement raises, its `[…]` substitutions
@@ -510,6 +541,7 @@ pub fn statement_barrier(
         registry,
         declared,
         global_frame: false,
+        links: None,
     };
     scan_statement_barrier(stmt, commands, config, true)
 }
@@ -527,6 +559,7 @@ pub(crate) fn own_statement_barrier(
         registry,
         declared,
         global_frame: false,
+        links: None,
     };
     scan_statement(stmt, commands, &mut barrier, config, true);
     barrier
@@ -540,13 +573,17 @@ pub(crate) fn statement_barrier_in_cfg(
     registry: &CommandRegistry,
     config: LexerConfig,
 ) -> DynamicNameBarrier {
+    cfg_statement_barrier(stmt, cfg, Commands::in_cfg(cfg, registry), config)
+}
+
+fn cfg_statement_barrier(
+    stmt: &Statement,
+    cfg: &CfgFunction,
+    commands: Commands<'_>,
+    config: LexerConfig,
+) -> DynamicNameBarrier {
     let dispatches_to_procedure = matches!(stmt, Statement::Call { command, .. }
         if cfg.procedure_calls.get(command).is_some_and(Option::is_some));
-    let commands = Commands {
-        registry,
-        declared: &cfg.declared_frame_effects,
-        global_frame: cfg.top_level,
-    };
     let mut barrier = scan_statement_barrier(stmt, commands, config, !dispatches_to_procedure);
     if let Some(binders) = cfg.computed_binders.get(&stmt.span()) {
         barrier = barrier.union(*binders);
@@ -621,11 +658,14 @@ pub fn terminator_barrier(
     registry: &CommandRegistry,
     config: LexerConfig,
 ) -> DynamicNameBarrier {
-    let commands = Commands {
-        registry,
-        declared: &cfg.declared_frame_effects,
-        global_frame: cfg.top_level,
-    };
+    scan_terminator(terminator, Commands::in_cfg(cfg, registry), config)
+}
+
+fn scan_terminator(
+    terminator: &Terminator,
+    commands: Commands<'_>,
+    config: LexerConfig,
+) -> DynamicNameBarrier {
     let mut barrier = DynamicNameBarrier::default();
     let (value, expr) = match terminator {
         Terminator::Branch { condition, .. } => (None, Some(condition)),
@@ -634,12 +674,13 @@ pub fn terminator_barrier(
     };
     if let Some(value) = value {
         scan_text(value, commands, &mut barrier, 0, config);
-        let embedded = crate::ir_helpers::text_command_substitutions(value, registry);
+        let embedded = crate::ir_helpers::text_command_substitutions(value, commands.registry);
         scan_commands(&embedded, commands, &mut barrier, config);
     }
     if let Some(expr) = expr {
         scan_expr(expr, commands, &mut barrier, config);
-        let embedded = crate::ir_helpers::expression_command_substitutions(expr, registry, None);
+        let embedded =
+            crate::ir_helpers::expression_command_substitutions(expr, commands.registry, None);
         scan_commands(&embedded, commands, &mut barrier, config);
     }
     barrier
@@ -654,9 +695,78 @@ pub(crate) struct Commands<'a> {
     pub declared: &'a DeclaredFrameEffects,
     /// Whether the code runs in the global frame, which `#0` then names.
     pub global_frame: bool,
+    /// Where the local of an alias of a computed name goes when the alias
+    /// is not itself a write ([`writes_beside_links`]).
+    pub links: Option<&'a RefCell<BTreeSet<String>>>,
 }
 
-impl Commands<'_> {
+/// The word an alias spells its local with.
+#[derive(Clone, Copy)]
+struct LinkLocal<'a> {
+    word: Option<&'a str>,
+    braced: bool,
+}
+
+impl<'a> Commands<'a> {
+    fn in_cfg(cfg: &'a CfgFunction, registry: &'a CommandRegistry) -> Self {
+        Self {
+            registry,
+            declared: &cfg.declared_frame_effects,
+            global_frame: cfg.top_level,
+            links: None,
+        }
+    }
+
+    /// What binding `local` to `source`, a computed name in this frame, does.
+    fn link_barrier(
+        self,
+        source: &str,
+        local: LinkLocal<'_>,
+        config: LexerConfig,
+    ) -> DynamicNameBarrier {
+        let mut barrier = DynamicNameBarrier::OPAQUE_SCRIPT;
+        if let Some(links) = self.links {
+            if !self.may_name_a_local(source, config) {
+                barrier.writes = false;
+            } else if let Some(name) = local.word
+                && (local.braced || !name.contains(['$', '[']))
+            {
+                links.borrow_mut().insert(name.to_owned());
+                barrier.writes = false;
+            }
+        }
+        barrier
+    }
+
+    /// Whether `source` may come to name some variable of the frame the code
+    /// runs in: not an element of an array it spells, a name it qualifies, or
+    /// a name the object system qualifies (`[my varname x]`).
+    fn may_name_a_local(self, source: &str, config: LexerConfig) -> bool {
+        if !names_a_dynamic_variable(source) {
+            return false;
+        }
+        let base = split_written_element_ref(source).map_or(source, |(base, _)| base);
+        let qualified = name_word_pattern(base, config)
+            .iter()
+            .any(|piece| matches!(piece, NamePiece::Literal(text) if text.contains("::")));
+        self.global_frame || !(qualified || self.names_an_object_variable(source))
+    }
+
+    fn names_an_object_variable(self, source: &str) -> bool {
+        if !source.starts_with('[') || command_substitution_end(source, 0) != Some(source.len()) {
+            return false;
+        }
+        let run = crate::ir_helpers::text_command_substitutions(source, self.registry);
+        run.commands.last().is_some_and(|words| {
+            matches!(words.as_slice(), [head, method, ..]
+                if self.registry.method_dispatch_keyword(&head.text)
+                    == Some(tcl_registry::MethodDispatchKind::SelfDispatch)
+                    && tcl_registry::definer::DefinerFamily::TclOo
+                        .object_variable_name_methods()
+                        .contains(&method.text.as_str()))
+        })
+    }
+
     /// The frame effect the document's declaration states for the command
     /// whose head is spelled `command`, when the catalogue does not hold it
     /// and the document declares it as a plain call: what the catalogue's
@@ -942,8 +1052,9 @@ fn scan_frame_effect(
     frame: FrameEffectSpec,
     args: &[&str],
     arg_braced: Option<&[bool]>,
-    global_frame: bool,
+    commands: Commands<'_>,
     barrier: &mut DynamicNameBarrier,
+    config: LexerConfig,
 ) {
     match frame.layout {
         // Every caller-frame variable `argparse` creates is named from its
@@ -975,16 +1086,24 @@ fn scan_frame_effect(
             // for any variable of it. `Dynamic` is also the answer for a level
             // that is only escaped (`upvar \#0 $name x`, as Tcl's own
             // libraries spell it).
+            let global_frame = commands.global_frame;
             let computed_level = level == FrameLevel::Dynamic
                 && (global_frame || script_words_are_opaque(&args[..taken], arg_braced, 0));
-            if (level.is_current_frame()
+            if !(level.is_current_frame()
                 || (global_frame && level.is_global_frame())
                 || computed_level)
-                && pairs.iter().enumerate().step_by(2).any(|(index, _)| {
-                    script_words_are_opaque(&pairs[index..=index], arg_braced, taken + index)
-                })
             {
-                *barrier = barrier.union(DynamicNameBarrier::OPAQUE_SCRIPT);
+                return;
+            }
+            for (index, pair) in pairs.chunks(2).enumerate() {
+                let source = taken + 2 * index;
+                if script_words_are_opaque(&pair[..1], arg_braced, source) {
+                    let local = LinkLocal {
+                        word: pair.get(1).copied(),
+                        braced: is_braced(arg_braced, source + 1),
+                    };
+                    *barrier = barrier.union(commands.link_barrier(pair[0], local, config));
+                }
             }
         }
     }
@@ -998,13 +1117,17 @@ fn scan_frame_effect(
 /// `offset` is where `words` starts within the original argument list, so
 /// the per-word `braced` flags line up.
 fn script_words_are_opaque(words: &[&str], arg_braced: Option<&[bool]>, offset: usize) -> bool {
-    words.iter().enumerate().any(|(i, w)| {
-        let braced = arg_braced
-            .and_then(|b| b.get(offset + i))
-            .copied()
-            .unwrap_or(false);
-        !braced && (w.contains('$') || w.contains('['))
-    })
+    words
+        .iter()
+        .enumerate()
+        .any(|(i, w)| !is_braced(arg_braced, offset + i) && (w.contains('$') || w.contains('[')))
+}
+
+fn is_braced(arg_braced: Option<&[bool]>, index: usize) -> bool {
+    arg_braced
+        .and_then(|braced| braced.get(index))
+        .copied()
+        .unwrap_or(false)
 }
 
 /// One call's argument words, as [`scan_command`] reads them.
@@ -1080,7 +1203,7 @@ fn scan_command(
         || commands.declared_frame_effect(command),
         |spec| spec.frame_effect,
     ) {
-        scan_frame_effect(frame, &arg_strs, arg_braced, commands.global_frame, barrier);
+        scan_frame_effect(frame, &arg_strs, arg_braced, commands, barrier, at.1);
     }
     let Some(spec) = spec else {
         return;
@@ -1099,10 +1222,7 @@ fn scan_command(
     // barrier — reading the word's text alone would see the `$` and blind the
     // whole function for code that only ever names variables statically.
     let dynamic_name_at = |idx: usize| {
-        !arg_braced
-            .and_then(|b| b.get(idx))
-            .copied()
-            .unwrap_or(false)
+        !is_braced(arg_braced, idx)
             && arg_strs
                 .get(idx)
                 .is_some_and(|w| names_a_dynamic_variable(w))
@@ -1138,13 +1258,19 @@ fn scan_command(
             .first()
             .and_then(|word| spec.resolve_subcommand(word))
             .is_some_and(|sub| sub.creates_scope_alias)
-        && commands
+    {
+        for cell in commands
             .registry
             .arg_indices_for_role(command, &arg_strs, ArgRole::VarCell)
             .into_iter()
-            .any(dynamic_name_at)
-    {
-        *barrier = barrier.union(DynamicNameBarrier::OPAQUE_SCRIPT);
+            .filter(|&cell| dynamic_name_at(cell))
+        {
+            let local = LinkLocal {
+                word: arg_strs.get(cell + 1).copied(),
+                braced: is_braced(arg_braced, cell + 1),
+            };
+            *barrier = barrier.union(commands.link_barrier(arg_strs[cell], local, at.1));
+        }
     }
     // An ENUMERATING variable introspection — an
     // [`Traits::INTROSPECTS_BY_NAME`] subcommand that names no specific
