@@ -1917,6 +1917,22 @@ pub(crate) fn evaluated_command_substitutions(
     evaluated_command_substitutions_with_heads(stmt, registry, None)
 }
 
+/// [`evaluated_command_substitutions`] for a question about the whole module,
+/// where a template that is run-time data (`subst $text`) counts as text and
+/// not as code out of sight.
+#[must_use]
+pub(crate) fn evaluated_command_substitutions_but_templates(
+    stmt: &Statement,
+    registry: &CommandRegistry,
+) -> EvaluatedCommandSubstitutions {
+    let surfaces = evaluated_command_substitution_surfaces(stmt, registry);
+    let context = SubstitutionWalkContext {
+        trusts_templates: true,
+        ..SubstitutionWalkContext::at_statement(registry, None)
+    };
+    walk_surfaces_in(&surfaces, context)
+}
+
 /// [`evaluated_command_substitutions`] with a caller-supplied head resolver.
 ///
 /// A caller holding the module's command bindings can answer *which command a
@@ -1984,6 +2000,8 @@ struct SubstitutionWalkContext<'a> {
     in_body: bool,
     /// Inside a script whose `break` and `continue` its command takes.
     holds_jumps: bool,
+    /// A `subst` template that is run-time data is taken to run no command.
+    trusts_templates: bool,
 }
 
 impl<'a> SubstitutionWalkContext<'a> {
@@ -2003,6 +2021,7 @@ impl<'a> SubstitutionWalkContext<'a> {
             conditional: false,
             in_body: false,
             holds_jumps: false,
+            trusts_templates: false,
         }
     }
 
@@ -2626,12 +2645,14 @@ fn walk_template_regions(
     };
     match crate::value_transfer::literal_template_plan(registry, lookup, &texts, source) {
         Some(plan) => {
-            out.opaque |= plan.dynamic && (plan.kinds.commands || plan.kinds.variables);
+            out.opaque |= !context.trusts_templates
+                && plan.dynamic
+                && (plan.kinds.commands || plan.kinds.variables);
             for region in &plan.script_regions {
                 walk_frame_script(&region.script.script, ScriptRun::Body, context, depth, out);
             }
         }
-        None => out.opaque = true,
+        None => out.opaque |= !context.trusts_templates,
     }
 }
 
@@ -2946,14 +2967,24 @@ fn walk_surfaces(
     heads: Option<EmbeddedHeadResolver<'_>>,
     observe: Option<EmbeddedCommandObserver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
+    let context = SubstitutionWalkContext {
+        observe,
+        ..SubstitutionWalkContext::at_statement(registry, heads)
+    };
+    walk_surfaces_in(surfaces, context)
+}
+
+fn walk_surfaces_in(
+    surfaces: &EvaluatedCommandSubstitutionSurfaces<'_>,
+    context: SubstitutionWalkContext<'_>,
+) -> EvaluatedCommandSubstitutions {
     let mut out = EvaluatedCommandSubstitutions {
         opaque: surfaces.opaque,
         ..EvaluatedCommandSubstitutions::default()
     };
     let context = SubstitutionWalkContext {
-        observe,
         conditional: surfaces.conditional,
-        ..SubstitutionWalkContext::at_statement(registry, heads)
+        ..context
     };
     for (at, surface) in surfaces.surfaces.iter().enumerate() {
         walk_surface(surface, &context, 0, Reach::Statement, &mut out);
