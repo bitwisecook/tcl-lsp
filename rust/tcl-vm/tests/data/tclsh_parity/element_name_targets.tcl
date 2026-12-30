@@ -1,6 +1,6 @@
 # A command that stores into the variable its argument names writes the element
 # `y(c)` names, and fails where `y` is a scalar.
-set path parity-element.txt
+set path parity-element-[info tclversion].txt
 set channel [open $path w]; puts $channel one\ntwo; close $channel
 proc try_each {} {
     global y channel
