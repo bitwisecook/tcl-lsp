@@ -953,7 +953,7 @@ impl InlineBody {
     fn of(spec: Option<&tcl_registry::CommandSpec>) -> Self {
         match spec {
             Some(spec) if spec.traits.contains(Traits::NEVER_INLINE_BODY) => Self::Never,
-            Some(spec) if spec.ordered_caller_scripts.is_some() => Self::AsWritten,
+            Some(spec) if spec.test_call.is_some() => Self::AsWritten,
             _ => Self::WhenShort,
         }
     }
