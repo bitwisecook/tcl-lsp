@@ -6,3 +6,5 @@ A procedure or method returns an `A` or a `B`, in 34 ways (`if` with and without
 - `python3 r.py BUILD`: renames each method at its definition through the language server. The aim is `WRONG` 0: the program prints the same, or the rename is refused.
 
 On 30 Dec: 7 (a0aff9a658) has 2 false W308 and 12 wrong renames, 8 (fa00335c30) has 32 and 108.
+
+`progs2.py` holds 99 more programs: a local that a helper, a bracket, a trace, `dict with` or `apply` replaces, and procedures and classes that are redefined. Run them with `two.py`: `python3 two.py p.py BUILD` counts false W308, `python3 two.py r.py BUILD` renames. Three programs do not run and are left out of the W308 count. Pull request 7 gives 4 and 15; the aim is 0 and 0 for what 7 has right.
