@@ -18073,7 +18073,8 @@ impl Backend {
                 &target_analysis,
                 &cell,
                 new_name,
-            )?;
+            )
+            .map_err(|refusal| refusal.placed_in(&u))?;
             if edits.is_empty() {
                 continue;
             }
@@ -18353,7 +18354,7 @@ impl Backend {
                 &cell,
                 &target_doc.line_index,
             ) {
-                return Err(refusal);
+                return Err(refusal.placed_in(&u));
             }
             let edits = core_rename::namespace_variable_rename_edits(
                 &target_doc.text,
