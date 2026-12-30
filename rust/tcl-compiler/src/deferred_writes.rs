@@ -554,8 +554,7 @@ impl<'r> Scan<'r> {
             let appended = prefixes
                 .iter()
                 .find(|&&(at, _)| at == index)
-                .map(|&(_, arity)| self.appended_words(head, &spellings, arity))
-                .unwrap_or_default();
+                .map_or_default(|&(_, arity)| self.appended_words(head, &spellings, arity));
             let rest = args.get(index + 1..).unwrap_or_default();
             let builds_command = !rest.is_empty()
                 && prefixes.iter().any(|&(at, _)| at == index)
