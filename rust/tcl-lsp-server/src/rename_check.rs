@@ -76,14 +76,14 @@ impl Backend {
             return Err(rename_refusal_error(&refusal));
         }
         if let Some(changes) = edit.as_ref().and_then(|edit| edit.changes.as_ref())
-            && !self.changes_word_at(params, changes).await
+            && !self.starts_at(params, changes).await
         {
             return Ok(None);
         }
         Ok(edit)
     }
 
-    async fn changes_word_at(
+    async fn starts_at(
         &self,
         params: &RenameParams,
         changes: &HashMap<Uri, Vec<TextEdit>>,
@@ -100,7 +100,8 @@ impl Backend {
             .map(|edit| range_of(edit.range))
             .collect();
         let position = (place.position.line, place.position.character);
-        rename_check::changes_word_at(&doc.text, &edits, position)
+        let dialect = tcl_lsp_core::profile_for_dialect(&doc.dialect);
+        rename_check::starts_at(&doc.text, dialect, &edits, position)
     }
 
     async fn rename_leaves_a_fault(

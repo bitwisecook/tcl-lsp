@@ -107,10 +107,17 @@ fn word_places<'a>(text: &'a str, name: &'a str) -> impl Iterator<Item = usize> 
         })
 }
 
-/// Whether one of `edits` changes the word at the position. A word that only
-/// looks like the name of something is no place to rename it from.
+/// Whether a rename can start at the position: one of `edits` changes the word
+/// there, or it is a word of a command that the registry does not know, such as
+/// the subcommand of an ensemble that maps it to another name. Any other word
+/// only looks like the name of something.
 #[must_use]
-pub fn changes_word_at(source: &str, edits: &[LspRange], (line, character): (u32, u32)) -> bool {
+pub fn starts_at(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    edits: &[LspRange],
+    (line, character): (u32, u32),
+) -> bool {
     let index = LineIndex::new(source);
     let offset = |line, character| byte_offset_at(&index, source, line, character) as usize;
     let at = offset(line, character);
@@ -123,7 +130,11 @@ pub fn changes_word_at(source: &str, edits: &[LspRange], (line, character): (u32
     edits.iter().any(|edit| {
         offset(edit.start_line, edit.start_character) <= to
             && from <= offset(edit.end_line, edit.end_character)
-    })
+    }) || {
+        let registry = crate::registry_for_dialect_profile(dialect);
+        crate::cursor_command::command_at(source, at, registry, dialect)
+            .is_some_and(|command| registry.get(&command.head).is_none())
+    }
 }
 
 /// Why the rename that writes `new_name` over the edited places of
