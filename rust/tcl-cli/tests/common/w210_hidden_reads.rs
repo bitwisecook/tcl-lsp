@@ -515,3 +515,25 @@ fn a_caught_script_may_succeed_without_its_write() {
         ),
     ]);
 }
+
+/// A constant condition leaves one path, so a link made in its branch is known
+/// after it (#3677).
+#[test]
+fn a_link_in_a_constant_branch_shares_the_variable() {
+    check(&[
+        ("proc p {} {if 1 {upvar 0 v w}\nset w 1\nlist $v}\np", &[]),
+        ("proc p {} {if 1 {upvar 0 v w; set w 1}\nlist $v}\np", &[]),
+        (
+            "proc p {} {if 1 {upvar 0 v w}\nset w 1\nunset w\nlist $v}\np",
+            &[(4, 6)],
+        ),
+        (
+            "proc p {} {if 0 {upvar 0 v w}\nset w 1\nlist $v}\np",
+            &[(3, 6)],
+        ),
+        (
+            "proc p {} {if {[pid] < 0} {upvar 0 v w}\nset w 1\nlist $v}\np",
+            &[(3, 6)],
+        ),
+    ]);
+}
