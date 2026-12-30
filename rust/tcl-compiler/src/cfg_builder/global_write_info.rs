@@ -96,7 +96,7 @@ pub(crate) struct LinkedWrites {
     /// that of a computed `set $n v` may.
     pub(crate) computed: bool,
     /// Some call may write any variable of the frame that makes it.
-    any_in_frame: bool,
+    pub(crate) any_in_frame: bool,
 }
 
 impl<'a> CallerLinks<'a> {
@@ -124,11 +124,41 @@ impl<'a> CallerLinks<'a> {
             .proc_params
             .get(&target.command)
             .map_or(&[][..], Vec::as_slice);
-        let effects = info.caller_side_effects(words.arguments(), params, escapes);
-        writes.names.extend(effects.defs);
-        writes.any_in_frame |= info.caller_frame_opaque_writes;
-        writes.computed |=
+        writes.add(info, words.arguments(), params, escapes);
+    }
+}
+
+impl LinkedWrites {
+    /// What a call with `arguments` writes through the caller-frame links
+    /// `info` of the body that `params` names the formals of.
+    fn add(
+        &mut self,
+        info: &super::upvar_info::UpvarInfo,
+        arguments: tcl_registry::InvocationArguments<'_>,
+        params: &[String],
+        escapes: tcl_dialect::EscapeSyntax,
+    ) {
+        let effects = info.caller_side_effects(arguments, params, escapes);
+        self.names.extend(effects.defs);
+        self.any_in_frame |= info.caller_frame_opaque_writes;
+        self.computed |=
             effects.opaque || info.has_unresolvable_caller_target || !info.beyond_caller.is_empty();
+    }
+
+    /// What the lambda with the formal list `formals` and `body` writes in
+    /// the frame it is applied in, with `arguments` after it.
+    pub(crate) fn of_lambda(
+        formals: &str,
+        body: &Script,
+        arguments: tcl_registry::InvocationArguments<'_>,
+        registry: &tcl_registry::CommandRegistry,
+        escapes: tcl_dialect::EscapeSyntax,
+    ) -> Self {
+        let params = lambda_parameters(formals);
+        let info = super::upvar_info::collect_upvar_targets_with_registry(body, &params, registry);
+        let mut writes = Self::default();
+        writes.add(&info, arguments, &params, escapes);
+        writes
     }
 }
 

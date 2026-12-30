@@ -781,7 +781,7 @@ impl<'r> Scan<'r> {
             .arg_indices_for_role(head, &spellings, ArgRole::LambdaLiteral)
         {
             match args.get(index) {
-                Some(Arg::Literal(lambda)) => self.lambda(lambda, depth + 1),
+                Some(Arg::Literal(lambda)) => self.lambda(lambda, &inputs[index + 1..], depth + 1),
                 Some(Arg::Substitution(_) | Arg::Dynamic) => self.out.any = true,
                 None => {}
             }
@@ -801,11 +801,13 @@ impl<'r> Scan<'r> {
     /// procedure runs its body, so it writes in the global frame what a
     /// procedure with that body would: the names its `global`, `variable`,
     /// `upvar #0` and qualified spellings reach, and what the procedures it
-    /// calls write there ([`own_frame_global_writes`]); and the callbacks the
-    /// body registers are callbacks too. `apply` reads the lambda as a list of
+    /// calls write there ([`own_frame_global_writes`]). Through `upvar` and
+    /// `uplevel` it writes in the frame of whatever fires the callback
+    /// ([`LinkedWrites::of_lambda`]). The callbacks the body registers are
+    /// callbacks too. `apply` reads the lambda as a list of
     /// its parameters, its body and the namespace the body runs in; a word that
     /// is no such list raises before the body runs.
-    fn lambda(&mut self, text: &str, depth: u32) {
+    fn lambda(&mut self, text: &str, words: &[InvocationWord<'_>], depth: u32) {
         if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
             self.out.any = true;
             return;
@@ -831,6 +833,14 @@ impl<'r> Scan<'r> {
             .context
             .get_or_init(|| prepare_cfg_context_bundle(self.module, self.registry))
             .context;
+        let linked = LinkedWrites::of_lambda(
+            &elements[0],
+            &lowered.top_level,
+            InvocationArguments::structured(words),
+            self.registry,
+            self.config.escapes,
+        );
+        self.out.any |= linked.computed || linked.any_in_frame;
         // The lambdas the body applies are body units of its own lowering,
         // each run in a frame of its own in the namespace its name holds.
         let frames = std::iter::once((&lowered.top_level, namespace)).chain(
@@ -844,7 +854,7 @@ impl<'r> Scan<'r> {
                     (&unit.body, namespace.to_owned())
                 }),
         );
-        let mut names = Vec::new();
+        let mut names = Vec::from_iter(linked.names);
         for (body, namespace) in frames {
             let info = own_frame_global_writes(
                 body,
@@ -1119,6 +1129,28 @@ mod tests {
         ] {
             assert_eq!(names(source), ["done"], "{source}");
         }
+    }
+
+    /// A lambda callback writes in the frame that fires it (#3670): the names
+    /// its `upvar` links, and any name through `uplevel`.
+    #[test]
+    fn a_lambda_callback_writes_in_the_firing_frame() {
+        for source in [
+            "trace add variable t write {apply {args {upvar 1 x v; set v 9}}}",
+            "trace add variable t write {apply {{n args} {upvar 1 $n v; set v 9}} x}",
+        ] {
+            let found = writes(source);
+            assert!(!found.any && found.names.contains("x"), "{source}");
+        }
+        for source in [
+            "trace add variable t write {apply {args {uplevel 1 {set x 9}}}}",
+            "trace add variable t write [list apply {args {uplevel 1 {set x 9}}}]",
+            "trace add variable t write {apply {{n args} {upvar 1 $n v; set v 9}}}",
+        ] {
+            assert!(writes(source).any, "{source}");
+        }
+        let own = writes("trace add variable t write {apply {args {set x 9}}}");
+        assert!(!own.any && own.names.is_empty());
     }
 
     /// Whatever the callback writes counts — a command's variable-name words,

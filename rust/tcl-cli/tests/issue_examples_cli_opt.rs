@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The programs of the issues on what a command inside `[…]` does to the frame
-//! around it (#3343, #3344, #3345, #3346, #3347, #3371), as filed: `tcl opt` changes
+//! around it (#3343, #3344, #3345, #3346, #3347, #3371, #3670), as filed: `tcl opt` changes
 //! no output on the oldest or the newest `tclsh`.
 
 mod common;
@@ -432,4 +432,31 @@ fn a_grouped_result_of_a_choice_keeps_its_spelling_3666() {
     .collect();
     let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
     assert_alike(&programs);
+}
+
+/// A lambda that a trace applies writes in the frame that fires the trace.
+#[test]
+fn a_lambda_that_a_trace_applies_writes_in_the_firing_frame_3670() {
+    let up = "{apply {args {uplevel 1 {set x 9}}}}";
+    let programs: Vec<String> = [
+        &format!("trace add variable t write {up}; set t 1"),
+        &format!("set t 1; trace add variable t read {up}; set q $t"),
+        &format!("set t 1; trace add variable t unset {up}; unset t"),
+        &format!("trace add execution nop leave {up}; nop"),
+        &format!("trace add command nop rename {up}; rename nop nip"),
+        "trace add variable t write [list apply {args {uplevel 1 {set x 9}}}]; set t 1",
+        "trace add variable t write {apply {args {upvar 1 x v; set v 9}}}; set t 1",
+        "trace add variable t write {apply {{m args} {upvar 1 $m v; set v 9}} x}; set t 1",
+        "trace add variable t write [list apply {{m args} {uplevel 1 [list set $m 9]}} x]; set t 1",
+    ]
+    .iter()
+    .map(|body| {
+        format!(
+            "proc nop {{}} {{}}\nproc main {{}} {{\nset x 5\n{body}\nputs $x\n\
+             if {{$x == 5}} {{puts five}}\n}}\nmain\n"
+        )
+    })
+    .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike_from("8.5", &programs);
 }
