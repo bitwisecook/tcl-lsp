@@ -2129,4 +2129,21 @@ fn a_grouped_number_keeps_its_spelling() {
             ("set x [expr {(1.50)}]\nputs $x\n", "1.5\n", ""),
         ],
     );
+    // A rewrite of another part of the choice keeps the parentheses (#3666):
+    // without them `a` is an invalid bareword and `5.` is `5.0`.
+    assert_rewrites(
+        "8.5",
+        &[
+            (
+                "proc p {x} {set b 5; set c [expr {$x > $b ? 1 : (\"a\")}]; return $c$x}\nputs [p 1]\n",
+                "a1\n",
+                "",
+            ),
+            (
+                "proc p {x} {return [expr {$x ? (5.) : $x == \"y\"}]}\nputs [p 1]\n",
+                "5.\n",
+                "",
+            ),
+        ],
+    );
 }

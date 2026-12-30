@@ -603,21 +603,41 @@ impl ExprNode {
         }
     }
 
-    /// Whether the value of an `expr` this is the whole of is returned as an
-    /// operator left it. Any other is read as a number once more, and a
-    /// choice is when either of its results would be (`CompileExprTree`'s
-    /// `convert`): `1 ? 0x10 ** 1 : 1 + 1` is `0x10` under tclsh 8.5 to 9.1,
-    /// and `1 ? 0x10 ** 1 : 0` is `16`.
+    /// Whether the value of an `expr` this is the whole of is returned as it
+    /// is, without being read as a number once more: `1 ? 0x10 ** 1 : 1 + 1`
+    /// is `0x10` under tclsh 8.5 to 9.1, and `1 ? 0x10 ** 1 : 0` is `16`.
+    ///
+    /// `CompileExprTree` decides it for the whole expression by a flag it
+    /// carries from operand to operand, so in `$a == 1 ? 5. : -$b` the
+    /// comparison has the plain `5.` returned as written.
     #[must_use]
     pub fn is_computed(&self) -> bool {
         match self {
             Self::Binary { .. } | Self::Unary { .. } => true,
+            Self::Ternary { .. } => !self.converts_after(true),
+            _ => false,
+        }
+    }
+
+    /// `CompileExprTree`'s `convert` after this node, given it before.
+    fn converts_after(&self, convert: bool) -> bool {
+        match self {
+            Self::Binary { .. } | Self::Unary { .. } | Self::CompiledWord { .. } => false,
+            Self::Call { .. } => true,
             Self::Ternary {
+                condition,
                 true_branch,
                 false_branch,
-                ..
-            } => true_branch.is_computed() && false_branch.is_computed(),
-            _ => false,
+            } => {
+                let first = true_branch.converts_after(condition.converts_after(true));
+                // A choice of constants inside another is run as it compiles.
+                let second = match false_branch.as_ref() {
+                    Self::Ternary { .. } if false_branch.is_constant() => false,
+                    other => other.converts_after(true),
+                };
+                first || second
+            }
+            _ => convert,
         }
     }
 
@@ -1161,8 +1181,8 @@ pub fn render_expr(node: &ExprNode) -> String {
             }
             format!(
                 "{condition_text} ? {} : {}",
-                render_expr(true_branch),
-                render_expr(false_branch)
+                render_result_expr(true_branch),
+                render_result_expr(false_branch)
             )
         }
 
@@ -1170,6 +1190,35 @@ pub fn render_expr(node: &ExprNode) -> String {
             let arg_text: Vec<String> = args.iter().map(render_expr).collect();
             format!("{function}({})", arg_text.join(", "))
         }
+    }
+}
+
+/// [`render_expr`] for a node whose value is an `expr`'s own, or a result of
+/// a choice: a word there is a grouped constant that keeps its spelling, and
+/// without its parentheses `$a ? (5.) : -$a` is `5.0`.
+#[must_use]
+pub fn render_result_expr(node: &ExprNode) -> String {
+    match node {
+        ExprNode::CompiledWord { text, .. }
+            if text.starts_with(|first: char| first.is_ascii_digit())
+                && !text.ends_with(char::is_whitespace)
+                && crate::number::parse_whole(text).is_some() =>
+        {
+            format!("({text})")
+        }
+        ExprNode::CompiledWord {
+            text,
+            braced: false,
+        } => format!("(\"{text}\")"),
+        ExprNode::CompiledWord { .. } => format!("({})", render_expr(node)),
+        // Only parentheses around the whole of a constant choice keep the
+        // spelling of its results.
+        ExprNode::Ternary { true_branch, .. }
+            if node.is_constant() && matches!(**true_branch, ExprNode::CompiledWord { .. }) =>
+        {
+            format!("({})", render_expr(node))
+        }
+        _ => render_expr(node),
     }
 }
 
