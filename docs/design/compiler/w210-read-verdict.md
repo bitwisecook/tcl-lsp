@@ -274,6 +274,23 @@ straight-line start of a procedure the link facts of `same_frame_links` give
 the state of a linked name before the call. Elsewhere a name an earlier
 statement may have written through a link is `Pending`, and silent.
 
+## Errors a script caught
+
+A command that fails sets `errorInfo` and `errorCode`
+(`SpecialVarSpec::records_errors`), so a read at the top level reports only
+where no caught error is certain to come before it (#3663).
+`Guards::error_was_caught` decides it from the source: the script of a `catch`
+or `try` that may fail has set both for the rest of the script it stands in,
+and beyond that where the command around it always runs that script. A
+procedure that always catches an error counts at its call. An `unset` of the
+variable ends it.
+
+A script cannot fail where it holds only literal `set`s, commands the registry
+evaluates as written, and a `return`, `break` or `continue`. So a read after
+`catch {set y 1}` still reports. What an arm of `if` or `switch` or the body of
+a loop catches is not taken to hold after it, and neither is an error an event
+handler or the auto-loader meets.
+
 ## Words a procedure never looks at
 
 A braced word given to a procedure of the module is text until something

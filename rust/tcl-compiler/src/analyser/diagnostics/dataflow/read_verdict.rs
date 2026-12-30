@@ -859,6 +859,9 @@ impl Analyser {
         (supp.preserved_undef.contains(&key) && !fu.sccp.executable_blocks.contains(&read.block))
             || supp.after_loop_defined(&key, read.block_name)
             || supp.written_by_substitution_before(read.name, &fu.ssa, read.block, read.index)
+            || self.registry.as_deref().is_some_and(|registry| {
+                Guards::new(self, registry, frame).error_was_caught(read.name, read.span)
+            })
             || (facts.kill.is_none()
                 && supp.written_by_dictionary_before(read.name, &fu.ssa, read.block, read.index))
             || (facts.kill.is_none()
