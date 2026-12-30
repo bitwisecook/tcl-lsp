@@ -231,6 +231,9 @@ it: `if {$c} {set ::x 1}` leaves `$x` to what `x` itself says.
    fact is `Unbound`; a literal-element read only where the rung holds the
    element `Unbound` and no whole-array or computed write may define it; a
    whole-array read of an element's base is no read of the element.
+   `$m` where only elements of `m` are set fails in Tcl with `variable is
+   array`: the variable exists, so that is no W210 (#3143). `$m` where nothing
+   sets `m` or an element of it does report.
 7. **The statement tolerates absence.** A body-local write in an opaque
    script, a synthesised effect statement, the existence query's own word,
    an absent-tolerant argument (`Traits::TOLERATES_ABSENT_VAR_READ`), an
