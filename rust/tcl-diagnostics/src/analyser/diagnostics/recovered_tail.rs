@@ -28,6 +28,7 @@
 //! In an iRule it also reports literal expressions that do not parse (E209).
 //! Nothing else is reported there.
 
+use rustc_hash::FxHashSet;
 use tcl_core_types::DiagCode;
 use tcl_lexer::TokenType;
 
@@ -84,40 +85,17 @@ impl Analyser {
         if tcl_source::limits::MAX_SOURCE_NEST_DEPTH.exceeded(depth) {
             return;
         }
-        let interior = |token: &tcl_lexer::Token| {
-            let start = token.span.start() + u32::from(token.content_offset);
-            let end = tcl_lexer::word_closer_offset_at(self.source.as_bytes(), token.span)
-                .unwrap_or_else(|| token.span.end());
-            Some((start, self.source.get(start as usize..end as usize)?))
-        };
-        let config =
-            tcl_lexer::SourceSegmentationPurpose::NestedScript.config(self.file_lexer_config());
-        let mut scripts: Vec<(u32, &str)> = command
-            .all_tokens
-            .iter()
-            .filter(|token| token.kind == TokenType::Cmd)
-            .filter_map(interior)
-            .collect();
         let head = command.name();
         if !self.recovered_tail_head_is_rebound(head) {
-            let arguments: Vec<&str> = command.args().iter().map(String::as_str).collect();
-            let braced = |role| {
-                registry
-                    .arg_indices_for_role(head, &arguments, role)
-                    .into_iter()
-                    .filter_map(|index| command.argv.get(index + 1))
-                    .filter(|token| token.kind == TokenType::Str && !token.in_quote)
-                    .filter_map(interior)
-                    .collect::<Vec<_>>()
-            };
-            scripts.extend(braced(tcl_registry::ArgRole::Body));
-            let joins = arguments.len() > 1
+            let joins = command.args().len() > 1
                 && registry.get(head).is_some_and(|spec| {
                     spec.traits
                         .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
                 });
             if !joins {
-                for (start, expression) in braced(tcl_registry::ArgRole::Expr) {
+                for (start, expression) in
+                    self.braced_arguments(registry, command, tcl_registry::ArgRole::Expr)
+                {
                     let Some((message, range)) = self.expr_fault(expression) else {
                         continue;
                     };
@@ -134,12 +112,8 @@ impl Analyser {
                 }
             }
         }
-        for (start, script) in scripts {
-            for nested in
-                tcl_source::segment::segment_commands_with_offset_and_config(script, start, config)
-            {
-                self.recovered_expression_faults(registry, &nested, depth + 1, faults);
-            }
+        for nested in self.nested_commands(registry, command) {
+            self.recovered_expression_faults(registry, &nested, depth + 1, faults);
         }
     }
 
@@ -203,10 +177,148 @@ impl Analyser {
         self.result.diagnostics.extend(verdicts);
     }
 
+    /// The registry's count errors for the commands after a top-level call
+    /// that is sure to fail. Tcl stops there, so the walk judges nothing
+    /// further, but the reader is about to correct that call.
+    pub(in crate::analyser) fn publish_stopped_script_diagnostics(&mut self) {
+        let Some(registry) = self.registry.clone() else {
+            return;
+        };
+        let miscounted = self.result.diagnostics.iter().filter(|diagnostic| {
+            matches!(
+                diagnostic.code,
+                DiagCode::E001 | DiagCode::E002 | DiagCode::E003 | DiagCode::E005
+            )
+        });
+        let Some(stop) = miscounted.map(|diagnostic| diagnostic.span.start()).min() else {
+            return;
+        };
+        let unparsed = self.result.diagnostics.iter().any(|diagnostic| {
+            matches!(
+                diagnostic.code,
+                DiagCode::E200 | DiagCode::E201 | DiagCode::E202 | DiagCode::E203
+            )
+        });
+        if unparsed || self.profile.is_irules() {
+            return;
+        }
+        let config = self.file_lexer_config();
+        let commands =
+            tcl_source::segment::segment_commands_with_offset_and_config(&self.source, 0, config);
+        let Some(at) = commands.iter().position(|command| {
+            command.span.start() <= stop
+                && stop < command.span.end()
+                && !command.argv.iter().any(|word| {
+                    word.kind == TokenType::Str
+                        && !word.in_quote
+                        && word.span.start() <= stop
+                        && stop < word.span.end()
+                })
+        }) else {
+            return;
+        };
+        let mut verdicts = Vec::new();
+        // The walk records no declaration after the stop, so a later command
+        // that is given a head's name may redefine it.
+        let given: FxHashSet<&str> = commands[at + 1..]
+            .iter()
+            .flat_map(SegmentedCommand::args)
+            .map(|word| tcl_syntax::naming::key_tail(word))
+            .collect();
+        for command in &commands[at + 1..] {
+            self.stopped_script_verdicts(registry.facts(), command, 0, &given, &mut verdicts);
+        }
+        self.result.diagnostics.extend(verdicts);
+    }
+
+    fn stopped_script_verdicts(
+        &self,
+        registry: tcl_registry::facts::FactView<'_>,
+        command: &SegmentedCommand,
+        depth: u32,
+        given: &FxHashSet<&str>,
+        verdicts: &mut Vec<Diagnostic>,
+    ) {
+        if command.is_partial || tcl_source::limits::MAX_SOURCE_NEST_DEPTH.exceeded(depth) {
+            return;
+        }
+        let head = command.name();
+        let names_head = |name: &String| tcl_syntax::naming::key_tail(name) == head;
+        let redeclared = given.contains(head)
+            || self.recovered_tail_head_is_rebound(head)
+            || self.result.all_procs.keys().any(names_head)
+            || self.result.all_classes.keys().any(names_head)
+            || self.result.command_aliases.keys().any(names_head);
+        let judged = self.result.diagnostics.iter().any(|diagnostic| {
+            diagnostic.code.is_error()
+                && command.span.start() <= diagnostic.span.start()
+                && diagnostic.span.end() <= command.span.end()
+        });
+        if !redeclared && !judged {
+            verdicts.extend(
+                self.recovered_tail_verdict(registry, command, command.span.start())
+                    .filter(|verdict| verdict.code.is_error()),
+            );
+        }
+        for nested in self.nested_commands(registry, command) {
+            self.stopped_script_verdicts(registry, &nested, depth + 1, given, verdicts);
+        }
+    }
+
+    /// The commands of `command`'s substitutions and braced script bodies.
+    pub(super) fn nested_commands(
+        &self,
+        registry: tcl_registry::facts::FactView<'_>,
+        command: &SegmentedCommand,
+    ) -> Vec<SegmentedCommand> {
+        let config =
+            tcl_lexer::SourceSegmentationPurpose::NestedScript.config(self.file_lexer_config());
+        command
+            .all_tokens
+            .iter()
+            .filter(|token| token.kind == TokenType::Cmd)
+            .filter_map(|token| self.token_interior(token))
+            .chain(self.braced_arguments(registry, command, tcl_registry::ArgRole::Body))
+            .flat_map(|(start, script)| {
+                tcl_source::segment::segment_commands_with_offset_and_config(script, start, config)
+            })
+            .collect()
+    }
+
+    /// The braced words of `command` that the registry gives `role`, unless
+    /// its head may be another command by then.
+    fn braced_arguments(
+        &self,
+        registry: tcl_registry::facts::FactView<'_>,
+        command: &SegmentedCommand,
+        role: tcl_registry::ArgRole,
+    ) -> Vec<(u32, &str)> {
+        let head = command.name();
+        if self.recovered_tail_head_is_rebound(head) {
+            return Vec::new();
+        }
+        let arguments: Vec<&str> = command.args().iter().map(String::as_str).collect();
+        registry
+            .arg_indices_for_role(head, &arguments, role)
+            .into_iter()
+            .filter_map(|index| command.argv.get(index + 1))
+            .filter(|token| token.kind == TokenType::Str && !token.in_quote)
+            .filter_map(|token| self.token_interior(token))
+            .collect()
+    }
+
+    /// The text of `token` between its delimiters, and where it starts.
+    pub(super) fn token_interior(&self, token: &tcl_lexer::Token) -> Option<(u32, &str)> {
+        let start = token.span.start() + u32::from(token.content_offset);
+        let end = tcl_lexer::word_closer_offset_at(self.source.as_bytes(), token.span)
+            .unwrap_or_else(|| token.span.end());
+        Some((start, self.source.get(start as usize..end as usize)?))
+    }
+
     /// Whether the reached prefix of the document may have rebound `head`:
     /// a procedure, alias, class, rename or deletion under that name, an
     /// import that could bring one in, or a provider the walk could not see.
-    fn recovered_tail_head_is_rebound(&self, head: &str) -> bool {
+    pub(super) fn recovered_tail_head_is_rebound(&self, head: &str) -> bool {
         let rooted = tcl_syntax::naming::normalise_qualified_name(head);
         self.result.has_dynamic_providers
             || !self.result.namespace_imports.is_empty()

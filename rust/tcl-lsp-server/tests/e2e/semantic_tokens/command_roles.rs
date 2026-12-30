@@ -809,3 +809,33 @@ fn issue3582_a_full_name_definition_command_colours_its_body() {
         }
     }
 }
+
+/// #3615: `TclOO` runs a unique prefix of a definition word, so it is coloured
+/// like the whole word. `for` stays the ordinary command.
+#[test]
+fn issue3615_a_shortened_definition_word_colours_its_body() {
+    let mut lsp = Lsp::tcl();
+    let leg = legend(&lsp);
+    let src = "oo::class create C {\n\
+        constr {x} { puts $x }\n\
+        meth speak {x} { puts $x }\n\
+        }\n\
+        oo::define C meth more {x} { puts $x }\n";
+    let uri = open_doc(&mut lsp, src);
+    let tokens = typed(&mut lsp, &leg, &uri);
+    for (line, head) in [(1, "constr"), (2, "meth"), (4, "meth")] {
+        let words: Vec<(&str, &str)> = tokens
+            .iter()
+            .filter(|token| token.line == line)
+            .map(|token| (covered(src, token), token.ttype.as_str()))
+            .collect();
+        for word in [
+            (head, "keyword"),
+            ("x", "parameter"),
+            ("puts", "function"),
+            ("$x", "variable"),
+        ] {
+            assert!(words.contains(&word), "line {line}: {word:?} in {words:?}");
+        }
+    }
+}

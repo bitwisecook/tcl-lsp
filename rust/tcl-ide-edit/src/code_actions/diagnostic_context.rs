@@ -99,7 +99,7 @@ pub(super) fn current_commands(
             || selected.with_source_schema(&context, |schema| {
                 schema
                     .argument_count_for_arity()
-                    .is_some_and(|count| schema.semantics.arity.accepts(count))
+                    .is_none_or(|count| schema.semantics.arity.accepts(count))
             }) != Some(true)
         {
             continue;
@@ -151,11 +151,14 @@ pub(super) fn selected_sink<'a>(
     };
     let mut candidates = commands.iter().filter(|command| {
         sink.matches_original_words(&command.words, input)
-            && command.span.start() <= diagnostic.span.start()
-            && diagnostic.span.end() <= command.span.end()
+            && (contains(command.span, diagnostic.span) || contains(diagnostic.span, command.span))
     });
     let first = candidates.next()?;
     candidates.next().is_none().then_some(first)
+}
+
+fn contains(outer: Span, inner: Span) -> bool {
+    outer.start() <= inner.start() && inner.end() <= outer.end()
 }
 
 /// One actual source read in the issuer's sink-use extent. Native reads must
@@ -179,7 +182,8 @@ pub(super) fn selected_read(
             };
             if index.is_some()
                 || part.span.start() < diagnostic.span.start()
-                || part.span.end() > diagnostic.span.end()
+                // A diagnostic's span leaves out a closing brace.
+                || name.end() > diagnostic.span.end()
             {
                 continue;
             }

@@ -536,7 +536,7 @@ impl Interp {
                 environment = match tcl_cmd_core::platform::auto_path_environment(
                     environment,
                     home.as_deref().map(str::as_bytes),
-                    tcl_cmd_core::path::PathReading::of_release(self.runtime_version()),
+                    tcl_cmd_core::path::PathReading::of_host(self.runtime_version()),
                 ) {
                     Ok(paths) => paths,
                     Err(error) => return self.report_cmd_error(error),
@@ -557,7 +557,7 @@ impl Interp {
         let installation = tcl_cmd_core::platform::auto_path_installation(
             library.as_deref(),
             executable.as_deref().map(str::as_bytes),
-            tcl_cmd_core::path::PathReading::of_release(self.runtime_version()),
+            tcl_cmd_core::path::PathReading::of_host(self.runtime_version()),
         );
         let packages = self
             .read_named_variable(b"::tcl_pkgPath")

@@ -259,79 +259,6 @@ impl Interp {
             .is_some_and(|c| c.constructor.is_some())
     }
 
-    /// Whether `method` was explicitly `export`ed anywhere in `obj`'s method
-    /// chain (the object itself or any class in its MRO) — promotes a default-
-    /// unexported built-in (`eval`/`variable`/`varname`) to public.
-    pub(super) fn method_exported(&self, obj: OoId, method: &[u8]) -> bool {
-        self.method_chain(obj).iter().any(|p| {
-            let oo = self.oo.borrow();
-            if *p == obj {
-                oo.objects
-                    .get(p)
-                    .is_some_and(|o| o.exported.contains(method))
-            } else {
-                oo.classes
-                    .get(p)
-                    .is_some_and(|c| c.exported.contains(method))
-            }
-        })
-    }
-
-    /// `(exported, unexported, private)` membership for `method` aggregated over
-    /// `obj`'s whole method chain — used to resolve a built-in method's effective
-    /// visibility for `info object methods -all`.
-    /// The export state a class built-in takes from the first record naming
-    /// it along the object's method chain: C's lookup reaches a body-less
-    /// `export`/`unexport` record (such as `oo::abstract`'s `unexport new`)
-    /// before the built-in. `None` where no record names it.
-    pub(super) fn factory_export_record(&self, class: OoId, method: &[u8]) -> Option<bool> {
-        self.method_chain_faceted(class)
-            .into_iter()
-            .find_map(|(provider, is_object)| {
-                let oo = self.oo.borrow();
-                let (exported, unexported) = if is_object {
-                    oo.objects
-                        .get(&provider)
-                        .map(|o| (&o.exported, &o.unexported))?
-                } else {
-                    oo.classes
-                        .get(&provider)
-                        .map(|c| (&c.exported, &c.unexported))?
-                };
-                if unexported.contains(method) {
-                    Some(false)
-                } else {
-                    exported.contains(method).then_some(true)
-                }
-            })
-    }
-
-    pub(in super::super) fn method_visibility_flags(
-        &self,
-        obj: OoId,
-        method: &[u8],
-    ) -> (bool, bool, bool) {
-        let (mut exp, mut unexp, mut priv_) = (false, false, false);
-        for p in self.method_chain(obj) {
-            let oo = self.oo.borrow();
-            let sets = if p == obj {
-                oo.objects
-                    .get(&p)
-                    .map(|o| (&o.exported, &o.unexported, &o.private))
-            } else {
-                oo.classes
-                    .get(&p)
-                    .map(|c| (&c.exported, &c.unexported, &c.private))
-            };
-            if let Some((e, u, pr)) = sets {
-                exp |= e.contains(method);
-                unexp |= u.contains(method);
-                priv_ |= pr.contains(method);
-            }
-        }
-        (exp, unexp, priv_)
-    }
-
     /// Whether `method` is a TIP 500 *private* method of `prov` (a subset of its
     /// unexported methods — scoped to `prov`'s own methods).
     pub(in super::super) fn method_is_private(
@@ -352,27 +279,6 @@ impl Interp {
                 .classes
                 .get(&prov)
                 .is_some_and(|c| c.private.contains(method))
-        }
-    }
-
-    pub(in super::super) fn method_unexported(
-        &self,
-        prov: OoId,
-        method: &[u8],
-        is_object: bool,
-    ) -> bool {
-        if is_object {
-            self.oo
-                .borrow()
-                .objects
-                .get(&prov)
-                .is_some_and(|o| o.unexported.contains(method))
-        } else {
-            self.oo
-                .borrow()
-                .classes
-                .get(&prov)
-                .is_some_and(|c| c.unexported.contains(method))
         }
     }
 

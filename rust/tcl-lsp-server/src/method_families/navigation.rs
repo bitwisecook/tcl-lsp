@@ -184,12 +184,13 @@ impl Backend {
                 )
                 .await?;
             locations.retain(|site| !consumers.is_foreign(&site.uri, &site.range));
-            locations.extend(consumers.calls.into_iter().flat_map(|(uri, ranges)| {
-                ranges.into_iter().map(move |range| Location {
+            locations.extend(consumers.calls.iter().flat_map(|(uri, ranges)| {
+                ranges.iter().map(move |range| Location {
                     uri: uri.clone(),
-                    range,
+                    range: *range,
                 })
             }));
+            locations.retain(|site| !consumers.is_other_callback(&site.uri, &site.range));
         }
         Ok(())
     }
@@ -307,6 +308,18 @@ impl Backend {
         ) {
             return Ok(None);
         }
+        self.dispatched_method_hover(uri, doc, analysis, pos).await
+    }
+
+    /// The card of the method that the call at `pos` enters, by the classes of
+    /// the whole workspace.
+    pub(in super::super) async fn dispatched_method_hover(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+        analysis: &AnalysisResult,
+        pos: Position,
+    ) -> DocumentSourceResult<Option<CoreHover>> {
         let Some((class_q, method, is_classmethod, access)) = self
             .resolve_method_target(
                 uri,
@@ -355,9 +368,9 @@ impl Backend {
                 return Ok(Some(core_hover::cross_document_method_hover(
                     &class_q,
                     &provider_q,
-                    &m.name,
-                    m.params.len(),
+                    m,
                     is_classmethod,
+                    (&target_doc.text, &target_analysis),
                 )));
             }
         }

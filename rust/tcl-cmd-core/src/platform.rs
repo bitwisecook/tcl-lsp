@@ -26,6 +26,8 @@
 //! Tcl "unsupported" error rather than a panic, exactly as the capability model
 //! intends.
 
+use std::borrow::Cow;
+
 use tcl_dialect::TclVersion;
 use tcl_platform::bootstrap::UserSource;
 use tcl_platform::{Host, ProcessExit, StderrMode};
@@ -110,6 +112,26 @@ pub enum ExecSwitch {
     EndOfSwitches,
 }
 
+/// The program name `exec` looks for, which on Windows is the native one.
+fn as_executed(name: &str) -> Cow<'_, str> {
+    if cfg!(windows) {
+        Cow::Owned(name.replace('/', r"\"))
+    } else {
+        Cow::Borrowed(name)
+    }
+}
+
+/// `text` with each `\r\n` read as `\n`, as a channel from a program reads it.
+fn lines_ended_alike(text: &[u8]) -> Vec<u8> {
+    let mut lines = Vec::with_capacity(text.len());
+    for (at, &byte) in text.iter().enumerate() {
+        if byte != b'\r' || text.get(at + 1) != Some(&b'\n') {
+            lines.push(byte);
+        }
+    }
+    lines
+}
+
 /// `exec ?switches? arg ?arg ...?` — run a command and capture its standard
 /// output, with one trailing newline removed unless `-keepnewline` is given.
 ///
@@ -175,15 +197,22 @@ pub fn exec<O: ValueOps>(
     let part_refs: Vec<&str> = words[skip..].iter().map(String::as_str).collect();
     let output = process.run(&part_refs, stderr).map_err(|error| {
         CmdError::host(
-            format!("couldn't execute \"{}\"", part_refs[0]),
+            format!("couldn't execute \"{}\"", as_executed(part_refs[0])),
             &error,
             release,
         )
     })?;
     let (failure, error_code) = child_failure(output.pid, output.exit);
-    let mut result = output.stdout;
+    let read = |text| {
+        if cfg!(windows) {
+            lines_ended_alike(text)
+        } else {
+            text.to_vec()
+        }
+    };
+    let mut result = read(&output.stdout);
     let raised = if !output.stderr.is_empty() {
-        result.extend_from_slice(&output.stderr);
+        result.extend_from_slice(&read(&output.stderr));
         true
     } else if let Some(failure) = &failure {
         result.extend_from_slice(failure.as_bytes());

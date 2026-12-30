@@ -382,60 +382,27 @@ pub(crate) fn info_object(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     Ok(selected) => selected,
                     Err(code) => return code,
                 };
-                let mut names: Vec<Vec<u8>> = Vec::new();
-                // The object's own methods, plus (with `-all`, no `-scope`) the chain.
-                let chain = if selected.recurse() {
-                    interp.method_chain(obj)
+                let mut names: Vec<Vec<u8>> = if selected.recurse() {
+                    interp
+                        .object_method_names(obj, selected.includes_unexported())
+                        .into_iter()
+                        .collect()
                 } else {
-                    vec![obj]
-                };
-                for p in &chain {
-                    let is_object = *p == obj;
                     let oo = interp.oo.borrow();
-                    let entry = if is_object {
-                        oo.objects
-                            .get(p)
-                            .map(|o| (&o.methods, &o.unexported, &o.private))
-                    } else {
-                        oo.classes
-                            .get(p)
-                            .map(|c| (&c.methods, &c.unexported, &c.private))
-                    };
-                    if let Some((methods, unexp, priv_set)) = entry {
-                        for n in methods.keys() {
-                            let public = !unexp.contains(n);
-                            let show = if selected.recurse() {
-                                !priv_set.contains(n) && (selected.includes_unexported() || public)
-                            } else {
-                                selected.matches_local(public, false, priv_set.contains(n))
-                            };
-                            if show && !names.contains(n) {
-                                names.push(n.clone());
-                            }
-                        }
-                    }
-                }
-                // `-all` also surfaces the inherited `oo::object` built-in methods,
-                // honouring any `export`/`unexport` applied to them (but `-scope`
-                // restricts to the object's own methods).
-                if selected.recurse() {
-                    for b in [
-                        b"<cloned>".as_slice(),
-                        b"destroy",
-                        b"eval",
-                        b"unknown",
-                        b"variable",
-                        b"varname",
-                    ] {
-                        let (exp, unexp, priv_) = interp.method_visibility_flags(obj, b);
-                        // `destroy` is exported by default; the rest are unexported.
-                        let eff_unexp = !exp && (unexp || b != b"destroy");
-                        let show = !priv_ && (selected.includes_unexported() || !eff_unexp);
-                        if show && !names.iter().any(|n| n == b) {
-                            names.push(b.to_vec());
-                        }
-                    }
-                }
+                    let object = &oo.objects[&obj];
+                    object
+                        .methods
+                        .keys()
+                        .filter(|name| {
+                            selected.matches_local(
+                                !object.unexported.contains(*name),
+                                false,
+                                object.private.contains(*name),
+                            )
+                        })
+                        .cloned()
+                        .collect()
+                };
                 names.sort();
                 set_list(interp, &names);
                 Code::Ok

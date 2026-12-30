@@ -314,11 +314,11 @@ async fn per_folder_config_overrides_global_settings() {
     *backend.session.workspace.workspace_folders.lock().await =
         vec![folder_a.clone(), folder_b.clone()];
 
-    // proj-a turns hover off and disables W100; the global state keeps both
+    // proj-a turns hover off and disables W112; the global state keeps both
     // on / empty.
     let fc = parse_folder_config(&serde_json::json!({
         "features": { "hover": false },
-        "diagnostics": { "W100": false },
+        "diagnostics": { "W112": false },
     }))
     .expect("folder config");
     backend
@@ -337,10 +337,10 @@ async fn per_folder_config_overrides_global_settings() {
 
     // Disabled-diagnostics resolve per folder.
     let (disabled_in, ..) = backend.resolved_analysis_settings(&inside).await;
-    assert!(disabled_in.contains("W100"), "proj-a disables W100");
+    assert!(disabled_in.contains("W112"), "proj-a disables W112");
     let (disabled_out, ..) = backend.resolved_analysis_settings(&outside).await;
     assert!(
-        !disabled_out.contains("W100"),
+        !disabled_out.contains("W112"),
         "proj-b inherits the empty global disabled set",
     );
 

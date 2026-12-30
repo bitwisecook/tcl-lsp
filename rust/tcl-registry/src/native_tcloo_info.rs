@@ -96,6 +96,39 @@ const fn parent_name(kind: InfoOoEnsembleKind) -> &'static str {
     }
 }
 
+/// The `info object isa` categories (`InfoObjectIsACmd`, tclOOInfo.c, the same
+/// table on 8.6.18 and 9.0.4) with whether each takes a class-name word.
+pub const INFO_OBJECT_ISA_CATEGORIES: &[(&str, bool)] = &[
+    ("class", false),
+    ("metaclass", false),
+    ("mixin", true),
+    ("object", false),
+    ("typeof", true),
+];
+
+/// Which ensemble `info WORD` runs, when it is one of the two about `TclOO`.
+#[must_use]
+pub fn info_oo_ensemble(command: &crate::CommandSpec, word: &str) -> Option<InfoOoEnsembleKind> {
+    if command.name != "info" {
+        return None;
+    }
+    let row = command.resolve_subcommand(word)?;
+    [InfoOoEnsembleKind::Object, InfoOoEnsembleKind::Class]
+        .into_iter()
+        .find(|kind| parent_name(*kind) == row.name)
+}
+
+/// Whether the word after `info ENSEMBLE SUBCOMMAND` is one of
+/// [`INFO_OBJECT_ISA_CATEGORIES`].
+#[must_use]
+pub fn takes_object_category(
+    command: &crate::CommandSpec,
+    ensemble: &str,
+    subcommand: &str,
+) -> bool {
+    subcommand == "isa" && info_oo_ensemble(command, ensemble) == Some(InfoOoEnsembleKind::Object)
+}
+
 /// Build the authoritative operation table for `info object` or `info class`
 /// at `version`.
 ///

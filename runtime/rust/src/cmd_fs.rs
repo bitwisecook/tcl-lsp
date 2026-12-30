@@ -364,7 +364,7 @@ fn file_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             let release = interp.runtime_version();
             let host = interp.host();
             let part = path::part_name(&name, release, host.env(), host.filesystem()).map(|part| {
-                let reading = PathReading::of_release(release);
+                let reading = PathReading::of_host(release);
                 if sub.as_slice() == b"dirname" {
                     path::dirname(&part, reading).into_owned()
                 } else {
@@ -373,8 +373,14 @@ fn file_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             });
             path_result(interp, part)
         }
-        b"rootname" => str_result(interp, path::rootname(&arg(2).unwrap_or_default())),
-        b"extension" => str_result(interp, path::extension(&arg(2).unwrap_or_default())),
+        b"rootname" => str_result(
+            interp,
+            path::rootname(&arg(2).unwrap_or_default(), reading(interp)),
+        ),
+        b"extension" => str_result(
+            interp,
+            path::extension(&arg(2).unwrap_or_default(), reading(interp)),
+        ),
         b"home" => file_home(interp, argv),
         b"join" => {
             let parts: Vec<Vec<u8>> = argv[2..].iter().map(|&a| obj_bytes(a)).collect();
@@ -400,12 +406,12 @@ fn file_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             );
             path_result(interp, normal)
         }
-        b"separator" => str_result(interp, b"/"),
+        b"separator" => str_result(interp, reading(interp).separator().as_bytes()),
         b"nativename" => {
             let name = arg(2).unwrap_or_default();
             let release = interp.runtime_version();
             let host = interp.host();
-            let native = path::translate(&name, release, host.env()).map(Cow::into_owned);
+            let native = path::native_name(&name, release, host.env()).map(Cow::into_owned);
             path_result(interp, native)
         }
         // `file pathtype name` — pure-syntax classification.
@@ -530,7 +536,7 @@ fn bool_result(interp: &mut Interp, b: bool) -> Code {
 
 /// How the emulated release reads a leading `//` and a `~` in a path.
 fn reading(interp: &Interp) -> PathReading {
-    PathReading::of_release(interp.runtime_version())
+    PathReading::of_host(interp.runtime_version())
 }
 
 /// A path the shared core built, or the error it raised.
@@ -723,7 +729,9 @@ fn glob_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let host = interp.host();
     let fs = host.filesystem();
     if let (false, Some(fs)) = (jim, fs) {
-        hits = match options.c_unix_matches(fs, base.as_deref(), &patterns, version) {
+        let system = tcl_cmd_core::filesystem_glob::GlobSystem::host();
+        let base = base.as_deref();
+        hits = match options.c_matches(fs, host.env(), system, base, &patterns, version) {
             Ok(hits) => hits,
             Err(error) => return interp.report_cmd_error(error),
         };

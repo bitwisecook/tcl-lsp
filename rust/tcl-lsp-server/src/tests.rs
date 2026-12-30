@@ -71,6 +71,12 @@ fn pos(line: u32, character: u32) -> Position {
 
 // F5 dialect diagnostics
 
+/// Install the command surfaces that the server's entry point installs.
+pub(super) fn install_surfaces() {
+    tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
+        .expect("install the server's command surfaces");
+}
+
 /// Build a fresh `Backend` for unit tests that only
 /// exercise the dialect-resolution helpers. Construct the client and backend
 /// through `LspService::new`.
@@ -86,6 +92,7 @@ pub(super) fn test_backend() -> Backend {
 /// against the same database, which is why it cannot simply be swapped in
 /// after the fact.
 fn test_backend_over(db: tcl_db::TclDatabase) -> Backend {
+    install_surfaces();
     let (service, _socket) = tower_lsp_server::LspService::new(|client| {
         let client: Arc<dyn ClientSink> = Arc::new(crate::service::client::TowerClientSink(client));
         let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(Arc::clone(&client)));

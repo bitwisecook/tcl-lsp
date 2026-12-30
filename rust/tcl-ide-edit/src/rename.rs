@@ -198,6 +198,13 @@ pub fn prepare_rename_in_program(
             placeholder: source.get(span.as_range())?.to_owned(),
         });
     }
+    if let Some(variable) = NamedVariable::instance_at(source, analysis, line, character) {
+        let span = variable.word_at(source, analysis, cursor)?;
+        return Some(PrepareRename {
+            range: span_to_range(source, &line_index, span),
+            placeholder: source.get(span.as_range())?.to_owned(),
+        });
+    }
     if let std::ops::ControlFlow::Break(selected) =
         variable_symbol::select(source, analysis, line, character)
     {
@@ -644,6 +651,9 @@ fn rename_in_program_unchecked(
     // its own `::`-separated grammar above.
     if !is_safe_symbol_name(new_name) {
         return Ok(Vec::new());
+    }
+    if let Some(variable) = NamedVariable::instance_at(source, analysis, line, character) {
+        return variable.edits(source, analysis, new_name, document.analyse);
     }
     // A variable whose name can only be written quoted (`set {$n} 1`) is
     // refused before any variable tier: its occurrences carry delimiters the

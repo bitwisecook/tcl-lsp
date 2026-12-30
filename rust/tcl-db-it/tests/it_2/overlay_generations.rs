@@ -52,7 +52,7 @@ const SRC: &str = "set x 1\nset y [expr {$x + 1}]\nputs $y\n";
 
 static OVERLAYS: Mutex<()> = Mutex::new(());
 
-fn serial() -> MutexGuard<'static, ()> {
+pub(crate) fn serial() -> MutexGuard<'static, ()> {
     OVERLAYS.lock().unwrap_or_else(PoisonError::into_inner)
 }
 

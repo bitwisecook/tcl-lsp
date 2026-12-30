@@ -31,7 +31,6 @@ mod release_compilation;
 mod return_state;
 mod script_loop;
 mod substitution;
-#[cfg(have_tommath)]
 pub(crate) use control_bodies::{EnteredSubstitutionFrame, SubstitutionFrame};
 
 /// The 1-based source line of byte `offset` in `src` — `1 + count('\n' in

@@ -24,11 +24,16 @@ use super::{
 };
 use crate::interp::Vm;
 use crate::value::Value;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
+use tcl_dialect::TclVersion;
 use tcl_native_model::native_tcloo_method_definition::NativeTclooMethodReportRole;
 use tcl_runtime_api::{Completion, OoId};
 use tcl_syntax::mro::{MroError, tcloo_linearise};
+use tcl_syntax::tcloo_visibility::{
+    TclooExternalReach, TclooMethodRecord, TclooParents, TclooReceiver, tcloo_external_reach,
+    tcloo_listed_methods, tcloo_listing_order,
+};
 
 impl OoState {
     /// Build the `(supers, mixins)` maps `tcloo_linearise` consumes from the
@@ -215,55 +220,165 @@ impl OoState {
                 .is_some_and(|method| !method.borrow().private)
     }
 
-    /// Whether an external call may name `name`: the first record met, the
-    /// object's own before any class's, decides, even one that only records
-    /// visibility (tclOOCall.c `AddSimpleChainToCallContext`).
-    fn publicly_visible(&self, obj_key: OoId, precedence: &[Step], name: &str) -> bool {
-        precedence
-            .iter()
-            .find(|step| {
-                step.is_object
-                    && step.provider == obj_key
-                    && self.step_declares_visibility(step, name)
-            })
-            .or_else(|| {
-                precedence
-                    .iter()
-                    .find(|step| self.step_declares_visibility(step, name))
-            })
-            .is_some_and(|step| self.step_exported(step, name))
+    /// The classes directly above `class`; one with no superclass of its own
+    /// derives from `oo::object`.
+    fn parents(&self, class: OoId) -> TclooParents<OoId> {
+        let (mut superclasses, mixins) = self
+            .classes
+            .get(&class)
+            .map_or_default(|class| (class.supers.clone(), class.mixins.clone()));
+        if superclasses.is_empty() && Some(class) != self.object_root {
+            superclasses.extend(self.object_root);
+        }
+        TclooParents {
+            mixins,
+            superclasses,
+        }
     }
 
-    /// Names callable on `obj_key` (for the unknown-method error), honouring
-    /// export state. `internal` includes unexported names.
-    pub(super) fn visible_methods(&self, obj_key: OoId, internal: bool) -> BTreeSet<String> {
-        let mut names = BTreeSet::new();
-        let precedence = self.object_precedence(obj_key);
-        for step in &precedence {
-            let provided: Vec<String> = if step.is_object {
-                self.objects
-                    .get(&step.provider)
-                    .map_or_default(|o| o.methods.keys().cloned().collect())
-            } else {
-                self.classes
-                    .get(&step.provider)
-                    .map_or_default(|c| c.methods.keys().cloned().collect())
+    /// Whether the record that `step` holds for `name` is exported, if it holds
+    /// one that is not private.
+    fn step_record(&self, step: &Step, name: &str) -> Option<bool> {
+        if self.step_declares_visibility(step, name) {
+            return Some(self.step_exported(step, name));
+        }
+        let builtin = !step.is_object
+            && Some(step.provider) == self.object_root
+            && super::OBJECT_BUILTINS.contains(&name);
+        builtin.then_some(false)
+    }
+
+    /// The steps whose `name` an external call to the object may run.
+    pub(super) fn external_object_reach(
+        &self,
+        object: OoId,
+        name: &str,
+        version: TclVersion,
+    ) -> TclooExternalReach<OoId> {
+        let Some(owner) = self.objects.get(&object) else {
+            return TclooExternalReach {
+                object: false,
+                classes: HashSet::new(),
             };
-            for name in provided {
-                if self
-                    .step_method(step, &name)
-                    .is_some_and(|method| !method.visibility_only && !method.private)
-                    && (internal || self.publicly_visible(obj_key, &precedence, &name))
-                {
-                    names.insert(name);
-                }
+        };
+        let receiver = TclooReceiver {
+            record: self.step_record(&provider_step(object, true), name),
+            mixins: &owner.mixins,
+            class: owner.class,
+            unexport_spares_mixins: version >= TclVersion::V9_0,
+        };
+        self.external_reach(&receiver, name)
+    }
+
+    /// The steps whose `name` an external call to an instance of `class` may run.
+    pub(super) fn external_class_reach(&self, class: OoId, name: &str) -> TclooExternalReach<OoId> {
+        let receiver = TclooReceiver {
+            record: None,
+            mixins: &[],
+            class,
+            unexport_spares_mixins: true,
+        };
+        self.external_reach(&receiver, name)
+    }
+
+    fn external_reach(
+        &self,
+        receiver: &TclooReceiver<'_, OoId>,
+        name: &str,
+    ) -> TclooExternalReach<OoId> {
+        tcloo_external_reach(
+            receiver,
+            |class| self.parents(class),
+            |class| self.step_record(&provider_step(class, false), name),
+        )
+    }
+
+    /// Names callable on `object`: from outside, or with `internal` through `my`.
+    pub(super) fn object_method_names(&self, object: OoId, internal: bool) -> BTreeSet<String> {
+        let Some(owner) = self.objects.get(&object) else {
+            return BTreeSet::new();
+        };
+        let roots = std::iter::once(owner.class).chain(owner.mixins.iter().copied());
+        self.listed_methods(Some(object), roots, internal)
+    }
+
+    /// Names callable on an instance of `class`.
+    pub(super) fn class_method_names(&self, class: OoId, internal: bool) -> BTreeSet<String> {
+        self.listed_methods(None, std::iter::once(class), internal)
+    }
+
+    fn listed_methods(
+        &self,
+        object: Option<OoId>,
+        roots: impl DoubleEndedIterator<Item = OoId>,
+        internal: bool,
+    ) -> BTreeSet<String> {
+        let mut records = Vec::new();
+        let object = object.map(|object| provider_step(object, true));
+        let classes = tcloo_listing_order(roots, |class| self.parents(class));
+        let classes = classes.into_iter().map(|class| provider_step(class, false));
+        for step in object.into_iter().chain(classes) {
+            for name in self.recorded_names(&step) {
+                let Some(exported) = self.step_record(&step, &name) else {
+                    continue;
+                };
+                let implemented = self.step_method(&step, &name).map_or_else(
+                    || {
+                        super::OBJECT_BUILTINS.contains(&name.as_str())
+                            && !step.is_object
+                            && Some(step.provider) == self.object_root
+                    },
+                    |method| !method.visibility_only && !method.private,
+                );
+                records.push(TclooMethodRecord {
+                    name,
+                    exported,
+                    implemented,
+                });
             }
         }
-        if let Some(object) = self.objects.get(&obj_key) {
-            names.retain(|name| !object.unexported.contains(name));
+        tcloo_listed_methods(records, !internal)
+    }
+
+    /// Every name that `step` holds a method or an export mark for.
+    fn recorded_names(&self, step: &Step) -> BTreeSet<String> {
+        let mut names = BTreeSet::new();
+        if step.is_object {
+            if let Some(object) = self.objects.get(&step.provider) {
+                names.extend(object.methods.keys().cloned());
+                names.extend(object.exported.iter().cloned());
+                names.extend(object.unexported.iter().cloned());
+            }
+        } else if let Some(class) = self.classes.get(&step.provider) {
+            names.extend(class.methods.keys().cloned());
+            names.extend(class.exported.iter().cloned());
+            names.extend(class.unexported.iter().cloned());
+            if Some(step.provider) == self.object_root {
+                names.extend(super::OBJECT_BUILTINS.map(str::to_owned));
+            }
         }
         names
     }
+}
+
+fn provider_step(provider: OoId, is_object: bool) -> Step {
+    Step {
+        method_owner: None,
+        provider,
+        is_object,
+        role: StepRole::Method,
+    }
+}
+
+/// Whether a call may run the step: every step is open to an internal call.
+pub(super) fn step_is_open(reach: Option<&TclooExternalReach<OoId>>, step: &Step) -> bool {
+    reach.is_none_or(|reach| {
+        if step.is_object {
+            reach.object
+        } else {
+            reach.classes.contains(&step.provider)
+        }
+    })
 }
 
 /// Map a [`tcloo_linearise`] result into class-facet [`Step`]s, degrading to the
@@ -343,14 +458,20 @@ pub(super) fn invocation_method_chain(
     Ok(Some(if let Some(chain) = cached {
         chain
     } else {
-        let public = vm.oo.publicly_visible(obj_key, &precedence, method);
+        let reach = external.then(|| {
+            vm.oo
+                .external_object_reach(obj_key, method, vm.runtime_version())
+        });
         let mut chain: Vec<Step> = precedence
             .into_iter()
             .filter(|step| {
                 vm.oo.step_method(step, method).is_some_and(|method| {
                     !method.visibility_only
-                        && (!method.private
-                            || caller_scope == Some((step.provider, step.is_object)))
+                        && if method.private {
+                            caller_scope == Some((step.provider, step.is_object))
+                        } else {
+                            step_is_open(reach.as_ref(), step)
+                        }
                 })
             })
             .collect();
@@ -366,21 +487,6 @@ pub(super) fn invocation_method_chain(
         }
 
         if chain.is_empty() {
-            return Ok(None);
-        }
-        // External calls require the first visibility record to be exported.
-        if external
-            && (vm
-                .oo
-                .objects
-                .get(&obj_key)
-                .is_some_and(|object| object.unexported.contains(method))
-                || !public)
-            && !vm
-                .oo
-                .step_method(&chain[0], method)
-                .is_some_and(|method| method.private)
-        {
             return Ok(None);
         }
         let chain = native_method_cache::retain_owners(
@@ -409,16 +515,18 @@ pub(super) fn invocation_method_chain(
     }))
 }
 
-/// Whether an object built-in (`variable`/`varname`/`eval`) is exported — they
-/// are unexported by default, so only reachable externally after `self export`.
-pub(super) fn is_exported_builtin(vm: &Vm, obj_key: OoId, method: &str) -> bool {
-    vm.oo
-        .objects
-        .get(&obj_key)
-        .is_some_and(|o| o.exported.contains(method))
+/// Whether a call may run `oo::object`'s own `variable`, `varname` or `eval`,
+/// which are unexported.
+pub(super) fn object_builtin_is_open(vm: &Vm, obj_key: OoId, method: &str, external: bool) -> bool {
+    !external
+        || vm.oo.object_root.is_some_and(|root| {
+            vm.oo
+                .external_object_reach(obj_key, method, vm.runtime_version())
+                .classes
+                .contains(&root)
+        })
 }
 
-/// The `unknown method "X": must be …` error (or "no visible methods").
 pub(super) fn unknown_method(
     vm: &Vm,
     obj_key: OoId,
@@ -439,7 +547,7 @@ pub(super) fn unknown_method(
             Value::list(vec![Value::string("-errorcode"), code]),
         )
     };
-    let names = vm.oo.visible_methods(obj_key, !external);
+    let names = vm.oo.object_method_names(obj_key, !external);
     if names.is_empty() {
         return refuse(object_message(
             vm,

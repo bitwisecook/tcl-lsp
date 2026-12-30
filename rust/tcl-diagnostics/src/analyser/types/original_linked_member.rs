@@ -422,6 +422,17 @@ pub fn original_source_linked_member_reference_spans(
     if classes.next().is_some() {
         return None;
     }
+    // `renamemethod old new` gives `new` no declaration that a link could be
+    // compared with, so only a class without links answers for it.
+    if class
+        .renamed_members
+        .iter()
+        .any(|moved| moved.side == side && moved.destination_span == method.name_span)
+    {
+        return original_source_linked_members_for_class(analysis, source, record)?
+            .is_empty()
+            .then(Vec::new);
+    }
     let mut members = record
         .metadata()
         .original_members

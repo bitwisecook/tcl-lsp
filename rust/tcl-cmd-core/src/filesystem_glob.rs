@@ -25,7 +25,7 @@ pub use unix_pattern::{CGlobHead, GlobBraceError, c_glob_head};
 use crate::CmdError;
 use tcl_core_types::c_string_extent;
 use tcl_dialect::TclVersion;
-use tcl_platform::{FileAccess, Filesystem};
+use tcl_platform::{Env, FileAccess, Filesystem};
 use tcl_syntax::value::ValueOps;
 
 const GLOB_OPTIONS: crate::prefix::OptionTable<'static> = crate::prefix::OptionTable::abbreviating(
@@ -40,6 +40,39 @@ const GLOB_OPTIONS: crate::prefix::OptionTable<'static> = crate::prefix::OptionT
         "--",
     ],
 );
+
+/// How a system's files match a pattern (`TclpMatchInDirectory`).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum GlobSystem {
+    /// Case counts, and a leading `.` hides a name.
+    Unix,
+    /// As [`Self::Unix`], except that case does not count and an entry can be
+    /// hidden without a leading `.`.
+    MacOs,
+    /// Case does not count, only an attribute hides an entry, and `\\`
+    /// separates as `/` does.
+    Windows,
+}
+
+impl GlobSystem {
+    /// The system this program runs on.
+    #[must_use]
+    pub const fn host() -> Self {
+        if cfg!(windows) {
+            Self::Windows
+        } else if cfg!(target_vendor = "apple") {
+            Self::MacOs
+        } else {
+            Self::Unix
+        }
+    }
+
+    /// Whether `byte` separates the elements of a name.
+    #[must_use]
+    pub const fn separates(self, byte: u8) -> bool {
+        byte == b'/' || (byte == b'\\' && matches!(self, Self::Windows))
+    }
+}
 
 /// A switch already resolved by the filesystem command's own option grammar.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -221,11 +254,13 @@ impl GlobOptions {
         Ok(result)
     }
 
-    /// Traverse Unix filesystem patterns one at a time, in the caller's
-    /// order, retaining repeated explicit patterns and brace alternatives.
-    pub fn c_unix_matches(
+    /// Traverse filesystem patterns one at a time, in the caller's order,
+    /// retaining repeated explicit patterns and brace alternatives.
+    pub fn c_matches(
         &self,
         fs: &dyn Filesystem,
+        env: &dyn Env,
+        system: GlobSystem,
         directory: Option<&[u8]>,
         patterns: &[Vec<u8>],
         version: TclVersion,
@@ -233,7 +268,7 @@ impl GlobOptions {
         let mut matches = Vec::new();
         for pattern in patterns {
             matches.extend(unix_pattern::c_matches(
-                fs, self, directory, pattern, version,
+                fs, env, system, self, directory, pattern, version,
             )?);
         }
         if matches.is_empty()
@@ -368,19 +403,33 @@ impl GlobTypes {
         Ok(types)
     }
 
-    /// Unix filesystem filters use a union of kinds and an intersection of
+    /// Filesystem filters use a union of kinds and an intersection of
     /// permission tests. The link test independently admits a dangling link.
     #[must_use]
     pub fn matches(&self, fs: &dyn Filesystem, path: &str) -> bool {
-        self.matches_entry(fs, path, true)
+        self.matches_entry(fs, GlobSystem::host(), path, true)
     }
 
-    fn matches_entry(&self, fs: &dyn Filesystem, path: &str, check_hidden: bool) -> bool {
+    fn matches_entry(
+        &self,
+        fs: &dyn Filesystem,
+        system: GlobSystem,
+        path: &str,
+        check_hidden: bool,
+    ) -> bool {
+        if system == GlobSystem::Windows && fs.is_hidden(path) != self.hidden {
+            return false;
+        }
         if self.kinds.is_empty() && self.permissions.is_empty() && !self.hidden && !self.readonly {
             return true;
         }
         let name = path.rsplit('/').next().unwrap_or(path);
-        if self.hidden && check_hidden && !name.starts_with('.') {
+        let hidden = match system {
+            GlobSystem::Unix => name.starts_with('.'),
+            GlobSystem::MacOs => name.starts_with('.') || fs.is_hidden(path),
+            GlobSystem::Windows => true,
+        };
+        if self.hidden && check_hidden && !hidden {
             return false;
         }
         let meta = fs.metadata(path).ok();

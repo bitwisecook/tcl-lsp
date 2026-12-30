@@ -746,13 +746,83 @@ fn hierarchy_edges(
     edges
 }
 
+/// One call: the declaration whose body holds it, the declaration it runs, and
+/// the word that names that declaration.
+pub type CallEdge = (
+    OriginalDeclarationIdentity,
+    OriginalDeclarationIdentity,
+    Span,
+);
+
+/// The proved edges, and each of `named` whose word has no proved one.
+fn joined_edges(
+    documents: &[OriginalCallDocument<'_>],
+    workspace: Option<&WorkspaceIndex>,
+    named: &[CallEdge],
+) -> Vec<CallEdge> {
+    let mut edges = hierarchy_edges(documents, workspace);
+    for edge in named {
+        let proved = edges
+            .iter()
+            .any(|(caller, _, span)| caller.uri() == edge.0.uri() && *span == edge.2);
+        if !proved {
+            edges.push(edge.clone());
+        }
+    }
+    edges
+}
+
+/// The declaration whose body holds the call at `span`: the document for a
+/// call at the top level, `None` for a word of a class definition.
+#[must_use]
+pub fn caller_at(
+    document: &OriginalCallDocument<'_>,
+    span: Span,
+) -> Option<OriginalDeclarationIdentity> {
+    let caller = enclosing(document, span)?;
+    let defines_class = matches!(caller.role(), OriginalDeclarationRole::Document)
+        && document
+            .analysis
+            .original_class_declarations()
+            .any(|class| {
+                let body = class.metadata().body_span;
+                body.start() <= span.start() && span.end() <= body.end()
+            });
+    (!defines_class).then_some(caller)
+}
+
+/// Each command word in the body of `caller` that may name a declaration: its
+/// span, its text, and whether it is the first word of its command.
+#[must_use]
+pub fn called_words(
+    caller: &OriginalDeclarationIdentity,
+    document: &OriginalCallDocument<'_>,
+) -> Vec<(Span, String, bool)> {
+    let commands = SourceSyntaxStructure::capture_commands(document.source, document.analysis);
+    let body = body_span(caller, document.analysis);
+    let mut words = Vec::new();
+    for command in commands.into_iter().flatten() {
+        for (index, (token, text)) in command.argv.iter().zip(&command.texts).take(2).enumerate() {
+            let inside = body.is_some_and(|body| {
+                body.start() <= token.span.start() && token.span.end() <= body.end()
+            });
+            if inside && caller_at(document, token.span).as_ref() == Some(caller) {
+                words.push((token.span, text.clone(), index == 0));
+            }
+        }
+    }
+    words
+}
+
 /// Incoming readonly source call edges, grouped by actual owning declaration.
 /// Every supplied document must independently retain complete source currency.
+/// `named` adds the calls that are known by name only.
 #[must_use]
 pub fn incoming(
     target: &OriginalDeclarationIdentity,
     documents: &[OriginalCallDocument<'_>],
     workspace: Option<&WorkspaceIndex>,
+    named: &[CallEdge],
 ) -> Vec<(String, IncomingCall)> {
     if !documents
         .iter()
@@ -761,7 +831,7 @@ pub fn incoming(
         return Vec::new();
     }
     let mut groups: Vec<(OriginalDeclarationIdentity, Vec<Span>)> = Vec::new();
-    for (caller, callee, span) in hierarchy_edges(documents, workspace) {
+    for (caller, callee, span) in joined_edges(documents, workspace, named) {
         if &callee != target {
             continue;
         }
@@ -793,11 +863,13 @@ pub fn incoming(
 }
 
 /// Outgoing readonly source call edges with independent target document owners.
+/// `named` adds the calls that are known by name only.
 #[must_use]
 pub fn outgoing(
     caller: &OriginalDeclarationIdentity,
     documents: &[OriginalCallDocument<'_>],
     workspace: Option<&WorkspaceIndex>,
+    named: &[CallEdge],
 ) -> Vec<(String, OutgoingCall)> {
     let Some(consumer) = documents
         .iter()
@@ -806,7 +878,7 @@ pub fn outgoing(
         return Vec::new();
     };
     let mut groups: Vec<(OriginalDeclarationIdentity, Vec<Span>)> = Vec::new();
-    for (from, target, span) in hierarchy_edges(documents, workspace) {
+    for (from, target, span) in joined_edges(documents, workspace, named) {
         if &from != caller {
             continue;
         }

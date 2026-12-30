@@ -19,7 +19,7 @@
 //! T100: tainted operands an expression or a command argument coerces to a number.
 
 use super::super::linked_globals::reads_linked_input;
-use super::super::propagation::read_reference_taint;
+use super::super::propagation::{positioned_read_taint, read_reference_taint};
 use super::super::{
     DiagCode, ExprNode, FxHashSet, HashMap, HashSet, MAX_EXPR_NODE_DEPTH, SinkCall, Span, Symbol,
     TaintLattice, TaintScan, TaintSourceContext, TaintWarning, ValueKey, Version, WordExpr,
@@ -27,7 +27,9 @@ use super::super::{
 };
 use super::classification::selected_sink_schema;
 use super::sink_wrappers::var_consumed_by_sanitiser;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::facts::FactView;
+use tcl_source::words::SourceSite;
 
 /// One `ExprNode::Var` occurrence sitting in a numeric-coercion-relevant
 /// operator position — the KCS T100 "expr operand: numeric coercion"
@@ -222,6 +224,21 @@ impl CoercionTaint {
     }
 }
 
+/// Where the source reads the variable `node`.
+fn expression_read_site(
+    source: tcl_lowering::ssa::SsaSourceView<'_>,
+    node: &ExprNode,
+    base: Option<u32>,
+) -> Option<SourceSite> {
+    let tokens = source.source_tokens()?;
+    let config = tokens
+        .source_binding()?
+        .original_argument_lexer_config(tokens)?;
+    Some(SourceSite::source(
+        node.variable_source_span(base?, config)?,
+    ))
+}
+
 pub(super) fn expression_read_taint<S: std::hash::BuildHasher>(
     source: tcl_lowering::ssa::SsaSourceView<'_>,
     node: &ExprNode,
@@ -248,11 +265,19 @@ pub(super) fn expression_read_taint<S: std::hash::BuildHasher>(
         ));
     }
     let contents = source.read_expression_variable_contents(node, base, registry)?;
-    let mut value = if contents.unknown_residual {
-        read_reference_taint(source.function(), reference, taints)
-    } else {
-        TaintLattice::clean()
+    let positioned = || match (node, expression_read_site(source, node, base)) {
+        (ExprNode::Var { text, .. }, Some(site)) => {
+            positioned_read_taint(reference, source, (&site, text), registry, taints)
+        }
+        _ => read_reference_taint(source.function(), reference, taints),
     };
+    if contents.unknown_residual {
+        return Some(CoercionTaint {
+            symbol: Some(reference.symbol),
+            value: positioned(),
+        });
+    }
+    let mut value = TaintLattice::clean();
     if contents.includes_incoming {
         value = value.join(CoercionTaint::represented(reference.symbol, 0, taints).value);
     }
@@ -267,7 +292,7 @@ pub(super) fn expression_read_taint<S: std::hash::BuildHasher>(
             statement
                 .defs
                 .get(&reference.symbol)
-                .map_or_else(TaintLattice::tainted, |version| {
+                .map_or_else(positioned, |version| {
                     CoercionTaint::represented(reference.symbol, *version, taints).value
                 }),
         );

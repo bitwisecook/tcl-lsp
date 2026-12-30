@@ -245,6 +245,9 @@ pub enum DispatchReceiver {
     /// — and, uniquely among the three, the dispatch bypasses export
     /// filtering, so it can reach unexported members.
     SelfDispatch,
+    /// `myclass method` (Tcl 9.0): the class of the object whose method body
+    /// encloses the call.
+    OwnClass,
 }
 
 impl DispatchReceiver {
@@ -256,7 +259,7 @@ impl DispatchReceiver {
     /// exactly what `$obj` sees.
     pub(crate) fn method_reach(self) -> tcl_registry::definer::MethodReach {
         match self {
-            Self::SelfDispatch => tcl_registry::definer::MethodReach::SelfDispatch,
+            Self::SelfDispatch | Self::OwnClass => tcl_registry::definer::MethodReach::SelfDispatch,
             Self::Variable | Self::InstanceCommand => {
                 tcl_registry::definer::MethodReach::ObjectCommand
             }
@@ -284,6 +287,7 @@ impl DispatchReceiver {
         match self {
             Self::Variable | Self::InstanceCommand => ReceiverKind::Instance,
             Self::SelfDispatch => ReceiverKind::Either,
+            Self::OwnClass => ReceiverKind::ClassObject,
         }
     }
 }

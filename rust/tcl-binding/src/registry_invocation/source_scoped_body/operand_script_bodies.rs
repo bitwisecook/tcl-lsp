@@ -438,6 +438,11 @@ pub(in super::super) fn source_script_bodies_for_coverage(
             expected.push(source_operand_body(words.operands().get(argument)?.as_ref()?)?.content);
         }
     }
+    let listed = option_list_bodies(words, context);
+    if listed.iter().any(Option::is_none) {
+        return None;
+    }
+    expected.extend(listed.into_iter().flatten().map(|body| body.content));
     expected.sort_by_key(|span| (span.start(), span.end()));
     expected.dedup();
     let bodies = source_script_bodies_for(words, context, purpose);
@@ -646,6 +651,9 @@ pub(in super::super) fn source_script_bodies_for(
             retain(body);
         }
     }
+    for body in option_list_bodies(words, context).into_iter().flatten() {
+        retain(body);
+    }
     out.sort_by_key(|body| (body.content.start(), body.content.end()));
     out.dedup_by_key(|body| body.content);
     out
@@ -812,6 +820,49 @@ fn quoted_operand_commands(
     })
     .map(|command| command.start() + 1..command.end() - 1)
     .collect()
+}
+
+/// The scripts written inside one option-list argument, as `tcltest::test`
+/// takes them. `None` stands for a script with no braces of its own.
+fn option_list_bodies(
+    words: &super::super::source_structure::OriginalRegistryWords,
+    context: &ContextRegistry,
+) -> Vec<Option<ScriptBodyGeometry>> {
+    words
+        .with_source_schema(context, |schema| {
+            schema.authored_source_option_list_bodies()
+        })
+        .unwrap_or_default()
+        .into_iter()
+        .map(|operand| {
+            let list_element = operand.list_element?;
+            let list = source_operand_body(words.operands().get(operand.argument)?.as_ref()?)?;
+            let text = list.container.image().try_text().ok()?;
+            // Option and value alternate as pattern and body do in `switch`.
+            let element = tcl_syntax::case_list::split_case_list_with_syntax(
+                text.get(list.content.as_range())?,
+                &tcl_syntax::case_list::CaseListShape::default(),
+                list.container.config().list_parse,
+            )
+            .into_iter()
+            .find(|clause| clause.valid && clause.body_index == Some(list_element))?
+            .body
+            .filter(|body| body.braced)?;
+            let range = element.content_range();
+            let at = |offset: usize| {
+                list.content
+                    .start()
+                    .checked_add(u32::try_from(offset).ok()?)
+            };
+            let script = Span::new(at(range.start)?, at(range.end)?);
+            Some(ScriptBodyGeometry {
+                container: list.container,
+                extent: script,
+                container_extent: list.extent,
+                content: script,
+            })
+        })
+        .collect()
 }
 
 fn retain_source_case_bodies(

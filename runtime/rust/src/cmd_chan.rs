@@ -188,6 +188,9 @@ impl ChannelTable {
             .truncate(access.truncates())
             .create(access.creates())
             .create_new(access.creates() && access.is_exclusive());
+        // Nobody may remove or rename an open file.
+        #[cfg(windows)]
+        std::os::windows::fs::OpenOptionsExt::share_mode(&mut opts, 0x3);
         let mut file = opts.open(path)?;
         // `Tcl_FSOpenFileChannel` starts an appending channel at the end.
         if access.appends() {

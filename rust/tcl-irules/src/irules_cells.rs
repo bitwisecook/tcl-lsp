@@ -100,19 +100,47 @@ impl CellChecks<'_, '_> {
                 for access in irules_cell_accesses(statement, before, after, context) {
                     self.emit_irules_cell_access(fu, event, statement, access, &mut emitted);
                 }
-                for name in irules_possible_namespace_writes(statement, before, after, context) {
+                for (local, variable) in irules_handler_global_imports(statement, context) {
+                    let target = tcl_syntax::naming::qualify("::", &variable);
                     let span = fu.abs_span(statement.span());
                     if span.is_empty()
-                        || !emitted.insert((DiagCode::Irule6001, span.start(), name.clone()))
+                        || !emitted.insert((DiagCode::Irule6001, span.start(), target.clone()))
                     {
                         continue;
                     }
+                    self.out.push(Diagnostic::new(
+                        Producer::Analyser,
+                        DiagCode::Irule6001,
+                        span,
+                        global_import_message(&local, &target, &variable),
+                        Severity::Warning,
+                    ));
+                }
+                for name in irules_possible_namespace_writes(statement, before, after, context) {
+                    let span = fu.abs_span(statement.span());
+                    if span.is_empty()
+                        || !emitted.insert((
+                            DiagCode::Irule6001,
+                            span.start(),
+                            tcl_syntax::naming::qualify("::", &name),
+                        ))
+                    {
+                        continue;
+                    }
+                    let fix = self
+                        .irules_global_name_fix(
+                            fu,
+                            event,
+                            statement,
+                            tcl_syntax::naming::key_tail(&name),
+                        )
+                        .or_else(|| written_name_fix(statement, &name, context));
                     self.out.push(Diagnostic::new(Producer::Analyser,
                         DiagCode::Irule6001,
                         span,
                         format!("Writing through namespace variable '{name}' may select shared global state, forcing CMP compatibility mode and pinning the virtual server to a single TMM."),
                         Severity::Warning,
-                    ));
+                    ).with_fixes(fix.into_iter().collect()));
                 }
             }
         }
@@ -157,10 +185,7 @@ impl CellChecks<'_, '_> {
                      connections on this TMM. The update is not propagated to other TMMs."
             )
         } else if let Some(import) = import {
-            format!(
-                "'{import}' imports global namespace variable '{target}', forcing CMP compatibility mode and pinning the virtual server to a single TMM. Use 'static::{}' instead.",
-                place.name
-            )
+            global_import_message(&import, &target, &place.name)
         } else {
             format!(
                 "Global namespace variable '{target}' forces CMP compatibility mode, \
@@ -169,7 +194,7 @@ impl CellChecks<'_, '_> {
             )
         };
         let fixes = if code == DiagCode::Irule6001 {
-            self.irules_global_name_fix(fu, event, statement, &place)
+            self.irules_global_name_fix(fu, event, statement, &place.name)
                 .into_iter()
                 .collect()
         } else {
@@ -186,7 +211,7 @@ impl CellChecks<'_, '_> {
         fu: &tcl_unit::api::FunctionUnit,
         event: Option<&str>,
         statement: &tcl_binding::command_binding::ir::Statement,
-        place: &tcl_names::place::Place,
+        variable: &str,
     ) -> Option<tcl_model::diagnostic::CodeFix> {
         let (tcl_binding::command_binding::ir::Statement::AssignConst { name, .. }
         | tcl_binding::command_binding::ir::Statement::AssignValue { name, .. }
@@ -201,7 +226,7 @@ impl CellChecks<'_, '_> {
         let (base, index) = tcl_syntax::naming::split_array_name(name);
         let qualified = tcl_syntax::naming::qualify("::", base);
         let (namespace, tail) = tcl_syntax::naming::key_holder_and_tail(&qualified);
-        if namespace != "::" || tail != place.name {
+        if namespace != "::" || tail != variable {
             return None;
         }
         let span = (self.source.assigned_name_span)(fu.abs_span(statement.span()))?;
@@ -452,6 +477,99 @@ fn irules_cell_accesses(
         });
     }
     accesses
+}
+
+fn global_import_message(import: &str, target: &str, name: &str) -> String {
+    format!(
+        "'{import}' imports global namespace variable '{target}', forcing CMP compatibility \
+         mode and pinning the virtual server to a single TMM. Use 'static::{name}' instead."
+    )
+}
+
+/// The imports of global variables that a handler's command declares, as the
+/// command text and the variable. A handler's frame is not a proved procedure
+/// frame, so this is what the command's authored form says.
+fn irules_handler_global_imports(
+    statement: &tcl_binding::command_binding::ir::Statement,
+    context: &tcl_registry::model::ContextRegistry,
+) -> Vec<(String, String)> {
+    use tcl_registry::f5::{BigIpExecutionContext, VariableStorageDomain};
+    use tcl_registry::state_transition::{StateTransition, VariableAliasTarget};
+    let Some(tokens) = statement.tokens() else {
+        return Vec::new();
+    };
+    let Some(hosted) = tcl_binding::registry_invocation::hosted_source_taint_invocation(
+        context.commands().facts(),
+        tokens,
+    ) else {
+        return Vec::new();
+    };
+    let shape = hosted.metadata.shape();
+    shape
+        .source_transitions()
+        .into_iter()
+        .flat_map(tcl_registry::StateTransitions::facts)
+        .filter_map(|fact| {
+            let StateTransition::VariableCellAlias(alias) = &fact.transition else {
+                return None;
+            };
+            let VariableAliasTarget::Global { variable } = &alias.target else {
+                return None;
+            };
+            let variable = variable.literal()?;
+            let local = if alias.words.local == alias.words.target {
+                variable
+            } else {
+                alias.local.literal()?
+            };
+            let target = tcl_syntax::naming::qualify("::", variable);
+            let (namespace, _) = tcl_syntax::naming::key_holder_and_tail(&target);
+            let shared = tcl_registry::f5::namespace_storage_domain(
+                BigIpExecutionContext::TmmIRule,
+                namespace,
+            ) == VariableStorageDomain::CmpGlobal;
+            (shared && !alias.writes_value)
+                .then(|| (format!("{} {local}", shape.command()), variable.to_owned()))
+        })
+        .collect()
+}
+
+/// Rename the one word of `statement` that spells the global `name`.
+fn written_name_fix(
+    statement: &tcl_binding::command_binding::ir::Statement,
+    name: &str,
+    context: &tcl_registry::model::ContextRegistry,
+) -> Option<tcl_model::diagnostic::CodeFix> {
+    let (namespace, _) = tcl_syntax::naming::key_holder_and_tail(name);
+    if namespace != "::" {
+        return None;
+    }
+    let hosted = tcl_binding::registry_invocation::hosted_source_taint_invocation(
+        context.commands().facts(),
+        statement.tokens()?,
+    )?;
+    let mut words = hosted
+        .metadata
+        .shape()
+        .original_words()
+        .iter()
+        .skip(1)
+        .filter(|word| {
+            tcl_syntax::word_rules::original_static_word_unicode_value(word)
+                .is_some_and(|value| value[..] == *name.as_bytes())
+        });
+    let word = words.next()?;
+    if words.next().is_some() {
+        return None;
+    }
+    let replacement =
+        tcl_syntax::naming::unrooted_member_key("static", tcl_syntax::naming::key_tail(name));
+    Some(tcl_model::diagnostic::CodeFix {
+        span: word.span(),
+        new_text: replacement.clone(),
+        description: format!("Replace '{name}' with '{replacement}'"),
+        safety: tcl_model::diagnostic::FixSafety::RequiresReview,
+    })
 }
 
 /// Uncertain contents addresses retain their proved namespace-only domain.

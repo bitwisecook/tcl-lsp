@@ -174,6 +174,40 @@ pub(super) fn self_dispatch_method_items(
     )
 }
 
+/// The methods a call by name reaches on `class` or its instances.
+pub(super) fn dispatched_method_items(
+    analysis: &AnalysisResult,
+    class: &str,
+    side: tcl_model::class_members::MemberSide,
+    reach: MethodReach,
+) -> Vec<CompletionItem> {
+    single_class_declaration(analysis, class).map_or_default(|root| {
+        original_method_candidate_items_with_own_at(
+            analysis,
+            root,
+            "",
+            side,
+            reach,
+            OriginalMethodEditContext {
+                position: None,
+                receiver: None,
+            },
+            &[],
+        )
+    })
+}
+
+/// The class methods that `metaclass` gives each class it makes.
+pub(super) fn class_command_makers(metaclass: &str) -> Vec<&'static str> {
+    let makers = tcl_registry::definer::tcloo_instance_creators(metaclass);
+    makers
+        .unwrap_or(&["create", "new"])
+        .iter()
+        .copied()
+        .chain(["destroy"])
+        .collect()
+}
+
 /// The one creating declaration of `qualified_name`; `oo::define` extension
 /// stubs stand aside when the creation site is in this document.
 fn single_class_declaration<'a>(
@@ -328,9 +362,42 @@ fn original_method_candidate_items_with_own_at(
     }
     if side == MemberSide::Instance {
         extend_builtin_instance_method_items(analysis, &providers, partial, reach, &mut items);
+    } else if original_oo_class_command(analysis, root.metadata()) {
+        extend_class_command_items(root.metadata(), partial, &mut items);
     }
     items.sort_by(|left, right| left.label.cmp(&right.label));
     items
+}
+
+/// `new` and `create`, as far as the class still exports them.
+fn extend_class_command_items(
+    class: &tcl_binding::declarations::ClassDef,
+    partial: &str,
+    items: &mut Vec<CompletionItem>,
+) {
+    for name in class_command_makers(&class.metaclass) {
+        if name.starts_with(partial)
+            && !class.class_unexports.contains(name)
+            && items.iter().all(|item| item.label != name)
+        {
+            items.push(CompletionItem {
+                label: name.to_owned(),
+                insert_text: name.to_owned(),
+                kind: CompletionKind::Function,
+                detail: Some("method — of every class".to_owned()),
+                ..CompletionItem::default()
+            });
+        }
+    }
+}
+
+/// Whether `class` is a `TclOO` class, whose command makes its objects.
+fn original_oo_class_command(
+    analysis: &AnalysisResult,
+    class: &tcl_binding::declarations::ClassDef,
+) -> bool {
+    tcl_ide_names::workspace_classes::class_definition_grammar(analysis, class)
+        .is_some_and(|grammar| grammar.profile.has_native_definition_workers())
 }
 
 /// The family's exported built-in object methods (`destroy` for `TclOO`),

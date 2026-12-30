@@ -57,6 +57,7 @@ fn tcl_installation_picker_selection_refuses_unrepresentable_native_paths() {
 }
 #[test]
 fn list_irule_events_command_returns_sorted_known_events() {
+    crate::tests::install_surfaces();
     let out = catalogue_queries::list_irule_events();
     let names: Vec<&str> = out
         .get("events")

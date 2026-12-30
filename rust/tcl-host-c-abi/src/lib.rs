@@ -26,8 +26,14 @@ use tcl_platform::{
 
 mod integer_formatter;
 mod native_list_sort;
+#[cfg(windows)]
+mod registry;
+#[cfg(windows)]
+pub mod windows_entry;
 pub use integer_formatter::LoadedNativeIntegerFormatter;
 pub use native_list_sort::NativeListSortingEnvironment;
+#[cfg(windows)]
+pub use registry::NativeRegistry;
 
 /// Stateless access to this compiled target's current C numeric environment.
 /// `WASIp1` uses its own linked guest libc and errno cell, independently of any
@@ -43,6 +49,7 @@ impl NativeNumericEnvironment {
             target_os = "macos",
             target_os = "ios",
             target_os = "freebsd",
+            target_os = "windows",
             all(
                 target_arch = "wasm32",
                 target_os = "wasi",
@@ -57,6 +64,7 @@ impl NativeNumericEnvironment {
     target_os = "macos",
     target_os = "ios",
     target_os = "freebsd",
+    target_os = "windows",
     all(target_arch = "wasm32", target_os = "wasi", target_env = "p1")
 ))]
 mod native {
@@ -65,6 +73,11 @@ mod native {
         SignedNumericConversion, UnsignedNumericConversion,
     };
     use std::ffi::CString;
+
+    #[cfg(target_os = "windows")]
+    unsafe extern "C" {
+        fn _errno() -> *mut libc::c_int;
+    }
 
     fn errno_pointer() -> *mut libc::c_int {
         // SAFETY: these libc accessors return the calling thread's errno cell.
@@ -80,6 +93,10 @@ mod native {
             #[cfg(any(target_os = "macos", target_os = "ios", target_os = "freebsd"))]
             {
                 libc::__error()
+            }
+            #[cfg(target_os = "windows")]
+            {
+                _errno()
             }
         }
     }
@@ -161,9 +178,13 @@ mod native {
         let (value, consumed) = unsafe {
             let radix = libc::c_int::try_from(base).expect("admitted C radix fits c_int");
             let value = if long {
-                libc::strtoul(original.as_ptr().add(offset), &raw mut end, radix) as u64
+                widen_c_unsigned_long(libc::strtoul(
+                    original.as_ptr().add(offset),
+                    &raw mut end,
+                    radix,
+                ))
             } else {
-                libc::strtoull(original.as_ptr().add(offset), &raw mut end, radix) as u64
+                libc::strtoull(original.as_ptr().add(offset), &raw mut end, radix)
             };
             (value, end.offset_from(original.as_ptr()))
         };
@@ -179,6 +200,11 @@ mod native {
             before,
             after,
         })
+    }
+
+    /// C `unsigned long` is 32 or 64 bits by target.
+    fn widen_c_unsigned_long<Long: Into<u64>>(value: Long) -> u64 {
+        value.into()
     }
 
     /// C `long` is 32 or 64 bits by target; both widen losslessly to `i64`.
@@ -274,6 +300,7 @@ impl NumericEnvironment for NativeNumericEnvironment {
             target_os = "macos",
             target_os = "ios",
             target_os = "freebsd",
+            target_os = "windows",
             all(target_arch = "wasm32", target_os = "wasi", target_env = "p1")
         ))]
         {
@@ -284,6 +311,7 @@ impl NumericEnvironment for NativeNumericEnvironment {
             target_os = "macos",
             target_os = "ios",
             target_os = "freebsd",
+            target_os = "windows",
             all(target_arch = "wasm32", target_os = "wasi", target_env = "p1")
         )))]
         {
@@ -297,6 +325,7 @@ impl NumericEnvironment for NativeNumericEnvironment {
             target_os = "macos",
             target_os = "ios",
             target_os = "freebsd",
+            target_os = "windows",
             all(target_arch = "wasm32", target_os = "wasi", target_env = "p1")
         ))]
         {
@@ -308,6 +337,7 @@ impl NumericEnvironment for NativeNumericEnvironment {
             target_os = "macos",
             target_os = "ios",
             target_os = "freebsd",
+            target_os = "windows",
             all(target_arch = "wasm32", target_os = "wasi", target_env = "p1")
         )))]
         {
@@ -325,6 +355,7 @@ impl NumericEnvironment for NativeNumericEnvironment {
             target_os = "macos",
             target_os = "ios",
             target_os = "freebsd",
+            target_os = "windows",
             all(target_arch = "wasm32", target_os = "wasi", target_env = "p1")
         ))]
         {
@@ -335,6 +366,7 @@ impl NumericEnvironment for NativeNumericEnvironment {
             target_os = "macos",
             target_os = "ios",
             target_os = "freebsd",
+            target_os = "windows",
             all(target_arch = "wasm32", target_os = "wasi", target_env = "p1")
         )))]
         {
@@ -354,6 +386,7 @@ impl NumericEnvironment for NativeNumericEnvironment {
             target_os = "macos",
             target_os = "ios",
             target_os = "freebsd",
+            target_os = "windows",
             all(target_arch = "wasm32", target_os = "wasi", target_env = "p1")
         ))]
         {
@@ -364,6 +397,7 @@ impl NumericEnvironment for NativeNumericEnvironment {
             target_os = "macos",
             target_os = "ios",
             target_os = "freebsd",
+            target_os = "windows",
             all(target_arch = "wasm32", target_os = "wasi", target_env = "p1")
         )))]
         {
@@ -383,6 +417,7 @@ impl NumericEnvironment for NativeNumericEnvironment {
             target_os = "macos",
             target_os = "ios",
             target_os = "freebsd",
+            target_os = "windows",
             all(target_arch = "wasm32", target_os = "wasi", target_env = "p1")
         ))]
         {
@@ -393,6 +428,7 @@ impl NumericEnvironment for NativeNumericEnvironment {
             target_os = "macos",
             target_os = "ios",
             target_os = "freebsd",
+            target_os = "windows",
             all(target_arch = "wasm32", target_os = "wasi", target_env = "p1")
         )))]
         {
@@ -411,6 +447,7 @@ impl NumericEnvironment for NativeNumericEnvironment {
             target_os = "macos",
             target_os = "ios",
             target_os = "freebsd",
+            target_os = "windows",
             all(target_arch = "wasm32", target_os = "wasi", target_env = "p1")
         ))]
         {
@@ -421,6 +458,7 @@ impl NumericEnvironment for NativeNumericEnvironment {
             target_os = "macos",
             target_os = "ios",
             target_os = "freebsd",
+            target_os = "windows",
             all(target_arch = "wasm32", target_os = "wasi", target_env = "p1")
         )))]
         {
@@ -439,6 +477,7 @@ impl NumericEnvironment for NativeNumericEnvironment {
             target_os = "macos",
             target_os = "ios",
             target_os = "freebsd",
+            target_os = "windows",
             all(target_arch = "wasm32", target_os = "wasi", target_env = "p1")
         ))]
         {
@@ -449,6 +488,7 @@ impl NumericEnvironment for NativeNumericEnvironment {
             target_os = "macos",
             target_os = "ios",
             target_os = "freebsd",
+            target_os = "windows",
             all(target_arch = "wasm32", target_os = "wasi", target_env = "p1")
         )))]
         {

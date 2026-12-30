@@ -320,6 +320,16 @@ impl<'a> LogicalVariableScopeAdvice<'a> {
         Some(tcl_syntax::naming::qualify(namespace, written))
     }
 
+    /// Whether the cursor is in a script that `uplevel` runs in another frame.
+    #[must_use]
+    pub fn is_uplevel_script(&self) -> bool {
+        self.kind != LogicalVariableScopeKind::Local
+            && self
+                .eligible_scopes()
+                .next_back()
+                .is_some_and(|scope| scope.kind == ScopeKind::Uplevel)
+    }
+
     /// Namespace tables use their selected root alternative independently.
     #[must_use]
     pub fn is_namespace_frame(&self) -> bool {
@@ -403,8 +413,20 @@ impl super::super::types::AnalysisResult {
         config: tcl_lexer::LexerConfig,
         offset: u32,
     ) -> Option<LogicalVariableScopeAdvice<'_>> {
-        if !self.allows_lexical_declaration_advice()
-            || !self.matches_original_source_image(image, config)
+        self.allows_lexical_declaration_advice()
+            .then(|| self.variable_scopes_by_name(image, config, offset))?
+    }
+
+    /// The scopes a name at `offset` is read in, whichever kind of report
+    /// this is. A listing may use them; they prove no variable.
+    #[must_use]
+    pub fn variable_scopes_by_name(
+        &self,
+        image: &tcl_lexer::SourceImage,
+        config: tcl_lexer::LexerConfig,
+        offset: u32,
+    ) -> Option<LogicalVariableScopeAdvice<'_>> {
+        if !self.matches_original_source_image(image, config)
             || usize::try_from(offset).ok()? > image.bytes().len()
         {
             return None;

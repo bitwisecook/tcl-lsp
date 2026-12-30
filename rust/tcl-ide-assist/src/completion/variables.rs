@@ -22,7 +22,7 @@ use super::{
     CompletionEdit, CompletionItem, CompletionKind, FilteredCandidates, char_col_to_utf16,
     decorate_fuzzy_items, filter_candidates,
 };
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::positions::byte_offset_at;
@@ -82,7 +82,7 @@ pub(super) fn variable_completions_in_source(
     let edit_end = finish.character.get();
     let end = utf16_col_to_char_col(line_text, edit_end);
 
-    let Some(advice) = analysis.logical_variable_scope_advice(image, config, byte_offset) else {
+    let Some(advice) = analysis.variable_scopes_by_name(image, config, byte_offset) else {
         return Vec::new();
     };
 
@@ -99,7 +99,13 @@ pub(super) fn variable_completions_in_source(
     }
 
     // Source visibility and rooted insertion share the checked scope selector.
-    let names = visible_variable_names(&advice, partial);
+    let mut names = visible_variable_names(&advice, partial);
+    names.extend(
+        dictionary_key_names(source, analysis, byte_offset)
+            .filter(|name| name.starts_with(partial)),
+    );
+    names.sort_unstable();
+    names.dedup();
 
     let qualify_globals =
         tcl_ide_names::variable_queries::global_vars_needing_qualification(&advice);
@@ -148,6 +154,167 @@ pub(super) fn variable_completions_in_source(
         decorate_fuzzy_items(&mut fallback, &typed);
     }
     fallback
+}
+
+/// The keys `dict with NAME` turns into variables around `at`, where `NAME`
+/// was last given a braced dictionary.
+fn dictionary_key_names(
+    source: &str,
+    analysis: &AnalysisResult,
+    at: u32,
+) -> impl Iterator<Item = String> {
+    use tcl_ide_names::variable_queries::source_frame_extent;
+    use tcl_registry::{ArgRole, Traits, hooks::AnalyserHookId};
+    use tcl_syntax::word_rules::WordValueRules;
+
+    let mut opened: Vec<Option<String>> = Vec::new();
+    let mut written: FxHashMap<String, Option<String>> = FxHashMap::default();
+    let mut rules = None;
+    if let Some(current) = CurrentSourceContext::capture(source, analysis) {
+        let registry = current.registry();
+        rules = Some(WordValueRules::from_config(&current.config()));
+        let frame = source_frame_extent(analysis, at);
+        tcl_ide_model::executable_regions::visit_analysis_executable_commands(
+            source,
+            analysis,
+            &mut |command, _, _| {
+                let span = command.span;
+                let arguments: Vec<&str> = command.args().iter().map(String::as_str).collect();
+                if span.start() >= at || source_frame_extent(analysis, span.start()) != frame {
+                    return false;
+                }
+                let Some(spec) = registry.get(command.name()) else {
+                    return false;
+                };
+                let writes =
+                    registry.arg_indices_for_role(command.name(), &arguments, ArgRole::VarWrite);
+                let replaces = spec.subcommands.is_empty()
+                    && !spec
+                        .traits
+                        .intersects(Traits::READS_BEFORE_WRITE.union(Traits::WHOLE_ARRAY_ARG));
+                if let [operation, name, _] = arguments.as_slice()
+                    && at <= span.end()
+                    && spec
+                        .resolve_subcommand(operation)
+                        .is_some_and(|row| row.analyser_hook == Some(AnalyserHookId::DictWith))
+                {
+                    opened.push(written.get(*name).cloned().flatten());
+                }
+                for index in &writes {
+                    let braced = command
+                        .argv
+                        .get(index + 2)
+                        .is_some_and(|word| word.kind == tcl_lexer::TokenType::Str);
+                    let value =
+                        (replaces && writes.len() == 1 && braced && arguments.len() == index + 2)
+                            .then(|| arguments[index + 1].to_owned());
+                    written.insert(arguments[*index].to_owned(), value);
+                }
+                false
+            },
+        );
+    }
+    opened.into_iter().flatten().flat_map(move |dictionary| {
+        let elements = rules
+            .and_then(|rules| rules.split_list(&dictionary).ok())
+            .unwrap_or_default();
+        let pairs = elements.as_chunks::<2>();
+        let whole = pairs.1.is_empty();
+        pairs
+            .0
+            .iter()
+            .filter(|_| whole)
+            .map(|[key, _]| key.to_string())
+            .collect::<Vec<_>>()
+    })
+}
+
+/// Whether a procedure takes the place of a command that writes variables, as
+/// `proc dict args {}` does. The named scopes still hold what `dict for` binds.
+fn redefines_a_writer(analysis: &AnalysisResult) -> bool {
+    use tcl_registry::ArgRole;
+    let Some(registry) = analysis.resolved_registry() else {
+        return false;
+    };
+    analysis.all_procs.keys().any(|name| {
+        let Some(bare) = tcl_syntax::naming::unroot_rooted_key(name) else {
+            return false;
+        };
+        registry.get(bare).is_some_and(|spec| {
+            let writes = |role: &ArgRole| matches!(role, ArgRole::VarWrite | ArgRole::LoopVarList);
+            spec.arg_roles.iter().any(|(_, role)| writes(role))
+                || spec
+                    .subcommands
+                    .iter()
+                    .any(|row| row.arg_roles.iter().any(|(_, role)| writes(role)))
+        })
+    })
+}
+
+/// Add the variables that the scope at the cursor holds by name to the proved
+/// list. A script that `uplevel` runs in another frame sees only its own.
+pub(super) fn with_named_variables(
+    source: &str,
+    (line, character): (u32, u32),
+    analysis: &AnalysisResult,
+    prefix: &tcl_lexer::word_parts::VariableCursorPrefix,
+    proved: Vec<CompletionItem>,
+) -> Vec<CompletionItem> {
+    let (Some(config), Some(partial)) = (
+        analysis.body_lexer_config,
+        source.get(prefix.partial_span().as_range()),
+    ) else {
+        return proved;
+    };
+    if prefix.index_span().is_some()
+        || analysis.has_original_vendor_source_names()
+        || redefines_a_writer(analysis)
+    {
+        return proved;
+    }
+    let image = tcl_lexer::SourceImage::document(source);
+    let at = prefix.reference_span().end();
+    let Some(advice) = analysis.variable_scopes_by_name(&image, config, at) else {
+        return proved;
+    };
+    let named = variable_completions_in_source(source, line, character, analysis, prefix);
+    if advice.is_uplevel_script() {
+        return named;
+    }
+    let proved_labels: FxHashSet<String> = proved.iter().map(|item| item.label.clone()).collect();
+    let mut items = proved;
+    for item in named {
+        if !items.iter().any(|known| known.label == item.label) {
+            items.push(item);
+        }
+    }
+    // A name that only resembles the fragment is a last resort.
+    let matches = |item: &CompletionItem| {
+        item.label
+            .trim_start_matches(['$', '{'])
+            .starts_with(partial)
+    };
+    if items.iter().any(matches) {
+        items.retain(matches);
+    }
+    // A local hides the global of its name until `::` is typed. Two proved
+    // spellings are of one variable, as after `global x`.
+    if tcl_syntax::naming::unroot_rooted_key(partial).is_none() {
+        let bare: FxHashSet<String> = items.iter().map(|item| item.label.clone()).collect();
+        items.retain(|item| {
+            item.label
+                .strip_prefix('$')
+                .and_then(tcl_syntax::naming::unroot_rooted_key)
+                .is_none_or(|name| {
+                    let bare_label = format!("${name}");
+                    !bare.contains(&bare_label)
+                        || (proved_labels.contains(&bare_label)
+                            && proved_labels.contains(&item.label))
+                })
+        });
+    }
+    items.sort_by(|left, right| left.label.cmp(&right.label));
+    items
 }
 
 /// Complete registry-owned globals and their known keys from the document's

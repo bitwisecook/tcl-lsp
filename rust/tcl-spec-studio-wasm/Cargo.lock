@@ -1175,6 +1175,7 @@ dependencies = [
  "libc",
  "sha2",
  "tcl-platform",
+ "windows-sys",
 ]
 
 [[package]]
@@ -1185,6 +1186,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-host-c-abi",
  "tcl-platform",
+ "winapi-util",
 ]
 
 [[package]]
@@ -2489,6 +2491,7 @@ dependencies = [
 name = "tcl-lib-struct-set"
 version = "0.1.0"
 dependencies = [
+ "tcl-dialect",
  "tcl-registry",
 ]
 
@@ -3486,6 +3489,15 @@ checksum = "0ce5da8ecb62bcd8ec8b7ea19f69a51275e91299be594ea5cc6ef7819e16cd03"
 dependencies = [
  "bytemuck",
  "safe_arch",
+]
+
+[[package]]
+name = "winapi-util"
+version = "0.1.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
+dependencies = [
+ "windows-sys",
 ]
 
 [[package]]

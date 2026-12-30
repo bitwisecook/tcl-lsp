@@ -27,7 +27,6 @@ use tcl_runtime_api::CommandEvaluation;
 
 /// The `info frame` level the commands an expression or a `subst` template
 /// substitutes run in.
-#[cfg(have_tommath)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SubstitutionFrame {
     /// The level of the command holding the text, which is compiled with it.
@@ -38,7 +37,6 @@ pub(crate) enum SubstitutionFrame {
     InPlaceOfCaller,
 }
 
-#[cfg(have_tommath)]
 pub(crate) enum EnteredSubstitutionFrame {
     Shared,
     Own { hidden: Option<Box<CmdFrame>> },
@@ -253,7 +251,6 @@ impl Interp {
 
     /// Enter the `info frame` level the commands substituted in `source` run
     /// in.
-    #[cfg(have_tommath)]
     pub(crate) fn enter_substitution_frame(
         &self,
         frame: SubstitutionFrame,
@@ -275,7 +272,6 @@ impl Interp {
     }
 
     /// Leave a level [`Self::enter_substitution_frame`] entered.
-    #[cfg(have_tommath)]
     pub(crate) fn leave_substitution_frame(&self, entered: EnteredSubstitutionFrame) {
         if let EnteredSubstitutionFrame::Own { hidden } = entered {
             let mut frames = self.cmd_frames.borrow_mut();
@@ -285,7 +281,6 @@ impl Interp {
     }
 
     /// The `info frame` level of the expression the command `argv` is given.
-    #[cfg(have_tommath)]
     pub(crate) fn substitution_frame(&self, argv: &[*mut TclObj]) -> SubstitutionFrame {
         match self.compiled_words(argv) {
             None => SubstitutionFrame::Own,
@@ -295,7 +290,6 @@ impl Interp {
     }
 
     /// The `info frame` level of an expression that compiled code computes.
-    #[cfg(have_tommath)]
     pub(crate) fn computed_expression_frame(&self) -> SubstitutionFrame {
         if self.runtime_version().computed_expression_hides_caller() {
             SubstitutionFrame::InPlaceOfCaller
@@ -308,7 +302,6 @@ impl Interp {
     /// source line) so command substitutions inside an `if`/`while`/`for`
     /// expression report their file-absolute line (TIP 280). Returns the previous
     /// `(line_base, line)` to hand back to [`restore_line_base`](Self::restore_line_base).
-    #[cfg(have_tommath)]
     pub(crate) fn push_cond_line_base(&self, line: u32, source: &[u8]) -> Option<(u32, u32)> {
         self.cmd_frames.borrow_mut().last_mut().map(|top| {
             let old = (top.line_base, top.line);
@@ -319,7 +312,6 @@ impl Interp {
     }
 
     /// Restore the lines saved by [`push_cond_line_base`](Self::push_cond_line_base).
-    #[cfg(have_tommath)]
     pub(crate) fn restore_line_base(&self, (line_base, line): (u32, u32)) {
         if let Some(top) = self.cmd_frames.borrow_mut().last_mut() {
             top.line_base = line_base;
@@ -770,7 +762,6 @@ impl Interp {
 
 /// The line of `source` its commands report: a compiled expression counts the
 /// lines before its first operand and none after.
-#[cfg(have_tommath)]
 fn expression_line(source: &[u8]) -> u32 {
     let start = source.len() - source.trim_ascii_start().len();
     line_of(source, start)

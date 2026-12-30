@@ -219,31 +219,27 @@ pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     Ok(selected) => selected,
                     Err(code) => return code,
                 };
-                let mut names: Vec<Vec<u8>> = Vec::new();
-                // `-all` traverses the class's full precedence (its mixins and the
-                // mixins of its superclasses too), not just the superclass MRO
-                // (oo-35.5).
-                let chain = if selected.recurse() {
-                    interp.class_precedence(cls)
+                let mut names: Vec<Vec<u8>> = if selected.recurse() {
+                    interp
+                        .class_method_names(cls, selected.includes_unexported())
+                        .into_iter()
+                        .collect()
                 } else {
-                    vec![cls]
+                    let oo = interp.oo.borrow();
+                    let class = &oo.classes[&cls];
+                    class
+                        .methods
+                        .keys()
+                        .filter(|name| {
+                            selected.matches_local(
+                                !class.unexported.contains(*name),
+                                false,
+                                class.private.contains(*name),
+                            )
+                        })
+                        .cloned()
+                        .collect()
                 };
-                for c in &chain {
-                    if let Some(cl) = interp.oo.borrow().classes.get(c) {
-                        for n in cl.methods.keys() {
-                            let public = !cl.unexported.contains(n);
-                            let show = if selected.recurse() {
-                                !cl.private.contains(n)
-                                    && (selected.includes_unexported() || public)
-                            } else {
-                                selected.matches_local(public, false, cl.private.contains(n))
-                            };
-                            if show && !names.contains(n) {
-                                names.push(n.clone());
-                            }
-                        }
-                    }
-                }
                 if !selected.recurse() {
                     let builtins = if Some(cls) == interp.oo.borrow().object_root {
                         OBJECT_BUILTINS
@@ -255,38 +251,6 @@ pub(crate) fn info_class(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     for &(name, public) in builtins {
                         if selected.matches_local(public, false, false) {
                             names.push(name.to_vec());
-                        }
-                    }
-                }
-                // `-all` reaches oo::object's built-ins: `destroy` (public, unless
-                // unexported in the chain), plus the unexported set under `-private`
-                // (oo-17.9, oo-17.10).
-                if selected.recurse() {
-                    let add = |n: &[u8], names: &mut Vec<Vec<u8>>| {
-                        if !names.iter().any(|x| x == n) {
-                            names.push(n.to_vec());
-                        }
-                    };
-                    let destroy_unexported = chain.iter().any(|c| {
-                        interp
-                            .oo
-                            .borrow()
-                            .classes
-                            .get(c)
-                            .is_some_and(|cl| cl.unexported.contains(b"destroy".as_slice()))
-                    });
-                    if selected.includes_unexported() || !destroy_unexported {
-                        add(b"destroy", &mut names);
-                    }
-                    if selected.includes_unexported() {
-                        for b in [
-                            &b"<cloned>"[..],
-                            b"eval",
-                            b"unknown",
-                            b"variable",
-                            b"varname",
-                        ] {
-                            add(b, &mut names);
                         }
                     }
                 }

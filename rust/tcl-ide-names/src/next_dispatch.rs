@@ -23,6 +23,7 @@ use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_diagnostics::analyser::class_hierarchy::{
     CONSTRUCTOR_MEMBER, DESTRUCTOR_MEMBER, SourceMemberKind, class_member_def,
+    original_source_member_at,
 };
 use tcl_ide_model::dispatch_regions::{
     MAX_DISPATCH_SCAN_DEPTH, RetainedDispatchContext, nested_dispatch_regions,
@@ -96,6 +97,93 @@ pub fn method_next_dispatch_spans(
     }
     spans.sort_by_key(|span| (span.start(), span.end()));
     spans
+}
+
+/// What a `next` or `nextto` call runs.
+#[derive(Clone, Debug)]
+pub struct NextDispatch {
+    pub method: tcl_binding::declarations::MethodDef,
+    /// `nextto` names the class in its first argument.
+    pub names_class: bool,
+}
+
+/// The member that the `next` / `nextto` word at `cursor` calls, in the
+/// enclosing class's own MRO.
+#[must_use]
+pub fn next_dispatch_method_at(
+    source: &str,
+    analysis: &AnalysisResult,
+    cursor: u32,
+) -> Option<NextDispatch> {
+    let input = analysis.resolved_input.as_ref()?;
+    let (class_q, method, body) = original_source_member_at(
+        analysis,
+        &tcl_lexer::SourceImage::document(source),
+        input.lexer_config(),
+        cursor,
+    )?;
+    let (_, target) = scan_next_dispatch_sites_with_target(source, analysis, body)
+        .into_iter()
+        .find(|(head, _)| head.start() <= cursor && cursor < head.end())?;
+    let start_from = match target {
+        Some(target) => Some(crate::method_receivers::canonicalise_class(
+            analysis, cursor, &target,
+        )?),
+        None => None,
+    };
+    let names_class = start_from.is_some();
+    let hierarchy = analysis.class_hierarchy();
+    let next_class = hierarchy.member_next_provider(
+        &class_q,
+        &method,
+        &class_q,
+        start_from.as_deref(),
+        source,
+    )?;
+    let cd = analysis.all_classes.get(next_class)?;
+    class_member_def(cd, &method).map(|method| NextDispatch {
+        method,
+        names_class,
+    })
+}
+
+/// A `next` or `nextto` call as written.
+#[derive(Clone, Debug)]
+pub struct WrittenNext {
+    /// The class whose member holds the call.
+    pub class: String,
+    pub member: SourceMemberKind,
+    /// The name of that member.
+    pub name: String,
+    /// The class that `nextto` names.
+    pub target: Option<String>,
+}
+
+/// The `next` / `nextto` call whose first word holds `cursor`, wherever the
+/// member it runs is declared.
+#[must_use]
+pub fn written_next_at(
+    source: &str,
+    analysis: &AnalysisResult,
+    cursor: u32,
+) -> Option<WrittenNext> {
+    let input = analysis.resolved_input.as_ref()?;
+    let (class, member, body) = original_source_member_at(
+        analysis,
+        &tcl_lexer::SourceImage::document(source),
+        input.lexer_config(),
+        cursor,
+    )?;
+    let (_, target) = scan_next_dispatch_sites_with_target(source, analysis, body)
+        .into_iter()
+        .find(|(head, _)| span_contains_offset(*head, cursor))?;
+    let name = class_member_def(analysis.all_classes.get(&class)?, &member)?.name;
+    Some(WrittenNext {
+        class,
+        member,
+        name,
+        target,
+    })
 }
 
 /// Every `next` / `nextto` inside `class_q`'s own `method` body, with

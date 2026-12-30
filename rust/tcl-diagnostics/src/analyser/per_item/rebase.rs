@@ -63,6 +63,9 @@ fn rebase_class(c: &mut tcl_binding::declarations::ClassDef, d: u32) {
     for p in c.properties.values_mut() {
         p.name_span = shift(p.name_span, d);
     }
+    for (_, span) in &mut c.variable_words {
+        *span = shift(*span, d);
+    }
 }
 
 pub(in crate::analyser) fn rebase_diag(diag: &mut super::super::types::Diagnostic, d: u32) {

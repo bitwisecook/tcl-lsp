@@ -295,8 +295,12 @@ pub(crate) fn build_profile_store(
 /// returns `None`, and the analyser reads the plain registry — every pack and
 /// EDA command unknown until something happened to rebuild that profile — while
 /// a compile reports the miss.
+///
+/// Only overlaid entries count, and a plain entry sweeps nothing: opening a
+/// document in one more dialect says nothing about the packs in use.
 fn prune_overlays(map: &mut RegistryTable, current: u64) {
-    if map.len() >= OVERLAY_LIMIT {
+    let overlaid = map.keys().filter(|(_, overlay)| *overlay != 0).count();
+    if current != 0 && overlaid >= OVERLAY_LIMIT {
         let before = map.len();
         map.retain(|(_, overlay), _| *overlay == 0 || *overlay == current);
         if map.len() != before {
@@ -305,8 +309,8 @@ fn prune_overlays(map: &mut RegistryTable, current: u64) {
     }
 }
 
-/// How many `(profile, overlay)` entries the lookup table indexes before it
-/// drops the overlaid ones. Generous: a workspace has one pack set at a time,
+/// How many overlaid entries the lookup table indexes before it drops the
+/// superseded ones. Generous: a workspace has one pack set at a time,
 /// so reaching this at all means a long editing session on a pack.
 const OVERLAY_LIMIT: usize = 64;
 
@@ -540,6 +544,10 @@ mod tests {
             map.insert((profiles[0], OLD + stale), Arc::clone(&one));
         }
         assert!(map.len() >= OVERLAY_LIMIT, "the fill must cross the cap");
+
+        let before = map.len();
+        prune_overlays(&mut map, 0);
+        assert_eq!(map.len(), before, "a plain entry must not sweep overlays");
 
         prune_overlays(&mut map, CURRENT);
 

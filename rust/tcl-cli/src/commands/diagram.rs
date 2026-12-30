@@ -38,6 +38,8 @@ pub fn run_diagram(input: &InputArgs, json_out: bool) -> anyhow::Result<u8> {
     let documents = input.read_documents()?;
     let dialect = combined_effective_dialect(&documents, input.dialect_profile()?);
     let source = combine_sources(&documents);
+    // The analyser finds the packs' commands only once they are installed.
+    let _ = tcl_cli_support::spec_pack_key(dialect.name);
     let registry = registry_for_dialect(dialect.name);
     let data = diagram::diagram_data_for_dialect(&source, &registry, dialect);
 

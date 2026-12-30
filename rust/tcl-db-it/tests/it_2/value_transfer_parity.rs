@@ -171,6 +171,7 @@ fn installed_unit(
 #[test]
 fn a_workspace_pack_evaluator_reaches_i230_on_the_memoised_path() {
     use salsa::Setter as _;
+    let _serial = crate::overlay_generations::serial();
     crate::common::install_surfaces();
     let _published = PUBLISHED_PACKS
         .lock()
@@ -219,6 +220,7 @@ fn a_workspace_pack_evaluator_reaches_i230_on_the_memoised_path() {
 #[test]
 fn a_pack_edit_invalidates_the_lattice() {
     use salsa::Setter as _;
+    let _serial = crate::overlay_generations::serial();
     crate::common::install_surfaces();
     let _published = PUBLISHED_PACKS
         .lock()
@@ -253,6 +255,7 @@ fn a_pack_edit_invalidates_the_lattice() {
 #[test]
 fn a_pool_thread_with_a_stale_host_answers_with_the_new_plan() {
     use salsa::Setter as _;
+    let _serial = crate::overlay_generations::serial();
     crate::common::install_surfaces();
     let _published = PUBLISHED_PACKS
         .lock()

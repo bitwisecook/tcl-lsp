@@ -311,6 +311,19 @@ fn select_vendor_context(
             )
             .then_some(shape.original_words().len().checked_sub(1)?)
         })?;
+    // A written script takes commands, not values of the command that holds it.
+    let delimited = shape.original_words().get(active + 1).is_some_and(|word| {
+        source
+            .get(word.span().start() as usize..)
+            .is_some_and(|text| text.starts_with(['{', '"']))
+    });
+    if delimited
+        && shape.roles().iter().any(|&(index, role)| {
+            usize::from(index) == active && role == tcl_registry::ArgRole::Body
+        })
+    {
+        return None;
+    }
     let arguments = shape
         .original_words()
         .iter()

@@ -41,7 +41,10 @@ impl Analyser {
         let consumed = self
             .var_command_sites
             .iter()
-            .filter(|site| site.receiver != crate::analyser::state::DispatchReceiver::SelfDispatch)
+            .filter(|site| {
+                use crate::analyser::state::DispatchReceiver::{OwnClass, SelfDispatch};
+                !matches!(site.receiver, SelfDispatch | OwnClass)
+            })
             .map(|site| site.cmd_span.start())
             .chain(
                 self.cmd_command_sites
