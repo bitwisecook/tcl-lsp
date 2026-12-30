@@ -3673,7 +3673,7 @@ mod tests {
             ctx.dialect = tcl_dialect::DialectProfile::find(dialect);
             if direct {
                 let span = tcl_lexer::Span::new(0, 1);
-                ctx.direct_commands.push(span);
+                ctx.direct_commands = std::rc::Rc::new([span].into());
                 ctx.set_command_source_span(span);
             }
             ctx.emit_inline_cmd_subst("[linsert ${lst} end+2147483647 X]");
@@ -3705,7 +3705,7 @@ mod tests {
             ctx.dialect = tcl_dialect::DialectProfile::find(dialect);
             if direct {
                 let span = tcl_lexer::Span::new(0, 1);
-                ctx.direct_commands.push(span);
+                ctx.direct_commands = std::rc::Rc::new([span].into());
                 ctx.set_command_source_span(span);
             }
             ctx.emit_inline_cmd_subst("[lrange ${lst} 0 end+2147483647]");

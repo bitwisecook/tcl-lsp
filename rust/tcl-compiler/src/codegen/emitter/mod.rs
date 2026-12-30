@@ -38,7 +38,8 @@ pub mod proc_defs;
 pub mod terminator;
 pub mod try_blocks;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use tcl_registry::CommandRegistry;
 
@@ -107,7 +108,7 @@ struct ModuleEmit<'a> {
     references: &'a [crate::ir::ReferenceImport],
     /// The spans of the top level's own commands where the release evaluates
     /// them without compiling them ([`IrModule::top_level_evaluation`]).
-    direct_commands: Vec<tcl_lexer::Span>,
+    direct_commands: Rc<HashSet<tcl_lexer::Span>>,
 }
 
 /// Like [`codegen_function_with_procs`] but threading the module source text so
@@ -384,14 +385,16 @@ fn codegen_module_with_top_context(
         plain_command_dispatch: ir_module.plain_command_dispatch,
         references: &ir_module.reference_bodies.imports,
         direct_commands: if ir_module.top_level_evaluation == crate::ir::CommandEvaluation::Direct {
-            ir_module
-                .top_level
-                .statements
-                .iter()
-                .map(crate::ir::Statement::span)
-                .collect()
+            Rc::new(
+                ir_module
+                    .top_level
+                    .statements
+                    .iter()
+                    .map(crate::ir::Statement::span)
+                    .collect(),
+            )
         } else {
-            Vec::new()
+            Rc::default()
         },
     };
     let top = codegen_function_src(
