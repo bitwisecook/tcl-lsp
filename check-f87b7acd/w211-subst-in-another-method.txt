@@ -1,0 +1,10 @@
+oo::class create a {
+  method r {} {
+    set msg [clock seconds]
+    puts hi
+  }
+  method c {other} {
+    set msg [clock seconds]
+    puts [subst $msg]
+  }
+}

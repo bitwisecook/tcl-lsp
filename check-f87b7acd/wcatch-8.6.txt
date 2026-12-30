@@ -1,0 +1,12 @@
+$ (cd run/wcatch; python3 p.py 8.6 p5f p3 p4q)
+8.6 4992 {'runs': 2316, 'raises': 2388, 'other': 288}
+p5f false 987 silent 614 
+p3 false 990 silent 614 
+p4q false 990 silent 614 
+vs p3 raises LOST 0 {} [] NEW 0 {} []
+vs p3 runs LOST 3 {'c.e.lf': 2, 'cm.e.lf': 1} ['top.c.e.lf.h', 'top.c.e.lf.p', 'top.cm.e.lf.p'] NEW 0 {} []
+vs p3 other LOST 0 {} [] NEW 0 {} []
+vs p4q raises LOST 0 {} [] NEW 0 {} []
+vs p4q runs LOST 3 {'c.e.lf': 2, 'cm.e.lf': 1} ['top.c.e.lf.h', 'top.c.e.lf.p', 'top.cm.e.lf.p'] NEW 0 {} []
+vs p4q other LOST 0 {} [] NEW 0 {} []
+[exit 0, 62 s]

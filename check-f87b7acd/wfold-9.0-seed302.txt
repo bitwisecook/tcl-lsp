@@ -1,0 +1,9 @@
+$ (cd run/wfold; python3 p.py 9.0 p5f p4q)
+9.0 900 programs, tclsh errors 228
+p5f opt changed 545 wrong 1 ['00294']
+p5f opt --profile full changed 545 wrong 1 ['00294']
+p4q opt changed 545 wrong 2 ['00209', '00294']
+p4q opt --profile full changed 545 wrong 2 ['00209', '00294']
+vs p4q opt WORSE 0 [] better 1
+vs p4q opt --profile full WORSE 0 [] better 1
+[exit 0, 42 s]

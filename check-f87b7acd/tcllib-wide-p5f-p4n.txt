@@ -1,0 +1,22 @@
+p5f vs p4n REMOVED examples/csv/csv2html.tcl 71 T100 Tainted variable $f flows into open; possible code injection
+p5f vs p4n REMOVED examples/csv/csvcut.tcl 82 T100 Tainted variable $f flows into open; possible code injection
+p5f vs p4n REMOVED examples/csv/csvcut.tcl 95 T100 Tainted variable $f flows into eval; possible code injection
+p5f vs p4n REMOVED examples/csv/csvcut.tcl 95 T100 Tainted variable $t flows into eval; possible code injection
+p5f vs p4n REMOVED examples/csv/csvdiff.tcl 110 T101 Tainted variable $fileB flows into puts; output may contain injected content
+p5f vs p4n REMOVED examples/csv/csvdiff.tcl 135 T101 Tainted variable $fileA flows into puts; output may contain injected content
+p5f vs p4n REMOVED examples/csv/csvdiff.tcl 68 T100 Tainted variable $fileA flows into open; possible code injection
+p5f vs p4n REMOVED examples/csv/csvdiff.tcl 69 T100 Tainted variable $fileB flows into open; possible code injection
+p5f vs p4n REMOVED examples/csv/csvjoin.tcl 105 T100 Tainted variable $record flows into eval; possible code injection
+p5f vs p4n REMOVED examples/csv/csvjoin.tcl 32 T100 Tainted variable $keyA flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p5f vs p4n REMOVED examples/csv/csvjoin.tcl 32 T100 Tainted variable $keyB flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-valid
+p5f vs p4n REMOVED examples/csv/csvjoin.tcl 48 T100 Tainted variable $out flows into open; possible code injection
+p5f vs p4n REMOVED examples/csv/csvjoin.tcl 51 T100 Tainted variable $inA flows into open; possible code injection
+p5f vs p4n REMOVED examples/csv/csvjoin.tcl 52 T100 Tainted variable $inB flows into open; possible code injection
+p5f vs p4n REMOVED examples/csv/csvsort.tcl 38 T100 Tainted variable $sortCol flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-va
+p5f vs p4n REMOVED examples/csv/csvsort.tcl 51 T100 Tainted variable $in flows into open; possible code injection
+p5f vs p4n REMOVED examples/csv/csvsort.tcl 56 T100 Tainted variable $out flows into open; possible code injection
+p5f vs p4n REMOVED examples/csv/csvsort.tcl 90 T101 Tainted variable $item flows into puts; output may contain injected content
+p5f vs p4n REMOVED examples/csv/csvuniq.tcl 30 T100 Tainted variable $uniCol flows into expr operand; numeric coercion may misinterpret value (use Tcl numeric-val
+p5f vs p4n REMOVED examples/csv/csvuniq.tcl 43 T100 Tainted variable $in flows into open; possible code injection
+p5f vs p4n REMOVED examples/csv/csvuniq.tcl 48 T100 Tainted variable $out flows into open; possible code injection
+== p5f against p4n {('REMOVED', 'T100'): 18, ('REMOVED', 'T101'): 3} totals 31803 31824 780 files

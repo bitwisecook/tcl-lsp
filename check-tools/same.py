@@ -9,7 +9,7 @@ for d in('wparen','wfold','whide','i03'):
 def go(a):
     d,V,F=a;r=[]
     for b in(A,B):
-        x=subprocess.run(['/home/user/bin/tcl-'+b,'opt','--dialect','tcl'+V]+F,capture_output=True,text=True,errors='replace');r.append((x.returncode,x.stdout))
+        x=subprocess.run(['/home/user/bin/tcl-'+b,'opt',*sys.argv[3:],'--dialect','tcl'+V]+F,capture_output=True,text=True,errors='replace');r.append((x.returncode,x.stdout))
     return d,V,len(F),r[0]==r[1],r[0][0],F
 N=collections.Counter();bad=[]
 with ThreadPoolExecutor(5) as e:

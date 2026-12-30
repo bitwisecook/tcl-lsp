@@ -1,0 +1,9 @@
+$ (cd run/wfold; python3 p.py 8.4 p5f p4q)
+8.4 900 programs, tclsh errors 358
+p5f opt changed 527 wrong 8 ['00318', '00367', '00375', '00386', '00508', '00681', '00761', '00789']
+p5f opt --profile full changed 527 wrong 8 ['00318', '00367', '00375', '00386', '00508', '00681', '00761', '00789']
+p4q opt changed 528 wrong 8 ['00318', '00367', '00375', '00386', '00508', '00681', '00761', '00789']
+p4q opt --profile full changed 528 wrong 8 ['00318', '00367', '00375', '00386', '00508', '00681', '00761', '00789']
+vs p4q opt WORSE 0 [] better 0
+vs p4q opt --profile full WORSE 0 [] better 0
+[exit 0, 29 s]

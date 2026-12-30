@@ -1,0 +1,12 @@
+p5f vs p4k REMOVED examples/sasl/saslclient.tcl 86 W210 Variable 'err' is read before it is set
+p5f vs p4k REMOVED examples/sasl/saslclient.tcl 86 W210 Variable 'r' is read before it is set
+p5f vs p4k REMOVED examples/sasl/saslclient.tcl 86 W210 Variable 'subst $ctx(mech)' is read before it is set
+p5f vs p4k REMOVED modules/httpd/build/dispatch.tcl 11 W211 Variable 'msg' is set but never used
+p5f vs p4k REMOVED modules/math/calculus.tcl 100 S102 'x' oscillates between double and numeric across loop iterations (thunking)
+p5f vs p4k REMOVED modules/math/liststat.tcl 59 S100 variable 'expression' has string intrep but 'expr' expects numeric (argument 1)
+p5f vs p4k REMOVED modules/math/statistics.tcl 242 S101 variable 'weight' has string intrep used in arithmetic expression (operand of '+')
+p5f vs p4k REMOVED modules/math/statistics.tcl 249 S101 variable 'weight' has string intrep used in arithmetic expression (operand of '+')
+p5f vs p4k REMOVED modules/math/statistics.tcl 307 S101 variable 'weight' has string intrep used in arithmetic expression (operand of '+')
+p5f vs p4k REMOVED modules/math/statistics.tcl 314 S101 variable 'weight' has string intrep used in arithmetic expression (operand of '+')
+p5f vs p4k REMOVED modules/oometa/oometa.tcl 85 W210 Variable 'element' is read before it is set
+== p5f against p4k {('REMOVED', 'W210'): 4, ('REMOVED', 'W211'): 1, ('REMOVED', 'S102'): 1, ('REMOVED', 'S100'): 1, ('REMOVED', 'S101'): 4} totals 48594 48605 882 files
