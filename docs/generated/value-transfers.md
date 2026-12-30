@@ -1207,20 +1207,20 @@ Commands and subcommands that declare no semantics, write no variable, and decla
 | expect | 2417 |
 | f5-iapps | 950 |
 | f5-irules | 1047 |
-| f5-tmsh | 932 |
-| intel-quartus-eda-tcl | 2482 |
-| mentor-eda-tcl | 2734 |
-| microchip-libero-eda-tcl | 2663 |
-| spectcl | 2710 |
-| sslictcl | 2654 |
-| synopsys-eda-tcl | 2639 |
-| tcl8.4 | 902 |
-| tcl8.5 | 2257 |
-| tcl8.6 | 2423 |
-| tcl9.0 | 2592 |
-| tcl9.1 | 2607 |
-| tk | 2639 |
-| xilinx-eda-tcl | 3195 |
+| f5-tmsh | 931 |
+| intel-quartus-eda-tcl | 2462 |
+| mentor-eda-tcl | 2714 |
+| microchip-libero-eda-tcl | 2643 |
+| spectcl | 2690 |
+| sslictcl | 2634 |
+| synopsys-eda-tcl | 2619 |
+| tcl8.4 | 901 |
+| tcl8.5 | 2237 |
+| tcl8.6 | 2403 |
+| tcl9.0 | 2572 |
+| tcl9.1 | 2587 |
+| tk | 2619 |
+| xilinx-eda-tcl | 3175 |
 
 ## Hand-written command knowledge outside the registry
 
