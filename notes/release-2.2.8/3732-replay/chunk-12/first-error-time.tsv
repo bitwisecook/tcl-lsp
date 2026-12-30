@@ -1,0 +1,6 @@
+call	12c4a3cd8f:first/second	a059a8b845:first/second
+string length	24942/21	220/13
+array get	24644/21	213/13
+namespace eval	24460/19	221/13
+dict get	32075/25	70/21
+dict get {a 1} a	32245/22	72/16

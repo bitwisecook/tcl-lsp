@@ -1,0 +1,309 @@
+== 3000-c67-known-length.tcl
+8.4.20 tclvm: same
+8.4.20 standalone: same
+    tclsh: direct-no-op 0 unavailable unavailable a | direct-no-op 1 unavailable unavailable a | compiled-no-op 0 unavailable unavailable a | compiled-no-op 1 unavailable unavailable a | direct-whole 0 unavailable unavailable Z | direct-whole 1 unavailable unavailable Z | compiled-whole 0 unavailable unavailable Z | compiled-whole 1 unavailable unavailable Z
+8.5.19 tclvm: same
+8.5.19 standalone: same
+    tclsh: direct-no-op 0 unavailable unavailable a | direct-no-op 1 unavailable unavailable a | compiled-no-op 0 unavailable unavailable a | compiled-no-op 1 unavailable unavailable a | direct-whole 0 unavailable unavailable Z | direct-whole 1 unavailable unavailable Z | compiled-whole 0 unavailable unavailable Z | compiled-whole 1 unavailable unavailable Z
+8.6.18 tclvm: same
+8.6.18 standalone: same
+    tclsh: direct-no-op 0 list list a | direct-no-op 1 list list a | compiled-no-op 0 list list a | compiled-no-op 1 list list a | direct-whole 0 list list Z | direct-whole 1 list list Z | compiled-whole 0 list list Z | compiled-whole 1 list list Z
+9.0.5 tclvm: DIFFERS
+    --- tclsh
+    +++ tclvm
+    @@ -5,4 +5,4 @@
+    -direct-whole 0 list string Z
+    -direct-whole 1 list string Z
+    -compiled-whole 0 list string Z
+    -compiled-whole 1 list string Z
+    +direct-whole 0 list list Z
+    +direct-whole 1 list list Z
+    +compiled-whole 0 list list Z
+    +compiled-whole 1 list list Z
+9.0.5 standalone: DIFFERS
+    --- tclsh
+    +++ standalone
+    @@ -5,4 +5,4 @@
+    -direct-whole 0 list string Z
+    -direct-whole 1 list string Z
+    -compiled-whole 0 list string Z
+    -compiled-whole 1 list string Z
+    +direct-whole 0 list list Z
+    +direct-whole 1 list list Z
+    +compiled-whole 0 list list Z
+    +compiled-whole 1 list list Z
+    tclsh: direct-no-op 0 list list a | direct-no-op 1 list list a | compiled-no-op 0 list list a | compiled-no-op 1 list list a | direct-whole 0 list string Z | direct-whole 1 list string Z | compiled-whole 0 list string Z | compiled-whole 1 list string Z
+9.1.0 tclvm: DIFFERS
+    --- tclsh
+    +++ tclvm
+    @@ -5,4 +5,4 @@
+    -direct-whole 0 list string Z
+    -direct-whole 1 list string Z
+    -compiled-whole 0 list string Z
+    -compiled-whole 1 list string Z
+    +direct-whole 0 list list Z
+    +direct-whole 1 list list Z
+    +compiled-whole 0 list list Z
+    +compiled-whole 1 list list Z
+9.1.0 standalone: DIFFERS
+    --- tclsh
+    +++ standalone
+    @@ -5,4 +5,4 @@
+    -direct-whole 0 list string Z
+    -direct-whole 1 list string Z
+    -compiled-whole 0 list string Z
+    -compiled-whole 1 list string Z
+    +direct-whole 0 list list Z
+    +direct-whole 1 list list Z
+    +compiled-whole 0 list list Z
+    +compiled-whole 1 list list Z
+    tclsh: direct-no-op 0 list list a | direct-no-op 1 list list a | compiled-no-op 0 list list a | compiled-no-op 1 list list a | direct-whole 0 list string Z | direct-whole 1 list string Z | compiled-whole 0 list string Z | compiled-whole 1 list string Z
+== 3000-representation.tcl
+8.4.20 tclvm: same
+8.4.20 standalone: same
+8.5.19 tclvm: same
+8.5.19 standalone: same
+8.6.18 tclvm: DIFFERS
+    --- tclsh
+    +++ tclvm
+    @@ -11 +11 @@
+    -C66 direct 00006a62 {{string 1} {bytearray 1} {string 0}}
+    +C66 direct 00006a62 {{string 1} {bytearray 1} {string 1}}
+    @@ -14 +14 @@
+    -C66 proc 00006a62 {{string 1} {bytearray 1} {string 0}}
+    +C66 proc 00006a62 {{string 1} {bytearray 1} {string 1}}
+8.6.18 standalone: DIFFERS
+    --- tclsh
+    +++ standalone
+    @@ -11 +11 @@
+    -C66 direct 00006a62 {{string 1} {bytearray 1} {string 0}}
+    +C66 direct 00006a62 {{string 1} {bytearray 1} {string 1}}
+    @@ -14 +14 @@
+    -C66 proc 00006a62 {{string 1} {bytearray 1} {string 0}}
+    +C66 proc 00006a62 {{string 1} {bytearray 1} {string 1}}
+9.0.5 tclvm: same
+9.0.5 standalone: same
+9.1.0 tclvm: same
+9.1.0 standalone: same
+== 3645-first-error.tcl
+8.4.20 tclvm: DIFFERS
+    --- tclsh
+    +++ tclvm
+    @@ -1,3 +0,0 @@
+    -invalid command name "bgerror"
+    -    while invoking
+    -"unknown bgerror wrong # args: should be "string length string""
+    @@ -7,0 +5,4 @@
+    +wrong # args: should be "string length string"
+    +    while executing
+    +"string length"
+    +    ("after" script)
+8.4.20 standalone: DIFFERS
+    --- tclsh
+    +++ standalone
+    @@ -1,3 +0,0 @@
+    -invalid command name "bgerror"
+    -    while invoking
+    -"unknown bgerror wrong # args: should be "string length string""
+    @@ -7,0 +5,4 @@
+    +wrong # args: should be "string length string"
+    +    while executing
+    +"string length"
+    +    ("after" script)
+    tclsh: invalid command name "bgerror" |     while invoking | "unknown bgerror wrong # args: should be "string length string"" | wrong # args: should be "string length string" |     while executing | "string length" |     ("after" script)
+8.5.19 tclvm: same
+8.5.19 standalone: same
+    tclsh: wrong # args: should be "string length string" |     while executing | "string length" |     ("after" script) | wrong # args: should be "string length string" |     while executing | "string length" |     ("after" script)
+8.6.18 tclvm: same
+8.6.18 standalone: same
+    tclsh: wrong # args: should be "string length string" |     while executing | "string length" |     ("after" script) | wrong # args: should be "string length string" |     while executing | "string length" |     ("after" script)
+9.0.5 tclvm: same
+9.0.5 standalone: same
+    tclsh: wrong # args: should be "string length string" |     while executing | "string length" |     ("after" script) | wrong # args: should be "string length string" |     while executing | "string length" |     ("after" script)
+9.1.0 tclvm: same
+9.1.0 standalone: same
+    tclsh: wrong # args: should be "string length string" |     while executing | "string length" |     ("after" script) | wrong # args: should be "string length string" |     while executing | "string length" |     ("after" script)
+== 3647-timerate.tcl
+8.4.20 tclvm: same
+8.4.20 standalone: DIFFERS
+    --- tclsh
+    +++ standalone
+    @@ -1,8 +1 @@
+    -invalid command name "timerate"
+    -    while executing
+    -"timerate {set x 1} 1 1"
+    -    invoked from within
+    -"lindex [timerate {set x 1} 1 1] 2"
+    -    invoked from within
+    -"puts [lindex [timerate {set x 1} 1 1] 2]"
+    -    (file "/tmp/r12/programs/3647-timerate.tcl" line 1)
+    +error: invalid command name "timerate"
+    tclsh: invalid command name "timerate" |     while executing | "timerate {set x 1} 1 1" |     invoked from within | "lindex [timerate {set x 1} 1 1] 2" |     invoked from within | "puts [lindex [timerate {set x 1} 1 1] 2]" |     (file "/tmp/r12/programs/3647-timerate.tcl" line 1)
+8.5.19 tclvm: same
+8.5.19 standalone: DIFFERS
+    --- tclsh
+    +++ standalone
+    @@ -1,8 +1 @@
+    -invalid command name "timerate"
+    -    while executing
+    -"timerate {set x 1} 1 1"
+    -    invoked from within
+    -"lindex [timerate {set x 1} 1 1] 2"
+    -    invoked from within
+    -"puts [lindex [timerate {set x 1} 1 1] 2]"
+    -    (file "/tmp/r12/programs/3647-timerate.tcl" line 1)
+    +error: invalid command name "timerate"
+    tclsh: invalid command name "timerate" |     while executing | "timerate {set x 1} 1 1" |     invoked from within | "lindex [timerate {set x 1} 1 1] 2" |     invoked from within | "puts [lindex [timerate {set x 1} 1 1] 2]" |     (file "/tmp/r12/programs/3647-timerate.tcl" line 1)
+8.6.18 tclvm: same
+8.6.18 standalone: same
+    tclsh: 1
+9.0.5 tclvm: same
+9.0.5 standalone: same
+    tclsh: 1
+9.1.0 tclvm: same
+9.1.0 standalone: same
+    tclsh: 1
+== 3653-1-continue-in-step.tcl
+8.4.20 tclvm: same
+8.4.20 standalone: same
+    tclsh: 1:invoked "continue" outside of a loop
+8.5.19 tclvm: same
+8.5.19 standalone: same
+    tclsh: 0:10 20
+8.6.18 tclvm: same
+8.6.18 standalone: same
+    tclsh: 0:10 20
+9.0.5 tclvm: same
+9.0.5 standalone: same
+    tclsh: 0:10 20
+9.1.0 tclvm: same
+9.1.0 standalone: same
+    tclsh: 0:10 20
+== 3653-2a-files.tcl
+8.4.20 tclvm: same
+8.4.20 standalone: same
+    tclsh: 1:invalid command name "writeFile"
+8.5.19 tclvm: same
+8.5.19 standalone: same
+    tclsh: 1:invalid command name "writeFile"
+8.6.18 tclvm: same
+8.6.18 standalone: same
+    tclsh: 1:invalid command name "writeFile"
+9.0.5 tclvm: same
+9.0.5 standalone: same
+    tclsh: hi | hi | 0:
+9.1.0 tclvm: same
+9.1.0 standalone: same
+    tclsh: hi | hi | 0:
+== 3653-2b-foreachLine.tcl
+8.4.20 tclvm: same
+8.4.20 standalone: same
+    tclsh: 1:invalid command name "foreachLine"
+8.5.19 tclvm: same
+8.5.19 standalone: same
+    tclsh: 1:invalid command name "foreachLine"
+8.6.18 tclvm: same
+8.6.18 standalone: same
+    tclsh: 1:invalid command name "foreachLine"
+9.0.5 tclvm: same
+9.0.5 standalone: same
+    tclsh: one | two | 0:
+9.1.0 tclvm: same
+9.1.0 standalone: same
+    tclsh: one | two | 0:
+== 3653-2c-parray.tcl
+8.4.20 tclvm: same
+8.4.20 standalone: same
+    tclsh: a(x) = 1 | a(y) = 2 | 0:
+8.5.19 tclvm: same
+8.5.19 standalone: same
+    tclsh: a(x) = 1 | a(y) = 2 | 0:
+8.6.18 tclvm: same
+8.6.18 standalone: same
+    tclsh: a(x) = 1 | a(y) = 2 | 0:
+9.0.5 tclvm: same
+9.0.5 standalone: same
+    tclsh: a(x) = 1 | a(y) = 2 | 0:
+9.1.0 tclvm: same
+9.1.0 standalone: same
+    tclsh: a(x) = 1 | a(y) = 2 | 0:
+== 3653-3-nan.tcl
+8.4.20 tclvm: same
+8.4.20 standalone: same
+    tclsh: "NaN" || 2 -> 0:1 | $x && 0 -> 0:0 | $x + 1 -> 1:domain error: argument not in valid range | -$x -> 0:-nan | abs($x) -> 1:domain error: argument not in valid range | 0:1 | 0:0 | 1:domain error: argument not in valid range | 0:-nan | 1:domain error: argument not in valid range
+8.5.19 tclvm: same
+8.5.19 standalone: same
+    tclsh: "NaN" || 2 -> 1:floating point value is Not a Number | $x && 0 -> 1:floating point value is Not a Number | $x + 1 -> 1:can't use non-numeric floating-point value as operand of "+" | -$x -> 1:can't use non-numeric floating-point value as operand of "-" | abs($x) -> 1:floating point value is Not a Number | 1:floating point value is Not a Number | 1:floating point value is Not a Number | 1:can't use non-numeric floating-point value as operand of "+" | 1:can't use non-numeric floating-point value as operand of "-" | 1:floating point value is Not a Number
+8.6.18 tclvm: same
+8.6.18 standalone: same
+    tclsh: "NaN" || 2 -> 1:floating point value is Not a Number | $x && 0 -> 1:floating point value is Not a Number | $x + 1 -> 1:can't use non-numeric floating-point value as operand of "+" | -$x -> 1:can't use non-numeric floating-point value as operand of "-" | abs($x) -> 1:floating point value is Not a Number | 1:floating point value is Not a Number | 1:floating point value is Not a Number | 1:can't use non-numeric floating-point value as operand of "+" | 1:can't use non-numeric floating-point value as operand of "-" | 1:floating point value is Not a Number
+9.0.5 tclvm: same
+9.0.5 standalone: same
+    tclsh: "NaN" || 2 -> 1:floating point value is Not a Number | $x && 0 -> 1:floating point value is Not a Number | $x + 1 -> 1:cannot use non-numeric floating-point value "NaN" as left operand of "+" | -$x -> 1:cannot use non-numeric floating-point value "NaN" as operand of "-" | abs($x) -> 1:floating point value is Not a Number | 1:floating point value is Not a Number | 1:floating point value is Not a Number | 1:cannot use non-numeric floating-point value "NaN" as left operand of "+" | 1:cannot use non-numeric floating-point value "NaN" as operand of "-" | 1:floating point value is Not a Number
+9.1.0 tclvm: same
+9.1.0 standalone: same
+    tclsh: "NaN" || 2 -> 1:floating point value is Not a Number | $x && 0 -> 1:floating point value is Not a Number | $x + 1 -> 1:cannot use non-numeric floating-point value "NaN" as left operand of "+" | -$x -> 1:cannot use non-numeric floating-point value "NaN" as operand of "-" | abs($x) -> 1:floating point value is Not a Number | 1:floating point value is Not a Number | 1:floating point value is Not a Number | 1:cannot use non-numeric floating-point value "NaN" as left operand of "+" | 1:cannot use non-numeric floating-point value "NaN" as operand of "-" | 1:floating point value is Not a Number
+== 3653-4-namespaces.tcl
+8.4.20 tclvm: same
+8.4.20 standalone: same
+    tclsh: 1:can't create procedure "tcl::mathfunc::hid": unknown namespace | 0 | 0 | 0
+8.5.19 tclvm: same
+8.5.19 standalone: same
+    tclsh: 0: | 1 | 1 | 1
+8.6.18 tclvm: same
+8.6.18 standalone: same
+    tclsh: 0: | 1 | 1 | 1
+9.0.5 tclvm: same
+9.0.5 standalone: same
+    tclsh: 0: | 1 | 1 | 1
+9.1.0 tclvm: same
+9.1.0 standalone: same
+    tclsh: 0: | 1 | 1 | 1
+== 3653-5-children.tcl
+8.4.20 tclvm: same
+8.4.20 standalone: same
+    tclsh: 
+8.5.19 tclvm: same
+8.5.19 standalone: same
+    tclsh: ::tcl::chan ::tcl::clock ::tcl::dict ::tcl::info ::tcl::mathfunc ::tcl::mathop ::tcl::string ::tcl::unsupported
+8.6.18 tclvm: same
+8.6.18 standalone: same
+    tclsh: ::tcl::array ::tcl::binary ::tcl::chan ::tcl::clock ::tcl::dict ::tcl::encoding ::tcl::file ::tcl::info ::tcl::mathfunc ::tcl::mathop ::tcl::namespace ::tcl::prefix ::tcl::string ::tcl::unsupported ::tcl::zlib
+9.0.5 tclvm: same
+9.0.5 standalone: same
+    tclsh: ::tcl::Pkg ::tcl::array ::tcl::binary ::tcl::chan ::tcl::clock ::tcl::dict ::tcl::encoding ::tcl::file ::tcl::info ::tcl::mathfunc ::tcl::mathop ::tcl::namespace ::tcl::prefix ::tcl::process ::tcl::string ::tcl::unsupported ::tcl::zipfs ::tcl::zlib
+9.1.0 tclvm: same
+9.1.0 standalone: same
+    tclsh: ::tcl::Pkg ::tcl::array ::tcl::binary ::tcl::chan ::tcl::clock ::tcl::dict ::tcl::encoding ::tcl::file ::tcl::info ::tcl::mathfunc ::tcl::mathop ::tcl::namespace ::tcl::prefix ::tcl::process ::tcl::string ::tcl::timer ::tcl::unicode ::tcl::unsupported ::tcl::zipfs ::tcl::zlib
+== 3653-6-not.tcl
+8.4.20 tclvm: same
+8.4.20 standalone: same
+    tclsh: 1:can't use non-numeric string as operand of "!" | 1:can't use non-numeric string as operand of "!"
+8.5.19 tclvm: same
+8.5.19 standalone: same
+    tclsh: 1:can't use non-numeric string as operand of "!" | 1:can't use non-numeric string as operand of "!"
+8.6.18 tclvm: same
+8.6.18 standalone: same
+    tclsh: 1:expected boolean value but got "abc" | 1:expected boolean value but got "abc"
+9.0.5 tclvm: same
+9.0.5 standalone: same
+    tclsh: 1:expected boolean value but got "abc" | 1:expected boolean value but got "abc"
+9.1.0 tclvm: same
+9.1.0 standalone: same
+    tclsh: 1:expected boolean value but got "abc" | 1:expected boolean value but got "abc"
+== 3653-7-parenthesised.tcl
+8.4.20 tclvm: same
+8.4.20 standalone: same
+    tclsh: 1.5 | 16
+8.5.19 tclvm: same
+8.5.19 standalone: same
+    tclsh: 1.50 | 0x10
+8.6.18 tclvm: same
+8.6.18 standalone: same
+    tclsh: 1.50 | 0x10
+9.0.5 tclvm: same
+9.0.5 standalone: same
+    tclsh: 1.50 | 0x10
+9.1.0 tclvm: same
+9.1.0 standalone: same
+    tclsh: 1.50 | 0x10
