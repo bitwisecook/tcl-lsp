@@ -292,6 +292,7 @@ impl Analyser {
                 .get_for_surface(head, registry.own_surface_query())
                 .is_none()
                 && self.procedures_called(head).next().is_none();
+        self.collect_expressions(command, (head, &args), at, handed_over, depth, found);
         let runs = self.runs_its_argument(head, &args);
         let scripts = if in_place || runs {
             vec![args.len().saturating_sub(1)]
@@ -319,6 +320,39 @@ impl Analyser {
             }
         }
         self.collect_case_list(command, (head, &args), at, handed_over, depth, found);
+    }
+
+    /// Collects from the commands that braced expressions substitute. A
+    /// computed expression may read any variable.
+    fn collect_expressions(
+        &self,
+        command: &SegmentedCommand,
+        (head, args): (&str, &[&str]),
+        at: u32,
+        handed_over: HandedOver,
+        depth: u32,
+        found: &mut Handed,
+    ) {
+        let registry = self.profile_registry();
+        for index in registry
+            .facts()
+            .arg_indices_for_role(head, args, ArgRole::Expr)
+        {
+            let (Some(token), Some(text)) = (command.argv.get(index + 1), args.get(index)) else {
+                continue;
+            };
+            if token.kind != TokenType::Str {
+                found.hides_reads |= text.contains(['$', '[']);
+                continue;
+            }
+            let span = Span::new(at + token.span.start(), at + token.span.end());
+            let word = handed_over
+                .outer()
+                .unwrap_or_else(|| word_span_at(&*self.source, span));
+            for inner in command_subst_texts_with_config(text, self.lexer_config()) {
+                self.collect_handed(&inner, 0, HandedOver::Substituted(word), depth + 1, found);
+            }
+        }
     }
 
     /// Collects from the scripts of a case list in one word.

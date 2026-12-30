@@ -359,6 +359,26 @@ fn w211_a_script_handed_over_in_brackets_is_reported_at_its_word() {
     }
 }
 
+/// The value of `$s` may name any variable of the procedure.
+#[test]
+fn w211_a_computed_script_in_an_expression_may_read_any_variable() {
+    crate::install_surfaces();
+    for script in [
+        "if {[eval $s]} {puts a}",
+        "while {[eval $s]} {puts a}",
+        "for {} {[uplevel 0 $s]} {} {puts a}",
+        "if {[set $s]} {puts a}",
+        "puts [expr {[subst $s]}]",
+        "expr $s",
+    ] {
+        let src = format!("proc p {{s}} {{set t 1; {script}}}");
+        assert!(
+            underlined(&src, "tcl8.6", DiagCode::W211).is_empty(),
+            "{src}"
+        );
+    }
+}
+
 /// `puts $o` fails before `puts` runs, so nothing after its words looks at a
 /// variable.
 #[test]

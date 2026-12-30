@@ -137,6 +137,38 @@ fn w230_a_list_read_after_an_earlier_word_writes_3171() {
 }
 
 #[test]
+fn w230_an_earlier_word_writes_through_a_computed_name_3171() {
+    check(
+        "W230",
+        &TCL,
+        &[
+            "§list [set name i] [set i 0] [set $name 5] [lindex {a b c} $i]",
+            "list [set name i] [set i 5] [set $name 0] [lindex {a b c} $i]",
+            "list [set i 5] [set $argv0 0] [lindex {a b c} $i]",
+            "list [set i 5] [set ::i 0] [lindex {a b c} $i]",
+            "upvar 0 i j\nlist [set i 5] [set j 0] [lindex {a b c} $i]",
+            "proc p {} {\n    upvar 0 i j\n    list [set i 5] [set j 0] [lindex {a b c} $i]\n}\np",
+        ],
+    );
+}
+
+#[test]
+fn w230_a_replaced_command_among_the_words_3171() {
+    check(
+        "W230",
+        &TCL,
+        &[
+            "§list [set i 5] [::lindex {a b c} $i]",
+            "proc lindex {args} {return custom}\nlist [set i 5] [lindex {a b c} $i]",
+            "proc lindex {args} {return custom}\nset l {a b c}\nset i 5\nsubst {[lindex $l $i]}",
+            "rename set old\nproc set {args} {old ::i 0}\nlist [set i 5] [lindex {a b c} $i]",
+            "list [rename lindex old] [proc lindex {args} {}] [set i 5] [lindex {a b c} $i]",
+            "set l {a b c}\nset i 5\nsubst {[interp alias {} lindex {} list][lindex $l $i]}",
+        ],
+    );
+}
+
+#[test]
 fn w230_a_braced_argument_of_return_3172() {
     check(
         "W230",

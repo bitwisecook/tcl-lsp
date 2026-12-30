@@ -26,8 +26,11 @@
 
 use std::collections::HashMap;
 
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::registry_invocation::invocation_word;
 use tcl_binding::word_subst::{LiftedCall, lifted_calls, lifted_calls_in_template};
+use tcl_names::command::BindingKind;
 use tcl_registry::value_transfer::{
     Budget, EvalAnswer, ExactValue, LiteralInputs, OperandId, StoreOutcome,
 };
@@ -36,14 +39,40 @@ use tcl_source::words::WordExpr;
 use tcl_values::lattice::const_string_forms;
 
 use super::{
-    BoundsCtx, BoundsFinding, CandidateSite, LINDEX, SsaSourceView, classify, literal_list_length,
-    reaching_versions,
+    BoundsCtx, BoundsFinding, CandidateSite, LINDEX, SsaSourceView, Symbol, classify,
+    literal_list_length, reaching_versions,
 };
 use crate::intervals;
 use tcl_core_types::DiagCode;
 
 /// What each variable a word wrote holds, `None` where that is not known.
-type Written = HashMap<String, Option<String>>;
+type Written = HashMap<Symbol, Option<String>>;
+
+/// Whether `call`, a substitution of the command `outer`, runs the builtin its
+/// name spells.
+fn runs_a_builtin(call: &LiftedCall, outer: Option<&CommandTokens>) -> bool {
+    let own = call
+        .tokens
+        .as_ref()
+        .and_then(|tokens| tokens.source_binding());
+    let looked_up;
+    let binding = if let Some(binding) = own {
+        binding
+    } else {
+        let Some(outer) = outer.and_then(|tokens| tokens.source_binding()) else {
+            return false;
+        };
+        looked_up = outer.lookup_command_word(&call.command);
+        &looked_up
+    };
+    !binding.unknown
+        && !binding.may_be_absent
+        && !binding.targets.is_empty()
+        && binding
+            .targets
+            .iter()
+            .all(|target| target.registry_backed && target.kind == BindingKind::Builtin)
+}
 
 impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
     /// Checks the list reads among the words at `site`.
@@ -66,6 +95,9 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
         }
         let mut written = Written::new();
         for call in &calls {
+            if !runs_a_builtin(call, tokens) {
+                return;
+            }
             if let Some(finding) = self.checked_read(call, site, &written, template.is_some())
                 && !findings.iter().any(|seen| {
                     seen.span == finding.span
@@ -118,7 +150,11 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
             return None;
         }
         let index_var = self.variable(index)?;
-        let rewritten = |name: &String| written.contains_key(name);
+        let view = site.source_view(self.ssa);
+        let rewritten = |name: &String| {
+            view.symbol(name)
+                .is_some_and(|symbol| written.contains_key(&symbol))
+        };
         if !in_template
             && !rewritten(&index_var)
             && !self.variable(list).as_ref().is_some_and(rewritten)
@@ -168,10 +204,26 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
         {
             return false;
         }
-        let targets = registry.arg_indices_for_role(head, &args, ArgRole::VarWrite);
-        if targets.is_empty() {
-            return true;
+        if invocation
+            .facts()
+            .state_transitions
+            .declared()
+            .is_some_and(tcl_registry::StateTransitions::touches_command_bindings)
+        {
+            return false;
         }
+        let targets = registry.arg_indices_for_role(head, &args, ArgRole::VarWrite);
+        // A name without a symbol of its own may be a link to another one.
+        let symbols: Option<Vec<Symbol>> = targets
+            .iter()
+            .map(|&target| {
+                let name = self.value(call.arg_words.get(target)?, site, written)?;
+                site.source_view(self.ssa).symbol(&name)
+            })
+            .collect();
+        let Some(symbols) = symbols else {
+            return false;
+        };
         let values: Option<Vec<String>> = call
             .arg_words
             .iter()
@@ -198,16 +250,14 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
                 _ => Vec::new(),
             }
         });
-        for target in targets {
+        for (target, symbol) in targets.into_iter().zip(symbols) {
             let stored = outcomes.iter().flatten().find_map(|store| match store {
                 StoreOutcome::Write { target: at, value } if at.0.0 == target => {
                     String::from_utf8(value.bytes.clone()).ok()
                 }
                 _ => None,
             });
-            if let Some(name) = args.get(target) {
-                written.insert((*name).to_owned(), stored);
-            }
+            written.insert(symbol, stored);
         }
         true
     }
@@ -235,10 +285,10 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
 
     /// What `name` holds once the words walked so far have run.
     fn current(&self, name: &str, site: &CandidateSite<'_>, written: &Written) -> Option<String> {
-        if let Some(value) = written.get(name) {
+        let symbol = site.source_view(self.ssa).symbol(name)?;
+        if let Some(value) = written.get(&symbol) {
             return value.clone();
         }
-        let symbol = site.source_view(self.ssa).symbol(name)?;
         let reaching = reaching_versions(site.entry_versions, site.block_stmts, site.stmt_idx);
         let constant = self.sccp.values.get(&(symbol, *reaching.get(&symbol)?))?;
         match const_string_forms(constant)?.as_slice() {
