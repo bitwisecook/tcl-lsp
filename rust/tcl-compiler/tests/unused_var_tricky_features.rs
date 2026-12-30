@@ -483,3 +483,40 @@ fn a_template_in_one_method_leaves_the_reports_of_the_others() {
         "oo::class create a {\n method r {} { set msg 1 }\n method c {t} { eval $t }\n}\n";
     assert!(!fires(evaluated, "W211"));
 }
+
+/// A computed word passed to a package's command may be the name of any
+/// variable. `tcl opt` keeps the stores for that; a warning needs more than
+/// the guess (#3675).
+#[test]
+fn a_word_that_may_be_a_name_hides_no_report_3675() {
+    let source = "package require htmlparse\n\
+                  proc a {html total} {return $html$total}\n\
+                  proc p {html} {htmlparse::parse -cmd list $html; puts $total}\n";
+    assert!(fires(source, "W210"), "{source}");
+    for (code, body) in [
+        ("W211", "set total 1; htmlparse::parse -cmd list $html"),
+        (
+            "W211",
+            "if {[catch {htmlparse::parse -cmd list $html}]} {set total 1}",
+        ),
+        (
+            "W220",
+            "set total 1; htmlparse::parse -cmd list $html; set total 2; puts $total",
+        ),
+        (
+            "W210",
+            "catch {htmlparse::parse -cmd list $html}; puts $total",
+        ),
+        (
+            "W210",
+            "set r [htmlparse::parse -cmd list $html]; puts $r$total",
+        ),
+    ] {
+        let source = format!(
+            "package require htmlparse\n\
+             proc a {{html total}} {{return $html$total}}\n\
+             proc p {{html}} {{{body}}}\n"
+        );
+        assert!(fires(&source, code), "{code}\n{source}");
+    }
+}
