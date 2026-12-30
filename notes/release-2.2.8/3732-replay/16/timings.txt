@@ -1,0 +1,27 @@
+== s3640 tclsh9.0
+2000 0.06 0.06
+20000 0.07 0.07
+80000 0.06 0.07
+== s3640 tclvm-eee624fa66
+2000 3.42 4.02
+20000 3.42 3.83
+80000 4.43 5.51
+== s3640 run_script-eee624fa66 --quiet --tcl-version 9.0
+2000 7.40 7.47
+20000 7.33 9.37
+80000 6.87 7.52
+== s3641 tclsh9.0
+200 get 0.18 set 0.25
+2000 get 0.18 set 0.32
+20000 get 0.26 set 1.15
+build 20000: 6 ms
+== s3641 tclvm-eee624fa66
+200 get 16.46 set 11.66
+2000 get 15.83 set 10.05
+20000 get 25.35 set 15.28
+build 20000: 112 ms
+== s3641 run_script-eee624fa66 --quiet --tcl-version 9.0
+200 get 14.93 set 20.23
+2000 get 24.36 set 22.13
+20000 get 21.02 set 22.55
+build 20000: 286 ms
