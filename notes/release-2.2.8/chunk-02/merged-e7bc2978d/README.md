@@ -5,5 +5,5 @@
 - `replay.py BIN` runs the repro of 28 issues and the reads of #3126: diagnostic cases under Tcl 8.6 and 9.0, `tcl opt` programs before and after, and the iRules cases. tclsh 8.6 with Tcllib 2.0 runs each Tcl script. No BIG-IP ran the iRules.
 - `replay.txt` is its output: all right. The last form of #3126 (a write trace that unsets the variable) is known to be open and stays silent.
 - v2.2.7, and `rust` `bbe237a204` from before the PR, fail in every issue but those that only one of them has.
-- #3146 is in the language server: `lsp-3146.txt`.
-- #2290: see the issue. The report's own source is not in this repository.
+- #3146: `lsp-3146.txt`, the settled language server from the same tree (`tcl_probe.py lsp diagnostics --settle`). The first file is the repro; in the second an earlier test sets another variable.
+- #2290: the steward ran the report's own file, which is not in this repository. No W210 under 8.6 or 9.0.

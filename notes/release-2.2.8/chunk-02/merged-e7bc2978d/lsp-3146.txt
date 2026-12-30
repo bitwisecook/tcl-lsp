@@ -1,0 +1,48 @@
+== tcl8.4 repro.tcl
+server   /tmp/n/lsp-rust4  mtime 2026-12-30T12:13:30Z  fresh (newest source specs/sdc_base.tclspec 2026-12-24T10:52:32Z)
+root     /tmp/rp/l1
+file     repro.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+== tcl8.4 unset.tcl
+server   /tmp/n/lsp-rust4  mtime 2026-12-30T12:13:30Z  fresh (newest source specs/sdc_base.tclspec 2026-12-24T10:52:32Z)
+root     /tmp/rp/l2
+file     unset.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE       LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+unset.tcl  5:29        4:28        warning   W210  Variable 'x' is read before it is set
+== tcl8.6 repro.tcl
+server   /tmp/n/lsp-rust4  mtime 2026-12-30T12:13:30Z  fresh (newest source specs/sdc_base.tclspec 2026-12-24T10:52:32Z)
+root     /tmp/rp/l1
+file     repro.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+== tcl8.6 unset.tcl
+server   /tmp/n/lsp-rust4  mtime 2026-12-30T12:13:30Z  fresh (newest source specs/sdc_base.tclspec 2026-12-24T10:52:32Z)
+root     /tmp/rp/l2
+file     unset.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE       LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+unset.tcl  5:29        4:28        warning   W210  Variable 'x' is read before it is set
+== tcl9.0 repro.tcl
+server   /tmp/n/lsp-rust4  mtime 2026-12-30T12:13:30Z  fresh (newest source specs/sdc_base.tclspec 2026-12-24T10:52:32Z)
+root     /tmp/rp/l1
+file     repro.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+== tcl9.0 unset.tcl
+server   /tmp/n/lsp-rust4  mtime 2026-12-30T12:13:30Z  fresh (newest source specs/sdc_base.tclspec 2026-12-24T10:52:32Z)
+root     /tmp/rp/l2
+file     unset.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE       LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+unset.tcl  5:29        4:28        warning   W210  Variable 'x' is read before it is set
+== tcl9.1 repro.tcl
+server   /tmp/n/lsp-rust4  mtime 2026-12-30T12:13:30Z  fresh (newest source specs/sdc_base.tclspec 2026-12-24T10:52:32Z)
+root     /tmp/rp/l1
+file     repro.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+== tcl9.1 unset.tcl
+server   /tmp/n/lsp-rust4  mtime 2026-12-30T12:13:30Z  fresh (newest source specs/sdc_base.tclspec 2026-12-24T10:52:32Z)
+root     /tmp/rp/l2
+file     unset.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE       LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+unset.tcl  5:29        4:28        warning   W210  Variable 'x' is read before it is set
