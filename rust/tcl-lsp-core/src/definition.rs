@@ -3730,6 +3730,35 @@ fn proc_visible_from_namespace<'a>(
         .find_map(|qname| analysis.all_procs.get(&qname))
 }
 
+/// Every definition in this document of the procedure that Tcl's own lookup
+/// finds for the call `word` at `call_off`. Empty where the document can't say
+/// which procedure runs: it defines none under a name the lookup tries (no
+/// match by the last part of the name), or an import takes the name.
+pub(crate) fn definitions_of_called_proc<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    word: &str,
+    call_off: u32,
+    registry: &tcl_registry::CommandRegistry,
+) -> Vec<&'a tcl_compiler::analyser::ProcDef> {
+    let namespace = namespace_context_at(
+        &analysis.global_scope,
+        call_off,
+        &analysis.namespace_overrides,
+    );
+    let resolution = CallResolution::document_only().with_registry(registry);
+    let called = resolve_called_proc(analysis, source, &namespace, word, call_off, resolution);
+    let Some(called) = proc_visible_from_namespace(analysis, &namespace, word).filter(|visible| {
+        called.is_some_and(|called| called.qualified_name == visible.qualified_name)
+    }) else {
+        return Vec::new();
+    };
+    let earlier = analysis.superseded_procs.get(&called.qualified_name);
+    std::iter::once(called)
+        .chain(earlier.into_iter().flatten())
+        .collect()
+}
+
 /// The qualified name C Tcl's command resolution **commits to** when the
 /// written word `word` is called from `namespace`: the first candidate from
 /// [`tcl_syntax::naming::command_resolution_candidates`] (the caller's

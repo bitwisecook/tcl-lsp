@@ -870,6 +870,36 @@ mod tests {
         );
     }
 
+    /// `other::p` lives in another file. Only the procedure that Tcl's lookup
+    /// finds may say that a word is no variable name, and any of its
+    /// definitions may say that it is one.
+    #[test]
+    fn tp_a_procedure_with_the_same_last_name_says_nothing_about_a_call() {
+        let by_name = "proc extracted_proc {zName} {\n    upvar 1 $zName z\n    CALL z\n}\n\nextracted_proc z";
+        let plain = "proc extracted_proc {} {\n    CALL z\n}\n\nextracted_proc";
+        let harmless = "namespace eval mine {}\nproc mine::p {x} {puts $x}\n";
+        let redefined = "proc p {n} {upvar 1 $n v; incr v}\n";
+        for (procs, call, wanted) in [
+            (harmless.to_owned(), "other::p", by_name),
+            (harmless.to_owned(), "p", by_name),
+            (harmless.to_owned(), "mine::p", plain),
+            (
+                format!("{redefined}proc p {{x}} {{puts $x}}\n"),
+                "p",
+                by_name,
+            ),
+        ] {
+            assert_extracts(
+                &format!("{procs}set z 1\n{call} z\nputs $z\n"),
+                &format!("{call} z"),
+                &format!(
+                    "{procs}set z 1\n{}\nputs $z\n",
+                    wanted.replace("CALL", call)
+                ),
+            );
+        }
+    }
+
     #[test]
     fn tp_a_qualified_name_is_no_parameter() {
         assert_extracts(
