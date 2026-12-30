@@ -36,6 +36,7 @@ mod leftovers;
 mod measured;
 mod new_name;
 mod ordinary;
+mod outside;
 mod program;
 mod removed;
 mod sources;
@@ -168,6 +169,7 @@ pub fn starts_at(
 pub fn refusal(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<RenameRefusal> {
     let program = Program::of(documents)?;
     let finding = new_name::taken(&program, new_name)
+        .or_else(|| new_name::is_looked_up(&program, new_name))
         .or_else(|| new_name::changes_export(&program, new_name))
         .or_else(|| ordinary::edits_another_name(&program))
         .or_else(|| ordinary::is_the_global_one(&program))
@@ -178,7 +180,8 @@ pub fn refusal(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<Rena
         .or_else(|| ordinary::pattern_loses_it(&program, new_name))
         .or_else(|| leftovers::find(&program))
         .or_else(|| leftovers::uncertain_edit(&program))
-        .or_else(|| measured::find(&program))?;
+        .or_else(|| measured::find(&program))
+        .or_else(|| outside::find(&program))?;
     Some(finding.refusal(&program, new_name))
 }
 

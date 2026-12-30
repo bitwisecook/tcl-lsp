@@ -246,7 +246,7 @@ pub(super) struct Flow<'p, 'a> {
     /// The words that can be a command that something runs later, or that gets
     /// another name.
     pub(super) words: HashSet<&'p str>,
-    variables: HashSet<Node>,
+    pub(super) variables: HashSet<Node>,
     edges: HashMap<Node, Vec<Node>>,
     /// The procedures and methods that a later definition replaces.
     pub(super) replaced: HashSet<Scope>,
@@ -1046,6 +1046,12 @@ impl<'p, 'a> Flow<'p, 'a> {
             let is_message = is_error && is_sentence(text);
             let is_number = has(word, &[ArgRole::Expr]) && gives_a_number(text);
             let is_file = word > 1 && lists_a_file;
+            // `expr {$a ? $b : $c}` gives the value of a variable.
+            if has(word, &[ArgRole::Expr]) && !is_condition && !is_number {
+                for name in variables_in(text) {
+                    self.add(self.variable(scope, &name), result.clone());
+                }
+            }
             if is_condition || is_number || is_message || is_file || has(word, &WRITTEN) {
                 continue;
             }

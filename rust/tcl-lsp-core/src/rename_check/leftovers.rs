@@ -339,8 +339,26 @@ impl<'p> Scan<'p, '_> {
                             || !sub.sub_subcommands.is_empty()
                     })
             };
-            of_the_call || matches!(self.program.target.kind, Kind::Class(_)) && of_a_class()
+            let lists_methods =
+                || registry.lists_member_names(statement.command.name(), &arguments(statement));
+            of_the_call
+                || matches!(self.program.target.kind, Kind::Class(_))
+                    && of_a_class()
+                    && !lists_methods()
+                    && self
+                        .looked_up(statement)
+                        .is_none_or(|name| name == self.program.target.name)
         })
+    }
+
+    /// The last part of the one name that the command looks up, such as `my` in
+    /// `namespace which my`. `None` for a computed name or a pattern.
+    pub(super) fn looked_up<'s>(&self, statement: &'s Statement) -> Option<&'s str> {
+        let word = statement.command.argv.len().checked_sub(1)?;
+        let name = Self::word(statement, word);
+        let is_one = self.has_role(statement, word, &[ArgRole::CommandNameProbe])
+            && !name.contains(['*', '?', '[', '$', '\\']);
+        is_one.then(|| tcl_syntax::naming::key_tail(name))
     }
 
     /// What a text that is no name of its own does, by the command that gets

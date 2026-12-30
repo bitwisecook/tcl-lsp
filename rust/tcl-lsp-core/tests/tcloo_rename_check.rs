@@ -762,3 +762,64 @@ fn a_class_variable_beside_a_global_one_of_its_name() {
         .replace('V', "n");
     refused(&format!("{taken}puts [[C new] go]\n"), "wait", "line 4");
 }
+
+#[test]
+fn a_computed_method_that_the_old_name_cannot_reach() {
+    let class = "oo::class create C {\n method |work {} {puts w}\n method go {} {puts g}\n\
+                 method run m {my $m}\n}\nset o [C new]\n$o work\n";
+    changes(&format!("{class}$o run go\n"), "work", "wait");
+    changes(
+        &format!("{class}foreach m {{go}} {{$o $m}}\n"),
+        "work",
+        "wait",
+    );
+    refused(&format!("{class}$o run work\n"), "wait", "line 8");
+    refused(&format!("{class}set m work\n$o $m\n"), "wait", "line 8");
+}
+
+#[test]
+fn a_computed_method_from_outside_the_program() {
+    let class = "oo::class create C {\n method |work {} {puts w}\n method run m {my $m}\n}\n\
+                 set o [C new]\n$o work\n";
+    refused(&format!("{class}$o [gets stdin]\n"), "wait", "input");
+    refused(&format!("{class}gets stdin m\n$o $m\n"), "wait", "input");
+    refused(
+        &format!("{class}$o run [lindex $argv 0]\n"),
+        "wait",
+        "line 3",
+    );
+    refused(
+        &format!("{class}$o $::tcl_platform(platform)\n"),
+        "wait",
+        "input",
+    );
+    changes(
+        &format!("{class}puts [gets stdin]\nputs $argv\n"),
+        "work",
+        "wait",
+    );
+}
+
+#[test]
+fn a_class_beside_a_list_of_methods_that_is_measured() {
+    let program = "oo::class create |Kid {method m {} {\n set all [info object methods [self] -all]\n \
+                   puts [string length $all]}}\n[Kid new] m\n";
+    changes(program, "Kid", "Fresh");
+    let program = "oo::class create |Kid {method m {} {\n set all [info object class [self]]\n \
+                   puts [string length $all]}}\n[Kid new] m\n";
+    refused(program, "Fresh", "line 3");
+}
+
+#[test]
+fn a_class_beside_a_command_that_is_looked_up() {
+    let program = |name: &str| {
+        format!(
+            "oo::class create |Kid {{method m {{}} {{\n set all [namespace which {name}]\n \
+             puts [string length $all]}}}}\n[Kid new] m\n"
+        )
+    };
+    changes(&program("my"), "Kid", "Fresh");
+    for name in ["Kid", "::Kid", "Fresh", "$a"] {
+        refused(&program(name), "Fresh", "line");
+    }
+}
