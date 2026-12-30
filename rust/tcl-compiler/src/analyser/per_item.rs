@@ -1481,6 +1481,14 @@ fn seed_ensemble_facts(a: &mut super::state::Analyser, db: &DeferredBody) {
         .extend(db.prefixless_ensembles.iter().cloned());
 }
 
+/// The reads of an isolated body that found no variable, relative to the body.
+fn unbound_body_reads(a: &mut Analyser, proc_path: &[usize]) -> Vec<super::scope::EarlyVarRead> {
+    a.attach_early_var_reads()
+        .into_iter()
+        .filter_map(|read| read.rebased(proc_path, (0, &[])))
+        .collect()
+}
+
 /// Analyse one `proc` **or method** body as an isolated unit at **offset 0** — a
 /// pure function of `(body_text, namespace, scope_name, params, is_method,
 /// seeded_variables, pack_overlay)`, so a shifted-but-unedited body is a cache hit
@@ -1591,10 +1599,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
     } else {
         a.analyse_irules_proc_body(&db.body_text, body_tok, &proc_path);
     }
-    let unbound_reads = a.attach_early_var_reads().into_iter();
-    let unbound_reads = unbound_reads
-        .filter_map(|read| read.rebased(&proc_path, (0, &[])))
-        .collect();
+    let unbound_reads = unbound_body_reads(&mut a, &proc_path);
     let fallback = body_fallback(&mut a, &proc_path);
     let proc_scope = super::scope::scope_at_mut(&mut a.result.global_scope, &proc_path)
         .expect("reconstructed proc scope")
