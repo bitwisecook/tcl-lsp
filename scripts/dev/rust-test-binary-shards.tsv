@@ -266,6 +266,7 @@
 4	tcl-cli::target_source_reads_cli	test	tcl-cli	target_source_reads_cli
 4	tcl-cli::tcltest_corpus_cli	test	tcl-cli	tcltest_corpus_cli
 4	tcl-cli::tcltest_suites	test	tcl-cli	tcltest_suites
+4	tcl-cli::tcloo_definition_words_cli_diag	test	tcl-cli	tcloo_definition_words_cli_diag
 4	tcl-cli::tcloo_members_cli_diag	test	tcl-cli	tcloo_members_cli_diag
 4	tcl-cli::tcloo_programs	test	tcl-cli	tcloo_programs
 4	tcl-compiler::analyser	test	tcl-compiler	analyser

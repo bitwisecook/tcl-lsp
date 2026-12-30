@@ -510,9 +510,9 @@ fn frame_facts(
         barrier,
         crate::unseen_effects::UnspelledWrites {
             anywhere: written.directly
-                || cfg.caller_frame_unspelled_writes
+                || cfg.callee_names.unspelled_writes
                 || !cfg.opaque_scripts.is_empty(),
-            elsewhere: written.directly || cfg.caller_frame_unspelled_writes,
+            elsewhere: written.directly || cfg.callee_names.unspelled_writes,
             through_links: written.sites,
         },
     );
@@ -1217,7 +1217,7 @@ impl FunctionUnit {
     /// SCCP's existence fold already apply.
     #[must_use]
     pub const fn dynamic_barrier_blocks_value_motion(&self) -> bool {
-        !self.dynamic_names.is_clear() || self.cfg.callee_reads_by_value
+        !self.dynamic_names.is_clear() || self.cfg.callee_names.reads_by_value
     }
 
     /// Recover the absolute span of `span` (a span carried by this unit's
