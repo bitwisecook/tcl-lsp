@@ -477,7 +477,7 @@ impl<'a> ModuleProcedures<'a> {
             self.procedures.contains_key(qname)
         })?;
         let several = self.mutations.moves_binding(&qname)
-            && self.mutations.may_reach_another_command(&qname);
+            && self.mutations.denotes_several_unregistered(&qname);
         let uncertain = self.redefined.contains(&qname)
             || self.projection.has_dynamic_binding_transition()
             || several;
