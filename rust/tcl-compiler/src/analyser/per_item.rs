@@ -931,6 +931,9 @@ impl Analyser {
             site.rebase(delta, &db.scope_path);
             self.proven_sites.push(site);
         }
+        let reads = std::mem::take(&mut frag.unbound_reads).into_iter();
+        self.early_var_reads
+            .extend(reads.filter_map(|read| read.rebased(&[], (delta, &db.scope_path))));
         self.graft_fragment_pending(db, frag, delta);
     }
 
@@ -1362,6 +1365,8 @@ pub struct BodyFragment {
     class_sites: Vec<super::state::VarCommandSite>,
     /// Literal checks awaiting the document's proven word values.
     proven_sites: Vec<super::diagnostics::ProvenSite>,
+    /// Reads of a name the body does not bind, from the body's own frame.
+    unbound_reads: Vec<super::scope::EarlyVarRead>,
     /// Why this body has to be walked with its document, if it does.
     fallback: Option<PerItemFallback>,
     /// Qualified (`::`/`static::`) reads that missed the isolated body's empty
@@ -1586,7 +1591,10 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
     } else {
         a.analyse_irules_proc_body(&db.body_text, body_tok, &proc_path);
     }
-    a.attach_early_var_reads();
+    let unbound_reads = a.attach_early_var_reads().into_iter();
+    let unbound_reads = unbound_reads
+        .filter_map(|read| read.rebased(&proc_path, (0, &[])))
+        .collect();
     let fallback = body_fallback(&mut a, &proc_path);
     let proc_scope = super::scope::scope_at_mut(&mut a.result.global_scope, &proc_path)
         .expect("reconstructed proc scope")
@@ -1604,6 +1612,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         cmd_sites: a.cmd_command_sites,
         class_sites: a.class_command_sites,
         proven_sites: a.proven_sites,
+        unbound_reads,
         fallback,
         global_reads: a.capture_global_reads.unwrap_or_default(),
         global_defs: a.capture_global_defs.unwrap_or_default(),
