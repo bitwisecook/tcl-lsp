@@ -1,0 +1,13 @@
+$ (cd run/wdict; python3 p.py 8.5 p7z p7r)
+8.5 1000 programs, stopped in tclsh 0
+vm p7z wrong 1 ['00024']
+vm p7r wrong 1 ['00024']
+  vm WORSE than p7r 0 []
+    00024 want 16 1:list element in braces followed by "z" instead of space 
+      got 16 1:dict element in braces followed by "z" instead of space
+rs p7z wrong 1 ['00024']
+rs p7r wrong 5 ['00024', '00113', '00337', '00805', '00808']
+  rs WORSE than p7r 0 []
+    00024 want 16 1:list element in braces followed by "z" instead of space 
+      got 16 1:dict element in braces followed by "z" instead of space
+[exit 0, 122 s]

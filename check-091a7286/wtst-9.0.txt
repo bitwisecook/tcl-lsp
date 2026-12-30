@@ -1,1 +1,9 @@
 $ (cd run/wtst; python3 p.py 9.0 p7z p6z)
+9.0 seed 9 800 programs; tclsh stops early 4 timeouts 4
+p7z opt missing 0 changed 250 wrong 0 []
+p7z full missing 0 changed 250 wrong 0 []
+p6z opt missing 0 changed 250 wrong 0 []
+p6z full missing 0 changed 250 wrong 0 []
+vs p6z opt WORSE 0 [] better 0
+vs p6z full WORSE 0 [] better 0
+[exit 0, 296 s]

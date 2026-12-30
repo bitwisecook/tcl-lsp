@@ -1,0 +1,13 @@
+8.5.00280.tcl p8q diag: hung 0 of 30
+8.5.00280.tcl p8q opt: hung 0 of 30
+walk.tcl p8q diag: hung 0 of 30
+walk.tcl p8q opt: hung 0 of 30
+small.tcl p8q diag: hung 0 of 30
+small.tcl p8q opt: hung 0 of 30
+tiny.tcl p8q diag: hung 0 of 30
+tiny.tcl p8q opt: hung 0 of 30
+min.tcl p8q diag: hung 0 of 30
+min.tcl p8q opt: hung 0 of 30
+plain.tcl p8q diag: hung 0 of 30
+plain.tcl p8q opt: hung 0 of 30
+p8q diag programs 200 runs 200 hung programs 0 runs 0 []

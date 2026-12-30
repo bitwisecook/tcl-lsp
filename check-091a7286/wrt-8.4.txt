@@ -1,0 +1,8 @@
+$ (cd run/wrt; python3 p.py 11/24 vm-p7z vm-p7r rs-p7z rs-p7r)
+8.4 7199 300 skip 0
+  vm-p7z wrong 7 [('C.lsort -integer', 1), ('C.uplevel', 1), ('C.linsert {a b c}', 1), ('E.4', 1), ('E.10', 1), ('E.11', 1), ('T.ul', 1)]
+  vm-p7r wrong 15 [('C.lsort -integer', 1), ('C.namespace children', 1), ('C.namespace parent', 1), ('C.uplevel', 1), ('C.linsert {a b c}', 1), ('E.0', 1), ('E.1', 1), ('E.3', 1), ('E.4', 1), ('E.5', 1), ('E.10', 1), ('E.11', 1), ('F.asin', 1), ('F.hypot', 1), ('T.ul', 1)]
+  rs-p7z wrong 12 [('C.lsort -integer', 1), ('C.uplevel', 1), ('C.linsert {a b c}', 1), ('E.0', 1), ('E.1', 1), ('E.2', 1), ('E.3', 1), ('E.4', 1), ('E.5', 1), ('E.7', 1), ('F.asin', 1), ('F.hypot', 1)]
+  rs-p7r wrong 14 [('C.lsort -integer', 1), ('C.namespace children', 1), ('C.namespace parent', 1), ('C.uplevel', 1), ('C.linsert {a b c}', 1), ('E.0', 1), ('E.1', 1), ('E.2', 1), ('E.3', 1), ('E.4', 1), ('E.5', 1), ('E.7', 1), ('F.asin', 1), ('F.hypot', 1)]
+  worse than rs-p7r 3 ['E.10.21', 'E.11.22', 'T.ul.err3']
+[exit 0, 29 s]

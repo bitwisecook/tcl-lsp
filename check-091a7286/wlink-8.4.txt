@@ -1,0 +1,49 @@
+$ (cd run/wlink; python3 p.py 8.4 p7z p7r)
+8.4 1000 programs, stopped in tclsh 0
+vm p7z wrong 529 crash 0
+vm p7r wrong 546 crash 0
+  WORSE than p7r 0 [] better 17
+     59 00001 wrong # args: should be "upvar ?level? | bad level "x" <NONE>
+     58 00004 expected integer but got "1a" <NONE> | bad level "1a" <NONE>
+     52 00008 wrong # args: should be "upvar ?level? | bad level "-1" <NONE>
+     49 00028 <NONE> | bad variable name "ga(k)": can't create a
+     39 00014 <NONE> | bad variable name "a(k)": can't create a
+     39 00116 <NONE> | bad variable name "arr(k)": can't create a
+     25 00090 ga=(1 2 k l) h=2 ::g=1 ::h=2 | 2 k l) h=2 ::g=1 ::h=2 ::ns::w=5
+     13 00057 bad variable name "::ns::w": upvar won't create | bad variable name "::ns::w": can't create namespace
+     13 00091 bad level "x" <NONE> | bad level "1" <NONE>
+     12 00026 expected integer but got "1a" <NONE> | bad level "1" <NONE>
+     11 00215 bad variable name "::g": upvar won't create | bad variable name "::g": can't create namespace
+     9 00504 wrong # args: should be "upvar ?level? | <NONE>
+rs p7z wrong 531 crash 0
+rs p7r wrong 527 crash 0
+  WORSE than p7r 8 ['00071', '00207', '00377', '00441', '00461', '00680', '00737', '00889'] better 4
+    00071 want 4 0  <NONE> 
+          got  4 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element <NONE>
+    00207 want 3 0  <NONE> 
+          got  3 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element <NONE>
+    00377 want 3 0  <NONE> 
+          got  3 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element <NONE>
+    00441 want 0 0  <NONE> 
+          got  0 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element <NONE>
+    00461 want 4 0  <NONE> 
+          got  4 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element <NONE>
+    00680 want 2 0  <NONE> 
+          got  2 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element <NONE>
+    00737 want 2 1 variable "arr" already exists <NONE> 
+          got  2 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element <NONE>
+    00889 want 1 0  <NONE> 
+          got  1 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element <NONE>
+     60 00001 wrong # args: should be "upvar ?level? | bad level "x" <NONE>
+     58 00004 expected integer but got "1a" <NONE> | bad level "1a" <NONE>
+     53 00008 wrong # args: should be "upvar ?level? | bad level "-1" <NONE>
+     49 00028 <NONE> | bad variable name "ga(k)": can't create a
+     39 00014 <NONE> | bad variable name "a(k)": can't create a
+     39 00116 <NONE> | bad variable name "arr(k)": can't create a
+     24 00090 ga=(1 2 k l) h=2 ::g=1 ::h=2 | 2 k l) h=2 ::g=1 ::h=2 ::ns::w=5
+     13 00057 bad variable name "::ns::w": upvar won't create | bad variable name "::ns::w": can't create namespace
+     12 00026 expected integer but got "1a" <NONE> | bad level "1" <NONE>
+     12 00091 bad level "x" <NONE> | bad level "1" <NONE>
+     11 00215 bad variable name "::g": upvar won't create | bad variable name "::g": can't create namespace
+     9 00504 wrong # args: should be "upvar ?level? | <NONE>
+[exit 0, 110 s]

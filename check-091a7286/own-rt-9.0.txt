@@ -1,0 +1,9 @@
+$ (cd run/own; python3 rt.py 9.0 p7z p7r)
+9.0 522
+tclvm p7z wrong 19 {'F.': 3, 'T.try': 12, 'T.cat': 2, 'T.ap': 1, 'S.': 1}
+tclvm p7r wrong 39 {'F.': 3, 'T.try': 12, 'T.aft': 3, 'T.cat': 2, 'T.ap': 2, 'T.top': 1, 'T.proc': 1, 'T.if': 1, 'T.fe': 1, 'T.ev': 1, 'T.ul': 1, 'T.sub': 1, 'T.wh': 1, 'T.sw': 1, 'T.tm': 1, 'T.ns': 1, 'T.al': 1, 'T.ch': 1, 'T.dw': 1, 'T.oo': 1, 'S.': 2}
+  tclvm WORSE than p7r 0 []
+run_script p7z wrong 17 {'F.': 3, 'T.try': 12, 'T.cat': 2}
+run_script p7r wrong 35 {'F.': 3, 'T.try': 12, 'T.cat': 2, 'T.top': 1, 'T.proc': 1, 'T.if': 1, 'T.fe': 1, 'T.ev': 1, 'T.ul': 1, 'T.sub': 1, 'T.wh': 1, 'T.sw': 1, 'T.tm': 1, 'T.ns': 1, 'T.al': 1, 'T.ch': 1, 'T.aft': 1, 'T.ap': 1, 'T.dw': 1, 'T.oo': 1, 'S.': 1}
+  run_script WORSE than p7r 0 []
+[exit 0, 48 s]

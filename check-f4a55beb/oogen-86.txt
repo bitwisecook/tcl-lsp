@@ -1,0 +1,5 @@
+RUNTIME rt.evals work free=zfresh main.tcl:1:28 (('8.6', 'unknown method "work": must be destroy or zfresh'), ['main.tcl:1:28'])
+RUNTIME rt.evals work case=Zfresh main.tcl:1:28 (('8.6', 'unknown method "work": must be destroy'), ['main.tcl:1:28'])
+RUNTIME rt.sub work free=zfresh main.tcl:1:28 (('8.6', 'unknown method "work": must be destroy or zfresh'), ['main.tcl:1:28'])
+RUNTIME rt.sub work case=Zfresh main.tcl:1:28 (('8.6', 'unknown method "work": must be destroy'), ['main.tcl:1:28'])
+TOTAL 2178 programs {'ok': 2318, 'refused': 10271, 'none': 2815, 'RUNTIME': 4}

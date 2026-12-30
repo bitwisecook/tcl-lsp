@@ -1,0 +1,32 @@
+p7z vs p6z REMOVED examples/ftp/ftpdemo.tcl 458 E002 Too few arguments for 'ftp::Put': expected at least 4, got 3 — usage: ftp::Put handle (local | -data data | -c
+p7z vs p6z REMOVED examples/ftp/ftpdemo.tcl 499 E002 Too few arguments for 'ftp::Put': expected at least 4, got 3 — usage: ftp::Put handle (local | -data data | -c
+p7z vs p6z REMOVED examples/ftp/ftpdemo.tcl 532 E002 Too few arguments for 'ftp::Put': expected at least 4, got 3 — usage: ftp::Put handle (local | -data data | -c
+p7z vs p6z REMOVED examples/ftp/ftpdemo.tcl 558 E002 Too few arguments for 'ftp::Append': expected at least 4, got 3 — usage: ftp::Append handle (local | -data dat
+p7z vs p6z REMOVED examples/ftp/ftpdemo.tcl 559 E002 Too few arguments for 'ftp::Append': expected at least 4, got 3 — usage: ftp::Append handle (local | -data dat
+p7z vs p6z REMOVED examples/ftp/ftpdemo.tcl 588 E002 Too few arguments for 'ftp::Put': expected at least 4, got 3 — usage: ftp::Put handle (local | -data data | -c
+p7z vs p6z REMOVED examples/ftp/ftpdemo.tcl 624 E002 Too few arguments for 'ftp::Put': expected at least 4, got 3 — usage: ftp::Put handle (local | -data data | -c
+p7z vs p6z REMOVED examples/ftp/ftpdemo.tcl 659 E002 Too few arguments for 'ftp::Put': expected at least 4, got 2 — usage: ftp::Put handle (local | -data data | -c
+p7z vs p6z REMOVED examples/ftp/ftpdemo.tcl 752 E002 Too few arguments for 'ftp::Quote': expected at least 4, got 2 — usage: ftp::Quote handle arg1 arg2 ...
+p7z vs p6z REMOVED examples/ftp/ftpdemo.tcl 754 E002 Too few arguments for 'ftp::Quote': expected at least 4, got 2 — usage: ftp::Quote handle arg1 arg2 ...
+p7z vs p6z ADDED examples/logger/logtotext.tcl 158 W307 Non-literal command name — cannot statically analyse
+p7z vs p6z REMOVED modules/doctools/mpformats/_common.tcl 286 W210 Variable 'text' is read before it is set
+p7z vs p6z REMOVED modules/math/mvlinreg.tcl 139 E002 Too few arguments for '::math::linearalgebra::mkMatrix': expected at least 3, got 2 — usage: math::linearalgeb
+p7z vs p6z REMOVED modules/math/mvlinreg.tcl 140 E002 Too few arguments for '::math::linearalgebra::mkVector': expected at least 2, got 1 — usage: math::linearalgeb
+p7z vs p6z REMOVED modules/math/pca.tcl 178 E002 Too few arguments for '::math::linearalgebra::norm': expected at least 2, got 1 — usage: math::linearalgebra::
+p7z vs p6z REMOVED modules/math/pca.tcl 78 E002 Too few arguments for '::math::linearalgebra::determineSVD': expected at least 2, got 1 — usage: math::lineara
+p7z vs p6z REMOVED modules/math/quasirandom.tcl 342 W308 Unknown method 'Volume' on class '::math::quasirandom::qrpoints'
+p7z vs p6z REMOVED modules/math/quasirandom.tcl 350 W308 Unknown method 'Volume' on class '::math::quasirandom::qrpoints'
+p7z vs p6z REMOVED modules/math/quasirandom.tcl 358 W308 Unknown method 'next' on class '::math::quasirandom::qrpoints'
+p7z vs p6z REMOVED modules/math/quasirandom.tcl 466 W308 Unknown method 'next' on class '::math::quasirandom::qrpoints'
+p7z vs p6z REMOVED modules/math/quasirandom.tcl 467 W308 Unknown method 'next' on class '::math::quasirandom::qrpoints'
+p7z vs p6z REMOVED modules/math/quasirandom.tcl 468 W308 Unknown method 'next' on class '::math::quasirandom::qrpoints'
+p7z vs p6z REMOVED modules/math/quasirandom.tcl 498 W308 Unknown method 'next' on class '::math::quasirandom::qrpoints'
+p7z vs p6z REMOVED modules/math/quasirandom.tcl 502 W308 Unknown method 'next' on class '::math::quasirandom::qrpoints'
+p7z vs p6z REMOVED modules/math/quasirandom.tcl 503 W308 Unknown method 'next' on class '::math::quasirandom::qrpoints'
+p7z vs p6z REMOVED modules/math/quasirandom.tcl 504 W308 Unknown method 'next' on class '::math::quasirandom::qrpoints'
+p7z vs p6z REMOVED modules/math/special.tcl 323 E003 Too many arguments for '::math::Beta': expected at most 1, got 2 — usage: math::Beta z w
+p7z vs p6z REMOVED modules/math/special.tcl 388 E003 Too many arguments for '::math::Beta': expected at most 1, got 2 — usage: math::Beta z w
+p7z vs p6z REMOVED modules/nns/nns_auto.tcl 403 E003 Too many arguments for 'nameserv::configure': expected at most 0, got 2 — usage: nameserv::configure
+p7z vs p6z REMOVED modules/oauth/oauth.tcl 180 E003 Too many arguments for 'sha1::hmac': expected at most 2, got 4 — usage: sha1::hmac key string
+p7z vs p6z REMOVED modules/sasl/scram.tcl 479 E003 Too many arguments for 'sha1::hmac': expected at most 2, got 4 — usage: sha1::hmac key string
+== p7z against p6z {('REMOVED', 'E002'): 14, ('ADDED', 'W307'): 1, ('REMOVED', 'W210'): 1, ('REMOVED', 'W308'): 10, ('REMOVED', 'E003'): 5} totals 48547 48576 882 files

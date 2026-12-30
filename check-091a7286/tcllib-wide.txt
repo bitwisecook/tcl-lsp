@@ -1,0 +1,17 @@
+p7z vs p6z REMOVED apps/nnsd.tcl 66 E003 Too many arguments for 'nameserv::server::configure': expected at most 0, got 2 — usage: nameserv::server::con
+p7z vs p6z REMOVED apps/nnsd.tcl 75 E003 Too many arguments for 'nameserv::server::configure': expected at most 0, got 2 — usage: nameserv::server::con
+p7z vs p6z REMOVED examples/ldap/ldapChangeTest.tcl 22 E002 Too few arguments for 'ldap::search': expected at least 5, got 4 — usage: ldap::search handle baseObject filte
+p7z vs p6z REMOVED examples/ldap/ldapquery.tcl 66 E002 Too few arguments for 'ldap::search': expected at least 5, got 4 — usage: ldap::search handle baseObject filte
+p7z vs p6z REMOVED examples/oreilly-oscon2001/oscon.tcl 91 E003 Too many arguments for 'htmlparse::2tree': expected at most 1, got 2 — usage: htmlparse::2tree {html tree}
+p7z vs p6z REMOVED modules/math/linalg.test.tcl 272 E002 Too few arguments for '::math::linearalgebra::mkVector': expected at least 2, got 1 — usage: math::linearalgeb
+p7z vs p6z REMOVED modules/math/linalg.test.tcl 491 E002 Too few arguments for '::math::linearalgebra::mkMatrix': expected at least 3, got 2 — usage: math::linearalgeb
+p7z vs p6z REMOVED modules/math/linalg.test.tcl 547 E002 Too few arguments for '::math::linearalgebra::mkMatrix': expected at least 3, got 2 — usage: math::linearalgeb
+p7z vs p6z REMOVED modules/math/linalg.test.tcl 602 E002 Too few arguments for '::math::linearalgebra::determineSVD': expected at least 2, got 1 — usage: math::lineara
+p7z vs p6z REMOVED modules/math/linalg.test.tcl 613 E002 Too few arguments for '::math::linearalgebra::determineSVD': expected at least 2, got 1 — usage: math::lineara
+p7z vs p6z REMOVED modules/math/linalg.test.tcl 664 E002 Too few arguments for '::math::linearalgebra::leastSquaresSVD': expected at least 4, got 2 — usage: math::line
+p7z vs p6z REMOVED modules/math/linalg.test.tcl 681 E002 Too few arguments for '::math::linearalgebra::eigenvectorsSVD': expected at least 2, got 1 — usage: math::line
+p7z vs p6z REMOVED modules/math/linalg.test.tcl 694 E002 Too few arguments for '::math::linearalgebra::eigenvectorsSVD': expected at least 2, got 1 — usage: math::line
+p7z vs p6z REMOVED modules/math/linalg.test.tcl 825 E003 Too many arguments for '::math::linearalgebra::det': expected at most 1, got 2 — usage: math::linearalgebra::d
+p7z vs p6z REMOVED modules/math/linalg.test.tcl 845 E002 Too few arguments for '::math::linearalgebra::largesteigen': expected at least 3, got 1 — usage: math::lineara
+p7z vs p6z REMOVED modules/math/linalg.test.tcl 858 E002 Too few arguments for '::math::linearalgebra::largesteigen': expected at least 3, got 1 — usage: math::lineara
+== p7z against p6z {('REMOVED', 'E003'): 4, ('REMOVED', 'E002'): 12} totals 32008 32024 780 files
