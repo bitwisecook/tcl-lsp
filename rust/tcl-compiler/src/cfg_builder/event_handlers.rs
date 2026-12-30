@@ -24,9 +24,11 @@
 //! have stored others, so where such code stands anywhere, a command that runs
 //! handlers counts as unseen code itself.
 
+use std::rc::Rc;
+
 use tcl_registry::{CommandRegistry, Traits};
 
-use super::{CfgBuilder, CfgCommandClasses, CfgContext};
+use super::{CalledProcedures, CfgBuilder, CfgCommandClasses, CfgContext};
 use crate::ir::{Module, Script, Statement};
 use crate::ir_helpers::{CommandWord, evaluated_command_substitutions, statement_command_words};
 use crate::read_scripts::ReadScripts;
@@ -85,9 +87,7 @@ pub(super) fn settle_event_handlers(
         .unwrap_or_else(|| command_bindings.clone());
     let mut builder = CfgBuilder::new_with_upvars_and_classes(
         true,
-        upvar_procs,
-        proc_params,
-        global_write_procs,
+        CalledProcedures::new(upvar_procs, proc_params, global_write_procs),
         loaded,
         registry,
         command_classes.clone(),
@@ -97,12 +97,12 @@ pub(super) fn settle_event_handlers(
         builder.invocation_namespace = namespace;
         any_statement(script, |stmt| builder.statement_reaches_unseen(stmt))
     });
-    let CfgBuilder {
+    let CalledProcedures {
         upvar_procs,
         proc_params,
         mut global_write_procs,
         ..
-    } = builder;
+    } = Rc::unwrap_or_clone(builder.called);
     if unseen {
         command_bindings.set_unseen_event_handlers();
         for info in global_write_procs.values_mut() {
