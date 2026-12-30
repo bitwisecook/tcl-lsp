@@ -16596,7 +16596,7 @@ impl Backend {
         &self,
         uri: &Uri,
         doc: &DocumentState,
-        analysis: &AnalysisResult,
+        analysis: &Arc<AnalysisResult>,
         position: Position,
         include_declaration: bool,
     ) -> Vec<Location> {
