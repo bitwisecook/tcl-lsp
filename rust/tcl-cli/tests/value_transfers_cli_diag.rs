@@ -3879,7 +3879,8 @@ fn w210_an_unset_in_a_nested_script_follows_a_dictionary_command() {
 }
 
 /// #3724: a script known only at run time may set a variable read after its
-/// loop, unless an `unset` follows it on every path (#3574).
+/// loop, unless an `unset` follows it on every path (#3574), but not one read
+/// before it.
 #[test]
 fn w210_a_script_run_in_a_loop_may_set_a_variable_3724() {
     let mut cases = Vec::new();
@@ -3897,6 +3898,7 @@ fn w210_a_script_run_in_a_loop_may_set_a_variable_3724() {
                 format!("foreach i {{1 2}} {{\n{run}\nunset -nocomplain x\n}}"),
                 true,
             ),
+            (format!("foreach i {{1 2}} {{\nputs $x\n{run}\n}}"), true),
         ] {
             let source =
                 format!("proc p {{s t c}} {{\n{body}\nputs $x\n}}\np {{incr x}} {{[incr x]}} 1\n");

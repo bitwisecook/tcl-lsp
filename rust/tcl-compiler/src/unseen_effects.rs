@@ -237,12 +237,21 @@ impl UnspelledSites {
         }
         let predecessors = code.cfg.predecessors();
         let mut seen = HashSet::new();
-        let mut work = vec![(block, usize::try_from(index).unwrap_or(usize::MAX))];
+        let read = (block, usize::try_from(index).unwrap_or(usize::MAX));
+        // One that only comes after the read is too late for its first time.
+        let comes_later = |site: BlockId, at: usize| {
+            if site == read.0 {
+                at >= read.1
+            } else {
+                crate::loops::dominates(code.ssa, read.0, site)
+            }
+        };
+        let mut work = vec![read];
         while let Some((block, end)) = work.pop() {
             let statements = code.ssa.blocks.get(&block).map(|block| &block.statements);
             let before = statements.map_or(&[][..], |all| &all[..end.min(all.len())]);
             let met = before.iter().enumerate().rev().find_map(|(at, found)| {
-                (self.sites.contains(&(block, at)))
+                (self.sites.contains(&(block, at)) && !comes_later(block, at))
                     .then_some(Met::Script)
                     .or_else(|| code.met(name, found))
             });
@@ -262,7 +271,7 @@ impl UnspelledSites {
                 {
                     continue;
                 }
-                if self.sites.contains(&(from, usize::MAX)) {
+                if self.sites.contains(&(from, usize::MAX)) && !comes_later(from, usize::MAX) {
                     return true;
                 }
                 if seen.insert(from) {
