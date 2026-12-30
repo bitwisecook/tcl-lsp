@@ -5816,16 +5816,7 @@ impl Analyser {
         // go-to-definition / hover / find-references exactly where it matters
         // most.
         self.record_namespace_name_references(&cmd_name, args, arg_tokens, scope_path);
-        // `if {[testConstraint net]} {…}`. An iRules event is only one at the
-        // top level.
-        if !self.profile.is_irules() {
-            let resolved = self
-                .head_identities
-                .head_words(&cmd_name, cmd_tok.span.start())
-                .resolved
-                .to_owned();
-            self.handle_defines_symbol(&resolved, args, arg_tokens, arg_single, scope_path);
-        }
+        self.record_nested_symbol(&cmd_name, cmd_tok, args, arg_tokens, arg_single, scope_path);
         let hook = self.resolve_analyser_hook(&cmd_name, args);
         self.dispatch_nested_effects(&site, hook, *region, *execution);
 
@@ -6140,6 +6131,29 @@ impl Analyser {
         } else {
             frags
         }
+    }
+
+    /// Record the symbol that a command in a substitution names, such as
+    /// `if {[testConstraint net]} {…}`. An iRules event is only one at the top
+    /// level.
+    fn record_nested_symbol(
+        &mut self,
+        cmd_name: &str,
+        cmd_tok: Token,
+        args: &[String],
+        arg_tokens: &[Token],
+        arg_single: &[bool],
+        scope_path: &[usize],
+    ) {
+        if self.profile.is_irules() {
+            return;
+        }
+        let resolved = self
+            .head_identities
+            .head_words(cmd_name, cmd_tok.span.start())
+            .resolved
+            .to_owned();
+        self.handle_defines_symbol(&resolved, args, arg_tokens, arg_single, scope_path);
     }
 
     /// Record what the braced word `token` calls and reads when the command
