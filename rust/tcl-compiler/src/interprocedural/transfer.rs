@@ -725,10 +725,7 @@ impl<'a> ModuleProcedures<'a> {
     ) -> Option<Vec<bool>> {
         let procedure = if taken_over {
             self.resolve_taken_over(head, caller)?
-        } else if let Some(procedure) = self
-            .resolve(head, caller, crate::sccp::FoldTrust::ObservedBindings)
-            .or_else(|| self.resolve_named(head, caller))
-        {
+        } else if let Some(procedure) = self.resolve_named(head, caller) {
             procedure
         } else {
             return self.unread_by_unknown(head, count);
