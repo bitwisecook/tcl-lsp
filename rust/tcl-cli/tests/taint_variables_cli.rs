@@ -573,3 +573,16 @@ fn issue_3095_the_later_of_two_writes_in_one_command_wins() {
     check_line(&linked(&format!("{clean} {tainted}")), "3");
     check_line(&linked(&format!("{tainted} [upvar 0 y a]")), "3");
 }
+
+/// The peer chooses its address, whichever way the channel came here.
+#[test]
+fn the_name_of_a_peer_is_input() {
+    for command in ["fconfigure", "chan configure"] {
+        let source = |option: &str| {
+            format!("proc p s {{\n set a [{command} $s {option}]\n eval $a\n}}\nproc q s {{p $s}}\n")
+        };
+        check_line(&source("-peername"), "3");
+        assert!(t100(&source("-sockname"), "tcl8.6").is_empty(), "{command}");
+        assert!(t100(&source("-peername idle"), "tcl8.6").is_empty(), "{command}");
+    }
+}

@@ -372,7 +372,9 @@ pub fn is_taint_source(
         {
             return true;
         }
-        if spec.traits.contains(Traits::TAINT_SOURCE_ZERO_ARGS) && args.is_empty() {
+        if spec.traits.contains(Traits::TAINT_SOURCE_ZERO_ARGS) && args.is_empty()
+            || reads_socket_option(spec, args, "-peername")
+        {
             return true;
         }
         // Tcl ensemble dispatch accepts a unique prefix (`chan g` ⇒ `gets`,
@@ -538,7 +540,7 @@ pub fn is_sanitiser(registry: &CommandRegistry, command: &str, args: &[&str]) ->
     let Some(spec) = registry.get(command) else {
         return false;
     };
-    if reads_own_address(spec, args) {
+    if reads_socket_option(spec, args, "-sockname") {
         return true;
     }
     match spec.return_type_for_call(args) {
@@ -549,9 +551,10 @@ pub fn is_sanitiser(registry: &CommandRegistry, command: &str, args: &[&str]) ->
     }
 }
 
-/// Whether the call reads this end's address of a socket, which the peer does
-/// not choose: `fconfigure $s -sockname`. Tcl takes a prefix of the option.
-fn reads_own_address(spec: &crate::CommandSpec, args: &[&str]) -> bool {
+/// Whether the call asks a socket for `name`: `-sockname`, this end's address,
+/// which the peer does not choose, or `-peername`, which it does. Tcl takes a
+/// prefix of the option.
+fn reads_socket_option(spec: &crate::CommandSpec, args: &[&str], name: &str) -> bool {
     let sub = args.first().and_then(|word| spec.resolve_subcommand(word));
     let (options, args) = match sub {
         Some(sub) => (sub.options, &args[1..]),
@@ -561,7 +564,7 @@ fn reads_own_address(spec: &crate::CommandSpec, args: &[&str]) -> bool {
         return false;
     };
     option.len() > 1
-        && "-sockname".starts_with(option)
+        && name.starts_with(option)
         && options.iter().any(|option| option.name == "-translation")
 }
 
