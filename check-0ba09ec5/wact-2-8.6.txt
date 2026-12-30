@@ -1,0 +1,15 @@
+8.6 45 programs {'ok': 1290, 'meant': 12}
+  meant      12  Invert comparison
+  ok        669  Extract selection into proc
+  ok        327  Extract into variable Q
+  ok         97  Brace expr for safety and performance
+  ok         97  Wrap expression in braces
+  ok         52  Inline variable Q
+  ok         10  Convert to dict lookup on Q
+  ok         10  Use end-offset index instead of length arithmetic
+  ok          9  Convert to switch on $s
+  ok          7  Use Q for string comparison
+  ok          6  Invert comparison
+  ok          3  Use incr instead of set/expr
+  ok          2  Suppress SQ with a noqa comment
+  ok          1  Add Q to unset

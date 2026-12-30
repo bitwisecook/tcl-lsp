@@ -1,0 +1,44 @@
+9.0 50 programs {'ok': 1506, 'meant': 24, 'CHANGED': 2}
+  CHANGED     1  Brace expr for safety and performance
+  CHANGED     1  Wrap expression in braces
+  meant      24  Invert comparison
+  ok        775  Extract selection into proc
+  ok        386  Extract into variable Q
+  ok        107  Brace expr for safety and performance
+  ok        107  Wrap expression in braces
+  ok         81  Inline variable Q
+  ok         15  Convert to switch on $s
+  ok          9  Use end-offset index instead of length arithmetic
+  ok          6  Use Q for string comparison
+  ok          6  Use incr instead of set/expr
+  ok          6  Convert to dict lookup on Q
+  ok          6  Invert comparison
+  ok          2  Suppress SQ with a noqa comment
+## CHANGED 1 a.0037 Brace expr for safety and performance refactor.rewrite ({'line': 19, 'character': 6}, {'line': 19, 'character': 6})
+    @@ -20 +20 @@
+    -      set n [expr $n + 1]
+    +      set n [expr {$n + 1}]
+   OUTPUT
+    @@ -10,7 +10 @@
+    -
+    -<0|5>
+    --4
+    -5
+    -
+    -end  1 0  5
+    -0:
+    +1:expected boolean value but got ""
+## CHANGED 1 a.0037 Wrap expression in braces quickfix ({'line': 19, 'character': 6}, {'line': 19, 'character': 25})
+    @@ -20 +20 @@
+    -      set n [expr $n + 1]
+    +      set n [expr {$n + 1}]
+   OUTPUT
+    @@ -10,7 +10 @@
+    -
+    -<0|5>
+    --4
+    -5
+    -
+    -end  1 0  5
+    -0:
+    +1:expected boolean value but got ""

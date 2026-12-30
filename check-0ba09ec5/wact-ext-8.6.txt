@@ -1,0 +1,45 @@
+8.6 162 programs {'meant': 3, 'ok': 6602, 'CHANGED': 9}
+  CHANGED     9  Extract selection into proc
+  meant       3  Invert comparison
+  ok       6181  Extract selection into proc
+  ok        250  Inline variable Q
+  ok        159  Extract into variable Q
+  ok          6  Sanitise $t (strip CR/LF) before output
+  ok          3  Suppress SQ with a noqa comment
+  ok          3  Insert Q option terminator
+## CHANGED 9 ups.top Extract selection into proc refactor.extract ({'line': 21, 'character': 0}, {'line': 22, 'character': 11})
+    @@ -22,2 +22,7 @@
+    -set q 8
+    -puts "b $t"
+    +proc extracted_proc {t qName} {
+    +    upvar 1 $qName q
+    +    set q 8
+    +    puts "b $t"
+    +}
+    +
+    +extracted_proc $t q
+   OUTPUT
+    @@ -2 +2 @@
+    -b 8
+    +b 3
+## CHANGED 9 ups.top Extract selection into proc refactor.extract ({'line': 21, 'character': 0}, {'line': 23, 'character': 43})
+    @@ -22,3 +22,7 @@
+    -set q 8
+    -puts "b $t"
+    -puts "end $t $u $L [array size A] $A(x) $G"
+    +proc extracted_proc {G L t u AName qName} {
+    +    upvar 1 $AName A
+    +    upvar 1 $qName q
+    +    set q 8
+    +    puts "b $t"
+    +    puts "end $t $u $L [array size A] $A(x) $G"
+    +}
+    @@ -25,0 +30,2 @@
+    +extracted_proc $G $L $t $u A q
+    +
+   OUTPUT
+    @@ -2,2 +2,2 @@
+    -b 8
+    -end 8 0 1 2 2 1 g
+    +b 3
+    +end 3 0 1 2 2 1 g
