@@ -763,7 +763,7 @@ fn a_computed_method_from_outside_the_program() {
     refused(
         &format!("{class}$o $::tcl_platform(platform)\n"),
         "wait",
-        "line 7",
+        "input",
     );
     changes(
         &format!("{class}puts [gets stdin]\nputs $argv\n"),
