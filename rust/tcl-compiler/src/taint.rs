@@ -2951,7 +2951,9 @@ fn emit_double_encode_warnings<S: std::hash::BuildHasher>(
     let label = double_encode_label(dup_colour);
     let mut emitted: FxHashSet<Symbol> = FxHashSet::default();
     // Named-variable double-encode: `set e [enc $x]; enc $e`.
-    for (&sym, &ver) in uses {
+    let mut ordered: Vec<(Symbol, Version)> = uses.iter().map(|(&sym, &ver)| (sym, ver)).collect();
+    ordered.sort_unstable_by_key(|&(sym, _)| ctx.ssa.var_name(sym));
+    for (sym, ver) in ordered {
         let name = ctx.ssa.var_name(sym);
         if emitted.contains(&sym) || quoted_uses.contains(&sym) {
             continue;
@@ -6254,19 +6256,24 @@ fn emit_sink_warnings<S: std::hash::BuildHasher>(
     warnings: &mut Vec<TaintWarning>,
 ) {
     let (uses, taints, ssa) = (env.uses, env.taints, env.ssa);
-    let mut emitted: FxHashSet<Symbol> = FxHashSet::default();
-    for (&sym, &ver) in uses {
+    // One of the warnings on a word is shown, so they are in the order of the
+    // text, which a map does not keep.
+    let mut tainted: Vec<(Symbol, TaintLattice)> = uses
+        .iter()
+        .filter_map(|(&sym, &ver)| Some((sym, *taints.get(&(sym, ver))?)))
+        .filter(|(_, taint)| taint.is_tainted())
+        .collect();
+    tainted.sort_by_cached_key(|&(sym, _)| {
         let name = ssa.var_name(sym);
-        if emitted.contains(&sym) {
-            continue;
-        }
-        let t = taints
-            .get(&(sym, ver))
-            .copied()
-            .unwrap_or(TaintLattice::clean());
-        if !t.is_tainted() {
-            continue;
-        }
+        let mut args = call.args.iter().enumerate();
+        let place = args.find_map(|(index, arg)| {
+            let is_read = arg_var_names(arg, call.lexer).contains(name);
+            is_read.then(|| (index, arg.find(name)))
+        });
+        (place.is_none(), place, name)
+    });
+    for (sym, t) in tainted {
+        let name = ssa.var_name(sym);
         if env.quoted_uses.is_some_and(|quoted| quoted.contains(&sym))
             && !quoted_sink_use_is_evaluated(call, name)
         {
@@ -6357,7 +6364,6 @@ fn emit_sink_warnings<S: std::hash::BuildHasher>(
             replacement: None,
             fixes: Vec::new(),
         });
-        emitted.insert(sym);
     }
 }
 
