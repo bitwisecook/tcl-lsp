@@ -91,17 +91,7 @@ tcl9.0	opt.test	188	E006	1	unproven
 tcl9.0	socket.test	1319	E002	1	false
 tcl9.0	switch.test	75	E208	1	false
 tcl9.0	switch.test	114	E208	1	false
-tcllib2.0	modules/math/linalg.test	272	E002	1	false
 tcllib2.0	modules/math/linalg.test	379	E002	1	false
-tcllib2.0	modules/math/linalg.test	491	E002	1	false
-tcllib2.0	modules/math/linalg.test	547	E002	1	false
-tcllib2.0	modules/math/linalg.test	602	E002	1	false
-tcllib2.0	modules/math/linalg.test	613	E002	1	false
-tcllib2.0	modules/math/linalg.test	664	E002	1	false
-tcllib2.0	modules/math/linalg.test	681	E002	1	false
-tcllib2.0	modules/math/linalg.test	694	E002	1	false
-tcllib2.0	modules/math/linalg.test	825	E003	1	false
-tcllib2.0	modules/math/linalg.test	845	E002	1	false
 tcllib2.0	modules/tool/tool.test	508	E002	1	unproven
 tcllib2.0	modules/tool/tool.test	511	E002	1	unproven
 tcllib2.0	modules/tool/tool.test	514	E002	1	unproven
