@@ -553,7 +553,7 @@ fn the_name_of_a_channel_is_clean() {
 /// Two elements with computed keys that end differently are never the same.
 #[test]
 fn an_element_with_a_computed_key_is_judged_by_how_it_ends() {
-    let source = "proc p t {\n set d($t,line) [gets stdin]\n set d($t,size) 1\n eval $d($t,size)\n}\np a\n";
+    let source = "proc p t {\n set d($t,size) 1\n set d($t,line) [gets stdin]\n if {$d($t,size) > 2} {puts big}\n}\np a\n";
     check(source, &[]);
     check_line(&source.replace("$d($t,size)", "$d($t,line)"), "4");
 }
@@ -579,10 +579,15 @@ fn issue_3095_the_later_of_two_writes_in_one_command_wins() {
 fn the_name_of_a_peer_is_input() {
     for command in ["fconfigure", "chan configure"] {
         let source = |option: &str| {
-            format!("proc p s {{\n set a [{command} $s {option}]\n eval $a\n}}\nproc q s {{p $s}}\n")
+            format!(
+                "proc p s {{\n set a [{command} $s {option}]\n eval $a\n}}\nproc q s {{p $s}}\n"
+            )
         };
         check_line(&source("-peername"), "3");
         assert!(t100(&source("-sockname"), "tcl8.6").is_empty(), "{command}");
-        assert!(t100(&source("-peername idle"), "tcl8.6").is_empty(), "{command}");
+        assert!(
+            t100(&source("-peername idle"), "tcl8.6").is_empty(),
+            "{command}"
+        );
     }
 }

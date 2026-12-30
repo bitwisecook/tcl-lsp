@@ -445,9 +445,9 @@ impl<'a> Site<'a> {
             let commands = embedded.all_commands_flagging_in_frame().enumerate();
             for (at, (words, in_frame)) in commands {
                 let mut words = words.iter();
-                let callee = words.next().and_then(|head| resolve(head.literal()?));
+                let target = words.next().and_then(|head| resolve(head.literal()?));
                 let words = words.map(|word| (word.text.clone(), word.literal().is_some()));
-                calls.extend(callee.map(|callee| Call {
+                calls.extend(target.map(|callee| Call {
                     callee,
                     words: words.collect(),
                     may_skip: may_skip || in_frame || embedded.is_in_body(at),
