@@ -4274,11 +4274,16 @@ impl<'r> Lowerer<'r> {
             // class or pollute its instance-variable union.
             let tail = target.trim().trim_start_matches('$');
             let tail = tail.trim_matches(|c| c == '{' || c == '}');
-            if tail.is_empty() || tail.contains('[') {
-                self.module.oo_evidence.unretained_executable_roots = true;
+            let Some(first) = segments.first() else {
                 return;
+            };
+            if tail.is_empty() || tail.contains('[') {
+                // The receiver of `[C new]` has no name; each block is the
+                // definition of another object.
+                format!("::@objdefine@::@{}", first.span.start())
+            } else {
+                format!("::@objdefine@::{tail}")
             }
-            format!("::@objdefine@::{tail}")
         } else {
             // Dynamic class names can't be resolved statically — and the
             // block may (re)define methods on ANY class, so whole-module OO
@@ -6715,19 +6720,21 @@ mod tests {
         );
     }
 
-    // TN: a dynamic objdefine receiver that is not a simple variable
-    // reference (a command substitution) stays un-extracted.
+    /// The object that a command gives has no name, so each block keeps its
+    /// methods apart from those of every other one.
     #[test]
-    fn objdefine_command_substitution_receiver_abstains() {
+    fn objdefine_on_the_result_of_a_command_retains_its_methods() {
         let src = "oo::class create C {}\n\
-                   oo::objdefine [C new] { method m {} { return 1 } }\n";
+                   oo::objdefine [C new] { method m {} { return 1 } }\n\
+                   oo::objdefine [C new] method m {} { return 2 }\n";
         let m = lower_to_ir(src, &reg());
-        assert!(
-            !m.methods.keys().any(|k| k.starts_with("::@objdefine@")),
-            "methods: {:?}",
-            m.methods.keys().collect::<Vec<_>>()
-        );
-        assert!(m.oo_evidence.unretained_executable_roots);
+        let retained = m
+            .methods
+            .keys()
+            .filter(|key| key.starts_with("::@objdefine@::"))
+            .count();
+        assert_eq!(retained, 2, "{:?}", m.methods.keys().collect::<Vec<_>>());
+        assert!(!m.oo_evidence.unretained_executable_roots);
     }
 
     #[test]
