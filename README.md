@@ -48,6 +48,9 @@ Generators and comparison scripts. No CI, no pull request. Every script judges a
 | `wflow p.py 8.6` | About 4,950 programs that change a procedure in branches, loops and helpers. For a change that only makes the walk faster, `diag` must be equal to the build before it: 0 differences. `SHARE=3/12` with 12c4a3cd8f: 413 programs, rewrites 0 wrong, 5 false (4 in `if {0}`, 1 for a name that really is gone), 21 silent where both runs raise; bbe237a204 6 and 27, 24 programs differ |
 | `w3594 p.py 9.0` | 1,302 programs, 1,278 run: `format`, `minify`, and `format` twice. 12c4a3cd8f: 269, 136 and 85 wrong. With chunk 08's fixes there should be none |
 | `w3594 sel.py 8.6` | Format Selection over 614 ranges in 9 files. 12c4a3cd8f: 244 wrong |
+| `wtl p.py 8.6` | 97 programs that hand a variable name to a Tcllib command, through every optimiser and minifier level. 7b2d43f20e: `compact` and `aggr` 18 wrong, `iso` 24 (`cmdline`, `asn`), the rest 0. All must be 0 |
+| `wnest p.py 8.6 NEW OLD` | 6,162 programs with scripts nested in other frames. "raises LOST" and "runs NEW" must be 0. 7b2d43f20e against d333f18dcb: 3 accepted, 0 |
+| `wtt cmp.py VERSION FILES` | `tcl test --json` against the counts of plain tclsh |
 | `wnsb p.py 8.6` | A script in brackets that runs in a namespace. `SHARE=2/9`, 349 programs: 14b35aa9d0's code 70 false (58 W123, 12 E002), bbe237a204 12 false (E002) |
 | `w2544 p.py 3/7` with rt5 | 8.5 7 wrong, 8.6 8 wrong (families A, P, E, D) |
 
