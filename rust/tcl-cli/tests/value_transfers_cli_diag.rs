@@ -3988,6 +3988,52 @@ fn w210_a_write_of_a_computed_name_silences_only_what_it_may_precede() {
     ]);
 }
 
+/// An arm of a `switch` with patterns reads what a command substituted in it
+/// has set before, and nothing else.
+#[test]
+fn w210_a_switch_arm_reads_what_a_substitution_in_it_has_set() {
+    let arms = [
+        ("set rc [catch {error a} x]", false),
+        ("set rc [catch {error a} x]; if {$rc} {puts $x}", false),
+        ("puts $x; set rc [catch {error a} x]", true),
+        ("if {$c > 1} {set rc [catch {error a} x]}", true),
+        ("set rc [catch {error a} x]; puts [catch {unset x}]", true),
+        (
+            "foreach i {1 2} {puts $x; set rc [catch {error a} x]}",
+            true,
+        ),
+    ];
+    let bodies = arms.map(|(arm, unset)| {
+        let body = format!(
+            "switch -glob -- $c {{1* {{{arm}; puts $x; return}} default {{return}}}}\nset x 1"
+        );
+        (body, unset)
+    });
+    let bodies: Vec<_> = bodies
+        .iter()
+        .map(|(body, unset)| (body.as_str(), *unset))
+        .collect();
+    assert_x_read_unset(&bodies);
+}
+
+/// The name in `[set [pick a]]` is what the command returns, not its text.
+#[test]
+fn w210_a_name_a_command_computes_is_not_its_text() {
+    for (read, warned) in [
+        ("puts [set [pick a]]", false),
+        ("puts [set b[pick]]", false),
+        ("puts [set [pick a](m)]", false),
+        ("if {[set [pick a]]} {}", false),
+        ("puts [info exists [pick]]", false),
+        ("puts [set {[pick a]}]", true),
+        ("puts [set [set zz]]", true),
+    ] {
+        let source = format!("proc p {{}} {{\n{read}\n}}\n");
+        let found = w210_positions(&source, "tcl8.6");
+        assert_eq!(!found.is_empty(), warned, "{source}");
+    }
+}
+
 /// Check that the analyser reports `$x` as read before set after exactly those
 /// procedure bodies where tclsh fails to read it.
 fn assert_x_read_unset(bodies: &[(&str, bool)]) {
