@@ -154,6 +154,22 @@ impl RenameRefusal {
         }
     }
 
+    /// The refusal with the file and the line of its site in the reason. The
+    /// site is in the document `uri`.
+    #[must_use]
+    pub fn placed_in(self, uri: &str) -> Self {
+        let Some(range) = self.range else {
+            return self;
+        };
+        let name = uri.rsplit('/').next().unwrap_or(uri);
+        let line = range.start_line + 1;
+        let reason = self.reason.trim_end_matches('.');
+        Self {
+            reason: format!("{reason} ({name}, line {line})."),
+            range: None,
+        }
+    }
+
     /// [`Self::new`] for the sibling gates that live in their own modules
     /// ([`crate::namespace_rename`]) — one constructor, so every refusal
     /// resolves its span against the document it came from the same way.

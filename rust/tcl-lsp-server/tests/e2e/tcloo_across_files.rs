@@ -477,3 +477,21 @@ fn a_word_that_only_looks_like_a_procedure_renames_nothing() {
     let answer = program.lsp.rename(&uri, line, character, "fresh");
     assert!(answer.is_null(), "{answer}");
 }
+
+#[test]
+fn every_refusal_names_its_file_and_line() {
+    let class = "oo::class create C {method §go {} {puts g}}\n";
+    for (more, line) in [
+        ("oo::define C deletemethod go\n", 2),
+        ("oo::define C renamemethod go went\n", 2),
+        ("proc run {o m} {$o $m}\nrun [C new] go\n", 2),
+        ("proc run {o m} {\n$o $m\n}\nrun [C new] go\n", 3),
+        ("set l [list [C new]]\n[lindex $l 0] go\n", 3),
+    ] {
+        let (message, _) = refusal(&format!("{class}{more}"), "# nothing\n");
+        assert!(
+            message.contains(&format!(", line {line})")),
+            "{more}{message}"
+        );
+    }
+}

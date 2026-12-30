@@ -37,6 +37,7 @@ mod measured;
 mod new_name;
 mod ordinary;
 mod program;
+mod removed;
 mod sources;
 
 use tcl_compiler::analyser::AnalysisResult;
@@ -181,6 +182,18 @@ pub fn refusal(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<Rena
     Some(finding.refusal(&program, new_name))
 }
 
+/// Why a rename at a place that it finds nothing to change for is refused: the
+/// program deletes or renames the method there itself.
+#[must_use]
+pub fn removed_method(
+    document: &RenamedDocument<'_>,
+    position: (u32, u32),
+    new_name: &str,
+) -> Option<RenameRefusal> {
+    let (name, finding) = removed::find(document, position)?;
+    Some(finding.refusal_in(document.uri, document.source, &name, new_name))
+}
+
 /// A place that forbids the rename.
 struct Finding {
     /// The index of the file.
@@ -192,21 +205,21 @@ struct Finding {
 impl Finding {
     fn refusal(self, program: &Program<'_>, new_name: &str) -> RenameRefusal {
         let file = &program.files[self.file];
-        let name = file.uri.rsplit('/').next().unwrap_or(file.uri);
-        let place = self.span.map_or_else(String::new, |span| {
-            let position = LineIndex::new(file.document.source)
-                .position_at_utf16(span.start(), file.document.source);
-            format!(" ({name}, line {})", position.line + 1)
-        });
-        let index = LineIndex::new(file.document.source);
-        RenameRefusal::at(
-            format!(
-                "cannot rename `{}` to `{new_name}`: {}{place}.",
-                program.target.name, self.reason
-            ),
+        self.refusal_in(
+            file.uri,
             file.document.source,
-            &index,
-            self.span.filter(|_| self.file == 0),
+            &program.target.name,
+            new_name,
         )
+    }
+
+    fn refusal_in(self, uri: &str, source: &str, name: &str, new_name: &str) -> RenameRefusal {
+        RenameRefusal::at(
+            format!("cannot rename `{name}` to `{new_name}`: {}.", self.reason),
+            source,
+            &LineIndex::new(source),
+            self.span,
+        )
+        .placed_in(uri)
     }
 }

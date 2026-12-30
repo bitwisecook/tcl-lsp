@@ -17637,7 +17637,7 @@ impl Backend {
         }
         self.object_method_is_local(&uri, &doc, &analysis, pos, index)
             .await
-            .map_err(|refusal| rename_refusal_error(&refusal))?;
+            .map_err(|refusal| rename_refusal_error(refusal, &uri))?;
         // Method rename → cross-file override-family path.
         if let Some(changes) = self
             .method_family_rename_tier(&uri, &doc, &analysis, pos, new_name, index)
@@ -17655,7 +17655,7 @@ impl Backend {
         if let Some(changes) = self
             .shared_name_rename((&uri, &doc, &analysis), pos, new_name, index, &edits)
             .await
-            .map_err(|refusal| rename_refusal_error(&refusal))?
+            .map_err(|refusal| rename_refusal_error(refusal, &uri))?
         {
             return Ok(Some(WorkspaceEdit {
                 changes: Some(changes),
@@ -17701,7 +17701,7 @@ impl Backend {
                 &mut changes,
             )
             .await
-            .map_err(|refusal| rename_refusal_error(&refusal))?
+            .map_err(|refusal| rename_refusal_error(refusal, &uri))?
         {
             return Ok(None);
         }
@@ -17784,7 +17784,7 @@ impl Backend {
             message: format!("rename worker panicked: {err}").into(),
             data: None,
         })?
-        .map_err(|refusal| rename_refusal_error(&refusal))
+        .map_err(|refusal| rename_refusal_error(refusal, uri))
     }
 
     async fn gated_rename_tiers(
@@ -17809,7 +17809,7 @@ impl Backend {
                     .cross_document_namespace_rename(uri, doc, analysis, pos, new_name, index)
                     .await
                 {
-                    Err(refusal) => Err(rename_refusal_error(&refusal)),
+                    Err(refusal) => Err(rename_refusal_error(refusal, uri)),
                     Ok(changes) if changes.is_empty() => Ok(None),
                     Ok(changes) => Ok(Some(WorkspaceEdit {
                         changes: Some(changes),
@@ -17828,7 +17828,7 @@ impl Backend {
                 .method_rename_refusal(uri, doc, analysis, pos, new_name, index)
                 .await
         {
-            return Some(Err(rename_refusal_error(&refusal)));
+            return Some(Err(rename_refusal_error(refusal, uri)));
         }
         // Namespace-variable tier: the cursor names a `::`-rooted cell, so
         // rename it across every document that declares, aliases, or names it.
@@ -17836,7 +17836,7 @@ impl Backend {
             .cross_document_variable_rename(uri, doc, analysis, pos, new_name, index)
             .await
         {
-            Err(refusal) => Some(Err(rename_refusal_error(&refusal))),
+            Err(refusal) => Some(Err(rename_refusal_error(refusal, uri))),
             Ok(changes) if !changes.is_empty() => Some(Ok(Some(WorkspaceEdit {
                 changes: Some(changes),
                 document_changes: None,
@@ -18079,7 +18079,7 @@ impl Backend {
                 },
                 &target_doc.line_index,
             ) {
-                return Some(refusal);
+                return Some(refusal.placed_in(&u));
             }
         }
         None
@@ -30797,10 +30797,10 @@ fn refuse_a_taken_name(
 /// wrong signal when the symbol *is* renameable but the rename would break the
 /// program.  `InvalidRequest` with the gate's own reason puts that reason in
 /// front of the user.
-fn rename_refusal_error(refusal: &core_rename_safety::RenameRefusal) -> jsonrpc::Error {
+fn rename_refusal_error(refusal: core_rename_safety::RenameRefusal, uri: &Uri) -> jsonrpc::Error {
     jsonrpc::Error {
         code: jsonrpc::ErrorCode::InvalidRequest,
-        message: refusal.reason.clone().into(),
+        message: refusal.placed_in(uri.as_str()).reason.into(),
         data: None,
     }
 }
