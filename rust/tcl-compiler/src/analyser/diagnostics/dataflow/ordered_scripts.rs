@@ -1968,7 +1968,11 @@ impl Reads<'_> {
         let written = self.guards.written_by_command(command, &namespace);
         // What was unset, and the script may leave so.
         let left: Vec<String> = match bodies.as_slice() {
-            [(index, _)] if facts.links.in_root_frame() && facts.is_certain() => {
+            [(index, _)]
+                if facts.links.in_root_frame()
+                    && facts.is_certain()
+                    && self.guards.shows_its_writes(command) =>
+            {
                 let left = |name: &&String| {
                     let place = facts.place(name);
                     self.at(facts, &place) == Existence::Unbound

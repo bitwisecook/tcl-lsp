@@ -101,8 +101,8 @@ A script in a test body that names its frame (`uplevel #0 {…}`) runs in place,
 as the body has the global frame. Inside a `catch`, each command of it that may
 fail also leaves by an error, with the facts before it. A script of another
 namespace is not walked: what it may write by a full name is unproven, unless
-the name was unset and the script alone may leave it so
-(`Guards::may_leave`).
+the name was unset and the script, which writes through no link or procedure,
+may leave it so (`Guards::may_leave`).
 
 A registration replaces the earlier ones where it is certain to be made and
 its name is known: spelled out, held by a variable with that one value, or

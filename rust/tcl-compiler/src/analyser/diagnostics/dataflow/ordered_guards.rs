@@ -2625,11 +2625,7 @@ impl<'a> Guards<'a> {
         command: Span,
         namespace: &str,
     ) -> Option<FxHashSet<String>> {
-        let mut uses = Uses::default();
-        for found in self.commands(self.slice(command), 0) {
-            let own = self.namespace_at(command.start());
-            self.command_uses(&found, None, &own, command.start(), 0, &mut uses);
-        }
+        let mut uses = self.uses_of(command);
         if uses.unspelled == Unspelled::Written {
             return None;
         }
@@ -2637,6 +2633,23 @@ impl<'a> Guards<'a> {
             uses.written.extend(std::mem::take(&mut uses.unqualified));
         }
         self.written_with_calls(&uses)
+    }
+
+    fn uses_of(&self, command: Span) -> Uses {
+        let mut uses = Uses::default();
+        for found in self.commands(self.slice(command), 0) {
+            let own = self.namespace_at(command.start());
+            self.command_uses(&found, None, &own, command.start(), 0, &mut uses);
+        }
+        uses
+    }
+
+    /// Whether the scripts of the command at `command` show all their writes:
+    /// none is through a link or in a procedure of the document.
+    pub(super) fn shows_its_writes(&self, command: Span) -> bool {
+        let uses = self.uses_of(command);
+        let mut calls = uses.commands.iter();
+        uses.linked.is_empty() && calls.all(|call| self.index().called(call).is_empty())
     }
 
     /// The variables that the document's procedure `head`, called at `at`, may
