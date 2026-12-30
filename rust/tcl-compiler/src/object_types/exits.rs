@@ -103,30 +103,71 @@ impl<'a> Exits<'a> {
     /// object. With `strict` that includes every command that is given the
     /// name and isn't known, and what the control flow shows already.
     fn changes_unseen(&self, body: &Script, name: &str, strict: bool) -> bool {
-        let mut changes = false;
+        // `set z $o; $z destroy` destroys the object of both.
+        let mut same_object = vec![name.to_owned()];
+        for_each_statement(body, &mut |statement| {
+            if let Statement::AssignValue { name, value, .. } = statement
+                && same_object.iter().any(|known| reads_only(value, known))
+            {
+                same_object.push(name.clone());
+            }
+        });
+        let mut changes = self.makes_again(body, &same_object);
         for_each_statement(body, &mut |statement| {
             changes = changes
-                || statement_command_words(statement)
-                    .is_some_and(|words| self.command_changes(&words, name, (false, strict)))
+                || statement_command_words(statement).is_some_and(|words| {
+                    self.command_changes(&words, &same_object, (false, strict))
+                })
                 || evaluated_command_substitutions(statement, self.registry)
                     .all_commands()
-                    .any(|words| self.command_changes(words, name, (true, strict)));
+                    .any(|words| self.command_changes(words, &same_object, (true, strict)));
         });
         changes
     }
 
+    /// Whether `body` gives the name of the object in `same_object` to an
+    /// object of another class: `set o [A create x]; …; B create x`.
+    fn makes_again(&self, body: &Script, same_object: &[String]) -> bool {
+        let (mut own, mut all) = (HashSet::new(), HashSet::new());
+        for_each_statement(body, &mut |statement| {
+            let assigned = matches!(statement, Statement::AssignValue { name, .. }
+                if same_object.contains(name));
+            let embedded = evaluated_command_substitutions(statement, self.registry);
+            let written = statement_command_words(statement);
+            for words in embedded.all_commands().chain(&written) {
+                let made = words
+                    .get(1)
+                    .and_then(|word| word.literal())
+                    .and_then(|word| self.registry.uniform_manufacturer_names_instance_at(word))
+                    .and_then(|at| words.get(at + 1));
+                if let Some(made) = made {
+                    let creation = (words[0].text.clone(), made.text.clone());
+                    if assigned {
+                        own.insert(creation.clone());
+                    }
+                    all.insert(creation);
+                }
+            }
+        });
+        all.difference(&own).any(|(_, made)| {
+            same_object.iter().any(|name| reads_only(made, name))
+                || own.iter().any(|(_, known)| known == made)
+        })
+    }
+
+    /// `same_object` holds the name first, then the variables that hold its
+    /// object.
     fn command_changes(
         &self,
         words: &[CommandWord],
-        name: &str,
+        same_object: &[String],
         (inside, strict): (bool, bool),
     ) -> bool {
-        let Some((head, args)) = words.split_first() else {
+        let (Some((head, args)), Some(name)) = (words.split_first(), same_object.first()) else {
             return false;
         };
-        let reads = |word: &CommandWord| {
-            word.text == format!("${{{name}}}") || word.text == format!("${name}")
-        };
+        let reads =
+            |word: &CommandWord| same_object.iter().any(|name| reads_only(&word.text, name));
         if reads(head) {
             // A new object can take the name of the destroyed one.
             return args
@@ -423,6 +464,17 @@ fn returned_names(body: &Script) -> HashSet<String> {
         note(&format!("${name}"));
     }
     names
+}
+
+/// Whether `text` is a read of the variable `name` and nothing else.
+fn reads_only(text: &str, name: &str) -> bool {
+    text.strip_prefix('$').is_some_and(|read| {
+        read == name
+            || read
+                .strip_prefix('{')
+                .and_then(|read| read.strip_suffix('}'))
+                == Some(name)
+    })
 }
 
 /// Whether `text` holds `name` as a word that is not a read of the variable.

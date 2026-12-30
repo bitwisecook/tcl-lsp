@@ -31,6 +31,7 @@ proc setg {} {set ::g [B new]}
 proc fill v {upvar 1 $v x; set x [B new]}
 proc bail {} {return -code return [B new]}
 proc swaps s {uplevel 1 $s}
+proc kill x {$x destroy}
 ";
 
 const USE: &str = "set o [FACTORY 0]
@@ -191,6 +192,8 @@ fn a_returned_variable_that_something_else_writes() {
         "set o [A new]\nif {!$flag} {apply {{} {upvar 1 o p; set p [B new]}}}\nreturn $o",
         "set o [A create ::ob[incr ::k]]\nif {!$flag} {$o destroy; B create $o}\nreturn $o",
         "set o [A create ::ob[incr ::k]]\nif {!$flag} {rename $o {}; B create $o}\nreturn $o",
+        "set o [A create ::ob[incr ::k]]\nif {!$flag} {set z $o; $z destroy; B create $z}\nreturn $o",
+        "set n ::ob[incr ::k]\nset o [A create $n]\nif {!$flag} {kill $o; B create $n}\nreturn $o",
         "upvar #0 g h\nset h [A new]\nif {!$flag} {setg}\nreturn $h",
     ]);
 }
