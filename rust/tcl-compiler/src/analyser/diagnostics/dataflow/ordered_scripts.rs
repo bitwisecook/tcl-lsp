@@ -1066,11 +1066,19 @@ impl Reads<'_> {
             .resolve_structured_invocation(invocation_words, self.registry.own_surface_query());
         let Some(call) = resolution.resolved() else {
             self.unknown_command(flow);
-            if self
-                .guards
-                .procedure_reaches_caller(&lookup, head.source().span.start() + base)
-            {
-                self.unknown_script(flow);
+            let at = head.source().span.start() + base;
+            let given: Option<Vec<&str>> = values.iter().map(|word| word.literal()).collect();
+            if !self.guards.procedure_reaches_caller(&lookup, at) {
+                return;
+            }
+            let reached = given.and_then(|given| self.guards.names_reached(&lookup, at, &given));
+            match (reached, flow.normal.as_mut()) {
+                (Some(names), Some(facts)) => {
+                    for name in &names {
+                        facts.write(name, Existence::Pending);
+                    }
+                }
+                _ => self.unknown_script(flow),
             }
             return;
         };
