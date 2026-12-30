@@ -704,6 +704,43 @@ mod tests {
         });
     }
 
+    /// The command waits for the proc to end, so a `catch` around `tailcall`
+    /// does not stop it (tclsh 8.6 to 9.1, #3322).
+    #[test]
+    fn a_tailcall_runs_once_its_proc_is_done() {
+        for (body, result, y) in [
+            ("catch {tailcall set y 3}; return end", "3", "3"),
+            (
+                "catch {tailcall set y 3}; catch {tailcall set y 4}",
+                "4",
+                "4",
+            ),
+            ("catch {tailcall set y 3}; tailcall", "", "-"),
+            ("catch {catch {tailcall set y 3}; error x}", "3", "3"),
+            (
+                "set r [catch {tailcall set y 3} e]; tailcall set y $r<$e>",
+                "2<>",
+                "2<>",
+            ),
+            (
+                "set ::l [list [catch {tailcall error boom}]]; return 1",
+                "boom",
+                "-",
+            ),
+            ("catch {tailcall set y 3}; error x", "x", "-"),
+            ("tailcall name", "N", "-"),
+        ] {
+            leak_free(|i| {
+                let script = format!(
+                    "set y -; namespace eval N {{proc name {{}} {{return N}}; proc p {{}} {{{body}}}}}\n\
+                     catch {{N::p}} m; list $m $y"
+                );
+                let expected = format!("{} {y}", if result.is_empty() { "{}" } else { result });
+                assert_eq!(run(i, script.as_bytes()), expected.as_bytes(), "{body}");
+            });
+        }
+    }
+
     #[cfg(have_tommath)]
     #[test]
     fn if_elseif_else() {

@@ -1269,22 +1269,6 @@ fn cmd_interp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
-/// The standard library `parray` proc, defined on demand by `auto_load`.
-const PARRAY_SRC: &str = r#"proc ::parray {a {pattern *}} {
-    upvar 1 $a array
-    set maxl 0
-    foreach name [lsort [array names array $pattern]] {
-        if {[string length $name] > $maxl} {
-            set maxl [string length $name]
-        }
-    }
-    set maxl [expr {$maxl + [string length $a] + 2}]
-    foreach name [lsort [array names array $pattern]] {
-        set nameString [format %s(%s) $a $name]
-        puts stdout [format "%-*s = %s" $maxl $nameString $array($name)]
-    }
-}"#;
-
 /// `auto_load command` — there is no on-disk autoloader, but a few standard
 /// library procs are provided on demand (so e.g. `info body ::parray` works).
 /// Returns 1 if the command was made available, 0 otherwise.
@@ -1293,13 +1277,16 @@ fn cmd_auto_load(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // The shared `namespace tail` op (separator-run-aware, matching C).
     let simple = std::str::from_utf8(tcl_cmd_core::namespace::tail(name.as_bytes()))
         .expect("subslice of valid UTF-8");
-    let src = match simple {
-        "parray" => PARRAY_SRC,
-        // The entry in 8.6's `tclIndex`; from 9.0 the command is built in.
-        "timerate" if vm.runtime_version() == tcl_dialect::TclVersion::V8_6 => {
-            "namespace eval :: {namespace import ::tcl::unsupported::timerate}"
-        }
-        _ => return ok(Value::int(0)),
+    let version = vm.runtime_version();
+    // The entry in 8.6's `tclIndex`; from 9.0 the command is built in.
+    let timerate = (simple == "timerate" && version == tcl_dialect::TclVersion::V8_6)
+        .then_some("namespace eval :: {namespace import ::tcl::unsupported::timerate}");
+    let library = || {
+        let mut procs = crate::script_library::procs(version);
+        procs.find(|(name, _)| *name == simple).map(|(_, src)| src)
+    };
+    let Some(src) = timerate.or_else(library) else {
+        return ok(Value::int(0));
     };
     match vm.eval_source(src) {
         Ok(c) if c.code.is_ok() => ok(Value::int(1)),
@@ -1399,19 +1386,8 @@ fn cmd_expr(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         vm.pending.activation = Some(expression);
         return ok(Value::empty());
     }
-    match vm.eval_expr(&joined) {
-        // C's `Tcl_ExprObj` finishes with the same normalisation the compiled
-        // path gets from `INST_TRY_CVT_TO_NUMERIC`, which codegen already
-        // emits over `Statement::ExprEval`. Applying it here too makes the
-        // interpreted `expr` agree with the compiled one — without it an
-        // uncompilable `expr` handed back whatever object its last step
-        // produced, so `expr $e` for `$e` of `$h`, or of
-        // `entier($h)` where `$h` is `0x10`, answered `0x10` where every
-        // tclsh answers `16`.
-        Ok(v) => match crate::expr::cvt_to_numeric(v) {
-            Ok(nv) => ok(nv),
-            Err(e) => completion_from_tcl_error(e),
-        },
+    match vm.eval_expr_command(&joined) {
+        Ok(v) => ok(v),
         Err(e) => completion_from_tcl_error(e),
     }
 }
@@ -1560,6 +1536,8 @@ fn return_option_error(
 }
 
 /// The merged `-code` and `-level` words, each validated as C does.
+/// `-code return` is a normal completion one level further out
+/// (`TclMergeReturnOptions`).
 fn return_code_and_level(
     code_word: Option<&Value>,
     level_word: Option<&Value>,

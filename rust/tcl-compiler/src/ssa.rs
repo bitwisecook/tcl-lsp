@@ -276,8 +276,8 @@ pub struct SsaFunction {
     /// branch that only a merge placed for the call brings to it is not one,
     /// unless the call names the variable or may alias it.
     apparent_call_versions: HashSet<(Symbol, Version)>,
-    /// The merges placed only for such a call: nothing the source shows reads
-    /// them.
+    /// The merges placed only for such a call, or for an assignment that may
+    /// run another command: nothing the source shows reads them.
     call_merges: HashSet<(Symbol, Version)>,
     /// Reads of a cell another spelling of the same frame may have written
     /// ([`crate::cell_reads`]).
@@ -452,7 +452,8 @@ impl SsaFunction {
     /// base refresh of an element write, or the element fan of a dynamic-key
     /// / whole-array write — rather than a write the statement performs
     /// itself. Unused-variable / dead-store reporting skips these: the user
-    /// wrote one assignment, not one per fanned symbol.
+    /// wrote one assignment, not one per fanned symbol. A `set n` that may run
+    /// another command than the builtin still spells its write.
     #[must_use]
     pub fn is_synthetic_def(&self, block_name: &str, stmt_idx: i32, name: &str) -> bool {
         let Some(sym) = self.var_symbol(name) else {
@@ -465,7 +466,7 @@ impl SsaFunction {
             .values()
             .find(|b| b.name == block_name)
             .and_then(|b| b.statements.get(idx))
-            .is_some_and(|st| st.may_defs.contains(&sym))
+            .is_some_and(|st| st.may_defs.contains(&sym) && !spells_target(&st.statement, name))
     }
 
     /// The [`Symbol`] a variable name resolves to, if it was interned during
@@ -1039,6 +1040,56 @@ pub(crate) fn switch_may_defs(stmt: &Statement, registry: &CommandRegistry) -> V
     written.into_iter().collect()
 }
 
+/// Whether `stmt` assigns to `name` without reading it: a use of the name there
+/// says only that another command may run in its place.
+pub(crate) fn only_assigns(stmt: &Statement, name: &str, registry: &CommandRegistry) -> bool {
+    let mut scanner = VarReferenceScanner::for_registry(VarScanOptions::default(), registry);
+    spells_target(stmt, name)
+        && !uses_of(stmt, &mut scanner, registry)
+            .iter()
+            .any(|read| read == name)
+}
+
+/// Whether `stmt` is an assignment to `name` itself.
+fn spells_target(stmt: &Statement, name: &str) -> bool {
+    matches!(
+        stmt,
+        Statement::AssignConst { name: target, .. }
+            | Statement::AssignValue { name: target, .. }
+            | Statement::AssignExpr { name: target, .. }
+            | Statement::Incr { name: target, .. } if target == name
+    )
+}
+
+/// The names `stmt` may write or leave as they were in `func`: those of
+/// [`switch_may_defs`], and every name of a statement lowered from a builtin
+/// that may run another command (`set n 5` where the namespace has its own
+/// `set`, #3520), also in an arm of a `switch` kept whole.
+fn may_defs_in(func: &cfg::Function, stmt: &Statement, registry: &CommandRegistry) -> Vec<String> {
+    let mut names = switch_may_defs(stmt, registry);
+    if !func.knows_module_bindings || func.rebound_command_bindings.is_empty() {
+        return names;
+    }
+    let mut add = |stmt: &Statement| {
+        if matches!(
+            stmt,
+            Statement::AssignConst { .. }
+                | Statement::AssignValue { .. }
+                | Statement::AssignExpr { .. }
+                | Statement::Incr { .. }
+        ) && func.rebound_command_bindings.contains(&stmt.span())
+        {
+            names.extend(defs_of_with_registry(stmt, Some(registry)));
+        }
+    };
+    if matches!(stmt, Statement::Switch { .. }) {
+        crate::ir::for_each_statement_in(stmt, &mut add);
+    } else {
+        add(stmt);
+    }
+    names
+}
+
 /// The bases a statement with arm may-definitions refreshes only because it
 /// may write one of their elements: the array `set a(k) …` names in an
 /// opaque `switch` arm or `catch` body, where the statement states no write
@@ -1531,7 +1582,7 @@ struct PhiCandidates {
     nonlocal_names: FxHashSet<String>,
     defsites: FxHashMap<String, FxHashSet<BlockId>>,
     /// Those of `nonlocal_names` that only a call that [`may_read_any_name`]
-    /// reads.
+    /// reads, or an assignment that may run another command.
     merged_for_calls: FxHashSet<String>,
 }
 
@@ -1542,15 +1593,13 @@ fn nonlocal_names_and_defsites(
     elems: &ArrayElems,
     config: tcl_lexer::LexerConfig,
 ) -> PhiCandidates {
-    let mut scanner = VarReferenceScanner::with_config(
-        VarScanOptions {
-            include_var_read_roles: true,
-            recurse_cmd_substitutions: true,
-            include_reads_before_write: false,
-            element_qualified: true,
-        },
-        config,
-    );
+    let options = VarScanOptions {
+        include_var_read_roles: true,
+        recurse_cmd_substitutions: true,
+        include_reads_before_write: false,
+        element_qualified: true,
+    };
+    let mut scanner = VarReferenceScanner::with_config(options, config);
     let mut nonlocal_names: FxHashSet<String> = FxHashSet::default();
     let mut defsites: FxHashMap<String, FxHashSet<BlockId>> = FxHashMap::default();
     // Each script the CFG does not lower, with the names its block defines
@@ -1559,6 +1608,8 @@ fn nonlocal_names_and_defsites(
     // The arrays that a statement only checks, which count as read where a
     // definition reaches the block.
     let mut checked: Vec<(String, BlockId)> = Vec::new();
+    // The names an assignment keeps only because it may run another command.
+    let mut overwritten: FxHashSet<String> = FxHashSet::default();
 
     for bn in reachable {
         let Some(block) = func.blocks.get(bn) else {
@@ -1571,7 +1622,7 @@ fn nonlocal_names_and_defsites(
             // A name an opaque `switch`'s arms may write keeps the value it
             // held when no arm runs, so the statement reads it as well as
             // defining it.
-            let may_defs = switch_may_defs(stmt, registry);
+            let may_defs = may_defs_in(func, stmt, registry);
             let all_defs: Vec<String> = direct_defs.iter().chain(&may_defs).cloned().collect();
             for u in direct_uses
                 .iter()
@@ -1580,6 +1631,10 @@ fn nonlocal_names_and_defsites(
                 .chain(may_defs.iter().cloned())
             {
                 if defined_here.contains(&u) {
+                    continue;
+                }
+                if spells_target(stmt, &u) && !direct_uses.contains(&u) {
+                    overwritten.insert(u);
                     continue;
                 }
                 if only_checks_its_array(stmt, array_of(&u), registry) {
@@ -1639,7 +1694,10 @@ fn nonlocal_names_and_defsites(
     let ahead = blocks_ahead_of_unseen_code(func, reachable);
     let merged_for_calls: FxHashSet<String> = defsites
         .iter()
-        .filter(|(name, sites)| !nonlocal_names.contains(*name) && !sites.is_disjoint(&ahead))
+        .filter(|(name, sites)| {
+            !nonlocal_names.contains(*name)
+                && (overwritten.contains(*name) || !sites.is_disjoint(&ahead))
+        })
         .map(|(name, _)| name.clone())
         .collect();
     nonlocal_names.extend(merged_for_calls.iter().cloned());
@@ -3083,6 +3141,9 @@ fn reads_in_stmt(
             iterators, body, ..
         } => {
             for it in iterators {
+                if let Some(word) = &it.vars_word {
+                    reads.substituted.extend(scanner.scan_word(word, registry));
+                }
                 // A braced value word is literal list text — `foreach n {a $b
                 // c}` iterates the three characters `$b`, it does not read
                 // `b`. The name is still *recorded*, as `Quoted`: dropping it
@@ -3112,6 +3173,9 @@ fn reads_in_stmt(
         } => {
             reads.merge(reads_in_script(body, scanner, registry));
             for handler in handlers {
+                for word in handler.substituted_words() {
+                    reads.substituted.extend(scanner.scan_word(word, registry));
+                }
                 reads.merge(reads_in_script(&handler.body, scanner, registry));
             }
             if let Some(fb) = finally_body {
@@ -3674,6 +3738,7 @@ impl RenameWalk {
     fn rename_statement(
         &mut self,
         stmt: &Statement,
+        switch_may: &[String],
         frame: &mut RenameFrame,
         registry: &CommandRegistry,
         elems: &ArrayElems,
@@ -3733,8 +3798,7 @@ impl RenameWalk {
         let direct_defs = defs_of_with_registry(stmt, Some(registry));
         // The names an opaque `switch`'s arms may write are may-defs too: the
         // statement leaves each as it was when no arm runs.
-        let switch_may = switch_may_defs(stmt, registry);
-        let all_defs: Vec<String> = direct_defs.iter().chain(&switch_may).cloned().collect();
+        let all_defs: Vec<String> = direct_defs.iter().chain(switch_may).cloned().collect();
         let expanded = expand_defs(&all_defs, elems);
         // A fanned element def is a *may*-write — the dynamic-key /
         // whole-array write may have hit it: record a use of its prior version
@@ -3765,7 +3829,7 @@ impl RenameWalk {
         // same kind: where no arm writes the element, the array — or the
         // scalar the write would have raised on — holds what it held, so the
         // store before it is used too ([`refreshed_bases`]).
-        let may_bases = bases_refreshed_by(&switch_may);
+        let may_bases = bases_refreshed_by(switch_may);
         for var in switch_may.iter().cloned().chain(may_bases) {
             let sym = self.interner.intern(&var);
             if let std::collections::hash_map::Entry::Vacant(slot) = uses_map.entry(sym) {
@@ -3842,7 +3906,13 @@ impl RenameWalk {
         if let Some(block) = func.blocks.get(&bn) {
             let stmts: Vec<Statement> = block.statements.clone();
             for (index, stmt) in stmts.iter().enumerate() {
-                let info = self.rename_statement(stmt, frame, registry, elems);
+                let info = self.rename_statement(
+                    stmt,
+                    &may_defs_in(func, stmt, registry),
+                    frame,
+                    registry,
+                    elems,
+                );
                 // The versions held where the call runs, before the fresh
                 // ones it leaves are pushed below: the code it reaches may
                 // read each of them.
@@ -5598,6 +5668,7 @@ mod tests {
             span: Span::new(0, 20),
             iterators: vec![crate::ir::ForeachIterator {
                 vars: vec!["n".into()],
+                vars_word: None,
                 list_arg: "a $y c".into(),
                 list_braced: true,
             }],
@@ -5624,6 +5695,7 @@ mod tests {
             span: Span::new(0, 20),
             iterators: vec![crate::ir::ForeachIterator {
                 vars: vec!["n".into()],
+                vars_word: None,
                 list_arg: "a $y c".into(),
                 list_braced: false,
             }],
@@ -6251,19 +6323,18 @@ mod tests {
         );
     }
 
-    /// A nested command's **body** must not be read as a frame use, even
-    /// though a body written on a *statement* is. The difference is the
-    /// lowering: a statement's body becomes its own CFG block, so `lmap`'s
-    /// loop variable is defined where the body's reads are seen, while a
-    /// nested substitution gets no block at all — so its body's reads arrive
-    /// with none of its own definitions and `x` looks read-before-set.
+    /// A nested command's **body** is not substituted by the frame, although a
+    /// body written on a *statement* is. The difference is the lowering: a
+    /// statement's body becomes its own CFG block, so `lmap`'s loop variable
+    /// is defined where the body's reads are seen, while a nested
+    /// substitution gets no block at all. The loop may store its variable or,
+    /// over an empty list, leave it, so the effect call reads it by name
+    /// beside that write.
     #[test]
     fn body_word_of_a_nested_substitution_is_not_a_frame_read() {
         let uses = classified_call_uses("puts [join [lmap x $tainted {string toupper $x}] ,]");
-        assert!(
-            !uses.iter().any(|(name, _)| name == "x"),
-            "`lmap` binds its own loop variable; the frame never reads it: {uses:?}"
-        );
+        let x: Vec<_> = uses.iter().filter(|(name, _)| name == "x").collect();
+        assert_eq!(x, [&("x".to_owned(), UseClass::Name)], "{uses:?}");
     }
 
     /// A script a substitution runs in this frame — `catch`'s — shares the

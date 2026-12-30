@@ -53,7 +53,7 @@ pub(crate) fn root_frame_peers(
     ssa: &SsaFunction,
     registry: &CommandRegistry,
 ) -> HashSet<String> {
-    if !cfg.root_frame {
+    if !cfg.in_root_frame() {
         return HashSet::new();
     }
     let linked = crate::var_observability::root_link_targets(cfg, registry);
@@ -63,7 +63,7 @@ pub(crate) fn root_frame_peers(
 /// Those of [`root_frame_peers`] the body also spells absolutely.
 #[must_use]
 pub(crate) fn spelled_frame_peers(cfg: &CfgFunction, ssa: &SsaFunction) -> HashSet<String> {
-    if cfg.root_frame {
+    if cfg.in_root_frame() {
         peers_of(ssa, &[])
     } else {
         HashSet::new()

@@ -674,6 +674,7 @@ mod tests {
             values: HashMap::new(),
             executable_blocks: id_set(&cfg, &["entry", "t"]),
             executable_edges: HashSet::default(),
+            never_taken: HashSet::new(),
             constant_branches: vec![ConstantBranch {
                 block: "entry".into(),
                 span: Some(cond_span),
@@ -753,6 +754,7 @@ mod tests {
             values: HashMap::new(),
             executable_blocks: id_set(&cfg, &["entry", "e"]),
             executable_edges: HashSet::default(),
+            never_taken: HashSet::new(),
             constant_branches: vec![ConstantBranch {
                 block: "entry".into(),
                 span: Some(cond_span),
@@ -826,6 +828,7 @@ mod tests {
             values: HashMap::new(),
             executable_blocks: id_set(&cfg, &["entry", "e"]),
             executable_edges: HashSet::default(),
+            never_taken: HashSet::new(),
             constant_branches: vec![ConstantBranch {
                 block: "entry".into(),
                 span: Some(cond_span),
@@ -896,6 +899,7 @@ mod tests {
             values: HashMap::new(),
             executable_blocks: id_set(&cfg, &["entry", "mid", "inner_else"]),
             executable_edges: HashSet::default(),
+            never_taken: HashSet::new(),
             constant_branches: vec![
                 ConstantBranch {
                     block: "entry".into(),
@@ -999,6 +1003,7 @@ mod tests {
             executable_edges: HashSet::default(),
             // Only the SCCP-proved constant branch appears here —
             // the ConstSet lattice does not produce one.
+            never_taken: HashSet::new(),
             constant_branches: vec![ConstantBranch {
                 block: "mid".into(),
                 span: Some(folded_span),
@@ -1073,6 +1078,7 @@ mod tests {
             values,
             executable_blocks: id_set(&cfg, &["entry", "t", "e"]),
             executable_edges: HashSet::default(),
+            never_taken: HashSet::new(),
             constant_branches: Vec::new(),
         };
         let cu = compilation_unit(source, function_unit("::top", cfg, ssa, sccp));
@@ -1128,6 +1134,7 @@ mod tests {
             values: HashMap::new(),
             executable_blocks: id_set(&cfg, &["entry", "t"]),
             executable_edges: HashSet::default(),
+            never_taken: HashSet::new(),
             constant_branches: vec![ConstantBranch {
                 block: "entry".into(),
                 span: Some(cond_span),
@@ -1197,6 +1204,7 @@ mod tests {
             values: HashMap::new(),
             executable_blocks: id_set(&cfg, &["switch_probe_0", "arm_a"]),
             executable_edges: HashSet::default(),
+            never_taken: HashSet::new(),
             constant_branches: vec![ConstantBranch {
                 block: "switch_probe_0".into(),
                 span: Some(cond_span),

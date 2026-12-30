@@ -1,0 +1,71 @@
+ByteCode ::top, 12 instructions, 22 bytes, 7 literals, 0 variables
+  Literals:
+    0: "proc"
+    1: "in_foreach"
+    2: "x"
+    3: "foreach i $x {try {foo $i} on error {..."
+    4: "in_for"
+    5: ""
+    6: "for {set i 0} {$i < 3} {incr i} {try ..."
+  Instructions:
+    (0) push1 0	# "proc"
+    (2) push1 1	# "in_foreach"
+    (4) push1 2	# "x"
+    (6) push1 3	# "foreach i $x {try {foo $i} on error {..."
+    (8) invokeStk1 4	# proc
+    (10) pop
+    (11) push1 0	# "proc"
+    (13) push1 4	# "in_for"
+    (15) push1 5	# ""
+    (17) push1 6	# "for {set i 0} {$i < 3} {incr i} {try ..."
+    (19) invokeStk1 4	# proc
+    (21) done
+
+ByteCode ::in_for, 20 instructions, 40 bytes, 4 literals, 1 variables
+  Literals:
+    0: "0"
+    1: ""
+    2: "foo"
+    3: "3"
+  Local variables:
+    %v0: "i"
+  Instructions:
+    (0) push1 0	# "0"
+    (2) storeScalar1 %v0	# var "i"
+    (4) pop
+    (5) jump1 +25	# pc 30
+    (7) nop
+    (8) nop
+    (9) nop
+    (10) push1 2	# "foo"
+    (12) loadScalar1 %v0	# var "i"
+    (14) invokeStk1 2	# foo
+    (16) pop
+    (17) startCommand +12 1	# next cmd at pc 29, 1 cmds start here
+    (26) incrScalar1Imm %v0 +1	# var "i"
+    (29) pop
+    (30) loadScalar1 %v0	# var "i"
+    (32) push1 3	# "3"
+    (34) lt
+    (35) jumpTrue1 -28	# pc 7
+    (37) push1 1	# ""
+    (39) done
+
+ByteCode ::in_foreach, 10 instructions, 19 bytes, 2 literals, 2 variables
+  Literals:
+    0: "foo"
+    1: ""
+  Local variables:
+    %v0: "x"
+    %v1: "i"
+  Instructions:
+    (0) loadScalar1 %v0	# var "x"
+    (2) foreach_start 0
+    (7) push1 0	# "foo"
+    (9) loadScalar1 %v1	# var "i"
+    (11) invokeStk1 2	# foo
+    (13) pop
+    (14) foreach_step
+    (15) foreach_end
+    (16) push1 1	# ""
+    (18) done

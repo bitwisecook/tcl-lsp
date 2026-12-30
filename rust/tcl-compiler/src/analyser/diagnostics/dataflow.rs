@@ -50,7 +50,7 @@ mod ordered_links;
 mod ordered_scripts;
 mod other_frame_scripts;
 mod read_verdict;
-mod same_frame_links;
+pub(super) mod same_frame_links;
 
 pub(super) use ordered_guards::GuardCache;
 pub(crate) use other_frame_scripts::NamespaceVariables;
@@ -541,7 +541,7 @@ file; this call falls through to the 'unknown' handler."
     /// 3. **Cross-event vars** — for `pkgIndex.tcl` `$dir` and
     ///    iRules `::when::*` cross-event defs/imports, a write
     ///    in one event may be read in another at runtime.
-    /// 4. **Globals (`::`-prefixed)** — externally consumed.
+    /// 4. **Qualified names** — namespace variables, which other bodies read.
     /// 5. **Side-effecting stores** — only `AssignConst`,
     ///    `AssignValue` without `[`, and `AssignExpr` without a
     ///    command call are considered.  `Call.defs`, `Incr`, and
@@ -557,7 +557,6 @@ file; this call falls through to the 'unknown' handler."
     ) {
         use crate::def_use::DefKind;
         use crate::ir::Statement;
-        use crate::ir_helpers::expr_has_command;
         use std::fmt::Write as _;
         // A dynamic read (`[set $name]`, `subst $tmpl`) can observe *any*
         // store, so "this assignment is never read" is unprovable anywhere in
@@ -570,7 +569,9 @@ file; this call falls through to the 'unknown' handler."
         // name-level SSA mis-folds but that a read actually observes.
         let place_suppressed = self.place_suppressed_dead_stores(fu);
         for chain in fu.def_use.chains.values() {
-            if !is_unread(fu, chain) || chain.definition.kind != DefKind::Statement {
+            if !is_unread(fu, chain, self.registry.as_deref())
+                || chain.definition.kind != DefKind::Statement
+            {
                 continue;
             }
             let (var, version) = &chain.key;
@@ -581,8 +582,9 @@ file; this call falls through to the 'unknown' handler."
             if hidden_reads.contains(var) {
                 continue;
             }
-            // Globals (``::``-prefixed) are externally consumed.
-            if var.starts_with("::") {
+            // A qualified name is a namespace variable, which any other body
+            // may read.
+            if crate::naming::normalise_var_name(var).contains("::") {
                 continue;
             }
             // Interpreter-provided special variables (``auto_path``, ``env``,
@@ -663,7 +665,7 @@ file; this call falls through to the 'unknown' handler."
                     }
                 }
                 Statement::AssignExpr { expr, .. } => {
-                    if expr_has_command(expr) {
+                    if crate::ir_helpers::expr_has_command(expr) {
                         continue;
                     }
                 }
@@ -883,7 +885,9 @@ file; this call falls through to the 'unknown' handler."
             std::collections::HashMap::new();
         let observed_by_unseen_calls = names_observed_by_unseen_calls(fu);
         for chain in fu.def_use.chains.values() {
-            if !is_unread(fu, chain) || chain.definition.kind != DefKind::Statement {
+            if !is_unread(fu, chain, self.registry.as_deref())
+                || chain.definition.kind != DefKind::Statement
+            {
                 continue;
             }
             let (var, version) = &chain.key;
@@ -914,11 +918,9 @@ file; this call falls through to the 'unknown' handler."
             }
             // Only emit when no other SSA version of this var is
             // live — the W220 path handles overwritten cases.
-            let any_other_live = fu
-                .def_use
-                .chains
-                .iter()
-                .any(|(k, c)| k.0 == *var && k.1 != *version && !is_unread(fu, c));
+            let any_other_live = fu.def_use.chains.iter().any(|(k, c)| {
+                k.0 == *var && k.1 != *version && !is_unread(fu, c, self.registry.as_deref())
+            });
             if any_other_live {
                 continue;
             }
@@ -1019,7 +1021,9 @@ file; this call falls through to the 'unknown' handler."
         // chain in def_use, bucket by block.
         let mut dead_idx: FxHashMap<&str, FxHashSet<usize>> = FxHashMap::default();
         for chain in fu.def_use.chains.values() {
-            if !is_unread(fu, chain) || chain.definition.kind != DefKind::Statement {
+            if !is_unread(fu, chain, self.registry.as_deref())
+                || chain.definition.kind != DefKind::Statement
+            {
                 continue;
             }
             let Ok(idx) = usize::try_from(chain.definition.statement_index) else {
@@ -1209,7 +1213,7 @@ file; this call falls through to the 'unknown' handler."
                 .def_use
                 .chains
                 .iter()
-                .any(|(k, c)| k.0 == *param && !is_unread(fu, c));
+                .any(|(k, c)| k.0 == *param && !is_unread(fu, c, self.registry.as_deref()));
             if any_live {
                 continue;
             }
@@ -2592,14 +2596,30 @@ fn match_ipv6_candidate(bytes: &[u8], start: usize) -> Option<usize> {
 }
 
 /// Whether nothing the source shows reads the definition: it has no use, or
-/// only merges that a call to unseen code needs.
+/// only writes over it that may run another command than the builtin, and the
+/// merges that those or a call to unseen code need.
 fn is_unread(
     fu: &crate::compilation_unit::FunctionUnit,
     chain: &crate::def_use::DefUseChain,
+    registry: Option<&tcl_registry::CommandRegistry>,
 ) -> bool {
+    let is_overwritten = |site: &crate::def_use::UseSite| {
+        let Ok(index) = usize::try_from(site.statement_index) else {
+            return false;
+        };
+        let registry = registry.unwrap_or_else(|| tcl_registry::default_registry());
+        let block = fu.cfg.block_by_name(&site.block);
+        block
+            .and_then(|block| block.statements.get(index))
+            .filter(|stmt| fu.cfg.rebound_command_bindings.contains(&stmt.span()))
+            .is_some_and(|stmt| crate::ssa::only_assigns(stmt, &chain.key.0, registry))
+    };
     chain.uses.iter().all(|site| {
-        site.kind == crate::def_use::UseKind::PhiIncoming
-            && fu.ssa.is_call_merge(&site.variable, site.phi_version)
+        if site.kind == crate::def_use::UseKind::PhiIncoming {
+            fu.ssa.is_call_merge(&site.variable, site.phi_version)
+        } else {
+            is_overwritten(site)
+        }
     })
 }
 

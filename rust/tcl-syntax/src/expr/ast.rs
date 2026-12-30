@@ -470,13 +470,18 @@ pub fn fixed_string_operand(text: &str) -> Option<&str> {
 const SUBSTITUTED_WORD_PREFIX: &str = "[expr \"";
 /// Its suffix.
 const SUBSTITUTED_WORD_SUFFIX: &str = "\"]";
+/// A bare `"` of the word inside it. An octal escape ends at three digits in
+/// every release; before 8.6 `\x` takes every hex digit after it, so `\x22b`
+/// is `+`.
+const ESCAPED_QUOTE: &str = "\\042";
 
 impl ExprNode {
     /// The condition C compiles for a word that is not a simple word
     /// (`TclCompileExprWords`): the word is substituted and its value is
     /// evaluated as an expression, which is `[expr "<word>"]`. `word` is the
     /// word's spelling without its own quotes; a bare `"` in it is written
-    /// `\x22` so [`Self::substituted_word_source`] can recover the word.
+    /// [`ESCAPED_QUOTE`] so [`Self::substituted_word_source`] can recover the
+    /// word.
     #[must_use]
     pub fn substituted_word(word: &str) -> Self {
         let mut text = String::with_capacity(word.len() + 10);
@@ -495,7 +500,7 @@ impl ExprNode {
                 '[' => depth += 1,
                 ']' => depth = depth.saturating_sub(1),
                 '"' if depth == 0 => {
-                    text.push_str("\\x22");
+                    text.push_str(ESCAPED_QUOTE);
                     continue;
                 }
                 _ => {}
@@ -521,7 +526,22 @@ impl ExprNode {
         let word = text
             .strip_prefix(SUBSTITUTED_WORD_PREFIX)?
             .strip_suffix(SUBSTITUTED_WORD_SUFFIX)?;
-        Some(word.replace("\\x22", "\""))
+        let mut source = String::with_capacity(word.len());
+        let mut rest = word;
+        while let Some(at) = rest.find('\\') {
+            source.push_str(&rest[..at]);
+            rest = &rest[at..];
+            if let Some(after) = rest.strip_prefix(ESCAPED_QUOTE) {
+                source.push('"');
+                rest = after;
+            } else {
+                let pair: usize = rest.chars().take(2).map(char::len_utf8).sum();
+                source.push_str(&rest[..pair]);
+                rest = &rest[pair..];
+            }
+        }
+        source.push_str(rest);
+        Some(source)
     }
 
     /// Whether this is an operation C Tcl folds at compile time when its
@@ -571,6 +591,7 @@ impl ExprNode {
             Self::String { text, .. } => {
                 text.starts_with('{') || !(text.contains('$') || text.contains('['))
             }
+            Self::CompiledWord { text, braced } => *braced || !text.contains(['$', '[']),
             Self::Binary { left, right, .. } => left.is_constant() && right.is_constant(),
             Self::Unary { operand, .. } => operand.is_constant(),
             Self::Ternary {
@@ -578,6 +599,24 @@ impl ExprNode {
                 true_branch,
                 false_branch,
             } => condition.is_constant() && true_branch.is_constant() && false_branch.is_constant(),
+            _ => false,
+        }
+    }
+
+    /// Whether the value of an `expr` this is the whole of is returned as an
+    /// operator left it. Any other is read as a number once more, and a
+    /// choice is when either of its results would be (`CompileExprTree`'s
+    /// `convert`): `1 ? 0x10 ** 1 : 1 + 1` is `0x10` under tclsh 8.5 to 9.1,
+    /// and `1 ? 0x10 ** 1 : 0` is `16`.
+    #[must_use]
+    pub fn is_computed(&self) -> bool {
+        match self {
+            Self::Binary { .. } | Self::Unary { .. } => true,
+            Self::Ternary {
+                true_branch,
+                false_branch,
+                ..
+            } => true_branch.is_computed() && false_branch.is_computed(),
             _ => false,
         }
     }

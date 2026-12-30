@@ -242,7 +242,7 @@ pub(super) fn statement_links(
             if !facts.traits.contains(Traits::CREATES_SCOPE_ALIAS) {
                 continue;
             }
-            let mut links = Links::new(fu.cfg.root_frame);
+            let mut links = Links::new(fu.cfg.in_root_frame());
             for alias in facts
                 .state_transitions
                 .declared()

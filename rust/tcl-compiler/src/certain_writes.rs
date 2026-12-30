@@ -253,8 +253,9 @@ fn solve(
         return each(Existence::MayBound);
     }
     let ssa = crate::ssa::build_ssa_for_entry(&cfg, registry, config, None);
+    let mutations = crate::command_binding::scan_module_command_mutations(&module, registry);
     let solved = crate::taint::solve_constants(
-        &module,
+        (&module, &mutations),
         (&cfg, &ssa),
         &(HashMap::new(), places.clone()),
         registry,

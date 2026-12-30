@@ -516,7 +516,7 @@ pub fn collect_opaque_callee_name_args(
             if stmt.synthetic_marker() == Some(crate::ir::SyntheticMarker::ScriptLinks) {
                 // In the root frame the read asks what a link reaches.
                 let links = crate::var_observability::script_links(stmt)
-                    .filter(|(_, flag)| !cfg.root_frame || flag.is_traced())
+                    .filter(|(_, flag)| !cfg.in_root_frame() || flag.is_traced())
                     .map(|(name, _)| name.to_owned());
                 out.extend(links.filter(|name| is_literal_var_name(name)));
                 continue;
@@ -2750,6 +2750,13 @@ fn scan_control_flow_statement(
 ) {
     use crate::ir::Statement;
     let ScanCtx { params, .. } = ctx;
+    // A name computed at run time may be a global, or a parameter the body
+    // returns as it was passed.
+    if crate::dynamic_names::binds_a_computed_list(stmt) {
+        facts.writes_global = true;
+        facts.mark_impure();
+        facts.effect_writes |= EffectRegion::UNKNOWN_STATE;
+    }
     match stmt {
         Statement::If {
             clauses, else_body, ..

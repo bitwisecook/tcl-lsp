@@ -538,19 +538,39 @@ pub fn run_passes(ctx: &mut PassContext<'_>, cu: &CompilationUnit, passes: &[Pas
         }
     }
     drop_non_ascii_folds(ctx);
+    drop_shared_script_edits(ctx, &cu.ir_module);
     drop_rewrites_beside_quoted_names(ctx, cu);
     drop_rewrites_outside_the_source(&mut ctx.optimisations, cu.source.len());
 }
 
-/// Drop each rewrite `wrong` picks. A group goes as one.
-fn drop_rewrites(optimisations: &mut Vec<Optimisation>, wrong: impl Fn(&Optimisation) -> bool) {
-    let groups: HashSet<u32> = optimisations
-        .iter()
-        .filter(|opt| wrong(opt))
-        .filter_map(|opt| opt.group)
-        .collect();
-    optimisations
-        .retain(|opt| !wrong(opt) && opt.group.is_none_or(|group| !groups.contains(&group)));
+/// Drop each rewrite inside a script the inliner copied from a procedure
+/// (`proc w {} {uplevel 1 {puts $n}}`) into one that calls it: the script is
+/// written once and runs for every caller, and what one caller proves of it
+/// need not hold for the next. A group goes as one.
+fn drop_shared_script_edits(ctx: &mut PassContext<'_>, module: &IrModule) {
+    let mut shared: Vec<tcl_lexer::Span> = Vec::new();
+    let bodies = module.procedures.values().map(|procedure| &procedure.body);
+    for body in bodies.chain([&module.top_level]) {
+        crate::ir::for_each_statement(body, &mut |stmt| {
+            if let crate::ir::Statement::Block { span, body, .. } = stmt {
+                shared.extend(
+                    body.statements
+                        .iter()
+                        .map(crate::ir::Statement::span)
+                        .filter(|inner| inner.start() < span.start() || inner.end() > span.end()),
+                );
+            }
+        });
+    }
+    if shared.is_empty() {
+        return;
+    }
+    drop_rewrites(&mut ctx.optimisations, |opt| {
+        !opt.hint_only
+            && shared
+                .iter()
+                .any(|inner| opt.span.start() < inner.end() && inner.start() < opt.span.end())
+    });
 }
 
 /// Drop each rewrite of text that is not in the source: a pass found it in a
@@ -558,6 +578,17 @@ fn drop_rewrites(optimisations: &mut Vec<Optimisation>, wrong: impl Fn(&Optimisa
 /// where it runs (#3289).
 pub(super) fn drop_rewrites_outside_the_source(optimisations: &mut Vec<Optimisation>, len: usize) {
     drop_rewrites(optimisations, |opt| opt.span.end() as usize > len);
+}
+
+/// Drop the rewrites `unwanted` picks, each with its whole group.
+fn drop_rewrites(optimisations: &mut Vec<Optimisation>, unwanted: impl Fn(&Optimisation) -> bool) {
+    let groups: HashSet<u32> = optimisations
+        .iter()
+        .filter(|opt| unwanted(opt))
+        .filter_map(|opt| opt.group)
+        .collect();
+    optimisations
+        .retain(|opt| !unwanted(opt) && opt.group.is_none_or(|group| !groups.contains(&group)));
 }
 
 /// Whether a word has to quote `name` to spell it. A computed one (`[f $x]`)

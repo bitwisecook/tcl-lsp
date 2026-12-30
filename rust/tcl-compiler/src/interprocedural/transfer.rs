@@ -1361,7 +1361,8 @@ impl<'a> ModuleProcedures<'a> {
                     | SyntheticMarker::GlobalFrameOpaque
                     | SyntheticMarker::ArmWrites
                     | SyntheticMarker::PassedNames
-                    | SyntheticMarker::ScriptLinks,
+                    | SyntheticMarker::ScriptLinks
+                    | SyntheticMarker::FrameLink,
                 ) => return None,
                 Some(_) => {}
                 None => {
