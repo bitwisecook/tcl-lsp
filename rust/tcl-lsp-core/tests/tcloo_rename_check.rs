@@ -628,3 +628,15 @@ fn a_variable_in_a_method_body_on_one_line() {
     let late = "oo::define C method late {} {upvar 0 cnt al; incr al; puts $cnt}\n[C new] late\n";
     refused(&format!("{class}{late}"), "fresh", "line 5");
 }
+
+#[test]
+fn a_computed_call_on_a_variable_that_gets_an_object_twice() {
+    let program = "oo::class create C {method |work {} {puts w}}\n\
+                   oo::class create E {method go {} {puts e}}\n\
+                   set o [C new]\nforeach m {work} {$o $m}\nset o [E new]\n$o go\n";
+    refused(program, "wait", "line 4");
+    let program = "oo::class create C {method |work {} {puts w}}\n\
+                   oo::class create E {method ~work {} {puts e}}\n\
+                   set o [E new]\nforeach m {~work} {$o $m}\n[C new] work\n";
+    changes(program, "work", "wait");
+}

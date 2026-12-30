@@ -412,6 +412,20 @@ impl<'p> Scan<'p, '_> {
         uses
     }
 
+    /// Whether the statement calls a computed method on an object that is known
+    /// by a class without the renamed one.
+    pub(super) fn computed_call_elsewhere(&self, statement: &Statement) -> bool {
+        let command = &statement.command;
+        let is_computed = command.argv.get(1).is_some_and(|token| {
+            token.kind != TokenType::Str && is_dynamic_word(Self::word(statement, 1))
+        });
+        matches!(self.program.target.kind, Kind::Method(_))
+            && statement.definition.is_none()
+            && is_computed
+            && is_object_word(command.argv[0].kind)
+            && !self.computed_uses(statement).contains(&1)
+    }
+
     /// The words of a definition statement that name something of the renamed
     /// kind.
     fn definition_names(&self, definition: &Definition, words: usize) -> Vec<usize> {

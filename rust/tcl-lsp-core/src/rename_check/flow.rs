@@ -144,7 +144,31 @@ impl<'p, 'a> Flow<'p, 'a> {
             flow.add_file(file);
         }
         flow.add_unknown_names();
+        flow.add_doubtful_calls();
         flow
+    }
+
+    /// `$o $m`, where not every value of `o` has the class that is known.
+    fn add_doubtful_calls(&mut self) {
+        let mut found = Vec::new();
+        for (index, file) in self.program.files.iter().enumerate() {
+            let scan = Scan {
+                program: self.program,
+                file,
+            };
+            for (at, statement) in file.statements.iter().enumerate() {
+                let command = &statement.command;
+                if scan.computed_call_elsewhere(statement)
+                    && !self.is_certain(index, command.name(), command.span.start())
+                {
+                    found.push(Node::Word(index, at, 1));
+                }
+            }
+        }
+        for word in found {
+            self.uses = true;
+            self.add(word, Node::Used);
+        }
     }
 
     fn add_callables(&mut self, index: usize) {
