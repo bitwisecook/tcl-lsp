@@ -254,7 +254,7 @@ fn try_rewrite_assign_expr(
     if !expr_uses_shadowed_mathfunc(expr, procedures)
         && let Some(folded) = fold_on_the_route(ctx, expr)
     {
-        let original = crate::expr_ast::render_expr(expr);
+        let original = crate::expr_ast::render_result_expr(expr);
         if folded != original.trim() {
             // Safe-word check: the folded value must inline as a
             // bare argument to `set`. Numbers and safe identifiers
@@ -284,7 +284,7 @@ fn try_rewrite_assign_expr(
     // simpler forms (`$x + 0` → `$x`) while strength-reduction
     // produces same-complexity rewrites (`$x ** 2` → `$x * $x`).
     // Running instcombine first keeps the categorisation stable.
-    let rendered_expr = crate::expr_ast::render_expr(expr);
+    let rendered_expr = crate::expr_ast::render_result_expr(expr);
     let (simplified, inst_changed) =
         instcombine_expr_typed(&rendered_expr, false, numeric, ctx.dialect);
     if inst_changed {
@@ -343,7 +343,7 @@ fn try_rewrite_return_expr(
         return;
     }
 
-    let rendered = crate::expr_ast::render_expr(expr);
+    let rendered = crate::expr_ast::render_result_expr(expr);
     let (simplified, inst_changed) = instcombine_expr_typed(&rendered, false, numeric, ctx.dialect);
     if inst_changed {
         ctx.report(Optimisation::new(
@@ -442,7 +442,7 @@ fn try_rewrite_expr(
         // command so we look at the `ExprNode::Command`-free
         // fallback — render the parsed expression back to text and
         // use that as the baseline.
-        let original = crate::expr_ast::render_expr(expr);
+        let original = crate::expr_ast::render_result_expr(expr);
         if folded == original.trim() {
             return;
         }
