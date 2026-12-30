@@ -170,6 +170,28 @@ fn compiler_check_memo_matches_uncached_graphops() {
     );
 }
 
+/// The part of `graphops.tcl` in which the two paths once read the writes after
+/// a computed `upvar` in different orders and disagreed on T100.
+#[test]
+fn compiler_check_memo_matches_uncached_after_a_computed_upvar() {
+    crate::common::install_surfaces();
+    let dialect = "tcl8.6";
+    let src = "namespace eval ::op {}\n\
+               proc ::op::cut {G Uvar param} {\n\
+               upvar $Uvar U\n\
+               set max $param\n\
+               foreach v [$G nodes] {}\n\
+               set value $max\n\
+               if {$value > $param} {}\n\
+               }\n";
+    let db = TclDatabase::default();
+    let file = SourceFile::new(&db, src.to_owned(), dialect.to_owned(), None);
+    let got = compiler_check_diagnostics(&db, file, default_config(&db));
+    let registry = db.registry(dialect);
+    let want = compiler_check_diagnostics_uncached(src, registry.facts(), dialect, None, None);
+    assert_eq!(got.checks, want.checks);
+}
+
 /// Compare returned reports for the exact #2243 input. Agreement alone does
 /// not establish source-read coverage; the separate audit records that limit.
 #[test]

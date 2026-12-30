@@ -75,7 +75,7 @@ pub(in super::super) fn emit_branch_condition_warnings<S: std::hash::BuildHasher
                 source,
                 hit.variable.as_ref()?,
                 *condition_base,
-                ctx.registry,
+                (ctx.registry, ctx.source),
                 ctx.taints,
             );
         }

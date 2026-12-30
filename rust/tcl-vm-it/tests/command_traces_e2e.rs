@@ -1011,6 +1011,7 @@ fn vectors_match_real_tclsh() {
 
 #[test]
 fn command_trace_rename_and_retirement_match_all_five_native_engines() {
+    crate::install_surfaces();
     const SOURCE: &str = "set log {}\nproc cb {old new op} {lappend ::log [list $old $new $op]}\nproc p {} {return OLD}\ntrace add command p {rename delete} cb\nrename p moved\nrename moved {}\nputs $log\n";
     const EXPECTED: &str = "{::p ::moved rename} {::moved {} delete}";
     crate::install_surfaces();
@@ -1045,6 +1046,7 @@ fn jim_command_traces_are_explicitly_unsupported() {
 // Tcl 9.0.5 trace.test 40.2 and 42.1–42.5.
 #[test]
 fn leave_traces_see_the_command_result_even_after_self_removal() {
+    crate::install_surfaces();
     let got = vm_output(
         r"
         set log {}
@@ -1075,6 +1077,7 @@ fn leave_traces_see_the_command_result_even_after_self_removal() {
 
 #[test]
 fn leave_traces_preserve_result_and_return_options() {
+    crate::install_surfaces();
     let got = vm_output(
         r#"
         proc noise args {

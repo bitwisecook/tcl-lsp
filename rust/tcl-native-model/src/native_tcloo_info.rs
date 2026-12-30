@@ -104,44 +104,6 @@ impl NativeTclooVariableInfoProtocol {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn variable_info_flags_keep_exact_cstring_and_release_arity_separate() {
-        // Source proof: naming.tcloo.variable-info-option-order
-        // docs/design/analysis/name-resolution-proofs/variable-info-option-order.md
-        for version in TclVersion::ALL {
-            let selected =
-                NativeTclooVariableInfoProtocol::select(InvocationDialect::for_version(version));
-            assert_eq!(selected.is_some(), version >= TclVersion::V8_6);
-            let Some(selected) = selected else {
-                continue;
-            };
-            assert!(selected.accepts_count(1));
-            assert_eq!(selected.accepts_count(2), version >= TclVersion::V9_0);
-            assert!(!selected.accepts_count(0));
-            assert!(!selected.accepts_count(3));
-            if version >= TclVersion::V9_0 {
-                assert!(selected.private_option(b"-private\0\xff").unwrap());
-                for option in [b"-priv".as_slice(), b"-private\xc0\x80", b"-private\xff"] {
-                    assert!(selected.private_option(option).is_err());
-                }
-                let error = selected.private_option(b"-bad\xff\0TAIL").unwrap_err();
-                assert_eq!(
-                    error.message_bytes(),
-                    b"option \"-bad\xff\" is not exactly \"-private\""
-                );
-            }
-        }
-        let jim = InvocationDialect::of_profile(
-            crate::test_profiles::resolve_environment("jim").unit_profile(),
-        );
-        assert!(NativeTclooVariableInfoProtocol::select(jim).is_none());
-    }
-}
-
 /// One option accepted by Tcl 9.0's `info object properties` and
 /// `info class properties` operations.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -227,5 +189,43 @@ impl InfoOoSubcommands {
             .ok_or_else(|| {
                 tcl_cmd_core::ensemble::unknown_subcommand_message(&self.names, word, true, b"")
             })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn variable_info_flags_keep_exact_cstring_and_release_arity_separate() {
+        // Source proof: naming.tcloo.variable-info-option-order
+        // docs/design/analysis/name-resolution-proofs/variable-info-option-order.md
+        for version in TclVersion::ALL {
+            let selected =
+                NativeTclooVariableInfoProtocol::select(InvocationDialect::for_version(version));
+            assert_eq!(selected.is_some(), version >= TclVersion::V8_6);
+            let Some(selected) = selected else {
+                continue;
+            };
+            assert!(selected.accepts_count(1));
+            assert_eq!(selected.accepts_count(2), version >= TclVersion::V9_0);
+            assert!(!selected.accepts_count(0));
+            assert!(!selected.accepts_count(3));
+            if version >= TclVersion::V9_0 {
+                assert!(selected.private_option(b"-private\0\xff").unwrap());
+                for option in [b"-priv".as_slice(), b"-private\xc0\x80", b"-private\xff"] {
+                    assert!(selected.private_option(option).is_err());
+                }
+                let error = selected.private_option(b"-bad\xff\0TAIL").unwrap_err();
+                assert_eq!(
+                    error.message_bytes(),
+                    b"option \"-bad\xff\" is not exactly \"-private\""
+                );
+            }
+        }
+        let jim = InvocationDialect::of_profile(
+            crate::test_profiles::resolve_environment("jim").unit_profile(),
+        );
+        assert!(NativeTclooVariableInfoProtocol::select(jim).is_none());
     }
 }

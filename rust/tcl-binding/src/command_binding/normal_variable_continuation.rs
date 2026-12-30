@@ -44,7 +44,7 @@ impl SourceInvocationBinding {
             &mut self.normal_variable_continuation,
             &other.normal_variable_continuation,
         ) {
-            (Some(left), Some(right)) => Arc::make_mut(left).join(right),
+            (Some(left), Some(right)) => Arc::make_mut(left).join_same_command(right),
             _ => self.normal_variable_continuation = None,
         }
     }
@@ -98,7 +98,7 @@ impl SourceCommandBindings {
         self.normal_variable_continuations
             .entry(site)
             .and_modify(|old| match (old.as_mut(), continuation.as_ref()) {
-                (Some(old), Some(incoming)) => Arc::make_mut(old).join(incoming),
+                (Some(old), Some(incoming)) => Arc::make_mut(old).join_same_command(incoming),
                 _ => *old = None,
             })
             .or_insert(continuation);
@@ -147,7 +147,7 @@ impl SourceCommandBindings {
             .entry(site)
             .and_modify(|old| {
                 if let Some(old) = old {
-                    Arc::make_mut(old).join(&continuation);
+                    Arc::make_mut(old).join_same_command(&continuation);
                 }
             })
             .or_insert(Some(continuation));
@@ -176,7 +176,7 @@ impl SourceCommandBindings {
             *retained = None;
         } else if let (Some(retained), Some(normal)) = (retained.as_mut(), outcomes.normal.as_ref())
         {
-            Arc::make_mut(retained).join(&normal.source_variables);
+            Arc::make_mut(retained).join_same_command(&normal.source_variables);
         } else {
             *retained = None;
         }

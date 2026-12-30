@@ -106,6 +106,14 @@ impl PartialEq for ModuleRealmMemo {
 impl Eq for ModuleRealmMemo {}
 
 impl RetainedSourceModuleBindings {
+    /// The analyser settings that the source was compiled with.
+    #[must_use]
+    pub fn analyser_source_settings(
+        &self,
+    ) -> Option<&tcl_model::input::OriginalAnalyserSourceSettings> {
+        self.entry.analyser_source_settings.as_deref()
+    }
+
     /// Whether `name` reaches only a document-declared command in the
     /// module's observed command world
     /// ([`ModuleCommandBindings::names_only_a_declared_command`]).

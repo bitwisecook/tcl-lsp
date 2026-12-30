@@ -239,6 +239,42 @@ fn msgcat_requires_from_each_releases_own_library() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// #3621: `TCL_LIBRARY` alone is enough to require and run tcltest.
+#[test]
+fn tcltest_requires_from_the_library_tcl_library_names() {
+    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let dir = scratch("tcltest");
+    let script = write(
+        &dir.join("sum.tcl"),
+        "puts [package require tcltest]\n\
+         tcltest::test sum-1 {adds} {expr {1 + 1}} 2\n\
+         tcltest::cleanupTests\n",
+    );
+    for (version, release, tcltest) in [
+        (TclVersion::V8_4, "8.4", "2.2.11"),
+        (TclVersion::V8_5, "8.5", "2.3.8"),
+        (TclVersion::V8_6, "8.6", "2.5.11"),
+        (TclVersion::V9_0, "9.0", "2.6.1"),
+        (TclVersion::V9_1, "9.1", "2.6.0"),
+    ] {
+        let Some(tree) = locate_source_tree(&repo_root, version, None).expect("source tree lookup")
+        else {
+            eprintln!("skipping {release}: no Tcl {release} source tree available");
+            continue;
+        };
+        assert_eq!(
+            run(release, Some(&tree.library_dir()), &script, &[]),
+            (
+                format!("{tcltest}\nsum.tcl:\tTotal\t1\tPassed\t1\tSkipped\t0\tFailed\t0\n"),
+                String::new(),
+                0
+            ),
+            "{release}"
+        );
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// #3483: 9.0 and 9.1 load `foreachLine`, `readFile` and `writeFile` from
 /// their own library.
 #[test]

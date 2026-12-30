@@ -16,20 +16,29 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Creating classes and objects: the command publication, `oo_make_class`, the `create`/`new`/`createWithNamespace` factory and the instance namespace.
+//! Creating classes and objects: the command publication, the `create`/`new`/`createWithNamespace` factory and the instance namespace.
 
 use super::super::{
-    method_invocation, native_context, native_method_cache, wrong_args, CallStep, Class, DefTarget,
+    method_invocation, native_context, native_method_cache, wrong_args, CallStep, Class,
     MethodInvocation, Object, ObjectPublication, OriginalObjectPublication,
 };
 use crate::interp::{Code, Command, Interp};
 use crate::namespace::NsId;
-use crate::obj;
 use crate::obj::TclObj;
 use tcl_core_types::OoId;
 use tcl_native_model::native_tcloo_method_definition::{
     NativeTclooMethodPayloadType, NativeTclooMethodReportRole,
 };
+
+/// The namespace an object numbered `number` has unless a script names one.
+fn object_namespace_name(number: u64) -> Vec<u8> {
+    format!("::oo::Obj{number}").into_bytes()
+}
+
+fn empty_name(interp: &mut Interp, kind: &[u8]) -> Code {
+    let message = [kind, b" name must not be empty"].concat();
+    interp.error_with_code(&message, b"TCL OO EMPTY_NAME")
+}
 
 impl Interp {
     /// Select and validate one actual object-command publication before allocation.
@@ -70,7 +79,7 @@ impl Interp {
                     ));
                 }
             };
-            return Err(self.error(&message));
+            return Err(self.error_with_code(&message, b"TCL OO OVERWRITE_OBJECT"));
         }
         let report = self.namespaces().command_fqn_at(namespace, &simple);
         Ok(ObjectPublication {
@@ -78,82 +87,6 @@ impl Interp {
             simple,
             report,
         })
-    }
-
-    /// Create a class at its selected slot, running its optional definition script.
-    pub(in super::super) fn oo_make_class(
-        &mut self,
-        publication: ObjectPublication,
-        script: Option<*mut TclObj>,
-    ) -> Code {
-        let scope =
-            match crate::interp::native_operation_currency::NativeOperationScope::enter(self) {
-                Ok(scope) => scope,
-                Err(error) => return self.report_cmd_error(error.into()),
-            };
-        let fqn = &publication.report;
-        let object = self.oo.borrow_mut().allocate(fqn.to_vec());
-        let (object_root, class_root) = {
-            let oo = self.oo.borrow();
-            (oo.object_root, oo.class_root)
-        };
-        self.oo.borrow_mut().classes.insert(
-            object,
-            Class {
-                supers: object_root.into_iter().collect(),
-                ..Class::default()
-            },
-        );
-        // A class is also an object (an instance of `::oo::class`), so it can
-        // carry its own methods (`oo::define … self method`) — the TclOO
-        // classes-as-objects model.
-        let var_ns = self.fresh_native_oo_namespace();
-        native_context::install_object_helpers(self, var_ns);
-        let creation_id = self.oo_next_id();
-        self.oo.borrow_mut().objects.insert(
-            object,
-            Object::new(
-                class_root.expect("TclOO class root installed"),
-                var_ns,
-                creation_id,
-            ),
-        );
-        let original = match OriginalObjectPublication::capture(self, object, scope.currency()) {
-            Ok(original) => original,
-            Err(error) => return self.oo_refused_publication(object, error),
-        };
-        self.bind_command_replacement(
-            publication.namespace,
-            &publication.simple,
-            Command::OoObject(object),
-        );
-        let continued = original
-            .check(self, scope.currency())
-            .and_then(|()| self.oo_register_my(object));
-        if let Err(error) = continued {
-            return self.oo_refused_publication(object, error);
-        }
-        if let Some(script) = script {
-            let code = self.oo_define_body(DefTarget::Class(object), script, None);
-            if code != Code::Ok {
-                // Roll back a failed definition so the name frees up (C destroys
-                // a partially-created class whose definition script errors).
-                self.mark_original_oo_record_torn_down(object);
-                self.retire_original_oo_class_record(object);
-                let _ = self.retire_native_properties(object);
-                self.retire_original_oo_object_record(object);
-                self.retire_oo_command_identity(object);
-                self.oo.borrow_mut().names.remove(&object);
-                self.delete_namespace_by_id(var_ns);
-                return if self.check_entered_native_operation().is_err() {
-                    Code::Error
-                } else {
-                    code
-                };
-            }
-        }
-        self.set_result(obj::new_string_bytes(fqn));
-        Code::Ok
     }
 
     /// Whether `method` is a factory built-in `class` answers. The metaclass
@@ -200,7 +133,6 @@ impl Interp {
         if !self.class_factory_applies(class, method, block_unexported) {
             return None;
         }
-        let is_meta = Some(class) == self.oo.borrow().class_root;
         // The words that reached the factory, as a usage message repeats them.
         let usage = |interp: &mut Interp, operands: &[u8]| match original_argv {
             Some(words) => interp.wrong_args_for_prefix(
@@ -225,7 +157,7 @@ impl Interp {
                     b"new" => {
                         let invocation = oo_checked!(interp, invocation(interp));
                         oo_checked!(interp, class_owner.check(interp));
-                        interp.oo_new(class, None, args, invocation)
+                        interp.oo_new_ns(class, None, None, args, invocation)
                     }
                     b"createWithNamespace" => {
                         if args.len() < 2 {
@@ -234,14 +166,17 @@ impl Interp {
                         let raw = oo_original_bytes!(interp, originals, 0);
                         oo_checked!(interp, class_owner.check(interp));
                         if raw.is_empty() {
-                            return interp.error(b"object name must not be empty");
+                            return empty_name(interp, b"object");
+                        }
+                        let namespace = oo_original_bytes!(interp, originals, 1);
+                        oo_checked!(interp, class_owner.check(interp));
+                        if namespace.is_empty() {
+                            return empty_name(interp, b"namespace");
                         }
                         let publication = match interp.oo_publication(&raw) {
                             Ok(publication) => publication,
                             Err(code) => return code,
                         };
-                        let namespace = oo_original_bytes!(interp, originals, 1);
-                        oo_checked!(interp, class_owner.check(interp));
                         if oo_checked!(interp, interp.resolve_namespace_name(&namespace)).is_some()
                         {
                             let error = oo_checked!(
@@ -271,19 +206,15 @@ impl Interp {
                         let raw = oo_original_bytes!(interp, originals, 0);
                         oo_checked!(interp, class_owner.check(interp));
                         if raw.is_empty() {
-                            return interp.error(b"object name must not be empty");
+                            return empty_name(interp, b"object");
                         }
                         let publication = match interp.oo_publication(&raw) {
                             Ok(publication) => publication,
                             Err(code) => return code,
                         };
-                        if is_meta {
-                            interp.oo_make_class(publication, args.get(1).copied())
-                        } else {
-                            let invocation = oo_checked!(interp, invocation(interp));
-                            oo_checked!(interp, class_owner.check(interp));
-                            interp.oo_new(class, Some(publication), &args[1..], invocation)
-                        }
+                        let invocation = oo_checked!(interp, invocation(interp));
+                        oo_checked!(interp, class_owner.check(interp));
+                        interp.oo_new_ns(class, Some(publication), None, &args[1..], invocation)
                     }
                     _ => unreachable!("selected class factory"),
                 }
@@ -291,28 +222,98 @@ impl Interp {
         ))
     }
 
-    fn oo_new(
+    /// Number the next object, passing over numbers whose namespace a script
+    /// has taken.
+    pub(in super::super) fn next_oo_number(&mut self) -> Result<u64, tcl_cmd_core::CmdError> {
+        loop {
+            let number = {
+                let mut oo = self.oo.borrow_mut();
+                oo.counter += 1;
+                oo.counter
+            };
+            let name = object_namespace_name(number);
+            if self.resolve_namespace_name(&name)?.is_none() {
+                return Ok(number);
+            }
+        }
+    }
+
+    /// The hidden namespace of the object numbered `number`.
+    pub(in super::super) fn fresh_native_oo_namespace(&mut self, number: u64) -> NsId {
+        self.ensure_command_owned_namespace(&object_namespace_name(number))
+    }
+
+    /// Publish an object of `class` without running a constructor. With no
+    /// publication it is named after its namespace, and with no namespace it
+    /// takes the next `::oo::ObjN`. An instance of a metaclass is a class.
+    pub(in super::super) fn oo_allocate(
         &mut self,
         class: OoId,
         publication: Option<ObjectPublication>,
-        args: &[*mut TclObj],
-        invocation: MethodInvocation,
-    ) -> Code {
-        self.oo_new_ns(class, publication, None, args, invocation)
-    }
-
-    /// `oo_new` with an optional explicit instance-variable namespace
-    /// (`createWithNamespace`); `None` allocates the native hidden namespace.
-    pub(in super::super) fn fresh_native_oo_namespace(&mut self) -> NsId {
-        let name = {
-            let mut oo = self.oo.borrow_mut();
-            let number = oo.counter;
-            oo.counter += 1;
-            format!("::oo::Obj{number}")
+        namespace: Option<NsId>,
+    ) -> Result<OoId, Code> {
+        let scope = crate::interp::native_operation_currency::NativeOperationScope::enter(self)
+            .map_err(|error| self.report_cmd_error(error.into()))?;
+        let number = self
+            .next_oo_number()
+            .map_err(|error| self.report_cmd_error(error))?;
+        let anonymous = publication.is_none();
+        let publication = match publication {
+            Some(publication) => publication,
+            None => self.oo_publication(&object_namespace_name(number))?,
         };
-        self.ensure_command_owned_namespace(name.as_bytes())
+        let var_ns = match namespace {
+            Some(namespace) => namespace,
+            None if anonymous => self
+                .namespaces_mut()
+                .ensure_command_owned_namespace_in_slot(publication.namespace, &publication.simple),
+            None => self.fresh_native_oo_namespace(number),
+        };
+        native_context::install_object_helpers(self, var_ns);
+        let object = self.oo.borrow_mut().allocate(publication.report.clone());
+        self.oo
+            .borrow_mut()
+            .objects
+            .insert(object, Object::new(class, var_ns, number));
+        let mro = self.mro(class);
+        let descends_from =
+            |root: Option<OoId>| root.is_some() && mro.iter().any(|class| Some(*class) == root);
+        let (object_root, class_root, configurable_root) = {
+            let oo = self.oo.borrow();
+            (oo.object_root, oo.class_root, oo.configurable_root)
+        };
+        if descends_from(class_root) {
+            let mut facet = Class {
+                supers: object_root.into_iter().collect(),
+                ..Class::default()
+            };
+            // The instances of a configurable class (TIP 558) have `configure`,
+            // and `property` works in their own definitions. Set before the
+            // definition script runs, which resolves names where it was written.
+            if descends_from(configurable_root) {
+                let support = self
+                    .oo_resolve_object_bytes(b"::oo::configuresupport::configurable")
+                    .map_err(|error| self.report_cmd_error(error))?;
+                facet.mixins = vec![support];
+                facet.def_ns = Some(b"::oo::configuresupport::configurableobject".to_vec());
+            }
+            self.oo.borrow_mut().classes.insert(object, facet);
+        }
+        let original = OriginalObjectPublication::capture(self, object, scope.currency())
+            .map_err(|error| self.oo_refused_publication(object, error))?;
+        self.bind_command_replacement(
+            publication.namespace,
+            &publication.simple,
+            Command::OoObject(object),
+        );
+        original
+            .check(self, scope.currency())
+            .and_then(|()| self.oo_register_my(object))
+            .map_err(|error| self.oo_refused_publication(object, error))?;
+        Ok(object)
     }
 
+    /// Make an object of `class` and run its constructors on `args`.
     pub(in super::super) fn oo_new_ns(
         &mut self,
         class: OoId,
@@ -321,91 +322,17 @@ impl Interp {
         args: &[*mut TclObj],
         invocation: MethodInvocation,
     ) -> Code {
-        let scope =
+        let _scope =
             match crate::interp::native_operation_currency::NativeOperationScope::enter(self) {
                 Ok(scope) => scope,
                 Err(error) => return self.report_cmd_error(error.into()),
             };
-        let anonymous = publication.is_none();
-        let publication = match publication {
-            Some(publication) => publication,
-            None => {
-                let name = format!("::oo::Obj{}", self.oo.borrow().counter);
-                self.oo.borrow_mut().counter += 1;
-                match self.oo_publication(name.as_bytes()) {
-                    Ok(publication) => publication,
-                    Err(code) => return code,
-                }
-            }
+        let object = match self.oo_allocate(class, publication, ns_override) {
+            Ok(object) => object,
+            Err(code) => return code,
         };
-        let fqn = publication.report.clone();
-        let var_ns = match ns_override {
-            Some(ns) => ns,
-            None if anonymous => self
-                .namespaces_mut()
-                .ensure_command_owned_namespace_in_slot(publication.namespace, &publication.simple),
-            None => self.fresh_native_oo_namespace(),
-        };
-        native_context::install_object_helpers(self, var_ns);
-        let creation_id = self.oo_next_id();
-        let object = self.oo.borrow_mut().allocate(fqn.clone());
-        self.oo
-            .borrow_mut()
-            .objects
-            .insert(object, Object::new(class, var_ns, creation_id));
-        // Instantiating a *metaclass* (one whose MRO includes `::oo::class`)
-        // produces a class: register the new instance in the class map too, so
-        // it responds to `create`/`new` and is `info object isa class`.
         let mro = self.mro(class);
-        let is_metaclass = mro.iter().any(|c| Some(*c) == self.oo.borrow().class_root);
-        if is_metaclass {
-            // A TIP 558 configurable class (instance of `::oo::configurable`)
-            // mixes in the configurable support (for `configure`) and points its
-            // instance definitions at the configurableobject namespace (so
-            // `oo::objdefine $inst property …` resolves). Done before the
-            // definition script runs, which still resolves class-name arguments
-            // in the caller's namespace.
-            let configurable = mro
-                .iter()
-                .any(|c| Some(*c) == self.oo.borrow().configurable_root);
-            let configurable_support = oo_checked!(
-                self,
-                self.oo_resolve_object_bytes(b"::oo::configuresupport::configurable")
-            );
-            let object_root = self.oo.borrow().object_root.into_iter().collect();
-            self.oo.borrow_mut().classes.insert(
-                object,
-                Class {
-                    supers: object_root,
-                    mixins: if configurable {
-                        vec![configurable_support]
-                    } else {
-                        Vec::new()
-                    },
-                    def_ns: if configurable {
-                        Some(b"::oo::configuresupport::configurableobject".to_vec())
-                    } else {
-                        None
-                    },
-                    ..Class::default()
-                },
-            );
-        }
-        let original = match OriginalObjectPublication::capture(self, object, scope.currency()) {
-            Ok(original) => original,
-            Err(error) => return self.oo_refused_publication(object, error),
-        };
-        self.bind_command_replacement(
-            publication.namespace,
-            &publication.simple,
-            Command::OoObject(object),
-        );
-        let continued = original
-            .check(self, scope.currency())
-            .and_then(|()| self.oo_register_my(object));
-        if let Err(error) = continued {
-            return self.oo_refused_publication(object, error);
-        }
+        let is_metaclass = self.oo.borrow().classes.contains_key(&object);
 
         // Constructor dispatch runs along the *class* MRO (objects can't define
         // constructors), with the object as `self`; the chain is the
@@ -466,13 +393,13 @@ impl Interp {
             // leaves nothing to return: `new`/`create` fails (oo-30.1/30.2,
             // Bug 2903011).
             if !self.oo.borrow().objects.contains_key(&object) {
-                return self.error(b"object deleted in constructor");
+                return self.error_with_code(b"object deleted in constructor", b"TCL OO STILLBORN");
             }
         }
         // With no constructor in the MRO, extra construction arguments are
         // silently ignored (matching tclsh9.0 — the default constructor is a
         // no-op that does not validate its argument count).
-        self.set_result(obj::new_string_bytes(&fqn));
+        self.set_result(self.oo_original_name(object));
         Code::Ok
     }
 

@@ -21,7 +21,7 @@
 use super::canonical_keys::binding_key_in_namespace;
 use super::{
     ActivationObserverInventory, ContentsOrigin, ContentsPresence, ContentsWorld, ResolveContext,
-    SourceReadConfiguration,
+    SourceReadConfiguration, VariableFrameKind, VariableProofRelocation,
 };
 use std::collections::HashSet;
 use tcl_names::place;
@@ -127,6 +127,44 @@ impl ResolveContext {
             // connections or reload epochs do not select one reaching cell.
             self.widen();
         }
+    }
+
+    /// The renaming that reads `other` as this procedure activation, where
+    /// the two contexts belong to one source command. They are then two
+    /// activations of one body, and their locals are the same cells in turn.
+    ///
+    /// `None` where the activations already agree, where either is not a
+    /// procedure's, or where one is still open below the other (recursion):
+    /// the outer frame's cells are then not the inner one's.
+    pub(crate) fn activation_alignment(&self, other: &Self) -> Option<VariableProofRelocation> {
+        let own = self.activation.as_ref()?;
+        let incoming = other.activation.as_ref()?;
+        if own == incoming
+            || self.frame_kind != VariableFrameKind::Local
+            || other.frame_kind != VariableFrameKind::Local
+            || self.has_open_caller(incoming)
+            || other.has_open_caller(own)
+        {
+            return None;
+        }
+        Some(VariableProofRelocation {
+            activations: std::iter::once((incoming.clone(), own.clone())).collect(),
+            ..VariableProofRelocation::default()
+        })
+    }
+
+    /// [`Self::join`] for two states of one source command, reading a second
+    /// activation of its body as the first.
+    pub(crate) fn join_same_command(&mut self, other: &Self) {
+        match self.activation_alignment(other) {
+            Some(alignment) => self.join(&other.relocated(&alignment)),
+            None => self.join(other),
+        }
+    }
+
+    fn has_open_caller(&self, identity: &str) -> bool {
+        std::iter::successors(self.caller.as_deref(), |frame| frame.caller.as_deref())
+            .any(|frame| frame.activation.as_deref() == Some(identity))
     }
 
     fn join_namespace_and_observer_world(&mut self, other: &Self) {

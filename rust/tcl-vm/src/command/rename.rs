@@ -156,17 +156,14 @@ fn check_renamed_alias_loop(
         cmd,
         Command::Alias { .. } | Command::CallerAlias(_) | Command::CrossAlias { .. }
     );
-    let loops = if is_alias {
-        match vm.alias_chain_loops_for_rename_transaction(rename, key, cmd) {
+    let loops = is_alias
+        && match vm.alias_chain_loops_for_rename_transaction(rename, key, cmd) {
             Ok(loops) => loops,
             Err(error) => {
                 vm.forget_rename_destination(key);
                 return Err(completion_from_cmd_error(vm, error));
             }
-        }
-    } else {
-        false
-    };
+        };
     if loops {
         let reported = vm.actual_native_name_protocol().and_then(|recipe| {
             let record = match cmd {

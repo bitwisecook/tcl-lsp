@@ -68,40 +68,10 @@ const REPORT_PATH: &str = "docs/generated/wasm-command-backing.md";
 ///
 /// A command new in Tcl 9.1 is visible to this gate because [`core_commands`]
 /// admits every command available at 9.0 or later.
-const KNOWN_UNBACKED: &[(&str, &str)] = &[
-    (
-        "callback",
-        "TclOO oo::Helpers::callback (issue #923 idx 51) — builds a command prefix that re-enters a method of the current object; needs a live method frame, no runtime handler (same situation as `link`)",
-    ),
-    (
-        "link",
-        "TclOO oo::Helpers::link (issue #923 idx 113) — installs a per-object-namespace alias to a method via the object's own command table, not a standalone dispatchable command; no runtime handler",
-    ),
-    (
-        "mymethod",
-        "TclOO oo::Helpers::mymethod (issue #923 idx 51) — `callback` under its Tcllib-compatibility name; same missing runtime handler",
-    ),
-    (
-        "oo::Helpers::callback",
-        "The qualified callback helper requires a live method frame and has no runtime handler.",
-    ),
-    (
-        "oo::Helpers::classvariable",
-        "The runtime registers only the bare classvariable spelling; the qualified helper has no registration.",
-    ),
-    (
-        "oo::Helpers::link",
-        "The qualified link helper requires per-object method alias installation and has no runtime handler.",
-    ),
-    (
-        "oo::Helpers::mymethod",
-        "The qualified Tcllib-compatible callback helper has no runtime handler.",
-    ),
-    (
-        "zipfs",
-        "ZIP virtual filesystem; unsupported in runtime/rust",
-    ),
-];
+const KNOWN_UNBACKED: &[(&str, &str)] = &[(
+    "zipfs",
+    "ZIP virtual filesystem; unsupported in runtime/rust",
+)];
 
 /// Strip a single leading `::` so a spec's name (`tcl::build-info`,
 /// `::tcl::dict::get`) and a runtime's answer canonicalise to the same key. The
@@ -765,21 +735,19 @@ mod tests {
             assert_eq!(stand(&unwaived, backed), Standing::Backed, "{backed:?}");
         }
 
-        for name in ["zipfs", "oo::Helpers::link"] {
-            let gap = shipped(name);
-            assert!(
-                matches!(
-                    stand(&gap, RegisteredBacking::Absent),
-                    Standing::KnownGap(_)
-                ),
-                "{name}: waived while absent"
-            );
-            assert_eq!(
-                stand(&gap, RegisteredBacking::Builtin),
-                Standing::Backed,
-                "{name}: backed, the waiver no longer matters to the command"
-            );
-        }
+        let gap = shipped("zipfs");
+        assert!(
+            matches!(
+                stand(&gap, RegisteredBacking::Absent),
+                Standing::KnownGap(_)
+            ),
+            "waived while absent"
+        );
+        assert_eq!(
+            stand(&gap, RegisteredBacking::Builtin),
+            Standing::Backed,
+            "backed, the waiver no longer matters to the command"
+        );
         assert!(
             waiver("tcl::dict::get").is_none(),
             "registered dictionary workers have no blanket waiver"
@@ -845,10 +813,7 @@ mod tests {
     /// no core command.
     #[test]
     fn a_waiver_that_no_longer_applies_is_stale() {
-        let mut core: BTreeMap<&'static str, CoreCommand> = BTreeMap::new();
-        for name in ["zipfs", "oo::Helpers::link"] {
-            core.insert(name, shipped(name));
-        }
+        let core = BTreeMap::from([("zipfs", shipped("zipfs"))]);
         let report = |backed: &[&str]| {
             BackingReport::from_entries(
                 backed
@@ -856,32 +821,24 @@ mod tests {
                     .map(|name| ((*name).to_owned(), RegisteredBacking::Builtin)),
             )
         };
-        let names = |backed: &[&str]| {
+        let names = |core: &BTreeMap<&'static str, CoreCommand>, backed: &[&str]| {
             let report = report(backed);
-            stale_waivers(&core, |command| report.of(command.backing_identity())).join("\n")
+            stale_waivers(core, |command| report.of(command.backing_identity())).join("\n")
         };
 
-        let none_backed = names(&[]);
+        let none_backed = names(&core, &[]);
         assert!(!none_backed.contains("`zipfs` —"), "{none_backed}");
+
+        let unknown = names(&BTreeMap::new(), &[]);
         assert!(
-            !none_backed.contains("`oo::Helpers::link` —"),
-            "{none_backed}"
-        );
-        assert!(
-            none_backed.contains("`callback` — waived but not a core"),
-            "{none_backed}"
+            unknown.contains("`zipfs` — waived but not a core"),
+            "{unknown}"
         );
 
-        let closed = names(&["zipfs"]);
+        let closed = names(&core, &["zipfs"]);
         assert!(
             closed.contains("`zipfs` — waived but the runtime now backs it"),
             "{closed}"
-        );
-
-        let closed_helper = names(&["oo::Helpers::link"]);
-        assert!(
-            closed_helper.contains("`oo::Helpers::link` — waived but the runtime now backs it"),
-            "{closed_helper}"
         );
     }
 

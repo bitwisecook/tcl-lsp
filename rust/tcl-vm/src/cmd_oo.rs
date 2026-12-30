@@ -67,14 +67,18 @@ use crate::interp::{CommandSidecarKey, Vm, err, ok};
 use crate::value::Value;
 
 mod activation_commands;
+mod class_delegates;
 mod configurable_properties;
 mod construction;
+mod copying;
 mod declared_variables;
 mod definition;
 mod destruction;
+mod helpers;
 mod introspection;
 mod method_invocation;
 mod method_resolution;
+mod slots;
 
 use activation_commands::cmd_self;
 pub(crate) use activation_commands::{
@@ -83,7 +87,6 @@ pub(crate) use activation_commands::{
 use configurable_properties::{
     apply_property_bytes, cmd_property, property_slot, slot_ref_class, slot_ref_obj,
 };
-use construction::fresh_obj_name;
 use declared_variables::private_storage_name_bytes;
 use definition::{
     active_target, append_define_frame, cmd_oo_define, cmd_oo_objdefine, cmd_private, def_body_cmd,
@@ -98,6 +101,9 @@ pub(crate) use introspection::{
     object_namespace_name,
 };
 use method_invocation::{oo_invoke_value, oo_invoke_value_with_head};
+
+/// The unexported methods of `oo::object` that dispatch runs without a record.
+const OBJECT_BUILTINS: [&str; 4] = ["eval", "unknown", "variable", "varname"];
 
 #[derive(Clone)]
 struct MethodParameters {
@@ -368,11 +374,18 @@ pub(crate) struct OoState {
     command_keys: BTreeMap<OoId, CommandSidecarKey>,
     /// Original private dispatch token, which follows command rename and hide.
     my_commands: BTreeMap<OoId, u64>,
+    /// The other commands that go with an object: its `myclass` and those that
+    /// `link` made, by command generation.
+    links: BTreeMap<OoId, Vec<u64>>,
+    /// The class holding the class methods of each class.
+    delegates: BTreeMap<OoId, OoId>,
+    /// `oo::SingletonInstance`, which guards the instances of singletons.
+    singleton_instance: Option<OoId>,
     object_root: Option<OoId>,
     class_root: Option<OoId>,
     configurable_root: Option<OoId>,
     configurable_support: Option<OoId>,
-    /// Monotonic counter for anonymous `::oo::ObjN` names and creation ids.
+    /// The number of the latest object, its creation id and `::oo::ObjN`.
     counter: u64,
     /// Counted method keys index opaque private String storage identities.
     method_keys: BTreeMap<tcl_core_types::NameBytes, String>,
@@ -434,14 +447,10 @@ pub(crate) fn live_display_name(vm: &Vm, id: OoId) -> Vec<u8> {
 
 impl OoState {
     pub(crate) fn my_command_generations(&self) -> impl Iterator<Item = u64> + '_ {
-        self.my_commands.values().copied()
-    }
-
-    fn allocate(&mut self, name: impl Into<tcl_core_types::NameBytes>) -> OoId {
-        let id = OoId(self.counter);
-        self.counter += 1;
-        self.names.insert(id, name.into());
-        id
+        self.my_commands
+            .values()
+            .chain(self.links.values().flatten())
+            .copied()
     }
 
     fn intern_method_key(&mut self, original: tcl_core_types::NameBytes) -> String {
@@ -601,21 +610,37 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register_stock_builtin("::oo::Helpers::self", cmd_self);
     vm.register_stock_builtin("::oo::Helpers::next", cmd_next);
     vm.register_stock_builtin("::oo::Helpers::nextto", cmd_nextto);
-    // TIP 558 property slots — the low-level readable/writable property setters
-    // used inside `oo::define` / `oo::objdefine` bodies. `(obj, writable)`:
-    // `obj` targets the per-object slot (`obj*properties`), else the class slot.
-    vm.register_stock_builtin("::oo::configuresupport::readableproperties", |v, a| {
-        property_slot(v, a, false, false)
-    });
-    vm.register_stock_builtin("::oo::configuresupport::writableproperties", |v, a| {
-        property_slot(v, a, false, true)
-    });
-    vm.register_stock_builtin("::oo::configuresupport::objreadableproperties", |v, a| {
-        property_slot(v, a, true, false)
-    });
-    vm.register_stock_builtin("::oo::configuresupport::objwritableproperties", |v, a| {
-        property_slot(v, a, true, true)
-    });
+    vm.register_stock_builtin("oo::copy", copying::cmd_oo_copy);
+    let release_commands: [(&str, crate::command::BuiltinFn); 9] = [
+        ("oo::Helpers::callback", helpers::cmd_callback),
+        ("oo::Helpers::mymethod", helpers::cmd_callback),
+        ("oo::Helpers::classvariable", helpers::cmd_classvariable),
+        ("oo::Helpers::link", helpers::cmd_link),
+        ("oo::DelegateName", helpers::cmd_delegate_name),
+        // The property slots of a class, and of one object.
+        ("oo::configuresupport::readableproperties", |vm, args| {
+            property_slot(vm, args, false, false)
+        }),
+        ("oo::configuresupport::writableproperties", |vm, args| {
+            property_slot(vm, args, false, true)
+        }),
+        ("oo::configuresupport::objreadableproperties", |vm, args| {
+            property_slot(vm, args, true, false)
+        }),
+        ("oo::configuresupport::objwritableproperties", |vm, args| {
+            property_slot(vm, args, true, true)
+        }),
+    ];
+    for (identity, command) in release_commands {
+        if tcl_native_model::native_tcloo_registration::compilation(
+            identity,
+            vm.actual_native_invocation_dialect(),
+        )
+        .is_some()
+        {
+            vm.register_stock_builtin(identity, command);
+        }
+    }
     // TIP 558 configurable layer: the `property` definition command (valid only
     // inside a configurable class's `oo::define`/`oo::objdefine` body) and the
     // `private` prefix that forwards to it (and the other def commands).
@@ -650,8 +675,18 @@ fn err_code(message: impl Into<String>, code: &[&str]) -> Completion<Value> {
     Completion::new_error_metadata(Code::Error, Value::string(message.into()), opts)
 }
 
-/// Seed the two root classes `::oo::object` and `::oo::class`. Each is a class,
-/// an object (instance of `::oo::class`), and a command.
+/// [`err_code`] for a message holding script bytes.
+fn err_code_bytes(message: &[u8], code: &[&str]) -> Completion<Value> {
+    let code = Value::list(code.iter().map(|word| Value::string(*word)).collect());
+    let options = Value::list(vec![Value::string("-errorcode"), code]);
+    Completion::new_error_metadata(
+        Code::Error,
+        Value::from_native_string_bytes(message.to_vec()),
+        options,
+    )
+}
+
+/// A new object with nothing defined on it.
 fn foundation_object(class: OoId, namespace: String, identity: OoId) -> Object {
     Object {
         cached_name: Rc::new(RefCell::new(None)),
@@ -690,8 +725,6 @@ fn bootstrap(vm: &mut Vm) {
         let _ = vm.set_var("::oo::patchlevel", Value::string(patchlevel));
     }
 
-    let object_root = vm.oo.allocate("oo::object".to_string());
-    let class_root = vm.oo.allocate("oo::class".to_string());
     vm.oo.property_foundation_epoch = 1;
     if vm
         .actual_native_invocation_dialect()
@@ -700,72 +733,6 @@ fn bootstrap(vm: &mut Vm) {
     {
         vm.oo.property_my_name = Some(Value::new_native_string_bytes(b"my".as_slice()));
     }
-    vm.oo.object_root = Some(object_root);
-    vm.oo.class_root = Some(class_root);
-    for (root, root_id) in [("oo::object", object_root), ("oo::class", class_root)] {
-        let private_namespace = fresh_obj_name(vm);
-        vm.declare_namespace_key(&private_namespace);
-        vm.oo.classes.insert(root_id, Class::default());
-        vm.oo.objects.insert(
-            root_id,
-            foundation_object(class_root, private_namespace.clone(), root_id),
-        );
-        native_context::install_object_helpers(vm, root_id);
-        let Some(command_key) = vm
-            .register_command(root, Command::Object(root_id))
-            .into_key()
-        else {
-            return;
-        };
-        vm.oo
-            .command_keys
-            .insert(root_id, CommandSidecarKey::visible(command_key));
-        // Engine-installed, not script-created: the registry dates these
-        // (TCL86_PLUS) and the availability gate must honour that.
-        vm.declare_registry_object_root(root);
-    }
-    // `oo::object`'s only super is nothing (it is the root); `oo::class` extends
-    // `oo::object`.
-    if let Some(c) = vm.oo.classes.get_mut(&class_root) {
-        c.supers = vec![object_root];
-    }
-
-    // `oo::configurable` (TIP 558): a metaclass (subclass of `oo::class`, so
-    // `oo::configurable create C {…}` builds a *class*) whose `configurable`
-    // flag propagates to the classes it creates — enabling their `property`
-    // definition command and their instances' `configure` method.
-    let configurable_root = vm.oo.allocate("oo::configurable".to_string());
-    vm.oo.configurable_root = Some(configurable_root);
-    vm.oo.classes.insert(
-        configurable_root,
-        Class {
-            supers: vec![class_root],
-            ..Class::default()
-        },
-    );
-    let configurable_namespace = fresh_obj_name(vm);
-    vm.declare_namespace_key(&configurable_namespace);
-    vm.oo.objects.insert(
-        configurable_root,
-        foundation_object(
-            class_root,
-            configurable_namespace.clone(),
-            configurable_root,
-        ),
-    );
-    vm.declare_namespace("oo::configurable");
-    native_context::install_object_helpers(vm, configurable_root);
-    let Some(command_key) = vm
-        .register_command("oo::configurable", Command::Object(configurable_root))
-        .into_key()
-    else {
-        return;
-    };
-    vm.oo
-        .command_keys
-        .insert(configurable_root, CommandSidecarKey::visible(command_key));
-    // TIP 558 is Tcl 9.0: real tclsh 8.6.16 has no `oo::configurable`.
-    vm.declare_registry_object_root("oo::configurable");
     native_bootstrap::install(vm);
 }
 

@@ -376,7 +376,17 @@ pub(super) fn withdrawn_world_writes<S: std::hash::BuildHasher>(
             .and_modify(|value| *value = value.join(*taint))
             .or_insert(*taint);
     }
+    // Every written name starts clean. A read of a name with no entry counts as
+    // unknown, so the answer would otherwise depend on the order of the writes.
     let mut stored: HashMap<String, TaintLattice> = HashMap::new();
+    for name in writes.iter().flat_map(|write| &write.names) {
+        stored.insert(name.clone(), TaintLattice::clean());
+        if let Some(symbol) = ssa.var_symbol(name) {
+            any_version.insert(symbol, ANY_VERSION);
+            held.entry((symbol, ANY_VERSION))
+                .or_insert(TaintLattice::clean());
+        }
+    }
     loop {
         let mut changed = false;
         for write in &writes {

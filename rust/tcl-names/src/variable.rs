@@ -1281,6 +1281,90 @@ pub struct SourceObjectAllocation {
     pub incarnation: AllocationIncarnation,
 }
 
+/// A copy-on-write hash set for flow-state fields that are cloned per
+/// program point and rarely written after the clone.
+#[derive(Debug, Clone)]
+pub struct SharedSet<T>(Arc<FxHashSet<T>>);
+impl<T> Default for SharedSet<T> {
+    fn default() -> Self {
+        Self(Arc::new(FxHashSet::default()))
+    }
+}
+impl<T: Eq + Hash> PartialEq for SharedSet<T> {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0) || self.0 == other.0
+    }
+}
+impl<T: Eq + Hash> Eq for SharedSet<T> {}
+impl<T> Deref for SharedSet<T> {
+    type Target = FxHashSet<T>;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+impl<T: Clone> DerefMut for SharedSet<T> {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        Arc::make_mut(&mut self.0)
+    }
+}
+impl<T: Clone + Eq + Hash> SharedSet<T> {
+    /// Insert, sharing the set unchanged when `value` is already present.
+    pub fn insert(&mut self, value: T) -> bool {
+        !self.0.contains(&value) && Arc::make_mut(&mut self.0).insert(value)
+    }
+    /// Remove, sharing the set unchanged when `value` is absent.
+    pub fn remove<Q>(&mut self, value: &Q) -> bool
+    where
+        T: std::borrow::Borrow<Q>,
+        Q: Eq + Hash + ?Sized,
+    {
+        self.0.contains(value) && Arc::make_mut(&mut self.0).remove(value)
+    }
+    /// Retain, sharing the set unchanged when every value is kept.
+    pub fn retain(&mut self, mut keep: impl FnMut(&T) -> bool) {
+        if !self.0.iter().all(&mut keep) {
+            Arc::make_mut(&mut self.0).retain(keep);
+        }
+    }
+}
+impl<T: Eq + Hash> FromIterator<T> for SharedSet<T> {
+    fn from_iter<I: IntoIterator<Item = T>>(iter: I) -> Self {
+        Self(Arc::new(iter.into_iter().collect()))
+    }
+}
+impl<T: Clone + Eq + Hash> Extend<T> for SharedSet<T> {
+    fn extend<I: IntoIterator<Item = T>>(&mut self, iter: I) {
+        // Values already present leave the set shared.
+        let mut iter = iter
+            .into_iter()
+            .filter(|value| !self.0.contains(value))
+            .peekable();
+        if iter.peek().is_some() {
+            let missing: Vec<T> = iter.collect();
+            Arc::make_mut(&mut self.0).extend(missing);
+        }
+    }
+}
+impl<'a, T> IntoIterator for &'a SharedSet<T> {
+    type Item = &'a T;
+    type IntoIter = std::collections::hash_set::Iter<'a, T>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.iter()
+    }
+}
+impl<T: Clone> IntoIterator for SharedSet<T> {
+    type Item = T;
+    type IntoIter = std::collections::hash_set::IntoIter<T>;
+    fn into_iter(self) -> Self::IntoIter {
+        Arc::unwrap_or_clone(self.0).into_iter()
+    }
+}
+impl<T: Eq + Hash, const N: usize> From<[T; N]> for SharedSet<T> {
+    fn from(items: [T; N]) -> Self {
+        items.into_iter().collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1405,89 +1489,5 @@ mod tests {
         facts.insert(forged_lifetime, "WRITTEN");
         assert_eq!(facts.get(&lifetime), Some(&"ACTUAL"));
         assert_eq!(facts.get(&lifetime.compatibility_name()), Some(&"WRITTEN"));
-    }
-}
-
-/// A copy-on-write hash set for flow-state fields that are cloned per
-/// program point and rarely written after the clone.
-#[derive(Debug, Clone)]
-pub struct SharedSet<T>(Arc<FxHashSet<T>>);
-impl<T> Default for SharedSet<T> {
-    fn default() -> Self {
-        Self(Arc::new(FxHashSet::default()))
-    }
-}
-impl<T: Eq + Hash> PartialEq for SharedSet<T> {
-    fn eq(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.0, &other.0) || self.0 == other.0
-    }
-}
-impl<T: Eq + Hash> Eq for SharedSet<T> {}
-impl<T> Deref for SharedSet<T> {
-    type Target = FxHashSet<T>;
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
-impl<T: Clone> DerefMut for SharedSet<T> {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        Arc::make_mut(&mut self.0)
-    }
-}
-impl<T: Clone + Eq + Hash> SharedSet<T> {
-    /// Insert, sharing the set unchanged when `value` is already present.
-    pub fn insert(&mut self, value: T) -> bool {
-        !self.0.contains(&value) && Arc::make_mut(&mut self.0).insert(value)
-    }
-    /// Remove, sharing the set unchanged when `value` is absent.
-    pub fn remove<Q>(&mut self, value: &Q) -> bool
-    where
-        T: std::borrow::Borrow<Q>,
-        Q: Eq + Hash + ?Sized,
-    {
-        self.0.contains(value) && Arc::make_mut(&mut self.0).remove(value)
-    }
-    /// Retain, sharing the set unchanged when every value is kept.
-    pub fn retain(&mut self, mut keep: impl FnMut(&T) -> bool) {
-        if !self.0.iter().all(&mut keep) {
-            Arc::make_mut(&mut self.0).retain(keep);
-        }
-    }
-}
-impl<T: Eq + Hash> FromIterator<T> for SharedSet<T> {
-    fn from_iter<I: IntoIterator<Item = T>>(iter: I) -> Self {
-        Self(Arc::new(iter.into_iter().collect()))
-    }
-}
-impl<T: Clone + Eq + Hash> Extend<T> for SharedSet<T> {
-    fn extend<I: IntoIterator<Item = T>>(&mut self, iter: I) {
-        // Values already present leave the set shared.
-        let mut iter = iter
-            .into_iter()
-            .filter(|value| !self.0.contains(value))
-            .peekable();
-        if iter.peek().is_some() {
-            let missing: Vec<T> = iter.collect();
-            Arc::make_mut(&mut self.0).extend(missing);
-        }
-    }
-}
-impl<'a, T> IntoIterator for &'a SharedSet<T> {
-    type Item = &'a T;
-    type IntoIter = std::collections::hash_set::Iter<'a, T>;
-    fn into_iter(self) -> Self::IntoIter {
-        self.0.iter()
-    }
-}
-impl<T: Clone> IntoIterator for SharedSet<T> {
-    type Item = T;
-    type IntoIter = std::collections::hash_set::IntoIter<T>;
-    fn into_iter(self) -> Self::IntoIter {
-        Arc::unwrap_or_clone(self.0).into_iter()
-    }
-}
-impl<T: Eq + Hash, const N: usize> From<[T; N]> for SharedSet<T> {
-    fn from(items: [T; N]) -> Self {
-        items.into_iter().collect()
     }
 }

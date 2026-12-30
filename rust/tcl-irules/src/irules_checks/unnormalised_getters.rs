@@ -28,7 +28,7 @@ use tcl_registry::facts::FactView;
 use tcl_unit::api::CompilationUnit;
 
 /// The option that asks a request getter for the canonical value.
-pub(super) const NORMALISED_OPTION: &str = "-normalized";
+pub(crate) const NORMALISED_OPTION: &str = "-normalized";
 
 /// Format the IRULE3102 message for `cmd`.
 #[must_use]

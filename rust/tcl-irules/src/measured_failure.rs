@@ -26,8 +26,10 @@ use tcl_model::diagnostic::{Diagnostic, Producer};
 use tcl_registry::f5::IruleModule;
 use tcl_registry::f5::dns_name::{DnsNameGetterValidity, dns_name_getter};
 use tcl_registry::f5::measured_calls::{
-    gtm_build, gtm_expression_function_failure, ltm_expression_function_failure, rule_init_failure,
+    gtm_build, gtm_expression_function_failure, ltm_expression_function_failure,
+    ltm_unknown_expression_function_build, rule_init_failure,
 };
+use tcl_syntax::expr::mathfunc::{MathFuncSince, added_in};
 
 /// Returns whether a measurement answers for the call. The event tables then
 /// have nothing to add.
@@ -109,23 +111,52 @@ fn literal_words<'a>(site: &SiteContext<'a>) -> Option<(Vec<&'a str>, Vec<usize>
     Some((site.args.iter().map(String::as_str).collect(), braced))
 }
 
+/// W123 for an expression function that BIG-IP does not have: one measured to
+/// fail, or one that is not built into its Tcl 8.4 core. An iRule cannot
+/// define its own.
 pub(super) fn check_math_function(call: &MathFunctionCall<'_>) -> Option<Diagnostic> {
-    let release = call.library_versions.bigip_version.as_deref()?;
-    let (build, place) = if call.irule_module == Some(IruleModule::Gtm) {
-        let event = call.event?;
-        let build = gtm_expression_function_failure(release, event, call.name)?;
-        (build, format!("{event} event of a GTM rule"))
+    let release = call.library_versions.bigip_version.as_deref();
+    let gtm = call.irule_module == Some(IruleModule::Gtm);
+    let evidence = if gtm {
+        release.zip(call.event).and_then(|(release, event)| {
+            let build = gtm_expression_function_failure(release, event, call.name)?;
+            Some(format!(
+                " A GTM probe on BIG-IP {} build {} loaded successfully and this function failed at evaluation in {event}.",
+                build.release, build.build
+            ))
+        })
     } else {
-        let build = ltm_expression_function_failure(release, call.name)?;
-        (build, "LTM rule".to_owned())
+        release
+            .and_then(|release| ltm_expression_function_failure(release, call.name))
+            .map(|build| {
+                format!(
+                    " The function was unavailable at evaluation inside catch on BIG-IP {} build {}.",
+                    build.release, build.build
+                )
+            })
     };
+    let unknown = added_in(call.name) != Some(MathFuncSince::V8_4);
+    if evidence.is_none() && !unknown {
+        return None;
+    }
+    let evidence = evidence
+        .or_else(|| {
+            let build = release
+                .filter(|_| !gtm && added_in(call.name).is_none())
+                .and_then(ltm_unknown_expression_function_build)?;
+            Some(format!(
+                " BIG-IP {} build {} rejected an unknown expression function during rule load. In the follow-up, caught calls loaded and failed at evaluation.",
+                build.release, build.build
+            ))
+        })
+        .unwrap_or_default();
     Some(Diagnostic::new(
         Producer::Analyser,
         DiagCode::W123,
         call.span,
         format!(
-            "Unknown expression function '{}'. In a test on BIG-IP {} build {}, the {place} loaded with a call of it and failed at runtime.",
-            call.name, build.release, build.build
+            "Unknown expression math function '{}'.{evidence}",
+            call.name
         ),
         Severity::Hint,
     ))

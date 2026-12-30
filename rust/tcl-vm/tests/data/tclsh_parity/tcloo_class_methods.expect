@@ -1,0 +1,382 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+::oo::Slot ::oo::class ::oo::object
+oo::abstract does not refer to an object
+    while executing
+"info object mixins $x"
+    ("lmap" body line 1)
+    invoked from within
+"lmap x {oo::object oo::class oo::abstract oo::configurable oo::singleton} {info object mixins $x}"
+    invoked from within
+"puts [lmap x {oo::object oo::class oo::abstract oo::configurable oo::singleton} {info object mixins $x}]"
+    (file "parity.tcl" line 7)
+==== 8.6 stdin ====
+::oo::Slot ::oo::class ::oo::object
+1 1:invalid command name "One" TCL LOOKUP COMMAND One
+2 1:invalid command name "One" TCL LOOKUP COMMAND One
+3 1:invalid command name "One" TCL LOOKUP COMMAND One
+4 1:invalid command name "One" TCL LOOKUP COMMAND One
+5 1:invalid command name "One" TCL LOOKUP COMMAND One
+6 1:invalid command name "One" TCL LOOKUP COMMAND One
+7 1:invalid command name "One" TCL LOOKUP COMMAND One
+8 1:invalid command name "One" TCL LOOKUP COMMAND One
+9 1:oo::singleton does not refer to an object TCL LOOKUP OBJECT oo::singleton
+10 1:oo::singleton does not refer to an object TCL LOOKUP OBJECT oo::singleton
+11 1:oo::SingletonInstance does not refer to an object TCL LOOKUP OBJECT oo::SingletonInstance
+12 1:oo::SingletonInstance does not refer to an object TCL LOOKUP OBJECT oo::SingletonInstance
+13 1:One does not refer to an object TCL LOOKUP OBJECT One
+20 1:invalid command name "A" TCL LOOKUP COMMAND A
+21 1:invalid command name "A" TCL LOOKUP COMMAND A
+22 1:invalid command name "a" TCL LOOKUP COMMAND a
+23 1:invalid command name "a" TCL LOOKUP COMMAND a
+24 1:A does not refer to an object TCL LOOKUP OBJECT A
+25 1:invalid command name "A" TCL LOOKUP COMMAND A
+26 1:A does not refer to an object TCL LOOKUP OBJECT A
+27 1:A does not refer to an object TCL LOOKUP OBJECT A
+28 1:A does not refer to an object TCL LOOKUP OBJECT A
+29 1:A does not refer to an object TCL LOOKUP OBJECT A
+30 1:invalid command name "a" TCL LOOKUP COMMAND a
+31 1:A does not refer to an object TCL LOOKUP OBJECT A
+32 1:invalid command name "classmethod" TCL LOOKUP COMMAND classmethod
+33 1:A does not refer to an object TCL LOOKUP OBJECT A
+34 1:A does not refer to an object TCL LOOKUP OBJECT A
+35 1:A does not refer to an object TCL LOOKUP OBJECT A
+36 1:A does not refer to an object TCL LOOKUP OBJECT A
+37 1:A does not refer to an object TCL LOOKUP OBJECT A
+38 1:a does not refer to an object TCL LOOKUP OBJECT a
+39 1:invalid command name "oo::Helpers::classvariable" TCL LOOKUP COMMAND oo::Helpers::classvariable
+40 1:A does not refer to an object TCL LOOKUP OBJECT A
+41 1:A does not refer to an object TCL LOOKUP OBJECT A
+42 1:A does not refer to an object TCL LOOKUP OBJECT A
+43 1:invalid command name "oo::Helpers::callback" TCL LOOKUP COMMAND oo::Helpers::callback
+44 1:A does not refer to an object TCL LOOKUP OBJECT A
+45 1:A does not refer to an object TCL LOOKUP OBJECT A
+46 1:A does not refer to an object TCL LOOKUP OBJECT A
+47 1:A does not refer to an object TCL LOOKUP OBJECT A
+48 1:A does not refer to an object TCL LOOKUP OBJECT A
+A does not refer to an object
+    while executing
+"oo::define A initialise {error foo}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+49 1:invalid command name "oo::DelegateName" TCL LOOKUP COMMAND oo::DelegateName
+50 1:A does not refer to an object TCL LOOKUP OBJECT A
+51 1:invalid command name "a" TCL LOOKUP COMMAND a
+52 1:invalid command name "oo::DelegateName" TCL LOOKUP COMMAND oo::DelegateName
+53 1:B does not refer to an object TCL LOOKUP OBJECT B
+54 1:invalid command name "oo::DelegateName" TCL LOOKUP COMMAND oo::DelegateName
+55 1:A does not refer to an object TCL LOOKUP OBJECT A
+56 1:invalid command name "A" TCL LOOKUP COMMAND A
+57 0:m 
+58 1:invalid command name "classmethod" TCL LOOKUP COMMAND classmethod
+59 1:invalid command name "classmethod" TCL LOOKUP COMMAND classmethod
+60 1:invalid command name "oo::abstract" TCL LOOKUP COMMAND oo::abstract
+61 1:invalid command name "oo::configurable" TCL LOOKUP COMMAND oo::configurable
+62 1:invalid command name "Cf" TCL LOOKUP COMMAND Cf
+63 1:invalid command name "oo::DelegateName" TCL LOOKUP COMMAND oo::DelegateName
+64 1:invalid command name "myclass" TCL LOOKUP COMMAND myclass
+65 1:invalid command name "myclass" TCL LOOKUP COMMAND myclass
+--- stderr
+oo::abstract does not refer to an object
+invalid command name "oo::singleton"
+invalid command name "classmethod"
+==== 9.0 file ====
+::oo::SingletonInstance ::oo::Slot ::oo::abstract ::oo::class ::oo::configurable ::oo::configuresupport::configurable ::oo::object ::oo::singleton
+{} {} {} {} {}
+ctor-1
+1 0:1 
+2 0:x 
+3 1:may not destroy a singleton object TCL OO SINGLETON
+4 1:may not clone a singleton object TCL OO SINGLETON
+5 1:unknown method "create": must be destroy or new TCL LOOKUP METHOD create
+6 0:::oo::SingletonInstance 
+7 0: 
+ctor-5
+8 0:x 
+9 0:new 
+10 0:::oo::class 
+11 0:::oo::object 
+12 0:<cloned> destroy 
+13 0:::oo::singleton 
+20 0:1 2 ::A 
+21 0:5 6 ::A 
+22 0:1 2 ::A 
+23 0:3 4 ::A 
+24 0:7 8 ::B 
+25 1:wrong # args: should be "A c x y" TCL WRONGARGS
+26 0:c viaclass viaobj 
+27 0:{method c ::A forward} 
+28 1:unknown method "Priv": must be c, create, destroy or new TCL LOOKUP METHOD Priv
+29 0:pc 
+30 1:unknown method "pc": must be c, cpc, destroy, viaclass or viaobj TCL LOOKUP METHOD pc
+31 0:1 2 ::A 
+32 1:::oo::Obj1:: oo ::delegate does not refer to an object TCL LOOKUP OBJECT {::oo::Obj1:: oo ::delegate}
+33 0:1 
+34 0:3 1 
+35 1:bad variable name "z(1)": can't create a scalar variable that looks like an array element TCL UPVAR LOCAL_ELEMENT
+36 1:bad variable name "a::b": can't create a local variable with a namespace separator in it TCL UPVAR LOCAL_ELEMENT
+37 1:wrong # args: should be "classvariable name ..." TCL WRONGARGS
+38 1:method not defined by a class TCL OO UNMATCHED_CONTEXT
+39 1:oo::Helpers::classvariable may only be called from inside a method TCL OO CONTEXT_REQUIRED
+40 0:NS::my foo 1 2 
+41 0:1 2 ::A 
+42 1:wrong # args: should be "callback method ..." TCL WRONGARGS
+43 1:oo::Helpers::callback may only be called from inside a method TCL OO CONTEXT_REQUIRED
+44 0:NS::vv 
+45 0:{1 2 ::A} {3 4 ::A} 
+46 1:bad link description; must only have one or two elements TCL OO CMDLINK_FORMAT
+47 0:1 2 ::A 
+48 1:foo NONE
+foo
+    while executing
+"error foo"
+    (lambda term "{} {error foo} ::oo::Obj25" line 1)
+    invoked from within
+"oo::define A initialise {error foo}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+49 1:wrong # args: should be "oo::DelegateName class" TCL WRONGARGS
+50 0:NS:: oo ::delegate 
+51 0: 
+52 1:glk does not refer to an object TCL LOOKUP OBJECT glk
+53 0:1 2 ::D2 
+54 0:1 
+55 0:::oo::object {NA:: oo ::delegate} 
+56 0:{} {} 
+57 0:m 
+58 1:unknown method "r": must be create, destroy, m or new TCL LOOKUP METHOD r
+59 0:::foo::Z-1 
+60 0:k 1 {unknown method "new": must be destroy or k} 
+61 1:can't read "x": no such variable TCL READ VARNAME
+62 0:k 
+63 0:1 
+64 1:invalid command name "myclass" TCL LOOKUP COMMAND myclass
+65 1:wrong # args: should be "myclass methodName ?arg ...?" TCL WRONGARGS
+==== 9.0 stdin ====
+::oo::SingletonInstance ::oo::Slot ::oo::abstract ::oo::class ::oo::configurable ::oo::configuresupport::configurable ::oo::object ::oo::singleton
+{} {} {} {} {}
+ctor-1
+1 0:1 
+2 0:x 
+3 1:may not destroy a singleton object TCL OO SINGLETON
+4 1:may not clone a singleton object TCL OO SINGLETON
+5 1:unknown method "create": must be destroy or new TCL LOOKUP METHOD create
+6 0:::oo::SingletonInstance 
+7 0: 
+ctor-5
+8 0:x 
+9 0:new 
+10 0:::oo::class 
+11 0:::oo::object 
+12 0:<cloned> destroy 
+13 0:::oo::singleton 
+20 0:1 2 ::A 
+21 0:5 6 ::A 
+22 0:1 2 ::A 
+23 0:3 4 ::A 
+24 0:7 8 ::B 
+25 1:wrong # args: should be "A c x y" TCL WRONGARGS
+26 0:c viaclass viaobj 
+27 0:{method c ::A forward} 
+28 1:unknown method "Priv": must be c, create, destroy or new TCL LOOKUP METHOD Priv
+29 0:pc 
+30 1:unknown method "pc": must be c, cpc, destroy, viaclass or viaobj TCL LOOKUP METHOD pc
+31 0:1 2 ::A 
+32 1:::oo::Obj1:: oo ::delegate does not refer to an object TCL LOOKUP OBJECT {::oo::Obj1:: oo ::delegate}
+33 0:1 
+34 0:3 1 
+35 1:bad variable name "z(1)": can't create a scalar variable that looks like an array element TCL UPVAR LOCAL_ELEMENT
+36 1:bad variable name "a::b": can't create a local variable with a namespace separator in it TCL UPVAR LOCAL_ELEMENT
+37 1:wrong # args: should be "classvariable name ..." TCL WRONGARGS
+38 1:method not defined by a class TCL OO UNMATCHED_CONTEXT
+39 1:oo::Helpers::classvariable may only be called from inside a method TCL OO CONTEXT_REQUIRED
+40 0:NS::my foo 1 2 
+41 0:1 2 ::A 
+42 1:wrong # args: should be "callback method ..." TCL WRONGARGS
+43 1:oo::Helpers::callback may only be called from inside a method TCL OO CONTEXT_REQUIRED
+44 0:NS::vv 
+45 0:{1 2 ::A} {3 4 ::A} 
+46 1:bad link description; must only have one or two elements TCL OO CMDLINK_FORMAT
+47 0:1 2 ::A 
+48 1:foo NONE
+foo
+    while executing
+"error foo"
+    (lambda term "{} {error foo} ::oo::Obj25" line 1)
+    invoked from within
+"oo::define A initialise {error foo}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+49 1:wrong # args: should be "oo::DelegateName class" TCL WRONGARGS
+50 0:NS:: oo ::delegate 
+51 0: 
+52 1:glk does not refer to an object TCL LOOKUP OBJECT glk
+53 0:1 2 ::D2 
+54 0:1 
+55 0:::oo::object {NA:: oo ::delegate} 
+56 0:{} {} 
+57 0:m 
+58 1:unknown method "r": must be create, destroy, m or new TCL LOOKUP METHOD r
+59 0:::foo::Z-1 
+60 0:k 1 {unknown method "new": must be destroy or k} 
+61 1:can't read "x": no such variable TCL READ VARNAME
+62 0:k 
+63 0:1 
+64 1:invalid command name "myclass" TCL LOOKUP COMMAND myclass
+65 1:wrong # args: should be "myclass methodName ?arg ...?" TCL WRONGARGS
+==== 9.1 file ====
+::oo::SingletonInstance ::oo::Slot ::oo::abstract ::oo::class ::oo::configurable ::oo::configuresupport::configurable ::oo::object ::oo::singleton
+{} {} {} {} {}
+ctor-1
+1 0:1 
+2 0:x 
+3 1:may not destroy a singleton object TCL OO SINGLETON
+4 1:may not clone a singleton object TCL OO SINGLETON
+5 1:unknown method "create": must be destroy or new TCL LOOKUP METHOD create
+6 0:::oo::SingletonInstance 
+7 0: 
+ctor-5
+8 0:x 
+9 0:new 
+10 0:::oo::class 
+11 0:::oo::object 
+12 0:<cloned> destroy 
+13 0:::oo::singleton 
+20 0:1 2 ::A 
+21 0:5 6 ::A 
+22 0:1 2 ::A 
+23 0:3 4 ::A 
+24 0:7 8 ::B 
+25 1:wrong # args: should be "A c x y" TCL WRONGARGS
+26 0:c viaclass viaobj 
+27 0:{method c ::A forward} 
+28 1:unknown method "Priv": must be c, create, destroy or new TCL LOOKUP METHOD Priv
+29 0:pc 
+30 1:unknown method "pc": must be c, cpc, destroy, viaclass or viaobj TCL LOOKUP METHOD pc
+31 0:1 2 ::A 
+32 1:::oo::Obj1:: oo ::delegate does not refer to an object TCL LOOKUP OBJECT {::oo::Obj1:: oo ::delegate}
+33 0:1 
+34 0:3 1 
+35 1:bad variable name "z(1)": can't create a scalar variable that looks like an array element TCL UPVAR LOCAL_ELEMENT
+36 1:bad variable name "a::b": can't create a local variable with a namespace separator in it TCL UPVAR LOCAL_ELEMENT
+37 1:wrong # args: should be "classvariable name ..." TCL WRONGARGS
+38 1:method not defined by a class TCL OO UNMATCHED_CONTEXT
+39 1:oo::Helpers::classvariable may only be called from inside a method TCL OO CONTEXT_REQUIRED
+40 0:NS::my foo 1 2 
+41 0:1 2 ::A 
+42 1:wrong # args: should be "callback method ..." TCL WRONGARGS
+43 1:oo::Helpers::callback may only be called from inside a method TCL OO CONTEXT_REQUIRED
+44 0:NS::vv 
+45 0:{1 2 ::A} {3 4 ::A} 
+46 1:bad link description; must only have one or two elements TCL OO CMDLINK_FORMAT
+47 0:1 2 ::A 
+48 1:foo NONE
+foo
+    while executing
+"error foo"
+    (lambda term "{} {error foo} ::oo::Obj25" line 1)
+    invoked from within
+"oo::define A initialise {error foo}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+49 1:wrong # args: should be "oo::DelegateName class" TCL WRONGARGS
+50 0:NS:: oo ::delegate 
+51 0: 
+52 1:glk does not refer to an object TCL LOOKUP OBJECT glk
+53 0:1 2 ::D2 
+54 0:1 
+55 0:::oo::object {NA:: oo ::delegate} 
+56 0:{} {} 
+57 0:m 
+58 1:unknown method "r": must be create, destroy, m or new TCL LOOKUP METHOD r
+59 0:::foo::Z-1 
+60 0:k 1 {unknown method "new": must be destroy or k} 
+61 1:can't read "x": no such variable TCL READ VARNAME
+62 0:k 
+63 0:1 
+64 1:invalid command name "myclass" TCL LOOKUP COMMAND myclass
+65 1:wrong # args: should be "myclass methodName ?arg ...?" TCL WRONGARGS
+==== 9.1 stdin ====
+::oo::SingletonInstance ::oo::Slot ::oo::abstract ::oo::class ::oo::configurable ::oo::configuresupport::configurable ::oo::object ::oo::singleton
+{} {} {} {} {}
+ctor-1
+1 0:1 
+2 0:x 
+3 1:may not destroy a singleton object TCL OO SINGLETON
+4 1:may not clone a singleton object TCL OO SINGLETON
+5 1:unknown method "create": must be destroy or new TCL LOOKUP METHOD create
+6 0:::oo::SingletonInstance 
+7 0: 
+ctor-5
+8 0:x 
+9 0:new 
+10 0:::oo::class 
+11 0:::oo::object 
+12 0:<cloned> destroy 
+13 0:::oo::singleton 
+20 0:1 2 ::A 
+21 0:5 6 ::A 
+22 0:1 2 ::A 
+23 0:3 4 ::A 
+24 0:7 8 ::B 
+25 1:wrong # args: should be "A c x y" TCL WRONGARGS
+26 0:c viaclass viaobj 
+27 0:{method c ::A forward} 
+28 1:unknown method "Priv": must be c, create, destroy or new TCL LOOKUP METHOD Priv
+29 0:pc 
+30 1:unknown method "pc": must be c, cpc, destroy, viaclass or viaobj TCL LOOKUP METHOD pc
+31 0:1 2 ::A 
+32 1:::oo::Obj1:: oo ::delegate does not refer to an object TCL LOOKUP OBJECT {::oo::Obj1:: oo ::delegate}
+33 0:1 
+34 0:3 1 
+35 1:bad variable name "z(1)": can't create a scalar variable that looks like an array element TCL UPVAR LOCAL_ELEMENT
+36 1:bad variable name "a::b": can't create a local variable with a namespace separator in it TCL UPVAR LOCAL_ELEMENT
+37 1:wrong # args: should be "classvariable name ..." TCL WRONGARGS
+38 1:method not defined by a class TCL OO UNMATCHED_CONTEXT
+39 1:oo::Helpers::classvariable may only be called from inside a method TCL OO CONTEXT_REQUIRED
+40 0:NS::my foo 1 2 
+41 0:1 2 ::A 
+42 1:wrong # args: should be "callback method ..." TCL WRONGARGS
+43 1:oo::Helpers::callback may only be called from inside a method TCL OO CONTEXT_REQUIRED
+44 0:NS::vv 
+45 0:{1 2 ::A} {3 4 ::A} 
+46 1:bad link description; must only have one or two elements TCL OO CMDLINK_FORMAT
+47 0:1 2 ::A 
+48 1:foo NONE
+foo
+    while executing
+"error foo"
+    (lambda term "{} {error foo} ::oo::Obj25" line 1)
+    invoked from within
+"oo::define A initialise {error foo}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel #0 $s"
+49 1:wrong # args: should be "oo::DelegateName class" TCL WRONGARGS
+50 0:NS:: oo ::delegate 
+51 0: 
+52 1:glk does not refer to an object TCL LOOKUP OBJECT glk
+53 0:1 2 ::D2 
+54 0:1 
+55 0:::oo::object {NA:: oo ::delegate} 
+56 0:{} {} 
+57 0:m 
+58 1:unknown method "r": must be create, destroy, m or new TCL LOOKUP METHOD r
+59 0:::foo::Z-1 
+60 0:k 1 {unknown method "new": must be destroy or k} 
+61 1:can't read "x": no such variable TCL READ VARNAME
+62 0:k 
+63 0:1 
+64 1:invalid command name "myclass" TCL LOOKUP COMMAND myclass
+65 1:wrong # args: should be "myclass methodName ?arg ...?" TCL WRONGARGS

@@ -27,7 +27,7 @@ use tcl_ide_model::source_declaration::OriginalDeclarationRole;
 use tcl_ide_names::declarations as original_declaration;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
 use tcl_ide_names::receiver_identity::ConstructedReceiver;
-use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_ide_workspace::workspace_index::{self as core_workspace_index, is_displaced_procedure};
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
@@ -392,6 +392,54 @@ impl Backend {
             // Nothing this file declares is live at the call.
             locations.retain(|location| location.uri != *uri);
         }
+        if locations.is_empty() {
+            locations = self
+                .called_name_definition(uri, &doc.text, pos, analysis)
+                .await?;
+        }
+        Ok(locations)
+    }
+
+    /// The declaration in another file of the very name the call at `pos`
+    /// writes. The name view stops at a `source` it cannot follow, and at a
+    /// name that another file renamed. An imported name is not answered here:
+    /// the import may have been forgotten or come before the export. A built-in
+    /// name is not either: another file may replace it for a time only.
+    async fn called_name_definition(
+        &self,
+        uri: &Uri,
+        source: &str,
+        pos: Position,
+        analysis: &AnalysisResult,
+    ) -> DocumentSourceResult<Vec<Location>> {
+        let Some(call) = line_col_to_byte_offset(source, pos.line, pos.character)
+            .and_then(|offset| u32::try_from(offset).ok())
+            .filter(|offset| !analysis.command_is_retired_at(source, *offset))
+            .and_then(|offset| {
+                analysis
+                    .command_invocations
+                    .iter()
+                    .find(|call| call.range.start() <= offset && offset < call.range.end())
+            })
+        else {
+            return Ok(Vec::new());
+        };
+        let (rehoming_guard, mut symbols) = self
+            .resolved_symbol_index_snapshot(uri, source, analysis, pos)
+            .await?;
+        // Not the packs of the workspace: they describe commands that it defines.
+        let shipped = tcl_registry::model::ingress::static_context_for(&analysis.dialect);
+        let shipped = shipped.commands();
+        symbols.retain(|name| {
+            let unrooted = tcl_syntax::naming::unroot_rooted_key(name).unwrap_or(name);
+            is_displaced_procedure(name)
+                || call.resolution_candidates.contains(name)
+                    && !tcl_ide_edit::rename::is_builtin_command_name(unrooted, shipped.facts())
+        });
+        let targets = self.indexed_definition_targets(&symbols).await;
+        drop(rehoming_guard);
+        let mut locations = self.resolve_target_locations(targets).await?;
+        locations.retain(|location| location.uri != *uri);
         Ok(locations)
     }
 
@@ -760,41 +808,46 @@ impl Backend {
         if symbols.is_empty() {
             return Ok(Vec::new());
         }
-        let targets: Vec<(String, tcl_lexer::Span)> = {
-            let index = self.session.workspace.workspace_index.read().await;
-            let mut targets: Vec<(String, tcl_lexer::Span)> = Vec::new();
-            for qualified in &symbols {
-                let classes = index.class_definitions_qualified(qualified, "");
-                // Prefer real `oo::class create` sites over cross-file
-                // `oo::define` extension stubs; fall back to every site only
-                // when no true creation site is indexed (the class is defined
-                // solely by `oo::define`, e.g. on a built-in).
-                let creation_sites: Vec<_> = classes.iter().filter(|c| !c.via_define).collect();
-                let class_targets: Vec<(String, tcl_lexer::Span)> = if creation_sites.is_empty() {
-                    classes
-                        .iter()
-                        .map(|c| (c.uri.clone(), c.name_span))
-                        .collect()
-                } else {
-                    creation_sites
-                        .iter()
-                        .map(|c| (c.uri.clone(), c.name_span))
-                        .collect()
-                };
-                targets.extend(
-                    index
-                        .proc_definitions_qualified(qualified, "")
-                        .into_iter()
-                        .map(|p| (p.uri.clone(), p.name_span))
-                        .chain(class_targets),
-                );
-            }
-            targets.sort_by_key(|(u, s)| (u.clone(), s.start(), s.end()));
-            targets.dedup();
-            targets
-        };
+        let targets = self.indexed_definition_targets(&symbols).await;
         drop(rehoming_guard);
         Ok(self.resolve_target_locations(targets).await?)
+    }
+
+    /// Where the workspace declares each of `symbols`.
+    async fn indexed_definition_targets(
+        &self,
+        symbols: &[String],
+    ) -> Vec<(String, tcl_lexer::Span)> {
+        let index = self.session.workspace.workspace_index.read().await;
+        let mut targets: Vec<(String, tcl_lexer::Span)> = Vec::new();
+        for qualified in symbols {
+            let classes = index.class_definitions_qualified(qualified, "");
+            // Prefer real `oo::class create` sites over cross-file
+            // `oo::define` extension stubs; fall back to every site only
+            // when no true creation site is indexed (the class is defined
+            // solely by `oo::define`, e.g. on a built-in).
+            let creation_sites: Vec<_> = classes.iter().filter(|c| !c.via_define).collect();
+            let class_targets: Vec<(String, tcl_lexer::Span)> = if creation_sites.is_empty() {
+                classes
+                    .iter()
+                    .map(|c| (c.uri.clone(), c.name_span))
+                    .collect()
+            } else {
+                creation_sites
+                    .iter()
+                    .map(|c| (c.uri.clone(), c.name_span))
+                    .collect()
+            };
+            targets.extend(
+                index
+                    .proc_definitions_in_effect(qualified, "")
+                    .into_iter()
+                    .chain(class_targets),
+            );
+        }
+        targets.sort_by_key(|(u, s)| (u.clone(), s.start(), s.end()));
+        targets.dedup();
+        targets
     }
 
     /// The genuine original declaration producer retains the requesting

@@ -560,7 +560,7 @@ impl SourceCommandBindings {
                 access.object_instance = None;
             }
             if access.variable_context != *context {
-                Arc::make_mut(&mut access.variable_context).join(context);
+                Arc::make_mut(&mut access.variable_context).join_same_command(context);
                 access.context_fingerprint = LazyContextFingerprint::default();
             }
         } else {

@@ -142,7 +142,8 @@ impl Interp {
             let mut msg = b"object \"".to_vec();
             msg.extend_from_slice(&self.oo_name(obj));
             msg.extend_from_slice(b"\" has no visible methods");
-            return self.error(&msg);
+            let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"METHOD", requested]);
+            return self.error_with_code(&msg, &code);
         }
         let mut msg = b"unknown method \"".to_vec();
         msg.extend_from_slice(requested);
@@ -150,7 +151,8 @@ impl Interp {
         // TclOO's method-list style: no Oxford comma before the final `or`,
         // unlike the option tables. The rule lives in the shared owner.
         msg.extend_from_slice(&tcl_cmd_core::prefix::tcloo_choice_list_bytes(&names));
-        self.error(&msg)
+        let code = crate::interp::error_code_list(&[b"TCL", b"LOOKUP", b"METHOD", requested]);
+        self.error_with_code(&msg, &code)
     }
 }
 

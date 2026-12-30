@@ -269,7 +269,7 @@ pub(super) fn self_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 }
 
 /// The commands the object system binds in every object's namespace, each with
-/// the binding it takes: `my`, and `myclass` (TIP 478), a per-object command
+/// the binding it takes: `my`, and from 9.0 `myclass` (TIP 478), a per-object command
 /// dispatching on the object's class, for invoking class-side (`self method`)
 /// methods. The backing report names them from here.
 const OBJECT_NAMESPACE_COMMANDS: [(&str, ObjectBinding); 2] =
@@ -290,7 +290,11 @@ impl Interp {
     pub(crate) fn oo_register_my(&mut self, object: OoId) -> Result<(), tcl_cmd_core::CmdError> {
         let scope = crate::interp::native_operation_currency::NativeOperationScope::enter(self)?;
         let original = OriginalObjectPublication::capture(self, object, scope.currency())?;
+        let has_myclass = self.oo_has_delegates();
         for (name, binding) in OBJECT_NAMESPACE_COMMANDS {
+            if name == "myclass" && !has_myclass {
+                continue;
+            }
             original.check(self, scope.currency())?;
             self.bind_command_replacement(original.namespace, name.as_bytes(), binding(object));
             original.check(self, scope.currency())?;

@@ -333,7 +333,7 @@ fn define_script_errorinfo_and_super_mixin_messages() {
             i.eval_str(b"oo::class create c4 { mixin anobj }"),
             Code::Error
         );
-        assert_eq!(i.result_bytes(), b"only a class can be a mixin");
+        assert_eq!(i.result_bytes(), b"may only mix in classes");
         // naming.class.original-renamed-definition-error-context
         // docs/design/analysis/name-resolution-proofs/class-original-renamed-definition-error-context.md
         // The define-script errorInfo frame uses the *current* (renamed) name.

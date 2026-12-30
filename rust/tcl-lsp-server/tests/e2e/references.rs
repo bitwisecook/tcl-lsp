@@ -1180,3 +1180,143 @@ fn references_reach_script_arguments_after_an_object_call_3263() {
         .collect();
     assert_eq!(lines, [3, 4, 9]);
 }
+
+/// `rename` frees the name of the first `p` and a second `proc` takes it.
+/// tclsh 8.6 and 9.0 run `app.tcl` with the second as `p` and the first as
+/// `oldp`: they print `newold`.
+#[test]
+fn a_displaced_procedure_keeps_its_own_references_in_other_files_3569() {
+    let mut lsp = Lsp::tcl();
+    let lib = unique_uri("tcl");
+    let app = unique_uri("tcl");
+    let source =
+        "proc p {} {return old}\nputs [p]\nrename p oldp\nproc p {} {return new}\nputs [p][oldp]\n";
+    lsp.open_ready(&lib, source);
+    lsp.open_ready(&app, "puts [p][oldp]\n");
+    let mut in_app = |line: u32| {
+        starts(&serde_json::Value::Array(
+            lsp.references(&lib, line, 5, true)
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|location| location["uri"] == app.as_str())
+                .cloned()
+                .collect(),
+        ))
+        .into_iter()
+        .collect::<Vec<_>>()
+    };
+    assert_eq!(in_app(0), [(0, 9)], "the first procedure is `oldp`");
+    assert_eq!(in_app(3), [(0, 6)], "the second procedure is `p`");
+    assert_eq!(start_lines(&lsp.definition(&app, 0, 6)), [3].into(), "`p`");
+    assert_eq!(
+        start_lines(&lsp.definition(&app, 0, 9)),
+        [0].into(),
+        "`oldp`"
+    );
+}
+
+/// The same two procedures, where the second file sources the first: the
+/// example of the issue. tclsh prints `old`, `newold`, `newold`.
+#[test]
+fn a_sourcing_file_keeps_two_successive_procedures_apart_3569() {
+    let mut lsp = Lsp::tcl();
+    let lib = unique_uri("tcl");
+    let app = unique_uri("tcl");
+    lsp.open_ready(
+        &lib,
+        "proc p {} {return old}\nputs [p]\nrename p oldp\nproc p {} {return new}\nputs [p][oldp]\n",
+    );
+    let name = lib.rsplit('/').next().unwrap();
+    lsp.open_ready(&app, &format!("source {name}\nputs [p][oldp]\n"));
+    let mut listed = |uri: &str, line: u32, character: u32| {
+        let locations = lsp.references(uri, line, character, true);
+        let mut found: Vec<(bool, u64, u64)> = locations
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|location| {
+                let start = &location["range"]["start"];
+                (
+                    location["uri"] == app.as_str(),
+                    start["line"].as_u64().unwrap(),
+                    start["character"].as_u64().unwrap(),
+                )
+            })
+            .collect();
+        found.sort_unstable();
+        found
+    };
+    let first = [
+        (false, 0, 5),
+        (false, 1, 6),
+        (false, 2, 7),
+        (false, 4, 9),
+        (true, 1, 9),
+    ];
+    let second = [(false, 3, 5), (false, 4, 6), (true, 1, 6)];
+    assert_eq!(listed(&lib, 0, 5), first, "the first `p`");
+    assert_eq!(listed(&lib, 2, 9), first, "its new name in `rename`");
+    assert_eq!(listed(&app, 1, 9), first, "`oldp` in the sourcing file");
+    assert_eq!(listed(&lib, 3, 5), second, "the second `p`");
+    assert_eq!(listed(&app, 1, 6), second, "`p` in the sourcing file");
+    let mut declared = |character: u32| {
+        let found = lsp.definition(&app, 1, character);
+        assert_eq!(found[0]["uri"], lib.as_str(), "{found}");
+        start_lines(&found)
+    };
+    assert_eq!(declared(9), [0].into(), "`oldp` is the first `p`");
+    assert_eq!(declared(6), [3].into(), "`p` is the second one");
+}
+
+/// A bare `p` in a namespace with a `p` of its own is not the global one.
+#[test]
+fn a_displaced_procedure_leaves_another_namespaces_calls_alone_3569() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        "proc p {} {return old}\nnamespace eval other {\n    proc p {} {return own}\n    p\n}\n\
+        rename p oldp\nproc p {} {return new}\nputs [p][oldp]\n",
+    );
+    let mut lines = |line: u32, character: u32| -> Vec<i64> {
+        starts(&lsp.references(&uri, line, character, true))
+            .into_iter()
+            .map(|(line, _)| line)
+            .collect()
+    };
+    assert_eq!(lines(0, 5), [0, 5, 7], "the displaced `::p`");
+    assert_eq!(lines(2, 9), [2, 3], "`::other::p`");
+    assert_eq!(lines(3, 4), [2, 3], "its own call");
+}
+
+/// Two files that displace their own `p` at the same offset.
+#[test]
+fn displaced_procedures_of_two_files_stay_apart_3569() {
+    let mut lsp = Lsp::tcl();
+    let app = unique_uri("tcl");
+    let [first, second] = ["olda", "oldb"].map(|new| {
+        let uri = unique_uri("tcl");
+        lsp.open_ready(
+            &uri,
+            &format!("proc p {{}} {{return 1}}\nrename p {new}\nproc p {{}} {{return 2}}\n"),
+        );
+        uri
+    });
+    lsp.open_ready(&app, "olda\noldb\n");
+    for (line, expected) in [(0, &first), (1, &second)] {
+        let found = lsp.definition(&app, line, 1);
+        assert_eq!(start_lines(&found), [0].into(), "{found}");
+        assert_eq!(found.as_array().map(Vec::len), Some(1), "{found}");
+        assert_eq!(found[0]["uri"], **expected, "{found}");
+        let listed = lsp.references(expected, 0, 5, true);
+        let in_app: Vec<_> = listed
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|location| location["uri"] == app.as_str())
+            .map(|location| location["range"]["start"]["line"].as_u64())
+            .collect();
+        assert_eq!(in_app, [Some(u64::from(line))], "{listed}");
+    }
+}

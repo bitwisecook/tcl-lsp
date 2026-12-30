@@ -274,45 +274,6 @@ impl SourcePackageName {
     }
 }
 
-#[cfg(test)]
-mod original_package_name_tests {
-    use super::super::scope::SignatureSourceNameInput;
-    use super::*;
-    use tcl_lexer::LexerConfig;
-
-    #[test]
-    fn package_key_uses_native_units_and_its_own_cstring_purpose() {
-        let policy = NamePolicyProtocol::authored_tcl(tcl_dialect::TclVersion::V8_6);
-        let config = LexerConfig::from_grammar(
-            tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6)
-                .lexer_grammar,
-        );
-        let mut captured = Vec::new();
-        for bytes in [b"p\0tail".as_slice(), br"p\u0000tail".as_slice()] {
-            let image = SourceImage::native(bytes);
-            let plan = tcl_lexer::native_script_words_in(
-                image.clone(),
-                Span::new(0, u32::try_from(image.len()).unwrap()),
-                config,
-            )
-            .unwrap();
-            let key = SignatureSourceNameKey::from_original_native_word(
-                &plan.commands[0].words[0],
-                WordValueRules::from_config(&config),
-                policy,
-            )
-            .unwrap();
-            captured.push(SourcePackageName::from_input(
-                SignatureSourceNameInput::OriginalWord(key),
-            ));
-        }
-        assert_eq!(captured[0].input().bytes(), b"p\0tail");
-        assert_eq!(captured[0].key().bytes(), b"p");
-        assert_eq!(captured[1].key().bytes(), b"p\xc0\x80tail");
-        assert_ne!(captured[0].key(), captured[1].key());
-    }
-}
-
 /// An original written operand with independently retained caller namespace
 /// geometry from the same complete invocation. It supplies no argument role,
 /// command selection, namespace lifetime or entered execution authority.
@@ -911,4 +872,43 @@ fn same_namespace_source_row(
         && left.name_policy == right.name_policy
         && left.span == right.span
         && left.declares == right.declares
+}
+
+#[cfg(test)]
+mod original_package_name_tests {
+    use super::super::scope::SignatureSourceNameInput;
+    use super::*;
+    use tcl_lexer::LexerConfig;
+
+    #[test]
+    fn package_key_uses_native_units_and_its_own_cstring_purpose() {
+        let policy = NamePolicyProtocol::authored_tcl(tcl_dialect::TclVersion::V8_6);
+        let config = LexerConfig::from_grammar(
+            tcl_native_model::InvocationDialect::for_version(tcl_dialect::TclVersion::V8_6)
+                .lexer_grammar,
+        );
+        let mut captured = Vec::new();
+        for bytes in [b"p\0tail".as_slice(), br"p\u0000tail".as_slice()] {
+            let image = SourceImage::native(bytes);
+            let plan = tcl_lexer::native_script_words_in(
+                image.clone(),
+                Span::new(0, u32::try_from(image.len()).unwrap()),
+                config,
+            )
+            .unwrap();
+            let key = SignatureSourceNameKey::from_original_native_word(
+                &plan.commands[0].words[0],
+                WordValueRules::from_config(&config),
+                policy,
+            )
+            .unwrap();
+            captured.push(SourcePackageName::from_input(
+                SignatureSourceNameInput::OriginalWord(key),
+            ));
+        }
+        assert_eq!(captured[0].input().bytes(), b"p\0tail");
+        assert_eq!(captured[0].key().bytes(), b"p");
+        assert_eq!(captured[1].key().bytes(), b"p\xc0\x80tail");
+        assert_ne!(captured[0].key(), captured[1].key());
+    }
 }

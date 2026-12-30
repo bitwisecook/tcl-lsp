@@ -905,6 +905,7 @@ mod callback_replay_source;
 mod definition_taint;
 mod destructive_files;
 mod embedded_writes;
+mod linked_globals;
 mod propagation;
 mod registry_colours;
 mod setter_constraints;
@@ -924,6 +925,7 @@ use definition_taint::var_taint;
 pub use destructive_files::find_destructive_file_warnings;
 #[cfg(test)]
 use destructive_files::{extract_guard_var, extract_var_name, guard_var_from_string_command};
+pub(crate) use linked_globals::linked_global_input;
 pub(crate) use propagation::{SharedStores, TaintGraph, propagate_taints};
 #[cfg(test)]
 use registry_colours::compiler_colour;

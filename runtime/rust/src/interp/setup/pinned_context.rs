@@ -154,10 +154,11 @@ impl Interp {
         if dialect.native_eval_object_protocol().is_some() {
             return dialect;
         }
-        self.logical_eval_object_provider.get().map_or_else(
-            || dialect,
-            |(_, host)| tcl_native_model::InvocationDialect::of_profile(host),
-        )
+        self.logical_eval_object_provider
+            .get()
+            .map_or(dialect, |(_, host)| {
+                tcl_native_model::InvocationDialect::of_profile(host)
+            })
     }
 
     pub(crate) fn eval_object_bytes(

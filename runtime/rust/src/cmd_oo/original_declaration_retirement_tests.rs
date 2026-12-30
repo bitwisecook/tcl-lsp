@@ -77,7 +77,7 @@ extern "C" fn retire(original: *mut TclObj) {
         }
         3 => {
             if CLASS.with(Cell::get) {
-                interpreter.oo_destroy_class(TARGET.with(Cell::get));
+                interpreter.oo_destroy_bg(TARGET.with(Cell::get));
             } else {
                 assert_eq!(interpreter.oo_destroy(TARGET.with(Cell::get)), Code::Ok);
             }

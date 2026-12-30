@@ -526,10 +526,10 @@ fn exec_statement(
         } => {
             if simulation.source.is_some() {
                 exec_original_switch(source, stmt, env, simulation)
-            } else if *mode == SwitchMode::Exact && !nocase {
-                exec_switch(subject, arms, default_body.as_ref(), env, simulation)
             } else {
-                false
+                *mode == SwitchMode::Exact
+                    && !nocase
+                    && exec_switch(subject, arms, default_body.as_ref(), env, simulation)
             }
         }
         // Calls, barriers, returns, loops (other than the

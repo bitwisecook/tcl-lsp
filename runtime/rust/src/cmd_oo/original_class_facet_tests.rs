@@ -94,7 +94,7 @@ extern "C" fn update(original: *mut TclObj) {
             interpreter.pin_context(&changed).unwrap();
             interpreter.pin_context(&original_context).unwrap();
         }
-        3 => interpreter.oo_destroy_class(TARGET.with(Cell::get)),
+        3 => interpreter.oo_destroy_bg(TARGET.with(Cell::get)),
         4 => {
             replace_facet(&mut interpreter);
             interpreter.set_result_bytes(b"REACHED CLASS REPORT OPERAND");

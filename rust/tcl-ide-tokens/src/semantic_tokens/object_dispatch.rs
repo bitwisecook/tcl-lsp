@@ -519,7 +519,7 @@ pub(super) fn insert_self_method_overrides(
     }) == Some(true);
     let method_index = if selected_self {
         let Some(tcl_binding::registry_invocation::InvocationWordOrigin::Written(written)) =
-            original.and_then(|words| words.origins.as_slice().get(1))
+            original.and_then(|words| words.origins.get(1))
         else {
             return;
         };
@@ -560,15 +560,9 @@ pub(super) fn insert_self_method_overrides(
     // Captures never borrow its positional argument coordinates.
     if method_index == 1
         && original.is_none_or(|words| {
-            words
-                .origins
-                .as_slice()
-                .iter()
-                .enumerate()
-                .all(|(ordinal, origin)| {
-                    *origin
-                        == tcl_binding::registry_invocation::InvocationWordOrigin::Written(ordinal)
-                })
+            words.origins.iter().enumerate().all(|(ordinal, origin)| {
+                *origin == tcl_binding::registry_invocation::InvocationWordOrigin::Written(ordinal)
+            })
         })
     {
         insert_user_configure_options(seg, hierarchy, ctx.registry, &class, method, overrides);

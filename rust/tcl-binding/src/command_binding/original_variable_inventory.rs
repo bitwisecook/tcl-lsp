@@ -68,6 +68,12 @@ impl SourceCommandBindings {
                 .cloned()
                 .flatten()
         });
+        if let Some(operands) = &binding.original_variable_operands
+            && let Some(activation) = &binding.variable_context.activation
+            && operands.activation().is_some_and(|own| own != activation)
+        {
+            binding.original_variable_operands = Some(Arc::new(operands.in_activation(activation)));
+        }
         binding
     }
 }

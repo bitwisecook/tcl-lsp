@@ -111,9 +111,7 @@ fn native_num(dialect: NumericContext<'_>, value: &Value) -> Result<Num, TclErro
         let magnitude = BigInt::parse_bytes(digits.as_bytes(), radix as u32)
             .expect("validated native Big magnitude");
         let integer = if negative { -magnitude } else { magnitude };
-        return Ok(integer
-            .to_i128()
-            .map_or_else(|| Num::Huge(integer), Num::Big));
+        return Ok(integer.to_i128().map_or(Num::Huge(integer), Num::Big));
     }
     let original = dialect.native_string_for_value(value)?;
     let Ok(text) = std::str::from_utf8(input.input_bytes(&original)) else {
@@ -147,9 +145,7 @@ fn parsed_native_number(
                 .ok_or_else(|| TclError::new("invalid integer literal"))?;
             let integer = if negative { -magnitude } else { magnitude };
             if policy == tcl_dialect::NativeArithmetic::TclBignum {
-                return Ok(integer
-                    .to_i128()
-                    .map_or_else(|| Num::Huge(integer), Num::Big));
+                return Ok(integer.to_i128().map_or(Num::Huge(integer), Num::Big));
             }
             let integer = tcl_syntax::expr::wide::literal(policy, &integer)
                 .map_err(|error| native_wide_error(dialect, policy, error))?;

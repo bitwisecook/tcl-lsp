@@ -111,7 +111,7 @@ extern "C" fn old(original: *mut TclObj) {
             interpreter.pin_context(&before).unwrap();
         }
         3 => {
-            interpreter.oo_destroy_class(TARGET.with(Cell::get));
+            interpreter.oo_destroy_bg(TARGET.with(Cell::get));
         }
         5 => {
             let slot = interpreter.oo_resolve_object(b"::oo::define::variable");

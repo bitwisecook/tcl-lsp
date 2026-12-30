@@ -39,43 +39,44 @@ pub(super) struct ObjectMy(pub(super) OoId);
 
 impl NativeCommand for ObjectMy {
     fn invoke(&self, vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-        let scope = match crate::interp::native_operation_currency::NativeOperationScope::enter(vm)
-        {
-            Ok(scope) => scope,
-            Err(error) => return crate::command::completion_from_cmd_error(vm, error),
-        };
-        let reached = self.invoke_entered(vm, args);
-        match scope.check(vm) {
-            Ok(()) => reached,
-            Err(error) => crate::command::completion_from_cmd_error(vm, error),
-        }
+        invoke_private(vm, self.0, args)
     }
 }
 
-impl ObjectMy {
-    fn invoke_entered(&self, vm: &mut Vm, args: &[Value]) -> Completion<Value> {
-        let Some(invoked) = vm.invoked_name_value() else {
-            return vm.refuse_host_command(
-                "original TclOO private invocation head is unavailable".into(),
-            );
-        };
-        let Some((method, rest)) = args.split_first() else {
-            return oo_invoke_unknown(vm, self.0, None, &[], false, &invoked);
-        };
-        let key = match native_method_key_for_target(vm, method, Some((false, self.0))) {
-            Ok(key) => key,
-            Err(completion) => return completion,
-        };
-        oo_invoke_value_with_head(
-            vm,
-            self.0,
-            &key,
-            method,
-            rest,
-            false,
-            (&invoked, Some(&invoked)),
-        )
+/// Call a method of `object`, exported or not, for its `my` or a `myclass`.
+pub(super) fn invoke_private(vm: &mut Vm, object: OoId, args: &[Value]) -> Completion<Value> {
+    let scope = match crate::interp::native_operation_currency::NativeOperationScope::enter(vm) {
+        Ok(scope) => scope,
+        Err(error) => return crate::command::completion_from_cmd_error(vm, error),
+    };
+    let reached = invoke_private_entered(vm, object, args);
+    match scope.check(vm) {
+        Ok(()) => reached,
+        Err(error) => crate::command::completion_from_cmd_error(vm, error),
     }
+}
+
+fn invoke_private_entered(vm: &mut Vm, object: OoId, args: &[Value]) -> Completion<Value> {
+    let Some(invoked) = vm.invoked_name_value() else {
+        return vm
+            .refuse_host_command("original TclOO private invocation head is unavailable".into());
+    };
+    let Some((method, rest)) = args.split_first() else {
+        return oo_invoke_unknown(vm, object, None, &[], false, &invoked);
+    };
+    let key = match native_method_key_for_target(vm, method, Some((false, object))) {
+        Ok(key) => key,
+        Err(completion) => return completion,
+    };
+    oo_invoke_value_with_head(
+        vm,
+        object,
+        &key,
+        method,
+        rest,
+        false,
+        (&invoked, Some(&invoked)),
+    )
 }
 
 /// The object a method frame reports as `self` — its command name (C's

@@ -782,7 +782,7 @@ impl NormalRepresentationInvocation {
 ///
 /// ```no_run
 /// use tcl_binding::{command_binding::ir::CommandTokens, registry_invocation::normal_representation_invocation};
-/// use tcl_registry::CommandRegistry;
+/// use tcl_registry::facts::FactView;
 /// fn successful_result(registry: FactView<'_>, tokens: &CommandTokens) {
 ///     if let Some(normal) = normal_representation_invocation(registry, None, tokens) {
 ///         let result_representation = normal.result_representation_type();

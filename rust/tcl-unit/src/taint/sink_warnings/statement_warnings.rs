@@ -22,8 +22,8 @@ use super::super::substitution_taint::hosted_argument_spellings;
 use super::super::{
     CommandHeadContext, CommandTokens, HashMap, HashSet, SinkCall, SinkWarningContext,
     SourceWarningRead, SsaFunction, SsaStatement, Statement, Symbol, TaintCtx, TaintLattice,
-    TaintScan, TaintSinkSource, TaintWarning, ValueKey, Version, callback_static_word_value,
-    parse_command_substitution_with_config,
+    TaintScan, TaintSinkSource, TaintSourceContext, TaintWarning, ValueKey, Version,
+    callback_static_word_value, parse_command_substitution_with_config,
 };
 use super::classification::{classify_network_interp_sinks, classify_sink, classify_source_sink};
 use super::command_heads::{
@@ -109,8 +109,8 @@ pub(in super::super) fn emit_statement_warnings<
         taints,
         warnings,
         source,
-        context.registry,
-        (context.source.config, context.grammar()),
+        (context.registry, context.source),
+        context.grammar(),
     ) {
         return;
     }
@@ -587,8 +587,8 @@ fn emit_expr_statement_warnings<S: std::hash::BuildHasher>(
     taints: &HashMap<ValueKey, TaintLattice, S>,
     warnings: &mut Vec<TaintWarning>,
     source: tcl_lowering::ssa::SsaSourceView<'_>,
-    registry: FactView<'_>,
-    (config, grammar): (tcl_lexer::LexerConfig, tcl_dialect::LexerGrammar),
+    context: (FactView<'_>, TaintSourceContext<'_>),
+    grammar: tcl_dialect::LexerGrammar,
 ) -> bool {
     let stmt = &ssa_stmt.statement;
     let (Statement::AssignExpr {
@@ -606,7 +606,7 @@ fn emit_expr_statement_warnings<S: std::hash::BuildHasher>(
                 source,
                 hit.variable.as_ref()?,
                 *expr_base,
-                registry,
+                context,
                 taints,
             );
         }
@@ -620,7 +620,7 @@ fn emit_expr_statement_warnings<S: std::hash::BuildHasher>(
         stmt.span(),
         resolve,
         warnings,
-        (config, grammar),
+        (context.1.config, grammar),
     );
     true
 }
