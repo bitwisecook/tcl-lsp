@@ -449,3 +449,4 @@
 5	tcl-vm::tailcall_uplevel_e2e	test	tcl-vm	tailcall_uplevel_e2e
 5	tcl-cli::value_transfers_cli_diag	test	tcl-cli	value_transfers_cli_diag
 5	tcl-vm::tcltest_load	test	tcl-vm	tcltest_load
+2	tcl-lsp-core::ordinary_rename_check	test	tcl-lsp-core	ordinary_rename_check

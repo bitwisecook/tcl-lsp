@@ -34,6 +34,7 @@
 mod flow;
 mod leftovers;
 mod new_name;
+mod ordinary;
 mod program;
 
 use tcl_compiler::analyser::AnalysisResult;
@@ -56,6 +57,20 @@ pub struct RenamedDocument<'a> {
     /// The places that the rename rewrites. Empty in a file that it leaves
     /// alone.
     pub edits: Vec<LspRange>,
+}
+
+/// Whether a file can depend on the rename although it holds neither name: it
+/// has a pattern such as `::box::c*` that matches only one of the two.
+#[must_use]
+pub fn has_a_pattern_for_one(source: &str, old_name: &str, new_name: &str) -> bool {
+    source
+        .split(|c: char| c.is_whitespace() || matches!(c, '{' | '}' | '"' | ';' | ']'))
+        .filter(|word| word.contains(['*', '?']))
+        .any(|word| {
+            let pattern = tcl_syntax::naming::key_tail(word);
+            tcl_syntax::glob::string_match(pattern, old_name)
+                != tcl_syntax::glob::string_match(pattern, new_name)
+        })
 }
 
 /// What a rename changes the name of.
@@ -103,6 +118,10 @@ pub fn refusal(documents: &[RenamedDocument<'_>], new_name: &str) -> Option<Rena
     let program = Program::of(documents)?;
     let finding = new_name::taken(&program, new_name)
         .or_else(|| new_name::changes_export(&program, new_name))
+        .or_else(|| ordinary::edits_another_name(&program))
+        .or_else(|| ordinary::is_the_global_one(&program))
+        .or_else(|| ordinary::edits_in_an_unknown_frame(&program))
+        .or_else(|| ordinary::pattern_loses_it(&program, new_name))
         .or_else(|| leftovers::find(&program))?;
     Some(finding.refusal(&program, new_name))
 }

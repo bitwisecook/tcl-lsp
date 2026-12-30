@@ -25,7 +25,7 @@ use std::sync::Arc;
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::rename_check::{self, RenamedDocument, has_word};
+use tcl_lsp_core::rename_check::{self, RenamedDocument, has_a_pattern_for_one, has_word};
 use tcl_lsp_core::rename_safety::RenameRefusal;
 use tcl_lsp_core::workspace_index::WorkspaceIndex;
 use tower_lsp_server::jsonrpc;
@@ -68,6 +68,7 @@ impl Backend {
         params: &RenameParams,
         index: &WorkspaceIndex,
     ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
+        let params = &self.at_the_definition(params).await;
         let edit = self.rename_edits_in(params, index).await?;
         if let Some(changes) = edit.as_ref().and_then(|edit| edit.changes.as_ref())
             && let Some(refusal) = self.rename_leaves_a_fault(params, changes, index).await
@@ -75,6 +76,39 @@ impl Backend {
             return Err(rename_refusal_error(&refusal));
         }
         Ok(edit)
+    }
+
+    /// A rename that starts at a word of `namespace export` starts at the
+    /// procedure instead, because only that finds the uses in other files.
+    async fn at_the_definition(&self, params: &RenameParams) -> RenameParams {
+        let mut params = params.clone();
+        let place = &mut params.text_document_position;
+        let uri = &place.text_document.uri;
+        let Some(doc) = self.read_document(uri).await else {
+            return params;
+        };
+        let analysis = self
+            .analysis_for(uri, doc.text.clone(), doc.dialect.clone())
+            .await;
+        let place = &mut place.position;
+        let offset = crate::offset_at(&doc.text, *place);
+        let procedure = analysis
+            .namespace_exports
+            .iter()
+            .find(|word| word.range.start() <= offset && offset <= word.range.end())
+            .and_then(|word| {
+                analysis
+                    .all_procs
+                    .get(&tcl_compiler::naming::qualify(&word.ns, &word.pattern))
+            });
+        if let Some(procedure) = procedure {
+            // The last character stands in the name behind any namespace.
+            let end = procedure.name_span.end().saturating_sub(1);
+            let end = doc.line_index.position_at_utf16(end, &doc.text);
+            place.line = end.line;
+            place.character = end.character.get();
+        }
+        params
     }
 
     async fn rename_leaves_a_fault(
@@ -107,9 +141,10 @@ impl Backend {
                 continue;
             }
             if let Some(doc) = self.read_document(&uri).await
-                && [&old.name, &params.new_name]
+                && ([&old.name, &params.new_name]
                     .iter()
                     .any(|name| has_word(&doc.text, name))
+                    || has_a_pattern_for_one(&doc.text, &old.name, &params.new_name))
                 && (program.contains(uri.as_str())
                     || old.named_by.iter().any(|class| has_word(&doc.text, class)))
             {

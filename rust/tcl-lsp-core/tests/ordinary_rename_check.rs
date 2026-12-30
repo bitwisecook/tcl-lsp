@@ -1,0 +1,335 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The last check of a rename (`rename_check`) for procedures, namespaces and
+//! variables: what tclsh prints must stay the same, or the rename is refused
+//! with the place named.
+//!
+//! In every program `|` marks the cursor.
+
+use tcl_compiler::analyser::Analyser;
+use tcl_lsp_core::rename::rename_with_diagnosis;
+use tcl_lsp_core::rename_check::{RenamedDocument, refusal};
+use tcl_registry::CommandRegistry;
+
+/// The program with its symbol at `|` renamed to `new_name`, or why not.
+fn renamed(program: &str, new_name: &str) -> Result<String, String> {
+    let offset = program.find('|').expect("a cursor");
+    let source = program.replacen('|', "", 1);
+    let before = &source[..offset];
+    let line = u32::try_from(before.matches('\n').count()).unwrap();
+    let character = u32::try_from(before.len() - before.rfind('\n').map_or(0, |i| i + 1)).unwrap();
+    let mut analyser = Analyser::new();
+    let analysis = analyser.analyse(&source, "tcl9.0").clone();
+    let registry = CommandRegistry::build_default();
+    let dialect = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
+    let mut edits = rename_with_diagnosis(
+        &source,
+        dialect,
+        line,
+        character,
+        new_name,
+        &analysis,
+        Some(&registry),
+    )
+    .map_err(|refusal| refusal.reason)?;
+    assert!(!edits.is_empty(), "no edit for {program}");
+    let document = RenamedDocument {
+        uri: "file:///main.tcl",
+        source: &source,
+        dialect,
+        analysis: &analysis,
+        edits: edits.iter().map(|edit| edit.range).collect(),
+    };
+    if let Some(refusal) = refusal(&[document], new_name) {
+        return Err(refusal.reason);
+    }
+    edits
+        .sort_by_key(|edit| std::cmp::Reverse((edit.range.start_line, edit.range.start_character)));
+    let mut lines: Vec<String> = source.split('\n').map(str::to_owned).collect();
+    for edit in edits {
+        let from = edit.range.start_character as usize;
+        let to = edit.range.end_character as usize;
+        lines[edit.range.start_line as usize].replace_range(from..to, &edit.new_text);
+    }
+    Ok(lines.join("\n"))
+}
+
+#[track_caller]
+fn refused(program: &str, new_name: &str, place: &str) {
+    let reason = renamed(program, new_name).expect_err(program);
+    assert!(reason.contains(place), "{program}\n{reason}");
+}
+
+#[track_caller]
+fn becomes(program: &str, new_name: &str, expected: &str) {
+    assert_eq!(renamed(program, new_name).as_deref(), Ok(expected));
+}
+
+fn all_refused(cases: &[(&str, &str, &str)]) {
+    for (program, new_name, place) in cases {
+        refused(program, new_name, place);
+    }
+}
+
+#[test]
+fn a_name_in_code_that_is_text_refuses() {
+    all_refused(&[
+        ("proc |work a {puts $a}\neval \"work 1\"\n", "w", "line 2"),
+        (
+            "proc f {} {\n set |val 3\n eval \"set val 4\"\n puts $val\n}\nf\n",
+            "w",
+            "line 3",
+        ),
+        (
+            "proc |work a {puts $a}\nproc c {{f work}} {$f 1}\nc\n",
+            "w",
+            "line 2",
+        ),
+        (
+            "proc f {} {\n set |val 3\n set n val\n puts [set $n]\n}\nf\n",
+            "w",
+            "line 3",
+        ),
+    ]);
+}
+
+#[test]
+fn a_command_that_an_ensemble_finds_refuses() {
+    let n = "namespace eval n {\n proc |work a {puts $a}\n namespace export work\n \
+             namespace ensemble create\n}\n";
+    refused(&format!("{n}set c {{n work}}\n{{*}}$c 1\n"), "w", "line 6");
+}
+
+#[test]
+fn a_variable_that_a_procedure_reaches_by_name_refuses() {
+    all_refused(&[(
+        "proc inc n {upvar 1 $n x; incr x}\nproc f {} {\n set |val 1\n inc val\n puts $val\n}\nf\n",
+        "w",
+        "line 4",
+    )]);
+}
+
+#[test]
+fn a_key_that_dict_with_makes_a_variable_refuses() {
+    refused(
+        "proc f {} {\n set d {k 1}\n dict with d {puts $|k}\n}\nf\n",
+        "w",
+        "line 3",
+    );
+}
+
+#[test]
+fn a_dictionary_of_dict_with_is_renamed_every_time() {
+    for _ in 0..20 {
+        becomes(
+            "proc f |d {\n dict with d {puts $k$m}\n}\nf {k 1 m 2}\n",
+            "w",
+            "proc f w {\n dict with w {puts $k$m}\n}\nf {k 1 m 2}\n",
+        );
+    }
+}
+
+#[test]
+fn a_pattern_that_finds_only_the_old_name_refuses() {
+    refused(
+        "namespace eval box {variable |cnt 1}\nputs [info vars ::box::c*]\n",
+        "w",
+        "line 2",
+    );
+}
+
+#[test]
+fn a_new_name_that_is_taken_refuses() {
+    all_refused(&[
+        (
+            "proc |work {} {}\nproc old {} {}\nrename old new\nwork\n",
+            "new",
+            "`new`",
+        ),
+        ("proc f {a |b} {puts $a$b}\nf 1 2\n", "a", "`a`"),
+    ]);
+}
+
+#[test]
+fn only_text_that_runs_is_changed() {
+    for (program, expected) in [
+        (
+            "proc |work a {puts $a}\nset c {work 1}\neval $c\n",
+            "proc w a {puts $a}\nset c {w 1}\neval $c\n",
+        ),
+        (
+            "proc |work a {puts $a}\nputs {no work today}\nwork 1\n",
+            "proc w a {puts $a}\nputs {no work today}\nw 1\n",
+        ),
+        (
+            "proc |work a {puts $a}\nset d {work 1}\nputs [dict get $d work]\nwork 1\n",
+            "proc w a {puts $a}\nset d {work 1}\nputs [dict get $d work]\nw 1\n",
+        ),
+        (
+            "proc |work a {puts $a}\nforeach m {work x} {switch $m {work {work $m}}}\n",
+            "proc w a {puts $a}\nforeach m {work x} {switch $m {work {w $m}}}\n",
+        ),
+        (
+            "proc f {} {\n set |val 1\n puts $val\n}\nproc g {} {\n set val 2\n puts $val\n}\n",
+            "proc f {} {\n set w 1\n puts $w\n}\nproc g {} {\n set val 2\n puts $val\n}\n",
+        ),
+    ] {
+        becomes(program, "w", expected);
+    }
+}
+
+#[test]
+fn an_array_is_renamed_where_only_the_element_is_computed() {
+    becomes(
+        "proc f k {\n set |a(x) 1\n if {![info exists a($k)]} {set a($k) 2}\n \
+         puts [set a($k)]\n unset a($k)\n}\nf y\n",
+        "w",
+        "proc f k {\n set w(x) 1\n if {![info exists w($k)]} {set w($k) 2}\n \
+         puts [set w($k)]\n unset w($k)\n}\nf y\n",
+    );
+}
+
+#[test]
+fn a_name_that_is_compared_with_the_programs_names_refuses() {
+    let named = "compares this text with names";
+    all_refused(&[
+        (
+            "proc wo|rk {} {if {[lindex [info level 0] 0] eq \"work\"} {puts same}}\nwork\n",
+            "job",
+            named,
+        ),
+        (
+            "proc wo|rk {} {}\nforeach p [info procs] {switch -- $p {work {puts found}}}\n",
+            "job",
+            named,
+        ),
+        (
+            "namespace eval b|ox {}\nproc box::w {} {string match ::box* [namespace current]}\n",
+            "crate",
+            named,
+        ),
+        (
+            "set v|al 1\nputs [expr {\"val\" in [info vars]}]\n",
+            "sum",
+            named,
+        ),
+    ]);
+}
+
+#[test]
+fn a_default_value_that_the_procedure_runs_refuses() {
+    refused(
+        "proc wo|rk {a} {puts $a}\nproc run {{f work}} {{*}$f 1}\nrun\n",
+        "job",
+        "takes names or calls from values",
+    );
+}
+
+#[test]
+fn a_computed_element_that_a_link_names_refuses() {
+    all_refused(&[
+        (
+            "proc f k {\n array set a|rr {x 1}\n upvar 0 arr($k) y\n incr y\n puts $arr(x)\n}\n",
+            "sums",
+            "can name the same variable",
+        ),
+        (
+            "proc f k {\n array set a|rr {x 1}\n puts [trace info variable arr($k)]\n}\n",
+            "sums",
+            "can name the same variable",
+        ),
+    ]);
+}
+
+#[test]
+fn a_word_that_cannot_reach_a_name_is_no_reason_to_refuse() {
+    let runs = "proc run {c} {eval $c}\nrun {puts ok}\n";
+    for (program, new_name, expected) in [
+        // An access mode.
+        (
+            "proc f {n} {\n set |r 1\n close [open $n r]\n return $r\n}\n",
+            "res",
+            "proc f {n} {\n set res 1\n close [open $n r]\n return $res\n}\n",
+        ),
+        // A list that is only printed.
+        (
+            "proc wo|rk {p} {puts [list work $p]}\nwork 1\n",
+            "job",
+            "proc job {p} {puts [list work $p]}\njob 1\n",
+        ),
+        // The key of an option.
+        (
+            "proc f {opts} {\n set c|ode [dict get $opts -code]\n return $code\n}\n",
+            "status",
+            "proc f {opts} {\n set status [dict get $opts -code]\n return $status\n}\n",
+        ),
+        // A subcommand in a call that a list holds.
+        (
+            "proc imp|ort {n} {namespace eval $n [list ::namespace import ::a::*]}\nimport b\n",
+            "take",
+            "proc take {n} {namespace eval $n [list ::namespace import ::a::*]}\ntake b\n",
+        ),
+        // A key in a result that no name comes from.
+        (
+            "proc f {} {\n set to|tal 2\n return [list total $total]\n}\nputs [f]\n",
+            "sum",
+            "proc f {} {\n set sum 2\n return [list total $sum]\n}\nputs [f]\n",
+        ),
+    ] {
+        becomes(
+            &format!("{runs}{program}"),
+            new_name,
+            &format!("{runs}{expected}"),
+        );
+    }
+}
+
+#[test]
+fn a_variable_that_two_procedures_share_carries_the_name() {
+    let work = "proc wo|rk {} {puts ok}\n";
+    for way in [
+        "proc a {} {global h; set h work}\nproc b {} {global h; $h}\na\nb\n",
+        "proc a {} {global h; set h work}\na\n$h\n",
+        "set h work\nproc b {} {global h; $h}\nb\n",
+        "proc a {} {set ::h work}\nproc b {} {global h; $h}\na\nb\n",
+        "namespace eval n {variable h work\n proc b {} {variable h; $h}}\nn::b\n",
+        "proc a {} {upvar 1 h x; set x work}\nproc b {} {a; $h}\nb\n",
+        "proc a {} {uplevel 1 {set h work}}\nproc b {} {a; $h}\nb\n",
+        "proc a {} {uplevel 1 [list set h work]}\nproc b {} {a; $h}\nb\n",
+        "proc a {} {uplevel 1 set h work}\nproc b {} {a; $h}\nb\n",
+        "proc a {} {uplevel 1 \"set h work\"}\nproc b {} {a; $h}\nb\n",
+        "proc a {} {uplevel 1 \"\\$h\"}\nproc b {} {set h work; a}\nb\n",
+        "proc a {n} {uplevel 1 [list set $n work]}\nproc b {} {a h; $h}\nb\n",
+    ] {
+        refused(&format!("{work}{way}"), "job", "");
+    }
+    // The other procedure has a variable of its own.
+    becomes(
+        &format!(
+            "{work}proc a {{}} {{set h work; puts $h}}\nproc b {{h}} {{$h}}\na\nb {{puts x}}\n"
+        ),
+        "job",
+        "proc job {} {puts ok}\nproc a {} {set h work; puts $h}\nproc b {h} {$h}\na\nb {puts x}\n",
+    );
+    becomes(
+        &format!("{work}proc a {{}} {{set h work; puts $h}}\nproc b {{}} {{global h; $h}}\na\n"),
+        "job",
+        "proc job {} {puts ok}\nproc a {} {set h work; puts $h}\nproc b {} {global h; $h}\na\n",
+    );
+}

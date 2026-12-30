@@ -32,6 +32,7 @@ use tcl_registry::definer::{
 };
 
 use super::RenamedDocument;
+use super::ordinary::Cell;
 use crate::definition::{MethodBucket, byte_offset_at};
 use crate::instance_variables::Holder;
 use crate::member_sites::Document;
@@ -71,8 +72,10 @@ pub(super) struct Target {
 
 pub(super) enum Kind {
     Class(String),
-    /// Only its new name is checked.
     Procedure(String),
+    Namespace(String),
+    /// A variable of no class.
+    Cell(Cell),
     Method(Family),
     Property(Vec<String>),
     Variable(Variable),
@@ -82,15 +85,18 @@ impl Kind {
     pub(super) fn named_by(&self) -> Vec<String> {
         let tail = |class: &String| tcl_syntax::naming::key_tail(class).to_owned();
         match self {
-            Self::Class(class) => {
-                let written = class.trim_start_matches("::");
+            Self::Class(name)
+            | Self::Procedure(name)
+            | Self::Namespace(name)
+            | Self::Cell(Cell::Shared(name)) => {
+                let written = name.trim_start_matches("::");
                 let in_namespace = written.contains("::");
                 in_namespace
                     .then(|| written.to_owned())
                     .into_iter()
                     .collect()
             }
-            Self::Procedure(_) => Vec::new(),
+            Self::Cell(Cell::Local { .. }) => Vec::new(),
             Self::Method(Family { classes, .. })
             | Self::Property(classes)
             | Self::Variable(Variable { classes, .. }) => classes.iter().map(tail).collect(),
@@ -243,12 +249,20 @@ impl Target {
             .find_map(Self::of)
             .or_else(|| files.iter().find_map(File::used_class_target))
             .or_else(|| files.iter().find_map(File::called_method_target))
+            .or_else(|| super::ordinary::target(files))
     }
 
     /// What the edits of `file` rename, if a definition in it says so.
     fn of(file: &File<'_>) -> Option<Self> {
         let analysis = file.document.analysis;
-        let edited = |span: Span| is_in_this_document(span) && file.is_edited(span);
+        // A rename of the namespace edits the front part of a qualified name.
+        let edited = |span: Span| {
+            is_in_this_document(span)
+                && file
+                    .edits
+                    .iter()
+                    .any(|edit| edit.start() < span.end() && span.end() <= edit.end() + 1)
+        };
         for class in analysis.all_classes.values() {
             if edited(class.name_span) {
                 let kind = Kind::Class(class.qualified_name.clone());
@@ -300,7 +314,7 @@ impl Target {
     fn complete(mut self, files: &[File<'_>], hierarchy: &ClassHierarchy) -> Self {
         let name = &self.name;
         match &mut self.kind {
-            Kind::Class(_) | Kind::Procedure(_) => {}
+            Kind::Class(_) | Kind::Procedure(_) | Kind::Namespace(_) | Kind::Cell(_) => {}
             Kind::Method(family) => {
                 for file in files {
                     for class in file.document.analysis.all_classes.values() {
@@ -586,7 +600,7 @@ impl File<'_> {
     }
 
     /// The variable that an edited word names.
-    fn edited_name(&self, edit: Span) -> String {
+    pub(super) fn edited_name(&self, edit: Span) -> String {
         tcl_syntax::naming::key_tail(
             self.text(edit)
                 .trim_matches(|c: char| matches!(c, '$' | '{' | '}' | '"')),

@@ -108,6 +108,7 @@ mod json__list2json;
 mod json__many_json2dict;
 mod json__string2json;
 mod json__validate;
+pub(crate) mod log_text;
 mod logger__disable;
 mod logger__enable;
 mod logger__import;

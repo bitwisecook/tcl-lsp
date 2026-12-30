@@ -2839,6 +2839,47 @@ impl CommandRegistry {
             .is_some_and(|operation| operation.lists_member_names)
     }
 
+    /// Whether the command only shows its text to a reader, as `puts` and
+    /// `log::debug` do.
+    #[must_use]
+    pub fn only_shows_text(&self, name: &str) -> bool {
+        let log = crate::commands::tcllib::log_text::TEXT_COMMANDS;
+        log.contains(&name.trim_start_matches("::"))
+            || self.spec_for_this_registry(name).is_some_and(|spec| {
+                spec.taint_output_sink.is_some() && spec.taint_output_sink_subcommands.is_empty()
+            })
+    }
+
+    /// Whether the argument at `index` of `name` describes what the command
+    /// defines, as the second argument of `tcltest::test` does. A file whose
+    /// import can't be seen writes the bare name.
+    #[must_use]
+    pub fn describes_a_symbol(&self, name: &str, index: usize) -> bool {
+        let describes = |spec: &CommandSpec| {
+            spec.defines_symbol
+                .and_then(|symbol| symbol.detail_arg)
+                .is_some_and(|detail| usize::from(detail) == index)
+        };
+        let name = name.trim_start_matches("::");
+        match self.spec_for_this_registry(name) {
+            Some(spec) => describes(spec),
+            None => self.by_name.iter().any(|(known, specs)| {
+                tcl_syntax::naming::key_tail(known) == name
+                    && specs
+                        .iter()
+                        .any(|spec| spec.is_namespace_exported && describes(spec))
+            }),
+        }
+    }
+
+    /// Whether `op_word` is the operation of the call `cmd sub_word op_word…`
+    /// (`methods` of `info class methods`).
+    #[must_use]
+    pub fn is_operation_word(&self, cmd: &str, sub_word: &str, op_word: &str) -> bool {
+        self.spec_for_this_registry(cmd)
+            .is_some_and(|spec| second_level_operation(spec, sub_word, op_word).is_some())
+    }
+
     /// Whether `head`'s **bare** spelling resolves only from inside a
     /// `TclOO` method context; see [`Traits::TCLOO_METHOD_CONTEXT`] for the oracle
     /// transcripts.

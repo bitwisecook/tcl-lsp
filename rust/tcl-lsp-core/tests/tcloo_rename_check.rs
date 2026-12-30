@@ -541,3 +541,24 @@ fn two_class_objects_of_one_name_and_a_call_that_fails() {
         "hello",
     );
 }
+
+#[test]
+fn a_word_that_cannot_name_a_member_is_no_reason_to_refuse() {
+    let calls = "proc call {o m} {$o $m}\n";
+    for program in [
+        // A part of a namespace path.
+        "namespace eval ~work {variable n 1}\noo::class create C {variable |work\n constructor {} {set work 2}\n method get {} {return $work$::~work::n}}\nputs [[C new] get]\n",
+        "namespace eval ~work {proc a {} {return 1}}\noo::class create C {method |work {} {return [::~work::a]}}\nset ns [list ::~work::a]\nputs [[C new] work]\n",
+        // An option of a command.
+        "oo::class create C {method |work {} {return 1}}\nproc f {} {return {a -~work b}}\nputs [f][[C new] work]\n",
+        // The subcommand of an ensemble that the program makes.
+        "namespace eval w {proc ~work {x} {return $x}; namespace export *; namespace ensemble create}\noo::class create C {variable |work\n method get {} {set work 1\n return $work[w ~work 2]}}\nputs [[C new] get]\n",
+    ] {
+        changes(&format!("{calls}{program}"), "work", "fresh");
+    }
+    changes(
+        "oo::class create C {variable |object\n method get {} {set object 1\n return [info ~object isa ~object [self]]$object}}\nputs [[C new] get]\n",
+        "object",
+        "kind",
+    );
+}

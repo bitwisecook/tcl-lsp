@@ -29,9 +29,11 @@ use crate::definition::{self as def, MethodBucket};
 /// A definition or a language method that already has the new name.
 pub(super) fn taken(program: &Program<'_>, new_name: &str) -> Option<Finding> {
     let (file, span, what) = match &program.target.kind {
-        Kind::Class(command) | Kind::Procedure(command) => {
-            command_named(program, command, new_name)
-        }
+        Kind::Class(command) => command_named(program, command, new_name),
+        Kind::Procedure(command) => command_named(program, command, new_name)
+            .or_else(|| super::ordinary::command_in_the_way(program, command, new_name)),
+        Kind::Namespace(_) => None,
+        Kind::Cell(cell) => super::ordinary::variable_named(program, cell, new_name),
         Kind::Method(family) => method_named(program, family, new_name),
         Kind::Property(classes) => property_named(program, classes, new_name),
         Kind::Variable(variable) => variable_named(program, variable, new_name),
@@ -43,10 +45,10 @@ pub(super) fn taken(program: &Program<'_>, new_name: &str) -> Option<Finding> {
     })
 }
 
-type Taken = (usize, Option<Span>, String);
+pub(super) type Taken = (usize, Option<Span>, String);
 
 /// The first file that `find` answers for.
-fn in_files<T>(
+pub(super) fn in_files<T>(
     program: &Program<'_>,
     mut find: impl FnMut(&File<'_>) -> Option<T>,
 ) -> Option<(usize, T)> {

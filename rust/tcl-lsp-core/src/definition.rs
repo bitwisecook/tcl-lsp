@@ -3269,24 +3269,28 @@ pub fn qualified_variable_cell_at(
 /// same variable resolves correctly. Instead this walks every scope in
 /// the whole tree unconditionally, checking each `VarDef`'s own
 /// `definition_span` and every span in `references` for byte-offset
-/// containment. This is safe without any scope-visibility filtering: a
-/// byte-offset span match is unambiguous by construction (no two distinct
-/// declaration/write occurrences in a file share a byte range), unlike a
-/// *name*-based lookup which would need scope-aware disambiguation.
+/// containment. This needs no scope-visibility filtering, unlike a
+/// *name*-based lookup.
+///
+/// `dict with d {…}` declares a variable for each key of `d`, all at the word
+/// `d`. The variable that is used at that word, `d` itself, comes first.
 pub(crate) fn var_def_at_declaration_offset(
     scope: &tcl_compiler::analyser::Scope,
     byte_offset: u32,
 ) -> Option<&tcl_compiler::analyser::VarDef> {
     let contains = |span: tcl_lexer::Span| span.start() <= byte_offset && byte_offset < span.end();
-    for v in scope.variables.values() {
-        if contains(v.definition_span) || v.references.iter().any(|&r| contains(r)) {
-            return Some(v);
-        }
-    }
+    let is_used = |v: &tcl_compiler::analyser::VarDef| v.references.iter().any(|&r| contains(r));
     scope
-        .children
-        .iter()
-        .find_map(|child| var_def_at_declaration_offset(child, byte_offset))
+        .variables
+        .values()
+        .filter(|v| contains(v.definition_span) || is_used(v))
+        .min_by_key(|v| (!is_used(v), v.name.as_str()))
+        .or_else(|| {
+            scope
+                .children
+                .iter()
+                .find_map(|child| var_def_at_declaration_offset(child, byte_offset))
+        })
 }
 
 /// The [`VarDef`](tcl_compiler::analyser::VarDef) a `$name` **read** at
