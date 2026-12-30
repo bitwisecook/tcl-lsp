@@ -19,10 +19,107 @@
 //! Whether a caught script that succeeds may leave a name unset, answered from
 //! the script and the command that looks at the answer of its `catch`.
 
+use super::plain_form::tail_of;
 use super::root_script::with_bare;
-use super::{Existence, FunctionUnit, Guards, Role, Span, mentions};
+use super::{
+    Existence, FunctionUnit, Guards, LoweringHookId, MAX_BRACKET_TEXT_DEPTH, Role,
+    SegmentedCommand, Span, is_braced, mentions,
+};
 
 impl Guards<'_> {
+    /// Whether a command of the document's own level sets the global `name`
+    /// before `read` whatever a `catch` in it stops, and nothing unsets it.
+    /// `source` is the plain form of the document.
+    pub(in super::super) fn is_surely_set(
+        &self,
+        fu: &FunctionUnit,
+        source: &str,
+        (name, read): (&str, Span),
+    ) -> bool {
+        if name.contains('(') {
+            return false;
+        }
+        let name = tail_of(name);
+        let index = self.index();
+        let mut writers = index.writers_of_tail(name);
+        if writers.any(|id| index.definers[id].role == Role::Destroyer) {
+            return false;
+        }
+        let commands = self.commands(source, 0);
+        (commands.iter())
+            .take_while(|command| command.span.end() <= read.start())
+            .any(|command| {
+                let (text, at) = (&source[command.span.as_range()], command.span.start());
+                self.surely_sets((command, text, at), (fu, name), 0)
+            })
+    }
+
+    /// Whether a command of `script` does so, and none before it may fail.
+    fn script_surely_sets(
+        &self,
+        (script, at): (&str, u32),
+        name: (&FunctionUnit, &str),
+        depth: u32,
+    ) -> bool {
+        if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+            return false;
+        }
+        for command in self.commands(script, 0) {
+            let text = script.get(command.span.as_range()).unwrap_or_default();
+            if self.surely_sets((&command, text, at), name, depth) {
+                return true;
+            }
+            if self.words_may_fail(&command, at, depth)
+                || self.command_may_fail(&command, at).is_break()
+            {
+                return false;
+            }
+        }
+        false
+    }
+
+    /// Whether `command`, spelled `text`, sets the variable for certain: with a
+    /// write that can't fail, or in the script of a `catch`.
+    fn surely_sets(
+        &self,
+        (command, text, at): (&SegmentedCommand, &str, u32),
+        (fu, name): (&FunctionUnit, &str),
+        depth: u32,
+    ) -> bool {
+        if !mentions(text, name) {
+            return false;
+        }
+        let sets = |script: &str| self.script_surely_sets((script, at), (fu, name), depth + 1);
+        let fails = self.words_may_fail(command, at, depth);
+        let mut substituted = self.brackets(command, at).into_iter();
+        if (depth == 0 || !fails) && substituted.any(|(script, runs)| runs && sets(&script)) {
+            return true;
+        }
+        let hook = command
+            .texts
+            .first()
+            .and_then(|head| self.builtin(head, at)?.lowering_hook);
+        if fails {
+            return false;
+        }
+        if hook == Some(LoweringHookId::Catch) {
+            return command.texts.len() > 1 && is_braced(command, 1) && sets(&command.texts[1]);
+        }
+        let writes = match hook {
+            Some(LoweringHookId::Set | LoweringHookId::AppendOrLappend) => true,
+            Some(LoweringHookId::Incr) => (command.texts.get(2)).is_none_or(|amount| {
+                amount == "0" || !amount.starts_with('0') && amount.parse::<i64>().is_ok()
+            }),
+            _ => false,
+        };
+        writes
+            && !fu.cfg.rebound_builtins.may_be_named_in(text)
+            && matches!(
+                crate::certain_writes::existence_after(text, name, (&fu.cfg, self.registry)),
+                Existence::Bound(_)
+            )
+    }
+
     /// Whether the global `name`, read at `read`, may be unset there because
     /// the only caught script that writes it did not. `source` is the plain
     /// form of the document. `false` where it takes more to tell.

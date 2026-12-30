@@ -6496,6 +6496,10 @@ impl Interp {
         )
     }
 
+    pub(crate) fn element_of_non_array(&self, target: &Link) -> bool {
+        crate::vars::element_of_non_array(&self.frames.borrow(), &self.namespaces.borrow(), target)
+    }
+
     /// Every [`Self::link_conflict`] but `Itself`, which the installation finds.
     fn refuse_existing(
         &self,

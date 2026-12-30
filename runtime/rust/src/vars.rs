@@ -572,6 +572,23 @@ pub(crate) enum LinkConflict {
     Exists,
 }
 
+/// Whether `target` is an element of something that can't have elements: a
+/// scalar, or an element itself.
+pub(crate) fn element_of_non_array(frames: &FrameStack, ns: &Namespaces, target: &Link) -> bool {
+    if target.elem.is_none() {
+        return false;
+    }
+    let array = Place {
+        home: target.home,
+        name: target.name.clone(),
+        elem: None,
+    };
+    let array = follow_links(frames, ns, array).place;
+    array.elem.is_some()
+        || table(frames, ns, array.home)
+            .is_some_and(|table| table.is_set(&array.name) && !table.is_array(&array.name))
+}
+
 /// Why `local` at `home` may not be linked to `target`. `traced` tells whether
 /// a variable at a home has traces of its own.
 pub(crate) fn link_conflict(

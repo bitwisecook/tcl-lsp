@@ -1,0 +1,470 @@
+==== 8.4 file ====
+set ga(k) => 1 can't read "ga(k)": no such variable
+info exists ga => 0 0
+array exists ga => 0 0
+lsort [info vars] => 0 ga(k)
+info locals => 0 
+set ga(k) 2 => 0 2
+info locals => 0 ga
+set ga(z) 3 => 0 3
+array names ga => 0 z k
+unset ga(k) => 0 
+lsort [info vars] => 0 ga ga(k)
+a => 0 
+array get ga => 0 k 1
+lsort [info vars ga*] => 0 ga
+lsort [info vars] => 0 arr(q)
+set arr(q) => 1 can't read "arr(q)": no such variable
+set arr(q) 9 => 0 9
+lsort [info vars] => 0 arr arr(q)
+d => 0 
+array get ns::arr => 0 q 2
+e => 1 can't access "nope::arr(q)": parent namespace doesn't exist
+set ga(k) => 0 1
+f => 0 
+set ga => 0 1
+f2 => 0 
+h => 0 5
+array get ga => 0 k 1
+lsort [info vars] => 0 ga ga(k)
+i => 0 
+array get ga => 0 k 1
+lsort [info vars] => 0 ga ga(k)
+i2 => 0 
+set $n => 1 can't read "ga(k)": no such variable
+upvar 0 ga(k) v; set v => 1 can't read "v": no such variable
+lsort [info vars] => 0 ga ga(k) n v
+j => 0 
+info exists $n => 0 0
+set $n => 1 can't read "ga(k)": no such variable
+k => 0 
+trace add variable ga(k) write x => 0 
+incr ga(k) => 1 can't read "ga(k)": no such element in array
+append ga(k) 1 => 1 can't set "ga(k)": invalid command name "x"
+lappend ga(m) 1 => 0 1
+array set ga {k 5} => 1 can't set "ga(k)": invalid command name "x"
+array get ga => 0 m 1 k 5
+l => 0 
+lsort [info vars] => 0 ga(k)
+set ga(k) => 1 can't read "ga(k)": no such variable
+m => 0 
+lsort [info vars] => 0 v(a)
+set v(a) => 1 can't read "v(a)": no such variable
+set v(a) 3 => 0 3
+lsort [info vars] => 0 v v(a)
+m2 => 0 
+set gs => 0 5
+array get v => 0 k 1
+m3 => 0 
+uplevel 1 {info exists gs} => 0 1
+m4 => 0 
+n => 1 can't define "ns::arr(q)": name refers to an element in an array
+array get ga => 0 k 1
+lsort [info vars g*] => 0 ga gs
+upvar #0 gs top(a) => 0 
+lsort [info vars top*] => 0 top(a)
+set top(a) => 1 can't read "top(a)": no such variable
+upvar #0 gs ns::w(a) => 0 
+lsort [info vars ns::*] => 0 ::ns::arr ::ns::w(a) ::ns::x
+upvar #0 gs w(a) => 0 
+lsort [info vars ::ns::*] => 0 ::ns::arr ::ns::w(a) ::ns::x
+set w(a) => 1 can't read "w(a)": no such variable
+global 0 
+upvar0 0 
+upvar-arr 0 
+upvar-linked 0 
+global-set 1 can't read "ga(k)": no such variable
+global2 0 2
+variable 1 can't define "ga(k)": name refers to an element in an array
+set gn(k) 7 => 0 7
+lsort [info vars] => 0 gn gn(k)
+info exists ::gn => 0 1
+c => 0 
+array get gn => 0 
+==== 8.4 stdin ====
+set ga(k) => 1 can't read "ga(k)": no such variable
+info exists ga => 0 0
+array exists ga => 0 0
+lsort [info vars] => 0 ga(k)
+info locals => 0 
+set ga(k) 2 => 0 2
+info locals => 0 ga
+set ga(z) 3 => 0 3
+array names ga => 0 z k
+unset ga(k) => 0 
+lsort [info vars] => 0 ga ga(k)
+a => 0 
+array get ga => 0 k 1
+lsort [info vars ga*] => 0 ga
+lsort [info vars] => 0 arr(q)
+set arr(q) => 1 can't read "arr(q)": no such variable
+set arr(q) 9 => 0 9
+lsort [info vars] => 0 arr arr(q)
+d => 0 
+array get ns::arr => 0 q 2
+e => 1 can't access "nope::arr(q)": parent namespace doesn't exist
+set ga(k) => 0 1
+f => 0 
+set ga => 0 1
+f2 => 0 
+h => 0 5
+array get ga => 0 k 1
+lsort [info vars] => 0 ga ga(k)
+i => 0 
+array get ga => 0 k 1
+lsort [info vars] => 0 ga ga(k)
+i2 => 0 
+set $n => 1 can't read "ga(k)": no such variable
+upvar 0 ga(k) v; set v => 1 can't read "v": no such variable
+lsort [info vars] => 0 ga ga(k) n v
+j => 0 
+info exists $n => 0 0
+set $n => 1 can't read "ga(k)": no such variable
+k => 0 
+trace add variable ga(k) write x => 0 
+incr ga(k) => 1 can't read "ga(k)": no such element in array
+append ga(k) 1 => 1 can't set "ga(k)": invalid command name "x"
+lappend ga(m) 1 => 0 1
+array set ga {k 5} => 1 can't set "ga(k)": invalid command name "x"
+array get ga => 0 m 1 k 5
+l => 0 
+lsort [info vars] => 0 ga(k)
+set ga(k) => 1 can't read "ga(k)": no such variable
+m => 0 
+lsort [info vars] => 0 v(a)
+set v(a) => 1 can't read "v(a)": no such variable
+set v(a) 3 => 0 3
+lsort [info vars] => 0 v v(a)
+m2 => 0 
+set gs => 0 5
+array get v => 0 k 1
+m3 => 0 
+uplevel 1 {info exists gs} => 0 1
+m4 => 0 
+n => 1 can't define "ns::arr(q)": name refers to an element in an array
+array get ga => 0 k 1
+lsort [info vars g*] => 0 ga gs
+upvar #0 gs top(a) => 0 
+lsort [info vars top*] => 0 top(a)
+set top(a) => 1 can't read "top(a)": no such variable
+upvar #0 gs ns::w(a) => 0 
+lsort [info vars ns::*] => 0 ::ns::arr ::ns::w(a) ::ns::x
+upvar #0 gs w(a) => 0 
+lsort [info vars ::ns::*] => 0 ::ns::arr ::ns::w(a) ::ns::x
+set w(a) => 1 can't read "w(a)": no such variable
+global 0 
+upvar0 0 
+upvar-arr 0 
+upvar-linked 0 
+global-set 1 can't read "ga(k)": no such variable
+global2 0 2
+variable 1 can't define "ga(k)": name refers to an element in an array
+set gn(k) 7 => 0 7
+lsort [info vars] => 0 gn gn(k)
+info exists ::gn => 0 1
+c => 0 
+array get gn => 0 
+==== 8.5 file ====
+a => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+array get ga => 0 k 1
+lsort [info vars ga*] => 0 ga
+d => 1 bad variable name "arr(q)": can't create a scalar variable that looks like an array element
+array get ns::arr => 0 q 2
+e => 1 can't access "nope::arr(q)": parent namespace doesn't exist
+f => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+f2 => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+h => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+i => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+i2 => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+j => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+k => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+l => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+m => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+m2 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+set gs => 0 5
+m3 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+m4 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+n => 1 can't define "ns::arr(q)": name refers to an element in an array
+array get ga => 0 k 1
+lsort [info vars g*] => 0 ga gs
+upvar #0 gs top(a) => 1 bad variable name "top(a)": can't create a scalar variable that looks like an array element
+lsort [info vars top*] => 0 
+set top(a) => 1 can't read "top(a)": no such variable
+upvar #0 gs ns::w(a) => 1 bad variable name "ns::w(a)": can't create a scalar variable that looks like an array element
+lsort [info vars ns::*] => 0 ::ns::arr ::ns::x
+upvar #0 gs w(a) => 1 bad variable name "w(a)": can't create a scalar variable that looks like an array element
+lsort [info vars ::ns::*] => 0 ::ns::arr ::ns::x
+set w(a) => 1 can't read "w(a)": no such variable
+global 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+upvar0 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+upvar-arr 1 bad variable name "a(k)": can't create a scalar variable that looks like an array element
+upvar-linked 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+global-set 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+global2 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+variable 1 can't define "ga(k)": name refers to an element in an array
+==== 8.5 stdin ====
+a => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+array get ga => 0 k 1
+lsort [info vars ga*] => 0 ga
+d => 1 bad variable name "arr(q)": can't create a scalar variable that looks like an array element
+array get ns::arr => 0 q 2
+e => 1 can't access "nope::arr(q)": parent namespace doesn't exist
+f => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+f2 => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+h => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+i => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+i2 => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+j => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+k => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+l => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+m => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+m2 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+set gs => 0 5
+m3 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+m4 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+n => 1 can't define "ns::arr(q)": name refers to an element in an array
+array get ga => 0 k 1
+lsort [info vars g*] => 0 ga gs
+upvar #0 gs top(a) => 1 bad variable name "top(a)": can't create a scalar variable that looks like an array element
+lsort [info vars top*] => 0 
+set top(a) => 1 can't read "top(a)": no such variable
+upvar #0 gs ns::w(a) => 1 bad variable name "ns::w(a)": can't create a scalar variable that looks like an array element
+lsort [info vars ns::*] => 0 ::ns::arr ::ns::x
+upvar #0 gs w(a) => 1 bad variable name "w(a)": can't create a scalar variable that looks like an array element
+lsort [info vars ::ns::*] => 0 ::ns::arr ::ns::x
+set w(a) => 1 can't read "w(a)": no such variable
+global 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+upvar0 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+upvar-arr 1 bad variable name "a(k)": can't create a scalar variable that looks like an array element
+upvar-linked 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+global-set 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+global2 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+variable 1 can't define "ga(k)": name refers to an element in an array
+==== 8.6 file ====
+a => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+array get ga => 0 k 1
+lsort [info vars ga*] => 0 ga
+d => 1 bad variable name "arr(q)": can't create a scalar variable that looks like an array element
+array get ns::arr => 0 q 2
+e => 1 can't access "nope::arr(q)": parent namespace doesn't exist
+f => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+f2 => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+h => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+i => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+i2 => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+j => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+k => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+l => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+m => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+m2 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+set gs => 0 5
+m3 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+m4 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+n => 1 can't define "ns::arr(q)": name refers to an element in an array
+array get ga => 0 k 1
+lsort [info vars g*] => 0 ga gs
+upvar #0 gs top(a) => 1 bad variable name "top(a)": can't create a scalar variable that looks like an array element
+lsort [info vars top*] => 0 
+set top(a) => 1 can't read "top(a)": no such variable
+upvar #0 gs ns::w(a) => 1 bad variable name "ns::w(a)": can't create a scalar variable that looks like an array element
+lsort [info vars ns::*] => 0 ::ns::arr ::ns::x
+upvar #0 gs w(a) => 1 bad variable name "w(a)": can't create a scalar variable that looks like an array element
+lsort [info vars ::ns::*] => 0 ::ns::arr ::ns::x
+set w(a) => 1 can't read "w(a)": no such variable
+global 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+upvar0 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+upvar-arr 1 bad variable name "a(k)": can't create a scalar variable that looks like an array element
+upvar-linked 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+global-set 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+global2 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+variable 1 can't define "ga(k)": name refers to an element in an array
+==== 8.6 stdin ====
+a => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+array get ga => 0 k 1
+lsort [info vars ga*] => 0 ga
+d => 1 bad variable name "arr(q)": can't create a scalar variable that looks like an array element
+array get ns::arr => 0 q 2
+e => 1 can't access "nope::arr(q)": parent namespace doesn't exist
+f => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+f2 => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+h => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+i => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+i2 => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+j => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+k => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+l => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+m => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+m2 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+set gs => 0 5
+m3 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+m4 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+n => 1 can't define "ns::arr(q)": name refers to an element in an array
+array get ga => 0 k 1
+lsort [info vars g*] => 0 ga gs
+upvar #0 gs top(a) => 1 bad variable name "top(a)": can't create a scalar variable that looks like an array element
+lsort [info vars top*] => 0 
+set top(a) => 1 can't read "top(a)": no such variable
+upvar #0 gs ns::w(a) => 1 bad variable name "ns::w(a)": can't create a scalar variable that looks like an array element
+lsort [info vars ns::*] => 0 ::ns::arr ::ns::x
+upvar #0 gs w(a) => 1 bad variable name "w(a)": can't create a scalar variable that looks like an array element
+lsort [info vars ::ns::*] => 0 ::ns::arr ::ns::x
+set w(a) => 1 can't read "w(a)": no such variable
+global 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+upvar0 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+upvar-arr 1 bad variable name "a(k)": can't create a scalar variable that looks like an array element
+upvar-linked 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+global-set 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+global2 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+variable 1 can't define "ga(k)": name refers to an element in an array
+==== 9.0 file ====
+a => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+array get ga => 0 k 1
+lsort [info vars ga*] => 0 ga
+d => 1 bad variable name "arr(q)": can't create a scalar variable that looks like an array element
+array get ns::arr => 0 q 2
+e => 1 can't access "nope::arr(q)": parent namespace doesn't exist
+f => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+f2 => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+h => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+i => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+i2 => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+j => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+k => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+l => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+m => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+m2 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+set gs => 0 5
+m3 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+m4 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+n => 1 can't define "ns::arr(q)": name refers to an element in an array
+array get ga => 0 k 1
+lsort [info vars g*] => 0 ga gs
+upvar #0 gs top(a) => 1 bad variable name "top(a)": can't create a scalar variable that looks like an array element
+lsort [info vars top*] => 0 
+set top(a) => 1 can't read "top(a)": no such variable
+upvar #0 gs ns::w(a) => 1 bad variable name "ns::w(a)": can't create a scalar variable that looks like an array element
+lsort [info vars ns::*] => 0 ::ns::arr ::ns::x
+upvar #0 gs w(a) => 1 bad variable name "w(a)": can't create a scalar variable that looks like an array element
+lsort [info vars ::ns::*] => 0 ::ns::arr ::ns::x
+set w(a) => 1 can't read "w(a)": no such variable
+global 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+upvar0 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+upvar-arr 1 bad variable name "a(k)": can't create a scalar variable that looks like an array element
+upvar-linked 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+global-set 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+global2 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+variable 1 can't define "ga(k)": name refers to an element in an array
+==== 9.0 stdin ====
+a => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+array get ga => 0 k 1
+lsort [info vars ga*] => 0 ga
+d => 1 bad variable name "arr(q)": can't create a scalar variable that looks like an array element
+array get ns::arr => 0 q 2
+e => 1 can't access "nope::arr(q)": parent namespace doesn't exist
+f => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+f2 => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+h => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+i => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+i2 => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+j => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+k => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+l => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+m => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+m2 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+set gs => 0 5
+m3 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+m4 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+n => 1 can't define "ns::arr(q)": name refers to an element in an array
+array get ga => 0 k 1
+lsort [info vars g*] => 0 ga gs
+upvar #0 gs top(a) => 1 bad variable name "top(a)": can't create a scalar variable that looks like an array element
+lsort [info vars top*] => 0 
+set top(a) => 1 can't read "top(a)": no such variable
+upvar #0 gs ns::w(a) => 1 bad variable name "ns::w(a)": can't create a scalar variable that looks like an array element
+lsort [info vars ns::*] => 0 ::ns::arr ::ns::x
+upvar #0 gs w(a) => 1 bad variable name "w(a)": can't create a scalar variable that looks like an array element
+lsort [info vars ::ns::*] => 0 ::ns::arr ::ns::x
+set w(a) => 1 can't read "w(a)": no such variable
+global 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+upvar0 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+upvar-arr 1 bad variable name "a(k)": can't create a scalar variable that looks like an array element
+upvar-linked 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+global-set 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+global2 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+variable 1 can't define "ga(k)": name refers to an element in an array
+==== 9.1 file ====
+a => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+array get ga => 0 k 1
+lsort [info vars ga*] => 0 ga
+d => 1 bad variable name "arr(q)": can't create a scalar variable that looks like an array element
+array get ns::arr => 0 q 2
+e => 1 can't access "nope::arr(q)": parent namespace doesn't exist
+f => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+f2 => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+h => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+i => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+i2 => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+j => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+k => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+l => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+m => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+m2 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+set gs => 0 5
+m3 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+m4 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+n => 1 can't define "ns::arr(q)": name refers to an element in an array
+array get ga => 0 k 1
+lsort [info vars g*] => 0 ga gs
+upvar #0 gs top(a) => 1 bad variable name "top(a)": can't create a scalar variable that looks like an array element
+lsort [info vars top*] => 0 
+set top(a) => 1 can't read "top(a)": no such variable
+upvar #0 gs ns::w(a) => 1 bad variable name "ns::w(a)": can't create a scalar variable that looks like an array element
+lsort [info vars ns::*] => 0 ::ns::arr ::ns::x
+upvar #0 gs w(a) => 1 bad variable name "w(a)": can't create a scalar variable that looks like an array element
+lsort [info vars ::ns::*] => 0 ::ns::arr ::ns::x
+set w(a) => 1 can't read "w(a)": no such variable
+global 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+upvar0 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+upvar-arr 1 bad variable name "a(k)": can't create a scalar variable that looks like an array element
+upvar-linked 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+global-set 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+global2 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+variable 1 can't define "ga(k)": name refers to an element in an array
+==== 9.1 stdin ====
+a => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+array get ga => 0 k 1
+lsort [info vars ga*] => 0 ga
+d => 1 bad variable name "arr(q)": can't create a scalar variable that looks like an array element
+array get ns::arr => 0 q 2
+e => 1 can't access "nope::arr(q)": parent namespace doesn't exist
+f => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+f2 => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+h => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+i => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+i2 => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+j => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+k => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+l => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+m => 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+m2 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+set gs => 0 5
+m3 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+m4 => 1 bad variable name "v(a)": can't create a scalar variable that looks like an array element
+n => 1 can't define "ns::arr(q)": name refers to an element in an array
+array get ga => 0 k 1
+lsort [info vars g*] => 0 ga gs
+upvar #0 gs top(a) => 1 bad variable name "top(a)": can't create a scalar variable that looks like an array element
+lsort [info vars top*] => 0 
+set top(a) => 1 can't read "top(a)": no such variable
+upvar #0 gs ns::w(a) => 1 bad variable name "ns::w(a)": can't create a scalar variable that looks like an array element
+lsort [info vars ns::*] => 0 ::ns::arr ::ns::x
+upvar #0 gs w(a) => 1 bad variable name "w(a)": can't create a scalar variable that looks like an array element
+lsort [info vars ::ns::*] => 0 ::ns::arr ::ns::x
+set w(a) => 1 can't read "w(a)": no such variable
+global 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+upvar0 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+upvar-arr 1 bad variable name "a(k)": can't create a scalar variable that looks like an array element
+upvar-linked 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+global-set 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+global2 1 bad variable name "ga(k)": can't create a scalar variable that looks like an array element
+variable 1 can't define "ga(k)": name refers to an element in an array

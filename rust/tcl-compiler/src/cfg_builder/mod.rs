@@ -1536,6 +1536,9 @@ impl<'a> CfgBuilder<'a> {
             &embedded_effects,
             opaque_script,
         );
+        if !opaque && self.runs_data_in_its_frame(&stmt) {
+            self.opaque_scripts.insert(stmt.span());
+        }
         if stays {
             self.callee_names.unspelled_writes = unspelled.0 || embedded_effects.writes_unspelled();
             self.receiver_calls.unspelled_writes_beside =
@@ -3022,6 +3025,42 @@ impl<'a> CfgBuilder<'a> {
         own.opaque || self.may_change_a_variable(&own, bindings)
     }
 
+    /// Whether `stmt`, a command kept whole, runs a script in this frame that is
+    /// run-time data (`catch $script`). One built with `list` counts where its
+    /// command may change a variable: `catch [list package require X]` doesn't.
+    fn runs_data_in_its_frame(&self, stmt: &Statement) -> bool {
+        if !matches!(stmt, Statement::Barrier { .. }) {
+            return false;
+        }
+        let Some(mut words) = crate::ir_helpers::statement_command_words(stmt) else {
+            return false;
+        };
+        let heads = self.embedded_head_resolver();
+        let own = |words: &[CommandWord]| {
+            crate::ir_helpers::own_word_commands(words, self.registry, Some(&heads))
+        };
+        if !own(&words).opaque {
+            return false;
+        }
+        let bindings = self.bindings_before_call(stmt.span());
+        let mut built = false;
+        for word in words.iter_mut().skip(1).filter(|word| !word.braced_literal) {
+            let script = crate::command_binding::constructed_script_text(
+                &word.text,
+                self.registry,
+                bindings,
+                &self.invocation_namespace,
+                crate::command_binding::ConstructorTrust::SeenCode,
+            );
+            if let Some(script) = script {
+                *word = CommandWord::braced(script);
+                built = true;
+            }
+        }
+        let own = own(&words);
+        own.opaque || !built || self.may_change_a_variable(&own, bindings)
+    }
+
     /// Whether one of the commands `own` may write, unset or link a variable,
     /// or reaches code that may.
     fn may_change_a_variable(
@@ -3458,6 +3497,9 @@ impl<'a> CfgBuilder<'a> {
         // writes it, as one in a statement's words can
         // ([`Self::record_alias_observed`]), without a read before set.
         self.record_local_alias_observers(&upvar);
+        if embedded.opaque {
+            self.opaque_scripts.insert(span);
+        }
         let opaque_upvar = upvar.opaque_arguments;
         let passed_names = upvar.passed_names;
         for name in upvar.defs {

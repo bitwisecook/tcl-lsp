@@ -43,7 +43,7 @@ use tcl_cmd_core::error::{VarMiss, VarOp};
 use tcl_syntax::naming::is_qualified;
 
 use crate::frame::{split_array_ref, Link, VarHome};
-use crate::interp::{obj_bytes, Code, Interp};
+use crate::interp::{error_code_list, obj_bytes, Code, Interp};
 use crate::namespace::GLOBAL;
 use crate::obj::TclObj;
 use crate::vars::LinkConflict;
@@ -308,12 +308,13 @@ fn global(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         let Some((ns, tail)) = interp.resolve_var_target(GLOBAL, &name) else {
             return no_namespace(interp, b"access", &name);
         };
+        let (base, elem) = split_array_ref(&tail);
         let link = Link {
             home: VarHome::Namespace(ns),
-            name: tail.clone(),
-            elem: None,
+            name: base,
+            elem,
         };
-        if let Err(code) = link_local(interp, link, &tail) {
+        if let Err(code) = link_local(interp, link, &name, &tail) {
             return code;
         }
     }
@@ -406,7 +407,7 @@ fn upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         let Some(link) = interp.upvar_target_at(level, relative_here, &other) else {
             return no_namespace(interp, b"access", &other);
         };
-        if let Err(code) = link_local(interp, link, &local) {
+        if let Err(code) = link_local(interp, link, &other, &local) {
             return code;
         }
         i += 2;
@@ -415,15 +416,30 @@ fn upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 
-/// Make `local` a link to `link`, as `upvar` does, or report why it can't be.
-pub(crate) fn link_local(interp: &mut Interp, link: Link, local: &[u8]) -> Result<(), Code> {
+/// Make `local` a link to `link`, written `other`, as `upvar` does, or report
+/// why it can't be.
+pub(crate) fn link_local(
+    interp: &mut Interp,
+    link: Link,
+    other: &[u8],
+    local: &[u8],
+) -> Result<(), Code> {
+    if interp.element_of_non_array(&link) {
+        let message = [b"can't access \"", other, b"\": variable isn't array"].concat();
+        let code = error_code_list(&[b"TCL", b"LOOKUP", b"VARNAME", &split_array_ref(other).0]);
+        return Err(interp.error_with_code(&message, &code));
+    }
     // C resolves the other-variable first, then rejects a namespace alias
     // to a procedure cell before inspecting the alias's element shape or
     // parent namespace (`TCL UPVAR INVERTED`).
     if interp.upvar_would_invert(&link, local) {
         return Err(inverted_upvar(interp, local));
     }
-    if split_array_ref(local).1.is_some() {
+    // 8.4 makes a variable whose whole name is `a(k)`, which no element access
+    // reaches.
+    if interp.runtime_version() >= tcl_dialect::TclVersion::V8_5
+        && split_array_ref(local).1.is_some()
+    {
         let mut m = b"bad variable name \"".to_vec();
         m.extend_from_slice(local);
         m.extend_from_slice(b"\": can't create a scalar variable that looks like an array element");
