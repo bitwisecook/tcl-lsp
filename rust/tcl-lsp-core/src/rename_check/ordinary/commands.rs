@@ -22,9 +22,10 @@
 use super::{ENSEMBLE, holder, traits_of};
 use crate::definition::enclosing_class_at;
 use crate::member_sites::contains;
+use crate::rename_check::Finding;
 use crate::rename_check::leftovers::{NAMES, Place, RUN, Scan, Verdict, is_object_word};
 use crate::rename_check::new_name::{Taken, in_files};
-use crate::rename_check::program::{Program, Statement};
+use crate::rename_check::program::{Kind, Program, Statement};
 use tcl_compiler::analyser::program_objects::is_in_this_document;
 use tcl_compiler::naming::is_dynamic_word;
 use tcl_registry::definer::MemberEffect;
@@ -32,6 +33,8 @@ use tcl_registry::{ArgRole, Traits};
 use tcl_syntax::naming::{key_tail, qualify};
 
 const EXPECTED: &str = "the program compares the error message or the result with this text";
+
+const ANOTHER: &str = "this is another procedure with the same last name";
 
 const USAGE: &str = "wrong # args: should be ";
 
@@ -94,6 +97,25 @@ pub(in crate::rename_check) fn command_in_the_way(
     .map(|(file, span)| (file, Some(span), "a command that is called here".to_owned()))
 }
 
+/// An edited definition of another procedure than the renamed one, with the same
+/// last word: `proc a::name` for `name`.
+pub(in crate::rename_check) fn edits_another_definition(program: &Program<'_>) -> Option<Finding> {
+    let Kind::Procedure(command) = &program.target.kind else {
+        return None;
+    };
+    in_files(program, |file| {
+        let mut known = file.document.analysis.all_procs.iter();
+        known
+            .find(|(name, procedure)| *name != command && file.is_edited(procedure.name_span))
+            .map(|(_, procedure)| procedure.name_span)
+    })
+    .map(|(file, span)| Finding {
+        file,
+        span: Some(span),
+        reason: ANOTHER.to_owned(),
+    })
+}
+
 /// Whether `path` is the command's name in a namespace that imports it.
 pub(in crate::rename_check) fn is_imported_as(
     program: &Program<'_>,
@@ -153,11 +175,25 @@ impl Scan<'_, '_> {
         let head = self.ensemble_before(command, place);
         let ensemble = head.is_some();
         let start = head.unwrap_or(start);
-        let names = ensemble || self.names_command(command, path, place.span.start());
-        if !names || Self::is_definition_word(place) {
+        let elsewhere = !ensemble && self.finds_elsewhere(place.span.start(), path);
+        let names = ensemble || elsewhere || self.names_command(command, path, place.span.start());
+        if Self::is_definition_word(place) {
             return Verdict::Harmless;
         }
-        if !ensemble && self.is_another_command(command, place, path) {
+        if !names {
+            return if self.is_a_text_for_elsewhere(place) {
+                Verdict::Text
+            } else {
+                Verdict::Harmless
+            };
+        }
+        if elsewhere
+            && self.has_role(place.statement, place.index, &[ArgRole::Name])
+            && !self.is_in_a_child(place.span.start())
+        {
+            return Verdict::Used(NAMES);
+        }
+        if !ensemble && !elsewhere && self.is_another_command(command, place, path) {
             return Verdict::Harmless;
         }
         if self.is_parameter_name(place) || self.is_a_map_key(place) {
@@ -245,7 +281,7 @@ impl Scan<'_, '_> {
 
     /// Whether `path` at `offset` finds the renamed command, by its own name
     /// or by an import.
-    fn names_command(&self, command: &str, path: &str, offset: u32) -> bool {
+    pub(super) fn names_command(&self, command: &str, path: &str, offset: u32) -> bool {
         if !path.contains("::")
             && let Some(owner) = self.class_of_the_procedure()
             && enclosing_class_at(self.file.document.analysis, offset) != Some(owner)
@@ -324,7 +360,10 @@ impl Scan<'_, '_> {
             return Verdict::Used(NAMES);
         }
         let here = self.namespace_at(place.span.start());
-        if qualify(&here, path) != namespace && qualify("::", path) != namespace {
+        if qualify(&here, path) != namespace
+            && qualify("::", path) != namespace
+            && !self.finds_elsewhere(place.span.start(), path)
+        {
             return Verdict::Harmless;
         }
         if source[place.span.end() as usize..].starts_with("::") {

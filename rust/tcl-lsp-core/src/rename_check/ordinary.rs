@@ -33,13 +33,19 @@ use crate::member_sites::contains;
 
 mod cells;
 mod commands;
+mod elsewhere;
 mod ensembles;
 mod lives;
+mod patterns;
 
 pub(super) use cells::{edits_in_an_unknown_frame, variable_named};
-pub(super) use commands::{command_in_the_way, is_imported_as};
+pub(super) use commands::{command_in_the_way, edits_another_definition, is_imported_as};
+pub(super) use elsewhere::{
+    edits_a_name_of_its_own, edits_in_an_unknown_namespace, edits_in_another_interpreter,
+};
 pub(super) use ensembles::{edits_a_call_of_an_ensemble, is_listed_beside_a_map};
 pub(super) use lives::runs_at_another_time;
+pub(super) use patterns::compared_pattern_loses_it;
 
 const FRAME: &str = "this script runs in a frame that is only known when the program runs";
 const PASSED: &str = "a procedure gets this and can use variables of its caller";
@@ -457,7 +463,7 @@ pub(super) fn pattern_loses_it(program: &Program<'_>, new_name: &str) -> Option<
     .map(|(file, span)| Finding {
         file,
         span: Some(span),
-        reason: "this pattern finds only one of the two names".to_owned(),
+        reason: patterns::PATTERN.to_owned(),
     })
 }
 
@@ -481,8 +487,11 @@ impl Scan<'_, '_> {
     pub(super) fn lists_names(&self, statement: &Statement) -> bool {
         let traits = traits_of(self.file, statement);
         let reflects = traits.contains(Traits::REFLECTS_COMMAND_NAMES);
-        match self.program.target.kind {
+        match &self.program.target.kind {
             Kind::Procedure(_) => reflects,
+            Kind::Cell(cell @ Cell::Local { .. }) if self.lists_the_parameters(cell, statement) => {
+                true
+            }
             Kind::Cell(_) => traits.contains(Traits::INTROSPECTS_BY_NAME) && !reflects,
             Kind::Namespace(_) => {
                 let spec = self.file.document.registry.get(statement.command.name());

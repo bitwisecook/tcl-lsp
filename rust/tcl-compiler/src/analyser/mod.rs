@@ -83,9 +83,9 @@ pub use item_tree::{FileDecls, Item, ItemId, ItemKind, ItemSig, ItemTree};
 // `tcl_compiler::analyser::…`.
 pub use scope::{
     VariableAliasLink, command_resolution_namespace_at, implicit_command_namespace_path_at,
-    innermost_scope_is_oo_method_frame, innermost_scope_reaches_oo_helpers,
+    innermost_scope_is_oo_method_frame, innermost_scope_reaches_oo_helpers, is_unknown_namespace,
     lookup_var_by_qualified_name, lookup_var_in_namespace, namespace_variables, oo_method_frame_at,
-    qualified_name_for_var_decl, variable_alias_links,
+    qualified_name_for_var_decl, runs_in_unknown_namespace, variable_alias_links,
 };
 pub use snapshot::AnalyserSnapshot;
 pub use source_integrity::bidi_control_diagnostics;
