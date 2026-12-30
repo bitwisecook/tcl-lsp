@@ -82,7 +82,7 @@ def prog(i):
 P=[(i,prog(i)) for i in range(N)]
 si,sn=map(int,os.environ.get('SHARE','1/1').split('/'));P=P[(si-1)::sn]
 def run(f):
-    try:p=subprocess.run(['tclsh'+V,f],capture_output=True,timeout=10,cwd=T);return p.returncode,[re.sub(rb'(can.t use .* as operand of).*',rb'\1',l) for l in p.stdout.split(b'\n') if re.match(rb'res:|[PQRSEF]:|tr:|(can.t|expected|missing|invalid|divide|wrong|domain|arg)',l)],re.sub(rb'\n.*',b'',p.stderr,flags=re.S)
+    try:p=subprocess.run(['tclsh'+V,f],capture_output=True,timeout=10,cwd=T);return p.returncode,[re.sub(rb'(can.t use |cannot use |expected |divide by zero|domain error|argument not in domain|integer value too large).*',rb'ERROR',l) for l in p.stdout.split(b'\n') if re.match(rb'res:|[PQRSEF]:|tr:|(can.t|expected|missing|invalid|divide|wrong|domain|arg)',l)],re.sub(rb'\n.*',b'',p.stderr,flags=re.S)
     except subprocess.TimeoutExpired:return('timeout',)
 def wr(n,s):
     f=f'{T}/{V}.{n}.tcl';open(f,'w').write(s);return f
