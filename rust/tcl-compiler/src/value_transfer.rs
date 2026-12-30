@@ -3119,7 +3119,7 @@ impl<'a> LatticeDriver<'a> {
         let mut joined: Option<Vec<DefAnswer>> = None;
         for outcome in &outcomes {
             let applied = match self.apply_outcome(outcome, defs, inputs) {
-                Ok(applied) => applied,
+                Ok(applied) => self.keeping_elements(semantics, outcome, (defs, inputs), applied),
                 Err(reason) => {
                     self.explain(
                         head,
@@ -3278,6 +3278,32 @@ impl<'a> LatticeDriver<'a> {
                 .or_else(|| existence_from(&steps, name))
             {
                 answer.existence = step;
+            }
+        }
+        answers
+    }
+
+    /// The `answers` of `outcome`. Where it stores nothing, each element the
+    /// command states it leaves alone is preserved (`array set a {}`).
+    fn keeping_elements(
+        &self,
+        semantics: &dyn CommandSemantics,
+        outcome: &InvocationOutcome,
+        (defs, inputs): (&[(String, ValueKey)], &dyn AnalysisInputs),
+        mut answers: Vec<DefAnswer>,
+    ) -> Vec<DefAnswer> {
+        if !outcome.ordered_stores.is_empty() {
+            return answers;
+        }
+        for (answer, (name, _)) in answers.iter_mut().zip(defs) {
+            let place = place_named(name);
+            let kept = crate::naming::split_element_ref(name).is_some_and(|(array, key)| {
+                semantics.array_element_existence(inputs, array, key)
+                    == Some(ExistenceOutcome::Preserve)
+            });
+            if kept && self.state_owns(&place) {
+                answer.preserved = true;
+                answer.existence = ExistenceStep::PRESERVE;
             }
         }
         answers

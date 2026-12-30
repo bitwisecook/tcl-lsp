@@ -880,6 +880,14 @@ impl Analyser {
                         read.name,
                     )
                 }))
+            || self.registry.as_deref().is_some_and(|registry| {
+                self.body_sets(
+                    fu,
+                    (read.name, read.version),
+                    (read.block, read.index),
+                    registry,
+                )
+            })
             || (unseen_may_supply_entry(fu, frame, facts, read)
                 && (frame
                     .unseen

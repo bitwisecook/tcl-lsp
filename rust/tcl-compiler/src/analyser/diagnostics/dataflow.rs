@@ -46,6 +46,7 @@ use crate::expr_ast::ExprNode;
 use crate::realm::HeadVerdict;
 use crate::unseen_effects::Policy;
 
+mod body_writes;
 mod ordered_guards;
 mod ordered_links;
 mod ordered_scripts;
