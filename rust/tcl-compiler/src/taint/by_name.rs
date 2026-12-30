@@ -22,7 +22,10 @@
 //! names, and whether that variable may still hold what it did. Where nothing
 //! is known, the variable keeps its taint (#3629).
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+
+use rustc_hash::FxHashSet;
 
 use tcl_registry::frame_effect::{FrameArgLayout, FrameLevel};
 use tcl_registry::registry::InvocationCompletion;
@@ -425,6 +428,8 @@ pub(super) struct Site<'a> {
     host: &'a SsaStatement,
     block: &'a SsaBlock,
     index: usize,
+    /// The values asked for where the statement starts.
+    reads: RefCell<FxHashSet<ValueKey>>,
 }
 
 impl<'a> Site<'a> {
@@ -509,7 +514,15 @@ impl<'a> Site<'a> {
             host,
             block,
             index,
+            reads: RefCell::default(),
         })
+    }
+
+    /// The values it has been asked for that the statement itself may not read.
+    pub(super) fn into_reads(self) -> impl Iterator<Item = ValueKey> {
+        let host = self.host.uses.iter();
+        let host: Vec<ValueKey> = host.map(|(&var, &version)| (var, version)).collect();
+        self.reads.into_inner().into_iter().chain(host)
     }
 
     /// The taint of `var` after the statement; `None` where a command there
@@ -625,6 +638,7 @@ impl<'a> Site<'a> {
                 .or_else(|| self.block.entry_versions.get(&var))
                 .copied()
                 .unwrap_or(0);
+            self.reads.borrow_mut().insert((var, version));
             Some((version, taints.get(&(var, version)).copied()))
         };
         let own = taint(name);

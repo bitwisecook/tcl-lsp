@@ -98,6 +98,7 @@ impl NestedCache {
                     let other = |source: &ValueKey| (read.symbol, source.0);
                     read.sources.iter().map(other)
                 })
+                .chain(ssa.cell_ties.iter().copied())
                 .filter(|&(read, source)| array(read) != array(source))
                 .flat_map(|(read, source)| [read, source])
                 .collect()
