@@ -143,6 +143,22 @@ a global by a computed name, may set any. Such a script counts wherever the
 document runs it before the read: as a command, or in a substitution or an `if`
 condition.
 
+A script that only may write the name does not silence the read either, as in
+`uplevel #0 {foreach a {} {}}`, which warns as it does without `uplevel`. The
+solver runs the part of the script that is in the root frame, after the
+constants it reads, with the name unset (`Guards::command_may_leave`). The read
+stays silent where the solver cannot follow a command that names the variable,
+where a loop may write it, and where a bracket does. A procedure the script
+calls counts if it writes the global, not a local of the same name, or if it may
+write its caller's variables. One that reaches those only by names its caller
+gives (`upvar 1 $n q`) counts for these alone.
+
+Two forms stay silent, though Tcl raises. An `unset` in another frame does not
+undo a write before it (`set a 1`, then `uplevel #0 {unset a}`). A `while` whose
+test the solver cannot decide counts as run in such a script
+(`uplevel #0 {while {[llength $argv]} {set a 1}}`), as `for` and `foreach` do
+anywhere.
+
 A link gives no value (`uplevel #0 {upvar 0 b a}`). It answers for `a` only
 where something ahead of the read may write `a`, `b` or another name the
 document's links tie to them (`Guards::sets_through_links`), and so does one in
