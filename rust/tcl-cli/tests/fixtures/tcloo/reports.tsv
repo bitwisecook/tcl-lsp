@@ -71,7 +71,7 @@ objdefine_del_method	8.6-9.1	3	W315	warning	expected	the error
 class_copy_arity	8.6-9.1	1	E002	error	expected	the error
 copy_nonobj	8.6-9.1	*	*	*	missing	q does not refer to an object
 method_call_noarg	8.6-9.1	3	E001	error	expected	the error
-objdefine_unknown_method	8.6-9.1	*	*	*	missing	unknown method "bogus": must be destroy, e or m
+objdefine_unknown_method	8.6-9.1	5	W308	warning	expected	unknown method "bogus": must be destroy, e or m
 dtor_error	8.6-9.1	1	W210	warning	expected	the error
 return_in_body	8.6-9.1	*	*	*	missing	invoked "break" outside of a loop
 objtype_flow_param	8.6-9.1	4	W308	warning	expected	the error
@@ -140,7 +140,6 @@ ns_class	8.6-9.1	2	W123	hint	false	found in the class's namespace
 ns_path	8.6-9.1	1	W123	hint	false	found through namespace path
 coroutine_method	8.6-9.1	2	W123	hint	false	the coroutine command
 coroutine_method	8.6-9.1	2	W123	hint	false	the coroutine command
-loops_define	8.6-9.1	3	W308	warning	false	method defined in a loop
 proc_factory	8.6-9.1	3	W307	warning	expected	the command name is computed
 create_with_ns	8.6-9.1	3	W123	hint	false	object made by createWithNamespace
 dict_obj	8.6-9.1	2	W307	warning	expected	the command name is computed
@@ -149,8 +148,6 @@ chain	8.6-9.1	2	W307	warning	expected	the command name is computed
 subst_name	8.6-9.1	3	W307	warning	expected	the command name is computed
 subst_name	8.6-9.1	3	W307	warning	expected	the command name is computed
 string_body	8.6-9.1	1	W105	warning	expected	a body that is not braced
-string_body	8.6-9.1	2	W308	warning	false	class body built as a string
-abbrev86	8.6-9.1	2	W308	warning	false	method defined with a shortened word
 prop_basic	8.6	1	W002	warning	expected	not in this release
 prop_inherit	8.6	1	W002	warning	expected	not in this release
 prop_var	8.6	1	W002	warning	expected	not in this release
@@ -192,22 +189,8 @@ info_creationid	8.6	1	W135	warning	expected	not in this release
 info_creationid	8.6	1	W135	warning	expected	not in this release
 prop_err_opts	8.6	1	W002	warning	expected	not in this release
 prop_abbrev	8.6	1	W002	warning	expected	not in this release
-self_objdefine_ctor	8.6-9.1	6	W308	warning	false	method added by oo::objdefine [self]
-self_objdefine_ctor	8.6-9.1	6	W308	warning	false	method added by oo::objdefine [self]
-self_objdefine_ctor	8.6-9.1	8	W308	warning	false	method added by oo::objdefine [self]
-self_objdefine_ctor	8.6-9.1	8	W308	warning	false	method added by oo::objdefine [self]
-self_objdefine_mixin	8.6-9.1	2	W308	warning	false	method added by oo::objdefine [self]
-self_objdefine_mixin	8.6-9.1	3	W308	warning	false	method added by oo::objdefine [self]
-self_objdefine_method_inline	8.6-9.1	2	W308	warning	false	method added by oo::objdefine [self]
-body_var	8.6-9.1	3	W308	warning	false	class body in a variable
-define_expand	8.6-9.1	4	W308	warning	false	definition made with {*}
-define_self_class	8.6-9.1	2	W308	warning	false	method defined through [self class]
-define_info_class	8.6-9.1	1	W308	warning	false	method defined through info object class
-proc_adds_method	8.6-9.1	4	W308	warning	false	method defined by a procedure
 tailcall_next	8.6-9.1	*	*	*	missing	next may only be called from inside a method
 lambda	8.6-9.1	1	W307	warning	expected	the command name is computed
-metaclass_define_ext	8.6-9.1	2	W308	warning	false	method defined by a metaclass
-metaclass_define_ext	8.6-9.1	3	W308	warning	false	method defined by a metaclass
 proc_returning_obj	8.6-9.1	3	W307	warning	expected	the command name is computed
 proc_returning_obj	8.6-9.1	3	W307	warning	expected	the command name is computed
 create_auto	8.6-9.1	2	W123	hint	false	object made by the constructor
@@ -229,11 +212,9 @@ classvar_multi	8.6	1	W002	warning	expected	not in this release
 classvar_multi	8.6	1	W120	warning	expected	a package has it in this release
 sing_ctor_args	8.6	1	W002	warning	expected	not in this release
 abstract_sub	8.6	1	W002	warning	expected	not in this release
-store_changed_by_my	8.6-9.1	1	I230	info	false	my changes the variable
 ivar_vwait	8.6-9.1	1	W304	info	expected	vwait without --
-loop_my	8.6-9.1	1	W241	warning	false	#3605
 define_llength	8.6-9.1	1	W113	warning	expected	defines a procedure with this name
-forward_break	8.6-9.1	1	W220	hint	false	#3415
+forward_break	8.6-9.1	1	S100	info	expected	a string from the loop meets the integer 9
 unused_local	8.6-9.1	1	W211	hint	expected	never read
 unused_local	8.6-9.1	1	W211	hint	expected	never read
 minify_ivar_names	8.6-9.1	1	W212	warning	expected	the variable name is computed

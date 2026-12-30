@@ -2853,20 +2853,32 @@ impl Analyser {
     /// document also reaches by another variable: any block that names the
     /// method, or an unreadable one in a procedure.
     fn object_definition_adds(&self, method: &str) -> bool {
+        self.object_definition_declares(method)
+            || self
+                .result
+                .object_member_state
+                .iter()
+                .flat_map(|(receiver, states)| states.iter().map(move |state| (receiver, state)))
+                .any(|(receiver, state)| {
+                    state.methods.contains_key(method)
+                        || state.exports.contains(method)
+                        || state.members_unread
+                            && !crate::naming::is_dynamic_word(receiver)
+                            && self.result.all_procs.values().any(|proc| {
+                                proc.body_span.start() <= state.anchor_offset
+                                    && state.anchor_offset <= proc.body_span.end()
+                            })
+                })
+    }
+
+    /// Whether some `oo::objdefine` declares `method`. A later one may delete it
+    /// again, which an object's final state no longer shows.
+    fn object_definition_declares(&self, method: &str) -> bool {
         self.result
-            .object_member_state
-            .iter()
-            .flat_map(|(receiver, states)| states.iter().map(move |state| (receiver, state)))
-            .any(|(receiver, state)| {
-                state.methods.contains_key(method)
-                    || state.exports.contains(method)
-                    || state.members_unread
-                        && !crate::naming::is_dynamic_word(receiver)
-                        && self.result.all_procs.values().any(|proc| {
-                            proc.body_span.start() <= state.anchor_offset
-                                && state.anchor_offset <= proc.body_span.end()
-                        })
-            })
+            .object_methods
+            .values()
+            .flatten()
+            .any(|declared| declared.def.name == method)
     }
 
     /// Whether a method of `class` runs an unreadable `oo::objdefine [self] …`.
