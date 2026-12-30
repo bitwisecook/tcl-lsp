@@ -45,6 +45,7 @@
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::rc::Rc;
 
 use rustc_hash::FxHashMap;
 use tcl_registry::{
@@ -85,28 +86,147 @@ enum Source {
     Write(Symbol, Version),
 }
 
+/// The index of [`Source::Entry`].
+const ENTRY: usize = 0;
+
 /// At one point, the cells each spelling may name and the writes each cell
 /// may hold, each with the spellings it is hidden from: a write through a
 /// spelling supplies its later reads, whichever cell it names, until the
 /// spelling is linked again. `same` holds, for each spelling, the others that
 /// surely name the same variable, so such a write supplies their reads too.
+///
+/// Blocks share what they leave alone: most write few of a script's names.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct State {
-    names: Vec<BTreeSet<Cell>>,
-    cells: Vec<BTreeMap<Source, BTreeSet<usize>>>,
-    same: Vec<BTreeSet<usize>>,
+    names: Vec<Rc<BTreeSet<Cell>>>,
+    cells: Vec<Rc<Written>>,
+    same: Vec<Rc<BTreeSet<usize>>>,
     /// The spellings linked to a variable of this frame whose name is computed:
     /// a read through one may see any cell's writes.
     any: BTreeSet<usize>,
 }
 
+/// A set of [`Model::sources`], by index.
+type Sources = Vec<u64>;
+
+fn holds(set: &[u64], source: usize) -> bool {
+    set[source / 64] & (1 << (source % 64)) != 0
+}
+
+fn insert(set: &mut [u64], source: usize) {
+    set[source / 64] |= 1 << (source % 64);
+}
+
+/// The sources in `set`, in order.
+fn members(set: &[u64]) -> impl Iterator<Item = usize> + '_ {
+    set.iter().enumerate().flat_map(|(at, &word)| {
+        let rest = |&word: &u64| Some(word & word.wrapping_sub(1));
+        std::iter::successors(Some(word), rest)
+            .take_while(|&word| word != 0)
+            .map(move |word| at * 64 + word.trailing_zeros() as usize)
+    })
+}
+
+/// The writes a cell may hold.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Written {
+    sources: Sources,
+    /// For each spelling, those hidden from it, if any.
+    hidden: BTreeMap<usize, Sources>,
+}
+
+impl Written {
+    fn new(model: &Model) -> Self {
+        Self {
+            sources: model.no_sources(),
+            hidden: BTreeMap::new(),
+        }
+    }
+
+    /// Join what another edge brings: a write is hidden where it is hidden on
+    /// each edge that brings it.
+    fn join(&mut self, other: &Self) {
+        let none = vec![0; self.sources.len()];
+        let spellings: Vec<usize> = self
+            .hidden
+            .keys()
+            .chain(other.hidden.keys())
+            .copied()
+            .collect();
+        for spelling in spellings {
+            let theirs = other.hidden.get(&spelling).unwrap_or(&none);
+            let ours = self.hidden.entry(spelling).or_insert_with(|| none.clone());
+            for (at, ours) in ours.iter_mut().enumerate() {
+                *ours =
+                    (*ours & (theirs[at] | !other.sources[at])) | (theirs[at] & !self.sources[at]);
+            }
+        }
+        for (ours, theirs) in self.sources.iter_mut().zip(&other.sources) {
+            *ours |= theirs;
+        }
+        self.hidden
+            .retain(|_, hidden| hidden.iter().any(|&word| word != 0));
+    }
+
+    /// Hide each source bar those in `shown` from `spelling`.
+    fn hide(&mut self, spelling: usize, shown: &[u64]) {
+        let hidden = self.hidden.entry(spelling);
+        let hidden = hidden.or_insert_with(|| vec![0; shown.len()]);
+        for (hidden, (held, shown)) in hidden.iter_mut().zip(self.sources.iter().zip(shown)) {
+            *hidden |= held & !shown;
+        }
+        if hidden.iter().all(|&word| word == 0) {
+            self.hidden.remove(&spelling);
+        }
+    }
+
+    /// Drop each source bar those in `kept`.
+    fn keep(&mut self, kept: &[u64]) {
+        for (held, kept) in self.sources.iter_mut().zip(kept) {
+            *held &= kept;
+        }
+        self.hidden.retain(|_, hidden| {
+            for (hidden, kept) in hidden.iter_mut().zip(kept) {
+                *hidden &= kept;
+            }
+            hidden.iter().any(|&word| word != 0)
+        });
+    }
+
+    /// Add `source`, which every spelling sees.
+    fn add(&mut self, source: usize) {
+        insert(&mut self.sources, source);
+        self.hidden.retain(|_, hidden| {
+            hidden[source / 64] &= !(1 << (source % 64));
+            hidden.iter().any(|&word| word != 0)
+        });
+    }
+}
+
+/// Hide from `to`, in every cell, what is hidden from `from`.
+fn copy_hidden(cells: &mut [Rc<Written>], from: Option<usize>, to: usize) {
+    for cell in cells {
+        let hidden = from.and_then(|from| cell.hidden.get(&from));
+        if hidden == cell.hidden.get(&to) {
+            continue;
+        }
+        let hidden = hidden.cloned();
+        let cell = Rc::make_mut(cell);
+        match hidden {
+            Some(hidden) => cell.hidden.insert(to, hidden),
+            None => cell.hidden.remove(&to),
+        };
+    }
+}
+
 impl State {
     /// The state of a block no taken edge reaches.
     fn empty(model: &Model) -> Self {
+        let (cell, names, same) = (Rc::new(Written::new(model)), Rc::default(), Rc::default());
         Self {
-            names: vec![BTreeSet::new(); model.home.len()],
-            cells: vec![BTreeMap::new(); model.cell_count],
-            same: vec![BTreeSet::new(); model.home.len()],
+            names: vec![names; model.home.len()],
+            cells: vec![cell; model.cell_count],
+            same: vec![same; model.home.len()],
             any: BTreeSet::new(),
         }
     }
@@ -114,21 +234,21 @@ impl State {
     /// Join the state another edge brings.
     fn join(&mut self, other: &Self) {
         for (names, from) in self.names.iter_mut().zip(&other.names) {
-            names.extend(from);
+            if !from.is_subset(names) {
+                Rc::make_mut(names).extend(from.iter().copied());
+            }
         }
         self.any.extend(&other.any);
         for (partners, from) in self.same.iter_mut().zip(&other.same) {
-            partners.retain(|partner| from.contains(partner));
+            if !partners.is_subset(from) {
+                Rc::make_mut(partners).retain(|partner| from.contains(partner));
+            }
         }
         for (cell, from) in self.cells.iter_mut().zip(&other.cells) {
-            for (source, hidden) in from {
-                match cell.get_mut(source) {
-                    Some(joined) => joined.retain(|spelling| hidden.contains(spelling)),
-                    None => {
-                        cell.insert(*source, hidden.clone());
-                    }
-                }
+            if cell == from {
+                continue;
             }
+            Rc::make_mut(cell).join(from);
         }
     }
 }
@@ -173,6 +293,9 @@ struct Model {
     /// The cell each spelling names at entry.
     home: Vec<Cell>,
     cell_count: usize,
+    /// What a cell may hold, in order, and the index of each write.
+    sources: Vec<Source>,
+    source_index: FxHashMap<(Symbol, Version), usize>,
     /// The links each statement makes, in order.
     links_at: HashMap<(BlockId, usize), Vec<Link>>,
     /// The values the commands a statement substitutes write, each placed
@@ -198,19 +321,52 @@ struct Model {
     read_points: HashMap<(BlockId, usize), HashMap<Symbol, BTreeSet<usize>>>,
 }
 
-/// Compute the per-cell reads of `ssa`, built from `func`.
+/// The links the statements of `func` make to global and namespace variables.
 #[must_use]
-pub(crate) fn compute(
+pub(crate) fn frame_links(
     func: &CfgFunction,
     ssa: &SsaFunction,
     registry: &CommandRegistry,
-) -> (CellReads, Vec<FrameLink>) {
-    let mut links = Vec::new();
-    let reads = compute_on((func, ssa), registry, None, None, &mut links);
-    (reads, links)
+) -> Vec<FrameLink> {
+    link_sites(func, ssa, registry, (None, None), &[]).frame_links()
 }
 
-/// Recompute `ssa`'s per-cell reads over the `executable` CFG edges only
+impl Model {
+    fn no_sources(&self) -> Sources {
+        vec![0; self.sources.len().div_ceil(64)]
+    }
+
+    /// Number the writes `ssa` makes through the spellings.
+    fn number_sources(&mut self, ssa: &SsaFunction) {
+        let defs = ssa.blocks.values().flat_map(|block| &block.statements);
+        let defs = defs.flat_map(|statement| &statement.defs);
+        let defs = defs.map(|(&symbol, &version)| (symbol, version));
+        let markers = ssa.value_clobbers.values().flat_map(HashMap::values);
+        let fresh = markers
+            .flatten()
+            .map(|(&symbol, &(_, fresh))| (symbol, fresh));
+        let writes: BTreeSet<Source> = defs
+            .chain(fresh)
+            .filter(|(symbol, _)| self.index.contains_key(symbol))
+            .map(|(symbol, version)| Source::Write(symbol, version))
+            .collect();
+        self.sources = std::iter::once(Source::Entry).chain(writes).collect();
+        let numbered = self.sources.iter().enumerate();
+        self.source_index = numbered
+            .filter_map(|(at, &source)| match source {
+                Source::Write(symbol, version) => Some(((symbol, version), at)),
+                Source::Entry => None,
+            })
+            .collect();
+    }
+}
+
+/// Compute the per-cell reads of `ssa`, built from `func`, over every edge.
+pub(crate) fn compute(func: &CfgFunction, ssa: &mut SsaFunction, registry: &CommandRegistry) {
+    (ssa.cell_reads, ssa.cell_ties) = compute_on((func, ssa), registry, None, None);
+}
+
+/// Compute `ssa`'s per-cell reads over the `executable` CFG edges only
 /// (SCCP's), so a write on a bypass SCCP proves dead reaches no read, as
 /// taint's φ join already does. `trust` says which links surely run the
 /// builtin they are spelled as.
@@ -221,16 +377,8 @@ pub(crate) fn restrict_to_edges(
     executable: &HashSet<(BlockId, BlockId)>,
     trust: &ModuleCommandMutations,
 ) {
-    if ssa.cell_reads.is_empty() {
-        return;
-    }
-    ssa.cell_reads = compute_on(
-        (func, ssa),
-        registry,
-        Some(executable),
-        Some(trust),
-        &mut Vec::new(),
-    );
+    (ssa.cell_reads, ssa.cell_ties) =
+        compute_on((func, ssa), registry, Some(executable), Some(trust));
 }
 
 fn compute_on(
@@ -238,10 +386,10 @@ fn compute_on(
     registry: &CommandRegistry,
     executable: Option<&HashSet<(BlockId, BlockId)>>,
     trust: Option<&ModuleCommandMutations>,
-    frame_links: &mut Vec<FrameLink>,
-) -> CellReads {
-    let Some(model) = model((func, ssa), registry, executable, trust, frame_links) else {
-        return CellReads::new();
+) -> (CellReads, HashSet<(Symbol, Symbol)>) {
+    let mut ties = HashSet::new();
+    let Some(model) = model((func, ssa), registry, executable, trust) else {
+        return (CellReads::new(), ties);
     };
     let preds = func.predecessors_fx();
     let blocks = rpo(func);
@@ -268,6 +416,7 @@ fn compute_on(
         let mut found = Vec::new();
         transfer_block(ssa, &model, block, &mut state, Some(&mut found));
         found.extend(terminator_reads(func, ssa, &model, block, &state));
+        add_ties(func, &model, block, &state, &mut ties);
         found.sort_by_key(|(index, read)| (*index, read.symbol.0));
         for (index, mut read) in found {
             next_view += 1;
@@ -280,7 +429,7 @@ fn compute_on(
                 .push(read);
         }
     }
-    reads
+    (reads, ties)
 }
 
 impl SsaFunction {
@@ -372,13 +521,13 @@ fn block_entry(
     }
     let mut state = State::empty(model);
     for (names, &home) in state.names.iter_mut().zip(&model.home) {
-        names.insert(home);
+        Rc::make_mut(names).insert(home);
     }
     for cell in &mut state.cells {
-        cell.insert(Source::Entry, BTreeSet::new());
+        Rc::make_mut(cell).add(ENTRY);
     }
     for (spelling, (same, home)) in state.same.iter_mut().zip(&model.home).enumerate() {
-        same.extend(
+        Rc::make_mut(same).extend(
             (0..model.home.len()).filter(|&other| other != spelling && model.home[other] == *home),
         );
     }
@@ -404,7 +553,7 @@ fn transfer_block(
             .get(&(block, index))
             .map_or(&[][..], Vec::as_slice);
         let points = model.read_points.get(&(block, index));
-        let mut reads: BTreeMap<Symbol, BTreeSet<Source>> = BTreeMap::new();
+        let mut reads: BTreeMap<Symbol, Sources> = BTreeMap::new();
         let mut read = |state: &State, after: Option<usize>, before: Option<usize>| {
             for &symbol in statement.uses.keys() {
                 let here = points
@@ -416,7 +565,10 @@ fn transfer_block(
                         })
                     });
                 if here && let Some(sources) = sources_of(model, state, symbol) {
-                    reads.entry(symbol).or_default().extend(sources);
+                    let read = reads.entry(symbol).or_insert_with(|| model.no_sources());
+                    for (read, source) in read.iter_mut().zip(sources) {
+                        *read |= source;
+                    }
                 }
             }
         };
@@ -501,31 +653,38 @@ fn write(
     others: &HashMap<Symbol, Version>,
     strong: bool,
 ) {
-    let beside = |source: &Source| {
-        matches!(source, Source::Write(other, version)
-            if *other != symbol && others.get(other) == Some(version))
-    };
     let Some(&spelling) = model.index.get(&symbol) else {
         return;
     };
     if strong && state.any.contains(&spelling) {
-        for hidden in state.cells.iter_mut().flat_map(BTreeMap::values_mut) {
-            hidden.insert(spelling);
-        }
-    }
-    let cells = &state.names[spelling];
-    let replace = strong && !model.weak && cells.len() == 1;
-    for &cell in cells {
-        if replace {
-            state.cells[cell].retain(|source, _| beside(source));
-        } else if strong {
-            let earlier = state.cells[cell].iter_mut();
-            for (_, hidden) in earlier.filter(|(source, _)| !beside(source)) {
-                hidden.insert(spelling);
-                hidden.extend(&state.same[spelling]);
+        for cell in &mut state.cells {
+            if cell.hidden.get(&spelling) != Some(&cell.sources) {
+                Rc::make_mut(cell).hide(spelling, &model.no_sources());
             }
         }
-        state.cells[cell].insert(Source::Write(symbol, version), BTreeSet::new());
+    }
+    let mut beside = model.no_sources();
+    if strong {
+        for (&other, &version) in others.iter().filter(|&(&other, _)| other != symbol) {
+            if let Some(&source) = model.source_index.get(&(other, version)) {
+                insert(&mut beside, source);
+            }
+        }
+    }
+    let cells = Rc::clone(&state.names[spelling]);
+    let replace = strong && !model.weak && cells.len() == 1;
+    for &cell in cells.iter() {
+        let written = Rc::make_mut(&mut state.cells[cell]);
+        if replace {
+            written.keep(&beside);
+        } else if strong {
+            for &hidden in std::iter::once(&spelling).chain(state.same[spelling].iter()) {
+                written.hide(hidden, &beside);
+            }
+        }
+        if let Some(&source) = model.source_index.get(&(symbol, version)) {
+            written.add(source);
+        }
     }
 }
 
@@ -543,29 +702,21 @@ fn apply_link(model: &Model, state: &mut State, link: &Link) {
     if definite.is_some_and(|spelling| model.home[spelling] == home) {
         return;
     }
-    for cell in &mut state.cells {
-        for hidden in cell.values_mut() {
-            let shared = definite.is_some_and(|spelling| hidden.contains(&spelling));
-            hidden.remove(&link.local);
-            if shared {
-                hidden.insert(link.local);
-            }
-        }
-    }
-    for partner in std::mem::take(&mut state.same[link.local]) {
-        state.same[partner].remove(&link.local);
+    copy_hidden(&mut state.cells, definite, link.local);
+    for partner in std::mem::take(&mut state.same[link.local]).iter() {
+        Rc::make_mut(&mut state.same[*partner]).remove(&link.local);
     }
     if let Some(spelling) = definite {
-        let mut group = state.same[spelling].clone();
+        let mut group = BTreeSet::clone(&state.same[spelling]);
         group.insert(spelling);
         for &member in &group {
-            state.same[member].insert(link.local);
+            Rc::make_mut(&mut state.same[member]).insert(link.local);
         }
-        state.same[link.local] = group;
+        state.same[link.local] = Rc::new(group);
     }
     let cells = match link.target {
         Target::Spelling(spelling) => state.names[spelling].clone(),
-        Target::Cell(cell) | Target::Any(cell) => BTreeSet::from([cell]),
+        Target::Cell(cell) | Target::Any(cell) => Rc::new(BTreeSet::from([cell])),
     };
     let any = match link.target {
         Target::Spelling(spelling) => state.any.contains(&spelling),
@@ -574,11 +725,11 @@ fn apply_link(model: &Model, state: &mut State, link: &Link) {
     } || (link.may_not_run && state.any.contains(&link.local));
     for (spelling, names) in state.names.iter_mut().enumerate() {
         if model.home[spelling] != home && names.contains(&home) {
-            names.extend(&cells);
+            Rc::make_mut(names).extend(cells.iter());
         }
     }
     if link.may_not_run {
-        state.names[link.local].extend(cells);
+        Rc::make_mut(&mut state.names[link.local]).extend(cells.iter());
     } else {
         state.names[link.local] = cells;
     }
@@ -588,29 +739,21 @@ fn apply_link(model: &Model, state: &mut State, link: &Link) {
         let names = state.names[link.local].clone();
         state.names[twin] = names;
         set_any(state, twin, any);
-        for cell in &mut state.cells {
-            for hidden in cell.values_mut() {
-                if hidden.contains(&link.local) {
-                    hidden.insert(twin);
-                } else {
-                    hidden.remove(&twin);
-                }
-            }
+        copy_hidden(&mut state.cells, Some(link.local), twin);
+        for partner in std::mem::take(&mut state.same[twin]).iter() {
+            Rc::make_mut(&mut state.same[*partner]).remove(&twin);
         }
-        for partner in std::mem::take(&mut state.same[twin]) {
-            state.same[partner].remove(&twin);
-        }
-        let mut group = state.same[link.local].clone();
+        let mut group = BTreeSet::clone(&state.same[link.local]);
         group.insert(link.local);
         for &member in &group {
-            state.same[member].insert(twin);
+            Rc::make_mut(&mut state.same[member]).insert(twin);
         }
-        state.same[twin] = group;
+        state.same[twin] = Rc::new(group);
     }
 }
 
-/// What the terminator of `block` reads: the names a returned word spells, or
-/// for a branch any name.
+/// What the terminator of `block` reads: the names that a returned word or the
+/// condition of a branch spells.
 fn terminator_reads(
     func: &CfgFunction,
     ssa: &SsaFunction,
@@ -619,11 +762,13 @@ fn terminator_reads(
     state: &State,
 ) -> Vec<(usize, CellRead)> {
     use crate::cfg::Terminator;
-    let returned = match func.blocks.get(&block).map(|block| &block.terminator) {
+    let text = match func.blocks.get(&block).map(|block| &block.terminator) {
         Some(Some(Terminator::Return {
             value: Some(value), ..
-        })) => Some(value),
-        Some(Some(Terminator::Branch { .. })) => None,
+        })) => Cow::Borrowed(value.as_str()),
+        Some(Some(Terminator::Branch { condition, .. })) => {
+            Cow::Owned(crate::expr_ast::render_expr(condition))
+        }
         _ => return Vec::new(),
     };
     let Some(ssa_block) = ssa.blocks.get(&block) else {
@@ -632,7 +777,7 @@ fn terminator_reads(
     model
         .index
         .keys()
-        .filter(|symbol| returned.is_none_or(|word| spells(word, ssa.var_name(**symbol))))
+        .filter(|symbol| spells(&text, ssa.var_name(**symbol)))
         .filter_map(|&symbol| {
             let version = ssa_block.exit_versions.get(&symbol).copied().unwrap_or(0);
             let sources = sources_of(model, state, symbol)?;
@@ -642,6 +787,34 @@ fn terminator_reads(
             ))
         })
         .collect()
+}
+
+/// Add the spellings that may name one cell where `block` branches.
+fn add_ties(
+    func: &CfgFunction,
+    model: &Model,
+    block: BlockId,
+    state: &State,
+    ties: &mut HashSet<(Symbol, Symbol)>,
+) {
+    use crate::cfg::Terminator;
+    let terminator = func.blocks.get(&block).map(|block| &block.terminator);
+    if !matches!(terminator, Some(Some(Terminator::Branch { .. }))) {
+        return;
+    }
+    for &symbol in model.index.keys() {
+        let sources = sources_of(model, state, symbol).unwrap_or_default();
+        let mut last = symbol;
+        for source in members(&sources) {
+            // They come in the order of their symbols.
+            if let Source::Write(written, _) = model.sources[source]
+                && written != last
+            {
+                ties.insert((symbol, written));
+                last = written;
+            }
+        }
+    }
 }
 
 fn set_any(state: &mut State, spelling: usize, any: bool) {
@@ -654,34 +827,31 @@ fn set_any(state: &mut State, spelling: usize, any: bool) {
 
 /// The writes a read of `symbol` may see in `state`, or `None` for a name no
 /// link ties.
-fn sources_of(model: &Model, state: &State, symbol: Symbol) -> Option<BTreeSet<Source>> {
+fn sources_of(model: &Model, state: &State, symbol: Symbol) -> Option<Sources> {
     let spelling = *model.index.get(&symbol)?;
     let any = state
         .any
         .contains(&spelling)
         .then(|| &model.any_cells[usize::from(model.arrays.contains(&spelling))]);
-    Some(
-        state.names[spelling]
-            .iter()
-            .chain(any.into_iter().flatten())
-            .flat_map(|&cell| &state.cells[cell])
-            .filter(|(_, hidden)| !hidden.contains(&spelling))
-            .map(|(&source, _)| source)
-            .collect(),
-    )
+    let mut seen = model.no_sources();
+    for &cell in state.names[spelling]
+        .iter()
+        .chain(any.into_iter().flatten())
+    {
+        let cell = &state.cells[cell];
+        let hidden = cell.hidden.get(&spelling);
+        for (at, (seen, held)) in seen.iter_mut().zip(&cell.sources).enumerate() {
+            *seen |= held & !hidden.map_or(0, |hidden| hidden[at]);
+        }
+    }
+    Some(seen)
 }
 
 /// The [`CellRead`] of a read that sees `sources`, or `None` when no write
 /// through another spelling is among them.
-fn read_of(
-    model: &Model,
-    symbol: Symbol,
-    version: Version,
-    sources: &BTreeSet<Source>,
-) -> Option<CellRead> {
-    let writes: Vec<(Symbol, Version)> = sources
-        .iter()
-        .filter_map(|&source| match source {
+fn read_of(model: &Model, symbol: Symbol, version: Version, sources: &[u64]) -> Option<CellRead> {
+    let writes: Vec<(Symbol, Version)> = members(sources)
+        .filter_map(|source| match model.sources[source] {
             Source::Write(symbol, version) => Some((symbol, version)),
             Source::Entry => None,
         })
@@ -694,7 +864,7 @@ fn read_of(
         version,
         view: 0,
         sources: writes,
-        own: !model.proven || model.weak || sources.contains(&Source::Entry),
+        own: !model.proven || model.weak || holds(sources, ENTRY),
     })
 }
 
@@ -705,7 +875,6 @@ fn model(
     registry: &CommandRegistry,
     executable: Option<&HashSet<(BlockId, BlockId)>>,
     trust: Option<&ModuleCommandMutations>,
-    frame_links: &mut Vec<FrameLink>,
 ) -> Option<Model> {
     let reached: Option<HashSet<BlockId>> = executable.map(|edges| {
         edges
@@ -716,7 +885,6 @@ fn model(
     });
     let spelled = |name: &str| ssa.var_symbol(name);
     let mut links = link_sites(func, ssa, registry, (reached.as_ref(), trust), &[]);
-    *frame_links = links.frame_links();
     // An element only a link spells (`upvar 0 a(k) b`) ties the same key of
     // the array's other names.
     let linked: Vec<String> = links
@@ -754,6 +922,8 @@ fn model(
         index,
         home,
         cell_count: 0,
+        sources: Vec::new(),
+        source_index: FxHashMap::default(),
         links_at: HashMap::new(),
         embedded_writes: HashMap::new(),
         binding_only: inert,
@@ -804,6 +974,7 @@ fn model(
     }
     place_writes(&mut model, &mut writes, sites.len(), &spelled);
     model.cell_count = cell_count;
+    model.number_sources(ssa);
     Some(model)
 }
 
@@ -1727,7 +1898,80 @@ fn max_version(ssa: &SsaFunction) -> Version {
 
 #[cfg(test)]
 mod tests {
-    use super::current_namespace_key;
+    use std::collections::{BTreeMap, BTreeSet};
+
+    use super::{Written, current_namespace_key, insert, members};
+
+    /// [`Written`] as the sets it stands for: each source with the spellings it
+    /// is hidden from.
+    type Plain = BTreeMap<usize, BTreeSet<usize>>;
+
+    const WORDS: usize = 3;
+
+    fn plain(written: &Written) -> Plain {
+        members(&written.sources)
+            .map(|source| {
+                let hidden = written.hidden.iter();
+                let hidden = hidden.filter(|(_, set)| super::holds(set, source));
+                (source, hidden.map(|(&spelling, _)| spelling).collect())
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_writes_of_a_cell_follow_the_sets_they_stand_for() {
+        let mut state = 0x9E37_79B9_7F4A_7C15_u64;
+        let mut pick = |bound: usize| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            usize::try_from(state % bound as u64).unwrap()
+        };
+        let none = Written {
+            sources: vec![0; WORDS],
+            hidden: BTreeMap::new(),
+        };
+        let mut cells = vec![(none, Plain::new()); 4];
+        for _ in 0..20_000 {
+            let at = pick(cells.len());
+            let other = cells[pick(cells.len())].clone();
+            let source = pick(WORDS * 64);
+            let spelling = pick(5);
+            let chosen: BTreeSet<usize> = other.1.keys().copied().filter(|_| pick(3) > 0).collect();
+            let mut set = vec![0; WORDS];
+            for &source in &chosen {
+                insert(&mut set, source);
+            }
+            let (written, sets) = &mut cells[at];
+            match pick(8) {
+                0..4 => {
+                    written.add(source);
+                    sets.insert(source, BTreeSet::new());
+                }
+                4 | 5 => {
+                    written.hide(spelling, &set);
+                    for (_, hidden) in sets.iter_mut().filter(|(at, _)| !chosen.contains(at)) {
+                        hidden.insert(spelling);
+                    }
+                }
+                6 => {
+                    written.keep(&set);
+                    sets.retain(|source, _| chosen.contains(source));
+                }
+                _ => {
+                    written.join(&other.0);
+                    for (source, theirs) in other.1 {
+                        sets.entry(source)
+                            .and_modify(|ours| ours.retain(|spelling| theirs.contains(spelling)))
+                            .or_insert(theirs);
+                    }
+                }
+            }
+            assert_eq!(plain(written), *sets);
+            let shown = |(_, set): (_, &Vec<u64>)| set.iter().any(|&word| word != 0);
+            assert!(written.hidden.iter().all(shown), "an empty set is dropped");
+        }
+    }
 
     #[test]
     fn an_absolute_variable_keys_its_cell_in_an_unknown_namespace() {

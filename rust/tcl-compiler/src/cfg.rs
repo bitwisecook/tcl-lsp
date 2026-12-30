@@ -115,6 +115,25 @@ pub enum Terminator {
 }
 
 impl Terminator {
+    /// The condition of a branch that stands for a jump code cannot be seen to
+    /// make: the `break` or `continue` of a script inside a loop.
+    pub(crate) const UNSEEN_JUMP: &'static str = "<switch_jump>";
+
+    /// Whether this leads to `target` only where the script of the statement
+    /// jumps out of its loop. Such a branch tries the normal way on first;
+    /// `in_chain` says that it is a later one of the statement.
+    pub(crate) fn jumps_unseen(&self, target: BlockId, in_chain: bool) -> bool {
+        let Self::Branch {
+            condition: ExprNode::Raw { text },
+            true_target,
+            ..
+        } = self
+        else {
+            return false;
+        };
+        text == Self::UNSEEN_JUMP && (in_chain || *true_target != target)
+    }
+
     /// Return the ids of all successor blocks.
     #[must_use]
     pub fn successors(&self) -> Vec<BlockId> {

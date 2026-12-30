@@ -209,26 +209,12 @@ fn may_read_input(source: &str, registry: &CommandRegistry) -> bool {
         })
 }
 
-/// The unit of the text [`in_place`] gives, or `None` without `hosts`.
-fn unit_in_place(
-    cu: &CompilationUnit,
-    hosts: &[Host],
-    opening: &str,
-    registry: &CommandRegistry,
-    dialect: Option<&'static DialectProfile>,
-) -> Option<CompilationUnit> {
-    if hosts.is_empty() {
-        return None;
-    }
-    let source = in_place(&cu.source, hosts, opening)?;
-    let unit = dialect.map_or_else(
-        || {
-            let config = LexerConfig::for_profile(dialect);
-            CompilationUnit::build_for_with_config(&source, registry, false, config)
-        },
-        |profile| CompilationUnit::build_for_profile(&source, registry, false, profile),
-    );
-    Some(unit.with_interprocedural(registry, dialect))
+/// The text [`in_place`] gives, or `None` without `hosts`.
+fn text_in_place(cu: &CompilationUnit, hosts: &[Host], opening: &str) -> Option<String> {
+    let has_scripts = !hosts.is_empty();
+    has_scripts
+        .then(|| in_place(&cu.source, hosts, opening))
+        .flatten()
 }
 
 /// Append the taint findings in the scripts of `cu` that a command runs in its
@@ -245,9 +231,10 @@ pub(crate) fn push_taint_checks(
     }
     let config = LexerConfig::for_profile(dialect);
     let hosts = hosts(cu, all_scripts(cu), registry, config);
-    let Some(unit) = unit_in_place(cu, &hosts, MAY_RUN, registry, dialect) else {
+    let Some(source) = text_in_place(cu, &hosts, MAY_RUN) else {
         return;
     };
+    let unit = CompilationUnit::build_for_taint(&source, registry, dialect);
     let solved = crate::taint_interproc::solve_interprocedural_taints(&unit, registry, dialect);
     let mut found = Vec::new();
     crate::compiler_checks::push_taint_checks(&unit, registry, dialect, &solved, &mut found);
@@ -272,9 +259,14 @@ pub(crate) fn optimisations(
     let config = LexerConfig::for_profile(dialect);
     let top_level = std::iter::once(&cu.ir_module.top_level);
     let hosts = hosts(cu, top_level, registry, config);
-    let Some(mut unit) = unit_in_place(cu, &hosts, MAY_RUN_AFRESH, registry, dialect) else {
+    let Some(source) = text_in_place(cu, &hosts, MAY_RUN_AFRESH) else {
         return Vec::new();
     };
+    let unit = dialect.map_or_else(
+        || CompilationUnit::build_for_with_config(&source, registry, false, config),
+        |profile| CompilationUnit::build_for_profile(&source, registry, false, profile),
+    );
+    let mut unit = unit.with_interprocedural(registry, dialect);
     unit.other_irules.clone_from(&cu.other_irules);
     let mut found = crate::optimiser::optimise_unit(&unit, registry, dialect);
     let inside = |opt: &Optimisation| {

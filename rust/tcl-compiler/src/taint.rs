@@ -99,7 +99,7 @@
 //! [`Traits::TAINT_SINK`] / [`Traits::EVALUATES_CODE`] plus each spec's
 //! declared output/log sink code) rather than matching command names.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::sync::Arc;
 use tcl_core_types::{DiagCode, DiagFamily};
@@ -297,20 +297,26 @@ impl TaintLattice {
     /// Treating it as an annihilator (intersecting its empty colour set) wrongly
     /// strips proven-safe colours — e.g. `clean.join(tainted|PATH_PREFIXED)`
     /// would drop `PATH_PREFIXED` and re-fire T102. Mitigations are "must-have"
-    /// only across operands that actually carry taint.
+    /// only across operands that actually carry taint. Two clean operands keep
+    /// the proofs they share: a join that let one replace the other would never
+    /// settle in a loop.
     #[must_use]
     pub fn join(self, other: Self) -> Self {
-        if !self.is_tainted() {
-            return other;
+        match (self.is_tainted(), other.is_tainted()) {
+            (true, false) => self,
+            (false, true) => other,
+            _ => Self {
+                colours: self.colours & other.colours,
+            },
         }
-        if !other.is_tainted() {
-            return self;
-        }
-        let taint = (self.colours | other.colours) & TaintColour::TAINTED;
-        let mitigations = (self.colours & other.colours) & !TaintColour::TAINTED;
-        Self {
-            colours: taint | mitigations,
-        }
+    }
+
+    /// The join of `taints`, clean where there are none.
+    pub(crate) fn join_all(taints: impl IntoIterator<Item = Self>) -> Self {
+        taints
+            .into_iter()
+            .reduce(Self::join)
+            .unwrap_or(Self::clean())
     }
 
     /// Add a colour (typically a mitigation).
@@ -473,33 +479,24 @@ pub(crate) fn unique_instance_class<'a>(
     classes.iter().next().map(String::as_str)
 }
 
-/// Whether a registry-typed instance call exposes `variable` to external
-/// input through one of its class/factory options.
-fn instance_taints_var_write(
+/// The class of the registry-typed instance whose options a call sets: one of
+/// them may expose a variable to external input.
+fn configured_class<'a>(
     registry: &CommandRegistry,
     command: &str,
     args: &[&str],
-    dialect: Option<&'static tcl_dialect::DialectProfile>,
-    instance_classes: Option<&LocalInstanceClasses>,
-    source_position: Option<u32>,
-    variable: &str,
-) -> bool {
+    ctx: TaintCtx<'a>,
+) -> Option<&'a str> {
     if args.is_empty() {
-        return false;
+        return None;
     }
-    let Some(class) = unique_instance_class(command, instance_classes, source_position) else {
-        return false;
-    };
-    let dialect = dialect_to_point(dialect);
-    let Some(invocation) = registry.resolve_instance_invocation(class, command, args, dialect)
-    else {
-        return false;
-    };
-    invocation
-        .semantics
-        .traits
+    let class = unique_instance_class(command, ctx.instance_classes, ctx.source_position)?;
+    let dialect = dialect_to_point(ctx.dialect);
+    let invocation = registry.resolve_instance_invocation(class, command, args, dialect)?;
+    let traits = invocation.semantics.traits;
+    traits
         .contains(Traits::CONFIGURES_INSTANCE_OPTIONS)
-        && tcl_registry::taint::taints_var_write(registry, class, &args[1..], dialect, variable)
+        .then_some(class)
 }
 
 /// Build the local receiver → class facts needed by object-method taint
@@ -1407,7 +1404,9 @@ fn read_taint<S: std::hash::BuildHasher>(
 
 /// What a statement's words answer for each name it defines, read once.
 #[derive(Default)]
-struct StatementWords {
+struct StatementWords<'a> {
+    /// The class of the instance it configures.
+    configured: std::cell::OnceCell<Option<&'a str>>,
     /// The taint its command stores.
     stored: Option<TaintLattice>,
     nested: Option<Arc<NestedWrites>>,
@@ -1507,7 +1506,8 @@ fn var_taint<S: std::hash::BuildHasher>(
     let whole = ssa
         .var_symbol(name)
         .map(|sym| (sym, uses.get(&sym).copied().unwrap_or(0)));
-    uses.iter()
+    let taints = uses
+        .iter()
         .filter(|(sym, _)| {
             ssa.var_name(**sym)
                 .strip_prefix(name)
@@ -1515,8 +1515,8 @@ fn var_taint<S: std::hash::BuildHasher>(
         })
         .map(|(&sym, &ver)| (sym, ver))
         .chain(whole)
-        .filter_map(|key| taints.get(&key))
-        .fold(TaintLattice::clean(), |joined, &taint| joined.join(taint))
+        .filter_map(|key| taints.get(&key).copied());
+    TaintLattice::join_all(taints)
 }
 
 /// Join the taint of every variable and command substitution in an expression
@@ -1681,14 +1681,14 @@ fn named_reads_taint<S: std::hash::BuildHasher>(
 }
 
 /// Determine the taint produced by a statement's definition(s).
-fn evaluate_taint_def<S: std::hash::BuildHasher>(
+fn evaluate_taint_def<'a, S: std::hash::BuildHasher>(
     stmt: &Statement,
     defined_var: Symbol,
     uses: &HashMap<Symbol, u32>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
-    ctx: TaintCtx<'_>,
+    ctx: TaintCtx<'a>,
     ssa: &SsaFunction,
-    (at, shared): ((BlockId, usize), &mut StatementWords),
+    (at, shared): ((BlockId, usize), &mut StatementWords<'a>),
 ) -> TaintLattice {
     let ctx = ctx.at(stmt.span().start());
     if matches!(
@@ -1731,15 +1731,21 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
                 &arg_refs,
                 dialect_to_point(ctx.dialect),
                 defined_name,
-            ) || instance_taints_var_write(
-                ctx.registry,
-                command,
-                &arg_refs,
-                ctx.dialect,
-                ctx.instance_classes,
-                ctx.source_position,
-                defined_name,
             ) {
+                return TaintLattice::tainted();
+            }
+            let configured = *shared
+                .configured
+                .get_or_init(|| configured_class(ctx.registry, command, &arg_refs, ctx));
+            if configured.is_some_and(|class| {
+                tcl_registry::taint::taints_var_write(
+                    ctx.registry,
+                    class,
+                    &arg_refs[1..],
+                    dialect_to_point(ctx.dialect),
+                    defined_name,
+                )
+            }) {
                 return TaintLattice::tainted();
             }
             if interproc_call_taints_global(command, defined_name, ctx) {
@@ -1952,6 +1958,13 @@ impl TaintIndex {
                     places.extend(paired.map(|at| (block, at)));
                 }
             }
+            let end = ssa_block.statements.len();
+            for read in ssa.cell_reads_at(block, end) {
+                let own = std::iter::once((read.symbol, read.version));
+                for key in own.chain(read.sources.iter().copied()) {
+                    readers.entry(key).or_default().push((block, end));
+                }
+            }
         }
         Self {
             preds: cfg.predecessors_fx(),
@@ -1967,6 +1980,9 @@ struct TaintSolve<'a> {
     taints: &'a mut HashMap<ValueKey, TaintLattice>,
     index: &'a TaintIndex,
     stale: FxHashMap<BlockId, Vec<bool>>,
+    /// The statements found to read a value that is not among their recorded
+    /// uses.
+    late: FxHashMap<ValueKey, BTreeSet<(BlockId, usize)>>,
     changed: bool,
 }
 
@@ -1977,12 +1993,13 @@ impl<'a> TaintSolve<'a> {
         ssa: &SsaFunction,
     ) -> Self {
         let stale = |(&id, block): (&BlockId, &crate::ssa::SsaBlock)| {
-            (id, vec![true; block.statements.len()])
+            (id, vec![true; block.statements.len() + 1])
         };
         Self {
             taints,
             index,
             stale: ssa.blocks.iter().map(stale).collect(),
+            late: FxHashMap::default(),
             changed: true,
         }
     }
@@ -2004,6 +2021,12 @@ impl<'a> TaintSolve<'a> {
         }
     }
 
+    /// The value of `key`, if it is known yet; one from outside always is.
+    fn known(&self, key: ValueKey) -> Option<TaintLattice> {
+        let clean = (key.1 == 0).then(TaintLattice::clean);
+        self.taints.get(&key).copied().or(clean)
+    }
+
     /// Join `taint` into the value of `key`.
     fn join(&mut self, key: ValueKey, taint: TaintLattice) {
         let merged = self.taints.get(&key).map_or(taint, |&old| old.join(taint));
@@ -2011,7 +2034,9 @@ impl<'a> TaintSolve<'a> {
             return;
         }
         self.changed = true;
-        for &(block, index) in self.index.readers.get(&key).into_iter().flatten() {
+        let recorded = self.index.readers.get(&key).into_iter().flatten();
+        let late = self.late.get(&key).into_iter().flatten();
+        for &(block, index) in recorded.chain(late) {
             if let Some(stale) = self.stale.get_mut(&block) {
                 stale[index] = true;
             }
@@ -2110,6 +2135,11 @@ pub(crate) fn propagate_taints(
     taints
 }
 
+/// More rounds than any of the taint analysis' repetitions needs. No step of
+/// one takes a fact back, so each ends by itself; one that did not would end
+/// here with nothing proven.
+pub(crate) const MAX_TAINT_ROUNDS: usize = 10_000;
+
 /// Run the transfer to its fixed point from the entry values in `taints`.
 fn solve_taints(
     (cfg, ssa, sccp): (&CfgFunction, &SsaFunction, &SccpResult),
@@ -2120,7 +2150,15 @@ fn solve_taints(
 ) {
     let (blocks, edges) = sccp.taken_edges(cfg.entry);
     let mut solve = TaintSolve::new(taints, index, ssa);
+    let mut rounds = 0;
     while std::mem::take(&mut solve.changed) {
+        rounds += 1;
+        if rounds > MAX_TAINT_ROUNDS {
+            for taint in taints.values_mut() {
+                *taint = TaintLattice::tainted();
+            }
+            return;
+        }
         for bn in &index.order {
             if !blocks.contains(bn) {
                 continue;
@@ -2137,12 +2175,9 @@ fn solve_taints(
                 (cfg, sccp),
                 rendered_props,
             );
-            for versions in ssa
-                .value_clobbers
-                .get(bn)
-                .into_iter()
-                .flat_map(|markers| markers.values())
-            {
+            let markers: BTreeMap<_, _> =
+                ssa.value_clobbers.get(bn).into_iter().flatten().collect();
+            for versions in markers.into_values() {
                 for (&symbol, &(prior, fresh)) in versions {
                     if let Some(&old) = solve.taints.get(&(symbol, prior)) {
                         solve.join((symbol, fresh), old);
@@ -2243,29 +2278,14 @@ fn propagate_phi_taints(
             continue;
         }
 
-        // Use `Option` to distinguish "no predecessor seen yet"
-        // from "clean with no mitigations". The join's intersect
-        // semantics for mitigations needs an identity of
-        // "all mitigations set" that we don't have a sentinel
-        // for; instead, the first incoming value becomes the
-        // accumulator directly and subsequent ones join into it.
-        let mut phi_taint: Option<TaintLattice> = None;
-        for pred in exec_preds {
-            let ver = phi.incoming.get(pred).copied().unwrap_or(0);
-            // Include version-0 incomings: they represent
-            // enclosing-scope reads (possibly pre-seeded with
-            // taint when a reachable callee writes globals).
-            let incoming = solve
-                .taints
-                .get(&(phi.name, ver))
-                .copied()
-                .unwrap_or(TaintLattice::clean());
-            phi_taint = Some(match phi_taint {
-                Some(existing) => existing.join(incoming),
-                None => incoming,
-            });
-        }
-
+        // Version 0 is a read of an enclosing scope. A value that a later
+        // block gives is left out until it is known, or it would take the
+        // proofs of the others with it.
+        let phi_taint = exec_preds
+            .into_iter()
+            .map(|pred| phi.incoming.get(pred).copied().unwrap_or(0))
+            .filter_map(|version| solve.known((phi.name, version)))
+            .reduce(TaintLattice::join);
         let Some(phi_taint) = phi_taint else { continue };
         solve.join((phi.name, phi.version), phi_taint);
     }
@@ -2305,9 +2325,6 @@ fn propagate_statement_taints(
         });
         let placed = placed.as_ref().zip(run.as_ref());
         let calls = by_name::Site::of(cfg, ssa_block, index, ctx);
-        if calls.is_some() {
-            solve.keep_stale(bn, index);
-        }
         // `incr` adds to what its scripts leave in the name.
         let view = placed
             .filter(|_| !matches!(stmt, Statement::Incr { .. }))
@@ -2381,11 +2398,17 @@ fn propagate_statement_taints(
             }
             inferences.push(((var, ver), inferred));
         }
+        for key in calls.into_iter().flat_map(by_name::Site::into_reads) {
+            solve.late.entry(key).or_default().insert((bn, index));
+        }
         for (key, inferred) in inferences {
             solve.join(key, inferred);
         }
     }
-    propagate_cell_read_taints(solve, ssa, bn, ssa_block.statements.len());
+    let end = ssa_block.statements.len();
+    if solve.take_stale(bn, end) {
+        propagate_cell_read_taints(solve, ssa, bn, end);
+    }
 }
 
 /// The taint of what the interpreter stores in the global that a link at `at`
@@ -2414,25 +2437,12 @@ fn propagate_cell_read_taints(
     index: usize,
 ) {
     for read in ssa.cell_reads_at(bn, index) {
-        let mut taint = TaintLattice::clean();
-        for source in &read.sources {
-            taint = taint.join(
-                solve
-                    .taints
-                    .get(source)
-                    .copied()
-                    .unwrap_or(TaintLattice::clean()),
-            );
-        }
-        if read.own {
-            taint = taint.join(
-                solve
-                    .taints
-                    .get(&(read.symbol, read.version))
-                    .copied()
-                    .unwrap_or(TaintLattice::clean()),
-            );
-        }
+        let own = read.own.then_some((read.symbol, read.version));
+        let sources = read.sources.iter().copied().chain(own);
+        let taint = sources
+            .filter_map(|key| solve.known(key))
+            .reduce(TaintLattice::join);
+        let Some(taint) = taint else { continue };
         solve.join((read.symbol, read.view), taint);
     }
 }
@@ -6987,6 +6997,33 @@ mod tests {
             colours: TaintColour::CRLF_FREE,
         };
         assert_eq!(tainted.join(untainted_coloured).colours, tainted.colours);
+    }
+
+    #[test]
+    fn a_join_never_takes_a_fact_back() {
+        let proofs = [
+            TaintColour::empty(),
+            TaintColour::PATH_PREFIXED,
+            TaintColour::NOT_MISREAD,
+            TaintColour::PATH_PREFIXED | TaintColour::NOT_MISREAD,
+        ];
+        let values: Vec<TaintLattice> = proofs
+            .into_iter()
+            .flat_map(|colours| {
+                [colours, colours | TaintColour::TAINTED].map(|colours| TaintLattice { colours })
+            })
+            .collect();
+        for &a in &values {
+            assert_eq!(a.join(a), a);
+            for &b in &values {
+                let joined = a.join(b);
+                assert_eq!(joined, b.join(a));
+                assert_eq!(joined.join(a), joined, "{a:?} {b:?}");
+                for &c in &values {
+                    assert_eq!(joined.join(c), a.join(b.join(c)));
+                }
+            }
+        }
     }
 
     #[test]
