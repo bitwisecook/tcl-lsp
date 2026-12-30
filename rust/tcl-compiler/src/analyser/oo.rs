@@ -409,7 +409,7 @@ impl<'a> MemberStatement<'a> {
 /// [`MemberEffect`] the `TclOO` fold and the snit and itcl body walkers share,
 /// so no walker routes a member by its keyword.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum MemberLanding {
+pub(super) enum MemberLanding {
     /// A body recorded as a [`MethodDef`] in the table this kind names.
     Method(MethodKind),
     /// A procedure in the definition's own namespace (snit's `proc`): an
@@ -4037,6 +4037,12 @@ pub(super) fn apply_oo_subcommand_in(
         return;
     };
     let (member, words, tokens) = (statement.member, statement.args(), statement.arg_tokens());
+    super::oo_refusals::note_refused_words(
+        (member, statement.landing(), side),
+        (words, tokens),
+        class_def,
+        dialect.surface,
+    );
     match statement.landing() {
         MemberLanding::Method(kind) => record_declared_method(&statement, kind, class_def, dialect),
         // `class_methods` holds the `classmethod`-kind entries the

@@ -1036,6 +1036,16 @@ pub enum DefinitionAbortKind {
     /// ;# -> cannot rename method to itself
     /// ```
     RenameToItself,
+    /// A word that the definition command refuses whatever the class holds.
+    /// [`DefinitionAbort::member`] is Tcl's message.
+    ///
+    /// ```tcl
+    /// oo::class create ::V { variable a::b }
+    /// ;# -> invalid declared variable name "a::b": must not contain namespace separators
+    /// oo::configurable create ::P { property x -kind foo }
+    /// ;# -> bad kind "foo": must be readable, readwrite, or writable
+    /// ```
+    RefusedWord,
 }
 
 /// One member a record **retracts without declaring** — the cross-document
@@ -1166,7 +1176,8 @@ impl RenamedMember {
 pub struct DefinitionAbort {
     /// Why the definition cannot run.
     pub kind: DefinitionAbortKind,
-    /// The member name the offending word named.
+    /// The member name the offending word named, or Tcl's message for a
+    /// [`DefinitionAbortKind::RefusedWord`].
     pub member: String,
     /// Span of the offending argument word — the name that does not exist, or
     /// the destination that is already taken.
@@ -1199,6 +1210,7 @@ impl DefinitionAbort {
                 format!("method called \"{}\" already exists", self.member)
             }
             DefinitionAbortKind::RenameToItself => "cannot rename method to itself".to_string(),
+            DefinitionAbortKind::RefusedWord => self.member.clone(),
         }
     }
 }

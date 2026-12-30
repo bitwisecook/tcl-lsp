@@ -46,6 +46,33 @@ oo::class create ::E4 { method a {} {} ; renamemethod a a }
 ;# -> cannot rename method to itself
 ```
 
+### Words that Tcl refuses in any class
+
+Some words stop the definition whatever else the class holds:
+
+```tcl
+oo::class create A { variable a::b }            ;# must not contain namespace separators
+oo::class create B { variable a(1) }            ;# must not refer to an array element
+oo::class create C { superclass oo::object oo::object }
+;# -> class should only be a direct superclass once (for `mixin`, from Tcl 9.0)
+oo::configurable create D { property x -kind foo }
+;# -> bad kind "foo": must be readable, readwrite, or writable
+oo::configurable create E { property -x }       ;# must not begin with -
+```
+
+So do classes that cannot be used as written, when the commands before them
+in the file show it:
+
+```tcl
+proc p {} {}
+oo::class create F { superclass p }             ;# p does not refer to an object
+oo::define p { method m {} {} }                 ;# the same
+oo::class create G {}
+G create g
+oo::class create H { mixin g }                  ;# may only mix in classes
+oo::define G { superclass G }                   ;# circular dependency graph
+```
+
 ### The two sides
 
 A class keeps the members it gives its *instances* and the members defined on

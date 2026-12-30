@@ -114,6 +114,8 @@ mod delivered;
 pub(in crate::analyser) mod helpers;
 mod interp_existence;
 mod irules_advisory;
+mod oo_load;
+mod oo_next_chain;
 mod path_normalization;
 mod proven;
 mod regex;
@@ -1285,6 +1287,8 @@ mod oo_method_tests;
 mod oo_property_tests;
 #[cfg(test)]
 mod oo_receiver_frame_tests;
+#[cfg(test)]
+mod oo_refusal_tests;
 #[cfg(test)]
 mod oo_w307_tests;
 #[cfg(test)]

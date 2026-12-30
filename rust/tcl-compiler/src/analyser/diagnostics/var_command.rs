@@ -1978,6 +1978,13 @@ impl Analyser {
                     let cd = self.result.all_classes.get(&cls_qn).cloned();
                     // `[Dog new] m` dispatches through the produced object's
                     // own command, so only its exported surface is reachable.
+                    let words = self.method_argument_words(site.cmd_span.start());
+                    if let Some(hierarchy) = hierarchy
+                        && let Some(diag) =
+                            self.class_property_diagnostic(&words, (&cls_qn, method), hierarchy)
+                    {
+                        self.result.diagnostics.push(diag);
+                    }
                     let verdict = self.validate_method_on_class(
                         &cls_qn,
                         method,
@@ -2741,7 +2748,7 @@ impl Analyser {
     /// its MRO is a `TclOO` metaclass the registry knows (`oo::class`), as in
     /// `oo::class create Meta { superclass oo::class }`.  With no
     /// linearisation, the direct superclasses are asked.
-    fn instances_are_classes(
+    pub(super) fn instances_are_classes(
         &self,
         class_q: &str,
         hierarchy: Option<&super::class_hierarchy::ClassHierarchy>,
@@ -2793,7 +2800,7 @@ impl Analyser {
     ///
     /// [`ClassDef::inheritance_unknown`]: super::types::ClassDef::inheritance_unknown
     /// [`ClassDef::member_set_incomplete`]: super::types::ClassDef::member_set_incomplete
-    fn method_set_unknowable(
+    pub(super) fn method_set_unknowable(
         &self,
         class_q: &str,
         hierarchy: Option<&super::class_hierarchy::ClassHierarchy>,
@@ -2821,7 +2828,7 @@ impl Analyser {
     /// give an object of one of `classes` the method `method`. `oo::define
     /// $cls …` may define any class, and `oo::objdefine [self] …` in a method
     /// defines an object of the method's class.
-    fn unread_definition_may_add(
+    pub(super) fn unread_definition_may_add(
         &self,
         classes: impl IntoIterator<Item = impl AsRef<str>>,
         method: &str,
@@ -3621,7 +3628,7 @@ fn return_values_of(cfg: &crate::cfg::Function) -> Vec<String> {
 const OO_BASE: [&str; 2] = ["oo::object", "oo::class"];
 
 /// Whether `name`, as written or `::`-qualified, is one of [`OO_BASE`].
-fn is_oo_base(name: &str) -> bool {
+pub(super) fn is_oo_base(name: &str) -> bool {
     OO_BASE.contains(&name.trim_start_matches("::"))
 }
 

@@ -2063,12 +2063,13 @@ impl Analyser {
     /// worse than describing what the author meant, the same judgement parse
     /// errors already get.
     pub(super) fn emit_w315_definition_cannot_run(&mut self, class: &mut super::types::ClassDef) {
-        let aborts = core::mem::take(&mut class.definition_aborts);
+        let mut aborts = core::mem::take(&mut class.definition_aborts);
         if class.via_define {
             // A cross-file extension stub knows nothing about the class's real
-            // member tables, so it has no evidence for any of these — the
-            // retraction's tombstone carries the fact instead.
-            return;
+            // member tables, so it has evidence only for a word that Tcl
+            // refuses in any class — the retraction's tombstone carries the
+            // other facts instead.
+            aborts.retain(|abort| abort.kind == super::types::DefinitionAbortKind::RefusedWord);
         }
         // The walker records a tombstone *and* an abort for the same retraction,
         // because only here is it known which reading applies. This record has
@@ -7199,7 +7200,8 @@ impl Analyser {
         let mut diagnostics = Vec::new();
         for cand in &candidates {
             let emit = match cand.abort.kind {
-                super::types::DefinitionAbortKind::RenameToItself => true,
+                super::types::DefinitionAbortKind::RenameToItself
+                | super::types::DefinitionAbortKind::RefusedWord => true,
                 super::types::DefinitionAbortKind::DestinationExists => {
                     !cand.prior_state_conditional
                 }

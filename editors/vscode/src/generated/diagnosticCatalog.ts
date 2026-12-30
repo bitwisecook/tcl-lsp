@@ -387,6 +387,20 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     defaultEnabled: true,
   },
   {
+    code: "W159",
+    section: "warning",
+    description:
+      "`next` or `nextto` has nothing to call — no superclass or mixin of any class that runs the method defines it, so Tcl raises an error.",
+    defaultEnabled: true,
+  },
+  {
+    code: "W160",
+    section: "warning",
+    description:
+      "Object or class created under a name that is a command already — Tcl raises an error instead of replacing it.",
+    defaultEnabled: true,
+  },
+  {
     code: "W200",
     section: "warning",
     description:

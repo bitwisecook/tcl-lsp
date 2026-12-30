@@ -57,6 +57,7 @@ pub mod item_tree;
 pub mod namespace_exports;
 mod object_teardown;
 pub mod oo;
+mod oo_refusals;
 pub mod param_traits;
 pub mod per_item;
 pub mod program_objects;

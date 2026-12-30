@@ -187,6 +187,8 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
     var diagnosticW151: Boolean = true
     var diagnosticW152: Boolean = true
     var diagnosticW153: Boolean = true
+    var diagnosticW159: Boolean = true
+    var diagnosticW160: Boolean = true
     var diagnosticW200: Boolean = true
     var diagnosticW201: Boolean = true
     var diagnosticW202: Boolean = true
@@ -543,6 +545,8 @@ class TclLspSettings : PersistentStateComponent<TclLspSettings> {
                 "W151" to diagnosticW151,
                 "W152" to diagnosticW152,
                 "W153" to diagnosticW153,
+                "W159" to diagnosticW159,
+                "W160" to diagnosticW160,
                 "W200" to diagnosticW200,
                 "W201" to diagnosticW201,
                 "W202" to diagnosticW202,

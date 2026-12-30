@@ -281,6 +281,7 @@ variants!(StoredDefinitionAbortKind for DefinitionAbortKind {
     MissingMember,
     DestinationExists,
     RenameToItself,
+    RefusedWord,
 });
 
 variants!(StoredMemberSide for MemberSide {

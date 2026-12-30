@@ -991,7 +991,7 @@ pub(in crate::analyser) fn subcommand_content_span(tok: tcl_lexer::Token) -> tcl
 /// candidate order — and, via [`crate::naming::bareword_resolution_candidates`],
 /// the identical order the optimiser's interprocedural proc resolution uses,
 /// so a fix to the rule can't drift between the two.
-fn qualify_candidates(ns: &str, cmd_name: &str) -> Vec<String> {
+pub(super) fn qualify_candidates(ns: &str, cmd_name: &str) -> Vec<String> {
     crate::naming::bareword_resolution_candidates(ns, cmd_name)
 }
 
