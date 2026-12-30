@@ -37,6 +37,8 @@ const EXPECTED: &str = "the program compares the error message or the result wit
 
 const ANOTHER: &str = "another command with this name is defined here";
 
+const OTHER_COMMAND: &str = "this call finds another command with the same name";
+
 const USAGE: &str = "wrong # args: should be ";
 
 /// A command that a call finds instead of the renamed procedure, or a call that
@@ -47,18 +49,7 @@ pub(in crate::rename_check) fn command_in_the_way(
     new_name: &str,
 ) -> Option<Taken> {
     let renamed = format!("{}{new_name}", command.strip_suffix(key_tail(command))?);
-    let exists = |name: &str| {
-        program.files.iter().any(|file| {
-            let analysis = file.document.analysis;
-            analysis.all_procs.contains_key(name)
-                || analysis.renamed_commands.contains_key(name)
-                || analysis.command_aliases.contains_key(name)
-                || analysis
-                    .all_classes
-                    .get(name)
-                    .is_some_and(|class| is_in_this_document(class.name_span))
-        })
-    };
+    let exists = |name: &str| defines(program, name);
     let imported: Vec<String> = importing_namespaces(program, command)
         .into_iter()
         .map(|namespace| qualify(&namespace, new_name))
@@ -69,14 +60,9 @@ pub(in crate::rename_check) fn command_in_the_way(
     let is_ours = |name: &str| name == renamed || imported.iter().any(|known| known == name);
     let known = |name: &str| is_ours(name) || exists(name);
     in_files(program, |file| {
-        let is_part = |c: char| c.is_alphanumeric() || matches!(c, '_' | ':');
         let source = file.document.source;
         let edited = file.edits.iter().copied().find(|edit| {
-            let start = source[..edit.start() as usize]
-                .trim_end_matches(is_part)
-                .len();
-            let word = &source[start..edit.end() as usize];
-            word.strip_suffix(key_tail(command)).is_some_and(|path| {
+            path_before(source, *edit, command).is_some_and(|path| {
                 file.command_named(&format!("{path}{new_name}"), edit.start(), known)
                     .is_some_and(|found| !is_ours(&found))
             })
@@ -96,6 +82,53 @@ pub(in crate::rename_check) fn command_in_the_way(
         })
     })
     .map(|(file, span)| (file, Some(span), "a command that is called here".to_owned()))
+}
+
+/// Whether the program has a command `name` that isn't the language's.
+fn defines(program: &Program<'_>, name: &str) -> bool {
+    program.files.iter().any(|file| {
+        let analysis = file.document.analysis;
+        let class = analysis.all_classes.get(name);
+        analysis.all_procs.contains_key(name)
+            || analysis.renamed_commands.contains_key(name)
+            || analysis.command_aliases.contains_key(name)
+            || class.is_some_and(|class| is_in_this_document(class.name_span))
+    })
+}
+
+/// The namespace in front of an edited name of `command`: `a::` of `a::name`.
+fn path_before<'a>(source: &'a str, edit: Span, command: &str) -> Option<&'a str> {
+    let is_part = |c: char| c.is_alphanumeric() || matches!(c, '_' | ':');
+    let before = source[..edit.start() as usize].trim_end_matches(is_part);
+    source[before.len()..edit.end() as usize].strip_suffix(key_tail(command))
+}
+
+/// An edited call that finds another command first, as with the `namespace
+/// path` of another file.
+pub(in crate::rename_check) fn edits_a_call_of_another(program: &Program<'_>) -> Option<Finding> {
+    let Kind::Procedure(command) = &program.target.kind else {
+        return None;
+    };
+    in_files(program, |file| {
+        let scan = Scan { program, file };
+        file.edits.iter().copied().find(|edit| {
+            let is_defined = file.procedures().any(|known| known.name_span == *edit);
+            let Some(path) = path_before(file.document.source, *edit, command) else {
+                return false;
+            };
+            let word = format!("{path}{}", key_tail(command));
+            let exists = |name: &str| name == command || defines(program, name);
+            let found = file.command_named(&word, edit.start(), exists);
+            !is_defined
+                && found.is_some_and(|found| defines(program, &found) && found != *command)
+                && !scan.names_command(command, &word, edit.start())
+        })
+    })
+    .map(|(file, span)| Finding {
+        file,
+        span: Some(span),
+        reason: OTHER_COMMAND.to_owned(),
+    })
 }
 
 /// An edited definition of another procedure with the same last word, as

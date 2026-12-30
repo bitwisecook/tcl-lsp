@@ -39,7 +39,9 @@ mod lives;
 mod patterns;
 
 pub(super) use cells::{edits_in_an_unknown_frame, variable_named};
-pub(super) use commands::{command_in_the_way, edits_another_definition, is_imported_as};
+pub(super) use commands::{
+    command_in_the_way, edits_a_call_of_another, edits_another_definition, is_imported_as,
+};
 pub(super) use elsewhere::{
     edits_a_name_of_its_own, edits_in_an_unknown_namespace, edits_in_another_interpreter,
 };

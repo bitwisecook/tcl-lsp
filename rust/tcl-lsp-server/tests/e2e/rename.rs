@@ -914,3 +914,19 @@ fn a_procedure_of_another_file_is_not_renamed_with_one_of_a_namespace() {
     let refusal = lsp.rename_error(&main, 0, 12, "fresh").to_string();
     assert!(refusal.contains("line 2"), "{refusal}");
 }
+
+#[test]
+fn a_call_that_finds_a_command_of_another_file_by_a_namespace_path_is_refused() {
+    let mut lsp = Lsp::tcl();
+    let (main, lib) = (unique_uri("tcl"), unique_uri("tcl"));
+    lsp.open_ready(
+        &lib,
+        "proc workp a {return $a}\nnamespace eval appp {proc workp a {return new$a}}\n",
+    );
+    lsp.open_ready(
+        &main,
+        "namespace eval pp {\n    namespace path ::appp\n    workp 1\n}\n",
+    );
+    let refusal = lsp.rename_error(&lib, 0, 5, "fresh").to_string();
+    assert!(refusal.contains("line 3"), "{refusal}");
+}

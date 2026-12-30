@@ -47,6 +47,8 @@ pub(super) struct File<'a> {
     pub(super) edits: Vec<Span>,
     pub(super) statements: Vec<Statement>,
     pub(super) elsewhere: OnceCell<Elsewhere>,
+    /// Where each namespace looks for commands, from every file.
+    paths: HashMap<String, Vec<String>>,
 }
 
 /// The words of a file that run as scripts somewhere else.
@@ -64,6 +66,18 @@ pub(super) struct Answers {
     pub(super) makers: OnceCell<Vec<String>>,
     pub(super) asks_for_the_parameter: OnceCell<bool>,
     pub(super) runs_a_value_elsewhere: OnceCell<bool>,
+}
+
+/// Gives each file the `namespace path` of every other one.
+fn join_paths(files: &mut [File<'_>]) {
+    let all: Vec<_> = files.iter().map(|file| file.paths.clone()).collect();
+    for (index, file) in files.iter_mut().enumerate() {
+        let others = all.iter().enumerate().filter(|(other, _)| *other != index);
+        for (namespace, path) in others.flat_map(|(_, paths)| paths) {
+            let known = file.paths.entry(namespace.clone()).or_default();
+            known.extend(path.iter().cloned());
+        }
+    }
 }
 
 /// Gives a command that comes from a `namespace import` of a package its whole
@@ -246,6 +260,7 @@ impl<'a> Program<'a> {
             file.statements = file.read_statements();
         }
         name_imported_commands(&mut files);
+        join_paths(&mut files);
         Some(Self {
             files,
             hierarchy,
@@ -521,6 +536,7 @@ impl<'a> File<'a> {
                 .collect(),
             statements: Vec::new(),
             elsewhere: OnceCell::new(),
+            paths: document.analysis.namespace_paths.clone(),
         }
     }
 }
@@ -611,10 +627,7 @@ impl File<'_> {
             offset,
             &analysis.namespace_overrides,
         );
-        let path = analysis
-            .namespace_paths
-            .get(&namespace)
-            .map_or(&[][..], Vec::as_slice);
+        let path = self.paths.get(&namespace).map_or(&[][..], Vec::as_slice);
         tcl_syntax::naming::command_resolution_candidates(&namespace, path, word)
             .into_iter()
             .find(|name| exists(name))
