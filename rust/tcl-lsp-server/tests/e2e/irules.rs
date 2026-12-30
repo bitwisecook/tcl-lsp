@@ -394,8 +394,9 @@ fn tainted_rule(sink: &str, code: &str) -> String {
         .expect("the sink reads a variable");
     let seed = if code == "T106" {
         format!("set {name} [URI::encode [HTTP::uri]]")
-    } else if code == "T102" {
-        // A URI starts with `/`, so it can't pass for an option.
+    } else if matches!(code, "T102" | "IRULE3004") {
+        // A URI starts with `/`, so it can't pass for an option or name
+        // another host in a redirect.
         format!("set {name} [HTTP::header value X-Input]")
     } else {
         format!("set {name} [HTTP::uri]")
