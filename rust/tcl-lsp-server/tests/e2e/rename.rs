@@ -367,8 +367,8 @@ fn rejects_proc_collision() {
     let uri = unique_uri("tcl");
     let src = "proc greet {name} { puts \"Hello $name\" }\nproc hello {name} { puts \"Hi $name\" }\ngreet World\n";
     lsp.open_ready(&uri, src);
-    let result = lsp.rename(&uri, 0, 6, "hello");
-    assert!(rename_edits(&result).is_empty());
+    let refusal = lsp.rename_error(&uri, 0, 6, "hello").to_string();
+    assert!(refusal.contains("already exists"), "{refusal}");
 }
 
 #[test]

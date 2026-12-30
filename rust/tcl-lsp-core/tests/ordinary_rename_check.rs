@@ -425,3 +425,159 @@ fn a_test_in_a_file_without_the_import_runs_its_body() {
         refused(program, "w", place);
     }
 }
+
+#[test]
+fn a_variable_beside_a_comparison_with_a_class_is_renamed() {
+    becomes(
+        "oo::class create C {method m {x} {\n set |kind a\n if {[self class] eq $kind} {puts $x}\n}}\n[C new] m b\n",
+        "w",
+        "oo::class create C {method m {x} {\n set w a\n if {[self class] eq $w} {puts $x}\n}}\n[C new] m b\n",
+    );
+    becomes(
+        "oo::class create C {method m {} {\n set |mode {}\n set d {mode a}\n puts [string equal [self class] $d]$mode\n}}\n[C new] m\n",
+        "w",
+        "oo::class create C {method m {} {\n set w {}\n set d {mode a}\n puts [string equal [self class] $d]$w\n}}\n[C new] m\n",
+    );
+}
+
+const MOVED: &str = "proc p {} {return old}\nputs [p]\nrename p gone\nproc p {} {return new}\n\
+                     puts [p][gone]\nproc main {} {p}\n";
+
+#[test]
+fn one_of_two_procedures_that_had_the_name_is_renamed() {
+    becomes(
+        &MOVED.replacen("proc p", "proc |p", 1),
+        "q",
+        "proc q {} {return old}\nputs [q]\nrename q gone\nproc p {} {return new}\n\
+         puts [p][gone]\nproc main {} {p}\n",
+    );
+    becomes(
+        &MOVED.replace("proc p {} {return new", "proc |p {} {return new"),
+        "q",
+        "proc p {} {return old}\nputs [p]\nrename p gone\nproc q {} {return new}\n\
+         puts [q][gone]\nproc main {} {q}\n",
+    );
+    becomes(
+        "proc |p {} {return old}\nputs [p]\nproc o {} {return other}\n\
+         interp alias {} p {} o\nputs [p]\n",
+        "q",
+        "proc q {} {return old}\nputs [q]\nproc o {} {return other}\n\
+         interp alias {} p {} o\nputs [p]\n",
+    );
+}
+
+#[test]
+fn a_body_that_calls_both_procedures_of_a_name_refuses() {
+    for call in ["puts [main]", "after 0 {puts [p]}"] {
+        let program = format!(
+            "proc p {{}} {{return old}}\nproc main {{}} {{p}}\n{call}\nrename p gone\n\
+             proc p {{}} {{return new}}\nputs [main]\nupdate\n"
+        );
+        for at in ["proc p {} {return old", "proc p {} {return new"] {
+            let marked = program.replace(at, &at.replacen("p {}", "|p {}", 1));
+            renamed(&marked, "q").expect_err(&marked);
+        }
+    }
+}
+
+#[test]
+fn a_word_that_the_ensemble_does_not_look_up_is_no_reason_to_refuse() {
+    let work = "namespace eval n {proc |work {p x} {return $p$x}; namespace export *";
+    for rest in [
+        "; namespace ensemble create -parameters p}\nputs [n work work work]\n",
+        "; namespace ensemble create}\nproc other {args} {}\n\
+         namespace ensemble configure n -map {work ::other}\nputs [n work a]\n",
+    ] {
+        renamed(&format!("{work}{rest}"), "w").expect(rest);
+    }
+    refused(
+        &format!(
+            "{work}; namespace ensemble create}}\nproc other {{args}} {{}}\n\
+             if {{[llength $argv]}} {{namespace ensemble configure n -map {{work ::other}}}}\n\
+             puts [n work a]\n"
+        ),
+        "w",
+        "line 4",
+    );
+}
+
+#[test]
+fn a_text_that_subst_leaves_alone_is_followed_to_its_use() {
+    becomes(
+        "set |x 5\nputs [subst {$x \\$x}]\nputs [subst -novariables {$x}]\n",
+        "w",
+        "set w 5\nputs [subst {$w \\$x}]\nputs [subst -novariables {$x}]\n",
+    );
+    refused(
+        "set |x 5\nset t [subst -novariables {puts $x}]\neval $t\n",
+        "w",
+        "line 2",
+    );
+}
+
+#[test]
+fn a_method_of_an_object_with_the_name_of_an_ensemble_refuses() {
+    refused(
+        "oo::class create C {method |work {} {return o}}\n\
+         namespace eval n {proc rest {} {return e}; namespace export rest; \
+         namespace ensemble create}\n\
+         proc mk {} {C create n; puts [n work]}\ncatch mk\n",
+        "w",
+        "ensemble",
+    );
+}
+
+#[test]
+fn an_ensemble_that_is_configured_later_keeps_its_calls() {
+    let work = "namespace eval n {proc |work {} {return w}; proc rest {} {return r}";
+    let after = work.replace("|work", "w");
+    becomes(
+        &format!(
+            "{work}; namespace ensemble create}}\n\
+             namespace ensemble configure n -subcommands {{work}}\nputs [n work]\n"
+        ),
+        "w",
+        &format!(
+            "{after}; namespace ensemble create}}\n\
+             namespace ensemble configure n -subcommands {{w}}\nputs [n w]\n"
+        ),
+    );
+    becomes(
+        &format!("{work}; namespace ensemble create -map [dict create work ::n::work]}}\nn work\n"),
+        "w",
+        &format!("{after}; namespace ensemble create -map [dict create work ::n::w]}}\nn work\n"),
+    );
+    all_refused(&[
+        (
+            &format!(
+                "{work}; namespace ensemble create -subcommands {{work rest}}}}\n\
+                 namespace ensemble configure n -map {{work ::n::rest}}\nputs [n work]\n"
+            ),
+            "w",
+            "by a name and by a map",
+        ),
+        (
+            &format!(
+                "{work}; namespace export rest; namespace ensemble create}}\n\
+                 proc other args {{return ::n::work}}\n\
+                 namespace ensemble configure n -unknown other\nputs [n go]\n"
+            ),
+            "w",
+            "line 2",
+        ),
+    ]);
+}
+
+#[test]
+fn a_loop_that_names_procedures_in_two_namespaces_renames_one() {
+    // The order in which a table gives the names must not decide.
+    for _ in 0..8 {
+        becomes(
+            "namespace eval a {}\nnamespace eval b {}\n\
+             foreach n {a::work b::work} {proc $n {} {}}\na::|work\nb::work\n",
+            "w",
+            "namespace eval a {}\nnamespace eval b {}\n\
+             foreach n {a::w b::work} {proc $n {} {}}\na::w\nb::work\n",
+        );
+    }
+}

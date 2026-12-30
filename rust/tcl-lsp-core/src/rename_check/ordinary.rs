@@ -33,9 +33,13 @@ use crate::member_sites::contains;
 
 mod cells;
 mod commands;
+mod ensembles;
+mod lives;
 
 pub(super) use cells::{edits_in_an_unknown_frame, variable_named};
 pub(super) use commands::{command_in_the_way, is_imported_as};
+pub(super) use ensembles::{edits_a_call_of_an_ensemble, is_listed_beside_a_map};
+pub(super) use lives::runs_at_another_time;
 
 const FRAME: &str = "this script runs in a frame that is only known when the program runs";
 const PASSED: &str = "a procedure gets this and can use variables of its caller";
@@ -69,13 +73,25 @@ pub(super) fn target(files: &[File<'_>]) -> Option<Target> {
 /// A procedure whose name is a word of the list that a loop reads.
 fn looped_target(file: &File<'_>) -> Option<Target> {
     let procedures = &file.document.analysis.all_procs;
-    file.edits.iter().find_map(|edit| {
-        let name = file.edited_name(*edit);
-        let command = procedures.keys().find(|key| key_tail(key) == name)?;
-        Some(Target {
-            name,
-            kind: Kind::Procedure(command.clone()),
+    let by_path = file.edits.iter().find_map(|edit| {
+        // The edit can leave out the namespace: `a::name`.
+        let is_part = |c: char| c.is_alphanumeric() || matches!(c, '_' | ':');
+        let before = &file.document.source[..edit.start() as usize];
+        let start = u32::try_from(before.trim_end_matches(is_part).len()).ok()?;
+        let path = file.text(Span::new(start, edit.end()));
+        file.command_named(path, edit.start(), |name| procedures.contains_key(name))
+    });
+    let by_name = || {
+        file.edits.iter().find_map(|edit| {
+            let name = file.edited_name(*edit);
+            let mut known = procedures.keys().filter(|key| key_tail(key) == name);
+            known.next().filter(|_| known.next().is_none()).cloned()
         })
+    };
+    let command = by_path.or_else(by_name)?;
+    Some(Target {
+        name: key_tail(&command).to_owned(),
+        kind: Kind::Procedure(command),
     })
 }
 
@@ -134,6 +150,14 @@ fn cell_target(files: &[File<'_>]) -> Option<Target> {
                     .is_some_and(|span| overlap(span, edit));
             (is_edited && key_tail(cell) == written_variable(file, edit))
                 .then(|| Cell::Shared(cell.clone()))
+        })
+        .map(|target| match &target.kind {
+            // The link can have a name of its own.
+            Kind::Cell(Cell::Shared(cell)) => Target {
+                name: key_tail(cell).to_owned(),
+                ..target
+            },
+            _ => target,
         })
     };
     let qualified = || {
@@ -394,7 +418,14 @@ pub(super) fn pattern_loses_it(program: &Program<'_>, new_name: &str) -> Option<
     in_files(program, |file| {
         file.statements.iter().find_map(|statement| {
             let pattern = statement.command.texts.get(2)?;
-            if !pattern.contains(['*', '?', '['])
+            let is_export = file
+                .document
+                .analysis
+                .namespace_exports
+                .iter()
+                .any(|export| overlap(export.range, statement.command.argv[2].span));
+            if is_export && !imports_by_pattern(program, qualified)
+                || !pattern.contains(['*', '?', '['])
                 || statement.command.argv[2].kind == TokenType::Var
                 || is_dynamic_word(pattern) && statement.command.argv[2].kind != TokenType::Str
                 || !traits_of(file, statement).contains(trait_of_kind)
@@ -415,6 +446,20 @@ pub(super) fn pattern_loses_it(program: &Program<'_>, new_name: &str) -> Option<
         span: Some(span),
         reason: "this pattern finds only one of the two names".to_owned(),
     })
+}
+
+/// Whether the program imports the command by a pattern, which finds only what
+/// is exported. For the calls of an ensemble, the rename itself has checked
+/// the exports.
+fn imports_by_pattern(program: &Program<'_>, qualified: &str) -> bool {
+    program
+        .files
+        .iter()
+        .flat_map(|file| &file.document.analysis.namespace_imports)
+        .any(|import| {
+            let pattern = qualify("::", &import.pattern);
+            pattern.contains(['*', '?', '[']) && tcl_syntax::glob::string_match(&pattern, qualified)
+        })
 }
 
 impl Scan<'_, '_> {

@@ -585,22 +585,45 @@ fn definition_displaced_from_its_name(
     decl_off: u32,
     call_off: u32,
 ) -> bool {
+    displaced_since(analysis, def_qualified, decl_off, call_off).is_some()
+}
+
+/// Where the binding stands that took the name over, if one did.
+fn displaced_since(
+    analysis: &AnalysisResult,
+    def_qualified: &str,
+    decl_off: u32,
+    call_off: u32,
+) -> Option<u32> {
     let canonical = tcl_syntax::naming::normalise_qualified_name(def_qualified);
-    let Some(hop) = tcl_compiler::analyser::indirection::walk(
+    let hop = tcl_compiler::analyser::indirection::walk(
         analysis,
         &canonical,
         call_off,
         &tcl_syntax::naming::normalise_qualified_name,
-    ) else {
-        return false;
-    };
+    )?;
     if hop.target == canonical || hop.established < decl_off {
-        return false;
+        return None;
     }
-    match analysis.innermost_definition_body_span(hop.established) {
-        None => true,
-        Some(body) => body.start() <= call_off && call_off < body.end(),
-    }
+    let is_in_effect = analysis
+        .innermost_definition_body_span(hop.established)
+        .is_none_or(|body| body.start() <= call_off && call_off < body.end());
+    is_in_effect.then_some(hop.established)
+}
+
+/// Where the command starts that `def`'s name stands for at `at`, when that is
+/// another one than `def`: a binding that took the name over, or a procedure
+/// of the same name before or after it.
+pub(crate) fn another_command_at(
+    analysis: &AnalysisResult,
+    def: &tcl_compiler::analyser::ProcDef,
+    at: u32,
+) -> Option<u32> {
+    displaced_since(analysis, &def.qualified_name, def.name_span.start(), at).or_else(|| {
+        let lives = NameLives::of(analysis, &def.qualified_name)?;
+        let other = lives.proc_at(at)?;
+        (!lives.same(def.name_span.start(), at)).then(|| other.name_span.start())
+    })
 }
 
 /// [`invocation_references_named`] specialised for a [`ProcDef`](tcl_compiler::analyser::ProcDef).

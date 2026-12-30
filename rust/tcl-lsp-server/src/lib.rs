@@ -17887,7 +17887,9 @@ impl Backend {
             .flatten()
             .map(|edit| core_lsp_range(edit.range))
             .collect();
-        if !core_rename::changes_the_word_at(&doc.text, pos.line, pos.character, &here) {
+        if !core_rename::changes_the_word_at(&doc.text, pos.line, pos.character, &here)
+            && !(!changes.is_empty() && runs_a_command(index, &uri, &doc.text, &analysis, pos))
+        {
             return Ok(None);
         }
         Ok(Some(WorkspaceEdit {
@@ -31012,6 +31014,23 @@ fn position_is_command_head(
         let (start, end) = (inv.range.start() as usize, inv.range.end() as usize);
         offset >= start && offset < end
     })
+}
+
+/// Whether the word at `pos` runs a command, by any of its names or through an
+/// ensemble of another file, so that a rename there means that command.
+fn runs_a_command(
+    index: &core_workspace_index::WorkspaceIndex,
+    uri: &Uri,
+    source: &str,
+    analysis: &AnalysisResult,
+    pos: Position,
+) -> bool {
+    let offset = offset_at(source, pos);
+    core_rename::calls_a_command_at(analysis, offset)
+        || index
+            .own_ensemble_calls(uri.as_str(), analysis)
+            .iter()
+            .any(|(span, _)| span.start() <= offset && offset <= span.end())
 }
 
 fn core_lsp_range(range: Range) -> CoreLspRange {

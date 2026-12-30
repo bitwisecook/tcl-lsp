@@ -25,7 +25,7 @@ use super::{
 use crate::definition::namespace_context_at;
 use crate::member_sites::contains;
 use crate::rename_check::Finding;
-use crate::rename_check::leftovers::{Place, RUN, Scan, VARIABLE, Verdict};
+use crate::rename_check::leftovers::{Place, RUN, Scan, VARIABLE, Verdict, arguments};
 use crate::rename_check::new_name::{Taken, in_files};
 use crate::rename_check::program::{Kind, Program, Statement};
 use tcl_compiler::analyser::{ScopeKind, VarDef};
@@ -159,7 +159,26 @@ impl Scan<'_, '_> {
         if place.whole && place.index > 0 && self.has_a_computed_head(place.statement) {
             return Verdict::Used(PASSED);
         }
+        if is_reference && self.stays_a_text(place) {
+            return Verdict::Text;
+        }
         self.text_verdict(place)
+    }
+
+    /// Whether `$name` stands in the text of a `subst` that leaves it as it
+    /// is: behind a backslash, or because variables are not substituted.
+    fn stays_a_text(&self, place: &Place<'_>) -> bool {
+        let args = arguments(place.statement);
+        let registry = self.file.document.registry;
+        let head = place.statement.command.name();
+        let Some(kinds) = registry.substitutions_performed(head, &args) else {
+            return false;
+        };
+        let before = self.before(place).trim_end_matches('{');
+        let before = before.strip_suffix('$').unwrap_or(before);
+        let backslashes = before.len() - before.trim_end_matches('\\').len();
+        // Code in the text has statements of its own.
+        place.index == args.len() && (!kinds.variables || backslashes % 2 == 1 && kinds.backslashes)
     }
 
     /// Whether a command that is only known when the program runs gets the

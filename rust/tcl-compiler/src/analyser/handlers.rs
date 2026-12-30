@@ -4626,12 +4626,16 @@ impl Analyser {
                 // the command `<ns>::a` in the ensemble's namespace.
                 Ok(CreateOption::Subcommands) => {
                     let entries = explicit.get_or_insert_with(Vec::new);
+                    let home = ensemble_key
+                        .as_deref()
+                        .filter(|_| is_configure)
+                        .map_or_else(|| ns_prefix.clone(), |key| self.namespace_of_ensemble(key));
                     if let (Some(value), Some(tok)) = (value, value_tok)
                         && let Some(elements) = self.ensemble_list_elements(value, tok)
                     {
                         entries.extend(self.record_ensemble_subcommands(
                             &elements,
-                            &ns_prefix,
+                            &home,
                             ensemble_key.as_deref(),
                         ));
                     }
@@ -4659,6 +4663,23 @@ impl Analyser {
         if is_configure {
             self.record_load_time_ensemble_configuration(args, arg_tokens, words, scope_path);
         }
+    }
+
+    /// The namespace whose commands `ensemble` runs, without the leading `::`:
+    /// the one that made it, or the one of its name.
+    fn namespace_of_ensemble(&self, ensemble: &str) -> String {
+        let made_by = self
+            .result
+            .ensembles
+            .iter()
+            .rev()
+            .filter(|record| record.ensemble == ensemble)
+            .find_map(|record| match &record.table {
+                super::types::EnsembleTable::Exports(ns) => Some(ns.as_str()),
+                super::types::EnsembleTable::Explicit(_) => None,
+            });
+        let namespace = made_by.unwrap_or(ensemble);
+        namespace.trim_start_matches(':').to_owned()
     }
 
     fn namespace_ensemble_operation(args: &[String]) -> Option<NamespaceEnsembleOperation> {

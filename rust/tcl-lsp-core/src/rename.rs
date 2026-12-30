@@ -629,11 +629,24 @@ pub fn rename_in_program(
     // The tiers go by the word at the cursor, which can be the name without
     // standing for it: the second `greet` of `puts greet`.
     let ranges: Vec<LspRange> = edits.iter().map(|edit| edit.range).collect();
-    Ok(if changes_the_word_at(source, line, character, &ranges) {
-        edits
-    } else {
-        Vec::new()
-    })
+    let index = LineIndex::new(source);
+    let offset = crate::definition::byte_offset_at(&index, source, line, character);
+    let is_a_call = !edits.is_empty() && calls_a_command_at(analysis, offset);
+    Ok(
+        if is_a_call || changes_the_word_at(source, line, character, &ranges) {
+            edits
+        } else {
+            Vec::new()
+        },
+    )
+}
+
+/// Whether the word at `offset` runs a command. It can have another name there
+/// than the command's own: after `rename`, or as the key of an ensemble's map.
+#[must_use]
+pub fn calls_a_command_at(analysis: &AnalysisResult, offset: u32) -> bool {
+    let mut calls = analysis.command_invocations.iter();
+    calls.any(|call| call.range.start() <= offset && offset <= call.range.end())
 }
 
 /// Whether one of `edits` is in the word at the cursor. A rename that leaves
