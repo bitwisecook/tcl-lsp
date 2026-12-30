@@ -445,12 +445,12 @@ impl Analyser {
 
     /// The W210 read verdict: whether `read` may find its variable absent.
     ///
-    /// In order: code that writes a name it computes may define any name
-    /// that no path leaves unset after it; the read's version must reach an
-    /// undef origin, and the name must not be bound by its frame
-    /// ([`Self::read_name_facts`]); the path to the read must not write it
-    /// ([`Self::read_path_writes`]); the
-    /// statement must really read it, outside a guard that proves it bound
+    /// In order: code that writes a name it computes may define any name read
+    /// after it, unless every path between them unsets the name; the read's
+    /// version must reach an undef origin, and the name must not be bound by
+    /// its frame ([`Self::read_name_facts`]); the path to the read must not
+    /// write it ([`Self::read_path_writes`]); the statement must really read
+    /// it, outside a guard that proves it bound
     /// ([`Self::read_point_tolerates`]); a destroying read is W213's; a
     /// self-initialising one and a startup binding read nothing absent; and
     /// the existence rung has the last word.

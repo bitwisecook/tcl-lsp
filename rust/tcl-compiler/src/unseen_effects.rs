@@ -223,8 +223,9 @@ impl UnspelledSites {
                 .any(|&(site, last)| site == block && last < index)
     }
 
-    /// Whether one runs on every path that may reach a read with `name` not
-    /// set: from the start of the function, or from an `unset` of it.
+    /// Whether one may be what sets `name` for a read: some path leads from it
+    /// to the read with no `unset` of the name and no store on the way. That it
+    /// may leave its loop by a `break` of its own does not count.
     fn may_supply(
         &self,
         name: &str,
@@ -242,50 +243,43 @@ impl UnspelledSites {
             let before = statements.map_or(&[][..], |all| &all[..end.min(all.len())]);
             let met = before.iter().enumerate().rev().find_map(|(at, found)| {
                 (self.sites.contains(&(block, at)))
-                    .then_some(Met::Known)
+                    .then_some(Met::Script)
                     .or_else(|| code.met(name, found))
             });
             match met {
-                Some(Met::Unset) => return false,
-                Some(Met::Known) => continue,
-                None if block == code.cfg.entry => return false,
+                Some(Met::Script) => return true,
+                Some(Met::Name) => continue,
                 None => {}
             }
             for &from in predecessors.get(&block).into_iter().flatten() {
-                let runs = code.executable.contains(&from)
-                    && !self.sites.contains(&(from, usize::MAX))
-                    && !Self::fails_in_script(from, block, code.cfg);
-                if runs && seen.insert(from) {
+                let source = &code.cfg.blocks[&from];
+                let jumps = source.terminator.as_ref().is_some_and(|terminator| {
+                    let span = terminator.span();
+                    span.is_some_and(|span| code.cfg.opaque_scripts.contains(&span))
+                        && terminator.jumps_unseen(block, source.statements.is_empty())
+                });
+                if jumps || !code.executable.contains(&from) {
+                    continue;
+                }
+                if self.sites.contains(&(from, usize::MAX)) {
+                    return true;
+                }
+                if seen.insert(from) {
                     work.push((from, usize::MAX));
                 }
             }
         }
-        true
-    }
-
-    /// Whether an edge is only the failure of the first command of a `catch`
-    /// or `try` body, and that command runs one of the scripts.
-    fn fails_in_script(from: BlockId, to: BlockId, cfg: &CfgFunction) -> bool {
-        !cfg.blocks[&from].successors().contains(&to)
-            && cfg
-                .region_entries
-                .iter()
-                .filter(|entry| entry.source == from && entry.handler == to)
-                .all(|entry| {
-                    let statements = &cfg.blocks[&entry.first].statements;
-                    let first = statements.first().map(Statement::span);
-                    first.is_some_and(|first| cfg.opaque_scripts.contains(&first))
-                })
+        false
     }
 }
 
 /// What a path back from a read of a name meets.
 #[derive(Clone, Copy)]
 enum Met {
-    /// An `unset` of it.
-    Unset,
-    /// A store, or a script that may be one.
-    Known,
+    /// An `unset` of it, or a store.
+    Name,
+    /// A script that may store it.
+    Script,
 }
 
 /// The code of a function, for a question about one of its names.
@@ -301,11 +295,10 @@ impl FunctionCode<'_> {
     fn met(&self, name: &str, found: &crate::ssa::SsaStatement) -> Option<Met> {
         let unsets = crate::cfg_builder::destroyed_names(&found.statement, self.registry);
         if unsets.is_some_and(|names| names.iter().any(|unset| unset == name)) {
-            return Some(Met::Unset);
+            return Some(Met::Name);
         }
         let symbol = self.ssa.var_symbol(name)?;
-        (found.defs.contains_key(&symbol) && !found.may_defs.contains(&symbol))
-            .then_some(Met::Known)
+        (found.defs.contains_key(&symbol) && !found.may_defs.contains(&symbol)).then_some(Met::Name)
     }
 }
 
@@ -609,8 +602,7 @@ impl<'a> UnseenView<'a> {
                 && scripts.is_none_or(|scripts| scripts.may_precede(block, index)))
     }
 
-    /// Whether such a write may be what sets `name` for a read there, on every
-    /// path that would find it unset. A script that is run-time data counts as
+    /// Whether such a write may be what sets `name` for a read there. A script that is run-time data counts as
     /// a store of any name, where it stands; a write through a link to a
     /// computed name does wherever it may come first.
     #[must_use]

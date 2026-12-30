@@ -3878,6 +3878,45 @@ fn w210_an_unset_in_a_nested_script_follows_a_dictionary_command() {
     }
 }
 
+/// #3724: a script known only at run time may set a variable read after its
+/// loop, unless an `unset` follows it on every path (#3574).
+#[test]
+fn w210_a_script_run_in_a_loop_may_set_a_variable_3724() {
+    let mut cases = Vec::new();
+    for run in [
+        "set rc [catch $s msg]",
+        "append out [subst $t]",
+        "set r [if 1 $s]",
+        "set r [time $s]",
+        "set r [try $s]",
+    ] {
+        for (body, unset) in [
+            (format!("foreach i {{1 2}} {{\n{run}\n}}"), false),
+            (format!("if {{$c}} {{\n{run}\n}}"), false),
+            (
+                format!("foreach i {{1 2}} {{\n{run}\nunset -nocomplain x\n}}"),
+                true,
+            ),
+        ] {
+            let source =
+                format!("proc p {{s t c}} {{\n{body}\nputs $x\n}}\np {{incr x}} {{[incr x]}} 1\n");
+            cases.push((source, unset));
+        }
+    }
+    for (source, unset) in &cases {
+        let found = w210_positions(source, "tcl8.6");
+        assert_eq!(!found.is_empty(), *unset, "{source}");
+    }
+    for (series, tclsh) in tclshs_from("8.6") {
+        for (source, unset) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            let missing = String::from_utf8_lossy(&run.stderr).contains("can't read \"x\"");
+            assert_eq!(missing, *unset, "tclsh{series}: {source}");
+        }
+    }
+}
+
 /// #3228: a helper binds the name it is given where its other path raises, or
 /// where only a loop that makes no pass leaves it unset.
 #[test]
