@@ -7103,6 +7103,7 @@ impl Vm {
             let res = self.run_ensemble_call(call, rewrites);
             return Self::deliver_sync(f, res);
         }
+        crate::arity::spell_member(&mut rewrites, &call.rewrite);
         rewrites.push(call.rewrite);
         self.dispatch_rewritten(f, &call.words, None, rewrites)
     }

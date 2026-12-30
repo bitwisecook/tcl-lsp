@@ -214,6 +214,14 @@ arg 2 -appends {Exactly 2}
 | `-appends {Exactly N}` | `command_prefixes` (implies `-role CommandPrefix`) |
 | `-plus-appends` | `plus_append_args` (since 2.3) |
 
+A row holds one role. A word with two roles, such as a variable that the
+command reads and then writes, takes a second row for the same index:
+
+```tcl
+arg 0 -role VarRead
+arg 0 -role VarWrite
+```
+
 Indices are 0-based after the command name, or after the subcommand word
 inside a `subcommand` block — the same coordinates the registry uses. An
 index above 255 is dropped with a notice, matching the `u8` tables.
@@ -1391,7 +1399,7 @@ schema order. "excluded" rows carry the reason.
 | `semantic_operation_windows` | `semantic_operation SPELLING -introduced V ?-deprecated V? ?-retired V?` | since 2.2; one row per window, beside the plain row. Repeatable, must not overlap, and a window the primary release does not settle selects nothing |
 | `completion` | **excluded** | `CompletionDescriptor` describes the command's *control-flow edges*, so a wrong value corrupts the CFG rather than one value — see "Why `completion` is excluded and `const_fold` is not". The traits `BREAKS_LOOP` / `CONTINUES_LOOP` / `CATCHABLE_THROW` stay authorable and cover the standard codes |
 | `assigns_variable_at` | `assigns_variable_at N` |  |
-| `safe_on_uninit` | `safe_on_uninit {SET …}` |  |
+| `safe_on_uninit` | `safe_on_uninit {SET …}` | `{}` says no dialect creates the variable; leaving the row out says nothing |
 | `const_fold` | `const_fold {words ctx} { … }` \| `-native ID` | emitter verb `fold VALUE`; no call = no fold |
 | `const_fold_versioned` | `const_fold_versioned {words ctx} { … }` \| `-native ID` | same, with `tcl-version` in `ctx` |
 | `lowering_hook` | `lowering_hook -native ID` | closed catalogue |
@@ -1532,7 +1540,7 @@ schema order. "excluded" rows carry the reason.
 | `deprecated_version` | `deprecated_version V` | `Lifecycle.deprecated` |
 | `retired_version` | `retired_version V` | `Lifecycle.retired` |
 | `deprecation_fix` | `deprecation_fix -replace WORD -description {…} -safety S` | `Lifecycle.deprecation_fix`; an option row spells the same data as one block word, `-deprecation-fix {…}`. The contextual-callback variant is reference-only at both levels |
-| `safe_on_uninit` | `safe_on_uninit {SET …}` |  |
+| `safe_on_uninit` | `safe_on_uninit {SET …}` | `{}` says no dialect creates the variable; leaving the row out says nothing |
 | `loop_list_header` | `loop_list_header ?yes\|no?` |  |
 | `creates_scope_alias` | `creates_scope_alias ?yes\|no?` |  |
 | `inferred_storage_type` | `inferred_storage_type Dict\|List\|Array` |  |
@@ -1560,7 +1568,7 @@ schema order. "excluded" rows carry the reason.
 | `returns_path` | `returns_path ?yes\|no?` |  |
 | `is_unescape` | `is_unescape ?yes\|no?` |  |
 | `cfg_rewrite_name` | `cfg_rewrite_name NAME` |  |
-| `sub_subcommands` | `sub_subcommand NAME ?-detail {…}? ?-synopsis {…}? ?-dialects {…}? ?-introduced V? ?-deprecated V? ?-retired V? ?-returns-object-class? ?{ option … }?` | one row per second-level word; the three releases are `SubSubCommand.lifecycle`; `-returns-object-class` sets `SubSubCommand.returns_object_class` (`info object class OBJ` names OBJ's class, so `[info object class $o] m` is a class-side dispatch). The optional trailing block holds `option` rows and is `SubSubCommand.options` — write it only where the operation's option table genuinely differs from its siblings' (`namespace ensemble create` has `-command`, `configure` has `-namespace`), because a consumer that can read the dispatch word takes this table *instead of* the subcommand's, not merged with it. Omitting the block leaves the field unset and inherits; an **empty** block `{}` declares that the operation takes no options at all (`namespace ensemble exists`) |
+| `sub_subcommands` | `sub_subcommand NAME ?-detail {…}? ?-synopsis {…}? ?-dialects {…}? ?-introduced V? ?-deprecated V? ?-retired V? ?-returns-object-class? ?-names-method-of SUBJECT? ?-lists-member-names? ?{ option … }?` | one row per second-level word; the three releases are `SubSubCommand.lifecycle`; `-returns-object-class` sets `SubSubCommand.returns_object_class` (`info object class OBJ` names OBJ's class, so `[info object class $o] m` is a class-side dispatch). `-names-method-of` sets `SubSubCommand.names_method_of`: the word after the object word names a method, of the instances of that class (`ClassInstances`, `info class definition C m`) or of the object itself (`Object`, `info object definition o m`), so references and rename find it. `-lists-member-names` sets `SubSubCommand.lists_member_names`: the operation answers names of methods, filters, properties or variables (`info object methods o`), so a rename looks for the old name in texts too. The optional trailing block holds `option` rows and is `SubSubCommand.options` — write it only where the operation's option table genuinely differs from its siblings' (`namespace ensemble create` has `-command`, `configure` has `-namespace`), because a consumer that can read the dispatch word takes this table *instead of* the subcommand's, not merged with it. Omitting the block leaves the field unset and inherits; an **empty** block `{}` declares that the operation takes no options at all (`namespace ensemble exists`) |
 | `defines_command_at` | `defines_command_at N` |  |
 | `max_leading_option_words` | `max_leading_option_words N` |  |
 | `reserved_trailing_words` | `reserved_trailing_words N` |  |

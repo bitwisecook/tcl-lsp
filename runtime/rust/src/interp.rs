@@ -224,6 +224,7 @@ pub(crate) struct CallMeta<'a> {
 }
 
 /// Where `info frame` places the commands an expression runs.
+#[cfg(have_tommath)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ExpressionPlace {
     /// In the command that holds the expression, compiled with it.
@@ -4360,13 +4361,13 @@ impl Interp {
     /// (creating it, relative to the current ns unless `::`-anchored), evaluate
     /// `body` there, then restore. The current-ns switch is what makes commands
     /// defined in `body` land in the right table.
-    pub(crate) fn ns_eval(&mut self, name: &[u8], body: &[u8]) -> Code {
-        self.ns_eval_framed(name, body, None, None, Some("eval"))
+    pub(crate) fn ns_eval(&mut self, name: &[u8], body: &[u8], call: &[*mut TclObj]) -> Code {
+        self.ns_eval_framed(name, body, None, None, Some(("eval", call)))
     }
 
     /// [`Self::ns_eval`] for `namespace inscope`, whose error frame names it.
-    pub(crate) fn ns_inscope(&mut self, name: &[u8], body: &[u8]) -> Code {
-        self.ns_eval_framed(name, body, None, None, Some("inscope"))
+    pub(crate) fn ns_inscope(&mut self, name: &[u8], body: &[u8], call: &[*mut TclObj]) -> Code {
+        self.ns_eval_framed(name, body, None, None, Some(("inscope", call)))
     }
 
     /// `namespace eval`-style body evaluation in `name` for callers that supply
@@ -4381,11 +4382,16 @@ impl Interp {
     /// source location runs as `type source` at its file+line (so a `proc`/
     /// command defined inside `namespace eval { … }` reports file-absolute
     /// `info frame` lines), rather than the dynamic `type eval`.
-    pub(crate) fn ns_eval_obj(&mut self, name: &[u8], obj: *mut TclObj) -> Code {
+    pub(crate) fn ns_eval_obj(
+        &mut self,
+        name: &[u8],
+        obj: *mut TclObj,
+        call: &[*mut TclObj],
+    ) -> Code {
         let loc = self.arg_loc(obj);
         let bytes = obj_bytes(obj);
         let list = crate::list::is_pure_list(obj).then_some(obj);
-        self.ns_eval_framed(name, &bytes, loc, list, Some("eval"))
+        self.ns_eval_framed(name, &bytes, loc, list, Some(("eval", call)))
     }
 
     /// Shared `namespace eval` core: enter `name`, push a namespace var-scope
@@ -4401,13 +4407,14 @@ impl Interp {
         body: &[u8],
         loc: Option<(Option<Rc<[u8]>>, u32)>,
         list: Option<*mut TclObj>,
-        frame_command: Option<&'static str>,
+        invoked: Option<(&'static str, &[*mut TclObj])>,
     ) -> Code {
         self.clear_return_options();
         let dying_name = {
             let namespaces = self.namespaces.borrow();
             namespaces
                 .dying_namespace(self.current_ns.get(), name)
+                .filter(|&id| !namespaces.is_unlinked(id))
                 .map(|id| namespaces.qualified_name(id))
         };
         if let Some(dying_name) = dying_name {
@@ -4429,6 +4436,12 @@ impl Interp {
             .borrow_mut()
             .ensure_namespace(self.current_ns.get(), name);
         self.with_namespace_frame(target, |interp| {
+            if let Some((_, call)) = invoked {
+                interp
+                    .frames
+                    .borrow_mut()
+                    .set_words(call.iter().map(|&word| Owned::share(word)).collect());
+            }
             let (kind, file, line_base) = match loc {
                 Some((file, line)) => (FrameKind::Source, file, line.saturating_sub(1)),
                 None => (FrameKind::Eval, None, 0),
@@ -4457,7 +4470,7 @@ impl Interp {
                 Some(list) => interp.dispatch_list_obj(list, frame),
                 None => interp.eval_framed(body, frame),
             };
-            if let (Code::Error, Some(command)) = (code, frame_command) {
+            if let (Code::Error, Some((command, _))) = (code, invoked) {
                 // `(in namespace eval "::ns" script line N)` — the body's own frame.
                 let fqn = interp.namespaces.borrow().qualified_name(target);
                 interp.append_namespace_eval_frame(command, &fqn);
@@ -6659,8 +6672,13 @@ impl Interp {
         // other command in the table retires one token at a time below.
         self.retire_namespace_owned_ensembles(ns);
         self.namespaces.borrow_mut().begin_namespace_teardown(ns);
+        // Before 9.0 a command lookup skips a dying namespace of the path.
+        if self.runtime_version() < tcl_dialect::TclVersion::V9_0 {
+            self.namespaces.borrow_mut().drop_from_paths(ns);
+        }
         self.tear_down_namespace_variables(ns);
         self.tear_down_command_table(ns);
+        self.namespaces.borrow_mut().drop_from_paths(ns);
         self.namespaces.borrow_mut().begin_child_teardown(ns);
 
         // Tcl snapshots and recursively deletes children only after this
@@ -12250,7 +12268,24 @@ impl Interp {
             let rewrite = Rewrite::new(&[obj_bytes(argv[0])], prefix.len() + 1);
             callee.rewrites.replace(vec![rewrite]);
         }
-        let code = callee.dispatch(&new_argv);
+        // The target is looked up from the global namespace.
+        let caller_ns = callee.current_ns.replace(GLOBAL);
+        let binding = callee
+            .resolve_dispatchable(GLOBAL, target)
+            .zip(callee.resolve_cmd_token(target))
+            .zip(callee.resolve_cmd_fqn(target));
+        let code = if let Some(((command, generation), fqn)) = binding {
+            callee.current_ns.set(caller_ns);
+            let binding = CommandBinding {
+                generation,
+                command,
+            };
+            callee.dispatch_prebound(&new_argv, Some((fqn, binding)))
+        } else {
+            let code = callee.dispatch(&new_argv);
+            callee.current_ns.set(caller_ns);
+            code
+        };
         callee.eval_depth.set(callee.eval_depth.get() - 1);
         let res = callee.result_bytes();
         let mut options = callee.pending_return_options();
@@ -12802,12 +12837,9 @@ impl Interp {
                     t.extend_from_slice(resolved);
                     vec![t]
                 });
-                rewrites.push(ensemble_rewrite(
-                    argv,
-                    &layout,
-                    prefix.len(),
-                    Some(resolved),
-                ));
+                let rewrite = ensemble_rewrite(argv, &layout, prefix.len(), Some(resolved));
+                crate::arity::spell_member(&mut rewrites, &rewrite);
+                rewrites.push(rewrite);
                 return self.dispatch_ensemble_target(
                     &prefix,
                     argv,

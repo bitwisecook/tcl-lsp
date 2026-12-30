@@ -18,7 +18,9 @@
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
-    <depends>com.intellij.modules.ultimate</depends>
+    <!-- The LSP API works without a subscription; `modules.ultimate` would
+         turn the plugin off there. -->
+    <depends>com.intellij.modules.lsp</depends>
     <!-- JCEF moved behind its own plugin classloader in 2026.2.  The alias
          only exists from 2025.3.1 onward, so this must remain optional while
          the plugin supports the 2025.3 floor (where JCEF is platform-owned).

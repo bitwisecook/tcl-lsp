@@ -948,6 +948,24 @@ fn a_call_through_nested_ensembles_is_renamed_3539() {
     }
 }
 
+/// The words of a call end where its last word does, also after an empty one
+/// that ends the file.
+#[test]
+fn a_nested_ensemble_call_may_end_in_an_empty_word_3539() {
+    let tool = "namespace eval outer {namespace eval go {proc @work {x} {return $x}; namespace export *; namespace ensemble create}; namespace export *; namespace ensemble create}\n";
+    for call in [
+        "outer go @work {}",
+        "outer go @work \"\"",
+        "outer go @work []",
+        "outer go @work {}\n",
+        "outer go @work {a}",
+        "puts [outer go @work {}]",
+        "proc main {} {outer go @work {}}",
+    ] {
+        assert_marked_sites(&format!("{tool}{call}"));
+    }
+}
+
 /// `-map` and `-subcommands` values can be built where they are given. A key
 /// of a map is not the proc's name.
 #[test]

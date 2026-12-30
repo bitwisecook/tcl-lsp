@@ -23,8 +23,8 @@ use super::{
     WorkspaceImportGate, WorkspaceInvocation, WorkspaceMethod, WorkspaceNamespaceExport,
     WorkspaceNamespaceForget, WorkspaceNamespaceRef, WorkspaceObjectCommand,
     WorkspacePackageIfneeded, WorkspacePackagePrefer, WorkspacePackageProvide,
-    WorkspacePackageRequire, WorkspaceProc, WorkspaceSource, WorkspaceTestName, WorkspaceVariable,
-    WorkspaceVariableAlias, WorkspaceVariableRef,
+    WorkspacePackageRequire, WorkspaceProc, WorkspaceSharedObject, WorkspaceSource,
+    WorkspaceTestName, WorkspaceVariable, WorkspaceVariableAlias, WorkspaceVariableRef,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -656,6 +656,7 @@ row!(StoredPropertyDef for PropertyDef {
     kind: String,
     has_getter: bool,
     has_setter: bool,
+    accessor_bodies: Vec<Span>,
 } );
 
 // Receiver creation ordering comes from the live document.
@@ -897,6 +898,12 @@ row!(StoredObjectCommand for WorkspaceObjectCommand {
     name: String,
 } uri = (),);
 
+row!(StoredSharedObject for WorkspaceSharedObject {
+    variable_in: Option<String>,
+    name: String,
+    class: String,
+} uri = (),);
+
 row!(DocumentFacts for DocumentRecords {
     dialect: String,
     procs: Vec<WorkspaceProc>,
@@ -918,6 +925,7 @@ row!(DocumentFacts for DocumentRecords {
     namespace_exports: Vec<WorkspaceNamespaceExport>,
     ensembles: Vec<WorkspaceEnsemble>,
     object_commands: Vec<WorkspaceObjectCommand>,
+    shared_objects: Vec<WorkspaceSharedObject>,
     namespace_forgets: Vec<WorkspaceNamespaceForget>,
     command_deletions: Vec<WorkspaceCommandDeletion>,
     command_retirements: Vec<WorkspaceCommandRetirement>,
@@ -1162,6 +1170,7 @@ fact_tables! {
     CommandDeletion: command_deletions => StoredCommandDeletion,
     CommandRetirement: command_retirements => StoredCommandRetirement,
     DefinedSymbol: defined_symbols => StoredDefinedSymbol,
+    SharedObject: shared_objects => StoredSharedObject,
     TestName: test_names => StoredTestName,
 }
 

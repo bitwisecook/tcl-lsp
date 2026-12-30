@@ -1,0 +1,316 @@
+==== 8.4 file ====
+==== 8.4 stdin ====
+==== 8.5 file ====
+-map {a x1 b x2} a: 0:1
+-map {a x1 b x2} b: 0:2
+-map {a x1 b x2} x1: 1:unknown or ambiguous subcommand "x1": must be a, or b
+-map {a x1 b x2} x2: 1:unknown or ambiguous subcommand "x2": must be a, or b
+-map {a x1 b x2} c: 1:unknown or ambiguous subcommand "c": must be a, or b
+-map {a x1 b x2} -subcommands {a x1} a: 0:1
+-map {a x1 b x2} -subcommands {a x1} b: 1:unknown or ambiguous subcommand "b": must be a, or x1
+-map {a x1 b x2} -subcommands {a x1} x1: 0:1
+-map {a x1 b x2} -subcommands {a x1} x2: 1:unknown or ambiguous subcommand "x2": must be a, or x1
+-map {a x1 b x2} -subcommands {a x1} c: 1:unknown or ambiguous subcommand "c": must be a, or x1
+-subcommands x2 a: 1:unknown or ambiguous subcommand "a": must be x2
+-subcommands x2 b: 1:unknown or ambiguous subcommand "b": must be x2
+-subcommands x2 x1: 1:unknown or ambiguous subcommand "x1": must be x2
+-subcommands x2 x2: 0:2
+-subcommands x2 c: 1:unknown or ambiguous subcommand "c": must be x2
+ a: 1:unknown or ambiguous subcommand "a": must be x1, or x2
+ b: 1:unknown or ambiguous subcommand "b": must be x1, or x2
+ x1: 0:1
+ x2: 0:2
+ c: 1:unknown or ambiguous subcommand "c": must be x1, or x2
+1:no spong
+no spong
+    while executing
+"error "no $word""
+    (procedure "::ns::Unknown" line 1)
+    invoked from within
+"::ns::Unknown ::ns spong 1"
+    (ensemble unknown subcommand handler)
+    invoked from within
+"ns spong 1"
+==== 8.5 stdin ====
+-map {a x1 b x2} a: 0:1
+-map {a x1 b x2} b: 0:2
+-map {a x1 b x2} x1: 1:unknown or ambiguous subcommand "x1": must be a, or b
+-map {a x1 b x2} x2: 1:unknown or ambiguous subcommand "x2": must be a, or b
+-map {a x1 b x2} c: 1:unknown or ambiguous subcommand "c": must be a, or b
+-map {a x1 b x2} -subcommands {a x1} a: 0:1
+-map {a x1 b x2} -subcommands {a x1} b: 1:unknown or ambiguous subcommand "b": must be a, or x1
+-map {a x1 b x2} -subcommands {a x1} x1: 0:1
+-map {a x1 b x2} -subcommands {a x1} x2: 1:unknown or ambiguous subcommand "x2": must be a, or x1
+-map {a x1 b x2} -subcommands {a x1} c: 1:unknown or ambiguous subcommand "c": must be a, or x1
+-subcommands x2 a: 1:unknown or ambiguous subcommand "a": must be x2
+-subcommands x2 b: 1:unknown or ambiguous subcommand "b": must be x2
+-subcommands x2 x1: 1:unknown or ambiguous subcommand "x1": must be x2
+-subcommands x2 x2: 0:2
+-subcommands x2 c: 1:unknown or ambiguous subcommand "c": must be x2
+ a: 1:unknown or ambiguous subcommand "a": must be x1, or x2
+ b: 1:unknown or ambiguous subcommand "b": must be x1, or x2
+ x1: 0:1
+ x2: 0:2
+ c: 1:unknown or ambiguous subcommand "c": must be x1, or x2
+1:no spong
+no spong
+    while executing
+"error "no $word""
+    (procedure "::ns::Unknown" line 1)
+    invoked from within
+"::ns::Unknown ::ns spong 1"
+    (ensemble unknown subcommand handler)
+    invoked from within
+"ns spong 1"
+==== 8.6 file ====
+-map {a x1 b x2} a: 0:1
+-map {a x1 b x2} b: 0:2
+-map {a x1 b x2} x1: 1:unknown or ambiguous subcommand "x1": must be a, or b
+-map {a x1 b x2} x2: 1:unknown or ambiguous subcommand "x2": must be a, or b
+-map {a x1 b x2} c: 1:unknown or ambiguous subcommand "c": must be a, or b
+-map {a x1 b x2} -subcommands {a x1} a: 0:1
+-map {a x1 b x2} -subcommands {a x1} b: 1:unknown or ambiguous subcommand "b": must be a, or x1
+-map {a x1 b x2} -subcommands {a x1} x1: 0:1
+-map {a x1 b x2} -subcommands {a x1} x2: 1:unknown or ambiguous subcommand "x2": must be a, or x1
+-map {a x1 b x2} -subcommands {a x1} c: 1:unknown or ambiguous subcommand "c": must be a, or x1
+-subcommands x2 a: 1:unknown or ambiguous subcommand "a": must be x2
+-subcommands x2 b: 1:unknown or ambiguous subcommand "b": must be x2
+-subcommands x2 x1: 1:unknown or ambiguous subcommand "x1": must be x2
+-subcommands x2 x2: 0:2
+-subcommands x2 c: 1:unknown or ambiguous subcommand "c": must be x2
+ a: 1:unknown or ambiguous subcommand "a": must be x1, or x2
+ b: 1:unknown or ambiguous subcommand "b": must be x1, or x2
+ x1: 0:1
+ x2: 0:2
+ c: 1:unknown or ambiguous subcommand "c": must be x1, or x2
+1:no spong
+no spong
+    while executing
+"error "no $word""
+    (procedure "::ns::Unknown" line 1)
+    invoked from within
+"::ns::Unknown ::ns spong 1"
+    (ensemble unknown subcommand handler)
+    invoked from within
+"ns spong 1"
+e1 s2 s1 a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 s s1 a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 $s s1 a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 s2 $s a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 $s $s a: 1:wrong # args: should be "e1 s2 s1 x y"
+e3 s l: 1:wrong # args: should be "e3 s long y"
+e3 s s: 1:wrong # args: should be "e3 s1 short x y"
+e3 1 l 2 3: 1:wrong # args: should be "e3 1 long y"
+e4 f s: 1:wrong # args: should be "e4 four short x y"
+e4 f l 1 2: 1:wrong # args: should be "e4 four long y"
+1:wrong # args: should be "al s1 x y"
+==== 8.6 stdin ====
+-map {a x1 b x2} a: 0:1
+-map {a x1 b x2} b: 0:2
+-map {a x1 b x2} x1: 1:unknown or ambiguous subcommand "x1": must be a, or b
+-map {a x1 b x2} x2: 1:unknown or ambiguous subcommand "x2": must be a, or b
+-map {a x1 b x2} c: 1:unknown or ambiguous subcommand "c": must be a, or b
+-map {a x1 b x2} -subcommands {a x1} a: 0:1
+-map {a x1 b x2} -subcommands {a x1} b: 1:unknown or ambiguous subcommand "b": must be a, or x1
+-map {a x1 b x2} -subcommands {a x1} x1: 0:1
+-map {a x1 b x2} -subcommands {a x1} x2: 1:unknown or ambiguous subcommand "x2": must be a, or x1
+-map {a x1 b x2} -subcommands {a x1} c: 1:unknown or ambiguous subcommand "c": must be a, or x1
+-subcommands x2 a: 1:unknown or ambiguous subcommand "a": must be x2
+-subcommands x2 b: 1:unknown or ambiguous subcommand "b": must be x2
+-subcommands x2 x1: 1:unknown or ambiguous subcommand "x1": must be x2
+-subcommands x2 x2: 0:2
+-subcommands x2 c: 1:unknown or ambiguous subcommand "c": must be x2
+ a: 1:unknown or ambiguous subcommand "a": must be x1, or x2
+ b: 1:unknown or ambiguous subcommand "b": must be x1, or x2
+ x1: 0:1
+ x2: 0:2
+ c: 1:unknown or ambiguous subcommand "c": must be x1, or x2
+1:no spong
+no spong
+    while executing
+"error "no $word""
+    (procedure "::ns::Unknown" line 1)
+    invoked from within
+"::ns::Unknown ::ns spong 1"
+    (ensemble unknown subcommand handler)
+    invoked from within
+"ns spong 1"
+e1 s2 s1 a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 s s1 a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 $s s1 a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 s2 $s a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 $s $s a: 1:wrong # args: should be "e1 s2 s1 x y"
+e3 s l: 1:wrong # args: should be "e3 s long y"
+e3 s s: 1:wrong # args: should be "e3 s1 short x y"
+e3 1 l 2 3: 1:wrong # args: should be "e3 1 long y"
+e4 f s: 1:wrong # args: should be "e4 four short x y"
+e4 f l 1 2: 1:wrong # args: should be "e4 four long y"
+1:wrong # args: should be "al s1 x y"
+==== 9.0 file ====
+-map {a x1 b x2} a: 0:1
+-map {a x1 b x2} b: 0:2
+-map {a x1 b x2} x1: 1:unknown or ambiguous subcommand "x1": must be a, or b
+-map {a x1 b x2} x2: 1:unknown or ambiguous subcommand "x2": must be a, or b
+-map {a x1 b x2} c: 1:unknown or ambiguous subcommand "c": must be a, or b
+-map {a x1 b x2} -subcommands {a x1} a: 0:1
+-map {a x1 b x2} -subcommands {a x1} b: 1:unknown or ambiguous subcommand "b": must be a, or x1
+-map {a x1 b x2} -subcommands {a x1} x1: 0:1
+-map {a x1 b x2} -subcommands {a x1} x2: 1:unknown or ambiguous subcommand "x2": must be a, or x1
+-map {a x1 b x2} -subcommands {a x1} c: 1:unknown or ambiguous subcommand "c": must be a, or x1
+-subcommands x2 a: 1:unknown or ambiguous subcommand "a": must be x2
+-subcommands x2 b: 1:unknown or ambiguous subcommand "b": must be x2
+-subcommands x2 x1: 1:unknown or ambiguous subcommand "x1": must be x2
+-subcommands x2 x2: 0:2
+-subcommands x2 c: 1:unknown or ambiguous subcommand "c": must be x2
+ a: 1:unknown or ambiguous subcommand "a": must be x1, or x2
+ b: 1:unknown or ambiguous subcommand "b": must be x1, or x2
+ x1: 0:1
+ x2: 0:2
+ c: 1:unknown or ambiguous subcommand "c": must be x1, or x2
+1:no spong
+no spong
+    while executing
+"error "no $word""
+    (procedure "::ns::Unknown" line 1)
+    invoked from within
+"::ns::Unknown ::ns spong 1"
+    (ensemble unknown subcommand handler)
+    invoked from within
+"ns spong 1"
+e1 s2 s1 a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 s s1 a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 $s s1 a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 s2 $s a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 $s $s a: 1:wrong # args: should be "e1 s2 s1 x y"
+e3 s l: 1:wrong # args: should be "e3 s long y"
+e3 s s: 1:wrong # args: should be "e3 s1 short x y"
+e3 1 l 2 3: 1:wrong # args: should be "e3 1 long y"
+e4 f s: 1:wrong # args: should be "e4 four short x y"
+e4 f l 1 2: 1:wrong # args: should be "e4 four long y"
+1:wrong # args: should be "al s1 x y"
+==== 9.0 stdin ====
+-map {a x1 b x2} a: 0:1
+-map {a x1 b x2} b: 0:2
+-map {a x1 b x2} x1: 1:unknown or ambiguous subcommand "x1": must be a, or b
+-map {a x1 b x2} x2: 1:unknown or ambiguous subcommand "x2": must be a, or b
+-map {a x1 b x2} c: 1:unknown or ambiguous subcommand "c": must be a, or b
+-map {a x1 b x2} -subcommands {a x1} a: 0:1
+-map {a x1 b x2} -subcommands {a x1} b: 1:unknown or ambiguous subcommand "b": must be a, or x1
+-map {a x1 b x2} -subcommands {a x1} x1: 0:1
+-map {a x1 b x2} -subcommands {a x1} x2: 1:unknown or ambiguous subcommand "x2": must be a, or x1
+-map {a x1 b x2} -subcommands {a x1} c: 1:unknown or ambiguous subcommand "c": must be a, or x1
+-subcommands x2 a: 1:unknown or ambiguous subcommand "a": must be x2
+-subcommands x2 b: 1:unknown or ambiguous subcommand "b": must be x2
+-subcommands x2 x1: 1:unknown or ambiguous subcommand "x1": must be x2
+-subcommands x2 x2: 0:2
+-subcommands x2 c: 1:unknown or ambiguous subcommand "c": must be x2
+ a: 1:unknown or ambiguous subcommand "a": must be x1, or x2
+ b: 1:unknown or ambiguous subcommand "b": must be x1, or x2
+ x1: 0:1
+ x2: 0:2
+ c: 1:unknown or ambiguous subcommand "c": must be x1, or x2
+1:no spong
+no spong
+    while executing
+"error "no $word""
+    (procedure "::ns::Unknown" line 1)
+    invoked from within
+"::ns::Unknown ::ns spong 1"
+    (ensemble unknown subcommand handler)
+    invoked from within
+"ns spong 1"
+e1 s2 s1 a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 s s1 a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 $s s1 a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 s2 $s a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 $s $s a: 1:wrong # args: should be "e1 s2 s1 x y"
+e3 s l: 1:wrong # args: should be "e3 s long y"
+e3 s s: 1:wrong # args: should be "e3 s1 short x y"
+e3 1 l 2 3: 1:wrong # args: should be "e3 1 long y"
+e4 f s: 1:wrong # args: should be "e4 four short x y"
+e4 f l 1 2: 1:wrong # args: should be "e4 four long y"
+1:wrong # args: should be "al s1 x y"
+==== 9.1 file ====
+-map {a x1 b x2} a: 0:1
+-map {a x1 b x2} b: 0:2
+-map {a x1 b x2} x1: 1:unknown or ambiguous subcommand "x1": must be a, or b
+-map {a x1 b x2} x2: 1:unknown or ambiguous subcommand "x2": must be a, or b
+-map {a x1 b x2} c: 1:unknown or ambiguous subcommand "c": must be a, or b
+-map {a x1 b x2} -subcommands {a x1} a: 0:1
+-map {a x1 b x2} -subcommands {a x1} b: 1:unknown or ambiguous subcommand "b": must be a, or x1
+-map {a x1 b x2} -subcommands {a x1} x1: 0:1
+-map {a x1 b x2} -subcommands {a x1} x2: 1:unknown or ambiguous subcommand "x2": must be a, or x1
+-map {a x1 b x2} -subcommands {a x1} c: 1:unknown or ambiguous subcommand "c": must be a, or x1
+-subcommands x2 a: 1:unknown or ambiguous subcommand "a": must be x2
+-subcommands x2 b: 1:unknown or ambiguous subcommand "b": must be x2
+-subcommands x2 x1: 1:unknown or ambiguous subcommand "x1": must be x2
+-subcommands x2 x2: 0:2
+-subcommands x2 c: 1:unknown or ambiguous subcommand "c": must be x2
+ a: 1:unknown or ambiguous subcommand "a": must be x1, or x2
+ b: 1:unknown or ambiguous subcommand "b": must be x1, or x2
+ x1: 0:1
+ x2: 0:2
+ c: 1:unknown or ambiguous subcommand "c": must be x1, or x2
+1:no spong
+no spong
+    while executing
+"error "no $word""
+    (procedure "::ns::Unknown" line 1)
+    invoked from within
+"::ns::Unknown ::ns spong 1"
+    (ensemble unknown subcommand handler)
+    invoked from within
+"ns spong 1"
+e1 s2 s1 a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 s s1 a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 $s s1 a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 s2 $s a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 $s $s a: 1:wrong # args: should be "e1 s2 s1 x y"
+e3 s l: 1:wrong # args: should be "e3 s long y"
+e3 s s: 1:wrong # args: should be "e3 s1 short x y"
+e3 1 l 2 3: 1:wrong # args: should be "e3 1 long y"
+e4 f s: 1:wrong # args: should be "e4 four short x y"
+e4 f l 1 2: 1:wrong # args: should be "e4 four long y"
+1:wrong # args: should be "al s1 x y"
+==== 9.1 stdin ====
+-map {a x1 b x2} a: 0:1
+-map {a x1 b x2} b: 0:2
+-map {a x1 b x2} x1: 1:unknown or ambiguous subcommand "x1": must be a, or b
+-map {a x1 b x2} x2: 1:unknown or ambiguous subcommand "x2": must be a, or b
+-map {a x1 b x2} c: 1:unknown or ambiguous subcommand "c": must be a, or b
+-map {a x1 b x2} -subcommands {a x1} a: 0:1
+-map {a x1 b x2} -subcommands {a x1} b: 1:unknown or ambiguous subcommand "b": must be a, or x1
+-map {a x1 b x2} -subcommands {a x1} x1: 0:1
+-map {a x1 b x2} -subcommands {a x1} x2: 1:unknown or ambiguous subcommand "x2": must be a, or x1
+-map {a x1 b x2} -subcommands {a x1} c: 1:unknown or ambiguous subcommand "c": must be a, or x1
+-subcommands x2 a: 1:unknown or ambiguous subcommand "a": must be x2
+-subcommands x2 b: 1:unknown or ambiguous subcommand "b": must be x2
+-subcommands x2 x1: 1:unknown or ambiguous subcommand "x1": must be x2
+-subcommands x2 x2: 0:2
+-subcommands x2 c: 1:unknown or ambiguous subcommand "c": must be x2
+ a: 1:unknown or ambiguous subcommand "a": must be x1, or x2
+ b: 1:unknown or ambiguous subcommand "b": must be x1, or x2
+ x1: 0:1
+ x2: 0:2
+ c: 1:unknown or ambiguous subcommand "c": must be x1, or x2
+1:no spong
+no spong
+    while executing
+"error "no $word""
+    (procedure "::ns::Unknown" line 1)
+    invoked from within
+"::ns::Unknown ::ns spong 1"
+    (ensemble unknown subcommand handler)
+    invoked from within
+"ns spong 1"
+e1 s2 s1 a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 s s1 a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 $s s1 a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 s2 $s a: 1:wrong # args: should be "e1 s2 s1 x y"
+e1 $s $s a: 1:wrong # args: should be "e1 s2 s1 x y"
+e3 s l: 1:wrong # args: should be "e3 s long y"
+e3 s s: 1:wrong # args: should be "e3 s1 short x y"
+e3 1 l 2 3: 1:wrong # args: should be "e3 1 long y"
+e4 f s: 1:wrong # args: should be "e4 four short x y"
+e4 f l 1 2: 1:wrong # args: should be "e4 four long y"
+1:wrong # args: should be "al s1 x y"

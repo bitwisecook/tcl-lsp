@@ -230,10 +230,11 @@ pub mod prelude {
     pub use crate::spec::{
         BytePayloadSpec, CaseForceListShape, CaseListSpec, CaseMatchMode, CommandSpec,
         ConstraintReport, ConstraintSlot, ConstraintsHook, ContextGate, DefaultFormFirstWord,
-        ExpectedCompletion, InlineCaseClause, ObjectClassSpec, OoContextFact, OptionFacts,
-        OptionPlacement, OptionRelation, OptionScope, OptionTerm, ScriptTimingResolver, SubCommand,
-        SubSubCommand, VersionedArgValue, leading_option_word_count,
-        leading_option_word_count_with, resolve_option_prefix, resolve_option_prefix_with,
+        ExpectedCompletion, InlineCaseClause, MethodSubject, ObjectClassSpec, OoContextFact,
+        OptionFacts, OptionPlacement, OptionRelation, OptionScope, OptionTerm,
+        ScriptTimingResolver, SubCommand, SubSubCommand, VersionedArgValue,
+        leading_option_word_count, leading_option_word_count_with, resolve_option_prefix,
+        resolve_option_prefix_with,
     };
     pub use crate::state_transition::{
         CallerFrameSelection, ChildInterpreterSafety, CommandBindingDefinitionKind,
@@ -347,9 +348,9 @@ pub use side_effects::SideSwitchTarget;
 pub use spec::{
     BytePayloadSpec, CaseForceListShape, CaseListSpec, CaseMatchMode, ClassObjectReceiver,
     CommandSpec, ConstraintReport, ConstraintSlot, ConstraintsHook, ContextGate,
-    DefaultFormFirstWord, ExpectedCompletion, InlineCaseClause, ObjectClassSpec, OoContextFact,
-    OptionFacts, OptionPlacement, OptionRelation, OptionScope, OptionTerm, ScriptTimingResolver,
-    SubCommand, SubSubCommand, VersionedArgValue,
+    DefaultFormFirstWord, ExpectedCompletion, InlineCaseClause, MethodSubject, ObjectClassSpec,
+    OoContextFact, OptionFacts, OptionPlacement, OptionRelation, OptionScope, OptionTerm,
+    ScriptTimingResolver, SubCommand, SubSubCommand, VersionedArgValue,
 };
 pub use special_vars::{
     SPECIAL_VARS, SpecialVarKey, SpecialVarKind, SpecialVarSpec, StartupBinding, VarAccess,

@@ -1,0 +1,298 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The last check of a rename, over every file that writes the old or the new
+//! name ([`tcl_lsp_core::rename_check`]).
+
+use std::collections::{HashMap, HashSet};
+use std::str::FromStr as _;
+use std::sync::Arc;
+
+use tcl_compiler::analyser::AnalysisResult;
+use tcl_lsp_core::definition::LspRange;
+use tcl_lsp_core::rename_check::{self, RenamedDocument, has_a_pattern_for_one, has_word};
+use tcl_lsp_core::rename_safety::RenameRefusal;
+use tcl_lsp_core::workspace_index::WorkspaceIndex;
+use tower_lsp_server::jsonrpc;
+use tower_lsp_server::ls_types::{RenameParams, TextEdit, Uri, WorkspaceEdit};
+
+use crate::{Backend, DocumentState, WorkspaceClassNames, rename_refusal_error};
+
+struct File {
+    uri: Uri,
+    doc: DocumentState,
+    analysis: Arc<AnalysisResult>,
+}
+
+impl File {
+    fn renamed(&self, changes: &HashMap<Uri, Vec<TextEdit>>) -> RenamedDocument<'_> {
+        let edits = changes.get(&self.uri).map_or(&[][..], Vec::as_slice);
+        RenamedDocument {
+            uri: self.uri.as_str(),
+            source: &self.doc.text,
+            dialect: tcl_lsp_core::profile_for_dialect(&self.doc.dialect),
+            analysis: &self.analysis,
+            edits: edits
+                .iter()
+                .map(|edit| LspRange {
+                    start_line: edit.range.start.line,
+                    start_character: edit.range.start.character,
+                    end_line: edit.range.end.line,
+                    end_character: edit.range.end.character,
+                })
+                .collect(),
+        }
+    }
+}
+
+impl Backend {
+    /// The rename against one settled copy of the workspace index, or why it
+    /// would change what the program does.
+    pub(crate) async fn rename_in(
+        &self,
+        params: &RenameParams,
+        index: &WorkspaceIndex,
+    ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
+        let params = &self.at_the_definition(params).await;
+        let edit = self.rename_edits_in(params, index).await?;
+        if let Some(changes) = edit.as_ref().and_then(|edit| edit.changes.as_ref())
+            && let Some(refusal) = self.rename_leaves_a_fault(params, changes, index).await
+        {
+            return Err(rename_refusal_error(&refusal));
+        }
+        Ok(edit)
+    }
+
+    /// A rename that starts at a word of `namespace export` starts at the
+    /// procedure instead, because only that finds the uses in other files.
+    async fn at_the_definition(&self, params: &RenameParams) -> RenameParams {
+        let mut params = params.clone();
+        let place = &mut params.text_document_position;
+        let uri = &place.text_document.uri;
+        let Some(doc) = self.read_document(uri).await else {
+            return params;
+        };
+        let analysis = self
+            .analysis_for(uri, doc.text.clone(), doc.dialect.clone())
+            .await;
+        let place = &mut place.position;
+        let offset = crate::offset_at(&doc.text, *place);
+        let procedure = analysis
+            .namespace_exports
+            .iter()
+            .find(|word| word.range.start() <= offset && offset <= word.range.end())
+            .and_then(|word| {
+                analysis
+                    .all_procs
+                    .get(&tcl_compiler::naming::qualify(&word.ns, &word.pattern))
+            });
+        if let Some(procedure) = procedure {
+            // The last character stands in the name behind any namespace.
+            let end = procedure.name_span.end().saturating_sub(1);
+            let end = doc.line_index.position_at_utf16(end, &doc.text);
+            place.line = end.line;
+            place.character = end.character.get();
+        }
+        params
+    }
+
+    async fn rename_leaves_a_fault(
+        &self,
+        params: &RenameParams,
+        changes: &HashMap<Uri, Vec<TextEdit>>,
+        index: &WorkspaceIndex,
+    ) -> Option<RenameRefusal> {
+        let class_names = WorkspaceClassNames::of(index);
+        let requested = &params.text_document_position.text_document.uri;
+        let mut files = Vec::new();
+        let edited =
+            std::iter::once(requested).chain(changes.keys().filter(|uri| *uri != requested));
+        for uri in edited {
+            if let Some(doc) = self.read_document(uri).await {
+                files.push(self.checked_file(uri, doc, &class_names, index).await);
+            }
+        }
+        let old = {
+            let documents: Vec<_> = files.iter().map(|file| file.renamed(changes)).collect();
+            rename_check::renamed(&documents, &params.new_name)?
+        };
+        let edited: Vec<&str> = files.iter().map(|file| file.uri.as_str()).collect();
+        let program = program_of(index, &edited);
+        for uri in index.document_uris() {
+            let Ok(uri) = Uri::from_str(&uri) else {
+                continue;
+            };
+            if files.iter().any(|file| file.uri == uri) {
+                continue;
+            }
+            if let Some(doc) = self.read_document(&uri).await
+                && (old.changes_export
+                    || [&old.name, &params.new_name]
+                        .iter()
+                        .any(|name| has_word(&doc.text, name))
+                    || has_a_pattern_for_one(&doc.text, &old.name, &params.new_name))
+                && (program.contains(uri.as_str())
+                    || old.named_by.iter().any(|class| has_word(&doc.text, class)))
+            {
+                files.push(self.checked_file(&uri, doc, &class_names, index).await);
+            }
+        }
+        let documents: Vec<_> = files.iter().map(|file| file.renamed(changes)).collect();
+        rename_check::refusal(&documents, &params.new_name)
+    }
+
+    async fn checked_file(
+        &self,
+        uri: &Uri,
+        doc: DocumentState,
+        class_names: &WorkspaceClassNames,
+        index: &WorkspaceIndex,
+    ) -> File {
+        let dialect = tcl_lsp_core::profile_for_dialect(&doc.dialect);
+        let program = self.program_objects(uri, Some(index)).await;
+        let analysis = self
+            .analyse_with_workspace_classes(uri, &doc.text, dialect, class_names, program)
+            .await;
+        File {
+            uri: uri.clone(),
+            doc,
+            analysis,
+        }
+    }
+}
+
+/// The files that can run in one program with `edited`: the ones that load
+/// them, all that those load, the packages that `edited` require, and the
+/// files beside them.
+fn program_of(index: &WorkspaceIndex, edited: &[&str]) -> HashSet<String> {
+    let sources: Vec<(String, String)> = index
+        .resolved_sources()
+        .map(|(source, child)| (source.uri.clone(), child))
+        .collect();
+    let mut providers: HashMap<&str, Vec<&str>> = HashMap::new();
+    for provide in index.package_provides() {
+        providers
+            .entry(&provide.name)
+            .or_default()
+            .push(&provide.uri);
+    }
+    let required: Vec<(String, String)> = index
+        .package_requires()
+        .flat_map(|require| {
+            providers
+                .get(require.name.as_str())
+                .into_iter()
+                .flatten()
+                .map(|provider| (require.uri.clone(), (*provider).to_owned()))
+        })
+        .collect();
+    let edited: HashSet<String> = edited.iter().map(|uri| (*uri).to_owned()).collect();
+    let mut loads = Edges::default();
+    let mut loaded_by = Edges::default();
+    for (parent, child) in &sources {
+        loads.add(parent, child);
+        loaded_by.add(child, parent);
+    }
+    let mut of_sources = loaded_by.reached_from(edited.clone());
+    of_sources = loads.reached_from(of_sources);
+    for (parent, child) in &required {
+        loads.add(parent, child);
+        loaded_by.add(child, parent);
+    }
+    let mut found = loaded_by.reached_from(of_sources.clone());
+    found.extend(loads.reached_from(of_sources));
+    let folder = |uri: &str| uri.rsplit_once('/').map(|(folder, _)| folder.to_owned());
+    let folders: HashSet<_> = edited.iter().filter_map(|uri| folder(uri)).collect();
+    found.extend(
+        index
+            .document_uris()
+            .into_iter()
+            .filter(|uri| folder(uri).is_some_and(|folder| folders.contains(&folder))),
+    );
+    found
+}
+
+#[derive(Default)]
+struct Edges<'a>(HashMap<&'a str, Vec<&'a str>>);
+
+impl<'a> Edges<'a> {
+    fn add(&mut self, from: &'a str, to: &'a str) {
+        self.0.entry(from).or_default().push(to);
+    }
+
+    fn reached_from(&self, start: HashSet<String>) -> HashSet<String> {
+        let mut open: Vec<String> = start.iter().cloned().collect();
+        let mut found = start;
+        while let Some(next) = open.pop() {
+            for target in self.0.get(next.as_str()).into_iter().flatten() {
+                if found.insert((*target).to_owned()) {
+                    open.push((*target).to_owned());
+                }
+            }
+        }
+        found
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn index(files: &[(&str, &str)]) -> WorkspaceIndex {
+        let mut index = WorkspaceIndex::default();
+        for (uri, source) in files {
+            let analysis = tcl_compiler::analyser::Analyser::new()
+                .analyse(source, "tcl9.0")
+                .clone();
+            index.replace_document(uri, &analysis);
+        }
+        index
+    }
+
+    #[test]
+    fn a_program_is_what_loads_a_file_and_what_it_loads() {
+        let index = index(&[
+            (
+                "file:///a/shape.tcl",
+                "package provide shape 1\npackage require log",
+            ),
+            ("file:///a/beside.tcl", "proc beside {} {}"),
+            (
+                "file:///b/draw.tcl",
+                "package provide draw 1\npackage require shape",
+            ),
+            ("file:///c/app.tcl", "package require draw"),
+            ("file:///d/log.tcl", "package provide log 1"),
+            ("file:///e/other.tcl", "package require log"),
+        ]);
+        let mut found: Vec<String> = program_of(&index, &["file:///a/shape.tcl"])
+            .into_iter()
+            .collect();
+        found.sort();
+        assert_eq!(
+            found,
+            [
+                "file:///a/beside.tcl",
+                "file:///a/shape.tcl",
+                "file:///b/draw.tcl",
+                "file:///c/app.tcl",
+                "file:///d/log.tcl",
+            ]
+        );
+    }
+}

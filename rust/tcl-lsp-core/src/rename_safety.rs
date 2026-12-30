@@ -119,6 +119,7 @@
 //! variable-name argument roles.  There is no command-name string match in
 //! this file.
 
+pub use crate::member_sites::ObjectHints;
 use rustc_hash::FxHashSet;
 use tcl_compiler::analyser::{AnalysisResult, MemberSide};
 use tcl_compiler::segmenter::SegmentedCommand;
@@ -181,6 +182,11 @@ pub struct MethodRenameTarget<'a> {
     /// the result is a class definition real Tcl refuses to run
     /// ([`renamed_member_would_abort`]).
     pub new_name: &'a str,
+    /// The analysis of this document alone, when the one that is checked also
+    /// holds the classes of other files.
+    pub alone: Option<&'a AnalysisResult>,
+    /// What the other files of the program do with objects.
+    pub elsewhere: &'a [&'a ObjectHints],
 }
 
 /// Whether renaming `target`'s member is unsafe **in this document**.
@@ -202,6 +208,122 @@ pub fn method_rename_hazard(
         .or_else(|| renamed_member_would_abort(source, analysis, target, line_index))
         .or_else(|| dispatch_hazard(source, dialect, analysis, target, line_index))
         .or_else(|| ambiguous_object_command(source, analysis, target, line_index))
+        .or_else(|| unproven_member_site(source, dialect, analysis, target, line_index))
+}
+
+/// A word that may name the member though nothing proves it
+/// ([`crate::member_sites`]).
+fn unproven_member_site(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    target: MethodRenameTarget<'_>,
+    line_index: &LineIndex,
+) -> Option<RenameRefusal> {
+    target.family.iter().find_map(|class_q| {
+        let member = crate::member_sites::Member {
+            class_q,
+            name: target.method,
+            is_classmethod: target.is_classmethod,
+        };
+        let (span, reason) =
+            crate::member_sites::method_sites(source, dialect, analysis, member, target.elsewhere)
+                .unclear?;
+        Some(RenameRefusal::new(
+            format!("cannot rename `{}`: {reason}", target.method),
+            source,
+            line_index,
+            Some(span),
+        ))
+    })
+}
+
+/// A word that may call the procedure though the analyser ties it to nothing:
+/// a word of a class definition that the grammar does not know, which Tcl
+/// looks up in the definition namespace, or a call by the same name in a
+/// program that sets a `namespace path` it computes.
+pub(crate) fn unproven_procedure_call(
+    source: &str,
+    analysis: &AnalysisResult,
+    proc_def: &tcl_compiler::analyser::ProcDef,
+    line_index: &LineIndex,
+) -> Option<RenameRefusal> {
+    let dialect = crate::profile_for_dialect(&analysis.dialect);
+    let document = crate::member_sites::Document::new(source, dialect, analysis);
+    let name = tcl_syntax::naming::key_tail(&proc_def.qualified_name);
+    let site = undefined_definition_word(document, name).or_else(|| {
+        let call = analysis
+            .command_invocations
+            .iter()
+            .find(|call| call.name == name && !document.is_known_command(name, call.range.start()))?
+            .range;
+        document
+            .commands()
+            .iter()
+            .any(|command| sets_computed_path(document, command))
+            .then_some(call)
+    })?;
+    Some(RenameRefusal::new(
+        format!(
+            "cannot rename `{name}`: another word `{name}` may call it, and nothing proves which \
+             command that word finds."
+        ),
+        source,
+        line_index,
+        Some(site),
+    ))
+}
+
+/// The first word `name` that stands where a class definition expects one of
+/// its own words, and is neither one nor a command that the document defines.
+fn undefined_definition_word(
+    document: crate::member_sites::Document<'_>,
+    name: &str,
+) -> Option<Span> {
+    let analysis = document.analysis;
+    analysis.all_classes.iter().find_map(|(class_q, class)| {
+        let grammar = document.grammar(class_q);
+        crate::references::class_definition_statements(
+            document.source,
+            document.dialect,
+            analysis,
+            class,
+        )
+        .into_iter()
+        .find_map(|(statement, at)| {
+            let (word, token) = crate::member_sites::literal(&statement, at)?;
+            (word == name
+                && grammar.is_none_or(|grammar| grammar.member(word).is_none())
+                && !document.is_known_command(word, token.span.start()))
+            .then_some(token.span)
+        })
+    })
+}
+
+/// Whether `command` is a `namespace path` whose list is not written out.
+fn sets_computed_path(
+    document: crate::member_sites::Document<'_>,
+    command: &SegmentedCommand,
+) -> bool {
+    let args: Vec<&str> = command.texts.iter().skip(1).map(String::as_str).collect();
+    document
+        .registry
+        .resolve_call(
+            command.name(),
+            &args,
+            Some(document.dialect.surface_query()),
+        )
+        .is_some_and(|call| {
+            call.analyser_hook == Some(tcl_registry::hooks::AnalyserHookId::NamespacePath)
+        })
+        && command
+            .argv
+            .iter()
+            .skip(2)
+            .any(|token| token.kind != TokenType::Str)
+        && args[1..]
+            .iter()
+            .any(|word| tcl_compiler::naming::is_dynamic_word(word))
 }
 
 /// A declaration whose name word is computed (`method $m …` in a loop over
@@ -413,6 +535,8 @@ fn unlocatable_member_reference(
     target: MethodRenameTarget<'_>,
     line_index: &LineIndex,
 ) -> Option<RenameRefusal> {
+    // A word that another file writes is found when that file is checked.
+    let analysis = target.alone.unwrap_or(analysis);
     for class_q in target.family {
         let Some(class_def) = analysis.all_classes.get(class_q) else {
             continue;
@@ -700,7 +824,7 @@ fn walk_self_dispatch(
     }
 }
 
-fn walk_body(
+pub(crate) fn walk_body(
     document: &DispatchScan<'_>,
     body_span: Span,
     visit: &mut impl FnMut(&SegmentedCommand),
@@ -1091,6 +1215,8 @@ mod tests {
                 method,
                 is_classmethod,
                 new_name,
+                alone: None,
+                elsewhere: &[],
             },
             &LineIndex::new(source),
         )

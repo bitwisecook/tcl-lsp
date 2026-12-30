@@ -4,7 +4,10 @@ IntelliJ Platform plugin providing Tcl language support via the [tcl-lsp](../../
 
 ## Requirements
 
-- IntelliJ IDEA Ultimate 2025.3+ (or another paid JetBrains IDE)
+- IntelliJ IDEA 2025.3+ or another JetBrains IDE with LSP support, such as
+  PyCharm, CLion or WebStorm. No subscription is needed in IntelliJ IDEA and
+  PyCharm. IntelliJ IDEA open-source builds and Android Studio have no LSP
+  support, so the plugin does not load there.
 
 Nothing else — the `.zip` plugin bundles the self-contained native
 `tcl-lsp-server` binary for every supported platform and launches the one
@@ -162,7 +165,7 @@ The plugin source lives in `editors/jetbrains/`. It uses:
   `com.intellij.textmate.bundleProvider`
 - **JCEF** browser for the Compiler Explorer webview
 
-The plugin compiles against IntelliJ IDEA Ultimate 2025.3 and uses the running
+The plugin compiles against IntelliJ IDEA 2025.3 and uses the running
 IDE's LSP capabilities. The `LspServer*` APIs remain necessary at that support
 floor; their `LspClient*` replacements are unavailable in 2025.3. Diagnostic
 messages are read through the platform customiser so the same binary works

@@ -1,0 +1,441 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Variables: names that are taken, and places that keep the old name.
+
+use super::{
+    Cell, FRAME, PASSED, VARIABLE_ROLES, cell_of, find_in_scopes, holder, level, overlap, scope_at,
+    traits_of,
+};
+use crate::definition::namespace_context_at;
+use crate::member_sites::contains;
+use crate::rename_check::Finding;
+use crate::rename_check::leftovers::{Place, RUN, Scan, VARIABLE, Verdict};
+use crate::rename_check::new_name::{Taken, in_files};
+use crate::rename_check::program::{Kind, Program, Statement};
+use tcl_compiler::analyser::{ScopeKind, VarDef};
+use tcl_compiler::naming::is_dynamic_word;
+use tcl_lexer::{Span, TokenType};
+use tcl_registry::{ArgRole, Traits};
+use tcl_syntax::naming::{key_tail, qualify};
+
+/// A variable that already has the new name where the old one is used.
+pub(in crate::rename_check) fn variable_named(
+    program: &Program<'_>,
+    cell: &Cell,
+    new_name: &str,
+) -> Option<Taken> {
+    let taken = |(file, span): (usize, Span)| (file, Some(span), "a variable".to_owned());
+    let new_cell = match cell {
+        Cell::Local { .. } => None,
+        Cell::Shared(cell) => Some(qualify(holder(cell), new_name)),
+    };
+    in_files(program, |file| {
+        let analysis = file.document.analysis;
+        let in_scope = find_in_scopes(&analysis.global_scope, 0, &mut |scope| {
+            let other = scope.variables.get(new_name);
+            match cell {
+                Cell::Local { uri, body } => other
+                    .filter(|_| file.uri == uri && scope.body_span == Some(*body))
+                    .map(|variable| variable.definition_span),
+                Cell::Shared(cell) => {
+                    let links = scope
+                        .variables
+                        .get(&program.target.name)
+                        .is_some_and(|old| {
+                            old.link_target.as_ref() == Some(cell)
+                                && file.is_edited(old.definition_span)
+                        });
+                    let holds = matches!(scope.kind, ScopeKind::Global | ScopeKind::Namespace)
+                        && cell_of(file, scope, &program.target.name) == *cell;
+                    other
+                        .filter(|_| links || holds)
+                        .map(|variable| variable.definition_span)
+                }
+            }
+        });
+        in_scope.or_else(|| {
+            analysis
+                .qualified_var_refs
+                .iter()
+                .find(|word| Some(&word.qualified_name) == new_cell.as_ref())
+                .map(|word| word.span)
+        })
+    })
+    .map(taken)
+}
+
+/// How the variables at a place relate to the renamed one.
+#[derive(PartialEq, Eq)]
+enum Frame {
+    Same,
+    Other,
+    /// `uplevel $n {…}`.
+    Unknown,
+}
+
+impl Scan<'_, '_> {
+    pub(in crate::rename_check) fn cell_verdict(&self, cell: &Cell, place: &Place<'_>) -> Verdict {
+        if place.statement.definition.is_some() {
+            return Verdict::Harmless;
+        }
+        if self.is_case_pattern(place) {
+            return self.case_verdict(place);
+        }
+        let (start, path) = self.path_of(place);
+        let offset = place.span.start();
+        // `-name` is an option or a key.
+        if self.file.document.source[..start as usize].ends_with('-') {
+            return Verdict::Harmless;
+        }
+        if path.contains("::") {
+            return self.qualified_verdict(cell, place, path);
+        }
+        if self.links_the_cell(cell, place) {
+            return Verdict::Used(VARIABLE);
+        }
+        if self.file.document.source[place.span.end() as usize..].starts_with("::")
+            || place.index == 0 && !Self::is_script(place)
+            || self.is_a_call(place, start, path)
+            || self.in_lambda(offset)
+                && !matches!(cell, Cell::Local { body, .. } if self.in_lambda(body.start()))
+        {
+            return Verdict::Harmless;
+        }
+        let traits = traits_of(self.file, place.statement);
+        if traits.contains(Traits::ALIASES_CALLER_FRAME) {
+            return self.upvar_verdict(cell, place);
+        }
+        match self.frame(cell, offset) {
+            Frame::Same => {}
+            Frame::Other => return Verdict::Harmless,
+            Frame::Unknown => return Verdict::Used(FRAME),
+        }
+        if place.index == 0 {
+            return Verdict::Used(RUN);
+        }
+        let is_text = place.statement.command.argv[place.index].kind == TokenType::Str
+            && !self.has_role(place.statement, place.index, &[ArgRole::Expr]);
+        let is_reference = self.is_variable_reference(place)
+            || self.file.document.source[..start as usize].ends_with('$');
+        if is_reference && !is_text
+            || self.has_role(place.statement, place.index, &VARIABLE_ROLES)
+                && self.is_name_word(place)
+            // `trace info variable name`.
+            || self.is_array_or_name(place)
+                && place.index > 2
+                && traits.contains(Traits::TARGETS_VARIABLE_BY_NAME)
+            || place.whole
+                && place.index > 1
+                && traits.contains(Traits::INTROSPECTS_BY_NAME)
+                && !traits.contains(Traits::REFLECTS_COMMAND_NAMES)
+        {
+            return Verdict::Used(VARIABLE);
+        }
+        if place.index > 0
+            && let Some(called) = self.called_procedure(place.statement.command.name(), offset)
+        {
+            return if self.reaches_its_caller(&called, cell) {
+                Verdict::Used(PASSED)
+            } else {
+                self.text_verdict(place)
+            };
+        }
+        if place.whole && place.index > 0 && self.has_a_computed_head(place.statement) {
+            return Verdict::Used(PASSED);
+        }
+        self.text_verdict(place)
+    }
+
+    /// Whether a command that is only known when the program runs gets the
+    /// words of `statement`.
+    fn has_a_computed_head(&self, statement: &Statement) -> bool {
+        matches!(
+            statement.command.argv[0].kind,
+            TokenType::Var | TokenType::Cmd
+        ) && self.receiver(statement).is_none()
+    }
+
+    /// Whether the word is a command in a text that runs, not a variable.
+    fn is_a_call(&self, place: &Place<'_>, start: u32, path: &str) -> bool {
+        if self.has_role(place.statement, place.index, &[ArgRole::CommandPrefix]) {
+            return place.whole;
+        }
+        let command = place.statement.command.name();
+        !place.whole
+            && self.can_start_a_command(start)
+            && self.called_procedure(path, start).is_some()
+            && (self.runs(place.statement, place.index)
+                || self.called_procedure(command, start).is_some())
+    }
+
+    /// Whether the place names the variable in a link: `namespace upvar n v x`.
+    fn links_the_cell(&self, cell: &Cell, place: &Place<'_>) -> bool {
+        let Cell::Shared(cell) = cell else {
+            return false;
+        };
+        let global = &self.file.document.analysis.global_scope;
+        find_in_scopes(global, 0, &mut |scope| {
+            scope.variables.values().find_map(|variable| {
+                let span = variable.link_target_span?;
+                (overlap(span, place.span) && variable.link_target.as_ref() == Some(cell))
+                    .then_some(())
+            })
+        })
+        .is_some()
+    }
+
+    /// Whether the word is the variable's name, with or without an index.
+    fn is_name_word(&self, place: &Place<'_>) -> bool {
+        let word = Self::word(place.statement, place.index);
+        let name = word.split_once('(').map_or(word, |(array, _)| array);
+        name.split_whitespace()
+            .any(|name| name == self.program.target.name)
+    }
+
+    fn qualified_verdict(&self, cell: &Cell, place: &Place<'_>, path: &str) -> Verdict {
+        let Cell::Shared(cell) = cell else {
+            return Verdict::Harmless;
+        };
+        if self.follows_a_computed_part(place) {
+            return if self.is_command_word(place) {
+                Verdict::Harmless
+            } else {
+                Verdict::Used(VARIABLE)
+            };
+        }
+        if self.has_role(place.statement, place.index, &[ArgRole::NamespaceName]) {
+            return Verdict::Harmless;
+        }
+        let here = self.namespace_at(place.span.start());
+        if qualify(&here, path) != *cell && qualify("::", path) != *cell {
+            return Verdict::Harmless;
+        }
+        let is_reference = self.is_variable_reference(place)
+            || self.file.document.source[..self.path_of(place).0 as usize].ends_with(['$', '{']);
+        let is_printed = matches!(self.text_verdict(place), Verdict::Harmless);
+        if self.is_command_word(place)
+            || is_printed
+                && !is_reference
+                && matches!(self.names_variable(place), Verdict::Harmless)
+        {
+            return Verdict::Harmless;
+        }
+        Verdict::Used(VARIABLE)
+    }
+
+    /// Whether the word is the name alone, or an element of it: `a($k)`.
+    fn is_array_or_name(&self, place: &Place<'_>) -> bool {
+        let word = Self::word(place.statement, place.index);
+        let rest = word.strip_prefix(self.program.target.name.as_str());
+        place.whole || rest.is_some_and(|rest| rest.starts_with('('))
+    }
+
+    fn is_command_word(&self, place: &Place<'_>) -> bool {
+        place.index == 0 && !self.is_variable_reference(place)
+    }
+
+    /// `upvar 1 name x` names a variable of a frame that calls this one.
+    fn upvar_verdict(&self, cell: &Cell, place: &Place<'_>) -> Verdict {
+        let first = usize::from(level(place.statement).is_some()) + 1;
+        if !self.is_array_or_name(place) || place.index < first || (place.index - first) % 2 == 1 {
+            return Verdict::Harmless;
+        }
+        let offset = place.span.start();
+        let reaches = match level(place.statement) {
+            Some("0") => self.frame(cell, offset) != Frame::Other,
+            Some("#0") => matches!(cell, Cell::Shared(cell) if holder(cell) == "::"),
+            _ => self
+                .procedure_around(offset)
+                .is_none_or(|name| self.is_called_in_frame(cell, &name)),
+        };
+        if reaches {
+            Verdict::Used(VARIABLE)
+        } else {
+            Verdict::Harmless
+        }
+    }
+
+    fn procedure_around(&self, offset: u32) -> Option<String> {
+        let procedures = &self.file.document.analysis.all_procs;
+        procedures
+            .iter()
+            .filter(|(_, procedure)| contains(procedure.body_span, offset))
+            .min_by_key(|(_, procedure)| procedure.body_span.end() - procedure.body_span.start())
+            .map(|(name, _)| name.clone())
+    }
+
+    /// Whether the code that sees the variable calls the procedure `name`.
+    fn is_called_in_frame(&self, cell: &Cell, name: &str) -> bool {
+        self.program.files.iter().any(|file| {
+            let scan = Scan {
+                program: self.program,
+                file,
+            };
+            file.statements.iter().any(|statement| {
+                let offset = statement.command.span.start();
+                key_tail(statement.command.name()) == key_tail(name)
+                    && scan.frame(cell, offset) != Frame::Other
+            })
+        })
+    }
+
+    /// Whether the variables at `offset` are those that the renamed one is
+    /// among.
+    fn frame(&self, cell: &Cell, offset: u32) -> Frame {
+        if self.in_unknown_frame(offset) {
+            return Frame::Unknown;
+        }
+        let analysis = self.file.document.analysis;
+        let scope = scope_at(&analysis.global_scope, offset, 0);
+        let own: Option<&VarDef> = scope.variables.get(&self.program.target.name);
+        let same = match cell {
+            Cell::Local { uri, body } => self.file.uri == uri && scope.body_span == Some(*body),
+            Cell::Shared(cell) => {
+                let namespace = match (scope.kind, scope.body_span) {
+                    (ScopeKind::Global | ScopeKind::Uplevel, _) => Some("::".to_owned()),
+                    (ScopeKind::Namespace, Some(body)) => Some(namespace_context_at(
+                        &analysis.global_scope,
+                        body.start(),
+                        &[],
+                    )),
+                    _ => None,
+                };
+                match namespace {
+                    Some(namespace) => {
+                        namespace == holder(cell)
+                            || holder(cell) == "::"
+                                && analysis.ns_var_global_fallback()
+                                && own.is_none_or(|own| own.link_target.is_none())
+                    }
+                    None => own.is_some_and(|own| own.link_target.as_ref() == Some(cell)),
+                }
+            }
+        };
+        if same { Frame::Same } else { Frame::Other }
+    }
+
+    /// Whether `offset` stands in the script of an `uplevel` that does not name
+    /// the global frame.
+    pub(in crate::rename_check) fn in_unknown_frame(&self, offset: u32) -> bool {
+        self.file.statements.iter().any(|statement| {
+            contains(statement.command.span, offset)
+                && traits_of(self.file, statement).contains(Traits::EVALUATES_IN_SHIFTED_FRAME)
+                && level(statement) != Some("#0")
+                && statement
+                    .command
+                    .argv
+                    .iter()
+                    .skip(1)
+                    .any(|token| token.kind == TokenType::Str && contains(token.span, offset))
+        })
+    }
+
+    /// Whether the procedure can use variables of the frame that calls it.
+    fn reaches_its_caller(&self, procedure: &str, cell: &Cell) -> bool {
+        let sees_globals = matches!(cell, Cell::Shared(cell) if holder(cell) == "::");
+        self.program.files.iter().any(|file| {
+            let Some(body) = file
+                .document
+                .analysis
+                .all_procs
+                .get(procedure)
+                .map(|procedure| procedure.body_span)
+            else {
+                return false;
+            };
+            file.statements.iter().any(|statement| {
+                contains(body, statement.command.span.start())
+                    && traits_of(file, statement).intersects(
+                        Traits::ALIASES_CALLER_FRAME | Traits::EVALUATES_IN_SHIFTED_FRAME,
+                    )
+                    && (sees_globals || level(statement) != Some("#0"))
+            })
+        })
+    }
+
+    /// Whether the statement can make the variable from a key of a dictionary.
+    pub(in crate::rename_check) fn can_fill_the_cell(&self, statement: &Statement) -> bool {
+        let offset = statement.command.span.start();
+        matches!(&self.program.target.kind, Kind::Cell(cell) if self.frame(cell, offset) != Frame::Other)
+    }
+
+    /// The words of `statement` whose computed value names a variable of a
+    /// frame that has the renamed one, and those of `runs` that run in one.
+    pub(in crate::rename_check) fn cell_uses(
+        &self,
+        cell: &Cell,
+        statement: &Statement,
+        runs: Vec<usize>,
+        computed: &impl Fn(&usize) -> bool,
+    ) -> Vec<usize> {
+        let traits = traits_of(self.file, statement);
+        let offset = statement.command.span.start();
+        let shifts =
+            traits.intersects(Traits::ALIASES_CALLER_FRAME | Traits::EVALUATES_IN_SHIFTED_FRAME);
+        let is_global = matches!(cell, Cell::Shared(cell) if holder(cell) == "::");
+        let sees_it = match level(statement).filter(|_| shifts) {
+            Some("#0") => is_global,
+            Some("0") => self.frame(cell, offset) != Frame::Other,
+            _ => shifts || self.frame(cell, offset) != Frame::Other,
+        };
+        let is_name = |index: &usize| {
+            let word = Self::word(statement, *index);
+            let name = word.split_once('(').map_or(word, |(array, _)| array);
+            is_dynamic_word(name)
+        };
+        let introspects = traits.contains(Traits::INTROSPECTS_BY_NAME)
+            && !traits.contains(Traits::REFLECTS_COMMAND_NAMES);
+        let names = (1..statement.command.argv.len())
+            .filter(computed)
+            .filter(|index| {
+                let qualified = Self::word(statement, *index).contains("::");
+                let links = shifts && *index > usize::from(level(statement).is_some());
+                (sees_it || qualified && matches!(cell, Cell::Shared(_)))
+                    && (is_name(index)
+                        && (links
+                            || introspects && *index > 1
+                            || self.can_have_role(statement, *index, &VARIABLE_ROLES))
+                        || self.has_role(statement, *index, &[ArgRole::Expr]))
+            });
+        // A script can also run later, in the global frame.
+        let runs = runs
+            .into_iter()
+            .filter(|_| sees_it || matches!(cell, Cell::Shared(_)));
+        names.chain(runs).collect()
+    }
+}
+
+/// An edited place whose frame is only known at run time.
+pub(in crate::rename_check) fn edits_in_an_unknown_frame(program: &Program<'_>) -> Option<Finding> {
+    let Kind::Cell(_) = program.target.kind else {
+        return None;
+    };
+    in_files(program, |file| {
+        let scan = Scan { program, file };
+        file.edits
+            .iter()
+            .copied()
+            .find(|edit| scan.in_unknown_frame(edit.start()))
+    })
+    .map(|(file, span)| Finding {
+        file,
+        span: Some(span),
+        reason: FRAME.to_owned(),
+    })
+}

@@ -6518,19 +6518,12 @@ impl Vm {
         out
     }
 
-    fn ensemble_members(&self, def: &EnsembleDef, shipped: bool) -> Vec<String> {
+    fn ensemble_members(&self, def: &EnsembleDef) -> Vec<String> {
         let mut subs = match (&def.subcommands, def.map.is_empty()) {
             (Some(list), _) => list.clone(),
-            (None, false) if shipped => def.map.iter().map(|(key, _)| key.clone()).collect(),
-            (None, _) => self.exported_command_tails(def.namespace),
+            (None, false) => def.map.iter().map(|(key, _)| key.clone()).collect(),
+            (None, true) => self.exported_command_tails(def.namespace),
         };
-        if !shipped {
-            for (key, _) in &def.map {
-                if !subs.contains(key) {
-                    subs.push(key.clone());
-                }
-            }
-        }
         subs.sort();
         subs.dedup();
         subs
@@ -6577,6 +6570,7 @@ impl Vm {
             rewrite,
             missing,
         } = call;
+        crate::arity::spell_member(&mut rewrites, &rewrite);
         rewrites.push(rewrite);
         self.rewrites = rewrites;
         let mut completion = self.invoke_command(&words[0].to_str(), &words[1..]);
@@ -6618,7 +6612,7 @@ impl Vm {
             let params = &argv[layout.parameters];
             let sub = argv[layout.subcommand].to_str().to_string();
             let rest = &argv[layout.arguments..];
-            let subs = self.ensemble_members(e, token.shipped_name().is_some());
+            let subs = self.ensemble_members(e);
             if let Some(index) =
                 tcl_cmd_core::ensemble::resolve_subcommand(&subs, sub.as_bytes(), e.prefixes)
             {
@@ -6722,10 +6716,9 @@ impl Vm {
         match completion.code {
             Code::Ok => {}
             Code::Error => {
-                self.seed_error_info_frame(
-                    &completion.result.to_str(),
-                    "\n    (ensemble unknown subcommand handler)",
-                );
+                let message = completion.result.to_str();
+                self.log_command_info(&handler_call, &message, 0);
+                self.seed_error_info_frame(&message, "\n    (ensemble unknown subcommand handler)");
                 return Err(completion);
             }
             bad_code => {
@@ -7057,13 +7050,9 @@ impl Vm {
     /// Get the current namespace's command resolution path (`namespace path`)
     /// as a list of canonical names (no leading `::`); empty by default.
     pub(crate) fn ns_path_get(&self) -> Vec<String> {
-        let current = self.current_ns_id();
-        self.retained_current_record()
-            .and_then(|record| record.paths.get(&current))
-            .or_else(|| self.ns_paths.get(&current))
+        Namespaces::path_of(self, self.current_ns_id())
             .into_iter()
-            .flatten()
-            .map(|id| self.ns_name(*id))
+            .map(|id| self.ns_name(id))
             .collect()
     }
 
@@ -7241,8 +7230,37 @@ impl Vm {
     }
 
     pub(crate) fn namespace_token_for_written(&self, written: &str) -> Option<NsId> {
+        if self.is_misplaced_empty_name(written) {
+            return None;
+        }
         let path = self.namespace_path_from_written(self.current_ns_id(), written);
         self.namespace_token_at_path(&path, written.starts_with("::"))
+    }
+
+    /// Only the global namespace has the empty name, and only from there.
+    pub(crate) fn is_misplaced_empty_name(&self, written: &str) -> bool {
+        written.is_empty() && self.current_ns_id() != ROOT_NS
+    }
+
+    /// The namespace a command finds by the name `written`.
+    pub(crate) fn live_namespace_for_written(&self, written: &str) -> Option<NsId> {
+        Namespaces::find_namespace(self, self.current_ns_id(), written)
+            .filter(|id| Namespaces::namespace_is_live(self, *id))
+    }
+
+    /// [`Self::live_namespace_for_written`] for `namespace delete`, which cannot
+    /// find the children of a namespace that has left its parent's table. The
+    /// other commands remember a name they have looked up before.
+    pub(crate) fn linked_namespace_for_written(&self, written: &str) -> Option<NsId> {
+        let ns = self.live_namespace_for_written(written)?;
+        let context = (!written.starts_with("::")).then(|| self.current_ns_id());
+        let beyond_unlinked = !self.ns_deferral.deleting_children.is_empty()
+            && std::iter::successors(Namespaces::parent(self, ns), |id| {
+                Namespaces::parent(self, *id)
+            })
+            .take_while(|id| Some(*id) != context)
+            .any(|id| self.ns_deferral.deleting_children.contains(&id));
+        (!beyond_unlinked).then_some(ns)
     }
 
     pub(crate) fn namespace_display_for_written(&self, written: &str) -> String {
@@ -9199,6 +9217,9 @@ impl Vm {
     }
 
     pub(crate) fn delete_namespace_written(&mut self, written: &str) -> bool {
+        if self.is_misplaced_empty_name(written) {
+            return false;
+        }
         let path = self.namespace_path_from_written(self.current_ns_id(), written);
         self.delete_namespace_path(&path)
     }
@@ -9325,6 +9346,13 @@ impl Vm {
             if let Some(order) = self.ns_child_order.get_mut(&parent) {
                 order.remove(tail.as_bytes());
             }
+        }
+
+        // Before 9.0 a command lookup skips a dying namespace of the path.
+        if self.runtime_version() < tcl_dialect::TclVersion::V9_0
+            && self.unlink_namespace_path_token(id)
+        {
+            self.invalidate_compiled_command_semantics();
         }
 
         // Tcl destroys the variable table before the command table. Variable
@@ -16888,10 +16916,8 @@ impl Namespaces for Vm {
     // creation (`push_ns`/`declare_namespace`), so these are pure `&self`
     // lookups over explicit parent/child edges.
     fn find_namespace(&self, cxt: NsId, name: &str) -> Option<NsId> {
-        // An empty relative name denotes the context token itself, not any
-        // newer token with the same spelling.
-        if !name.starts_with("::") && name.is_empty() {
-            return Some(cxt);
+        if name.is_empty() {
+            return (cxt == ROOT_NS).then_some(ROOT_NS);
         }
         let path = self.namespace_path_from_written(cxt, name);
         self.namespace_token_at_path(&path, name.starts_with("::"))
@@ -16926,6 +16952,14 @@ impl Namespaces for Vm {
     fn commands_in(&self, ns: NsId) -> Vec<String> {
         self.retained_names_directly_in(ns, false)
             .unwrap_or_else(|| self.names_directly_in_token(ns, false))
+    }
+
+    fn path_of(&self, ns: NsId) -> Vec<NsId> {
+        self.retained_record_of(ns)
+            .and_then(|record| record.paths.get(&ns))
+            .or_else(|| self.ns_paths.get(&ns))
+            .cloned()
+            .unwrap_or_default()
     }
 
     fn procs_in(&self, ns: NsId) -> Vec<String> {

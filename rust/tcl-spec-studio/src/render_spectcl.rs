@@ -2335,6 +2335,15 @@ fn arg_row_statements(out: &mut Out, ctx: &mut Ctx<'_>, draft: &Draft) {
             row.push("-plus-appends".to_owned());
         }
         emit_row(out, "arg_values", &row, lost, "-detail");
+        // A row holds one role, so a word that is both read and written takes
+        // a further row for each further role.
+        for entry in roles
+            .iter()
+            .filter(|entry| entry["index"].as_u64() == Some(index))
+            .skip(1)
+        {
+            out.line(&format!("arg {index} -role {}", str_of(&entry["role"])));
+        }
     }
 }
 
@@ -3923,6 +3932,17 @@ fn subcommand_block(out: &mut Out, parent: &mut Ctx<'_>, sub: &Draft, keyword: &
         push_lifecycle_flags(&mut words, &mut lost, row);
         if row["returns_object_class"].as_bool() == Some(true) {
             words.push("-returns-object-class".to_owned());
+        }
+        if let Some(owner) = row["names_method_of"].as_str() {
+            push_flag(
+                &mut words,
+                &mut lost,
+                "-names-method-of",
+                Some(owner.to_owned()),
+            );
+        }
+        if row["lists_member_names"].as_bool() == Some(true) {
+            words.push("-lists-member-names".to_owned());
         }
         // A second-level operation with its own option table (`namespace
         // ensemble create` vs `configure`) takes a block body,

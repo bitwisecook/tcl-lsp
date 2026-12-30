@@ -1,0 +1,685 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The last check of a rename (`rename_check`): what tclsh 8.6.18 or 9.0.4
+//! prints must stay the same, or the rename is refused with the place named.
+//!
+//! In every program `|` marks the cursor.
+
+use tcl_compiler::analyser::Analyser;
+use tcl_lsp_core::rename::rename_with_diagnosis;
+use tcl_lsp_core::rename_check::{RenamedDocument, refusal};
+use tcl_registry::CommandRegistry;
+
+/// The program with its symbol at `|` renamed to `new_name`, or why not.
+fn renamed(program: &str, new_name: &str) -> Result<String, String> {
+    let offset = program.find('|').expect("a cursor");
+    let source = program.replacen('|', "", 1);
+    let before = &source[..offset];
+    let line = u32::try_from(before.matches('\n').count()).unwrap();
+    let character = u32::try_from(before.len() - before.rfind('\n').map_or(0, |i| i + 1)).unwrap();
+    let mut analyser = Analyser::new();
+    let analysis = analyser.analyse(&source, "tcl9.0").clone();
+    let registry = CommandRegistry::build_default();
+    let dialect = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
+    let mut edits = rename_with_diagnosis(
+        &source,
+        dialect,
+        line,
+        character,
+        new_name,
+        &analysis,
+        Some(&registry),
+    )
+    .map_err(|refusal| refusal.reason)?;
+    assert!(!edits.is_empty(), "no edit for {program}");
+    let document = RenamedDocument {
+        uri: "file:///main.tcl",
+        source: &source,
+        dialect,
+        analysis: &analysis,
+        edits: edits.iter().map(|edit| edit.range).collect(),
+    };
+    if let Some(refusal) = refusal(&[document], new_name) {
+        return Err(refusal.reason);
+    }
+    edits
+        .sort_by_key(|edit| std::cmp::Reverse((edit.range.start_line, edit.range.start_character)));
+    let mut lines: Vec<String> = source.split('\n').map(str::to_owned).collect();
+    for edit in edits {
+        let from = edit.range.start_character as usize;
+        let to = edit.range.end_character as usize;
+        lines[edit.range.start_line as usize].replace_range(from..to, &edit.new_text);
+    }
+    Ok(lines.join("\n"))
+}
+
+#[track_caller]
+fn refused(program: &str, new_name: &str, place: &str) {
+    let reason = renamed(program, new_name).expect_err(program);
+    assert!(reason.contains(place), "{program}\n{reason}");
+}
+
+/// The rename changes every word `old` that `program` writes, apart from
+/// those written `~old`.
+#[track_caller]
+fn changes(program: &str, old: &str, new_name: &str) {
+    let kept = format!("~{old}");
+    let source = program.replace('~', "");
+    let expected = program
+        .replace('|', "")
+        .replace(&kept, "\u{1}")
+        .replace(old, new_name)
+        .replace('\u{1}', old);
+    assert_eq!(renamed(&source, new_name).as_deref(), Ok(expected.as_str()));
+}
+
+#[test]
+fn a_new_name_that_hides_the_method() {
+    for program in [
+        "oo::class create C {method |work {} {puts w}}\n[C new] work\n",
+        "oo::class create C {method |work {} {puts w}; method go {} {[self] work}}\n[C new] go\n",
+        "oo::class create M {superclass oo::class}\nM create C {method |work {} {puts w}}\nset o [C new]\n$o work\n",
+    ] {
+        refused(program, "Fresh", "small letter");
+    }
+    changes(
+        "oo::class create C {method |work {} {puts w}; method go {} {my work}}\n[C new] go\n",
+        "work",
+        "Fresh",
+    );
+    changes(
+        "oo::class create C {method |work {} {puts w}; export work}\n[C new] work\n",
+        "work",
+        "Fresh",
+    );
+}
+
+#[test]
+fn a_new_name_that_is_taken() {
+    for (program, new_name) in [
+        (
+            "oo::class create C {method |work {} {puts w}; method go {} {my work}}\n[C new] go\n",
+            "go",
+        ),
+        (
+            "oo::class create A {method go {} {puts g}}\noo::class create C {superclass A; method |work {} {puts w}}\n[C new] go\n",
+            "go",
+        ),
+        (
+            "oo::class create C {method |work {} {puts w}}\n[C new] work\n",
+            "destroy",
+        ),
+        (
+            "oo::class create |C {}\noo::class create D {}\nC new\n",
+            "D",
+        ),
+        ("oo::class create |C {}\nproc d {} {}\nC new\n", "d"),
+        (
+            "oo::class create C {variable |v; method m {} {set v 1; set w 2}}\n",
+            "w",
+        ),
+        (
+            "oo::class create C {variable |v w; method m {} {set v 1}}\n",
+            "w",
+        ),
+        (
+            "oo::configurable create C {property |p -get {return 1} -set {}; property q}\n",
+            "q",
+        ),
+    ] {
+        refused(program, new_name, "already has the name");
+    }
+}
+
+#[test]
+fn a_method_of_one_object_beside_the_method_of_its_class() {
+    for class in [
+        "oo::class create C {method work {} {puts w}}",
+        "proc p {} {}\noo::class create C {forward work p}",
+    ] {
+        let program = format!(
+            "{class}\nC create obj\noo::objdefine obj {{method |work {{}} {{next}}}}\nobj work\n"
+        );
+        refused(&program, "fresh", "");
+        let program = format!(
+            "{}\nC create obj\noo::objdefine obj {{method work {{}} {{next}}}}\nobj work\n",
+            class.replace("work", "|work")
+        );
+        refused(&program, "fresh", "");
+    }
+    refused(
+        "oo::class create C {method |work {} {puts w}}\nC create obj\noo::objdefine obj forward go my work\nobj go\n",
+        "fresh",
+        "line 3",
+    );
+}
+
+#[test]
+fn a_call_that_a_subclass_or_a_mixin_answers() {
+    for program in [
+        "oo::class create A {method go {} {my work}}\noo::class create C {superclass A; method |work {} {puts w}}\n[C new] go\n",
+        "oo::class create A {method go {} {my work}}\noo::class create C {mixin A; method |work {} {puts w}}\n[C new] go\n",
+    ] {
+        refused(program, "fresh", "line 1");
+    }
+}
+
+#[test]
+fn a_definition_that_a_later_one_deletes() {
+    refused(
+        "oo::class create A {method |work {} {puts a}}\noo::class create C {superclass A; method work {} {puts c}}\noo::define C deletemethod work\n[C new] work\n",
+        "fresh",
+        "line",
+    );
+}
+
+#[test]
+fn an_object_and_a_method_in_a_list_or_a_text() {
+    let class = "oo::class create C {method |work {} {puts w}}\nset o [C new]\n";
+    for rest in [
+        "{*}[list $o work]",
+        "set cmd [list $o work]; {*}$cmd",
+        "interp alias {} go {} $o work; go",
+        "trace add variable tv write [list apply {{o args} {$o work}} $o]; set tv 1",
+        "eval \"$o work\"",
+        "interp eval {} \"$o work\"",
+        "after 0 \"$o work\"; update",
+        "subst \"\\[$o work\\]\"",
+        "puts [expr {{work} in [info object methods $o]}]",
+    ] {
+        refused(&format!("{class}{rest}\n"), "fresh", "line 3");
+    }
+    changes(
+        "oo::class create C {method |work {} {puts w}}\nset o [C new]\n# ~work\nputs \"~work it\"\n$o work\n",
+        "work",
+        "fresh",
+    );
+    changes(
+        "oo::class create C {method |work {} {puts w}}\nset state ~work\nif {$state eq \"~work\"} {[C new] work}\n",
+        "work",
+        "fresh",
+    );
+}
+
+#[test]
+fn a_computed_method_name_in_the_method_of_one_object() {
+    for call in [
+        "set m Help; my $m",
+        "[namespace which my] Help",
+        "[self namespace]::my Help",
+        "eval my Help",
+    ] {
+        refused(
+            &format!(
+                "oo::object create obj\noo::objdefine obj {{\n method |Help {{}} {{puts h}}\n method go {{}} {{{call}}}\n}}\nobj go\n"
+            ),
+            "Fresh",
+            "",
+        );
+    }
+}
+
+#[test]
+fn an_instance_variable_that_a_later_definition_uses() {
+    changes(
+        "oo::class create C {variable |cnt; constructor {} {set cnt 3}}\noo::define C {method two {} {incr cnt}}\n[C new] two\n",
+        "cnt",
+        "fresh",
+    );
+    changes(
+        "oo::class create C {variable |cnt; constructor {} {set cnt 3}}\noo::define C method go {} {puts $cnt}\n[C new] go\n",
+        "cnt",
+        "fresh",
+    );
+    changes(
+        "oo::class create C {variable cnt; constructor {} {set cnt 3}}\noo::define C {method go {} {puts $|cnt}}\n[C new] go\n",
+        "cnt",
+        "fresh",
+    );
+}
+
+#[test]
+fn an_instance_variable_named_in_another_way() {
+    for body in [
+        "my eval {puts $cnt}",
+        "puts [set [self namespace]::cnt]",
+        "namespace upvar [self namespace] cnt c; puts $c",
+        "set n cnt; puts [set $n]",
+        "puts [info vars cnt]",
+        "my up cnt",
+    ] {
+        refused(
+            &format!(
+                "oo::class create C {{\n variable |cnt\n constructor {{}} {{set cnt 3}}\n method up {{n}} {{upvar 1 $n x; incr x}}\n method go {{}} {{{body}}}\n}}\n[C new] go\n"
+            ),
+            "fresh",
+            "line 5",
+        );
+    }
+    refused(
+        "oo::object create obj\noo::objdefine obj {\n variable |cnt\n method init {} {set cnt 3}\n method go {} {puts [set [my varname cnt]]}\n}\nobj init\nobj go\n",
+        "fresh",
+        "line 5",
+    );
+}
+
+#[test]
+fn a_class_name_in_a_value() {
+    let class = "oo::class create |Kid {method m {} {puts k}}\n";
+    for rest in [
+        "foreach c {Other Kid} {if {$c ne \"Other\"} {[$c new] m}}",
+        "proc mk {c} {[$c new] m}\nmk Kid",
+        "set d {k Kid}\n[[dict get $d k] new] m",
+        "puts [info object isa class Kid]",
+    ] {
+        refused(&format!("{class}{rest}\n"), "Fresh", "main.tcl, line");
+    }
+    changes(
+        "namespace eval n {oo::class create |Kid {}; namespace export Kid}\nnamespace import n::Kid\nKid new\n",
+        "Kid",
+        "Fresh",
+    );
+}
+
+#[test]
+fn a_property_in_a_value() {
+    refused(
+        "oo::configurable create C {property |work -get {return 1} -set {}}\nset o [C new]\nset p -work\nputs [$o configure $p]\n",
+        "fresh",
+        "line 3",
+    );
+}
+
+#[test]
+fn a_procedure_takes_the_name_of_another_command() {
+    let start = "oo::class create C {method m {} {}}\nC create obj\nproc |work {} {}\n";
+    refused(
+        &format!("{start}interp alias {{}} go {{}} obj m\ngo\nwork\n"),
+        "go",
+        "already has the name",
+    );
+    changes(&format!("{start}work\n"), "work", "go");
+    for other in ["interp alias {} go {} $o m", "rename obj go"] {
+        refused(
+            &format!("{start}{other}\nwork\n"),
+            "go",
+            "already has the name",
+        );
+    }
+}
+
+#[test]
+fn a_parameter_beside_an_instance_variable_of_its_name() {
+    changes(
+        "oo::class create C {method set {|cnt} {puts p$cnt}}\noo::define C {variable other}\n",
+        "cnt",
+        "fresh",
+    );
+    let program = "oo::class create C {variable cnt; method set {|cnt} {puts p$cnt}; method go {} {puts $cnt}}\n";
+    assert_eq!(
+        renamed(program, "fresh"),
+        Ok("oo::class create C {variable cnt; method set {fresh} {puts p$fresh}; method go {} {puts $cnt}}\n".to_owned())
+    );
+}
+
+#[test]
+fn a_method_of_a_class_with_a_computed_name() {
+    let class = "proc mk {n} {oo::class create $n {method |work {} {puts w}}}\nmk C\n";
+    for user in [
+        "oo::class create Z {superclass C; method go {} {my work}}\n[Z new] go\n",
+        "oo::class create Z {superclass C}\noo::define Z method work {} {puts z; next}\n[Z new] work\n",
+    ] {
+        refused(&format!("{class}{user}"), "fresh", "");
+    }
+    refused(
+        "oo::class create Meta {superclass oo::class; method make {} {my new}}\nMeta create C {method work {} {puts w}}\nC create obj\noo::objdefine obj {method |work {} {puts ob; next}}\nobj work\n",
+        "fresh",
+        "",
+    );
+}
+
+#[test]
+fn a_class_named_only_in_the_second_file() {
+    let library = "oo::class create Kid {method m {} {}}\n";
+    let main = "source lib.tcl\noo::define Kid method n {} {}\n[Kid new] n\n";
+    let dialect = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
+    let [of_library, of_main] =
+        [library, main].map(|source| Analyser::new().analyse(source, "tcl9.0").clone());
+    let edit = |line, start| tcl_lsp_core::definition::LspRange {
+        start_line: line,
+        start_character: start,
+        end_line: line,
+        end_character: start + 3,
+    };
+    let documents = [
+        RenamedDocument {
+            uri: "file:///main.tcl",
+            source: main,
+            dialect,
+            analysis: &of_main,
+            edits: vec![edit(1, 11), edit(2, 1)],
+        },
+        RenamedDocument {
+            uri: "file:///lib.tcl",
+            source: library,
+            dialect,
+            analysis: &of_library,
+            edits: Vec::new(),
+        },
+    ];
+    let reason = refusal(&documents, "Fresh").expect("a refusal").reason;
+    assert!(reason.contains("lib.tcl, line 1"), "{reason}");
+}
+
+#[test]
+fn a_call_whose_method_keeps_its_name() {
+    let source = "oo::class create C {classmethod work {} {puts w}}\n[C new] work\n";
+    let documents = [RenamedDocument {
+        uri: "file:///main.tcl",
+        source,
+        dialect: tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
+        analysis: &Analyser::new().analyse(source, "tcl9.0").clone(),
+        edits: vec![tcl_lsp_core::definition::LspRange {
+            start_line: 1,
+            start_character: 8,
+            end_line: 1,
+            end_character: 12,
+        }],
+    }];
+    let reason = refusal(&documents, "fresh").expect("a refusal").reason;
+    assert!(reason.contains("main.tcl, line 1"), "{reason}");
+}
+
+#[test]
+fn a_tail_call_of_another_class() {
+    changes(
+        "oo::class create D {method go {} {tailcall my other}; method other {} {}}\noo::class create C {method |work {} {}; method go {n} {tailcall my work}}\nset o [C new]\n$o go 1\n",
+        "work",
+        "fresh",
+    );
+    let program = "oo::class create D {method work {} {}; method go {} {tailcall my work}}\noo::class create C {method |work {} {}; method go {n} {$n go}}\n[D new] go\n";
+    assert_eq!(
+        renamed(program, "fresh"),
+        Ok(program.replace("|work", "fresh"))
+    );
+}
+
+#[test]
+fn a_text_that_reaches_a_computed_method() {
+    let class = "oo::class create C {method |work {} {}; method say {t} {puts $t}}\nset o [C new]\nproc call {x m} {$x $m}\n";
+    for flow in [
+        "call $o work",
+        "set n work\ncall $o $n",
+        "set n [string trim { work }]\nset k $n\ncall $o $k",
+        "foreach n {work} {call $o $n}",
+        "set d [dict create a work]\ncall $o [dict get $d a]",
+        "proc which {} {return work}\ncall $o [which]",
+        "proc which {} {puts a; set r work}\ncall $o [which]",
+        "proc which {a} {if {$a} {return work}; puts a}\ncall $o [which 1]",
+        "proc which {} {set m work; upvar 0 m k; return $k}\ncall $o [which]",
+        "lappend all a work\nforeach {a n} $all {call $o $n}",
+        "register work",
+        "proc f {} {return -code return work}\nproc g {} {f}\ncall $o [g]",
+        "catch {error work} m\ncall $o $m",
+        "proc f {} {return {a \"work\"}}\nforeach k [f] {call $o $k}",
+        "register {$o work}",
+        "proc fill {n} {upvar 1 $n x; set x work}\nfill k\ncall $o $k",
+        "set c call\n$c $o work",
+        "set d {k work}\ndict with d {call $o $k}",
+        "catch {error work} k\ncall $o $k",
+        "try {error work} on error k {call $o $k}",
+        "set k work\ncall $o [expr {$argc ? {} : $k}]",
+        "foreach v {k} {set $v work}\ncall $o $k",
+        "proc f {} {global k; set k work}\nf\ncall $o $k",
+        "proc f {} {set ::k work}\nf\ncall $o $k",
+        "proc f {} {uplevel 1 {set k work}}\nf\ncall $o $k",
+        "namespace eval q {variable k work}\ncall $o $q::k",
+        "set s {return work}\ncall $o [eval $s]",
+        "switch $argc 0 {set k work}\ncall $o $k",
+        "set k [switch $argc {0 {list work}}]\ncall $o $k",
+        "oo::class create D {method f {} {return work}}\ncall $o [[D new] f]",
+        "oo::class create D {constructor {t} {call $::o $t}}\nD new work",
+    ] {
+        refused(&format!("{class}{flow}\n"), "fresh", "");
+    }
+    for flow in [
+        "set text work\nputs $text",
+        "oo::define C method work? {} {}",
+        "oo::define C {method work.all {} {}}",
+        "if {$argv eq {work}} {puts a}",
+        "if {{work} in $argv} {puts a}",
+        "$o say work",
+        "proc label {} {set text work; return $text}\nputs [string length work]",
+        "register {the work is done}",
+        "register <work>",
+        "proc f {} {set k work; puts $k}\nproc g {k} {call $::o $k}",
+        "proc f {} {return work}\nputs [f]",
+        "proc f {} {return -code error \"cannot work here\"}\nputs [f]",
+        "if {[catch {call $o go} m]} {puts $m}\nproc f {m} {return -code error \"cannot work: $m\"}\ncatch {f a} m\nputs $m",
+        "proc f {} {return {<div id=\"work\">}}\nset m [f]\nputs $m",
+        "proc f {} {return -code error \"cannot work here\"}\nset m [f]\nregister $m",
+        "oo::class create D {constructor {t} {puts $t; return $t}}\nset d [D new work]\nregister $d",
+        "proc f {} {return [chan create {read work} q]}\nset n [f]\nputs $n",
+        "register {a work.tcl}",
+        "oo::class create D {method work_all {t} {eval $t}}\nregister {[at work]}",
+        "register other::work",
+    ] {
+        let program = format!("{class}{flow}\n");
+        assert_eq!(
+            renamed(&program, "fresh"),
+            Ok(program.replace("|work", "fresh"))
+        );
+    }
+}
+
+#[test]
+fn an_object_of_unknown_class_in_a_built_call() {
+    let class = "proc mk {n} {oo::class create $n {method |work {} {}}}\nmk C\nset o [C new]\n";
+    for call in [
+        "eval [list $o work]",
+        "set c [list $o work]\neval $c",
+        "interp alias {} go {} $o work\ngo",
+        "after 1 [list $o work]",
+    ] {
+        refused(&format!("{class}{call}\n"), "fresh", "");
+    }
+    refused(
+        "oo::class create C {\n variable |count\n constructor {} {set count 3}\n method go {} {my eval {set count 8}; puts $count}\n}\n[C new] go\n",
+        "fresh",
+        "line 4",
+    );
+}
+
+#[test]
+fn a_method_of_one_object_and_a_call_on_another() {
+    let objects = "oo::class create C {}\nC create one\nC create two\noo::objdefine one method |ping {} {}\none ping\n";
+    let program = format!("{objects}catch {{two ping}}\n");
+    let expected = program
+        .replace("|ping", "pang")
+        .replace("one ping", "one pang");
+    assert_eq!(renamed(&program, "pang"), Ok(expected));
+    for change in [
+        "rename one three\nthree ping",
+        "two destroy\noo::copy one two\ntwo ping",
+        "set o one\n$o ping",
+    ] {
+        refused(&format!("{objects}{change}\n"), "pang", "main.tcl, line");
+    }
+}
+
+#[test]
+fn two_class_objects_of_one_name_and_a_call_that_fails() {
+    changes(
+        "namespace eval lib {\n oo::class create C {method go {} {[self class] make}}\n oo::objdefine C method |make {} {}\n}\nnamespace eval other {\n oo::class create C {}\n oo::objdefine C method ~make {} {}\n}\nputs [::other::C ~make]\n",
+        "make",
+        "build",
+    );
+    changes(
+        "oo::class create Kid {method |greet {} {}}\nputs [[Kid new] greet]\nputs [catch {[Kid make] ~greet}]\n",
+        "greet",
+        "hello",
+    );
+    changes(
+        "oo::class create Kid {method |greet {} {}; self method make {} {my new}}\nputs [[Kid make] greet]\n",
+        "greet",
+        "hello",
+    );
+}
+
+#[test]
+fn a_word_that_cannot_name_a_member_is_no_reason_to_refuse() {
+    let calls = "proc call {o m} {$o $m}\n";
+    for program in [
+        // A part of a namespace path.
+        "namespace eval ~work {variable n 1}\noo::class create C {variable |work\n constructor {} {set work 2}\n method get {} {return $work$::~work::n}}\nputs [[C new] get]\n",
+        "namespace eval ~work {proc a {} {return 1}}\noo::class create C {method |work {} {return [::~work::a]}}\nset ns [list ::~work::a]\nputs [[C new] work]\n",
+        // An option of a command.
+        "oo::class create C {method |work {} {return 1}}\nproc f {} {return {a -~work b}}\nputs [f][[C new] work]\n",
+        // The subcommand of an ensemble that the program makes.
+        "namespace eval w {proc ~work {x} {return $x}; namespace export *; namespace ensemble create}\noo::class create C {variable |work\n method get {} {set work 1\n return $work[w ~work 2]}}\nputs [[C new] get]\n",
+    ] {
+        changes(&format!("{calls}{program}"), "work", "fresh");
+    }
+    changes(
+        "oo::class create C {variable |object\n method get {} {set object 1\n return [info ~object isa ~object [self]]$object}}\nputs [[C new] get]\n",
+        "object",
+        "kind",
+    );
+}
+
+const TWO: &str = "oo::class create C {method work {} {puts w}}\n\
+                   oo::class create E {method |work {} {puts e}}\n";
+
+#[test]
+fn a_variable_that_gets_an_object_twice() {
+    for later in [
+        "proc mk {} {C new}\nset o [E new]\n$o work\nset o [mk]\n$o work\n",
+        "set o [E new]\n$o work\nset o [oo::copy [C new]]\n$o work\n",
+        "set o [E new]\nif {$argc} {set o [eval {C new}]}\n$o work\n",
+        "set o [E new]\nwhile {[incr i] < 3} {$o work; set o [lindex [list [C new]] 0]}\n",
+        "proc p o {$o work}\np [E new]\np [oo::copy [C new]]\n",
+        "proc r v {upvar 1 $v o; set o [C new]}\nset o [E new]\nr o\n$o work\n",
+        "proc r {} {global o; set o [eval {C new}]}\nset o [E new]\nr\n$o work\n",
+        "namespace eval n {variable o [C new]; $o work}\nnamespace eval n {variable o [E new]; $o work}\n",
+    ] {
+        let place = "nothing proves that this call";
+        refused(&format!("{TWO}{later}"), "wait", place);
+    }
+    for later in [
+        "set o \"\"\nset o [E new]\n$o work\n",
+        "set o [lindex $argv 0]\nset o [E new]\n$o work\n",
+        "set o [E new]\n$o work\nset o [lindex $argv 0]\nputs $o\n",
+        "proc a {} {set o [E new]; $o work}\nproc b {} {set o [eval {C new}]}\n",
+        "proc p o {$o work}\nset e [E new]\np $e\np [E new]\n",
+    ] {
+        let two = TWO.replacen("work", "~work", 1);
+        changes(&format!("{two}{later}"), "work", "wait");
+    }
+}
+
+#[test]
+fn a_call_on_an_object_that_may_be_the_renamed_one() {
+    let program = "oo::class create C {method |work {} {puts w}}\n\
+                   oo::class create D {method go {} {puts g}}\n\
+                   set o [oo::copy [C new]]\n$o work\nset o [D new]\n$o go\n";
+    refused(program, "wait", "line 4");
+}
+
+#[test]
+fn a_name_compared_with_the_running_method_or_class() {
+    for (program, new_name) in [
+        (
+            "oo::class create |C {method m {} {if {[self class] eq \"::C\"} {puts own}}}\n[C new] m\n",
+            "K",
+        ),
+        (
+            "oo::class create |C {method m {} {}}\nset o [C new]\n\
+             if {[info object class $o] eq \"::C\"} {puts yes}\n",
+            "K",
+        ),
+        (
+            "oo::class create |C {method m {} {set c [self class]; if {$c eq \"::C\"} {puts own}}}\n",
+            "K",
+        ),
+        (
+            "oo::class create C {method |work {} {if {[self method] eq \"work\"} {puts own}}}\n[C new] work\n",
+            "wait",
+        ),
+        (
+            "oo::class create C {method |work {} {puts [string equal [self method] work]}}\n[C new] work\n",
+            "wait",
+        ),
+    ] {
+        refused(program, new_name, "can compare");
+    }
+    changes(
+        "oo::class create C {method |work x {puts [self method]; if {$x eq \"~work\"} {puts same}}}\n\
+         [C new] work go\n",
+        "work",
+        "wait",
+    );
+}
+
+#[test]
+fn an_export_behind_the_first_call() {
+    let program = "oo::class create C {method |work {} {}}\nset o [C new]\n$o work\n\
+                   oo::define C {unexport work; export work}\n[C new] work\n";
+    refused(program, "Wait", "line 3");
+}
+
+#[test]
+fn a_variable_in_a_method_body_on_one_line() {
+    let class = "oo::class create C {\n variable |cnt\n constructor args {set cnt 3}\n}\n";
+    let late = "oo::define C method late {} {upvar 0 cnt al; incr al; puts $cnt}\n[C new] late\n";
+    refused(&format!("{class}{late}"), "fresh", "line 5");
+}
+
+#[test]
+fn a_computed_call_on_a_variable_that_gets_an_object_twice() {
+    let program = "oo::class create C {method |work {} {puts w}}\n\
+                   oo::class create E {method go {} {puts e}}\n\
+                   set o [C new]\nforeach m {work} {$o $m}\nset o [E new]\n$o go\n";
+    refused(program, "wait", "line 4");
+    let program = "oo::class create C {method |work {} {puts w}}\n\
+                   oo::class create E {method ~work {} {puts e}}\n\
+                   set o [E new]\nforeach m {~work} {$o $m}\n[C new] work\n";
+    changes(program, "work", "wait");
+}
+
+#[test]
+fn a_length_of_the_running_methods_name() {
+    let program = "oo::class create C {\n method |sum {} {puts [string length [self method]]}\n\
+                   method go {} {puts [self method]}\n}\n[C new] sum\n[C new] go\n";
+    refused(program, "total", "line 2");
+    let program = "oo::class create C {\n method sum {} {puts [string length [self method]]}\n\
+                   method |go {} {set m [self method]; puts $m}\n}\n[C new] sum\n[C new] go\n";
+    changes(program, "go", "run");
+    let program = "oo::class create C {\n method |go {} {set m [self method]\nputs [string length $m]}\n}\n[C new] go\n";
+    refused(program, "run", "line 3");
+
+    let program = "oo::class create |A {\n method go {} {puts a}\n}\noo::class create B {\n\
+                   method go {} {puts [string length [self class]]}\n}\n[A new] go\n[B new] go\n";
+    changes(program, "A", "Other");
+    let program = "oo::class create A {\n method go {} {puts a}\n}\noo::class create |B {\n\
+                   method go {} {puts [string length [self class]]}\n}\n[A new] go\n[B new] go\n";
+    refused(program, "Other", "line 5");
+    let program = "oo::class create C {\n variable |count\n\
+                   method go {} {set count 1; puts [string length [self method]]$count}\n}\n[C new] go\n";
+    changes(program, "count", "n");
+}

@@ -1,0 +1,2 @@
+proc p {} {next}
+p

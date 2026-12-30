@@ -120,14 +120,19 @@ pub fn operand_types(fu: &FunctionUnit) -> OperandTypes {
     use std::collections::HashMap;
     // symbol → (all-versions-numeric, all-versions-integer).
     let mut acc: HashMap<crate::ssa::Symbol, (bool, bool)> = HashMap::new();
-    // NaN is typed as a double, and a copy of it is too.
-    let holds_nan = fu.sccp.values.values().any(|value| {
-        matches!(value, crate::analyses::LatticeValue::Const(constant)
-            if super::literals::format_constant(constant)
-                .is_some_and(|text| is_nan_string_in_any_release(&text)))
-    });
+    let holds = |found: fn(&str) -> bool| {
+        fu.sccp.values.values().any(|value| {
+            matches!(value, crate::analyses::LatticeValue::Const(constant)
+                if super::literals::format_constant(constant).is_some_and(|text| found(&text)))
+        })
+    };
+    // NaN is typed as a double and `true` as a boolean, and a copy is too.
+    let holds_nan = holds(is_nan_string_in_any_release);
+    let holds_word = holds(tcl_syntax::boolean::is_boolean_word);
     for ((sym, _ver), lattice) in fu.types.iter() {
-        let is_num = lattice_is_numeric(lattice) && (!holds_nan || lattice_is_integer(lattice));
+        let is_num = lattice_is_numeric(lattice)
+            && (!holds_nan || lattice_is_integer(lattice))
+            && !(holds_word && lattice.tcl_type() == Some(TclType::Boolean));
         let is_int = lattice_is_integer(lattice);
         acc.entry(*sym)
             .and_modify(|v| {
@@ -237,7 +242,9 @@ fn node_provably_numeric(node: &ExprNode, numeric: NumericCtx<'_>) -> bool {
         return true;
     };
     match node {
-        ExprNode::Literal { text, .. } => !is_nan_string_in_any_release(text),
+        ExprNode::Literal { text, .. } => {
+            !is_nan_string_in_any_release(text) && !tcl_syntax::boolean::is_boolean_word(text)
+        }
         ExprNode::String { text, .. } => fixed_operand_text(text).is_some_and(|value| {
             is_numeric_string_in_every_release(value) && !is_nan_string_in_any_release(value)
         }),
@@ -1815,6 +1822,10 @@ fn evaluates_as_boolean(node: &ExprNode, numeric: NumericCtx<'_>) -> bool {
 fn normalise_bool(node: &ExprNode, bool_context: bool) -> ExprNode {
     if bool_context || is_boolean_expr(node) {
         node.clone()
+    } else if let ExprNode::Literal { text, .. } = node
+        && let Some(truth) = tcl_syntax::boolean::parse_boolean_word(text.trim())
+    {
+        make_int_literal(i64::from(truth))
     } else {
         boolify(node)
     }
@@ -1833,17 +1844,15 @@ fn boolify(node: &ExprNode) -> ExprNode {
 }
 
 /// Whether `node` is known to produce a boolean (`0`/`1`) result — a
-/// comparison / logical operator, a logical negation, or a boolean
-/// literal.
+/// comparison / logical operator, a logical negation, or one of the two
+/// numbers. A word such as `true` is returned as it is written.
 fn is_boolean_expr(node: &ExprNode) -> bool {
     match node {
         ExprNode::Binary { op, .. } => op.yields_boolean(),
         ExprNode::Unary { op, .. } => op.yields_boolean(),
         ExprNode::Literal { text, .. } => {
             let t = text.trim();
-            // Full spellings only, deliberately conservative for rewrite
-            // safety — the canonical vocabulary, not a private word list.
-            t == "0" || t == "1" || tcl_syntax::boolean::is_boolean_full_word(t)
+            t == "0" || t == "1"
         }
         _ => false,
     }

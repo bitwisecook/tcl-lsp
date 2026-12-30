@@ -105,6 +105,12 @@ bare-callable command (only `my method` dispatches it), a method / property
 rename only ever rewrites `my`-dispatched sites — never an unrelated bare
 command invocation that happens to share the renamed name.
 
+The object can also come from another file: from a variable or an object
+command that a file linked by `source` leaves behind (`set o [C new]` there,
+`$o method` here), or from a procedure or method there that returns it. An
+instance variable or a property that a class shares with its superclass or
+with an `oo::define` in another file is renamed in all of them.
+
 Renaming a method also rewrites the class's own `export` / `unexport` /
 `filter` lists, which name methods rather than merely mentioning them.
 Leaving one behind is not cosmetic: a `TclOO` method whose name starts with
@@ -164,9 +170,19 @@ when:
   `rex make` reaches is a runtime fact;
 - the member's **declaration is computed** (`foreach m {start stop} { method
   $m … }`), so there is no written name to change;
+- the method belongs to **one object** (`oo::objdefine $o method m …`) and
+  another file uses it too; the error names the file and the line;
 - the new name is **already a method of the same class object**. `self method
   make` and `oo::objdefine C method build` share one table, so renaming either
   to the other would replace it;
+- the **new name is taken** where the class, method, property or variable
+  lives: by a member of a related class, a command, an alias or an object;
+- the new name of a method changes **whether it is exported** (`work` to
+  `Work`), unless every call goes through `my` or the class exports it by name;
+- the old name **stays behind in code or in a text** that can be used as a
+  name: `eval {$o work}`, `info class definition C work`, or `set m work`
+  where the program later calls `$o $m`. The error names the file and the line.
+  Text that is only printed and comments don't matter. A name that the program builds from parts (`"wo$x"`) isn't found;
 - an `export` / `unexport` / `filter` naming the member was recorded but its
   word cannot be located to rewrite;
 - another file calls the proc through an ensemble that takes `-parameters`, or

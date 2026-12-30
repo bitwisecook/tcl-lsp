@@ -1,0 +1,702 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Which stored values T100 follows from `gets stdin` to an `eval`.
+//!
+//! tclsh 8.6 and 9.0 decide the answers: T100 is expected where a program that
+//! reads `puts MARK` runs that line. A procedure nothing calls is judged as if
+//! something did.
+
+use std::process::Command;
+
+/// The `line:column` of each T100 finding.
+fn t100(source: &str, dialect: &str) -> Vec<String> {
+    let output = Command::new(env!("CARGO_BIN_EXE_tcl"))
+        .args(["diag", "--json", "--dialect", dialect, "--source", source])
+        .output()
+        .expect("run tcl diag");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).expect("diag JSON");
+    report[0]["diagnostics"]
+        .as_array()
+        .expect("diagnostics array")
+        .iter()
+        .filter(|item| item["code"] == "T100")
+        .map(|item| format!("{}:{}", item["line"], item["column"]))
+        .collect()
+}
+
+fn check(source: &str, expected: &[&str]) {
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+        assert_eq!(t100(source, dialect), expected, "{dialect}\n{source}");
+    }
+}
+
+/// One finding, on `line`. Its column depends on what the analysis proves.
+fn check_line(source: &str, line: &str) {
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+        let found = t100(source, dialect);
+        let lines: Vec<_> = found.iter().filter_map(|at| at.split(':').next()).collect();
+        assert_eq!(lines, [line], "{dialect}\n{source}");
+    }
+}
+
+#[test]
+fn issue_2823_writes_through_another_name_are_followed() {
+    check(
+        "proc p {} {\n set x clean\n upvar 0 x y\n set y [gets stdin]\n eval $x\n}\np\n",
+        &["5:7"],
+    );
+    check(
+        "proc p {} {\n global g\n set g clean\n set ::g [gets stdin]\n eval $g\n}\np\n",
+        &["5:7"],
+    );
+    check("set x clean\nset ::x [gets stdin]\neval $x\n", &["3:6"]);
+}
+
+#[test]
+fn a_global_holds_what_the_file_stores_in_it() {
+    let readers = [
+        ("proc p {} {\n eval $::n\n}\np\n", "3:7"),
+        ("proc p {} {\n global n; eval $n\n}\np\n", "3:17"),
+        ("proc p {} {\n set y $::n; eval $y\n}\np\n", "3:19"),
+        ("namespace eval a {\n eval $::n\n}\n", "3:7"),
+    ];
+    for (reader, position) in readers {
+        check(&format!("set ::n 5\n{reader}"), &[]);
+        check(&format!("set ::n [gets stdin]\n{reader}"), &[position]);
+    }
+}
+
+#[test]
+fn a_global_stored_by_another_procedure_is_followed() {
+    let reader = "proc p {} {\n fill; eval $::n\n}\n";
+    for call in ["", "p\n"] {
+        for (store, expected) in [
+            ("set ::n 5", &[][..]),
+            ("set ::n [gets stdin]", &["2:13"]),
+            ("global n; set n [gets stdin]", &["2:13"]),
+            ("set ::m [gets stdin]; set ::n $::m", &["2:13"]),
+        ] {
+            check(
+                &format!("{reader}proc fill {{}} {{{store}}}\n{call}"),
+                expected,
+            );
+        }
+    }
+    check(
+        "proc fill {} {set ::n [gets stdin]}\nfill\neval $::n\n",
+        &["3:6"],
+    );
+}
+
+#[test]
+fn a_global_written_indirectly_is_not_called_clean() {
+    for write in [
+        "uplevel #0 {set y [gets stdin]}",
+        "if {[catch {set y [gets stdin]}]} {return}",
+        "set x [gets stdin]; regexp {(.*)} $x - y",
+        "set x [gets stdin]; scan $x %s y",
+        "set x [gets stdin]; lassign $x y",
+        "set x [gets stdin]; binary scan $x a* y",
+    ] {
+        let source = format!(
+            "proc p {{}} {{\n fill; eval $::y\n}}\nproc fill {{}} {{global y; {write}}}\np\n"
+        );
+        assert!(!t100(&source, "tcl8.6").is_empty(), "{write}");
+    }
+}
+
+#[test]
+fn a_global_with_a_quoted_name_is_not_called_clean() {
+    let source = |write: &str| {
+        format!(
+            "proc p {{}} {{\n fill; eval ${{::two words}}\n}}\nproc fill {{}} {{uplevel #0 {{{write}}}}}\np\n"
+        )
+    };
+    for write in [
+        "set {two words} [gets stdin]",
+        "set \"two words\" [gets stdin]",
+        "foreach {{two words}} [gets stdin] {}",
+        "if {[catch {set {two words} [gets stdin]}]} return",
+    ] {
+        let found = t100(&source(write), "tcl8.6");
+        let is_at_eval = matches!(&*found, [at] if at.starts_with("2:"));
+        assert!(is_at_eval, "{write}: {found:?}");
+    }
+    check(&source("set two [gets stdin]; set words $two"), &[]);
+    check(&source("set two [gets stdin]; regexp $two abc words"), &[]);
+}
+
+#[test]
+fn input_passed_from_a_namespace_body_reaches_the_procedure() {
+    check(
+        "proc p y {\n eval $y\n}\nnamespace eval a {\n p [gets stdin]\n}\n",
+        &["2:7"],
+    );
+}
+
+#[test]
+fn issue_2577_a_counting_loop_condition_is_clean() {
+    check(
+        "for {set i 10} {$i > 0} {incr i -1} {}\nfor {set i 0} {$i < 10} {incr i} {}\n",
+        &[],
+    );
+}
+
+#[test]
+fn issue_2506_a_comparison_result_is_clean() {
+    check(
+        "proc p line {\n set trimmed [string trimleft $line]\n set is_empty [expr {$trimmed eq \"\"}]\n set is_comment [expr {!$is_empty && [string index $trimmed 0] eq \"#\"}]\n return [expr {!$is_empty && !$is_comment}]\n}\np [gets stdin]\n",
+        &[],
+    );
+}
+
+#[test]
+fn issue_2427_an_early_caught_call_keeps_the_widget_source() {
+    check(
+        "proc read_input {} {\n set value [.user get]\n eval $value\n}\ncatch {read_input}\nentry .user\nread_input\n",
+        &["3:7"],
+    );
+}
+
+/// tclsh 8.4.20 to 9.1.0 run the input for each of these.
+#[test]
+fn issue_3473_a_write_nested_in_a_condition_or_value_is_followed() {
+    for form in [
+        "if {[gets stdin a] >= 0} {eval $a}",
+        "while {[gets stdin a] >= 0} {eval $a}",
+        "for {} {[gets stdin a] >= 0} {} {eval $a}",
+        "while 1 {if {[gets stdin a] < 0} break; eval $a}",
+        "set n [gets stdin a]; eval $a",
+        "expr {[gets stdin a] >= 0}; eval $a",
+        "if {[catch {gets stdin a}]} return; eval $a",
+        "set r [catch {gets stdin a}]; eval $a",
+        "gets stdin b; set r [append a $b]; eval $a",
+    ] {
+        for source in [
+            format!("proc p {{}} {{\n{form}\n}}\np\n"),
+            format!("\n{form}\n"),
+        ] {
+            check_line(&source, "2");
+        }
+    }
+    for clean in [
+        "while {[gets stdin a] >= 0} {set b 1; eval $b}",
+        "while {[string length [set b 1]] < 3} {eval $b}",
+    ] {
+        check(&format!("\n{clean}\n"), &[]);
+    }
+}
+
+/// tclsh 8.6 runs the input for each of these.
+#[test]
+fn issue_3474_matched_and_scanned_text_is_followed() {
+    for form in [
+        "regexp {.*} $a b",
+        "regexp -- {(.*)} $a -> b",
+        "regsub x $a {} b",
+        "scan $a %s b",
+        "binary scan $a a* b",
+    ] {
+        check_line(
+            &format!("proc p {{}} {{\n gets stdin a\n {form}\n eval $b\n}}\np\n"),
+            "4",
+        );
+    }
+}
+
+/// tclsh 8.4.20 to 9.1.0 run the input for each `eval` of a tainted reader.
+#[test]
+fn issue_3563_a_value_stored_by_another_procedure_is_followed() {
+    for (store, read) in [
+        ("global s; set s(a) [gets stdin]", "global s; eval $s(a)"),
+        (
+            "upvar #0 st s; set s(a) [gets stdin]",
+            "upvar #0 st s; eval $s(a)",
+        ),
+        ("set ::s [gets stdin]", "global s; eval $s"),
+        ("global s; set s [gets stdin]", "upvar #0 s z; eval $z"),
+        ("global s; gets stdin s", "global s; eval $s"),
+        (
+            "global s; lappend s [gets stdin]",
+            "global s; eval [lindex $s 0]",
+        ),
+        (
+            "global s; array set s [list a [gets stdin]]",
+            "global s; eval $s(a)",
+        ),
+        (
+            "global s; set s(a) [gets stdin]",
+            "global s; set k a; eval $s($k)",
+        ),
+        ("uplevel #0 {set s [gets stdin]}", "global s; eval $s"),
+    ] {
+        check_line(
+            &format!("proc fill {{}} {{{store}}}\nproc use {{}} {{\n{read}\n}}\nfill\nuse\n"),
+            "3",
+        );
+    }
+    for (store, read) in [
+        (
+            "global s; set s(a) [gets stdin]; set s(b) list",
+            "global s; eval $s(b)",
+        ),
+        (
+            "global s; set s [gets stdin]; set s list",
+            "global s; eval $s",
+        ),
+        (
+            "global s; set s [gets stdin]",
+            "global s; set s list; eval $s",
+        ),
+        ("set s [gets stdin]", "global s; eval $s"),
+    ] {
+        check(
+            &format!("proc fill {{}} {{{store}}}\nproc use {{}} {{\n{read}\n}}\nfill\nuse\n"),
+            &[],
+        );
+    }
+}
+
+#[test]
+fn issue_3563_a_value_stored_in_a_namespace_variable_is_followed() {
+    let source = |reader: &str| {
+        format!(
+            "namespace eval n {{variable code list}}\nnamespace eval m {{variable code list}}\nproc n::fill {{}} {{variable code; set code [gets stdin]}}\nproc {reader}::use {{}} {{\nvariable code; eval $code\n}}\nn::fill\n{reader}::use\n"
+        )
+    };
+    check_line(&source("n"), "5");
+    check(&source("m"), &[]);
+}
+
+/// A write to one element, or to those of one kind, leaves the others as they
+/// were for the next procedure.
+#[test]
+fn issue_3563_elements_of_a_shared_array_are_apart() {
+    let source = |write: &str| {
+        format!(
+            "proc fill {{k}} {{\nupvar #0 st s; set l [gets stdin]; {write}\n}}\nproc use {{}} {{\nupvar #0 st s; eval list $s(ok)\n}}\nfill a\nuse\n"
+        )
+    };
+    for write in [
+        "append s(a) $l",
+        "lappend s(a) $l; array set s {b 1}",
+        "set s(msg,$k) $l",
+        "regexp {.*} $l s(a)",
+    ] {
+        check(&source(write), &[]);
+    }
+    for write in [
+        "set s($k) $l",
+        "set s(o$k) $l",
+        "array set s $l",
+        "append s(ok) $l",
+    ] {
+        check_line(&source(write), "5");
+    }
+}
+
+/// The array of a run-time name, as the `http` package keeps its state.
+#[test]
+fn issue_3563_a_value_stored_in_the_array_of_a_token_is_followed() {
+    let source = |element: &str| {
+        format!(
+            "proc fill t {{\nupvar #0 $t state; set state(body) [gets stdin]; set state(ok) list\n}}\nproc use t {{\nupvar #0 $t state; eval $state({element})\n}}\nfill A\nuse A\n"
+        )
+    };
+    check_line(&source("body"), "5");
+    check(&source("ok"), &[]);
+}
+
+/// The stored text is only what the pattern or the format lets through.
+#[test]
+fn issue_3474_a_number_or_an_offset_is_clean() {
+    for form in [
+        "scan $a %d b",
+        "regexp -indices {.*} $a b",
+        "binary scan $a c b",
+        "regexp {^\\d+$} $a b",
+        "regsub x abc $a c; set b [string length $c]",
+    ] {
+        check(
+            &format!("proc p {{}} {{\n gets stdin a\n set b 1\n {form}\n eval list $b\n}}\np\n"),
+            &[],
+        );
+    }
+}
+
+/// A write in one word leaves the taint of the others alone.
+#[test]
+fn issue_3533_a_write_beside_a_tainted_word_is_clean() {
+    let source = |form: &str| {
+        format!("proc g args {{}}\nproc p {{}} {{\n set d [gets stdin]; set n 0\n {form}\n}}\np\n")
+    };
+    for clean in [
+        "g $d [incr n 64]; eval list $n",
+        "g $d [incr n 64]; puts [expr {$n + 1}]",
+        "g [set n 1] $d; eval list $n",
+        "set l [list $d [incr n]]; eval list $n",
+        "lappend l $d [incr n]; eval list $n",
+        "set r [string length [set n 1]]; eval list $n",
+    ] {
+        check(&source(clean), &[]);
+    }
+    for tainted in [
+        "g $d [incr n 64]; eval $d",
+        "g $d [set n $d]; eval $n",
+        "set l [list $d [incr n]]; eval [lindex $l 0]",
+    ] {
+        check_line(&source(tainted), "4");
+    }
+}
+
+/// #3584: a write that keeps the old value keeps its taint, on each branch.
+#[test]
+fn an_append_on_every_branch_keeps_the_taint() {
+    for (form, tainted) in [
+        ("if {[pid]} {append b { }} else {append b { }}", true),
+        (
+            "switch -- [pid] {1 {append b { }} default {append b { }}}",
+            true,
+        ),
+        ("switch -- [pid] {1 {set b 1} default {set b 2}}", false),
+    ] {
+        let source = format!("proc p b {{\n {form}\n eval list $b; eval $b\n}}\np [gets stdin]\n");
+        assert_eq!(!t100(&source, "tcl8.6").is_empty(), tainted, "{source}");
+    }
+}
+
+/// A program whose `p` passes its tainted variable to `q` by name on line 4.
+fn by_name(body: &str, call: &str, variable: &str) -> String {
+    format!(
+        "proc q {{v}} {{upvar 1 $v x; {body}}}\nproc p {{}} {{\n set {variable} [gets stdin]\n \
+         {call}\n eval ${variable}\n}}\np\n"
+    )
+}
+
+#[test]
+fn issue_3629_a_variable_passed_by_name_keeps_its_taint() {
+    let calls = [
+        "q NAME",
+        "set r [q NAME]",
+        "puts [q NAME]",
+        "if 1 {q NAME}",
+        "set r [catch {q NAME}]",
+        "catch {q NAME}",
+        "set r [if 1 {q NAME}]",
+        "if {[q NAME] > 1} {puts 1}",
+        "foreach i [q NAME] {puts 1}",
+        "switch [q NAME] {1 {puts 1}}",
+    ];
+    for call in calls {
+        for name in ["a", "a(j)"] {
+            check_line(&by_name("list 1", &call.replace("NAME", name), name), "5");
+        }
+    }
+}
+
+#[test]
+fn issue_3629_a_procedure_that_may_keep_the_value_keeps_the_taint() {
+    let bodies = [
+        "if {[pid]} {set x list}",
+        "if {[pid]} return; set x list",
+        "append x { }",
+        "set y $x; set x $y",
+        "set x [gets stdin]",
+        "catch {foo; set x list}",
+        "catch {set x [foo]}",
+        "switch $v {b {set x list}}",
+        "regexp {.} $v x",
+        "if {[regexp {.} $v x]} {puts 1}",
+        "while {[pid] < 3} {set x list}",
+    ];
+    for body in bodies {
+        check_line(&by_name(body, "q a", "a"), "5");
+    }
+    for call in ["catch {q a}", "set r [if {[pid]} {q a}]"] {
+        check_line(&by_name("set x list", call, "a"), "5");
+    }
+    let unread = [
+        "proc q {} {upvar 1 a x; list 1}\nproc p {} {\n set a [gets stdin]; q; eval $a\n}\np\n",
+        "proc q {n v} {upvar $n $v x; set x list}\nproc p {} {\n set a [gets stdin]; q 1 a; eval $a\n}\np\n",
+        "proc q {v {w a}} {upvar 1 $w x; set x list}\nproc p {} {\n set a [gets stdin]; q b; eval $a\n}\np\n",
+    ];
+    for source in unread {
+        check_line(source, "3");
+    }
+}
+
+#[test]
+fn issue_3629_a_procedure_that_overwrites_the_value_ends_the_taint() {
+    let bodies = [
+        "set x list",
+        "if {[pid]} {set x 1} else {set x list}",
+        "if {[pid]} {error no}; set x list",
+        "if {[pid]} {return -code error no}; set x list",
+        "unset x; set x list",
+        "if {[pid]} {q x}; set x list",
+    ];
+    for body in bodies {
+        check(&by_name(body, "q a", "a"), &[]);
+    }
+    for call in ["set r [q a]", "if {[q a] eq {}} {puts 1}", "q a; q a"] {
+        check(&by_name("set x list", call, "a"), &[]);
+    }
+}
+
+#[test]
+fn a_procedure_stores_taint_in_the_variable_it_is_named() {
+    for (procedure, call) in [
+        ("proc q v {upvar 1 $v x; gets stdin x}", "q a"),
+        ("proc q {v s} {upvar 1 $v x; set x $s}", "q a $t"),
+        ("proc q {v w} {upvar 1 $v x $w y; set y $x}", "q t a"),
+        (
+            "proc r v {upvar 1 $v z; gets stdin z}; proc q v {upvar 1 $v x; r x}",
+            "q a",
+        ),
+    ] {
+        let source = format!(
+            "{procedure}\nproc p {{}} {{\n set t [gets stdin]; set a list\n {call}\n eval $a\n}}\np\n"
+        );
+        check_line(&source, "5");
+    }
+    let elements = "proc q v {upvar 1 $v x; set x(k) [gets stdin]; set x(j) list}\nproc p {} {\n q a\n eval $a(KEY)\n}\np\n";
+    check_line(&elements.replace("KEY", "k"), "4");
+    check(&elements.replace("KEY", "j"), &[]);
+}
+
+/// A word in braces is its own text, so `regexp` reads no option after it.
+#[test]
+fn a_pattern_in_braces_ends_the_options() {
+    let t102 = |source: &str| {
+        let output = Command::new(env!("CARGO_BIN_EXE_tcl"))
+            .args(["diag", "--json", "--source", source])
+            .output()
+            .expect("run tcl diag");
+        String::from_utf8_lossy(&output.stdout).contains("\"T102\"")
+    };
+    assert!(!t102("set t [gets stdin]\nregexp {[a-z]+} $t\n"));
+    assert!(!t102("set t [gets stdin]\nregsub -all {$x} $t {} u\n"));
+    assert!(t102("set t [gets stdin]\nregexp $t abc\n"));
+    assert!(t102("set t [gets stdin]\nregexp {-nocase} $t abc\n"));
+}
+
+/// `argv` there is the caller's variable, not the arguments of the program.
+#[test]
+fn a_local_named_like_a_special_variable_is_the_callers() {
+    let source = "proc q v {\n upvar 1 $v argv\n set argv [lrange $argv 1 end]\n}\nproc p args {\n q args\n eval $args\n}\np\n";
+    check(source, &[]);
+}
+
+/// An operand is judged by its own element, not by what another element holds.
+#[test]
+fn an_operand_is_not_blamed_for_another_element() {
+    let source = "proc w {t k} {\n upvar #0 $t state\n set state($k) [gets stdin]\n}\nproc r t {\n upvar #0 $t state\n if {$state(size) > 2} {puts big}\n}\nw a b\nr a\n";
+    check(source, &[]);
+    check_line(&source.replace("($k)", "(size)"), "7");
+}
+
+#[test]
+fn a_copy_of_a_shared_element_keeps_its_taint() {
+    let source = "proc w t {\n upvar #0 $t state\n set state(head) [gets stdin]\n}\nproc c t {\n upvar #0 $t state\n set state(code) [lindex $state(head) 0]\n}\nproc r t {\n upvar #0 $t state\n if {$state(code) > 2} {puts big}\n set y $state(head)\n eval $y\n}\nw a\nc a\nr a\n";
+    let found = t100(source, "tcl8.6");
+    let lines: Vec<_> = found.iter().filter_map(|at| at.split(':').next()).collect();
+    assert_eq!(lines, ["11", "13"]);
+}
+
+/// With a variable to fill, `gets` returns how many characters it read.
+#[test]
+fn the_count_gets_returns_is_clean() {
+    check("set n [gets stdin a]\nif {$n < 2} {puts short}\n", &[]);
+    check(
+        "while {[gets stdin a] >= 0} {\n puts -nonewline {}\n}\n",
+        &[],
+    );
+    check("set n [gets stdin a]\neval $a\n", &["2:6"]);
+    check_line("set n [gets stdin]\nif {$n < 2} {puts short}\n", "2");
+}
+
+/// The input may still reach an `eval` as a number, but no coercion misreads
+/// what an expression computed.
+#[test]
+fn a_computed_number_is_not_misread() {
+    let source = "set t [gets stdin]\nset n [expr {$t + 1}]\nif {$n > 2} {puts big}\n";
+    check_line(source, "2");
+    check(
+        "set t [gets stdin]\nset b [expr {[string length $t] > 2}]\nif {$b} {puts big}\n",
+        &[],
+    );
+}
+
+#[test]
+fn the_name_of_a_channel_is_clean() {
+    let source = "set f [open [gets stdin]]\nset g $f\neval $g\n";
+    let found = t100(source, "tcl8.6");
+    assert!(found.iter().all(|at| at.starts_with("1:")), "{found:?}");
+}
+
+/// Two elements with computed keys that end differently are never the same.
+#[test]
+fn an_element_with_a_computed_key_is_judged_by_how_it_ends() {
+    let source = "proc p t {\n set d($t,size) 1\n set d($t,line) [gets stdin]\n if {$d($t,size) > 2} {puts big}\n}\np a\n";
+    check(source, &[]);
+    check_line(&source.replace("$d($t,size)", "$d($t,line)"), "4");
+}
+
+/// tclsh 8.4.20 to 9.1.0 run the input in each warned case and print `clean`
+/// in each quiet one.
+#[test]
+fn issue_3095_the_later_of_two_writes_in_one_command_wins() {
+    let program =
+        |body: &str, read: &str| format!("proc p {{}} {{\n{body}\n eval ${read}\n}}\np\n");
+    let tainted = "[set a [gets stdin]]";
+    let clean = "[set a {puts clean}]";
+    check(&program(&format!(" list {tainted} {clean}"), "a"), &[]);
+    check_line(&program(&format!(" list {clean} {tainted}"), "a"), "3");
+    let linked = |words: &str| program(&format!(" upvar 0 x a; list {words}"), "x");
+    check(&linked(&format!("{tainted} {clean}")), &[]);
+    check_line(&linked(&format!("{clean} {tainted}")), "3");
+    check_line(&linked(&format!("{tainted} [upvar 0 y a]")), "3");
+}
+
+/// The peer chooses its address, whichever way the channel came here.
+#[test]
+fn the_name_of_a_peer_is_input() {
+    for command in ["fconfigure", "chan configure"] {
+        let source = |option: &str| {
+            format!(
+                "proc p s {{\n set a [{command} $s {option}]\n eval $a\n}}\nproc q s {{p $s}}\n"
+            )
+        };
+        check_line(&source("-peername"), "3");
+        assert!(t100(&source("-sockname"), "tcl8.6").is_empty(), "{command}");
+        assert!(
+            t100(&source("-peername idle"), "tcl8.6").is_empty(),
+            "{command}"
+        );
+    }
+}
+
+/// What the interpreter stores in a global comes with the link to it.
+#[test]
+fn a_procedure_that_links_the_environment_reads_input() {
+    let program = |body: &str| format!("proc p {{}} {{\n{body}\n eval $x\n}}\np\n");
+    for body in [
+        " global env; set x $env(A)",
+        " global env; if {[info exists env(A)]} {set x $env(A)}",
+        " global env; array set u [split $env(A) :]; set x $u(b)",
+        " global env; regexp {b(.*)} $env(A) all x",
+        " set x $::env(A)",
+        " upvar #0 env e; set x $e(A)",
+        " global argv; set x [lindex $argv 0]",
+        " global argv; other; set x $argv",
+        " upvar #0 argv x",
+    ] {
+        check_line(&program(body), "3");
+    }
+    for body in [
+        " global env; set env(A) list; set x $env(A)",
+        " set env(A) list; set x $env(A)",
+        " global tcl_version; set x $tcl_version",
+    ] {
+        check(&program(body), &[]);
+    }
+    let own = "namespace eval n {\n variable env; set env(A) list\n proc p {} {variable env; eval $env(A)}\n}\nn::p\n";
+    check(own, &[]);
+}
+
+/// A procedure reads no more of a shared array than the elements it names.
+#[test]
+fn a_shared_element_with_a_computed_key_is_judged_by_its_ends() {
+    let program = |stored: &str, read: &str| {
+        format!(
+            "proc fill t {{\n variable data; set data({stored}) [gets stdin]\n}}\n\
+             proc p t {{\n variable data; {read}\n}}\nfill 1\np 1\n"
+        )
+    };
+    for (stored, read) in [
+        ("$t,buffer", "eval $data($t,command)"),
+        ("buffer,$t", "eval $data(command,$t)"),
+        ("buffer", "eval $data($t,command)"),
+        ("$t,buffer", "eval $data(command)"),
+    ] {
+        check(&program(stored, read), &[]);
+    }
+    for (stored, read) in [
+        ("$t,buffer", "eval $data($t,buffer)"),
+        ("$t,buffer", "eval $data($t)"),
+        (
+            "$t,buffer",
+            "eval $data($t,command)\n eval $data($t,buffer)",
+        ),
+        ("buffer", "eval $data(${t}er)"),
+        ("$t", "eval $data($t,command)"),
+        ("$t,buffer", "eval [array get data]"),
+        // Named in another way too, the array may be read whole.
+        ("$t,buffer", "upvar 0 data d; eval $data($t,command)"),
+    ] {
+        let source = program(stored, read);
+        assert!(!t100(&source, "tcl8.6").is_empty(), "{source}");
+    }
+}
+
+/// `scan` without variables returns what it converts.
+#[test]
+fn a_scan_that_converts_to_numbers_is_clean() {
+    let program = |format: &str| format!("set x [scan [gets stdin] {format}]\neval $x\n");
+    for format in ["%x", "{%d %x}", "{%2d:%2d}", "%f", "%*s%d"] {
+        check(&program(format), &[]);
+    }
+    for format in ["%s", "{%d %s}", "{%[a-z ]}", "$format"] {
+        check_line(&program(format), "2");
+    }
+}
+
+#[test]
+fn a_text_that_is_replaced_whole_is_clean() {
+    check("regsub -all . $argv0 { } blank\neval $blank\n", &[]);
+    check_line("regsub -all b $argv0 { } blank\neval $blank\n", "2");
+}
+
+#[test]
+fn a_script_does_not_read_what_it_stores_later() {
+    check("eval $v\nset v [gets stdin]\neval $v\n", &["3:6"]);
+    // The callback runs while the script waits.
+    check_line(
+        "proc cb {} {set ::data [gets stdin]; set ::done 1}\nafter 0 cb\nvwait done\neval $data\n",
+        "4",
+    );
+}
+
+#[test]
+fn issue_3688_a_script_reads_what_a_procedure_left_by_name() {
+    let program = |body: &str| {
+        format!("proc q {{n}} {{upvar 1 $n v; {body}}}\nset a [gets stdin]\nq a\neval $a\n")
+    };
+    check(&program("set v list"), &[]);
+    for body in [
+        "if {[pid]} {set v list}",
+        "append v x",
+        "set v [gets stdin]",
+    ] {
+        check_line(&program(body), "4");
+    }
+    // Another procedure stores it too.
+    let stored = program("set v list; r") + "proc r {} {set ::a [gets stdin]}\n";
+    check_line(&stored, "4");
+}

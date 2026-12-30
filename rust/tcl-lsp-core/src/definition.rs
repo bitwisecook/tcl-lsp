@@ -880,15 +880,9 @@ fn instance_method_definition(
         )
     {
         let cursor = byte_offset_at(line_index, source, line, character);
-        if let Some(class_q) = enclosing_class_at(analysis, cursor) {
+        if let Some((class_q, bucket)) = self_dispatch_class_at(analysis, source, cursor) {
             return Some(method_dispatch_definition(
-                analysis,
-                source,
-                line_index,
-                class_q,
-                &method,
-                false,
-                MethodBucket::Instance,
+                analysis, source, line_index, class_q, &method, false, bucket,
             ));
         }
     }
@@ -1209,6 +1203,84 @@ pub(crate) fn enclosing_class_at(analysis: &AnalysisResult, offset: u32) -> Opti
         .map(|(name, _)| name.as_str())
 }
 
+/// The object whose own method, one that `oo::objdefine` gave it, has
+/// `offset` in its body.
+pub(crate) struct MethodOwner<'a> {
+    /// The receiver as `oo::objdefine` names it, and where.
+    pub(crate) receiver: &'a str,
+    pub(crate) offset: u32,
+    /// The object's class, or the class that the object is. `None` when
+    /// nothing proves it.
+    pub(crate) class: Option<(&'a str, MethodBucket)>,
+}
+
+/// The [`MethodOwner`] at `offset`. `None` outside such a method, and in the
+/// body of a class that the method creates.
+pub(crate) fn method_owner_at<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    offset: u32,
+) -> Option<MethodOwner<'a>> {
+    let width = |span: tcl_lexer::Span| span.end() - span.start();
+    let mut owners: Vec<_> = analysis
+        .object_methods
+        .iter()
+        .flat_map(|(key, records)| records.iter().map(move |record| (key.as_str(), record)))
+        .filter(|(_, record)| {
+            let body = record.def.body_span;
+            body.start() < offset && offset < body.end()
+        })
+        .collect();
+    let body = owners
+        .iter()
+        .map(|(_, record)| record.def.body_span)
+        .min_by_key(|body| width(*body))?;
+    if analysis.class_body_spans.iter().any(|(_, class)| {
+        class.start() < offset && offset < class.end() && width(*class) < width(body)
+    }) {
+        return None;
+    }
+    owners.retain(|(_, record)| record.def.body_span == body);
+    owners.sort_by_key(|(key, _)| *key);
+    let class_of = |&(key, record): &(&'a str, &'a tcl_compiler::analyser::ObjectMethodDef)| {
+        let at = record.objdefine_offset;
+        let is_dollar = source
+            .get(at as usize..)
+            .is_some_and(|rest| rest.starts_with('$'))
+            && !key.starts_with("::");
+        receiver_class_and_bucket_at(analysis, key, is_dollar, at)
+            .map(|(class, bucket)| (class.as_str(), bucket))
+    };
+    let (receiver, record) = *owners.first()?;
+    let class = class_of(owners.first()?).filter(|class| {
+        owners
+            .iter()
+            .all(|owner| class_of(owner).is_none_or(|other| other == *class))
+    });
+    Some(MethodOwner {
+        receiver,
+        offset: record.objdefine_offset,
+        class,
+    })
+}
+
+/// The class and method table that `my` at `offset` dispatches on: those of
+/// the object whose own method this is, else of the class around it.
+pub(crate) fn self_dispatch_class_at<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    offset: u32,
+) -> Option<(&'a str, MethodBucket)> {
+    method_owner_at(analysis, source, offset)
+        .and_then(|owner| owner.class)
+        .or_else(|| {
+            Some((
+                enclosing_class_at(analysis, offset)?,
+                MethodBucket::Instance,
+            ))
+        })
+}
+
 /// Which of a class's two method buckets a dispatch receiver reaches,
 /// consulted by [`method_dispatch_definition`] and,
 /// via [`receiver_method_bucket`], by every other consumer of
@@ -1340,13 +1412,16 @@ pub(crate) fn class_object_receiver_class(
 
 /// Whether `word` is a `TclOO` next-chain keyword (`next` / `nextto`) under
 /// `dialect` — a registry that predates `TclOO` answers `false`.
-fn is_next_chain_keyword_in(dialect: &'static tcl_dialect::DialectProfile, word: &str) -> bool {
+pub(crate) fn is_next_chain_keyword_in(
+    dialect: &'static tcl_dialect::DialectProfile,
+    word: &str,
+) -> bool {
     method_dispatch_keyword_in(dialect, word) == Some(tcl_registry::MethodDispatchKind::NextChain)
 }
 
 /// Whether a next-chain keyword names an explicit resume-from class in its
 /// first argument — `nextto`'s structural marker, an
-/// [`tcl_registry::ArgRole::Name`] at index 0 on the spec, which `next` does
+/// [`tcl_registry::ArgRole::CommandName`] at index 0 on the spec, which `next` does
 /// not declare. Distinguishing the two structurally rather than by name is
 /// what `TCLOO_NEXT_CHAIN`'s own documentation asks consumers to do.
 pub(crate) fn next_chain_names_a_target_in(
@@ -1356,7 +1431,7 @@ pub(crate) fn next_chain_names_a_target_in(
     method_dispatch_keyword_in(dialect, word) == Some(tcl_registry::MethodDispatchKind::NextChain)
         && crate::registry_for_dialect_profile(dialect)
             .get(word)
-            .is_some_and(|spec| spec.arg_role_at(0) == Some(tcl_registry::ArgRole::Name))
+            .is_some_and(|spec| spec.arg_role_at(0) == Some(tcl_registry::ArgRole::CommandName))
 }
 
 /// [`next_chain_names_a_target_in`] against the dialect-less plain-Tcl
@@ -1381,20 +1456,74 @@ fn next_dispatch_target(
     character: u32,
     keyword: &str,
 ) -> Option<tcl_lexer::Span> {
+    next_dispatch_member(analysis, source, line_index, (line, character), keyword)
+        .map(|(_, md)| md.name_span)
+}
+
+/// Whether the word at the cursor is `next` or `nextto`.
+#[must_use]
+pub fn is_next_chain_word(
+    source: &str,
+    line: u32,
+    character: u32,
+    dialect: &'static tcl_dialect::DialectProfile,
+) -> bool {
+    find_word_span_at_position(source, line, character)
+        .is_some_and(|(word, _, _)| is_next_chain_keyword_in(dialect, &word))
+}
+
+/// The class and the name of the member that `next` or `nextto` at the cursor
+/// calls. With the classes of other files in `analysis` the member may be
+/// written in one of those.
+#[must_use]
+pub fn next_member_at(
+    source: &str,
+    line: u32,
+    character: u32,
+    analysis: &AnalysisResult,
+) -> Option<(String, String)> {
+    let (word, _, _) = find_word_span_at_position(source, line, character)?;
+    if !is_next_chain_keyword_in(crate::profile_for_dialect(&analysis.dialect), &word) {
+        return None;
+    }
+    let line_index = LineIndex::new(source);
+    let (class, _) = next_dispatch_member(analysis, source, &line_index, (line, character), &word)?;
+    let cursor = byte_offset_at(&line_index, source, line, character);
+    let (_, member) = enclosing_method(analysis, cursor)?;
+    Some((class.to_owned(), member))
+}
+
+fn next_dispatch_member<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    line_index: &LineIndex,
+    (line, character): (u32, u32),
+    keyword: &str,
+) -> Option<(&'a str, &'a tcl_compiler::analyser::MethodDef)> {
     let cursor = byte_offset_at(line_index, source, line, character);
-    let (class_q, method) = enclosing_method(analysis, cursor)?;
-    let start_from: Option<String> = if next_chain_names_a_target(keyword) {
+    let target = if next_chain_names_a_target(keyword) {
         // Byte offset of the cursor within its line, so `word_after` can pick
         // the occurrence the cursor is on (not merely the first).
         let line_start = byte_offset_at(line_index, source, line, 0);
         let cursor_in_line = cursor.saturating_sub(line_start) as usize;
-        let target = word_after(source, line, cursor_in_line, keyword)?;
-        Some(canonicalise_class(analysis, &class_q, &target))
+        Some(word_after(source, line, cursor_in_line, keyword)?)
     } else {
         None
     };
-    let hierarchy = analysis.class_hierarchy();
-    let next_class = hierarchy.member_next_provider(
+    next_member(analysis, source, cursor, target.as_deref())
+}
+
+/// The member that `next` at `offset` calls, or `nextto TARGET`, with the
+/// class that provides it.
+pub(crate) fn next_member<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    offset: u32,
+    target: Option<&str>,
+) -> Option<(&'a str, &'a tcl_compiler::analyser::MethodDef)> {
+    let (class_q, method) = enclosing_method(analysis, offset)?;
+    let start_from = target.map(|target| canonicalise_class(analysis, &class_q, target));
+    let next_class = analysis.class_hierarchy().member_next_provider(
         &class_q,
         &method,
         &class_q,
@@ -1402,7 +1531,8 @@ fn next_dispatch_target(
         source,
     )?;
     let cd = analysis.all_classes.get(next_class)?;
-    tcl_compiler::analyser::class_hierarchy::class_member_def(cd, &method).map(|md| md.name_span)
+    let md = tcl_compiler::analyser::class_hierarchy::class_member_def(cd, &method)?;
+    Some((cd.qualified_name.as_str(), md))
 }
 
 /// The `(qualified_class, member_name)` whose member body contains the
@@ -1704,8 +1834,8 @@ fn receiver_binding_at<'a>(
 /// with the diagnostics (or with each other) about one document.
 /// A multi-class binding abstains: every consumer of this accessor edits or
 /// navigates, and a guess there is a wrong edit, not a missed one.
-/// A constructor substitution receiver resolves through
-/// [`constructed_instance_class`].
+/// A bracketed receiver resolves through [`constructed_instance_class`], or
+/// through what the call returns ([`returned_object_class`]).
 ///
 /// [`ObjectHandleFacts::by_scope`]: tcl_compiler::object_types::ObjectHandleFacts
 pub(crate) fn receiver_instance_class_at<'a>(
@@ -1724,6 +1854,12 @@ pub(crate) fn receiver_class_and_bucket_at<'a>(
     is_dollar: bool,
     offset: u32,
 ) -> Option<(&'a String, MethodBucket)> {
+    if is_dollar
+        && let Some(class) = lattice_singleton_class(analysis, receiver, offset)
+        && let Some((class, _)) = analysis.all_classes.get_key_value(class)
+    {
+        return Some((class, MethodBucket::Instance));
+    }
     if let Some(binding) = receiver_binding_at(analysis, receiver, is_dollar, offset) {
         return Some(binding);
     }
@@ -1731,8 +1867,82 @@ pub(crate) fn receiver_class_and_bucket_at<'a>(
         lattice_singleton_class(analysis, receiver, offset)
     } else {
         constructed_instance_class(analysis, receiver, offset)
+            .or_else(|| returned_object_class(analysis, receiver, offset))
     }?;
     Some((class, MethodBucket::Instance))
+}
+
+/// The class of the object that the call `[head word …]` returns at `offset`,
+/// when every value it can return is an instance of one class this document
+/// records: a procedure (`[make] m`), a class method (`[C make] m`), or a
+/// method of an object (`[$o next] m`, `[[C new] next] m`).
+pub(crate) fn returned_object_class<'a>(
+    analysis: &'a AnalysisResult,
+    receiver: &str,
+    offset: u32,
+) -> Option<&'a String> {
+    let config = dialect_config(analysis);
+    let (head, words) =
+        tcl_compiler::value_shapes::parse_command_substitution_with_config(receiver, config)?;
+    let facts = &analysis.object_handle_facts;
+    let recorded = |class: &str| {
+        analysis
+            .all_classes
+            .get_key_value(class)
+            .map(|(key, _)| key)
+    };
+    let binding = if let Some(var) = tcl_lexer::whole_var_ref(&head, config) {
+        let name = tcl_syntax::naming::var_reference(&head);
+        (!name.is_empty() && var.index.is_none())
+            .then(|| receiver_class_and_bucket_at(analysis, name, true, offset))?
+    } else {
+        let namespace = namespace_context_at(
+            &analysis.global_scope,
+            offset,
+            &analysis.namespace_overrides,
+        );
+        if let Some(proc) = proc_visible_from_namespace(analysis, &namespace, &head) {
+            let settled = matches!(
+                slot_retirement_at(analysis, &proc.qualified_name, offset),
+                SlotRetirement::None
+            ) && !rebinding_in_effect_at(analysis, &proc.qualified_name, offset);
+            return settled
+                .then(|| facts.returns_object.get(&proc.qualified_name))?
+                .and_then(|class| recorded(class));
+        }
+        if let Some(class) = object_of_another_file(analysis, &namespace, &head) {
+            return recorded(class);
+        }
+        receiver_class_and_bucket_at(analysis, &head, false, offset)
+    };
+    let (class, bucket) = binding?;
+    let classes = tcl_compiler::object_types::method_result_classes(
+        facts,
+        analysis.class_hierarchy(),
+        (class, bucket),
+        words.first()?,
+    );
+    let mut classes = classes.iter();
+    match (classes.next(), classes.next()) {
+        (Some(class), None) => recorded(class),
+        _ => None,
+    }
+}
+
+/// The class of the object that the procedure `word`, which another file
+/// defines, returns when it is called from `namespace`.
+fn object_of_another_file<'a>(
+    analysis: &'a AnalysisResult,
+    namespace: &str,
+    word: &str,
+) -> Option<&'a String> {
+    let path = analysis
+        .namespace_paths
+        .get(namespace)
+        .map_or(&[][..], Vec::as_slice);
+    tcl_syntax::naming::command_resolution_candidates(namespace, path, word)
+        .iter()
+        .find_map(|name| analysis.object_handle_facts.returns_object.get(name))
 }
 
 /// The class whose new instance the constructor substitution `receiver`
@@ -1953,7 +2163,11 @@ fn slot_retirement_at(analysis: &AnalysisResult, candidate: &str, call_off: u32)
 /// Whether `written`'s command slot holds a `rename` / `interp alias`
 /// binding in effect at `cursor_off`, so the name exists there whether or not
 /// [`command_indirection`] can follow it.
-fn rebinding_in_effect_at(analysis: &AnalysisResult, written: &str, cursor_off: u32) -> bool {
+pub(crate) fn rebinding_in_effect_at(
+    analysis: &AnalysisResult,
+    written: &str,
+    cursor_off: u32,
+) -> bool {
     let key = tcl_syntax::naming::normalise_qualified_name(written);
     analysis
         .rename_offsets
@@ -3063,24 +3277,28 @@ pub fn qualified_variable_cell_at(
 /// same variable resolves correctly. Instead this walks every scope in
 /// the whole tree unconditionally, checking each `VarDef`'s own
 /// `definition_span` and every span in `references` for byte-offset
-/// containment. This is safe without any scope-visibility filtering: a
-/// byte-offset span match is unambiguous by construction (no two distinct
-/// declaration/write occurrences in a file share a byte range), unlike a
-/// *name*-based lookup which would need scope-aware disambiguation.
+/// containment. This needs no scope-visibility filtering, unlike a
+/// *name*-based lookup.
+///
+/// `dict with d {…}` declares a variable for each key of `d`, all at the word
+/// `d`. The variable that is used at that word, `d` itself, comes first.
 pub(crate) fn var_def_at_declaration_offset(
     scope: &tcl_compiler::analyser::Scope,
     byte_offset: u32,
 ) -> Option<&tcl_compiler::analyser::VarDef> {
     let contains = |span: tcl_lexer::Span| span.start() <= byte_offset && byte_offset < span.end();
-    for v in scope.variables.values() {
-        if contains(v.definition_span) || v.references.iter().any(|&r| contains(r)) {
-            return Some(v);
-        }
-    }
+    let is_used = |v: &tcl_compiler::analyser::VarDef| v.references.iter().any(|&r| contains(r));
     scope
-        .children
-        .iter()
-        .find_map(|child| var_def_at_declaration_offset(child, byte_offset))
+        .variables
+        .values()
+        .filter(|v| contains(v.definition_span) || is_used(v))
+        .min_by_key(|v| (!is_used(v), v.name.as_str()))
+        .or_else(|| {
+            scope
+                .children
+                .iter()
+                .find_map(|child| var_def_at_declaration_offset(child, byte_offset))
+        })
 }
 
 /// The [`VarDef`](tcl_compiler::analyser::VarDef) a `$name` **read** at

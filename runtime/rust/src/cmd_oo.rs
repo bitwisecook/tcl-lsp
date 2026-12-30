@@ -507,7 +507,7 @@ pub fn install(interp: &mut Interp) {
         }
     }
     // Bootstrap needs the namespace frames before scripts use release tables.
-    let _ = interp.ns_eval(b"::oo", b"");
+    let _ = interp.ns_eval(b"::oo", b"", &[]);
     interp.write_tcloo_versions();
     slots::install(interp);
     metaclasses::install(interp);

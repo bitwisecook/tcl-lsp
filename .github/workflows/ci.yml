@@ -3140,6 +3140,25 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      # Nothing else in CI runs `file` on Windows, whose rules for directories
+      # and read-only files Wine only partly has. After the upload, and never
+      # for a tag, so that release legs stay as they are.
+      - name: Test the runtimes' file commands on Windows
+        if: >-
+          github.event_name == 'workflow_dispatch' && inputs.native_release_build_proof &&
+          !startsWith(github.ref, 'refs/tags/v') &&
+          matrix.platform.id == 'win32-x64' && matrix.program.id == 'tcl'
+        env:
+          TARGET: ${{ matrix.platform.target }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          status=0
+          cargo test --locked -p tcl-vm-cli --test file_commands --target "$TARGET" || status=$?
+          cargo test --locked --manifest-path runtime/rust/Cargo.toml \
+            --test file_commands --target "$TARGET" || status=$?
+          exit "$status"
+
   # The per-architecture ELF gates above catch ABI drift at the producer. This
   # fan-in repeats them over the uploaded release bytes, then starts the exact
   # x86_64 server across a compact matrix of maintained glibc distributions.

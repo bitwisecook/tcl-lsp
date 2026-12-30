@@ -3827,6 +3827,57 @@ fn w210_a_package_command_may_set_the_name_it_is_given_3514() {
     }
 }
 
+/// A computed word given to a package's command says nothing about a variable
+/// whose name the file also spells elsewhere, here as a parameter (#3675).
+#[test]
+fn a_computed_word_for_a_package_command_hides_no_unset_or_unused_variable() {
+    let source = "proc a {html total} {return $html$total}\n\
+                  proc p {html} {\n    htmlparse::parse -cmd list $html\n    puts $total\n}\n\
+                  proc q {html} {\n    set total 1\n    htmlparse::parse -cmd list $html\n}\n";
+    let mut found = diagnostics_at(source, "tcl8.6", &["W210", "W211"]);
+    found.retain(|(_, _, code)| code == "W210" || code == "W211");
+    let codes: Vec<_> = found.iter().map(|(_, _, code)| code.as_str()).collect();
+    assert_eq!(codes, ["W210", "W211"], "{found:?}");
+}
+
+/// An `unset` in a nested script after `dict with` or `dict update` takes the
+/// variable away again; a later dictionary command may set it once more.
+#[test]
+fn w210_an_unset_in_a_nested_script_follows_a_dictionary_command() {
+    let mut cases = Vec::new();
+    for writer in ["dict with d {}", "dict update d x x {}"] {
+        for unset in [
+            "catch {unset x}",
+            "if {[llength $d] > 1} {unset x}",
+            "try {unset x} finally {}",
+            "switch -- 1 {1 {unset x}}",
+            "foreach i {1} {unset x}",
+        ] {
+            let program = |body: &str| format!("proc p {{d}} {{\n    {body}\n}}\np {{x 1}}\n");
+            cases.push((
+                program(&format!("{writer}\n    {unset}\n    puts $x")),
+                true,
+            ));
+            let again =
+                format!("set e $d\n    {writer}\n    {unset}\n    dict with e {{}}\n    puts $x");
+            cases.push((program(&again), false));
+        }
+    }
+    for (source, unset) in &cases {
+        let found = w210_positions(source, "tcl8.6");
+        assert_eq!(!found.is_empty(), *unset, "{source}");
+    }
+    for (series, tclsh) in tclshs_from("8.6") {
+        for (source, unset) in &cases {
+            let run = common::run_tclsh_file(std::path::Path::new(&tclsh), source)
+                .expect("run the control");
+            let error = String::from_utf8_lossy(&run.stderr).into_owned();
+            let missing = error.contains("can't read \"x\"");
+            assert_eq!(missing, *unset, "tclsh{series}: {source}{error}");
+        }
+    }
+}
+
 /// #3228: a helper binds the name it is given where its other path raises, or
 /// where only a loop that makes no pass leaves it unset.
 #[test]

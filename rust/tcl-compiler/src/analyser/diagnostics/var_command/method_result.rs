@@ -31,6 +31,8 @@ use std::collections::{HashMap, HashSet};
 
 use crate::analyser::class_hierarchy::{ClassHierarchy, MethodBucket};
 use crate::analyser::state::{Analyser, CmdCommandSite};
+use crate::object_types::method_result_classes;
+use crate::value_shapes::parse_command_substitution_with_config;
 use tcl_registry::Traits;
 
 /// What a `[head word …]` substitution is, when it calls a method.
@@ -62,119 +64,96 @@ impl Analyser {
     }
 
     /// Classify `[head args…]` as a method call: `$var m …` on a variable
-    /// typed as an instance of a live class, or `Cls m …` on a live class
-    /// object (constructors are typed by `cmd_head_return_type` first).
+    /// typed as an instance of a live class, `[…] m …` on the object that a
+    /// nested call returns, or `Cls m …` on a live class object (constructors
+    /// are typed by `cmd_head_return_type` first).
     pub(super) fn method_call_result(
         &self,
         (head, args, off): (&str, &[&str], u32),
-        cu: &crate::compilation_unit::CompilationUnit,
+        registry: &tcl_registry::CommandRegistry,
         all_object_types: &HashMap<String, HashSet<String>>,
         hierarchy: Option<&ClassHierarchy>,
     ) -> MethodCallResult {
         let Some(method) = args.first().copied() else {
             return MethodCallResult::NotAMethodCall;
         };
-        if head.starts_with('$') {
-            // Only one whole scalar reference names a typed receiver.
-            let Some(var) = tcl_lexer::whole_var_ref(head, self.lexer_config())
-                .filter(|extent| extent.index.is_none())
-                .map(|extent| extent.name_in(head))
-            else {
-                return MethodCallResult::NotAMethodCall;
-            };
-            let classes: HashSet<String> = all_object_types
-                .get(var)
-                .into_iter()
-                .chain(self.result.object_handle_facts.classes_in_scope(off, var))
-                .flatten()
-                .filter(|cls| self.class_live_by_name_for_call(cls, off))
-                .map(|cls| self.canonicalise_class_name(cls))
-                .collect();
-            if classes.is_empty() {
-                return MethodCallResult::NotAMethodCall;
-            }
-            let mut result = None;
-            for class_q in &classes {
-                let typed = hierarchy.and_then(|h| {
-                    let (provider, _) =
-                        h.dispatch_provider(class_q, method, true, MethodBucket::Instance)?;
-                    self.method_returned_class(cu, (provider, method), None, off)
-                });
-                match (typed, &result) {
-                    (None, _) => return MethodCallResult::Unknown,
-                    (Some(t), None) => result = Some(t),
-                    (Some(t), Some(prev)) if t != *prev => return MethodCallResult::Unknown,
-                    (Some(_), Some(_)) => {}
+        let (receivers, bucket) = if head.starts_with('$') {
+            let classes = self.variable_receiver_classes(head, off, all_object_types);
+            (classes, MethodBucket::Instance)
+        } else if let Some((inner, words)) =
+            parse_command_substitution_with_config(head, self.lexer_config())
+        {
+            let words: Vec<&str> = words.iter().map(String::as_str).collect();
+            let made = self.cmd_head_return_type(&inner, &words, off, registry);
+            let class = if let Some(class) = made.class_name() {
+                self.canonicalise_class_name(class)
+            } else {
+                let inner = (inner.as_str(), words.as_slice(), off);
+                match self.method_call_result(inner, registry, all_object_types, hierarchy) {
+                    MethodCallResult::Object(class) => class,
+                    other => return other,
                 }
-            }
-            return result.map_or(MethodCallResult::Unknown, MethodCallResult::Object);
-        }
-        let class_q = self.canonicalise_class_name(head);
-        if !(self.class_live_for_call(&class_q, off) || self.class_live_for_call(head, off)) {
+            };
+            (HashSet::from([class]), MethodBucket::Instance)
+        } else {
+            let class_q = self.canonicalise_class_name(head);
+            let live =
+                self.class_live_for_call(&class_q, off) || self.class_live_for_call(head, off);
+            (
+                live.then_some(class_q).into_iter().collect(),
+                MethodBucket::Class,
+            )
+        };
+        if receivers.is_empty() {
             return MethodCallResult::NotAMethodCall;
         }
-        hierarchy
-            .and_then(|h| {
-                let (provider, _) =
-                    h.dispatch_provider(&class_q, method, true, MethodBucket::Class)?;
-                self.method_returned_class(cu, (provider, method), Some(&class_q), off)
-            })
-            .map_or(MethodCallResult::Unknown, MethodCallResult::Object)
+        let Some(hierarchy) = hierarchy else {
+            return MethodCallResult::Unknown;
+        };
+        let mut result: Option<String> = None;
+        for receiver in &receivers {
+            let classes = method_result_classes(
+                &self.result.object_handle_facts,
+                hierarchy,
+                (receiver, bucket),
+                method,
+            );
+            let mut classes = classes.into_iter();
+            let (Some(class), None) = (classes.next(), classes.next()) else {
+                return MethodCallResult::Unknown;
+            };
+            // The method runs at the call, so the class must be live there.
+            if !self.class_live_by_name_for_call(&class, off)
+                || result.as_ref().is_some_and(|other| *other != class)
+            {
+                return MethodCallResult::Unknown;
+            }
+            result = Some(class);
+        }
+        result.map_or(MethodCallResult::Unknown, MethodCallResult::Object)
     }
 
-    /// The class every `return` of `provider`'s method `method` produces an
-    /// instance of: `[Cls new]` / `[Cls create name]` for a live class, or —
-    /// in a class-side method, where `my` is the receiving class object
-    /// `receiver_class` — `[my new]` / `[my create name]`. `None` when any
-    /// return is anything else, the returns disagree, or the method was
-    /// redefined (which body runs is not known). `off` is the call site.
-    fn method_returned_class(
+    /// The live classes of a `$var` receiver. Only one whole scalar reference
+    /// names a typed receiver.
+    fn variable_receiver_classes(
         &self,
-        cu: &crate::compilation_unit::CompilationUnit,
-        (provider, method): (&str, &str),
-        receiver_class: Option<&str>,
+        head: &str,
         off: u32,
-    ) -> Option<String> {
-        let key = format!("{provider}::{method}");
-        let def = cu.ir_module.methods.get(&key)?;
-        let class_side = def.kind == crate::ir::MethodKind::ClassMethod;
-        if class_side != receiver_class.is_some()
-            || cu.ir_module.redefined_methods.contains_key(&key)
-        {
-            return None;
-        }
-        let fu = cu.methods.get(&key)?;
-        let returns = super::return_values_of(&fu.cfg);
-        let mut out: Option<String> = None;
-        if returns.is_empty() {
-            return None;
-        }
-        for rv in &returns {
-            let (head, words) = crate::value_shapes::parse_command_substitution_with_config(
-                rv.trim(),
-                self.lexer_config(),
-            )?;
-            let word = words.first()?;
-            let class_q = if self.head_is_self_dispatch_keyword(&head) {
-                receiver_class?.to_string()
-            } else {
-                // The method runs at the call, so the class must be live
-                // there.
-                let q = self.canonicalise_class_name(&head);
-                if !(self.class_live_for_call(&q, off) || self.class_live_for_call(&head, off)) {
-                    return None;
-                }
-                q
-            };
-            if !self.class_command_constructs_with(&class_q, word) {
-                return None;
-            }
-            match &out {
-                None => out = Some(class_q),
-                Some(prev) if *prev != class_q => return None,
-                Some(_) => {}
-            }
-        }
-        out
+        all_object_types: &HashMap<String, HashSet<String>>,
+    ) -> HashSet<String> {
+        let Some(var) = tcl_lexer::whole_var_ref(head, self.lexer_config())
+            .filter(|extent| extent.index.is_none())
+            .map(|extent| extent.name_in(head))
+        else {
+            return HashSet::new();
+        };
+        all_object_types
+            .get(var)
+            .into_iter()
+            .chain(self.result.object_handle_facts.classes_in_scope(off, var))
+            .flatten()
+            .filter(|cls| self.class_live_by_name_for_call(cls, off))
+            .map(|cls| self.canonicalise_class_name(cls))
+            .collect()
     }
 }

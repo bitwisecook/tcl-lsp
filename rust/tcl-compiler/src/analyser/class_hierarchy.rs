@@ -753,7 +753,8 @@ impl ClassHierarchy {
 /// `"\"\""` — no non-empty content is ever pair-shaped like that (a
 /// single-inner-character body such as `{x}` slices to `"{x"`, not `"{}"`)
 /// — a cheap, unambiguous string-equality test rather than re-parsing.
-pub(in crate::analyser) fn is_empty_method_body(source: &str, body_span: tcl_lexer::Span) -> bool {
+#[must_use]
+pub fn is_empty_method_body(source: &str, body_span: tcl_lexer::Span) -> bool {
     let start = body_span.start() as usize;
     let end = body_span.end() as usize;
     matches!(source.get(start..end), Some("{}" | "[]" | "\"\""))

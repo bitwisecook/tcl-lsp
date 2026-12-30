@@ -4340,6 +4340,13 @@ impl<'r> Lowerer<'r> {
         }
     }
 
+    /// The commands of the braced block that is the second word of `seg`.
+    fn block_segments(&self, seg: &SegmentedCommand) -> Vec<SegmentedCommand> {
+        let block = seg.argv[1];
+        let offset = block.span.start() + u32::from(block.content_offset);
+        segment_commands_with_offset_and_config(&seg.texts[1], offset, self.config)
+    }
+
     /// The per-segment member walk behind [`Self::extract_definer_members`],
     /// factored out so a wrapper's block form (`self { … }` /
     /// `private { … }`) can recurse into its nested definition script with
@@ -4398,13 +4405,7 @@ impl<'r> Lowerer<'r> {
                     {
                         // `self { … }` / `private { … }` — a nested
                         // definition script with the same member grammar.
-                        let block_tok = seg.argv[1];
-                        let off = block_tok.span.start() + u32::from(block_tok.content_offset);
-                        let sub = segment_commands_with_offset_and_config(
-                            &seg.texts[1],
-                            off,
-                            self.config,
-                        );
+                        let sub = self.block_segments(seg);
                         // A block whose wrapper moves its members off the
                         // instances (`self { variable v }`) declares
                         // per-class-object state, not instance state; keep
