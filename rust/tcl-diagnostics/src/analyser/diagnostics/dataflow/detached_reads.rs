@@ -36,7 +36,7 @@ use tcl_source::segment::SegmentedCommand;
 use tcl_syntax::naming::is_qualified;
 
 use super::handed_scripts::words_of;
-use super::relayed_scripts::Relayed;
+use super::relayed_scripts::{NeverRun, Relayed};
 use super::spelled_reads::{
     SpelledReads, commands, scripts_in_frame, spelled_names, variable_base,
 };
@@ -64,7 +64,10 @@ struct Place {
 impl Analyser {
     /// Reports the names that no text of the document sets, read in a script
     /// that a caught one runs in another frame or later.
-    pub(in crate::analyser) fn emit_reads_in_detached_scripts(&mut self) {
+    pub(in crate::analyser) fn emit_reads_in_detached_scripts(
+        &mut self,
+        cu: &tcl_unit::api::CompilationUnit,
+    ) {
         let mut reads = Vec::new();
         let source = std::sync::Arc::clone(&self.source);
         let top = Place {
@@ -72,7 +75,10 @@ impl Analyser {
             depth: 0,
             caught: false,
         };
-        self.collect_detached(&source, top, &mut reads);
+        self.collect_detached(&source, top, &NeverRun::of(cu), &mut reads);
+        if reads.is_empty() || self.sets_a_computed_name() {
+            return;
+        }
         for Read {
             name,
             span: read,
@@ -161,7 +167,13 @@ impl Analyser {
             })
     }
 
-    fn collect_detached(&self, script: &str, place: Place, reads: &mut Vec<Read>) {
+    fn collect_detached(
+        &self,
+        script: &str,
+        place: Place,
+        never_run: &NeverRun,
+        reads: &mut Vec<Read>,
+    ) {
         if MAX_BRACKET_TEXT_DEPTH.exceeded(place.depth) {
             return;
         }
@@ -174,7 +186,7 @@ impl Analyser {
             let words: Vec<&str> = args.iter().map(String::as_str).collect();
             if self.procedures_called(head).next().is_some() {
                 if !place.caught {
-                    self.reads_relayed(&command, place.at, reads);
+                    self.reads_relayed(&command, place.at, never_run, reads);
                 }
                 continue;
             }
@@ -202,17 +214,23 @@ impl Analyser {
                     depth: place.depth + 1,
                     caught: !defines && !detached && (place.caught || catches),
                 };
-                self.collect_detached(text, inner, reads);
+                self.collect_detached(text, inner, never_run, reads);
             }
         }
     }
 
     /// The reads in the scripts that a procedure runs for its caller.
-    fn reads_relayed(&self, command: &SegmentedCommand, at: u32, reads: &mut Vec<Read>) {
+    fn reads_relayed(
+        &self,
+        command: &SegmentedCommand,
+        at: u32,
+        never_run: &NeverRun,
+        reads: &mut Vec<Read>,
+    ) {
         let Some((head, args)) = command.texts.split_first() else {
             return;
         };
-        let Some(uses) = self.relayed_arguments(head, args.len()) else {
+        let Some(uses) = self.relayed_arguments(head, args.len(), never_run) else {
             return;
         };
         let words = || command.argv[1..].iter().zip(args).zip(&uses);

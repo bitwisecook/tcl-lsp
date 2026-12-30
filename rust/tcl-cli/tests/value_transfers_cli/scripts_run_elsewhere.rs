@@ -99,6 +99,35 @@ fn w210_a_script_that_a_procedure_runs_for_its_caller() {
 }
 
 #[test]
+fn w210_a_script_that_a_procedure_never_runs() {
+    check(
+        "8.4",
+        &[
+            "proc w s {if {0} {uplevel 1 $s}}\nw {puts $x}",
+            "proc w s {if {1} {} else {uplevel 1 $s}}\nw {puts $x}",
+            "proc w s {while {0} {uplevel 1 $s}}\nw {puts $x}",
+            "proc w s {return; uplevel 1 $s}\nw {puts $x}",
+            "proc v s {uplevel 1 $s}\nproc w s {if {0} {v $s}}\nw {puts $x}",
+            "proc w s {if {1} {uplevel 1 $s}}\nw {puts §$x}",
+            "proc w s {if {0} {error a}; uplevel 1 $s}\nw {puts §$x}",
+        ],
+    );
+}
+
+#[test]
+fn w210_a_detached_script_after_a_write_through_a_computed_name() {
+    check_reported(
+        &RELEASES,
+        &[
+            "set n [format %c 120]\nset $n 1\nafter 0 {puts $x}",
+            "set n [format %c 120]\nset $n 1\ncatch {uplevel #0 {puts $x}}",
+            "array set [format %c 120] {a 1}\nafter 0 {puts $x(a)}",
+            "set n [format %c 120]\nputs $n\nafter 0 {puts §$x}",
+        ],
+    );
+}
+
+#[test]
 fn w210_a_loop_whose_condition_calls_a_procedure() {
     check(
         "8.4",

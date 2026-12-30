@@ -327,7 +327,6 @@ impl Analyser {
             return;
         }
         self.emit_cfg_ssa_diagnostics(source);
-        self.emit_reads_in_detached_scripts();
         trace_phase("cfg-ssa");
         if checkpoint(AnalysisCheckpoint::Diagnostics) {
             return;

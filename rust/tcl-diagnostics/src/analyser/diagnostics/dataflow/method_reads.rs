@@ -244,6 +244,13 @@ impl Analyser {
         })
     }
 
+    /// Whether the document sets a variable whose name it computes.
+    pub(super) fn sets_a_computed_name(&self) -> bool {
+        self.any_command(&self.source, true, 0, &|command| {
+            self.writes_computed_name(command)
+        })
+    }
+
     /// Whether the call sets a variable whose name it computes.
     fn writes_computed_name(&self, command: &SegmentedCommand) -> bool {
         let Some((head, args)) = command.texts.split_first() else {

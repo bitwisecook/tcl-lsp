@@ -470,6 +470,7 @@ impl Analyser {
         // freshly-built unit.
         if let Some(cu) = self.cu_override.take() {
             self.emit_cfg_ssa_diagnostics_with_cu(cu.as_unit(), registry.facts());
+            self.emit_reads_in_detached_scripts(cu.as_unit());
             return;
         }
         // The actual input clone retains the same immutable generation across
@@ -521,6 +522,7 @@ impl Analyser {
             )
             .with_interprocedural(registry.facts(), dialect_opt);
             self.emit_cfg_ssa_diagnostics_with_cu(&cu, registry.facts());
+            self.emit_reads_in_detached_scripts(&cu);
         }));
     }
 
