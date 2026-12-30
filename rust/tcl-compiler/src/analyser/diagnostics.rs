@@ -987,6 +987,15 @@ impl Analyser {
             &function_unit.cfg,
             scan_registry,
         );
+        let params: HashSet<&str> = frame
+            .procedure()
+            .map_or_default(|p| p.params.iter().map(String::as_str).collect());
+        let read_aliases = dataflow::same_frame_links::without_unset_links(
+            observed.scope_aliases(),
+            function_unit,
+            |name| params.contains(name) || extra_known_defined.contains(name),
+            scan_registry,
+        );
         let mut textually_referenced =
             crate::optimiser::elimination::collect_textual_var_references(
                 &self.source,
@@ -1063,10 +1072,10 @@ impl Analyser {
             },
             global_aliases: &global_aliases,
             defined_vars: &defined,
-            scope_aliases: observed.scope_aliases(),
+            scope_aliases: &read_aliases,
             extra_known_defined,
             guards,
-            params: ir_proc.map_or_default(|p| p.params.iter().map(String::as_str).collect()),
+            params,
             considered: &considered,
             supp: &supp,
             unseen: w210_unseen(function_unit, &considered, initial_global),

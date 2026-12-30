@@ -911,6 +911,7 @@ impl<'a> CfgBuilder<'a> {
                 registry: self.registry,
                 declared: &self.command_bindings.declared_frame_effects(),
                 global_frame: !self.is_proc_body,
+                links: None,
             },
             self.config,
         );
@@ -970,6 +971,7 @@ impl<'a> CfgBuilder<'a> {
                     registry: self.registry,
                     declared: &self.command_bindings.declared_frame_effects(),
                     global_frame: !self.is_proc_body,
+                    links: None,
                 },
                 self.config,
             );
@@ -3682,6 +3684,7 @@ impl<'a> CfgBuilder<'a> {
             registry: self.registry,
             declared: &self.command_bindings.declared_frame_effects(),
             global_frame: !self.is_proc_body,
+            links: None,
         };
         let barrier = crate::dynamic_names::binder_words_barrier(stmt, commands, self.config);
         let mut scanner = crate::var_refs::VarReferenceScanner::with_config(

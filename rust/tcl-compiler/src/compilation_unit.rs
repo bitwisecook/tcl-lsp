@@ -466,6 +466,7 @@ pub struct FunctionUnit {
 /// grammar for a pack-layered registry or `tk`.
 fn frame_facts(
     cfg: &CfgFunction,
+    ssa: &SsaFunction,
     registry: &CommandRegistry,
     config: tcl_lexer::LexerConfig,
 ) -> (
@@ -479,15 +480,21 @@ fn frame_facts(
         config,
     );
     let barrier = own.union(cfg.caller_frame_barrier);
+    let written = if own.writes {
+        crate::computed_links::LinkedWrites::of(cfg, ssa, registry, config)
+    } else {
+        crate::computed_links::LinkedWrites::default()
+    };
     let unseen = crate::unseen_effects::UnseenEffects::build(
         cfg,
         registry,
         barrier,
         crate::unseen_effects::UnspelledWrites {
-            anywhere: own.writes
+            anywhere: written.directly
                 || cfg.caller_frame_unspelled_writes
                 || !cfg.opaque_scripts.is_empty(),
-            elsewhere: own.writes || cfg.caller_frame_unspelled_writes,
+            elsewhere: written.directly || cfg.caller_frame_unspelled_writes,
+            through_links: written.sites,
         },
     );
     (barrier, unseen)
@@ -990,7 +997,7 @@ impl FunctionUnit {
         // chokepoint — so O100 / O101 / branch folds never propagate a value
         // across the barrier. A dynamic *read* only observes, so it leaves
         // the value lattice alone.
-        let (dynamic_names, unseen_effects) = frame_facts(&cfg, registry, config);
+        let (dynamic_names, unseen_effects) = frame_facts(&cfg, &ssa, registry, config);
         let solve = crate::sccp::SolveInputs {
             cfg: &cfg,
             ssa: &ssa,
