@@ -425,3 +425,17 @@ fn a_test_in_a_file_without_the_import_runs_its_body() {
         refused(program, "w", place);
     }
 }
+
+#[test]
+fn a_variable_beside_a_comparison_with_a_class_is_renamed() {
+    becomes(
+        "oo::class create C {method m {x} {\n set |kind a\n if {[self class] eq $kind} {puts $x}\n}}\n[C new] m b\n",
+        "w",
+        "oo::class create C {method m {x} {\n set w a\n if {[self class] eq $w} {puts $x}\n}}\n[C new] m b\n",
+    );
+    becomes(
+        "oo::class create C {method m {} {\n set |mode {}\n set d {mode a}\n puts [string equal [self class] $d]$mode\n}}\n[C new] m\n",
+        "w",
+        "oo::class create C {method m {} {\n set w {}\n set d {mode a}\n puts [string equal [self class] $d]$w\n}}\n[C new] m\n",
+    );
+}

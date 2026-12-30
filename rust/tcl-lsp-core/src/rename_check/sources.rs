@@ -191,8 +191,7 @@ impl<'p> Flow<'p, '_> {
             return true;
         }
         if scope == TOP {
-            return self.shared.contains(tail)
-                || self.linked.contains(&(TOP, tail.to_owned()));
+            return self.shared.contains(tail) || self.linked.contains(&(TOP, tail.to_owned()));
         }
         let analysis = self.program.files[file].document.analysis;
         let is_member = def::enclosing_class_at(analysis, offset).is_some_and(|class| {

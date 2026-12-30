@@ -575,7 +575,8 @@ impl<'p, 'a> Flow<'p, 'a> {
     /// Whether the text at `offset` can be compared with a name that the
     /// language tells the program, such as the running method's.
     pub(super) fn is_compared(&self, file: usize, offset: u32) -> bool {
-        if self.told.is_empty() {
+        let is_told = matches!(self.program.target.kind, Kind::Class(_) | Kind::Method(_));
+        if !is_told || self.told.is_empty() {
             return false;
         }
         let known = &self.program.files[file];
