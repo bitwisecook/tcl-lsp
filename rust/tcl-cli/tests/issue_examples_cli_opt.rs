@@ -388,6 +388,33 @@ fn a_double_complement_keeps_its_error_3655() {
     ]);
 }
 
+/// A constant condition of an inner choice has the outer choice return its
+/// grouped constant as written, so the condition stays a variable (#3678).
+#[test]
+fn a_known_inner_condition_leaves_the_other_result_converted_3678() {
+    let programs: Vec<String> = [
+        "$x ? (1e3) : $b ? 5 : \"a\"",
+        "$x ? (0x10) : $b ? 5 : \"a\"",
+        "$x ? $h : $b ? 5 : \"a\"",
+        "$x ? (1e3) : $b > 2 ? 5 : 6",
+        "$x ? ($b ? 5 : \"a\") : (1e3)",
+        "$x ? (1e3) : $x ? (0x10) : $b ? 5 : 6",
+        "$x ? 7 : $b ? 5 : 6",
+    ]
+    .iter()
+    .map(|choice| {
+        format!(
+            "proc p {{x h}} {{set b 5; set c [expr {{{choice}}}]; return <$c>}}\n\
+             proc q {{x h}} {{set b 5; return [expr {{{choice}}}]}}\n\
+             proc r {{}} {{set b 5; set x 1; set h 0x10; set c [expr {{{choice}}}]; return $c}}\n\
+             puts [p 1 0x10][p 0 1e3]\nputs [q 1 0x10]:[q 0 1e3]:[r]\n"
+        )
+    })
+    .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike(&programs);
+}
+
 /// From 8.5, a grouped constant that is a result of a choice keeps its
 /// spelling when the other result is computed (#3666).
 #[test]

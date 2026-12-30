@@ -861,20 +861,38 @@ fn drops_the_computation(node: &ExprNode, rewritten: &ExprNode) -> bool {
     })
 }
 
+/// Whether a result of the choice `node` reads the same converted or not.
+fn is_canonical(node: &ExprNode) -> bool {
+    match node {
+        ExprNode::Unary { .. } => true,
+        ExprNode::Binary { op, .. } => *op != BinOp::Pow,
+        ExprNode::Literal { text, .. } => !tcl_syntax::expr::parser::is_respelled(text),
+        _ => false,
+    }
+}
+
+/// Whether the choice `node` spells a result otherwise once constants are in
+/// it (`substituted`): `$a ? (1e3) : $b ? 5 : "a"` is `1000.0`, and with `5`
+/// for `$b` the inner choice is a constant and the result `1e3`.
+pub fn constants_respell_a_result(
+    node: &ExprNode,
+    substituted: &str,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> bool {
+    if !matches!(node, ExprNode::Ternary { .. }) {
+        return false;
+    }
+    let substituted = parse_result_expr_for_profile(substituted, dialect);
+    let mut results = Vec::new();
+    choice_results(&substituted, &mut results, 0);
+    node.is_computed() != substituted.is_computed() && !results.into_iter().all(is_canonical)
+}
+
 /// Whether a result of the choice `node` may be spelled otherwise once it is
 /// `rewritten`. Tcl converts all results to numbers or none
 /// ([`ExprNode::is_computed`]): `$a ? (5.) : -$a` may be `5.`, and
 /// `$a ? (5.) : $a` is `5.0`.
 fn respells_a_result(node: &ExprNode, rewritten: &ExprNode) -> bool {
-    /// Whether the result reads the same converted or not.
-    fn is_canonical(node: &ExprNode) -> bool {
-        match node {
-            ExprNode::Unary { .. } => true,
-            ExprNode::Binary { op, .. } => *op != BinOp::Pow,
-            ExprNode::Literal { text, .. } => !tcl_syntax::expr::parser::is_respelled(text),
-            _ => false,
-        }
-    }
     if !matches!(node, ExprNode::Ternary { .. }) {
         return false;
     }

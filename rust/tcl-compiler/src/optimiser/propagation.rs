@@ -2054,8 +2054,8 @@ fn try_substitute_assign_expr(
     procedures: &std::collections::HashMap<String, crate::ir::Procedure>,
 ) {
     use super::helpers::expr_simplify::{
-        expr_has_command_subst, expr_uses_shadowed_mathfunc, instcombine_expr_typed,
-        substitute_expr_constants,
+        constants_respell_a_result, expr_has_command_subst, expr_uses_shadowed_mathfunc,
+        instcombine_expr_typed, substitute_expr_constants,
     };
     use crate::expr_parser::parse_expr_for_profile;
     use crate::tcl_expr_eval::leading_zero_is_octal;
@@ -2082,7 +2082,7 @@ fn try_substitute_assign_expr(
     }
     let expr_text = crate::expr_ast::render_result_expr(expr);
     let result = substitute_expr_constants(&expr_text, constants, ctx.dialect);
-    if !result.changed {
+    if !result.changed || constants_respell_a_result(expr, &result.text, ctx.dialect) {
         return;
     }
     // After substitution, try to fold the result to a constant
