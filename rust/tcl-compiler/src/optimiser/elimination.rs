@@ -1273,6 +1273,14 @@ fn names_kept_live_by_text(ctx: &PassContext<'_>, fu: &FunctionUnit) -> HashSet<
     names
 }
 
+/// The statement `index` of `block`, unless a followed script brought it: no
+/// text of the document holds such a store, so it stays, and what it reads
+/// with it.
+fn statement_of_document(block: &crate::cfg::Block, index: usize) -> Option<&crate::ir::Statement> {
+    let statement = block.statements.get(index)?;
+    (!crate::carried::is_carried(statement.span())).then_some(statement)
+}
+
 /// Emit O109 (dead store) + O126 (unused variable) for each
 /// dead SSA def in `fu.def_use`. Returns the set of SSA value
 /// keys that were reported — the ADCE pass uses it as the
@@ -1346,7 +1354,7 @@ fn emit_dead_stores_and_unused(
         let Ok(idx) = usize::try_from(chain.definition.statement_index) else {
             continue;
         };
-        let Some(stmt) = block.statements.get(idx) else {
+        let Some(stmt) = statement_of_document(block, idx) else {
             continue;
         };
         // The final command's result is the script's.
@@ -1807,7 +1815,7 @@ fn run_adce_fixpoint(
             let Some(block) = fu.cfg.blocks.get(&def_block) else {
                 continue;
             };
-            let Some(stmt) = block.statements.get(idx) else {
+            let Some(stmt) = statement_of_document(block, idx) else {
                 continue;
             };
             // O108 purity gate: a transitively-dead assignment can only be

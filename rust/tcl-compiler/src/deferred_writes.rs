@@ -135,6 +135,11 @@ impl CallbackPoints<'_> {
     /// module cannot see does ([`Statement::unseen_call_marker`]), which gives
     /// every name live past it an unknown value.
     pub(crate) fn mark(&self, cfg: &mut crate::cfg::Function) {
+        let in_text = &mut cfg.unseen_in_text;
+        let mut marker = |span| {
+            in_text.remove(&span);
+            Statement::unseen_call_marker(span)
+        };
         for block in cfg.blocks.values_mut() {
             let statements = std::mem::take(&mut block.statements);
             // A marker goes around the definition points the CFG builder
@@ -147,7 +152,7 @@ impl CallbackPoints<'_> {
                     && let Some(span) = after.take()
                 {
                     block.statements.append(&mut pending);
-                    block.statements.push(Statement::unseen_call_marker(span));
+                    block.statements.push(marker(span));
                 }
                 if paired {
                     pending.push(statement);
@@ -156,7 +161,7 @@ impl CallbackPoints<'_> {
                 let (ahead, behind) = self.around(&statement);
                 let span = statement.span();
                 if ahead {
-                    block.statements.push(Statement::unseen_call_marker(span));
+                    block.statements.push(marker(span));
                 }
                 block.statements.append(&mut pending);
                 block.statements.push(statement);
@@ -164,14 +169,14 @@ impl CallbackPoints<'_> {
             }
             if let Some(span) = after {
                 block.statements.append(&mut pending);
-                block.statements.push(Statement::unseen_call_marker(span));
+                block.statements.push(marker(span));
             }
             if let Some(span) = block
                 .terminator
                 .as_ref()
                 .and_then(|terminator| self.ahead_of_terminator(terminator))
             {
-                block.statements.push(Statement::unseen_call_marker(span));
+                block.statements.push(marker(span));
             }
             block.statements.append(&mut pending);
         }

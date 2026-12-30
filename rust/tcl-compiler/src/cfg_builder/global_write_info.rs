@@ -663,7 +663,8 @@ struct BodyEffects {
     calls: BTreeSet<String>,
     /// Some call may run code no summary covers.
     calls_opaque: bool,
-    /// The body evaluates an expression whose text it takes from a value.
+    /// The body evaluates an expression or a template whose text it takes from
+    /// a value.
     evaluates_text: bool,
 }
 
@@ -951,7 +952,7 @@ fn for_each_read(
 struct ComputedReads {
     /// It reads or traces a variable a value names.
     names: bool,
-    /// It evaluates an expression whose text a value gives.
+    /// It evaluates an expression or a template whose text a value gives.
     text: bool,
 }
 
@@ -1080,6 +1081,10 @@ fn evaluates_a_computed_expression(
     registry: &tcl_registry::CommandRegistry,
 ) -> bool {
     let computed = |index| arguments.literal_at(index).is_none();
+    let words = spellings(arguments);
+    if template_running_commands(registry, head, &words).is_some_and(computed) {
+        return true;
+    }
     if registry.get(head).is_some_and(|spec| {
         spec.traits
             .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
@@ -1087,9 +1092,22 @@ fn evaluates_a_computed_expression(
         return (0..arguments.len()).any(computed);
     }
     registry
-        .arg_indices_for_role(head, &spellings(arguments), tcl_registry::ArgRole::Expr)
+        .arg_indices_for_role(head, &words, tcl_registry::ArgRole::Expr)
         .into_iter()
         .any(|index| index < arguments.len() && computed(index))
+}
+
+/// The argument the command `head` substitutes as a template whose `[…]` it
+/// runs (`subst $t`).
+pub(super) fn template_running_commands(
+    registry: &tcl_registry::CommandRegistry,
+    head: &str,
+    words: &[&str],
+) -> Option<usize> {
+    registry
+        .substitutions_performed(head, words)
+        .filter(|kinds| kinds.commands)
+        .and_then(|_| words.len().checked_sub(1))
 }
 
 fn traces_a_computed_name(

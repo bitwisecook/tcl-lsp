@@ -22,7 +22,6 @@
 
 mod common;
 #[path = "common/reports.rs"]
-#[expect(dead_code, reason = "these programs need only part of it")]
 mod reports;
 #[path = "common/rewrite.rs"]
 #[expect(dead_code, reason = "these programs need only part of it")]
@@ -432,4 +431,153 @@ fn a_grouped_result_of_a_choice_keeps_its_spelling_3666() {
     .collect();
     let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
     assert_alike(&programs);
+}
+
+/// A procedure runs the commands in the text it evaluates or substitutes, so a
+/// call may write any global.
+#[test]
+fn text_a_procedure_evaluates_writes_a_global_3667() {
+    let evaluators = [
+        "return [expr $c]",
+        "return [expr \"$c\"]",
+        "set d $c; return [expr $d]",
+        "if $c {return 1}; return 0",
+        "while $c {break}",
+        "for {} $c {} {break}",
+        "subst $c",
+        "inner $c",
+    ];
+    let calls = [
+        "q {[set ::lim 5]}",
+        "set r [q {[incr ::lim]}]",
+        "set t {[incr ::lim]}; q $t",
+        "if {[q {[incr ::lim]}] eq \"1\"} {puts one}",
+    ];
+    let programs: Vec<String> = evaluators
+        .iter()
+        .flat_map(|body| {
+            calls.iter().map(move |call| {
+                format!(
+                    "proc inner {{c}} {{expr $c}}\nproc q {{c}} {{{body}}}\nset lim 3\n{call}\n\
+                     if {{$lim == 3}} {{puts still}} else {{puts changed}}\nputs $lim\n"
+                )
+            })
+        })
+        .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike(&programs);
+}
+
+/// A script in an expanded word or in a lambda that is built, and a global
+/// named by an argument.
+#[test]
+fn a_procedure_reaches_a_global_its_argument_spells_3667() {
+    assert_alike_from(
+        "8.5",
+        &[
+            r#"proc q {c} {if {*}[list 1 $c]}
+set lim 3
+if {[q {set ::lim 5}] eq "1"} {puts one}
+if {$lim == 3} {puts still} else {puts changed}
+"#,
+            r"proc q {c} {foreach {*}[list i 1 $c]}
+set lim 3
+q {incr ::lim}
+puts $lim
+",
+            r"proc q {c} {apply [list {} $c ::]}
+set lim 3
+puts [q {set ::lim}]
+set lim 9
+puts $lim
+",
+        ],
+    );
+    assert_alike(&[
+        r"proc q {c} {upvar #0 $c x; return $x}
+set lim 3
+puts [q lim]
+set lim 9
+puts $lim
+",
+        r"proc q {c} {uplevel #0 $c}
+set lim 3
+puts [q {set ::lim}]
+set lim 9
+puts $lim
+",
+    ]);
+}
+
+/// Arguments that hold no command leave the caller's globals as they were.
+#[test]
+fn a_plain_argument_of_an_evaluating_procedure_writes_nothing_3667() {
+    let program = "proc add {a b} {return [expr $a + $b]}\nset n 5\nputs [add 1 2]\n\
+                   if {$n == 5} {puts five} else {puts other}\n";
+    for (series, tclsh) in tclshs_from("8.4") {
+        let rewritten = rewrite_behaves_alike(program, series, &tclsh);
+        assert!(!rewritten.contains("other"), "{series}: {rewritten}");
+    }
+}
+
+/// A script the optimiser follows without its text in the document still reads
+/// the frame, as does the procedure a command prefix names.
+#[test]
+fn a_followed_script_reads_the_frame_3668() {
+    let programs: Vec<String> = [
+        "set s {set k $n}; eval $s",
+        "eval [list eval {set k $n}]",
+        "set s {set k $n}; uplevel 0 $s",
+        "lsort -command compare {2 1}",
+    ]
+    .iter()
+    .map(|command| {
+        format!(
+            "proc compare {{a b}} {{uplevel 1 {{set k $n}}; return 0}}\n\
+             proc p {{}} {{\n    set n 1\n    {command}\n    set n 9\n    puts $n\n}}\np\n"
+        )
+    })
+    .collect();
+    let programs: Vec<&str> = programs.iter().map(String::as_str).collect();
+    assert_alike(&programs);
+}
+
+/// Only a rewrite takes text nobody has read for a command: a warning about the
+/// caller's variables stays, wherever the call stands, and a read past the call
+/// still reads the store before it.
+#[test]
+fn text_a_procedure_evaluates_hides_no_warning_3667() {
+    let source = r#"proc run {} {set err [gets stdin]; if $err {puts x}}
+proc a {} {set now 1; run}
+proc b {} {set now 1; catch {run}}
+proc c {} {set now 1; if {[run] eq ""} {}}
+proc d {} {set now 1; puts [run]}
+proc e {} {run; return $miss}
+proc f {now} {puts $now; set now 2; run}
+run
+puts $undefined
+proc g {v} {set n {}; if {$v} {set n k; set ::keys($n) [run]}; return $n}
+proc h {v} {set l 1; foreach x [list [run] [expr {$l / 2}]] break; return $x$v}
+proc i {} {set l 1; if {[run] eq ""} {puts $l}}
+proc j {} {set l 1; run; puts $l; set l 2; run; run; puts $l}
+proc k {} {set l 1; while {$l < 9} {run; incr l}}
+"#;
+    let reported: Vec<(u64, String)> = reports::diagnostics_at(source, "tcl8.6", &[])
+        .into_iter()
+        .filter(|(_, _, code)| code.starts_with("W2"))
+        .map(|(line, _, code)| (line, code))
+        .collect();
+    let expected = [
+        (2, "W211"),
+        (3, "W211"),
+        (4, "W211"),
+        (5, "W211"),
+        (6, "W210"),
+        (7, "W220"),
+        (9, "W210"),
+    ];
+    assert_eq!(
+        reported,
+        expected.map(|(line, code)| (line, code.to_owned()))
+    );
 }
