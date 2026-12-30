@@ -2871,6 +2871,14 @@ impl Analyser {
         self.has_live_user_proc_at(head, &ns, lookup_at)
     }
 
+    /// Whether a local procedure supplies one of the commands `heads` at `at`.
+    pub(super) fn is_shadowed_at(&self, heads: &[String], at: u32) -> bool {
+        let ns = super::scope::command_resolution_namespace_at(&self.result.global_scope, at);
+        heads
+            .iter()
+            .any(|head| self.has_live_user_proc_at(head, &ns, at))
+    }
+
     fn has_live_user_proc_at(&self, head: &str, namespace: &str, at: u32) -> bool {
         if self.result.all_procs.is_empty() {
             return false;
