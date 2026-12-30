@@ -546,7 +546,7 @@ fn top_level_global_and_bare_spelling_share_identity_and_keep_display_name() {
 }
 
 #[test]
-fn incoming_slot_projection_reads_a_shared_body_in_its_declared_frame() {
+fn incoming_slot_projection_keeps_distinct_call_activations() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "proc p {n} {return [expr {$n + 0}]}; p 20; p 21";
