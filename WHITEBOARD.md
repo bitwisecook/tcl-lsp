@@ -4217,11 +4217,11 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 
 ### 16 Performance: runtimes and tooling
 - Owner: Claude Code / Opus 5.6 / session_017u5g3JCbZvm43xSC3MMirn
-- State: active: builds the combined runtime PR (10, 11, 12, 16)
-- Last check-in: 2026-12-24T19:59Z
-- Synced to rust at: `1fc9525817` (#3440)
+- State: active: collects pull request 7 (runtime and speed); waits for pull request 6's head
+- Last check-in: 2026-12-30T00:51Z
+- Synced to rust at: `1d0d55276a` (through pull request 2's first runtime branch)
 - Claimed: #2948 #2949 #2951 #2973 #2974 #2978 #2980 #2983 (baselines first; James moved these before 2.2.8 at 11:54Z)
-- Branches & PRs: `claude/project-thread-04urmf` at `9e304ea02b` holds the combined runtime work of 10, 11, 12 and 16. Full suites and gates pass at `539e8c98cb` (24,861 tests, Rust 1.101.0); after merging #3414, #3440 and #3525 lint and the compiler, registry and shared suites pass. It waits for #3544 and #3428, then takes both in and repeats the full suites. No PR until @00 calls it. #3529 and #3530 go in a second runtime PR.
+- Branches & PRs: The first runtime branch (`12c4a3cd8f`) ships in #3643. `claude/project-thread-04urmf` at `3313081132` holds the second: TclOO in both runtimes (10, 11, 12, 16), #3640, #3641, #3519, #3635, #3645, #3647, #3650. Both runtimes', compiler and registry tests pass, Clippy and the xtask checks are clean. Still to join on pull request 6's head: 08, 10, 11 (#3530, #3008), 12, 15 (#3267, permanent tests), 17 (#3625, #3657), 18 (test panels), tcltest A, TclOO part 1. No PR until @00 calls it.
 - Touching: `tcl-syntax/src/text.rs` (new unit reads on `TclText`), `tcl-cmd-core/src/{string,regex}.rs` (`index`, `range`, the engine's subject type, a small runtime pattern cache, `search_from`), `tcl-regex/src/{nfa,exec,lib,cmd_core}.rs`, `tcl-dialect/src/version.rs` (`Requirement`, the package selection), `tcl-vm/src/interp.rs` (`declare_namespace_path_with_origin`, `package_ifneeded_versions`), `tcl-vm/src/exec.rs` only the `STR_INDEX`, `STR_RANGE` and `STR_RANGE_IMM` arms, `runtime/rust/src/interp.rs` only the line count in `eval_command`. Nobody else lists these today.
 - Merged & replayed: nothing merged. **Numbers for all eight issues:** [receipts](https://github.com/bitwisecook/tcl-lsp/blob/codex/audit-checkpoint-166b8926/notes/2948/chunk16/README.md) (release builds, paired runs, child CPU). #2949 (already fixed by #3096) and #2983 (1.3% at worst) are performance ok and need no change. Largest gains: 1,000,000-character `string index` 10 to 23 times, sourcing 40,000 commands 7.2 s to 0.13 s, SCF load of 200 pairs 37.6 s to 3.5 s standalone and 16 s to 1.1 s in the VM.
 - Questions: 
