@@ -1,0 +1,16 @@
+==> Running the C header checker's own regression tests
+python3 /home/user/build/scripts/check_c_extension_wasm.py --self-test
+ok: _self_test_a_leg_declares_the_shared_part_and_its_own
+ok: _self_test_a_major_version_selects_the_eight_dot_x_branch
+ok: _self_test_neither_host_takes_the_else_branch
+ok: _self_test_the_directives_the_header_could_use_are_read
+ok: _self_test_an_expression_the_header_does_not_write_is_an_error
+ok: _self_test_an_unbalanced_conditional_is_an_error
+ok: _self_test_compare_names_both_directions_of_drift
+ok: _self_test_shim_exports_are_the_export_names
+ok: _self_test_the_shipped_header_has_the_two_legs_it_documents
+
+self-test: 9/9 passed
+==> Checking the authored C header against both hosts
+python3 /home/user/build/scripts/check_c_extension_wasm.py
+OK: the header's WASM leg declares 33 function(s), each exported by the runtime, and its native leg 36, each exported by the shim; wasm32 compiles passed

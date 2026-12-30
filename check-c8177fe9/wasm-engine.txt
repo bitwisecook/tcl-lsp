@@ -1,0 +1,240 @@
+ Downloading crates ...
+  Downloaded addr2line v0.26.1
+  Downloaded block-buffer v0.10.4
+  Downloaded cpp_demangle v0.5.1
+  Downloaded cranelift-assembler-x64-meta v0.138.2
+  Downloaded cranelift-codegen-meta v0.138.2
+  Downloaded cranelift-assembler-x64 v0.138.2
+  Downloaded pulley-macros v51.0.2
+  Downloaded cpufeatures v0.2.17
+  Downloaded crypto-common v0.1.7
+  Downloaded either v1.19.0
+  Downloaded target-lexicon v0.13.6
+  Downloaded wasmtime-internal-core v51.0.2
+  Downloaded wasmtime-internal-cranelift v51.0.2
+  Downloaded wasmtime-internal-jit-debug v51.0.2
+  Downloaded arbitrary v1.5.0
+  Downloaded cranelift-entity v0.138.2
+  Downloaded cranelift-frontend v0.138.2
+  Downloaded cranelift-native v0.138.2
+  Downloaded wasmtime-internal-component-util v51.0.2
+  Downloaded cranelift-srcgen v0.138.2
+  Downloaded memfd v0.6.6
+  Downloaded rustc-demangle v0.1.28
+  Downloaded wasmparser v0.263.0
+  Downloaded object v0.40.0
+  Downloaded wasmtime v51.0.2
+  Downloaded wasmtime-internal-versioned-export-macros v51.0.2
+  Downloaded cranelift-codegen-shared v0.138.2
+  Downloaded itertools v0.14.0
+  Downloaded wasm-encoder v0.263.0
+  Downloaded gimli v0.33.0
+  Downloaded regalloc2 v0.15.4
+  Downloaded sha2 v0.10.9
+  Downloaded wasmprinter v0.263.0
+  Downloaded cranelift-control v0.138.2
+  Downloaded hashbrown v0.16.1
+  Downloaded pulley-interpreter v51.0.2
+  Downloaded wasmtime-environ v51.0.2
+  Downloaded wasmtime-internal-fiber v51.0.2
+  Downloaded cranelift-codegen v0.138.2
+  Downloaded leb128fmt v0.1.0
+  Downloaded cranelift-bitset v0.138.2
+  Downloaded digest v0.10.7
+  Downloaded generic-array v0.14.7
+  Downloaded cranelift-bforest v0.138.2
+  Downloaded wasmtime-internal-jit-icache-coherence v51.0.2
+  Downloaded cranelift-isle v0.138.2
+  Downloaded async-trait v0.1.92
+  Downloaded wasmtime-internal-unwinder v51.0.2
+  Downloaded termcolor v1.4.1
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.230
+   Compiling libm v0.2.16
+   Compiling foldhash v0.2.0
+   Compiling serde v1.0.230
+   Compiling typenum v1.20.1
+   Compiling syn v3.0.10
+   Compiling thiserror v2.0.21
+   Compiling cfg-if v1.0.5
+   Compiling wasmtime-internal-core v51.0.2
+   Compiling version_check v0.9.5
+   Compiling cranelift-srcgen v0.138.2
+   Compiling log v0.4.35
+   Compiling generic-array v0.14.7
+   Compiling cranelift-assembler-x64-meta v0.138.2
+   Compiling hashbrown v0.17.2
+   Compiling bitflags v2.13.2
+   Compiling cranelift-bitset v0.138.2
+   Compiling cranelift-isle v0.138.2
+   Compiling equivalent v1.0.3
+   Compiling indexmap v2.14.2
+   Compiling hybrid-array v0.4.15
+   Compiling target-lexicon v0.13.6
+   Compiling cranelift-codegen-shared v0.138.2
+   Compiling heck v0.5.0
+   Compiling cranelift-assembler-x64 v0.138.2
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling rustc-hash v2.1.4
+   Compiling fnv v1.0.7
+   Compiling tcl-dialect v0.1.0 (/home/user/build/rust/tcl-dialect)
+   Compiling allocator-api2 v0.2.22
+   Compiling hashbrown v0.16.1
+   Compiling bumpalo v3.20.4
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling pulley-macros v51.0.2
+   Compiling pulley-interpreter v51.0.2
+   Compiling cobs v0.3.0
+   Compiling gimli v0.33.0
+   Compiling cranelift-codegen-meta v0.138.2
+   Compiling digest v0.10.7
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling smallvec v1.16.6
+   Compiling postcard v1.2.0
+   Compiling anyhow v1.0.105
+   Compiling const-oid v0.10.3
+   Compiling cranelift-entity v0.138.2
+   Compiling tcl-core-types v0.1.0 (/home/user/build/rust/tcl-core-types)
+   Compiling cpufeatures v0.2.17
+   Compiling crc32fast v1.5.6
+   Compiling cranelift-bforest v0.138.2
+   Compiling cranelift-codegen v0.138.2
+   Compiling arbitrary v1.5.0
+   Compiling sha2 v0.10.9
+   Compiling cranelift-control v0.138.2
+   Compiling digest v0.11.3
+   Compiling regalloc2 v0.15.4
+   Compiling semver v1.0.28
+   Compiling wasmparser v0.263.0
+   Compiling termcolor v1.4.1
+   Compiling memchr v2.8.4
+   Compiling leb128fmt v0.1.0
+   Compiling cpufeatures v0.3.1
+   Compiling jiff-core v1.1.0
+   Compiling wasm-encoder v0.263.0
+   Compiling jiff v1.1.0
+   Compiling object v0.40.0
+   Compiling wasmprinter v0.263.0
+   Compiling tcl-lexer v0.1.0 (/home/user/build/rust/tcl-lexer)
+   Compiling wasmtime-internal-versioned-export-macros v51.0.2
+   Compiling wasmtime-internal-component-util v51.0.2
+   Compiling wasmtime-internal-unwinder v51.0.2
+   Compiling rustix v1.1.6
+   Compiling find-msvc-tools v0.1.17
+   Compiling tinyvec v1.13.3
+   Compiling shlex v2.0.1
+   Compiling cc v1.13.0
+   Compiling wasmtime-environ v51.0.2
+   Compiling unicode-normalization v0.1.26
+   Compiling tcl-syntax v0.1.0 (/home/user/build/rust/tcl-syntax)
+   Compiling tcl-platform v0.1.0 (/home/user/build/rust/tcl-platform)
+   Compiling sha2 v0.11.3
+   Compiling sha1 v0.11.0
+   Compiling tcl-runtime-api v0.1.0 (/home/user/build/rust/tcl-runtime-api)
+   Compiling md-5 v0.11.0
+   Compiling linux-raw-sys v0.12.1
+   Compiling either v1.19.0
+   Compiling unicode-segmentation v1.13.3 (/home/user/build/rust/vendor/unicode-segmentation)
+   Compiling libc v0.2.191
+   Compiling wasmtime-internal-cranelift v51.0.2
+   Compiling tcl-cmd-core v0.1.0 (/home/user/build/rust/tcl-cmd-core)
+   Compiling itertools v0.14.0
+   Compiling wasmtime v51.0.2
+   Compiling memfd v0.6.6
+   Compiling tcl-regex v0.1.0 (/home/user/build/rust/tcl-regex)
+   Compiling wasmtime-internal-jit-icache-coherence v51.0.2
+   Compiling async-trait v0.1.92
+   Compiling once_cell v1.21.4
+   Compiling tcl-registry v0.1.0 (/home/user/build/rust/tcl-registry)
+   Compiling tcl-engine-api v0.1.0 (/home/user/build/rust/tcl-engine-api)
+   Compiling cranelift-native v0.138.2
+   Compiling cranelift-frontend v0.138.2
+   Compiling tcl-engine-wasm v0.1.0 (/home/user/build/rust/tcl-engine-wasm)
+    Finished `test` profile [unoptimized] target(s) in 1m 40s
+     Running unittests src/lib.rs (/home/user/target-wasm/debug/build/tcl-engine-wasm/c3a5fa18e00507f7/out/tcl_engine_wasm-c3a5fa18e00507f7)
+
+running 2 tests
+test dylink::tests::the_memory_and_table_needs_are_read_from_mem_info ... ok
+test dylink::tests::what_is_not_a_side_module_is_refused ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/under_wasm.rs (/home/user/target-wasm/debug/build/tcl-engine-wasm/a0bc940d997ed641/out/under_wasm-a0bc940d997ed641)
+
+running 34 tests
+test a_body_cannot_catch_its_way_past_a_budget has been running for over 60 seconds
+test a_confined_engine_reads_no_host_environment has been running for over 60 seconds
+test a_dict_crosses_as_a_dict has been running for over 60 seconds
+test a_host_command_receives_what_the_body_emits has been running for over 60 seconds
+test a_dict_crosses_as_a_dict ... ok
+test a_host_command_receives_what_the_body_emits ... ok
+test a_body_cannot_catch_its_way_past_a_budget ... ok
+test a_host_command_registers_another_and_provides_a_package_through_its_door ... ok
+test a_confined_engine_reads_no_host_environment ... ok
+test a_host_command_s_completion_is_the_one_it_names ... ok
+test a_host_command_s_panic_reaches_the_embedder_and_the_engine_survives_it ... ok
+test a_restricted_engine_has_only_the_whitelist_and_the_host_commands ... ok
+test a_unit_compiles_once_and_invokes_with_structured_values ... ok
+test a_side_module_runs_on_a_stack_of_its_own ... ok
+test an_error_in_the_body_is_reported_with_its_code ... ok
+test a_whitelisted_ensembles_subcommands_run_wherever_they_are_called ... ok
+test an_extension_reaches_the_runtime_only_through_its_c_api ... ok
+test an_extension_reads_nothing_of_the_machine ... ok
+test a_restricted_engine_keeps_the_math_functions_but_the_generator ... ok
+test each_invocation_gets_its_own_locals ... ok
+test engines_sharing_a_grammar_keep_their_own_release ... ok
+test every_value_builder_answers_to_the_value_size_budget ... FAILED
+test confine_stores_refuses_creation_and_unset_outside_the_activation ... ok
+test every_vector_answers_under_wasm_as_natively ... ok
+test each_budget_an_evaluation_outruns_is_its_own_decline ... ok
+test return_is_an_ordinary_early_exit ... ok
+test growing_the_memory_past_the_value_size_budget_is_that_budget ... ok
+test pkga_evaluates_under_wasm_with_fuel ... ok
+test the_command_budget_is_enforced_and_distinguishable ... ok
+test the_first_use_fuel_is_an_instance_s_first_evaluation_s ... FAILED
+test the_value_size_budget_stops_an_allocation_the_other_two_cannot_see ... ok
+test the_wall_clock_budget_stops_a_loop_the_command_budget_cannot_see ... ok
+test the_extension_host_evaluates_on_a_fresh_instance_each_time ... ok
+test set_release_pins_the_numeral_grammar ... ok
+test the_wasm_engine_refuses_what_it_cannot_load ... ok
+test confine_stores_refuses_every_store_outside_the_activation ... ok
+test what_is_set_up_between_evaluations_is_under_no_budget ... ok
+test what_was_set_up_survives_a_trap ... ok
+
+failures:
+
+---- every_value_builder_answers_to_the_value_size_budget stdout ----
+
+thread 'every_value_builder_answers_to_the_value_size_budget' (15702) panicked at rust/tcl-engine-wasm/tests/../../../runtime/rust/tests/common/engine_cases.rs:471:9:
+assertion `left == right` failed: return [lrepeat 1000000000 abcdefgh]
+  left: Err(Script { message: "max length of a Tcl list (268435450 elements) exceeded", code: Some("TCL MEMORY") })
+ right: Err(BudgetExceeded(ValueSize))
+
+---- the_first_use_fuel_is_an_instance_s_first_evaluation_s stdout ----
+
+thread 'the_first_use_fuel_is_an_instance_s_first_evaluation_s' (16420) panicked at rust/tcl-engine-wasm/tests/under_wasm.rs:653:5:
+assertion `left == right` failed: the tables are built on the second evaluation's own fuel
+  left: Ok("3")
+ right: Err(BudgetExceeded(Commands))
+
+
+failures:
+    every_value_builder_answers_to_the_value_size_budget
+    the_first_use_fuel_is_an_instance_s_first_evaluation_s
+
+test result: FAILED. 32 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 430.69s
+
+error: test failed, to rerun pass `-p tcl-engine-wasm --test under_wasm`
+   Doc-tests tcl_engine_wasm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 1 target failed:
+    `-p tcl-engine-wasm --test under_wasm`

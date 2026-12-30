@@ -1,0 +1,9 @@
+$ (cd run/own; python3 rt.py 9.1 p9 p7h)
+9.1 522
+tclvm p9 wrong 19 {'F.': 3, 'T.try': 12, 'T.cat': 2, 'T.ap': 1, 'S.': 1}
+tclvm p7h wrong 19 {'F.': 3, 'T.try': 12, 'T.cat': 2, 'T.ap': 1, 'S.': 1}
+  tclvm WORSE than p7h 0 []
+run_script p9 wrong 17 {'F.': 3, 'T.try': 12, 'T.cat': 2}
+run_script p7h wrong 17 {'F.': 3, 'T.try': 12, 'T.cat': 2}
+  run_script WORSE than p7h 0 []
+[exit 0, 30 s]

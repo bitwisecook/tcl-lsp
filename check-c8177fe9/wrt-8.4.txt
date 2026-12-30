@@ -1,0 +1,8 @@
+$ (cd run/wrt; python3 p.py 17/24 vm-p9 vm-p7h rs-p9 rs-p7h)
+8.4 7199 300 skip 0
+  vm-p9 wrong 5 [('C.uplevel', 1), ('C.linsert {a b c}', 1), ('E.4', 1), ('E.5', 1), ('E.13', 1)]
+  vm-p7h wrong 5 [('C.uplevel', 1), ('C.linsert {a b c}', 1), ('E.4', 1), ('E.5', 1), ('E.13', 1)]
+  rs-p9 wrong 9 [('C.uplevel', 1), ('C.linsert {a b c}', 1), ('E.3', 1), ('E.4', 1), ('E.10', 1), ('E.11', 1), ('E.12', 1), ('E.13', 1), ('F.exp', 1)]
+  rs-p7h wrong 9 [('C.uplevel', 1), ('C.linsert {a b c}', 1), ('E.3', 1), ('E.4', 1), ('E.10', 1), ('E.11', 1), ('E.12', 1), ('E.13', 1), ('F.exp', 1)]
+  worse than rs-p7h 1 ['E.5.22']
+[exit 0, 22 s]

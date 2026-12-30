@@ -1,0 +1,1278 @@
+GONE apply.test 27:52 W120 "testapplylambda" requires `package require Tcltest`
+NEW error.test 217:31 E002 Too few arguments for 'set': expected at least 1, got 0 — usage: set varName ?value? (expected: the 
+NEW exec.test 146:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 159:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 162:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 165:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 168:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 171:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 203:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 207:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 211:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 216:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 221:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 231:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 240:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 259:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 269:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 278:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 281:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 284:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 287:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 290:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 294:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 300:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 324:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 327:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 337:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW exec.test 337:38 T100 Tainted variable $a flows into exec; possible code injection
+NEW exec.test 667:5 T100 Tainted variable $path(cat) flows into exec; possible code injection
+NEW expr-old.test 557:17 E002 Too few arguments for 'expr': expected at least 1, got 0 — usage: expr arg ?arg arg ...? (expected: 
+GONE fileSystemEncoding.test 37:21 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+NEW incr-old.test 41:17 E002 Too few arguments for 'incr': expected at least 1, got 0 — usage: incr varName ?increment? (expected
+GONE info.test 328:5 E003 Too many arguments for 't2': expected at most 0, got 2
+GONE io.test 112:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 119:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 133:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 151:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 161:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 173:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 182:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 191:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 203:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 204:65 W311 Channel configured with -encoding binary and a non-binary -translation. Binary encoding implies no t
+GONE io.test 213:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 214:64 W311 Channel configured with -encoding binary and a non-binary -translation. Binary encoding implies no t
+GONE io.test 225:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 226:65 W311 Channel configured with -encoding binary and a non-binary -translation. Binary encoding implies no t
+GONE io.test 233:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 234:66 W311 Channel configured with -encoding binary and a non-binary -translation. Binary encoding implies no t
+GONE io.test 245:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 255:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 267:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 277:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 291:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 310:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 324:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 334:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 344:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 355:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 365:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 375:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 387:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 397:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 405:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 413:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 421:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 429:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 437:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 446:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 449:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 460:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 464:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 470:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 474:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 481:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 485:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 497:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 501:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 509:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 519:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 522:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 529:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 532:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 540:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 542:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 549:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 553:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 560:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 564:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 571:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 575:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 582:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 586:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 593:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 597:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 604:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 606:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 613:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 617:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 624:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 628:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 635:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 639:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 646:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 650:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 657:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 661:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 668:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 670:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 677:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 681:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 688:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 692:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 699:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 703:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 710:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 714:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 721:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 725:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 732:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 736:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 743:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 747:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 756:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 760:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 769:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 782:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 786:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 795:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 799:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 808:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 812:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 819:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 821:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 828:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 832:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 839:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 843:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 850:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 854:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 861:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 865:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 872:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 876:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 883:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 887:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 894:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 898:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 908:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 925:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 942:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 959:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 975:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 979:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 988:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 992:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1001:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1005:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1013:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1017:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1025:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1029:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1037:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1041:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1050:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1052:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1060:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1063:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1071:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1075:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1083:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 1090:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 1091:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 1096:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 1097:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 1105:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1109:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1118:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1122:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1129:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1133:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1142:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 1146:39 W105 Code block argument to 'namespace' is not braced and contains substitutions — risk of double substit
+GONE io.test 1152:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 1156:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 1164:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1168:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1179:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 1183:39 W105 Code block argument to 'namespace' is not braced and contains substitutions — risk of double substit
+GONE io.test 1189:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 1192:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 1199:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 1213:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1217:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1218:49 W311 Channel configured with -encoding binary and a non-binary -translation. Binary encoding implies no t
+GONE io.test 1232:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 1244:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 1256:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 1277:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1281:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1290:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1294:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1304:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1308:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1317:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1321:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1331:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1334:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1344:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1347:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1357:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1360:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1370:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1373:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1384:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1387:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1396:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1399:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1408:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1411:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1421:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 1426:39 W105 Code block argument to 'namespace' is not braced and contains substitutions — risk of double substit
+GONE io.test 1434:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 1439:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 1450:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 1461:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 1463:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 1466:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 1468:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 1471:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 1472:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 1543:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1547:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1554:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1558:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1567:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1571:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1581:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1585:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1592:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1596:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1605:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1609:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1618:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1622:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1631:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1635:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1645:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 1648:39 W105 Code block argument to 'namespace' is not braced and contains substitutions — risk of double substit
+GONE io.test 1658:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 1662:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 1670:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1674:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1683:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1687:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1694:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1698:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1707:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1711:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1720:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1724:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1733:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1737:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1746:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1750:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1759:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1763:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1772:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1776:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1813:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1830:22 W304 'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injectio
+GONE io.test 1831:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1832:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1843:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1859:22 W304 'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injectio
+GONE io.test 1860:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1861:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1903:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 1904:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 1905:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1919:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 1925:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 1926:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 1927:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 1938:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 1945:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 1946:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2001:24 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2003:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2015:24 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2017:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2036:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2038:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2059:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2060:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2069:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2070:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2084:14 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2087:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2095:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2101:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2108:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2118:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 2137:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2138:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2145:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2146:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2153:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2157:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2166:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2167:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2177:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2185:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 2193:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2194:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2201:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2202:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2214:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2215:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2225:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2226:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2242:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2243:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2261:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2262:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2263:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2274:11 W148 Numeral '01234567890123456789012345678901' is not accepted by the resolved Tcl numeral grammar.
+GONE io.test 2278:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2280:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 2287:8 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 2299:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2300:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2312:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2313:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2321:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2328:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2329:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2330:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2349:11 W148 Numeral '01234567890123456789012345678901' is not accepted by the resolved Tcl numeral grammar.
+GONE io.test 2353:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2355:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 2363:8 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 2372:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2375:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2385:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2386:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2392:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 2402:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2403:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2410:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2411:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2418:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2419:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2432:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2433:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2446:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2447:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2460:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2461:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2477:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2478:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2500:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2501:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2503:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2512:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2513:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2515:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2524:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2525:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2526:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2534:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 2535:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2549:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2550:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2551:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2558:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 2560:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2578:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2579:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2584:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2590:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2591:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2593:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2600:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 2607:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2608:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2619:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2621:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2638:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2639:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2656:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2657:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2674:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2675:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2680:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 2688:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2689:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2700:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 2711:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2712:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2720:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 2731:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2734:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2739:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2746:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2747:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 2752:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2758:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 2766:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2767:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2770:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 2794:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2795:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2804:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2805:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2812:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2813:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2822:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2823:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2824:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2835:11 W148 Numeral '01234567890123456789012345678901' is not accepted by the resolved Tcl numeral grammar.
+GONE io.test 2839:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2841:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 2848:8 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 2865:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2866:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 2867:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2879:11 W148 Numeral '01234567890123456789012345678901' is not accepted by the resolved Tcl numeral grammar.
+GONE io.test 2883:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2885:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 2892:8 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 2901:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2909:10 W304 'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injectio
+GONE io.test 2910:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2917:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2924:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 2928:15 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 2930:7 W304 'exec' parses leading '-' as options. Insert '--' before substituted input to reduce option-injectio
+GONE io.test 2964:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 2969:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 3017:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 3110:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3111:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3115:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3122:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3123:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3127:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3134:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3135:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3139:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3146:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3147:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3151:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3158:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3159:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3163:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3170:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3171:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3175:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3182:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3183:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3187:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3194:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3195:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3199:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3206:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3207:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3211:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3218:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3219:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3223:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3234:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3235:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3239:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3250:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3251:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3255:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3266:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3267:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3275:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3282:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3283:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3291:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3298:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3299:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3303:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3314:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3315:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3319:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3330:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3331:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3335:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3346:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3347:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3352:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3366:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3367:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3372:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3386:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3387:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3392:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3408:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3409:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3414:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3426:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3427:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3432:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3444:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3445:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3450:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3458:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3459:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3464:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3472:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3473:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3478:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3486:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3487:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3492:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3500:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3501:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3506:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3514:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3515:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3520:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3531:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3532:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3536:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3548:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3549:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3553:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3565:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3566:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3570:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3582:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3583:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3587:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3600:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3601:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3605:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3620:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3621:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3625:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3640:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3641:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3645:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3660:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3661:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3665:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3680:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3681:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3685:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3700:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3701:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3705:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3720:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3721:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3725:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3740:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3741:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3745:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3760:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3761:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3772:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3773:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3777:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3791:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3792:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3796:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3810:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3811:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3815:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3828:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3829:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3833:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3847:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3848:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3853:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3867:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3868:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3872:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3886:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3887:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3892:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3904:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3905:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3910:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3922:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3923:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3928:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3944:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3945:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3950:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3966:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3967:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3972:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3988:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 3989:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 3994:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4006:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4007:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4012:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4024:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4025:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4030:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4042:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4043:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4048:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4060:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4061:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4066:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4078:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4079:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4084:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4096:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4097:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4105:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4115:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4116:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4124:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4143:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4149:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4157:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4166:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4178:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4190:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4203:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4215:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4216:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4219:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 4227:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4228:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4232:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 4246:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4247:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4252:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 4266:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4267:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4272:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 4286:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4287:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4291:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4298:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4299:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4303:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4310:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4311:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4315:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4323:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4324:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4328:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4336:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4337:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4341:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4351:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4352:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4356:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4366:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4377:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4378:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4381:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 4387:14 W110 Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coer
+GONE io.test 4393:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4394:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4401:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4414:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4420:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4421:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4424:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4436:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4442:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4448:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4454:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4461:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4467:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4474:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4480:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4594:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4601:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4602:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4607:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4614:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4615:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4620:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4627:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4628:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4633:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4640:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4641:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4646:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4654:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4655:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4660:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4669:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4670:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4675:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4685:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 4692:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4693:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4697:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4716:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4720:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4730:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4733:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4741:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4745:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4758:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4759:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4765:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4766:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4771:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4778:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4779:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4784:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4793:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 4799:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 4808:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4809:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4813:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4828:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4833:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4839:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4854:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4855:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4871:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4879:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4880:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4884:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4898:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4899:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4903:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 4916:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4917:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4921:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 4938:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4939:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4941:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4950:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4951:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4956:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 4964:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4965:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4970:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4978:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4979:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4984:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4992:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 4993:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 4998:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5006:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5007:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5012:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5020:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5021:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5026:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5034:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5035:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5040:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5048:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5049:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5055:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5063:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5064:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5070:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5078:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5079:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5085:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5093:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5094:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5100:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5108:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5109:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5115:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5123:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5124:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5130:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5138:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5139:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5144:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5152:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5153:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5158:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5166:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5167:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5172:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5180:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5181:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5186:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5194:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5195:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5201:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5209:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5210:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5216:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5227:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 5246:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 5247:54 W311 Channel configured with -encoding binary and a non-binary -translation. Binary encoding implies no t
+GONE io.test 5269:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 5283:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5284:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5287:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5305:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5306:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5309:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5313:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 5318:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5319:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5322:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5341:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5342:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5345:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5350:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 5358:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5368:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5384:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5390:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5411:20 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5422:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5423:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5429:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5430:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5436:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5437:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5444:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5445:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5460:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5461:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5464:55 W127 Invalid value 'green' for option '-buffering' on 'fconfigure'; expected one of: full, line, none (ex
+GONE io.test 5470:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5471:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5480:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5481:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5494:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5495:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5514:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5515:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5517:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5530:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5531:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5540:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 5566:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5567:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5574:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5575:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5582:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5583:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5590:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5591:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5595:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5602:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5603:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5607:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5614:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5615:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5621:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5622:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5623:19 W145 Ambiguous abbreviation '-e' for 'fconfigure': matches '-encoding', '-eofchar'.
+GONE io.test 5628:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 5635:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 5637:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 5639:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 5641:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 5643:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 5645:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 5702:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5703:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5714:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5715:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5744:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5745:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5748:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5753:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5759:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5760:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5765:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5772:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5773:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5779:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5780:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5784:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5788:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5794:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5795:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5799:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5805:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5815:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5816:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5819:10 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5822:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5823:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5830:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5831:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5834:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5837:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5843:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5844:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5847:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5853:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5857:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5865:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5866:10 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5869:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5870:10 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5874:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5885:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 5886:10 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5890:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 5913:18 E002 Too few arguments for 'fileevent': expected at least 2, got 1 — usage: fileevent channelId readable 
+GONE io.test 5916:32 W127 Invalid value 'bar' for 'fileevent'; expected one of: readable, writable (expected: the enclosing te
+GONE io.test 5916:40 E003 Too many arguments for 'fileevent': expected at most 3, got 4 — usage: fileevent channelId readable 
+GONE io.test 5925:33 W127 Invalid value 'who-knows' for 'fileevent'; expected one of: readable, writable (expected: the enclos
+GONE io.test 5940:20 W105 Code block argument to 'fileevent' should be braced for clarity and to prevent accidental substituti
+GONE io.test 5942:20 W105 Code block argument to 'fileevent' should be braced for clarity and to prevent accidental substituti
+GONE io.test 5944:20 W105 Code block argument to 'fileevent' should be braced for clarity and to prevent accidental substituti
+GONE io.test 5951:20 W105 Code block argument to 'fileevent' should be braced for clarity and to prevent accidental substituti
+GONE io.test 5953:20 W105 Code block argument to 'fileevent' should be braced for clarity and to prevent accidental substituti
+GONE io.test 5955:20 W105 Code block argument to 'fileevent' should be braced for clarity and to prevent accidental substituti
+GONE io.test 5964:27 W105 Code block argument to 'fileevent' should be braced for clarity and to prevent accidental substituti
+GONE io.test 5966:27 W105 Code block argument to 'fileevent' should be braced for clarity and to prevent accidental substituti
+GONE io.test 5974:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 5975:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 5979:20 W105 Code block argument to 'fileevent' should be braced for clarity and to prevent accidental substituti
+GONE io.test 5980:21 W105 Code block argument to 'fileevent' should be braced for clarity and to prevent accidental substituti
+GONE io.test 5981:21 W105 Code block argument to 'fileevent' should be braced for clarity and to prevent accidental substituti
+GONE io.test 5995:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 5996:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 6003:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6012:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 6013:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 6023:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6031:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 6032:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 6043:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6044:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6045:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6054:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 6055:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 6064:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6074:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 6084:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6085:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6095:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6104:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6108:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6109:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6120:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6125:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6126:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6127:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6134:7 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} r
+GONE io.test 6138:7 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} r
+GONE io.test 6139:7 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} r
+GONE io.test 6141:16 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} r
+GONE io.test 6142:7 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} r
+GONE io.test 6143:7 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} r
+GONE io.test 6151:19 W104 append with space-separated values looks like list construction. Use [lappend] instead to safely han
+GONE io.test 6189:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6190:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6191:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6208:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6209:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6210:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6211:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6229:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6230:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6231:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6232:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6250:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6251:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6266:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6279:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6297:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6304:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6319:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6323:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6330:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6346:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6351:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6358:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6369:17 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 6391:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6399:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6400:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6419:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6423:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6427:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6428:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6447:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6451:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6455:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6456:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6475:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6479:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6483:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6484:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6503:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6507:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6511:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6512:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6531:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6535:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6539:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6540:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6559:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6563:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6567:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6568:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6587:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6591:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6595:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6596:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6615:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6619:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6623:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6624:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6643:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6647:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6651:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6652:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6671:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6675:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6679:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6680:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6699:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6703:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6707:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6708:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6727:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6731:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 6736:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6737:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6741:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6765:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6766:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6770:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6788:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6789:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6793:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6809:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6810:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6814:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6830:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6831:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6835:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6849:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6851:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6862:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6872:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6874:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6883:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6895:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6897:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6913:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6925:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6928:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6934:11 W110 Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coer
+GONE io.test 6946:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6957:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 6959:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6968:11 W110 Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coer
+GONE io.test 6985:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 6998:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7000:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7006:11 W110 Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coer
+GONE io.test 7021:11 W110 Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coer
+GONE io.test 7025:17 W110 Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coer
+GONE io.test 7037:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7069:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 7075:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 7081:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 7087:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 7095:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7096:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7097:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7105:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7106:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7107:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7108:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7117:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7118:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7119:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7134:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7135:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7136:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7146:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7147:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7148:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7158:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7159:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7160:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7175:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7176:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7177:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7192:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7193:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7194:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7209:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7210:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7211:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7226:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7227:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7228:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7243:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7244:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7245:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7256:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 7261:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7280:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7281:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7292:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7293:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7311:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7312:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7325:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7333:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7334:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7348:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7349:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7353:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7355:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7363:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7364:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7368:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7370:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7378:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7379:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7383:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7385:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7393:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7394:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7398:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7400:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7407:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7408:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7412:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7414:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7421:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7422:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7426:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7428:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7435:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7436:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7440:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7442:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7449:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7450:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7454:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7456:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7463:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7464:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7468:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7470:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7477:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7478:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7482:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7484:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7492:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7493:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7494:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7504:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7505:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7506:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7512:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 7523:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7524:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7525:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7539:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 7549:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7560:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7561:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7568:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 7580:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 7591:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7592:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7604:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 7611:13 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} r
+GONE io.test 7611:25 W304 'glob' parses leading '-' as options. Insert '--' before substituted input to reduce option-injectio
+GONE io.test 7612:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7632:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7639:8 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 7647:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7648:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7650:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7653:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 7654:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7658:8 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 7680:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7683:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7700:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 7701:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7705:8 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 7728:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7729:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7769:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7770:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7809:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7810:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7839:20 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 7867:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7881:5 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} r
+GONE io.test 7882:5 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} r
+GONE io.test 7887:20 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 7958:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7962:22 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7965:23 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7979:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 7988:17 W304 'file delete' parses leading '-' as options. Insert '--' before substituted input to reduce option-i
+GONE io.test 7989:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 7996:18 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 8028:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8056:18 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8101:23 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8145:23 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8183:23 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8210:12 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 8221:8 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} r
+GONE io.test 8234:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 8240:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 8258:40 W105 Code block argument to 'namespace' is not braced and contains substitutions — risk of double substit
+GONE io.test 8267:44 W105 Code block argument to 'namespace' is not braced and contains substitutions — risk of double substit
+GONE io.test 8299:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 8303:17 W110 Use 'ne' instead of '!=' for string comparison in expressions to avoid ambiguous numeric/string coer
+GONE io.test 8325:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8328:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 8335:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8338:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8344:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 8345:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 8350:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 8363:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 8370:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 8372:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 8386:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 8393:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 8395:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 8403:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8421:20 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 8425:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 8436:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8445:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8463:20 W103 open with a pipeline containing variable/command substitution risks command injection. Validate and 
+GONE io.test 8467:11 W304 'vwait' parses leading '-' as options. Insert '--' before substituted input to reduce option-injecti
+GONE io.test 8476:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8484:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8509:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8512:18 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} r
+GONE io.test 8515:18 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} r
+GONE io.test 8518:18 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} r
+GONE io.test 8529:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8532:18 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} r
+GONE io.test 8534:18 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} r
+GONE io.test 8718:14 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8730:14 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8747:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8760:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8761:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8780:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8781:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8799:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8800:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8818:19 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8826:5 W302 catch without a result variable silently swallows errors. Consider capturing the result: catch {…} r
+GONE io.test 8839:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8858:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8875:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8894:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+GONE io.test 8913:17 W103 open with a dynamic argument (variable or command substitution): if the value starts with "|", it wi
+NEW join.test 33:17 E002 Too few arguments for 'join': expected at least 1, got 0 — usage: join list ?joinString? (expected: 
+NEW lreplace.test 115:17 E002 Too few arguments for 'lreplace': expected at least 3, got 0 — usage: lreplace list first last ?elem
+GONE registry.test 30:29 W120 "testlocale" requires `package require Tcltest`
+NEW split.test 78:17 E002 Too few arguments for 'split': expected at least 1, got 0 — usage: split string ?splitChars? (expect
+GONE tcltest.test 558:9 W120 "testchmod" requires `package require Tcltest`
+GONE unixForkEvent.test 14:49 W120 "testfork" requires `package require Tcltest`
+NEW utf.test 1136:6 W210 Variable 'value' is read before it is set
+GONE ttk_entry.test 254:33 W210 Variable 'x' is read before it is set
+NEW winSend.test 56:2 W120 "send" requires `package require Tk`
+GONE winSend.test 39:29 W120 "send" requires `package require Tk`
+{('GONE', 'W120'): 5, ('NEW', 'E002'): 6, ('NEW', 'T100'): 27, ('GONE', 'W304'): 347, ('GONE', 'E003'): 2, ('GONE', 'W103'): 831, ('GONE', 'W311'): 6, ('GONE', 'W105'): 17, ('GONE', 'W148'): 4, ('GONE', 'W110'): 7, ('GONE', 'W127'): 3, ('GONE', 'W145'): 1, ('GONE', 'E002'): 1, ('GONE', 'W302'): 16, ('GONE', 'W104'): 1, ('NEW', 'W210'): 1, ('GONE', 'W210'): 1, ('NEW', 'W120'): 1} one side empty: ['.18_tests_linsert.test 1/0']

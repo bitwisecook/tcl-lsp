@@ -1,0 +1,13 @@
+$ (cd run/wdict; python3 p.py 8.6 p9 p7h)
+8.6 1000 programs, stopped in tclsh 0
+vm p9 wrong 1 ['00987']
+vm p7h wrong 1 ['00987']
+  vm WORSE than p7h 0 []
+    00987 want 11 1:missing value to go with key 
+      got 11 1:can't read "B": no such variable
+rs p9 wrong 1 ['00987']
+rs p7h wrong 1 ['00987']
+  rs WORSE than p7h 0 []
+    00987 want 11 1:missing value to go with key 
+      got 11 1:can't read "B": no such variable
+[exit 0, 189 s]

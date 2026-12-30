@@ -1,0 +1,33 @@
+$ (cd run/wlink; python3 p.py 8.5 p9 p7h)
+8.5 1000 programs, stopped in tclsh 0
+vm p9 wrong 376 crash 0
+vm p7h wrong 405 crash 0
+  WORSE than p7h 0 [] better 29
+     73 00006 expected integer but got "1a" <TCL VALUE | bad level "1a" <NONE>
+     60 00018 wrong # args: should be "upvar ?level? | bad level "x" <NONE>
+     60 00056 wrong # args: should be "upvar ?level? | bad level "-1" <NONE>
+     18 00001 can't define "arr(k)": name refers to an | can't define "arr(k)": name refers to an
+     17 00004 can't define "a(k)": name refers to an | can't define "a(k)": name refers to an
+     16 00014 ga=(1 2 k l) h=2 ::g=1 ::h=2 | 2 k l) h=2 ::g=1 ::h=2 ::ns::w=5
+     16 00034 wrong # args: should be "upvar ?level? | <NONE>
+     7 00070 expected integer but got "1a" <TCL VALUE | bad level "1" <NONE>
+     5 00012 wrong # args: should be "upvar ?level? | bad variable name "::ns::w": can't create namespace
+     5 00089 wrong # args: should be "upvar ?level? | bad variable name "ga(k)": can't create a
+     5 00116 wrong # args: should be "upvar ?level? | bad variable name "ga(zz)": can't create a
+     5 00260 wrong # args: should be "upvar ?level? | bad variable name "::ns::wa": can't create namespace
+rs p9 wrong 418 crash 0
+rs p7h wrong 419 crash 0
+  WORSE than p7h 0 [] better 1
+     72 00006 expected integer but got "1a" <TCL VALUE | bad level "1a" <NONE>
+     60 00018 wrong # args: should be "upvar ?level? | bad level "x" <NONE>
+     60 00056 wrong # args: should be "upvar ?level? | bad level "-1" <NONE>
+     31 00014 ga=(1 2 k l) h=2 ::g=1 ::h=2 | 2 k l) h=2 ::g=1 ::h=2 ::ns::w=5
+     18 00001 can't define "arr(k)": name refers to an | can't define "arr(k)": name refers to an
+     16 00004 can't define "a(k)": name refers to an | can't define "a(k)": name refers to an
+     16 00034 wrong # args: should be "upvar ?level? | <NONE>
+     7 00070 expected integer but got "1a" <TCL VALUE | bad level "1" <NONE>
+     6 00015 o) ga=() ::g=1 ::h=2 ::ns::w=5 | o) ::g=1 ::h=2 ::ns::w=5
+     5 00012 wrong # args: should be "upvar ?level? | bad variable name "::ns::w": can't create namespace
+     5 00089 wrong # args: should be "upvar ?level? | bad variable name "ga(k)": can't create a
+     5 00116 wrong # args: should be "upvar ?level? | bad variable name "ga(zz)": can't create a
+[exit 0, 87 s]

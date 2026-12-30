@@ -1,0 +1,14 @@
+$ (cd run/woo; python3 p.py 9.0 p10a)
+9.0 178 templates 2628 programs run 2476 raise 152
+  never runs: nx.ctor no next constructor implementation
+  never runs: nx.dtor no next destructor implementation
+  never runs: nx.tailcall next may only be called from inside a method
+  never runs: pr.classchange invalid command name "class"
+  never runs: pr.dash bad property name "-a": must not begin with -
+  never runs: pr.mixinobj invalid command name "mixin"
+  never runs: pr.own bad property "-zz": must be -a
+  never runs: pr.ownobj invalid command name "method"
+  never runs: pr.ownsub bad property "-zz": must be -a
+p10a FALSE 8 {'W127': 8} | programs that raise and get one of the four 38
+   W127 pr.catch create eval if loop ns proc renamed src | Unknown property '-zz' for class '::K'; must be -a
+[exit 0, 466 s]

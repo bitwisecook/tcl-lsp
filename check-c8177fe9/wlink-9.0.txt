@@ -1,0 +1,33 @@
+$ (cd run/wlink; python3 p.py 9.0 p9 p7h)
+9.0 1000 programs, stopped in tclsh 0
+vm p9 wrong 117 crash 0
+vm p7h wrong 153 crash 0
+  WORSE than p7h 0 [] better 36
+     41 00004 ga=(1 2 k l) h=2 ::g=1 ::h=2 | 2 k l) h=2 ::g=1 ::h=2 ::ns::w=5
+     28 00024 can't set "a(k)": variable isn't array <TCL | can't set "a(k)": variable isn't array <TCL
+     7 00386 can't set "arr(k)": variable isn't array <TCL | can't set "arr(k)": variable isn't array <TCL
+     5 00301 ::g=1 ::h=2 ::ns::w=5 | ga=(1 2 k l) ::g=1 ::h=2 ::ns::w=5
+     4 00150 ::h=2 ::ns::w=5 | 2 k l) ::g=1 ::h=2 ::ns::w=5
+     3 00281 arr=(1 k) ::g=1 ::h=2 ::ns::w=5 | arr=(1 k) ga=(1 2 k l) ::g=1
+     2 00107 ga=(1 2 k l) h=2 ::g=1 ::h=2 | 2 k l) h=2 ::g=1 ::h=2 ::ns::w=7
+     2 00359 ga=(1 2 k l) h=2 ::g=7 ::h=2 | 2 k l) h=2 ::g=7 ::h=2 ::ns::w=5
+     2 00445 2 k l) h=2 ::h=2 ::ns::w=5 | k l) h=2 ::h=2 ::ns::w=5
+     1 00045 arr=1 w=5 wa=(7 k) ::g=() ::h=2 ::ns::w=5 | wa=(7 k) ::h=2 ::ns::w=5
+     1 00062 b=(7 k) arr=1 ::g=1 ::h=2 ::ns::w=5 | arr=1 ::g=1 ::h=2 ::ns::w=5
+     1 00103 ::ns::w=5 | ::g=1 ::h=2 ::ns::w=5
+rs p9 wrong 259 crash 0
+rs p7h wrong 261 crash 0
+  WORSE than p7h 0 [] better 2
+     38 00014 ga=(1 2 k l) h=2 ::g=1 ::h=2 | 2 k l) h=2 ::g=1 ::h=2 ::ns::w=5
+     27 00019 can't unset "g": no such variable <TCL | can't unset "g": no such variable <TCL
+     25 00000 can't define "ga(k)": name refers to an | can't define "ga(k)": name refers to an
+     23 00001 can't define "arr(k)": name refers to an | can't define "arr(k)": name refers to an
+     21 00004 can't define "a(k)": name refers to an | can't define "a(k)": name refers to an
+     20 00146 can't read "w": no such variable <TCL | can't read "w": no such variable <TCL
+     15 00050 can't unset "arr": no such variable <TCL | can't unset "arr": no such variable <TCL
+     14 00108 can't unset "x": no such variable <TCL | can't unset "x": no such variable <TCL
+     9 00015 o) ga=() ::g=1 ::h=2 ::ns::w=5 | o) ::g=1 ::h=2 ::ns::w=5
+     9 00136 can't unset "b": no such variable <TCL | can't unset "b": no such variable <TCL
+     8 00231 can't unset "arr(k)": no such variable <TCL | can't unset "arr(k)": no such variable <TCL
+     5 00158 2 k l) h=2 wa=() ::g=1 ::h=2 | 2 k l) h=2 ::g=1 ::h=2 ::ns::w=5
+[exit 0, 255 s]

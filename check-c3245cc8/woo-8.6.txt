@@ -1,0 +1,8 @@
+$ (cd run/woo; python3 p.py 8.6 p10a)
+8.6 139 templates 2057 programs run 1997 raise 60
+  never runs: df.selfself wrong # args: should be "self arg ?arg ...?"
+  never runs: nx.ctor no next constructor implementation
+  never runs: nx.dtor no next destructor implementation
+  never runs: nx.tailcall next may only be called from inside a method
+p10a FALSE 0 {} | programs that raise and get one of the four 12
+[exit 0, 298 s]
