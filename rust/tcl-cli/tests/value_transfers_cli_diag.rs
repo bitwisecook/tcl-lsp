@@ -4318,3 +4318,66 @@ fn a_computed_definition_keeps_an_existence_guard_3644() {
         }
     }
 }
+
+/// A caught error gives `errorInfo` and `errorCode` a value (#3663). Each
+/// reported read stops with `no such variable` in Tcl 8.5 to 9.1, and none of
+/// the others does. Tcl 8.4 sets both at startup.
+#[test]
+fn a_caught_error_sets_the_error_variables_3663() {
+    let read = "puts $errorInfo";
+    let set = [
+        "catch {error boom} msg; puts $errorCode",
+        "if {[catch {error boom} msg]} {puts $errorInfo}",
+        "set failed [catch {expr {1/0}}]; puts $errorInfo",
+        "catch {catch {error a}}; puts $errorInfo",
+        "catch {catch {error a}; puts $errorInfo}",
+        "eval {catch {error a}}; puts $errorInfo",
+        "namespace eval n {catch {error a}}; puts $errorInfo",
+        "set s {error a}; catch $s; puts $errorInfo",
+        "proc p {} {catch {error a}}; proc q {} {p}; q; puts $errorInfo",
+        "foreach a {1 2} {catch {error a}; puts $errorInfo}",
+        "unset -nocomplain errorInfo; catch {error a}; puts $errorInfo",
+        "catch {string nosuch x}; puts $errorInfo",
+        "package require tcltest\n\
+         tcltest::test t {} {list [catch {expr 2/0}] $errorCode} {}",
+    ];
+    let absent = [
+        "puts $errorInfo; catch {error a}",
+        "catch {set y 1}; puts $errorInfo",
+        "catch {return -code error a}; puts $errorInfo",
+        "catch {string length a}; puts $errorInfo",
+        "catch {expr {1 + 1}}; puts $errorInfo",
+        "catch {error a}; unset errorInfo; puts $errorInfo",
+        "if 0 {catch {error a}}; puts $errorInfo",
+        "set a 0; if {$a} {catch {error a}}; puts $errorInfo",
+        "set a 0; if {$a && [catch {error a}]} {}; puts $errorInfo",
+        "proc p {} {catch {error a}}; puts $errorInfo",
+        "after 1 {catch {error a}}; puts $errorInfo",
+        "package require tcltest\n\
+         tcltest::test t {} -body {catch {set y 1}; puts $errorCode}",
+    ];
+    let count = |source: &str, dialect: &str| {
+        let found = diagnostics_at(source, dialect, &["W210"]);
+        found.iter().filter(|(_, _, code)| code == "W210").count()
+    };
+    for release in RELEASES {
+        let dialect = format!("tcl{release}");
+        for source in set {
+            assert_eq!(count(source, &dialect), 0, "{dialect}: {source}");
+        }
+        for source in absent {
+            let unset = source.contains("unset errorInfo");
+            let expected = usize::from(release != "8.4" || unset);
+            assert_eq!(count(source, &dialect), expected, "{dialect}: {source}");
+        }
+        if release != "8.4" && release != "8.5" {
+            for (script, expected) in [
+                (format!("try {{error a}} on error {{}} {{{read}}}"), 0),
+                (format!("try {{error a}} finally {{{read}}}"), 0),
+                (format!("try {{set y 1}} finally {{{read}}}"), 1),
+            ] {
+                assert_eq!(count(&script, &dialect), expected, "{dialect}: {script}");
+            }
+        }
+    }
+}

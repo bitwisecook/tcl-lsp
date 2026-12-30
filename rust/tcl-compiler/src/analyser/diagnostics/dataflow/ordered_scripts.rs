@@ -499,7 +499,9 @@ impl Reads<'_> {
             }
             return;
         }
-        if fact == Existence::Unbound || (fact == Existence::MayBound && !shared) {
+        if (fact == Existence::Unbound || (fact == Existence::MayBound && !shared))
+            && !self.guards.error_was_caught(name, span)
+        {
             self.first
                 .entry(name.to_owned())
                 .and_modify(|first| {

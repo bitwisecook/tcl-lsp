@@ -77,6 +77,19 @@ proc p {c} {
 Write `[info exists X]` instead; unlike `info vars`, it takes the name
 literally rather than as a glob pattern.
 
+## After an error is caught
+
+An error sets `errorInfo` and `errorCode`, also when `catch` or `try` catches
+it. So neither is flagged at the top level after a script that may have failed:
+
+```tcl
+catch {open $path} fd
+puts $errorInfo            ;# not flagged
+```
+
+It still is where no such script runs first, or where the script cannot fail,
+as in `catch {set y 1}`. Tcl 8.4 sets both variables when it starts.
+
 ## Braces are not substitution
 
 A word wrapped in braces is passed through exactly as written — Tcl performs

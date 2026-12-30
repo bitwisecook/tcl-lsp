@@ -71,6 +71,7 @@ use crate::var_scoping::{
     global_scope_alias_local_indices, is_scope_alias_call, scope_alias_local_indices,
 };
 
+mod caught_errors;
 mod root_script;
 
 /// A command that gives a word a meaning: `set n …`, `proc p …`,
@@ -433,6 +434,9 @@ pub(in crate::analyser::diagnostics) struct GuardCache {
     deferred: RefCell<FxHashMap<u32, bool>>,
     /// Where the document may run what the command at each offset defines.
     called: RefCell<FxHashMap<u32, Rc<Option<Vec<u32>>>>>,
+    /// Where the document may have caught an error, and which procedures do.
+    caught: OnceCell<caught_errors::CaughtErrors>,
+    catching: RefCell<caught_errors::Catching>,
 }
 
 /// The guards of one document's scripts, indexed on first use.

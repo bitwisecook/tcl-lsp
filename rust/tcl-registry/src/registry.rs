@@ -2276,6 +2276,15 @@ impl CommandRegistry {
             .is_some_and(|spec| spec.runtime_written)
     }
 
+    /// Whether a command that fails gives the special variable `name` a value,
+    /// caught or not ([`crate::special_vars::SpecialVarSpec::records_errors`]).
+    #[must_use]
+    pub fn records_errors(&self, name: &str) -> bool {
+        let dialect = crate::special_vars::surface_query_for_profile(self.profile());
+        self.special_var_in_dialect(name, Some(dialect))
+            .is_some_and(crate::special_vars::SpecialVarSpec::records_errors)
+    }
+
     /// Whether the runtime observes a write to `name` in `dialect` — the
     /// registry face of [`crate::special_vars::is_externally_read`], pack
     /// rows included.
