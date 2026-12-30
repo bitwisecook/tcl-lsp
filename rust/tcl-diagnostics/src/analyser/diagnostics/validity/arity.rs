@@ -20,7 +20,7 @@
 
 use super::UserResolutionFacts;
 use crate::analyser::state::Analyser;
-use crate::analyser::types::{PendingUserCallArity, Severity};
+use crate::analyser::types::{BuiltCallWords, PendingUserCallArity, Severity};
 use tcl_binding::registry_invocation::source_structure::OriginalRegistryWords;
 use tcl_core_types::DiagCode;
 use tcl_registry::Arity;
@@ -783,7 +783,7 @@ impl Analyser {
         self.pending_user_call_arity.push(PendingUserCallArity {
             cmd_name: cmd_name.to_owned(),
             call_off: cmd_tok.span.start(),
-            built_words: None,
+            built: None,
         });
     }
 
@@ -826,16 +826,14 @@ impl Analyser {
         ) else {
             return;
         };
-        if !self.reads_as_catalogue_command(builder) {
-            return;
-        }
+        let builder = builder.clone();
         let Some(words) = self.original_built_words(producer) else {
             return;
         };
         self.pending_user_call_arity.push(PendingUserCallArity {
             cmd_name: name.clone(),
             call_off: head.span.start(),
-            built_words: Some(words),
+            built: Some(BuiltCallWords { builder, words }),
         });
     }
 
@@ -847,11 +845,11 @@ impl Analyser {
     ) -> Vec<PendingUserCallArity> {
         let (built, written) = std::mem::take(&mut self.pending_user_call_arity)
             .into_iter()
-            .partition::<Vec<_>, _>(|call| call.built_words.is_some());
+            .partition::<Vec<_>, _>(|call| call.built.is_some());
         for call in built {
             let verdict = call
-                .built_words
-                .and_then(|words| self.built_user_call_verdict(facts, &call.cmd_name, &words));
+                .built
+                .and_then(|built| self.built_user_call_verdict(facts, &call.cmd_name, &built));
             self.result.diagnostics.extend(verdict);
         }
         written
@@ -881,6 +879,25 @@ impl Analyser {
             .then(|| built.iter().map(tcl_lexer::NativeWord::span).collect())
     }
 
+    /// Whether the file gives a command that `counted` accepts the same tail
+    /// as `name`, in any namespace.
+    fn declares_tail(
+        &self,
+        facts: &UserResolutionFacts,
+        name: &str,
+        counted: impl Fn(&String) -> bool,
+    ) -> bool {
+        let tail = tcl_syntax::naming::written_command_tail(name.as_bytes());
+        facts
+            .non_proc_qnames
+            .iter()
+            .chain(self.renamed_commands.keys())
+            .chain(self.result.all_procs.keys())
+            .any(|other| {
+                counted(other) && tcl_syntax::naming::written_command_tail(other.as_bytes()) == tail
+            })
+    }
+
     /// The verdict for a built call of a procedure this file declares once.
     /// The frame that runs the script may be in any namespace, so only a name
     /// that means the same procedure from everywhere is judged.
@@ -888,14 +905,12 @@ impl Analyser {
         &self,
         facts: &UserResolutionFacts,
         name: &str,
-        words: &[tcl_lexer::Span],
+        built: &BuiltCallWords,
     ) -> Option<crate::analyser::types::Diagnostic> {
         let target = tcl_syntax::naming::qualify("::", name);
         let absolute = tcl_syntax::naming::is_absolute(name);
         let tail = tcl_syntax::naming::written_command_tail(name.as_bytes());
-        let elsewhere = |other: &String| {
-            *other != target && tcl_syntax::naming::written_command_tail(other.as_bytes()) == tail
-        };
+        let words = &built.words;
         let (head, operands) = words.split_first()?;
         if std::str::from_utf8(tail).is_ok_and(|tail| facts.stub_names.contains(tail))
             || self.site_in_child_interp(head.start())
@@ -903,10 +918,8 @@ impl Analyser {
             || self.renamed_commands.contains_key(&target)
             || self.deleted_commands.contains_key(&target)
             || self.renamed_commands.values().any(|old| *old == target)
-            || (!absolute
-                && (facts.non_proc_qnames.iter().any(elsewhere)
-                    || self.renamed_commands.keys().any(elsewhere)
-                    || self.result.all_procs.keys().any(elsewhere)))
+            || (!absolute && self.declares_tail(facts, name, |other| *other != target))
+            || self.declares_tail(facts, &built.builder, |_| true)
         {
             return None;
         }

@@ -333,6 +333,8 @@ fn issue_3623_an_uncertain_built_call_is_not_counted() {
         "proc p {a} {}\nnamespace eval n {\n    proc p {} {}\n    \
          proc q {} {uplevel 1 [list p]}\n}\n",
         "proc list {args} {}\nproc p {a} {}\neval [list p]\n",
+        "proc p {a} {}\nnamespace eval n {\n    proc list {args} {return {p 1}}\n    \
+         eval [list p]\n}\n",
         "proc p {a} {}\nset x [list p]\n",
     ] {
         assert_silent("tcl8.6", source, &["E00"]);
