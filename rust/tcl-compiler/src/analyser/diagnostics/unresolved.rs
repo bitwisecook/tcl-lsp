@@ -1130,7 +1130,8 @@ impl Analyser {
     /// What the user definitions say of a call of `name` at `call_off` that
     /// looks up `candidates`. Only a definition the lookup reaches proves the
     /// name. The namespace of `uplevel 1 {…}` or `namespace eval $ns {…}` may
-    /// be the one that holds a definition the candidates do not name.
+    /// be the one that holds a definition the candidates do not name, and
+    /// `uplevel` from a class definition reaches the definition commands.
     fn user_definition_knowledge(
         &self,
         known: &KnownNameTiers,
@@ -1145,8 +1146,14 @@ impl Analyser {
                     &self.result.global_scope,
                     call_off,
                 )
-                .then(|| self.live_user_definition_knowledge(known, name, call_off, None))
-                .flatten()
+                .then(|| {
+                    known.registry_names.contains("oo::define")
+                        && tcl_registry::definer::TCLOO_GRAMMAR.is_member(name)
+                        || self
+                            .live_user_definition_knowledge(known, name, call_off, None)
+                            .is_some()
+                })
+                .filter(|&reachable| reachable)
                 .map(|_| BindingKnowledge::Unknown)
             })
     }

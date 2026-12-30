@@ -7827,7 +7827,7 @@ fn one_word_script(text: &str, token: Token) -> Option<&str> {
     let name = text.trim();
     (token.kind == TokenType::Esc
         && !name.is_empty()
-        && !name.contains(char::is_whitespace)
+        && !name.contains(|c: char| c.is_whitespace() || c == '\\')
         && !super::diagnostics::helpers::has_substitution(name, &token))
     .then_some(name)
 }
