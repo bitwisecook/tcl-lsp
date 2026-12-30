@@ -3715,7 +3715,7 @@ impl Replayed {
             host == block && at < place && facts.leave(name, *guarded) == EarlierScript::Unbinds
         });
         let last = unset.map(|(&(_, at), _)| at).max();
-        last.is_some_and(|at| !unseen.runs_data_between(block, at..place))
+        last.is_some_and(|at| !unseen.writes_by_name_between(block, at..place))
             && !unseen.may_write_an_unplaced_name_before(block, index)
     }
 }

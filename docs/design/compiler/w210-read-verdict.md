@@ -420,6 +420,11 @@ the root frame keeps as one statement (`names_left_unset`). A script
 that only comes later in a loop does not count for a read, or for a `catch
 {unset x}`, that every first pass reaches before it.
 
+A command that writes a computed name (`eval $s`, `set $n 1`) has a place too
+(`UnseenEffects::computed`): it silences the reads it may precede and those of
+its own statement, not the whole function. Only an `unset x` that always runs
+ends that, so `eval $s; if {$c} {unset x}; puts $x` stays silent.
+
 This is a known limit: `catch $s; puts $b` and `if {$c} $s; puts $b` are silent
 although the script may not set `b`, or may not run; `while` and `foreach` with
 such a body are too. So is `puts $b` in a loop before `if {$i == 2} $s; unset b`,

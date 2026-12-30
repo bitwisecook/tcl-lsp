@@ -638,6 +638,10 @@ pub struct Function {
     /// Where such a command stands by itself or in a condition, a barrier states
     /// its effects, and [`Self::caller_frame_barrier`] doesn't.
     pub(crate) opaque_scripts: rustc_hash::FxHashSet<Span>,
+    /// The spans of the statements that keep such a script inside a body of
+    /// their own (`catch {eval $script; puts $x}`), where it may come before
+    /// other commands, each with the names it unsets after them.
+    pub(crate) opaque_scripts_inside: FxHashMap<Span, std::collections::BTreeSet<String>>,
     /// The commands the document declares as plain calls, with the frame
     /// effect each declaration states ([`crate::ir::DeclaredFrameEffects`]),
     /// as the module's command table holds them: the per-function
@@ -714,6 +718,7 @@ impl Function {
             callee_names: CalleeNames::default(),
             caller_frame_barrier_blocks: Some(BTreeSet::new()),
             opaque_scripts: rustc_hash::FxHashSet::default(),
+            opaque_scripts_inside: FxHashMap::default(),
             declared_frame_effects: std::sync::Arc::default(),
             rebound_builtins: std::sync::Arc::default(),
             alias_observations: AliasObservations::default(),

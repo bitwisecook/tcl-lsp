@@ -509,10 +509,12 @@ fn frame_facts(
         registry,
         barrier,
         crate::unseen_effects::UnspelledWrites {
-            anywhere: written.directly
+            anywhere: !written.directly.is_empty()
                 || cfg.callee_names.unspelled_writes
-                || !cfg.opaque_scripts.is_empty(),
-            elsewhere: written.directly || cfg.callee_names.unspelled_writes,
+                || !cfg.opaque_scripts.is_empty()
+                || !cfg.opaque_scripts_inside.is_empty(),
+            elsewhere: cfg.callee_names.unspelled_writes,
+            computed: written.directly,
             through_links: written.sites,
         },
     );
