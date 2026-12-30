@@ -306,6 +306,12 @@ fn infer_expr_type(
     match node {
         ExprNode::Literal { text, .. } => expr_literal_type(text, numbers),
 
+        ExprNode::CompiledWord { text, .. }
+            if parse_whole_with(text, ParseFlags::for_syntax(numbers)).is_some() =>
+        {
+            expr_literal_type(text, numbers)
+        }
+
         ExprNode::String { .. } | ExprNode::CompiledWord { .. } => TypeLattice::of(TclType::String),
 
         ExprNode::Var { name, .. } => {
@@ -2753,6 +2759,7 @@ mod tests {
                 .map(|n| f.block_id(n).expect("interned block"))
                 .collect(),
             executable_edges: HashSet::default(),
+            never_taken: HashSet::new(),
             constant_branches: Vec::new(),
         }
     }

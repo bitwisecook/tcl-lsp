@@ -1039,6 +1039,25 @@ pub(crate) fn switch_may_defs(stmt: &Statement, registry: &CommandRegistry) -> V
     written.into_iter().collect()
 }
 
+/// The names `stmt` may write or leave as they were in `func`: those of
+/// [`switch_may_defs`], and every name of a statement lowered from a builtin
+/// that may run another command (`set n 5` where the namespace has its own
+/// `set`, #3520).
+fn may_defs_in(func: &cfg::Function, stmt: &Statement, registry: &CommandRegistry) -> Vec<String> {
+    let mut names = switch_may_defs(stmt, registry);
+    if matches!(
+        stmt,
+        Statement::AssignConst { .. }
+            | Statement::AssignValue { .. }
+            | Statement::AssignExpr { .. }
+            | Statement::Incr { .. }
+    ) && func.rebound_command_bindings.contains(&stmt.span())
+    {
+        names.extend(defs_of_with_registry(stmt, Some(registry)));
+    }
+    names
+}
+
 /// The bases a statement with arm may-definitions refreshes only because it
 /// may write one of their elements: the array `set a(k) …` names in an
 /// opaque `switch` arm or `catch` body, where the statement states no write
@@ -1571,7 +1590,7 @@ fn nonlocal_names_and_defsites(
             // A name an opaque `switch`'s arms may write keeps the value it
             // held when no arm runs, so the statement reads it as well as
             // defining it.
-            let may_defs = switch_may_defs(stmt, registry);
+            let may_defs = may_defs_in(func, stmt, registry);
             let all_defs: Vec<String> = direct_defs.iter().chain(&may_defs).cloned().collect();
             for u in direct_uses
                 .iter()
@@ -3072,6 +3091,9 @@ fn reads_in_stmt(
             iterators, body, ..
         } => {
             for it in iterators {
+                if let Some(word) = &it.vars_word {
+                    reads.substituted.extend(scanner.scan_word(word, registry));
+                }
                 // A braced value word is literal list text — `foreach n {a $b
                 // c}` iterates the three characters `$b`, it does not read
                 // `b`. The name is still *recorded*, as `Quoted`: dropping it
@@ -3101,6 +3123,9 @@ fn reads_in_stmt(
         } => {
             reads.merge(reads_in_script(body, scanner, registry));
             for handler in handlers {
+                for word in handler.substituted_words() {
+                    reads.substituted.extend(scanner.scan_word(word, registry));
+                }
                 reads.merge(reads_in_script(&handler.body, scanner, registry));
             }
             if let Some(fb) = finally_body {
@@ -3646,6 +3671,7 @@ impl RenameWalk {
     fn rename_statement(
         &mut self,
         stmt: &Statement,
+        switch_may: &[String],
         frame: &mut RenameFrame,
         registry: &CommandRegistry,
         elems: &ArrayElems,
@@ -3705,8 +3731,7 @@ impl RenameWalk {
         let direct_defs = defs_of_with_registry(stmt, Some(registry));
         // The names an opaque `switch`'s arms may write are may-defs too: the
         // statement leaves each as it was when no arm runs.
-        let switch_may = switch_may_defs(stmt, registry);
-        let all_defs: Vec<String> = direct_defs.iter().chain(&switch_may).cloned().collect();
+        let all_defs: Vec<String> = direct_defs.iter().chain(switch_may).cloned().collect();
         let expanded = expand_defs(&all_defs, elems);
         // A fanned element def is a *may*-write — the dynamic-key /
         // whole-array write may have hit it: record a use of its prior version
@@ -3737,7 +3762,7 @@ impl RenameWalk {
         // same kind: where no arm writes the element, the array — or the
         // scalar the write would have raised on — holds what it held, so the
         // store before it is used too ([`refreshed_bases`]).
-        let may_bases = bases_refreshed_by(&switch_may);
+        let may_bases = bases_refreshed_by(switch_may);
         for var in switch_may.iter().cloned().chain(may_bases) {
             let sym = self.interner.intern(&var);
             if let std::collections::hash_map::Entry::Vacant(slot) = uses_map.entry(sym) {
@@ -3814,7 +3839,13 @@ impl RenameWalk {
         if let Some(block) = func.blocks.get(&bn) {
             let stmts: Vec<Statement> = block.statements.clone();
             for (index, stmt) in stmts.iter().enumerate() {
-                let info = self.rename_statement(stmt, frame, registry, elems);
+                let info = self.rename_statement(
+                    stmt,
+                    &may_defs_in(func, stmt, registry),
+                    frame,
+                    registry,
+                    elems,
+                );
                 // The versions held where the call runs, before the fresh
                 // ones it leaves are pushed below: the code it reaches may
                 // read each of them.
@@ -5560,6 +5591,7 @@ mod tests {
             span: Span::new(0, 20),
             iterators: vec![crate::ir::ForeachIterator {
                 vars: vec!["n".into()],
+                vars_word: None,
                 list_arg: "a $y c".into(),
                 list_braced: true,
             }],
@@ -5586,6 +5618,7 @@ mod tests {
             span: Span::new(0, 20),
             iterators: vec![crate::ir::ForeachIterator {
                 vars: vec!["n".into()],
+                vars_word: None,
                 list_arg: "a $y c".into(),
                 list_braced: false,
             }],
@@ -6213,19 +6246,18 @@ mod tests {
         );
     }
 
-    /// A nested command's **body** must not be read as a frame use, even
-    /// though a body written on a *statement* is. The difference is the
-    /// lowering: a statement's body becomes its own CFG block, so `lmap`'s
-    /// loop variable is defined where the body's reads are seen, while a
-    /// nested substitution gets no block at all — so its body's reads arrive
-    /// with none of its own definitions and `x` looks read-before-set.
+    /// A nested command's **body** is not substituted by the frame, although a
+    /// body written on a *statement* is. The difference is the lowering: a
+    /// statement's body becomes its own CFG block, so `lmap`'s loop variable
+    /// is defined where the body's reads are seen, while a nested
+    /// substitution gets no block at all. The loop may store its variable or,
+    /// over an empty list, leave it, so the effect call reads it by name
+    /// beside that write.
     #[test]
     fn body_word_of_a_nested_substitution_is_not_a_frame_read() {
         let uses = classified_call_uses("puts [join [lmap x $tainted {string toupper $x}] ,]");
-        assert!(
-            !uses.iter().any(|(name, _)| name == "x"),
-            "`lmap` binds its own loop variable; the frame never reads it: {uses:?}"
-        );
+        let x: Vec<_> = uses.iter().filter(|(name, _)| name == "x").collect();
+        assert_eq!(x, [&("x".to_owned(), UseClass::Name)], "{uses:?}");
     }
 
     /// A script a substitution runs in this frame — `catch`'s — shares the

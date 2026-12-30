@@ -444,6 +444,10 @@ impl ExprOps for TowerOps<'_> {
 
     fn arith(&mut self, op: BinOp, left: Owned, right: Owned) -> Result<Owned, ExprError> {
         let (lp, rp) = (left.as_ptr(), right.as_ptr());
+        // "Anything to the one power is itself" (`tclExecute.c`), as it is spelt.
+        if op == BinOp::Pow && bignum::is_integer_to_the_first(lp, rp) {
+            return Ok(left);
+        }
         let res = match op {
             BinOp::Add => bignum::add(lp, rp),
             BinOp::Sub => bignum::sub(lp, rp),
@@ -506,7 +510,7 @@ impl ExprOps for TowerOps<'_> {
                         b"+",
                     ));
                 }
-                Ok(value)
+                as_computed(value)
             }
             UnaryOp::Neg => Ok(Owned::fresh(
                 bignum::neg(value.as_ptr()).map_err(|e| uerr(e, b"-"))?,
@@ -556,7 +560,12 @@ impl ExprOps for TowerOps<'_> {
 
 /// Evaluate `node` over the tower, resolving `$var`/`[cmd]` via `ctx`.
 pub fn eval_expr(node: &ExprNode, ctx: &mut dyn ExprCtx) -> Result<Owned, ExprError> {
-    as_computed(eval_condition(node, ctx)?)
+    let value = eval_condition(node, ctx)?;
+    if node.is_computed() {
+        Ok(value)
+    } else {
+        as_computed(value)
+    }
 }
 
 /// [`eval_expr`] for the condition of a compiled `if`, `while` or `for`,
@@ -635,24 +644,19 @@ fn bool_obj(b: bool) -> Owned {
     Owned::fresh(obj::new_wide_int_obj(i64::from(b)))
 }
 
-/// Build an object from a literal token: a number through the shared grammar,
-/// otherwise its original string spelling. Tcl preserves boolean literal text
-/// (`expr {yes}` returns `yes`); coercion happens only in a boolean context.
+/// Build an object from a literal token as it is spelt: `0x10 eq 16` is false,
+/// `0x10 ** 1` is `0x10` and `yes` is `yes`. A number is read on use.
 fn make_literal(text: &str) -> Owned {
     use tcl_syntax::number::{parse_whole, Number};
-    if let Some(n) = parse_whole(text) {
-        return Owned::fresh(match n {
-            Number::Int(v) => obj::new_wide_int_obj(v),
-            Number::Double(d) => obj::new_double_obj(d),
-            Number::Big {
-                negative,
-                radix,
-                digits,
-            } => bignum::from_big_digits(negative, radix, &digits),
-            Number::Nan { .. } => obj::new_double_obj(f64::NAN),
-        });
+    match parse_whole(text) {
+        Some(Number::Int(v)) if is_plain_decimal(text) => Owned::fresh(obj::new_wide_int_obj(v)),
+        Some(Number::Nan { .. }) => Owned::fresh(obj::new_double_obj(f64::NAN)),
+        _ => Owned::fresh(obj::new_string_bytes(text.as_bytes())),
     }
-    Owned::fresh(obj::new_string_bytes(text.as_bytes()))
+}
+
+fn is_plain_decimal(text: &str) -> bool {
+    text == "0" || (!text.starts_with('0') && text.bytes().all(|b| b.is_ascii_digit()))
 }
 
 #[cfg(test)]

@@ -167,6 +167,8 @@ struct NestedScript {
     /// The names it writes in a way its own function does not show, as in
     /// `time {set a 1}`, and that a condition takes as written.
     unseen: BTreeSet<String>,
+    /// The loop variables it leaves as they were where a loop runs no step.
+    unbound: BTreeSet<String>,
     solved: Mutex<Option<Solved>>,
 }
 
@@ -459,7 +461,7 @@ impl<'a> Placed<'a> {
             let left: Vec<(String, TaintLattice)> = left
                 .into_iter()
                 .map(|(name, taint)| {
-                    let keeps = script.may_skip || unsure;
+                    let keeps = script.may_skip || unsure || script.unbound.contains(&name);
                     let taint = if keeps {
                         taint.join(held(&name))
                     } else {
@@ -912,8 +914,15 @@ fn destroys(text: &str, name: &str, registry: &CommandRegistry) -> bool {
 
 /// The names the commands of `text` write.
 pub(super) fn written_names(text: &str, registry: &CommandRegistry) -> Vec<String> {
-    let embedded = crate::ir_helpers::text_command_substitutions(&format!("[{text}]"), registry);
+    let embedded = script_commands(text, registry);
     crate::ir_helpers::variable_write_effects_from_commands(embedded.all_commands(), registry).names
+}
+
+fn script_commands(
+    text: &str,
+    registry: &CommandRegistry,
+) -> crate::ir_helpers::EvaluatedCommandSubstitutions {
+    crate::ir_helpers::text_command_substitutions(&format!("[{text}]"), registry)
 }
 
 /// The commands that may be the last to run ahead of the statement `at`. A
@@ -1054,8 +1063,16 @@ impl NestedScript {
         }
         let mut ssa = crate::ssa::build_ssa_for_entry(&cfg, registry, config, None);
         let entered = known.on_entry(&ssa);
-        let sccp = solve_constants(&module, (&cfg, &ssa), &entered, registry, config);
-        crate::cell_reads::restrict_to_edges(&cfg, &mut ssa, registry, &sccp.executable_edges);
+        let mutations = crate::command_binding::scan_module_command_mutations(&module, registry);
+        let sccp = solve_constants(
+            (&module, &mutations),
+            (&cfg, &ssa),
+            &entered,
+            registry,
+            config,
+        );
+        let (_, taken) = sccp.taken_edges(cfg.entry);
+        crate::cell_reads::restrict_to_edges(&cfg, &mut ssa, registry, &taken, &mutations);
         let rendered =
             crate::rendered_properties::propagate_rendered_props(&cfg, &ssa, &sccp, registry);
         let end = u32::try_from(text.len() + 2).unwrap_or(u32::MAX);
@@ -1107,6 +1124,9 @@ impl NestedScript {
             .cloned()
             .collect();
         let index = TaintIndex::new(&cfg, &ssa);
+        let embedded = script_commands(text, registry);
+        let unbound = crate::ir_helpers::variables_a_loop_may_leave(&embedded, registry);
+        entered.extend(unbound.iter().cloned());
         Some(Self {
             cfg,
             ssa,
@@ -1119,6 +1139,7 @@ impl NestedScript {
             entered,
             may_skip,
             unseen,
+            unbound,
             solved: Mutex::new(None),
         })
     }
@@ -1268,7 +1289,10 @@ pub(crate) type EntryFacts = (
 /// The constants and reachable code of a nested script, entered with the
 /// `constants` and the set or unset `places` known where it starts.
 pub(crate) fn solve_constants(
-    module: &crate::ir::Module,
+    (module, mutations): (
+        &crate::ir::Module,
+        &crate::command_binding::ModuleCommandMutations,
+    ),
     (cfg, ssa): (&CfgFunction, &SsaFunction),
     (constants, places): &EntryFacts,
     registry: &CommandRegistry,
@@ -1280,7 +1304,6 @@ pub(crate) fn solve_constants(
         registry,
         config,
     );
-    let mutations = crate::command_binding::scan_module_command_mutations(module, registry);
     crate::sccp::sccp_with_builtin_folds(
         cfg,
         ssa,
@@ -1308,7 +1331,7 @@ pub(crate) fn solve_constants(
         },
         Some(crate::sccp::BuiltinFoldInputs {
             registry,
-            mutations: &mutations,
+            mutations,
             dialect: None,
             defining_class: None,
             registry_engine: false,

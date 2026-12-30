@@ -30,6 +30,7 @@ use tcl_registry::definer::{
     MemberRow,
 };
 use tcl_registry::events::{IrulesCommandPlacement, IrulesExecutionContext};
+use tcl_registry::frame_effect::FrameArgLayout;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::{ArgRole, CommandRegistry, InvocationArguments, InvocationWord};
 
@@ -51,6 +52,7 @@ use tcl_dialect::model::surface_admits;
 use tcl_syntax::word_rules::WordValueRules;
 
 pub(crate) mod hooks;
+mod loop_constants;
 // `pub(crate)` for one item: `structured::parse_switch_options`, which the
 // dispatch chain's lowering asks where a `switch`'s options end, and whether
 // `--` closed them, rather than carrying a second copy of that rule.
@@ -473,6 +475,29 @@ fn seg_word_substitutes(seg: &SegmentedCommand, idx: usize) -> bool {
             .get(idx)
             .is_some_and(|tok| matches!(tok.kind, TokenType::Var | TokenType::Cmd)),
     }
+}
+
+/// The `names` a loop's or a handler's variable list `word` binds, or no name
+/// and the word itself when it substitutes: which names `"$v q"` binds, and in
+/// a `try` whether `q` is one of them, depends on how many `$v` holds.
+fn known_binders(
+    seg: &SegmentedCommand,
+    idx: usize,
+    word: &str,
+    names: Vec<String>,
+) -> (Vec<String>, Option<String>) {
+    if seg_word_substitutes(seg, idx) {
+        (Vec::new(), Some(word.to_owned()))
+    } else {
+        (names, None)
+    }
+}
+
+/// The variable the word at `idx`, spelt `text`, names. A word that substitutes
+/// nothing is a name as it stands: `{$i}` names `$i`.
+fn bound_name(seg: &SegmentedCommand, idx: usize, text: &str) -> String {
+    let literal = !seg_word_substitutes(seg, idx);
+    crate::naming::normalise_var_name_braced(text, literal).to_owned()
 }
 
 /// True iff `nm` is a static instance-variable name (not a `$var` /
@@ -1725,17 +1750,17 @@ impl<'r> Lowerer<'r> {
         ) else {
             return;
         };
-        match crate::cell_reads::linked_names(stmt, self.registry) {
-            Some(names) => {
-                for name in names {
-                    let name = normalise_var_name(&name);
-                    scope.remove(name);
-                    if let Some(aliases) = aliases.as_mut() {
-                        aliases.insert(name.to_owned());
+        if let Some(tied) = aliases.as_mut() {
+            match crate::cell_reads::linked_names(stmt, self.registry) {
+                Some(names) => {
+                    for name in names {
+                        let name = normalise_var_name(&name);
+                        scope.remove(name);
+                        tied.insert(name.to_owned());
                     }
                 }
+                None => *aliases = None,
             }
-            None => *aliases = None,
         }
 
         if let Some((name, value)) = set_literal_body(seg) {
@@ -1751,6 +1776,13 @@ impl<'r> Lowerer<'r> {
         invalidate_const_map_for(stmt, scope);
         if aliases.is_none() {
             scope.clear();
+        }
+    }
+
+    /// Forget each literal the loop `seg` may replace before it runs again.
+    fn enter_loop(&mut self, seg: &SegmentedCommand) {
+        if let Some(scope) = self.const_map_stack.last_mut() {
+            loop_constants::forget_written(scope, seg.args(), self.registry, self.config);
         }
     }
 
@@ -3515,10 +3547,12 @@ impl<'r> Lowerer<'r> {
             // regex-source / taint), while codegen barriers it to the byte-
             // identical `::tcl::array::for` invoke — see `lower_foreach_dispatch`.
             let body = self.lower_body_from_tok(&args[3], Some(body_tok), namespace);
+            let (vars, vars_word) = known_binders(seg, 2, &args[1], vars);
             return Statement::Foreach {
                 span: seg.span,
                 iterators: vec![ForeachIterator {
                     vars,
+                    vars_word,
                     list_arg: args[2].clone(),
                     // `array for {k v} {arr} …` — a braced array-name word
                     // is a literal name, not a substitution.
@@ -4413,6 +4447,16 @@ impl<'r> Lowerer<'r> {
             frame,
         } = ex;
         let args = &seg.texts[base..];
+        if let MemberEffect::Forward { prefix_slot, .. } = member.effect {
+            let word = base + usize::from(prefix_slot);
+            let target = seg.texts.get(word).map_or("", String::as_str);
+            let spec = self.registry.get(target.trim_start_matches(':'));
+            self.module.oo_evidence.forwards_a_jump |= spec.is_none_or(|spec| {
+                spec.traits.intersects(
+                    tcl_registry::Traits::BREAKS_LOOP | tcl_registry::Traits::CONTINUES_LOOP,
+                ) || spec.lowering_hook == Some(LoweringHookId::Return)
+            });
+        }
         // Argument layout comes from the grammar: which relative index (0-
         // based after the keyword) is the body / name / parameter list.
         let Some(body_rel) = member
@@ -5485,14 +5529,42 @@ fn populate_trace_facts(module: &mut Module, registry: &CommandRegistry) {
         .chain(module.body_units.values().map(|p| p.body.clone()))
         .chain(module.methods.values().map(|m| m.body.clone()))
         .collect();
+    let mut links = false;
     for body in &bodies {
+        let others = std::mem::take(&mut module.traced_variables);
         walk_for_trace(body, module, registry, 0);
+        // A trace on a link is one on the variable it stands for, which some
+        // other frame knows by another name.
+        links |= links_a_name_of(body, &module.traced_variables, registry);
+        module.traced_variables.extend(others);
     }
     module.stated_variable_traces = crate::ir::StatedVariableTraces {
         names: module.traced_variables.clone(),
         any: module.has_dynamic_variable_trace,
     };
     written_traces::scan(module, registry);
+    module.has_dynamic_variable_trace |= links;
+}
+
+/// Whether `body` links one of `names` to a variable of another frame.
+fn links_a_name_of(
+    body: &Script,
+    names: &std::collections::BTreeSet<String>,
+    registry: &CommandRegistry,
+) -> bool {
+    let mut links = false;
+    if names.is_empty() {
+        return links;
+    }
+    crate::ir::for_each_statement(body, &mut |stmt| {
+        if let Statement::Call { args, .. } | Statement::Barrier { args, .. } = stmt {
+            links |= registry
+                .frame_effect(stmt.canonical_command_or_source())
+                .is_some_and(|effect| effect.layout == FrameArgLayout::AliasPairs)
+                && args.iter().any(|arg| names.contains(arg));
+        }
+    });
+    links
 }
 
 /// `depth` is the nesting level of `script` — see [`MAX_LOWER_NEST_DEPTH`]

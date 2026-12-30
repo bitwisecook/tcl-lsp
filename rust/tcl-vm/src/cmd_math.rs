@@ -263,7 +263,7 @@ fn classic_argument(v: &Value) -> Option<NumValue<BigInt>> {
         {
             v.as_double().ok().map(NumValue::Float)
         }
-        _ => None,
+        _ => number::classic_nan(&s).map(NumValue::Float),
     }
 }
 
@@ -301,6 +301,10 @@ fn classic_mathfunc(vm: &mut Vm, name: &str, args: &[Value]) -> Completion<Value
         );
         return err_with_code(message, code);
     };
+    let is_nan = |number: &NumValue<BigInt>| matches!(number, NumValue::Float(f) if f.is_nan());
+    if name != "srand" && nums.iter().any(is_nan) {
+        return domain_err();
+    }
     let overflow = || {
         err_with_code(
             tcl_syntax::expr::errors::IOVERFLOW_MESSAGE,

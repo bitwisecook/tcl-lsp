@@ -321,6 +321,39 @@ fn string_compiles(shape: &InvocationShape) -> bool {
     }
 }
 
+/// The code a release's `TclCompileTryCmd` generates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TryCompilation {
+    /// 8.6 and 9.0 (`IssueTry*Instructions`): each handler tests the code in
+    /// turn, and a `trap` compares `listRangeImm` of the error code.
+    Chain,
+    /// 9.1: a `try` without a `trap` dispatches through `jumpTableNum`
+    /// (`IssueTryTraplessClauses*Instructions`), a `trap` compares with
+    /// `errorPrefixEq`, and an empty `finally` or handler script is dropped.
+    Table,
+}
+
+impl TryCompilation {
+    /// Whether the handlers of a `try` are the arms of a numeric jump table:
+    /// 9.1 builds one whatever their number, and never with a `trap`
+    /// (`anyTrapClauses` in `TclCompileTryCmd`).
+    #[must_use]
+    pub const fn dispatches_through_table(self, any_trap: bool) -> bool {
+        matches!(self, Self::Table) && !any_trap
+    }
+}
+
+/// How `version` compiles `try`; `None` before 8.6, which has no such
+/// command.
+#[must_use]
+pub const fn try_compilation(version: TclVersion) -> Option<TryCompilation> {
+    match version {
+        TclVersion::V8_4 | TclVersion::V8_5 => None,
+        TclVersion::V8_6 | TclVersion::V9_0 => Some(TryCompilation::Chain),
+        TclVersion::V9_1 => Some(TryCompilation::Table),
+    }
+}
+
 /// Whether `version` evaluates the script an invocation of `command` runs
 /// with `script_words` words directly, as `Tcl_EvalEx` does, rather than
 /// compiling it: so each command of the script is looked up, and each script
@@ -675,6 +708,75 @@ fn compiled_integer_patterns(version: TclVersion, arms: &[&str]) -> bool {
         (index + 1 == pairs.len() && arm[0] == "default")
             || tcl_cmd_core::switch::wide_int(arm[0], version).is_ok()
     })
+}
+
+/// The commands 8.5's compiler has a compile procedure for, read from the
+/// same tables of 8.5.19 as [`COMPILED_8_6`]. Its `array` is one command
+/// without one, and `namespace`'s own procedure takes `upvar` alone.
+const COMPILED_8_5: &[(&str, Option<&[&str]>)] = &[
+    ("append", None),
+    ("break", None),
+    ("catch", None),
+    ("continue", None),
+    (
+        "dict",
+        Some(&["append", "for", "get", "incr", "lappend", "set", "update"]),
+    ),
+    ("expr", None),
+    ("for", None),
+    ("foreach", None),
+    ("global", None),
+    ("if", None),
+    ("incr", None),
+    ("info", Some(&["exists"])),
+    ("lappend", None),
+    ("lassign", None),
+    ("lindex", None),
+    ("list", None),
+    ("llength", None),
+    ("lset", None),
+    ("namespace", Some(&["upvar"])),
+    ("regexp", None),
+    ("return", None),
+    ("set", None),
+    (
+        "string",
+        Some(&["compare", "equal", "index", "length", "match"]),
+    ),
+    ("switch", None),
+    ("upvar", None),
+    ("variable", None),
+    ("while", None),
+];
+
+/// Whether `version`'s compiler leaves an invocation of the builtin `command`
+/// with `words` words after it, `subcommand` its canonical name included, to
+/// the command itself for want of a compile procedure that takes it. Decided
+/// by name and word count alone, and modelled for Tcl 8.5; `false` where it
+/// is not.
+#[must_use]
+pub fn invokes_builtin(
+    version: TclVersion,
+    command: &str,
+    subcommand: Option<&str>,
+    words: usize,
+    in_procedure: bool,
+) -> bool {
+    if version != TclVersion::V8_5 {
+        return false;
+    }
+    let command = command.strip_prefix("::").unwrap_or(command);
+    let Some((_, subcommands)) = COMPILED_8_5.iter().find(|(name, _)| *name == command) else {
+        // An operator command has one (`mathOpCmds[]`).
+        return !command.contains("::");
+    };
+    match command {
+        // `TclCompileAppendCmd` and `TclCompileLappendCmd` take one value,
+        // and the second only a procedure body's.
+        "append" => words > 2,
+        "lappend" => !in_procedure || words != 2,
+        _ => subcommands.is_some_and(|known| !subcommand.is_some_and(|sub| known.contains(&sub))),
+    }
 }
 
 /// The commands 8.6's compiler has a compile procedure for, and for an

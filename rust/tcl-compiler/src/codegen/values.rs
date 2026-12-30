@@ -82,6 +82,11 @@ impl CodegenCtx<'_> {
                 .fold_cmd_subst_resolved(inner)
             })
             .filter(|fold| {
+                !fold.invocations.iter().any(|call| {
+                    self.release_invokes_builtin(call.builtin.0, call.builtin.1, call.builtin.2)
+                })
+            })
+            .filter(|fold| {
                 // Only a list literal keeps a list result's reading as a
                 // script; any other literal leaves such a result to its
                 // command.
@@ -338,7 +343,7 @@ impl CodegenCtx<'_> {
     /// Must be paired with [`end_command`](Self::end_command) after the
     /// command's instructions are emitted.
     pub fn begin_command(&mut self, count: u32) {
-        if self.cmd_index > 0 {
+        if self.past_entry() {
             let label = self.fresh_label("cmd_end");
             self.emit_comment(
                 Op::START_CMD,
@@ -452,7 +457,7 @@ impl CodegenCtx<'_> {
             // must stay verbatim: the first vector fails at 9.x and the
             // second at **every** release. Composite keys (`x${a\}b}`) are
             // unaffected.
-            self.load_var(inner);
+            self.load_braced_var(inner);
         } else if let Some(var) = tcl_lexer::whole_var_ref(elem, self.lexer_config())
             .filter(|extent| !extent.braced && extent.index.is_none())
             .map(|extent| extent.name_in(elem))
@@ -466,7 +471,8 @@ impl CodegenCtx<'_> {
                     parts.as_slice(),
                     [super::helpers::SubstPart::Lit(_)
                         | super::helpers::SubstPart::EscapedLit(_)
-                        | super::helpers::SubstPart::Var(_)]
+                        | super::helpers::SubstPart::Var(_)
+                        | super::helpers::SubstPart::BracedElement(_)]
                 ))
         {
             // Composite key with an embedded substitution (`-$opt`, `x$item`,
@@ -484,6 +490,7 @@ impl CodegenCtx<'_> {
                     }
                     super::helpers::SubstPart::Cmd(cmd) => self.emit_inline_cmd_subst(cmd),
                     super::helpers::SubstPart::Var(name) => self.load_var(name),
+                    super::helpers::SubstPart::BracedElement(name) => self.load_braced_var(name),
                 }
             }
             if parts.len() > 1 {
@@ -584,10 +591,20 @@ impl CodegenCtx<'_> {
     /// Proc context uses LVT-based opcodes; top-level uses stack-based.
     /// Array references are decomposed into base + element.
     pub fn load_var(&mut self, name: &str) {
+        self.load_var_with_key(name, Self::push_array_key);
+    }
+
+    /// Emit load instructions for the variable `${name}`: nothing in a braced
+    /// name substitutes, an array index included.
+    pub(super) fn load_braced_var(&mut self, name: &str) {
+        self.load_var_with_key(name, Self::push_lit_exact);
+    }
+
+    fn load_var_with_key(&mut self, name: &str, push_key: fn(&mut Self, &str)) {
         if self.compiles_locals() && !is_qualified(name) {
             if let Some((base, elem)) = split_array_ref(name) {
                 let slot = self.lvt.intern(base);
-                self.push_array_key(elem);
+                push_key(self, elem);
                 self.emit_comment(
                     Op::LOAD_ARRAY1,
                     vec![Operand::Imm(bytecode_imm(slot))],
@@ -620,11 +637,11 @@ impl CodegenCtx<'_> {
             // must not collapse — see `push_lit_exact`.
             if let Some((base, elem)) = split_array_ref(name) {
                 self.push_lit_exact(base);
-                self.push_array_key(elem);
+                push_key(self, elem);
                 self.emit(Op::LOAD_ARRAY_STK, vec![]);
             } else {
                 self.push_lit_exact(name);
-                self.emit(Op::LOAD_STK, vec![]);
+                self.emit(self.named_scalar_op(Op::LOAD_STK), vec![]);
             }
         }
     }
@@ -668,8 +685,13 @@ impl CodegenCtx<'_> {
         } else if is_array_ref(name) {
             self.emit(Op::STORE_ARRAY_STK, vec![]);
         } else {
-            self.emit(Op::STORE_STK, vec![]);
+            self.emit(self.named_scalar_op(Op::STORE_STK), vec![]);
         }
+    }
+
+    /// Whether a compiled `foreach` here uses `foreach_start4`.
+    pub(crate) fn keeps_foreach_state_in_locals(&self) -> bool {
+        self.compiles_locals() && self.vm_release().keeps_foreach_state_in_locals()
     }
 
     /// Emit incr bytecode, leaving the new value on TOS.
@@ -765,7 +787,10 @@ impl CodegenCtx<'_> {
         let (imm_op, stk_op) = if split_array_ref(name).is_some() {
             (Op::INCR_ARRAY_STK_IMM, Op::INCR_ARRAY_STK)
         } else {
-            (Op::INCR_STK_IMM, Op::INCR_STK)
+            (
+                self.named_scalar_op(Op::INCR_STK_IMM),
+                self.named_scalar_op(Op::INCR_STK),
+            )
         };
         self.push_name_halves(name, key_is_literal);
         if let Some(imm) = self.immediate_increment(amount) {
@@ -1386,13 +1411,14 @@ mod tests {
         ctx.begin_command(1);
         assert!(ctx.start_cmd_end_label.is_none());
         assert_eq!(ctx.cmd_index, 1);
+        ctx.push_lit("1");
         ctx.end_command();
 
         // Second command — startCommand emitted
         ctx.begin_command(1);
         assert!(ctx.start_cmd_end_label.is_some());
         assert_eq!(ctx.cmd_index, 2);
-        assert_eq!(ctx.instructions[0].op, Op::START_CMD);
+        assert_eq!(ctx.instructions[1].op, Op::START_CMD);
         ctx.end_command();
     }
 

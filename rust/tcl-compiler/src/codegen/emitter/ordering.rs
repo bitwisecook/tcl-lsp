@@ -22,6 +22,7 @@
 
 #![allow(dead_code, clippy::cast_possible_truncation, clippy::doc_markdown)]
 
+use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 
 use crate::cfg::{Function as CfgFunction, Terminator};
@@ -71,10 +72,13 @@ pub fn fold_const_branch(cond: &ExprNode) -> Option<bool> {
         _ => return None,
     };
     if let Ok(i) = trimmed.parse::<i64>() {
-        return Some(i != 0);
+        // 8.5 and 8.6 refuse `08` as a bad octal number.
+        let digits = trimmed.trim_start_matches(['+', '-']);
+        let bad_octal = digits.starts_with('0') && digits.contains(['8', '9']);
+        return (!bad_octal).then_some(i != 0);
     }
     if let Ok(f) = trimmed.parse::<f64>() {
-        return Some(f != 0.0);
+        return f.is_finite().then_some(f != 0.0);
     }
     match trimmed.to_lowercase().as_str() {
         "true" | "yes" | "on" => Some(true),
@@ -320,9 +324,12 @@ pub fn reorder_bottom_tested(cfg: &CfgFunction, order: Vec<String>) -> Vec<Strin
 /// A `break` in a `for`'s step script ends that loop, but a `continue` there
 /// belongs to the loop around it (`TclCompileForCmd` gives the step's range no
 /// continue offset), so the blocks of a step take the enclosing loop's continue
-/// target, or `None` when there is none.
+/// target, or `None` when there is none or `step_continues_outer` is false.
 #[must_use]
-pub fn build_loop_context(cfg: &CfgFunction) -> HashMap<String, (Option<String>, String)> {
+pub fn build_loop_context(
+    cfg: &CfgFunction,
+    step_continues_outer: bool,
+) -> HashMap<String, (Option<String>, String)> {
     /// One loop's resolved targets and the set of blocks in its body.
     struct LoopInfo {
         step_blocks: HashSet<String>,
@@ -387,11 +394,14 @@ pub fn build_loop_context(cfg: &CfgFunction) -> HashMap<String, (Option<String>,
     for l in &loops {
         for bb in &l.body {
             let cont = (!l.step_blocks.contains(bb)).then(|| l.cont_target.clone());
-            let (own, _) = ctx
-                .entry(bb.clone())
-                .or_insert_with(|| (None, l.end_block.clone()));
-            if own.is_none() {
-                *own = cont;
+            match ctx.entry(bb.clone()) {
+                Entry::Vacant(own) => {
+                    own.insert((cont, l.end_block.clone()));
+                }
+                Entry::Occupied(mut own) if step_continues_outer && own.get().0.is_none() => {
+                    own.get_mut().0 = cont;
+                }
+                Entry::Occupied(_) => {}
             }
         }
     }
@@ -418,6 +428,11 @@ mod tests {
         assert_eq!(fold_const_branch(&lit("1")), Some(true));
         assert_eq!(fold_const_branch(&lit("0")), Some(false));
         assert_eq!(fold_const_branch(&lit("42")), Some(true));
+        assert_eq!(fold_const_branch(&lit("007")), Some(true));
+        assert_eq!(fold_const_branch(&lit("0.5")), Some(true));
+        for text in ["08", "-09", "nan", "inf", "1e999"] {
+            assert_eq!(fold_const_branch(&lit(text)), None, "{text}");
+        }
     }
 
     #[test]

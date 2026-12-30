@@ -606,7 +606,7 @@ fn eval_under(
         is_irules: policy.is_irules,
         word_rules: policy.word_rules,
     };
-    if !operators_in_release(node, policy) {
+    if !operators_in_release(node, policy) || keeps_a_grouped_spelling(node) {
         return None;
     }
     // The final value must reduce to a number (a bare string like `expr {"x"}`
@@ -2288,15 +2288,35 @@ fn unanimous_answer(
 
 /// Whether `node` may be a lone number in parentheses that prints another
 /// spelling: compiled `expr {(0x10)}` is `0x10` under tclsh 8.5 to 9.1, and
-/// `expr {0x10}` is `16`. The tree has no parentheses, but the number does
-/// not start the text.
+/// `expr {0x10}` is `16`. The result of an `expr` command has it as a word
+/// ([`tcl_syntax::expr::parser::keep_grouped_spellings`]); any other tree has
+/// no parentheses, but the number does not start the text.
 fn may_keep_its_spelling(node: &ExprNode) -> bool {
+    if keeps_a_grouped_spelling(node) {
+        return true;
+    }
     let (ExprNode::Literal { text, start, .. } | ExprNode::String { text, start, .. }) = node
     else {
         return false;
     };
     let spelling = text.trim_matches(['"', '{', '}']);
     *start > 0 && parse_literal(spelling).is_some_and(|value| format_tcl_value(&value) != spelling)
+}
+
+/// Whether a result of `node` is a parenthesised constant that a release may
+/// return as it was written.
+fn keeps_a_grouped_spelling(node: &ExprNode) -> bool {
+    match node {
+        ExprNode::CompiledWord { text, .. } => tcl_syntax::expr::parser::is_respelled(text),
+        ExprNode::Ternary {
+            true_branch,
+            false_branch,
+            ..
+        } => [true_branch, false_branch]
+            .into_iter()
+            .any(|branch| keeps_a_grouped_spelling(branch)),
+        _ => false,
+    }
 }
 
 fn evaluate_under_policy(
@@ -3668,6 +3688,10 @@ mod tests {
     #[test]
     fn pow_integer() {
         assert_eq!(eval_str("2 ** 10"), Some(TclValue::Int(1024)));
+        // An integer to the first power keeps its spelling, which a folded
+        // number has not (tclsh 8.5 to 9.1: `0x10`, `010`).
+        assert_eq!(eval_str("0x10 ** 1"), None);
+        assert_eq!(eval_str("(0x10 + 0) ** 1"), Some(TclValue::Int(16)));
         assert_eq!(eval_str("2 ** 0"), Some(TclValue::Int(1)));
         assert_eq!(eval_str("0 ** 5"), Some(TclValue::Int(0)));
         assert_eq!(eval_str("(-1) ** 3"), Some(TclValue::Int(-1)));
