@@ -37,6 +37,12 @@ use crate::switch::wide_int;
 /// The permission bits `file attributes -permissions` keeps (`0x00007FFF`).
 const MODE_BITS: u32 = 0o77777;
 
+/// The low 32 bits, as C's cast to an unsigned `int` keeps them.
+fn low_word(value: i64) -> u32 {
+    let [a, b, c, d, ..] = value.to_le_bytes();
+    u32::from_le_bytes([a, b, c, d])
+}
+
 const ATTRIBUTES: OptionTable<'static> =
     OptionTable::abbreviating("option", &["-group", "-owner", "-permissions"]);
 
@@ -936,8 +942,7 @@ impl<'h> Files<'h> {
     fn principal_id(&self, file: &str, principal: Principal, value: &str) -> Result<u32, CmdError> {
         if let Ok(id) = wide_int(value, self.release) {
             // C casts to `uid_t`.
-            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-            return Ok(id as u32);
+            return Ok(low_word(id));
         }
         self.env.principal_id(principal, value).ok_or_else(|| {
             let (option, noun, code) = match principal {
@@ -962,8 +967,7 @@ impl<'h> Files<'h> {
             .filter(|rest| rest.starts_with(|digit| ('0'..='7').contains(&digit)))
             .and_then(|rest| i64::from_str_radix(rest.trim_end(), 8).ok());
         if let Some(mode) = octal.or_else(|| wide_int(value, self.release).ok()) {
-            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-            return Ok(mode as u32 & MODE_BITS);
+            return Ok(low_word(mode) & MODE_BITS);
         }
         let present = self.metadata(name)?.mode & MODE_BITS;
         symbolic_mode(value, present).ok_or_else(|| {
