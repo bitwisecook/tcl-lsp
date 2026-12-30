@@ -269,6 +269,30 @@ pub(crate) fn dialect_config(analysis: &AnalysisResult) -> tcl_lexer::LexerConfi
     tcl_lexer::LexerConfig::for_profile(Some(crate::profile_for_dialect(&analysis.dialect)))
 }
 
+/// The procedure that the ensemble call `<ensemble> <subcommand>` at the
+/// cursor runs.
+fn ensemble_subcommand_definition(
+    source: &str,
+    line: u32,
+    character: u32,
+    offset: u32,
+    analysis: &AnalysisResult,
+    view: CallResolution<'_>,
+) -> Option<tcl_lexer::Span> {
+    let config = dialect_config(analysis);
+    let (head, sub, false) = instance_method_at_cursor(source, line, character, config)? else {
+        return None;
+    };
+    let namespace = namespace_context_at(
+        &analysis.global_scope,
+        offset,
+        &analysis.namespace_overrides,
+    );
+    let target = ensemble_subcommand_target(analysis, &namespace, &head, &sub)?;
+    let view = view.with_registry(crate::registry_for_dialect(&analysis.dialect));
+    resolve_called_proc(analysis, source, "::", target, offset, view).map(|def| def.name_span)
+}
+
 /// [`definition`] with the caller's whole-program export view attached.
 ///
 /// `program` is `None` for a host with no workspace index (a single-document
@@ -330,26 +354,10 @@ pub fn definition_with(
     // independently looks up `make` as a command (only the pair `widget make`
     // dispatches), so a coincidental same-named proc elsewhere in the
     // workspace must never win.
-    let config = dialect_config(analysis);
-    if let Some((head, sub, false)) = instance_method_at_cursor(source, line, character, config) {
-        // The cursor offset here is `decl_byte_offset`, already computed above.
-        let namespace = namespace_context_at(
-            &analysis.global_scope,
-            decl_byte_offset,
-            &analysis.namespace_overrides,
-        );
-        if let Some(target) = ensemble_subcommand_target(analysis, &namespace, &head, &sub)
-            && let Some(proc_def) = resolve_called_proc(
-                analysis,
-                source,
-                "::",
-                target,
-                decl_byte_offset,
-                view.with_registry(crate::registry_for_dialect(&analysis.dialect)),
-            )
-        {
-            return vec![span_to_range(source, &line_index, proc_def.name_span)];
-        }
+    if let Some(span) =
+        ensemble_subcommand_definition(source, line, character, decl_byte_offset, analysis, view)
+    {
+        return vec![span_to_range(source, &line_index, span)];
     }
     // `next` / `nextto` inside a method body — jump to the super-method in
     // the MRO chain that the enclosing method overrides (`next`), or to the
@@ -366,7 +374,7 @@ pub fn definition_with(
     // later same-named `proc` displaced still resolves to itself instead of
     // silently jumping to its own successor — `all_procs` only ever keeps the
     // winner's span.
-    let cursor_offset = byte_offset_at(&line_index, source, line, character);
+    let cursor_offset = decl_byte_offset;
     if let Some((_, span)) = analysis
         .proc_declaration_sites
         .iter()

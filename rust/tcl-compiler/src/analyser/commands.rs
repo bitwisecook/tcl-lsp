@@ -725,6 +725,29 @@ impl Analyser {
         self.interpreter_execution = enclosing;
     }
 
+    fn analyse_unbraced_body(&mut self, body_text: &str, body_tok: Token, scope_path: &[usize]) {
+        if let Some(name) = one_word_script(body_text, body_tok) {
+            self.process_command(
+                &[name.to_owned()],
+                &[body_tok],
+                &[true],
+                &[false],
+                &[],
+                scope_path,
+            );
+            return;
+        }
+        // A script argument *built* with `list` rather than written as a
+        // literal `{…}` block is not dynamic — `uplevel #0 [list upvar #0
+        // ::tk::Priv.$disp ::tk::Priv]` (Tk's own `library/tk.tcl`)
+        // evaluates exactly one deterministic command. Walk it, so its
+        // declarations and reads stop being invisible.
+        // Everything else keeps the opaque-barrier behaviour.
+        if !self.analyse_list_quoted_body(body_tok, body_text, scope_path) {
+            self.record_wrapped_body_head(body_tok, body_text, scope_path);
+        }
+    }
+
     /// Re-segment a body script and dispatch each command at
     /// `scope_path`.
     ///
@@ -741,26 +764,7 @@ impl Analyser {
     /// invocations.
     pub(super) fn analyse_body(&mut self, body_text: &str, body_tok: Token, scope_path: &[usize]) {
         if body_tok.kind != TokenType::Str {
-            if let Some(name) = one_word_script(body_text, body_tok) {
-                self.process_command(
-                    &[name.to_owned()],
-                    &[body_tok],
-                    &[true],
-                    &[false],
-                    &[],
-                    scope_path,
-                );
-                return;
-            }
-            // A script argument *built* with `list` rather than written as a
-            // literal `{…}` block is not dynamic — `uplevel #0 [list upvar #0
-            // ::tk::Priv.$disp ::tk::Priv]` (Tk's own `library/tk.tcl`)
-            // evaluates exactly one deterministic command. Walk it, so its
-            // declarations and reads stop being invisible.
-            // Everything else keeps the opaque-barrier behaviour.
-            if !self.analyse_list_quoted_body(body_tok, body_text, scope_path) {
-                self.record_wrapped_body_head(body_tok, body_text, scope_path);
-            }
+            self.analyse_unbraced_body(body_text, body_tok, scope_path);
             return;
         }
         self.body_depth += 1;
@@ -7417,15 +7421,15 @@ fn record_unbraced_script_heads(
         let (Some(&token), Some(&text)) = (seg.arg_tokens().get(index), args.get(index)) else {
             continue;
         };
-        let argc = |count| (!more).then_some(count);
+        let known = |count| (!more).then_some(count);
         if let Some(word) = one_word_script(text, token) {
             let end = word_end(token);
-            heads.push((word.to_owned(), token.span, argc(0), None, None, Some(end)));
+            heads.push((word.to_owned(), token.span, known(0), None, None, Some(end)));
         } else if let Some(built) =
             crate::script_arg::list_quoted_script_command(registry, token, text)
             && let (Some(head), Some(word)) = (built.argv.first(), built.texts.first())
         {
-            let count = segment_argc(&built).and_then(argc);
+            let count = segment_argc(&built).and_then(known);
             heads.push((word.clone(), head.span, count, None, None, None));
         }
     }
