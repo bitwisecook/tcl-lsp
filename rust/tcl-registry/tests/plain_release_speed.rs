@@ -34,7 +34,7 @@ fn the_first_subcommand_lookup_assembles_no_context() {
     let _ = tcl_registry::default_registry();
 
     let start = Instant::now();
-    for name in ["string", "dict", "info"] {
+    for name in ["string", "dict", "info", "info class"] {
         assert!(shipped_ensemble_map(name, TclVersion::V9_0).is_some());
     }
     let profile = DialectProfile::find("tcl9.0").expect("a catalogue profile");

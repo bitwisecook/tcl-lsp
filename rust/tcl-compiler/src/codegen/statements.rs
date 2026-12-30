@@ -1063,7 +1063,7 @@ impl CodegenCtx<'_> {
         // A source snapshot may be unavailable for a compatibility caller.
         // Preserve its established generic value emission rather than
         // guessing from flattened text.
-        self.emit_generic_cmd_subst(&super::cmd_subst::head_spelling(head), args);
+        self.emit_generic_cmd_subst_words(&parts);
         true
     }
 
@@ -1166,7 +1166,7 @@ impl CodegenCtx<'_> {
                 // expanded: the split operates on its list value without
                 // substituting `[…]` / `$…` inside it. This applies equally to
                 // the command head (index zero) and to every argument.
-                let braced = tokens.is_some_and(|tokens| tokens.is_braced_word(index));
+                let braced = single_braced_word(tokens, index);
                 let expanded = expand_word.get(index).copied().unwrap_or(false);
                 (word, braced, expanded)
             });
@@ -1223,7 +1223,7 @@ impl CodegenCtx<'_> {
         // (concat-1.4, llength-2.3). A word can hold a script whose own commands
         // come back through here, so each call restores its caller's flags.
         let braced_flags: Vec<bool> = (0..args.len())
-            .map(|i| tokens.is_some_and(|tokens| tokens.is_braced_word(i + 1)))
+            .map(|i| single_braced_word(tokens, i + 1))
             .collect();
         let outer_flags = std::mem::replace(&mut self.cmd_arg_braced, braced_flags);
         self.emit_call_words(cmd, args, tokens, used_generic_invoke);
@@ -1281,11 +1281,7 @@ impl CodegenCtx<'_> {
             .collect();
         let release_compiled = self.release_compiled(cmd, &words);
         let release_binding = self.release_invoke_binding(cmd, &words);
-        if tokens.is_some_and(|tokens| tokens.is_braced_word(0)) {
-            self.push_lit_verbatim(cmd);
-        } else {
-            self.emit_cmd_word(cmd, false);
-        }
+        self.emit_cmd_word(cmd, single_braced_word(tokens, 0));
         for (i, a) in args.iter().enumerate() {
             let braced = self.cmd_arg_braced.get(i).copied().unwrap_or(false);
             let word = tokens.and_then(|tokens| tokens.words().get(i + 1));
@@ -1315,6 +1311,18 @@ impl CodegenCtx<'_> {
         self.emit(Op::POP, vec![]);
         *used_generic_invoke = true;
     }
+}
+
+/// Whether the word at `index` is one braced token, whose text is its value.
+fn single_braced_word(tokens: Option<&crate::ir::CommandTokens>, index: usize) -> bool {
+    tokens.is_some_and(|tokens| {
+        tokens.argv_kinds.get(index) == Some(&tcl_lexer::TokenType::Str)
+            && tokens
+                .single_token_word
+                .get(index)
+                .copied()
+                .unwrap_or(false)
+    })
 }
 
 #[cfg(test)]

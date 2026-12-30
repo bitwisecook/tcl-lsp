@@ -433,6 +433,16 @@ pub fn resolve_info_oo_properties_option(word: &[u8]) -> Result<InfoOoProperties
 }
 
 impl InfoOoEnsembleKind {
+    /// The ensemble `command` spells: `info object` or `info class`.
+    #[must_use]
+    pub fn of_command(command: &str) -> Option<Self> {
+        match command {
+            "info object" => Some(Self::Object),
+            "info class" => Some(Self::Class),
+            _ => None,
+        }
+    }
+
     const fn parent_name(self) -> &'static str {
         match self {
             Self::Object => "object",
@@ -527,8 +537,9 @@ impl InfoOoSubcommands {
 /// before prefix uniqueness or error rendering is decided.
 #[must_use]
 pub fn info_oo_subcommands(kind: InfoOoEnsembleKind, version: TclVersion) -> InfoOoSubcommands {
-    let dialect =
-        Some(crate::model::static_document_context_for(version.dialect_name()).authoring_query());
+    // The runtimes ask this as they start, so no document context is assembled.
+    let profile = tcl_dialect::DialectProfile::find(version.dialect_profile_name())
+        .expect("every Tcl release has a catalogue profile");
     let info = spec();
     let parent = info
         .subcommands
@@ -539,7 +550,7 @@ pub fn info_oo_subcommands(kind: InfoOoEnsembleKind, version: TclVersion) -> Inf
         kind,
         version,
         names: parent
-            .available_sub_subcommands(dialect, None)
+            .available_sub_subcommands(Some(profile.surface_query()), None)
             .into_iter()
             .map(|subcommand| subcommand.name)
             .collect(),

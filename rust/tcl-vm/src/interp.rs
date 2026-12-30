@@ -1067,6 +1067,11 @@ struct CommandSurface {
 }
 
 impl CommandSurface {
+    /// The surface of `profile` as shipped.
+    fn of_profile(profile: &'static tcl_dialect::DialectProfile) -> Self {
+        Self::new(profile, crate::environment::surface_point(profile))
+    }
+
     fn new(profile: &'static tcl_dialect::DialectProfile, point: SurfaceQuery<'static>) -> Self {
         Self {
             profile,
@@ -1328,6 +1333,9 @@ pub struct InterpState {
     /// variables); inside a proc called from one, the depths differ and
     /// unqualified names are proc locals.
     ns_script_frames: Vec<usize>,
+    /// The call words of the frames [`Self::enter_level`] set aside, by frame
+    /// id, innermost last.
+    set_aside_calls: Vec<(u64, Vec<Value>)>,
     // Shared with child interpreters (`interp create`): a child writes `puts`
     // output to the same sink and compiles dynamic scripts with the same
     // (stateless) compile service, so these are `Rc` rather than owned.
@@ -1495,6 +1503,8 @@ pub(crate) struct LevelShift {
     ns_id_stack: Vec<NsId>,
     recursion_depth: usize,
     shifted: bool,
+    /// How many of [`Vm::set_aside_calls`] outer shifts hold.
+    outer_calls: usize,
 }
 
 /// A runtime script prepared according to the compiler's command-at-a-time
@@ -1550,6 +1560,7 @@ pub(crate) struct ParkedFlow {
     ns_stack: Vec<String>,
     ns_id_stack: Vec<NsId>,
     ns_script_frames: Vec<usize>,
+    set_aside_calls: Vec<(u64, Vec<Value>)>,
     recursion_depth: usize,
     error_info: Option<String>,
     error_logged: ErrorLogged,
@@ -2143,8 +2154,7 @@ impl Vm {
         self.profile_generation = self.profile_generation.wrapping_add(1);
         self.script_caches.clear();
         self.module_procs.clear();
-        self.command_surface =
-            CommandSurface::new(profile, crate::environment::surface_point(profile));
+        self.command_surface = CommandSurface::of_profile(profile);
         true
     }
 
@@ -2426,11 +2436,9 @@ impl InterpState {
     /// register the builtins after placing this state in the interpreter arena.
     fn fresh(out: Rc<RefCell<Box<dyn Write>>>) -> Self {
         let unpinned = crate::environment::profile_for_dialect("");
-        let command_surface =
-            CommandSurface::new(unpinned, crate::environment::surface_point(unpinned));
         Self {
             runtime_version: unpinned.vm_runtime_version,
-            command_surface,
+            command_surface: CommandSurface::of_profile(unpinned),
             profile_generation: 0,
             compiler_generation: 0,
             frames: vec![CallFrame::new(0, 0, ROOT_NS, None, Vec::new())],
@@ -2483,6 +2491,7 @@ impl InterpState {
             active_traces: Vec::new(),
             trace_callback_code: Value::empty(),
             ns_script_frames: Vec::new(),
+            set_aside_calls: Vec::new(),
             out,
             compiler: None,
             initialised_library: None,
@@ -4824,7 +4833,17 @@ impl Vm {
         }
         if !safe && let Some(library) = self.initialised_library.clone() {
             let completion = self.in_interp(id, |vm| {
-                vm.write_scalar_raw("::tcl_library", Value::string(library));
+                // The child looks at `TCL_LIBRARY` itself, as `Tcl_Init` does.
+                let own = vm.get_var("::tcl_library").filter(|own| {
+                    let init = std::path::Path::new(&*own.to_str()).join("init.tcl");
+                    let host = vm.host();
+                    !own.to_str().is_empty()
+                        && host
+                            .filesystem()
+                            .is_some_and(|files| files.exists(&init.to_string_lossy()))
+                });
+                let library = own.unwrap_or_else(|| Value::string(library));
+                vm.write_scalar_raw("::tcl_library", library);
                 let mut completion = vm.init_library();
                 if completion.code == Code::Error {
                     completion.options = vm.completion_options_snapshot(&completion);
@@ -11861,7 +11880,7 @@ impl Vm {
             "eval",
             1,
         );
-        eval_runs_directly || !frame.in_inlined_eval()
+        !frame.in_compiled_body(eval_runs_directly)
     }
 
     /// Locate a script an active call received as a literal argument, however
@@ -11878,11 +11897,7 @@ impl Vm {
                     .physical_caller()
                     .filter(|caller| self.evaluates_words_directly(caller))?;
                 let scope = body.context.scope?;
-                let argv = &self
-                    .frames
-                    .iter()
-                    .find(|frame| frame.id == scope)?
-                    .call_argv;
+                let argv = self.active_call_words(scope)?;
                 argv.iter()
                     .rev()
                     .enumerate()
@@ -11891,6 +11906,16 @@ impl Vm {
                         caller.literal_argument(self.lexer_config(), from_end, script)
                     })
             })
+    }
+
+    /// The words of the active call whose frame is `id`, also while an
+    /// `uplevel` hides that frame.
+    fn active_call_words(&self, id: u64) -> Option<&[Value]> {
+        let current = self.frames.iter().map(|frame| (frame.id, &frame.call_argv));
+        let set_aside = self.set_aside_calls.iter().map(|(id, words)| (*id, words));
+        current
+            .chain(set_aside)
+            .find_map(|(frame, words)| (frame == id).then_some(words.as_slice()))
     }
 
     /// Where the literal body `args[word]` of the command running now is
@@ -12269,7 +12294,13 @@ impl Vm {
     /// coroutine suspension.
     pub(crate) fn enter_level(&mut self, target: usize) -> LevelShift {
         let up_delta = self.frames.len() - 1 - target;
-        let frames = self.frames.split_off(target + 1);
+        let mut frames = self.frames.split_off(target + 1);
+        let outer_calls = self.set_aside_calls.len();
+        self.set_aside_calls.extend(
+            frames
+                .iter_mut()
+                .map(|frame| (frame.id, std::mem::take(&mut frame.call_argv))),
+        );
         // The namespace name/id stacks are kept aligned 1:1 with the call-frame
         // stack (every proc call and `namespace eval` pushes one of each), so the
         // target frame's namespace is `ns_stack[target]`. Set both aside with
@@ -12292,6 +12323,7 @@ impl Vm {
             ns_id_stack,
             recursion_depth: self.recursion_depth,
             shifted: up_delta != 0,
+            outer_calls,
         }
     }
 
@@ -12309,13 +12341,18 @@ impl Vm {
     }
 
     /// Undo [`Self::enter_level`].
-    pub(crate) fn leave_level(&mut self, shift: LevelShift) {
+    pub(crate) fn leave_level(&mut self, mut shift: LevelShift) {
         if shift.shifted {
             self.error_stack.leave_shifted_context();
         }
         // Destroy any activation the script left in place through the ordinary
         // lifecycle, then re-attach the frames set aside above.
         self.drain_call_frames_to(shift.target + 1);
+        let outer_calls = shift.outer_calls.min(self.set_aside_calls.len());
+        let calls = self.set_aside_calls.split_off(outer_calls);
+        for (frame, (_, call_argv)) in shift.frames.iter_mut().zip(calls) {
+            frame.call_argv = call_argv;
+        }
         self.frames.extend(shift.frames);
         self.ns_stack.truncate(shift.ns_cut);
         self.ns_stack.extend(shift.ns_stack);
@@ -12351,6 +12388,7 @@ impl Vm {
         self.ns_id_stack.append(&mut ns_id_tail);
         // Scalars / stacks: plain exchange.
         std::mem::swap(&mut self.ns_script_frames, &mut p.ns_script_frames);
+        std::mem::swap(&mut self.set_aside_calls, &mut p.set_aside_calls);
         std::mem::swap(&mut self.recursion_depth, &mut p.recursion_depth);
         std::mem::swap(&mut self.error_info, &mut p.error_info);
         std::mem::swap(&mut self.error_logged, &mut p.error_logged);
@@ -14562,6 +14600,11 @@ impl Vm {
     /// command then logs its own `invoked from within` frame.
     pub(crate) fn append_body_frame(&mut self, label: &str) {
         self.append_body_frame_line(label, self.error_line);
+    }
+
+    /// Let the command around the one just logged log itself too.
+    pub(crate) fn pass_error_frame(&mut self) {
+        self.error_logged = self.error_logged.past_frame();
     }
 
     /// Append a `(<text> line N)` frame, `N` the innermost logged command's

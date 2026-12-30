@@ -35,10 +35,10 @@
 use tcl_runtime_api::guard::NamespaceEvent;
 
 use crate::ensemble::{EnsembleConfig, EnsembleMap};
-use crate::interp::{error_code_list, obj_bytes, Code, Command, Interp};
+use crate::interp::{error_code_list, new_string, obj_bytes, Code, Command, Interp};
 use crate::list;
 use crate::namespace::NsId;
-use crate::obj::{self, TclObj};
+use crate::obj::{self, Owned, TclObj};
 
 /// Register the `namespace` command.
 pub fn install(interp: &mut Interp) {
@@ -342,6 +342,25 @@ fn ns_export(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 
+/// Have the library's `auto_import` load the commands `pattern` names, as
+/// `Tcl_Import` does first. 8.4 calls the procedure itself, so its trace
+/// lacks the call.
+fn auto_import(interp: &mut Interp, pattern: &[u8]) -> Code {
+    if interp.resolve_cmd_fqn(b"::auto_import").is_none() {
+        return Code::Ok;
+    }
+    let words = [b"auto_import".as_slice(), pattern].map(|word| Owned::fresh(new_string(word)));
+    let argv = words.each_ref().map(Owned::as_ptr);
+    match interp.dispatch_as(b"::auto_import", &argv) {
+        Code::Ok => return Code::Ok,
+        Code::Error if interp.runtime_version() >= tcl_dialect::TclVersion::V8_5 => {
+            interp.log_body_command(&argv);
+        }
+        _ => {}
+    }
+    Code::Error
+}
+
 /// `namespace import ?-force? pattern ?pattern ...?` — install transparent
 /// redirects in the current ns for the exported commands matching each pattern.
 fn ns_import(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
@@ -350,7 +369,8 @@ fn ns_import(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // `import` — and C tests it *before* looking at `-force`. So a bare
     // `namespace import -force` is NOT a query: it takes the flag, imports
     // nothing, and yields "".
-    if argv.len() == 2 {
+    // 8.4 has no such form.
+    if argv.len() == 2 && interp.runtime_version() >= tcl_dialect::TclVersion::V8_5 {
         let names = interp.imported_command_tails(dest);
         set_list_bytes(interp, &names);
         return Code::Ok;
@@ -370,6 +390,10 @@ fn ns_import(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return Code::Ok;
     }
     for pat in &patterns {
+        let loaded = auto_import(interp, pat);
+        if loaded != Code::Ok {
+            return loaded;
+        }
         let destination = tcl_runtime_api::Namespaces::current(interp);
         let validated = match tcl_cmd_core::namespace::import_pattern(interp, destination, pat) {
             Ok(validated) => validated,

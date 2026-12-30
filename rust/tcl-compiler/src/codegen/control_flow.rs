@@ -1568,17 +1568,14 @@ impl CodegenCtx<'_> {
                     self.place_label(&try_sc);
                     self.seen_generic_invoke = true;
                 } else {
-                    self.emit_generic_cmd_subst(body_cmd, body_args);
+                    self.emit_generic_cmd_subst_words(&body_parts);
                     self.seen_generic_invoke = true;
                 }
             }
             _ => {
                 // One shared fixed-arity generic emitter owns word
                 // substitution and specialised entered-command metadata.
-                self.emit_generic_cmd_subst(
-                    &super::cmd_subst::head_spelling(&body_parts[0]),
-                    body_args,
-                );
+                self.emit_generic_cmd_subst_words(&body_parts);
                 self.seen_generic_invoke = true;
             }
         }
@@ -1956,7 +1953,7 @@ impl CodegenCtx<'_> {
                 self.store_var(&cmd_args[0].0);
             }
             _ => {
-                self.emit_generic_cmd_subst(&super::cmd_subst::head_spelling(&parts[0]), cmd_args);
+                self.emit_generic_cmd_subst_words(&parts);
             }
         }
 

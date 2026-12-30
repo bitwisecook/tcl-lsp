@@ -1,6 +1,6 @@
 # #3512: `yield` in a sourced file
 if {[info tclversion] < 8.6} {puts skipped; return}
-set name coroutine_source.tmp
+set name /tmp/coroutine-parity-[expr {int(rand()*1e9)}]-[clock clicks]
 set f [open $name w]
 puts $f {lappend log [yield 1]
 yield [list 2 $log]

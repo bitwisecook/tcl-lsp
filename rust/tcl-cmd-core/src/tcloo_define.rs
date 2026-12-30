@@ -30,6 +30,7 @@ pub fn command_exists(name: &str, release: TclVersion) -> bool {
     };
     let since_9 = match member {
         "Slot" | "UnknownDefinition" => false,
+        "DelegateName" => true,
         _ if member.starts_with("configuresupport::") => true,
         _ => match member.split_once("::") {
             Some(("define", word)) => matches!(

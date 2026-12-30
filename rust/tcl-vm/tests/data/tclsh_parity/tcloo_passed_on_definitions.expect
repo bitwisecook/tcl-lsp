@@ -1,0 +1,50 @@
+==== 8.4 file ====
+no TclOO or coroutines
+==== 8.4 stdin ====
+no TclOO or coroutines
+==== 8.5 file ====
+no TclOO or coroutines
+==== 8.5 stdin ====
+no TclOO or coroutines
+==== 8.6 file ====
+class: {type source line 15 method one class ::C level 0} {type source line 18 method two class ::C level 0}
+object: {type source line 26 method three object ::c level 0} {type source line 29 method four object ::c level 0}
+type proc line 2 method <constructor> class ::D level 0
+create: ::d
+between: type source line 51 method six class ::C level 0
+coroutine: type proc line 2 method five class ::C level 0
+==== 8.6 stdin ====
+class: {type proc line 1 method one class ::C level 0} {type proc line 2 method two class ::C level 0}
+object: {type proc line 1 method three object ::c level 0} {type proc line 2 method four object ::c level 0}
+type proc line 2 method <constructor> class ::D level 0
+create: ::d
+between: type proc line 1 method six class ::C level 0
+coroutine: type proc line 2 method five class ::C level 0
+==== 9.0 file ====
+class: {type source line 15 method one class ::C level 0} {type source line 18 method two class ::C level 0}
+object: {type source line 26 method three object ::c level 0} {type source line 29 method four object ::c level 0}
+type source line 36 method <constructor> class ::D level 0
+create: ::d
+between: type source line 51 method six class ::C level 0
+coroutine: type proc line 2 method five class ::C level 0
+==== 9.0 stdin ====
+class: {type proc line 1 method one class ::C level 0} {type proc line 2 method two class ::C level 0}
+object: {type proc line 1 method three object ::c level 0} {type proc line 2 method four object ::c level 0}
+type proc line 2 method <constructor> class ::D level 0
+create: ::d
+between: type proc line 1 method six class ::C level 0
+coroutine: type proc line 2 method five class ::C level 0
+==== 9.1 file ====
+class: {type source line 15 method one class ::C level 0} {type source line 18 method two class ::C level 0}
+object: {type source line 26 method three object ::c level 0} {type source line 29 method four object ::c level 0}
+type source line 36 method <constructor> class ::D level 0
+create: ::d
+between: type source line 51 method six class ::C level 0
+coroutine: type proc line 2 method five class ::C level 0
+==== 9.1 stdin ====
+class: {type proc line 1 method one class ::C level 0} {type proc line 2 method two class ::C level 0}
+object: {type proc line 1 method three object ::c level 0} {type proc line 2 method four object ::c level 0}
+type proc line 2 method <constructor> class ::D level 0
+create: ::d
+between: type proc line 1 method six class ::C level 0
+coroutine: type proc line 2 method five class ::C level 0

@@ -1,0 +1,348 @@
+==== 8.4 file ====
+no info frame
+==== 8.4 stdin ====
+no info frame
+==== 8.5 file ====
+by-list in a loop: type proc line 2 proc ::p level 0
+by-args in a loop: type proc line 2 proc ::p level 0
+by-variable in a loop: type proc line 2 proc ::p level 0
+by-level in a loop: type proc line 2 proc ::p level 0
+by-copy in a loop: type proc line 2 proc ::p level 0
+inner::run in a loop: type proc line 2 proc ::p level 0
+list: type source line 38 proc ::p level 0
+args: type source line 42 proc ::p level 0
+variable: type source line 46 proc ::p level 0
+option: type source line 50 proc ::p level 0
+level: type source line 54 proc ::p level 0
+copy: type proc line 1 proc ::p level 0
+eval: type source line 62 proc ::p level 0
+element: type proc line 1 proc ::p level 0
+namespace: type source line 70 proc ::p level 0
+nested: type proc line 1 proc ::p level 0
+procedure: type proc line 1 proc ::p level 0
+expanded: type proc line 1 proc ::p level 0
+literal: type source line 92 proc ::p level 0
+1
+unmatched open brace in list
+a b {a  b}
+1
+stop
+    while executing
+"error stop"
+    ("uplevel" body line 2)
+    invoked from within
+"uplevel 1 $body"
+    (procedure "run" line 1)
+    invoked from within
+"run {
+    error stop
+}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 [list run {*}$args]"
+    (procedure "by-args" line 1)
+    invoked from within
+"by-args {
+    error stop
+}"
+==== 8.5 stdin ====
+by-list in a loop: type proc line 2 proc ::p level 0
+by-args in a loop: type proc line 2 proc ::p level 0
+by-variable in a loop: type proc line 2 proc ::p level 0
+by-level in a loop: type proc line 2 proc ::p level 0
+by-copy in a loop: type proc line 2 proc ::p level 0
+inner::run in a loop: type proc line 2 proc ::p level 0
+list: type proc line 1 proc ::p level 0
+args: type proc line 1 proc ::p level 0
+variable: type proc line 1 proc ::p level 0
+option: type proc line 1 proc ::p level 0
+level: type proc line 1 proc ::p level 0
+copy: type proc line 1 proc ::p level 0
+eval: type proc line 1 proc ::p level 0
+element: type proc line 1 proc ::p level 0
+namespace: type proc line 1 proc ::p level 0
+nested: type proc line 1 proc ::p level 0
+procedure: type proc line 1 proc ::p level 0
+expanded: type proc line 1 proc ::p level 0
+literal: type proc line 1 proc ::p level 0
+1
+unmatched open brace in list
+a b {a  b}
+1
+stop
+    while executing
+"error stop"
+    ("uplevel" body line 2)
+    invoked from within
+"uplevel 1 $body"
+    (procedure "run" line 1)
+    invoked from within
+"run {
+    error stop
+}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 [list run {*}$args]"
+    (procedure "by-args" line 1)
+    invoked from within
+"by-args {
+    error stop
+}"
+==== 8.6 file ====
+by-list in a loop: type proc line 2 proc ::p level 0
+by-args in a loop: type proc line 2 proc ::p level 0
+by-variable in a loop: type proc line 2 proc ::p level 0
+by-level in a loop: type proc line 2 proc ::p level 0
+by-copy in a loop: type proc line 2 proc ::p level 0
+inner::run in a loop: type proc line 2 proc ::p level 0
+list: type source line 38 proc ::p level 0
+args: type source line 42 proc ::p level 0
+variable: type source line 46 proc ::p level 0
+option: type source line 50 proc ::p level 0
+level: type source line 54 proc ::p level 0
+copy: type proc line 1 proc ::p level 0
+eval: type source line 62 proc ::p level 0
+element: type proc line 1 proc ::p level 0
+namespace: type source line 70 proc ::p level 0
+nested: type proc line 1 proc ::p level 0
+procedure: type proc line 1 proc ::p level 0
+expanded: type proc line 1 proc ::p level 0
+literal: type source line 92 proc ::p level 0
+1
+unmatched open brace in list
+a b {a  b}
+1
+stop
+    while executing
+"error stop"
+    ("uplevel" body line 2)
+    invoked from within
+"uplevel 1 $body"
+    (procedure "run" line 1)
+    invoked from within
+"run {
+    error stop
+}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 [list run {*}$args]"
+    (procedure "by-args" line 1)
+    invoked from within
+"by-args {
+    error stop
+}"
+==== 8.6 stdin ====
+by-list in a loop: type proc line 2 proc ::p level 0
+by-args in a loop: type proc line 2 proc ::p level 0
+by-variable in a loop: type proc line 2 proc ::p level 0
+by-level in a loop: type proc line 2 proc ::p level 0
+by-copy in a loop: type proc line 2 proc ::p level 0
+inner::run in a loop: type proc line 2 proc ::p level 0
+list: type proc line 1 proc ::p level 0
+args: type proc line 1 proc ::p level 0
+variable: type proc line 1 proc ::p level 0
+option: type proc line 1 proc ::p level 0
+level: type proc line 1 proc ::p level 0
+copy: type proc line 1 proc ::p level 0
+eval: type proc line 1 proc ::p level 0
+element: type proc line 1 proc ::p level 0
+namespace: type proc line 1 proc ::p level 0
+nested: type proc line 1 proc ::p level 0
+procedure: type proc line 1 proc ::p level 0
+expanded: type proc line 1 proc ::p level 0
+literal: type proc line 1 proc ::p level 0
+1
+unmatched open brace in list
+a b {a  b}
+1
+stop
+    while executing
+"error stop"
+    ("uplevel" body line 2)
+    invoked from within
+"uplevel 1 $body"
+    (procedure "run" line 1)
+    invoked from within
+"run {
+    error stop
+}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 [list run {*}$args]"
+    (procedure "by-args" line 1)
+    invoked from within
+"by-args {
+    error stop
+}"
+==== 9.0 file ====
+by-list in a loop: type proc line 2 proc ::p level 0
+by-args in a loop: type proc line 2 proc ::p level 0
+by-variable in a loop: type proc line 2 proc ::p level 0
+by-level in a loop: type proc line 2 proc ::p level 0
+by-copy in a loop: type proc line 2 proc ::p level 0
+inner::run in a loop: type proc line 2 proc ::p level 0
+list: type source line 38 proc ::p level 0
+args: type source line 42 proc ::p level 0
+variable: type source line 46 proc ::p level 0
+option: type source line 50 proc ::p level 0
+level: type source line 54 proc ::p level 0
+copy: type proc line 1 proc ::p level 0
+eval: type source line 62 proc ::p level 0
+element: type proc line 1 proc ::p level 0
+namespace: type source line 70 proc ::p level 0
+nested: type proc line 1 proc ::p level 0
+procedure: type proc line 1 proc ::p level 0
+expanded: type proc line 1 proc ::p level 0
+literal: type source line 92 proc ::p level 0
+1
+unmatched open brace in list
+a b {a  b}
+1
+stop
+    while executing
+"error stop"
+    ("uplevel" body line 2)
+    invoked from within
+"uplevel 1 $body"
+    (procedure "run" line 1)
+    invoked from within
+"run {
+    error stop
+}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 [list run {*}$args]"
+    (procedure "by-args" line 1)
+    invoked from within
+"by-args {
+    error stop
+}"
+==== 9.0 stdin ====
+by-list in a loop: type proc line 2 proc ::p level 0
+by-args in a loop: type proc line 2 proc ::p level 0
+by-variable in a loop: type proc line 2 proc ::p level 0
+by-level in a loop: type proc line 2 proc ::p level 0
+by-copy in a loop: type proc line 2 proc ::p level 0
+inner::run in a loop: type proc line 2 proc ::p level 0
+list: type proc line 1 proc ::p level 0
+args: type proc line 1 proc ::p level 0
+variable: type proc line 1 proc ::p level 0
+option: type proc line 1 proc ::p level 0
+level: type proc line 1 proc ::p level 0
+copy: type proc line 1 proc ::p level 0
+eval: type proc line 1 proc ::p level 0
+element: type proc line 1 proc ::p level 0
+namespace: type proc line 1 proc ::p level 0
+nested: type proc line 1 proc ::p level 0
+procedure: type proc line 1 proc ::p level 0
+expanded: type proc line 1 proc ::p level 0
+literal: type proc line 1 proc ::p level 0
+1
+unmatched open brace in list
+a b {a  b}
+1
+stop
+    while executing
+"error stop"
+    ("uplevel" body line 2)
+    invoked from within
+"uplevel 1 $body"
+    (procedure "run" line 1)
+    invoked from within
+"run {
+    error stop
+}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 [list run {*}$args]"
+    (procedure "by-args" line 1)
+    invoked from within
+"by-args {
+    error stop
+}"
+==== 9.1 file ====
+by-list in a loop: type proc line 2 proc ::p level 0
+by-args in a loop: type proc line 2 proc ::p level 0
+by-variable in a loop: type proc line 2 proc ::p level 0
+by-level in a loop: type proc line 2 proc ::p level 0
+by-copy in a loop: type proc line 2 proc ::p level 0
+inner::run in a loop: type proc line 2 proc ::p level 0
+list: type source line 38 proc ::p level 0
+args: type source line 42 proc ::p level 0
+variable: type source line 46 proc ::p level 0
+option: type source line 50 proc ::p level 0
+level: type source line 54 proc ::p level 0
+copy: type proc line 1 proc ::p level 0
+eval: type source line 62 proc ::p level 0
+element: type proc line 1 proc ::p level 0
+namespace: type source line 70 proc ::p level 0
+nested: type proc line 1 proc ::p level 0
+procedure: type proc line 1 proc ::p level 0
+expanded: type proc line 1 proc ::p level 0
+literal: type source line 92 proc ::p level 0
+1
+unmatched open brace in list
+a b {a  b}
+1
+stop
+    while executing
+"error stop"
+    ("uplevel" body line 2)
+    invoked from within
+"uplevel 1 $body"
+    (procedure "run" line 1)
+    invoked from within
+"run {
+    error stop
+}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 [list run {*}$args]"
+    (procedure "by-args" line 1)
+    invoked from within
+"by-args {
+    error stop
+}"
+==== 9.1 stdin ====
+by-list in a loop: type proc line 2 proc ::p level 0
+by-args in a loop: type proc line 2 proc ::p level 0
+by-variable in a loop: type proc line 2 proc ::p level 0
+by-level in a loop: type proc line 2 proc ::p level 0
+by-copy in a loop: type proc line 2 proc ::p level 0
+inner::run in a loop: type proc line 2 proc ::p level 0
+list: type proc line 1 proc ::p level 0
+args: type proc line 1 proc ::p level 0
+variable: type proc line 1 proc ::p level 0
+option: type proc line 1 proc ::p level 0
+level: type proc line 1 proc ::p level 0
+copy: type proc line 1 proc ::p level 0
+eval: type proc line 1 proc ::p level 0
+element: type proc line 1 proc ::p level 0
+namespace: type proc line 1 proc ::p level 0
+nested: type proc line 1 proc ::p level 0
+procedure: type proc line 1 proc ::p level 0
+expanded: type proc line 1 proc ::p level 0
+literal: type proc line 1 proc ::p level 0
+1
+unmatched open brace in list
+a b {a  b}
+1
+stop
+    while executing
+"error stop"
+    ("uplevel" body line 2)
+    invoked from within
+"uplevel 1 $body"
+    (procedure "run" line 1)
+    invoked from within
+"run {
+    error stop
+}"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 [list run {*}$args]"
+    (procedure "by-args" line 1)
+    invoked from within
+"by-args {
+    error stop
+}"
