@@ -865,7 +865,7 @@ fn drops_the_computation(node: &ExprNode, rewritten: &ExprNode) -> bool {
 /// `rewritten`. Tcl converts all results to numbers or none
 /// ([`ExprNode::is_computed`]): `$a ? (5.) : -$a` may be `5.`, and
 /// `$a ? (5.) : $a` is `5.0`.
-fn respells_a_result(node: &ExprNode, rewritten: &ExprNode) -> bool {
+pub(in crate::optimiser) fn respells_a_result(node: &ExprNode, rewritten: &ExprNode) -> bool {
     /// Whether the result reads the same converted or not.
     fn is_canonical(node: &ExprNode) -> bool {
         match node {
