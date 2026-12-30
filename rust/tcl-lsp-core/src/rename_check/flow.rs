@@ -25,9 +25,11 @@
 
 use std::collections::{HashMap, HashSet};
 
+use tcl_compiler::signature_scan::params::parse_param_list;
 use tcl_compiler::var_scoping::is_scope_alias_call;
 use tcl_lexer::{Span, TokenType};
 use tcl_registry::completion::CompletionCode;
+use tcl_registry::definer::MemberKind;
 use tcl_registry::hooks::{AnalyserHookId, LoweringHookId};
 use tcl_registry::invocation_words::InvocationArguments;
 use tcl_registry::registry::ExactInvocationCompletion;
@@ -79,7 +81,7 @@ const WRITTEN: [ArgRole; 3] = [ArgRole::VarWrite, ArgRole::VarCell, ArgRole::Loo
 pub(super) struct Callable<'p> {
     pub(super) name: &'p str,
     pub(super) scope: Scope,
-    pub(super) parameters: Vec<&'p str>,
+    pub(super) parameters: Vec<String>,
 }
 
 /// A statement that writes the variable `name`.
@@ -110,8 +112,14 @@ pub(super) struct Flow<'p, 'a> {
     pub(super) shared: HashSet<String>,
     /// The words of all texts, which can be used as names.
     named: HashSet<&'p str>,
+    /// The words that can be a command that something runs later, or that gets
+    /// another name.
+    pub(super) words: HashSet<&'p str>,
     variables: HashSet<Node>,
     edges: HashMap<Node, Vec<Node>>,
+    /// The procedures and methods that a later definition replaces.
+    pub(super) replaced: HashSet<Scope>,
+    pub(super) replaced_names: HashSet<&'p str>,
     /// What gets the name of a method or a class from the language.
     told: Vec<Node>,
     /// The same, with the file and the statement that asks for it.
@@ -133,8 +141,11 @@ impl<'p, 'a> Flow<'p, 'a> {
             bodies: Vec::new(),
             shared: HashSet::new(),
             named: HashSet::new(),
+            words: HashSet::new(),
             variables: HashSet::new(),
             edges: HashMap::new(),
+            replaced: HashSet::new(),
+            replaced_names: HashSet::new(),
             told: Vec::new(),
             asked: Vec::new(),
             uses: false,
@@ -177,13 +188,24 @@ impl<'p, 'a> Flow<'p, 'a> {
     fn add_callables(&mut self, index: usize) {
         let file = &self.program.files[index];
         let mut bodies = Vec::new();
-        for (name, procedure) in &file.document.analysis.all_procs {
+        let earlier = &file.document.analysis.superseded_procs;
+        let earlier = earlier
+            .iter()
+            .flat_map(|(name, found)| found.iter().map(move |procedure| (name, procedure, true)));
+        let last = file.document.analysis.all_procs.iter();
+        let last = last.map(|(name, procedure)| (name, procedure, false));
+        for (name, procedure, is_replaced) in last.chain(earlier) {
             let name = tcl_syntax::naming::key_tail(name);
+            let scope = (index, procedure.body_span.start());
             bodies.push(procedure.body_span);
+            if is_replaced {
+                self.replaced.insert(scope);
+                self.replaced_names.insert(name);
+            }
             self.procedures.entry(name).or_default().push(Callable {
                 name,
-                scope: (index, procedure.body_span.start()),
-                parameters: procedure.params.iter().map(|p| p.name.as_str()).collect(),
+                scope,
+                parameters: procedure.params.iter().map(|p| p.name.clone()).collect(),
             });
         }
         for method in file.methods() {
@@ -191,7 +213,29 @@ impl<'p, 'a> Flow<'p, 'a> {
             self.methods.push(Callable {
                 name: &method.name,
                 scope: (index, method.body_span.start()),
-                parameters: method.params.iter().map(|p| p.name.as_str()).collect(),
+                parameters: method.params.iter().map(|p| p.name.clone()).collect(),
+            });
+        }
+        for statement in &file.statements {
+            let Some((name, parameters, body)) = written_method(statement) else {
+                continue;
+            };
+            if bodies.iter().any(|known| known.start() == body.start()) {
+                continue;
+            }
+            bodies.push(body);
+            let scope = (index, body.start());
+            self.replaced.insert(scope);
+            self.replaced_names.insert(name);
+            let rules =
+                tcl_syntax::word_rules::WordValueRules::of_profile(Some(file.document.dialect));
+            self.methods.push(Callable {
+                name,
+                scope,
+                parameters: parse_param_list(parameters, rules)
+                    .into_iter()
+                    .map(|p| p.name)
+                    .collect(),
             });
         }
         self.bodies.push(bodies);
@@ -215,7 +259,14 @@ impl<'p, 'a> Flow<'p, 'a> {
             let shifts = registry
                 .get(head)
                 .is_some_and(|spec| spec.traits.contains(Traits::EVALUATES_IN_SHIFTED_FRAME));
+            let defines = registry
+                .get(head)
+                .is_some_and(|spec| spec.traits.contains(Traits::DEFINES_PROCEDURE));
             for (word, text) in texts.iter().enumerate().skip(1) {
+                if !defines && !scan.has_role(statement, word, &[ArgRole::Body]) {
+                    let first = text.split_whitespace().next().unwrap_or_default();
+                    self.words.insert(tcl_syntax::naming::key_tail(first));
+                }
                 if links {
                     let scope = self.scope_at(index, statement.command.span.start());
                     let names = text.split_whitespace().map(plain_name);
@@ -682,6 +733,32 @@ impl<'p, 'a> Flow<'p, 'a> {
         self.add_all(words, &parameters);
         self.add_all(&results, std::slice::from_ref(result));
     }
+}
+
+/// The name, the parameters and the body of the method that the statement of a
+/// definition writes.
+fn written_method(statement: &Statement) -> Option<(&str, &str, Span)> {
+    let definition = statement.definition.as_ref()?;
+    let member = definition.member?;
+    let has = |wanted: ArgRole| member.arg_roles.iter().any(|(_, role)| *role == wanted);
+    if member.kind != MemberKind::Flat
+        || ![ArgRole::ParamList, ArgRole::Body]
+            .map(has)
+            .iter()
+            .all(|has| *has)
+    {
+        return None;
+    }
+    let command = &statement.command;
+    let [.., _, parameters, _] = command.texts.get(definition.at..)? else {
+        return None;
+    };
+    let name = command.texts.get(definition.at + 1)?;
+    let body = command
+        .argv
+        .last()
+        .filter(|body| body.kind == TokenType::Str)?;
+    Some((name, parameters, body.span))
 }
 
 /// Whether the command always ends with an error, so that its texts are a

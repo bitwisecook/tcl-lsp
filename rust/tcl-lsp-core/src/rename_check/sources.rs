@@ -65,7 +65,15 @@ impl<'p> Flow<'p, '_> {
     ) -> bool {
         let document = self.program.files[file].document;
         let config = tcl_lexer::LexerConfig::for_profile(Some(document.dialect));
-        if let Some((head, _)) = parse_command_substitution_with_config(word, config) {
+        if let Some((head, args)) = parse_command_substitution_with_config(word, config) {
+            let mut names = args.iter().take(1).chain([&head]);
+            // Another definition can return an object of another class.
+            if names.any(|name| {
+                let name = tcl_syntax::naming::key_tail(name);
+                self.replaced_names.contains(name)
+            }) {
+                return false;
+            }
             return !head.starts_with(['$', '['])
                 || self
                     .receiver(file, &head, offset)
@@ -147,7 +155,29 @@ impl<'p> Flow<'p, '_> {
         if last.is_none() {
             sources.extend(arguments);
         }
-        (sources, is_only)
+        // Its calls can come before the other definition, or use another name.
+        let has_other_calls = last.is_none()
+            && !linked
+            && (self.replaced.contains(&scope) || self.is_called_by_name(scope, name));
+        if has_other_calls {
+            sources.push(Source {
+                file,
+                offset,
+                value: None,
+            });
+        }
+        (sources, is_only && !has_other_calls)
+    }
+
+    /// Whether `name` is a parameter of a procedure whose name some word holds,
+    /// so that not all its calls are known.
+    fn is_called_by_name(&self, scope: Scope, name: &str) -> bool {
+        let name = bare_name(name);
+        self.procedures.values().flatten().any(|procedure| {
+            procedure.scope == scope
+                && procedure.parameters.contains(&name)
+                && self.words.contains(procedure.name)
+        })
     }
 
     fn start(&self, file: usize, index: usize) -> u32 {
