@@ -1484,6 +1484,80 @@ fn diag_shares_procs_across_inputs_and_sourced_files() {
     );
 }
 
+/// A helper that imports tcltest makes the bodies of the caller's tests
+/// scripts: tclsh 8.6.18 and 9.0.5 fail both tests with `wrong # args`.
+#[test]
+fn diag_reads_test_bodies_when_a_helper_loads_tcltest() {
+    let scratch = Scratch::new("helper-tcltest");
+    scratch.write(
+        "tools.tcl",
+        "package require tcltest\nnamespace import ::tcltest::*\n\
+         proc need v {package require other $v; namespace import -force ::other::*}\n",
+    );
+    let tests = "test a-1 {} {lindex} {}\ntest a-2 {} -body {\n    lindex\n}\n";
+    scratch.write("a.test", &format!("source tools.tcl\n{tests}"));
+    assert_eq!(
+        diag_rows_in(&scratch, &["a.test"]),
+        vec![row("a.test", "E002", 2, 14), row("a.test", "E002", 4, 5)]
+    );
+    // The project's own `test` is not tcltest's.
+    scratch.write(
+        "own.test",
+        "source tools.tcl\nproc test args {}\ntest a-1 {} {lindex} {}\n",
+    );
+    assert_eq!(diag_rows_in(&scratch, &["own.test"]), vec![]);
+}
+
+/// A call in a test body counts when a procedure of another file is judged:
+/// `mode` gets 1 and 2, so its condition isn't always true.
+#[test]
+fn diag_counts_calls_in_the_test_bodies_of_another_input() {
+    let scratch = Scratch::new("test-body-calls");
+    scratch.write(
+        "lib.tcl",
+        "proc mode {level} {\n    if {$level == 1} {\n        return one\n    }\n    \
+         return other\n}\nputs [mode 1]\n",
+    );
+    let imports = "package require tcltest\nnamespace import ::tcltest::*\n";
+    let test = "source lib.tcl\ntest a-1 {} {mode 2} other\n";
+    scratch.write("tools.tcl", imports);
+    scratch.write("helper.test", &format!("source tools.tcl\n{test}"));
+    scratch.write("direct.test", &format!("{imports}{test}"));
+    for file in ["helper.test", "direct.test"] {
+        assert_eq!(diag_rows_in(&scratch, &["lib.tcl", file]), vec![], "{file}");
+    }
+}
+
+/// #3628: an input that never runs with the others doesn't judge their
+/// calls. `tclsh shape.tcl` (8.6.18 / 9.0.5) prints `<1>`: `wrap` is the
+/// imported one, whatever `html.tcl` defines.
+#[test]
+fn diag_ignores_the_signatures_of_an_unrelated_input() {
+    let scratch = Scratch::new("issue3628");
+    scratch.write(
+        "shape.tcl",
+        "namespace eval ::shape::types {}\n\
+         proc ::shape::wrap {v} {return <$v>}\n\
+         proc ::shape::add {ns} {namespace eval $ns {namespace import ::shape::wrap}}\n\
+         namespace eval ::shape {namespace export wrap}\n\
+         source types.tcl\n\
+         ::shape::add ::shape::types\n\
+         puts [::shape::types::make 1]\n",
+    );
+    scratch.write(
+        "types.tcl",
+        "proc ::shape::types::make {v} {return [wrap $v]}\n",
+    );
+    scratch.write(
+        "html.tcl",
+        "proc wrap {content gi} {return \"<$gi>$content</$gi>\"}\n",
+    );
+    assert_eq!(
+        diag_rows_in(&scratch, &["shape.tcl", "types.tcl", "html.tcl"]),
+        vec![]
+    );
+}
+
 #[cfg(unix)]
 #[test]
 fn diag_uses_the_current_absolute_source_for_dead_store_checks() {

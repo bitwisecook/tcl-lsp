@@ -126,6 +126,29 @@ pub fn environment_for_dialect(name: &str) -> tcl_registry::model::DocumentEnvir
     tcl_registry::model::resolve_environment(name)
 }
 
+/// `base`, a registry of `dialect`, with the commands that the files a
+/// document loads import
+/// ([`workspace_index::WorkspaceIndex::loaded_imports`]). Its
+/// `overlay_generation` is the overlay to analyse the document with.
+#[must_use]
+pub fn registry_with_imports(
+    base: &std::sync::Arc<tcl_registry::CommandRegistry>,
+    dialect: &str,
+    imports: &[(String, String)],
+) -> std::sync::Arc<tcl_registry::CommandRegistry> {
+    if imports.is_empty() {
+        return std::sync::Arc::clone(base);
+    }
+    let packs = base.overlay_generation().unwrap_or(0);
+    let overlay = tcl_registry::overlay_with_imports(packs, imports);
+    environment_for_dialect(dialect)
+        .context_registry(&tcl_registry::model::KeyedVersions::default(), overlay)
+        .map_or_else(
+            |_| std::sync::Arc::clone(base),
+            |with| std::sync::Arc::clone(with.commands()),
+        )
+}
+
 /// The interned profile a document of `name` threads.
 ///
 /// The environment-model face of the old ingress

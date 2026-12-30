@@ -1,0 +1,54 @@
+# program	releases	exit	output
+cleanup_arg	8.4-9.1	0	cleanup_arg.tcl: Total 0 Passed 0 Skipped 0 Failed 0 | Sourced 0 Test Files.
+runall_arg	8.4-9.1	0	-
+single_list	8.4-9.1	0	==== a b FAILED | ---- Test generated error; Return code was: 1 | ---- Return code should have been one of: 0 2 | ==== a FAILED | ==== a2 b FAILED | ---- Test generated error; Return code was: 1 | ---- Return code should have been one of: 0 2 | ==== a2 FAILED
+badopt	8.4-8.5	1	stderr: bad option "-bdy": must be -body, -cleanup, -constraints, -errorOutput, -match, -output, -result, -returnCodes, or -setup
+badopt	8.6-9.1	1	stderr: bad option "-bdy": must be -body, -cleanup, -constraints, -errorCode, -errorOutput, -match, -output, -result, -returnCodes, or -setup
+badmatch	8.4-9.1	1	stderr: bad -match value "globb": must be exact, glob, or regexp
+custmatch_ok	8.4-9.1	0	++++ a PASSED
+badrc	8.4-9.1	0	==== a b FAILED | ---- Test generated error; Return code was: 1 | ---- Return code should have been one of: eror | ==== a FAILED
+rc_normal	8.4-9.1	0	++++ a PASSED
+odd	8.4-9.1	1	stderr: list must have an even number of elements
+six	8.4-9.1	1	stderr: wrong # args: should be "test name desc ?options?"
+five_pos	8.4-9.1	0	==== a b FAILED | ---- Test generated error; Return code was: 1 | ---- Return code should have been one of: 0 2 | ==== a FAILED
+undef_constraint	8.4-9.1	0	++++ a SKIPPED: unixx
+get_undef_constraint	8.4-9.1	0	0
+bad_regexp	8.4-8.6	0	==== a b FAILED | ---- Error testing result: couldn't compile regular expression pattern: parentheses () not balanced | ==== a FAILED
+bad_regexp	9.0-9.1	0	==== a b FAILED | ---- Error testing result: cannot compile regular expression pattern: parentheses () not balanced | ==== a FAILED
+dup	8.4-9.1	0	++++ a PASSED | ++++ a PASSED
+setup_return	8.4-9.1	0	==== a b FAILED | ---- Test setup failed: | 1 | ==== a FAILED
+errorcode_only	8.4-8.5	1	stderr: bad option "-errorCode": must be -body, -cleanup, -constraints, -errorOutput, -match, -output, -result, -returnCodes, or -setup
+errorcode_only	8.6-9.1	0	++++ a PASSED
+errorcode_none	8.4-9.1	0	++++ a PASSED
+dupopt	8.4-9.1	0	++++ a PASSED
+cexpr_undef	8.4-9.1	0	++++ a SKIPPED: $nosuch > 1
+cexpr_bad	8.4-9.1	0	++++ a SKIPPED: unix &&
+nested	8.4-9.1	0	==== a.1 b FAILED | ---- Test generated error; Return code was: 1 | ---- Return code should have been one of: 0 2 | ==== a.1 FAILED | ++++ a PASSED
+conf_bad	8.4-9.1	0	-
+conf_badv	8.4-9.1	1	stderr: invalid -singleproc value "maybe": expected boolean value but got "maybe"
+conf_verbose_letters	8.4-9.1	0	-
+conf_query	8.4-9.1	0	-
+conf_iter	8.4-8.6	1	stderr: unknown option -iterations: should be one of -asidefromdir, -constraints, -debug, -errfile, -file, -limitconstraints, -load, -loadfile, -match, -notfile, -outfile, -preservecore, -relateddir, -singleproc, -skip, -testdir, -tmpdir, or -verbose
+conf_iter	9.0-9.1	0	-
+conf_dbg	8.4-9.1	0	-
+conf_prev	8.4-9.1	0	-
+constraint_badval	8.4-9.1	1	stderr: expected boolean value but got "maybe"
+skip_cmd	8.4-8.5	0	==== a b FAILED | ---- Test generated error; Return code was: 1 | ---- Return code should have been one of: 0 2 | ==== a FAILED
+skip_cmd	8.6-9.1	0	++++ a SKIPPED: because
+output	8.4-9.1	0	++++ a PASSED
+hook	8.4-9.1	0	x | hook.tcl: Total 0 Passed 0 Skipped 0 Failed 0
+normalize	8.4-9.1	0	a  b
+proc_wrap	8.4-9.1	0	==== a desc FAILED | ---- Test generated error; Return code was: 1 | ---- Return code should have been one of: 0 2 | ==== a FAILED
+opts_var	8.4	1	stderr: extra characters after close-brace
+opts_var	8.5-9.1	0	++++ a PASSED
+getmatching	8.4-9.1	0	0 | stderr: Error:  No test files remain after applying your match and skip patterns!
+makefile2	8.4-9.1	0	hi
+interp	8.4-9.1	0	++++ a PASSED
+in_ns	8.4-9.1	0	++++ a PASSED | in_ns.tcl: Total 1 Passed 1 Skipped 0 Failed 0
+nocat	8.4-9.1	0	++++ a PASSED
+body_break	8.4-9.1	0	++++ a PASSED
+body_retcode	8.4-9.1	0	++++ a PASSED
+desc_missing	8.4	1	stderr: wrong # args: should be "test name description args"
+desc_missing	8.5	1	stderr: wrong # args: should be "test name description ..."
+desc_missing	8.6-9.1	1	stderr: wrong # args: should be "test name description ?arg ...?"
+two_only	8.4-9.1	0	++++ a PASSED

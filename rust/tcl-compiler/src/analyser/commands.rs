@@ -4325,7 +4325,8 @@ impl Analyser {
                     .split_list(&args[codes])
                     .is_ok_and(|words| {
                         words.iter().any(|word| {
-                            tcl_registry::completion::completion_code_selector(word, numbers)
+                            let word = word.to_ascii_lowercase();
+                            tcl_registry::completion::completion_code_selector(&word, numbers)
                                 == Some(tcl_registry::completion::CompletionCode::Error)
                         })
                     })
@@ -4406,7 +4407,11 @@ impl Analyser {
     /// `namespace import` in effect at `scope_path`, when the bare name has no
     /// spec of its own. Imports are in effect in their own namespace and, from
     /// `::`, everywhere, as in [`Self::imported_body_indices`].
-    fn imported_registry_command(&self, cmd_name: &str, scope_path: &[usize]) -> Option<String> {
+    pub(super) fn imported_registry_command(
+        &self,
+        cmd_name: &str,
+        scope_path: &[usize],
+    ) -> Option<String> {
         if self.result.namespace_imports.is_empty() || cmd_name.contains("::") {
             return None;
         }
