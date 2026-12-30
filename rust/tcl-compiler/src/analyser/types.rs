@@ -3284,8 +3284,42 @@ impl AnalysisResult {
         // load installed; failing that, the last declaration from outside.
         declarations()
             .rfind(|def| in_this_body(def) && def.name_span.start() < call_off)
+            .or_else(|| {
+                self.proc_def_for_test(qualified, self.enclosing_test_span(call_off)?)
+                    .filter(|def| !in_this_body(def))
+            })
             .or_else(|| declarations().rfind(|def| !in_this_body(def)))
             .or(Some(winner))
+    }
+
+    /// The test case that contains `off`.
+    #[must_use]
+    pub fn enclosing_test_span(&self, off: u32) -> Option<Span> {
+        self.all_defined_symbols
+            .iter()
+            .filter(|symbol| symbol.kind == tcl_registry::DefinedSymbolKind::Test)
+            .map(|symbol| symbol.full_span)
+            .filter(|span| span.start() <= off && off < span.end())
+            .min_by_key(|span| span.end() - span.start())
+    }
+
+    /// The declaration of `qualified` that a procedure or method body inside
+    /// `test` reaches. A test runs where the file's load reaches it: its own
+    /// declaration comes first, then the last one before it. One made by a
+    /// later test does not exist yet.
+    #[must_use]
+    pub fn proc_def_for_test(&self, qualified: &str, test: Span) -> Option<&ProcDef> {
+        let at = |def: &&ProcDef| def.name_span.start();
+        self.proc_declarations(qualified)
+            .rfind(|def| test.start() <= at(def) && at(def) < test.end())
+            .or_else(|| {
+                self.proc_declarations(qualified)
+                    .rfind(|def| at(def) < test.start())
+            })
+            .or_else(|| {
+                self.proc_declarations(qualified)
+                    .rfind(|def| self.enclosing_test_span(at(def)).is_none())
+            })
     }
 
     /// The factory-made procedure ([`Self::materialised_procs`]) that a call to

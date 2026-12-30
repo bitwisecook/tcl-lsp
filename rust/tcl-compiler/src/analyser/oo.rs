@@ -2119,9 +2119,18 @@ impl Analyser {
         };
         match statement.landing() {
             // A type-private `proc name args body` is a procedure in the
-            // type's namespace — analyse it as an ordinary proc in the
-            // enclosing scope, not a method.
+            // type's namespace — analyse it as an ordinary proc of that
+            // namespace, not a method.
             MemberLanding::Procedure => {
+                let mut args = statement.args().to_vec();
+                if let Some(name) = statement
+                    .member
+                    .indices_for_call_in(&args, dialect, ArgRole::Name)
+                    .next()
+                    .and_then(|index| args.get_mut(index))
+                {
+                    *name = super::handlers::qualify(ctx.class_qualified, name);
+                }
                 // No per-argument single-token info is threaded this deep into
                 // the snit member dispatcher; `&[]` is the same safe default
                 // `resolve_dynamic_word` already falls back to elsewhere (a
@@ -2130,7 +2139,7 @@ impl Analyser {
                 // fast path).
                 self.handle_proc_command(
                     statement.keyword(),
-                    statement.args(),
+                    &args,
                     statement.arg_tokens(),
                     &[],
                     ctx.scope_path,

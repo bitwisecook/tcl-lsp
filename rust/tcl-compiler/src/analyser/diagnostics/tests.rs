@@ -8091,6 +8091,97 @@ fn an_imported_snit_type_reads_its_members_3628() {
     assert!(result.all_classes["::dog"].methods.contains_key("wag"));
 }
 
+/// tclsh 8.6.18 and 9.0.5: a type's `proc zed` is `::dog::zed`, which the
+/// type's own bodies call as `zed`; there is no `::zed`.
+#[test]
+fn a_snit_proc_belongs_to_its_type_3628() {
+    let src = "proc zed {a b} { return $a$b }\n\
+               snit::type dog {\n\
+                   proc zed {a} { return $a }\n\
+                   typemethod good {} { zed 1 }\n\
+                   typemethod bad {} { zed 1 2 }\n\
+               }\n\
+               zed 1 2\n";
+    let result = crate::analyser::Analyser::new()
+        .analyse(src, "tcl8.6")
+        .clone();
+    assert!(result.all_procs.contains_key("::dog::zed"));
+    assert_eq!(result.all_procs["::zed"].params.len(), 2);
+    let arity: Vec<_> = result
+        .diagnostics
+        .iter()
+        .filter(|d| matches!(d.code.as_str(), "E002" | "E003"))
+        .map(|d| 1 + src[..d.span.start() as usize].matches('\n').count())
+        .collect();
+    assert_eq!(arity, [5], "{:?}", result.diagnostics);
+}
+
+/// A `snit::macro` body calls the type definition statements, whatever the
+/// document imports; tclsh 8.6.18 and 9.0.5 give their argument counts.
+#[test]
+fn a_snit_macro_body_defines_members_3628() {
+    let macro_body = |import: &str, body: &str| {
+        let src =
+            format!("package require snit\n{import}\nsnit::macro m {{name}} {{\n{body}\n}}\n");
+        let result = crate::analyser::Analyser::new()
+            .analyse(&src, "tcl8.6")
+            .clone();
+        let codes: Vec<String> = result
+            .diagnostics
+            .iter()
+            .map(|d| d.code.to_string())
+            .collect();
+        (codes, result)
+    };
+    for import in ["", "namespace import ::snit::*"] {
+        let (codes, result) = macro_body(
+            import,
+            "method hello {} \"return $name\"\n\
+             option -colour red\n\
+             variable count 0\n\
+             proc zed {a} { return $a }",
+        );
+        assert!(codes.is_empty(), "{import}: {codes:?}");
+        assert!(!result.all_procs.contains_key("::zed"));
+        assert_eq!(macro_body(import, "method hello {}").0, ["E002"]);
+        assert_eq!(macro_body(import, "destructor {} {}").0, ["E003"]);
+    }
+}
+
+/// A call in a test is checked against the procedures its own test defines.
+/// Without one, it is reported when no definition fits that can exist by then.
+#[test]
+fn a_body_in_a_test_calls_that_tests_procedure_3628() {
+    let test = |name: &str, body: &str| {
+        format!("tcltest::test {name} {{}} -body {{\n{body}\n}} -result {{}}\n")
+    };
+    let lines = |src: &str| -> Vec<usize> {
+        crate::analyser::Analyser::new()
+            .analyse(src, "tcl8.6")
+            .diagnostics
+            .iter()
+            .filter(|d| matches!(d.code.as_str(), "E002" | "E003"))
+            .map(|d| 1 + src[..d.span.start() as usize].matches('\n').count())
+            .collect()
+    };
+    let own = test("a-1", "proc b {} {c}\nproc c {} {}\nb");
+    let other = test("a-2", "proc b {} {c 1}\nproc c {i} {}\nb");
+    assert_eq!(lines(&format!("{own}{other}")), [0; 0]);
+    let caller = test("a-3", "proc b {} {c 1}\nb");
+    assert_eq!(lines(&format!("{caller}{own}")), [0; 0]);
+    assert_eq!(lines(&format!("{own}{caller}")), [7]);
+    assert_eq!(lines(&format!("proc c {{}} {{}}\n{caller}{other}")), [3]);
+    let redefined = "proc b {} {c}\nproc c {} {}\nb\nproc c {i} {}";
+    assert_eq!(lines(&test("a-5", redefined)), [0; 0]);
+    let direct = test("a-6", "proc c {} {}\nc 1\nproc c {i} {}\nc");
+    assert_eq!(lines(&direct), [3, 5]);
+    let (after, unfit) = (test("a-7", "c 1"), test("a-8", "c 1 2"));
+    assert_eq!(lines(&format!("{other}{own}{after}")), [0; 0]);
+    assert_eq!(lines(&format!("{other}{own}{unfit}")), [12]);
+    let wrong = test("a-4", "proc b {} {c 1 2}\nproc c {i} {}\nb");
+    assert_eq!(lines(&format!("{own}{wrong}")), [7]);
+}
+
 #[test]
 fn snit_widget_win_and_hull_do_not_false_positive_w210() {
     // FP guard — the widget definers additionally inject `win` / `hull`

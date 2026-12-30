@@ -109,7 +109,6 @@ tcl9.0	incr.test	180	E002	1	false
 tcl9.0	incr.test	214	E002	1	false
 tcl9.0	incr.test	482	E002	1	false
 tcl9.0	incr.test	525	E002	1	false
-tcl9.0	info.test	328	E003	1	false
 tcl9.0	info.test	379	E003	1	unproven
 tcl9.0	info.test	1128	E004	1	unproven
 tcl9.0	info.test	1167	E004	1	unproven
@@ -384,7 +383,6 @@ tcl9.0	while-old.test	85	E002	1	false
 tcl9.0	while-old.test	89	E003	1	false
 tcl9.0	while.test	69	E002	1	false
 tcllib2.0	modules/base64/base64.test	28	E003	1	unproven
-tcllib2.0	modules/control/do.test	155	E002	1	false
 tcllib2.0	modules/control/do.test	232	E003	1	unproven
 tcllib2.0	modules/doctools/doctools.test	68	E002	1	unproven
 tcllib2.0	modules/math/linalg.test	272	E002	1	false
@@ -416,16 +414,6 @@ tcllib2.0	modules/report/report.test	76	E006	1	false
 tcllib2.0	modules/report/report.test	81	E006	1	false
 tcllib2.0	modules/report/report.test	264	E002	1	false
 tcllib2.0	modules/snit/snit.test	66	E003	1	unproven
-tcllib2.0	modules/snit/snit.test	1885	E003	1	false
-tcllib2.0	modules/snit/snit.test	1905	E002	1	false
-tcllib2.0	modules/snit/snit.test	1916	E003	1	false
-tcllib2.0	modules/snit/snit.test	1930	E003	1	false
-tcllib2.0	modules/snit/snit.test	1944	E003	1	false
-tcllib2.0	modules/snit/snit.test	1958	E003	1	false
-tcllib2.0	modules/snit/snit.test	6784	E002	1	false
-tcllib2.0	modules/snit/snit.test	6808	E002	1	false
-tcllib2.0	modules/snit/snit.test	6826	E002	1	false
-tcllib2.0	modules/snit/snit.test	6848	E002	1	false
 tcllib2.0	modules/tool/tool.test	508	E002	1	unproven
 tcllib2.0	modules/tool/tool.test	511	E002	1	unproven
 tcllib2.0	modules/tool/tool.test	514	E002	1	unproven
