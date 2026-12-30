@@ -682,6 +682,65 @@ fn variable_trigger_completions(
     ))
 }
 
+/// The commands and `expr` functions that the registry knows at a position.
+fn registry_completions(
+    at: crate::definition_words::DefinitionPosition<'_>,
+    line_index: &tcl_lexer::LineIndex,
+    partial: &str,
+    usage: &FxHashMap<String, usize>,
+) -> Vec<CompletionItem> {
+    let crate::definition_words::DefinitionPosition {
+        source,
+        line,
+        character,
+        analysis,
+        registry,
+        profile,
+        ..
+    } = at;
+    let mut items = Vec::new();
+    // Inside an `expr` expression argument the bare `expr` math functions are
+    // in scope; without them `expr {si` surfaces only unrelated
+    // `simulation::*` procs.
+    // The context test is registry-driven (`ArgRole::Expr`); see
+    // `crate::expr_context`.
+    if crate::expr_context::expr_arg_context_at(source, line, character, line_index, registry) {
+        items.extend(math_function_completions(registry, profile, partial));
+    }
+    // Tk commands are dialect-gated to Tcl/`tk` already, but they are also
+    // only *present* once the Tk package is loaded — the `tk` dialect (a
+    // `wish` document) or a `package require Tk` in this file.  Without
+    // that, a plain `.tcl` script must not be offered `button`/`pack`/… .
+    // Both halves are placement facts — the
+    // environment ships Tk ambient (`wish`), or this document required
+    // it. No `SpecSurface` bit and no environment *name* is consulted.
+    let tk_loaded = tk_is_loaded(analysis, profile);
+    let oo_frame = oo_frame_at(analysis, source, line, character, line_index);
+    items.extend(builtin_completions(
+        registry, profile, partial, usage, tk_loaded, analysis, oo_frame,
+    ));
+    items
+}
+
+fn tk_is_loaded(analysis: &AnalysisResult, dialect: &'static tcl_dialect::DialectProfile) -> bool {
+    crate::document_context_for_dialect(dialect.name).ambient_package("Tk")
+        || analysis.package_requires.iter().any(|req| req.name == "Tk")
+}
+
+/// The first `definition_words` of `items` hide the commands of the same name.
+fn hide_commands_behind(items: &mut Vec<CompletionItem>, definition_words: usize) {
+    if definition_words == 0 {
+        return;
+    }
+    let commands = items.split_off(definition_words);
+    let hidden: FxHashSet<String> = items.iter().map(|item| item.label.clone()).collect();
+    items.extend(
+        commands
+            .into_iter()
+            .filter(|item| !hidden.contains(&item.label)),
+    );
+}
+
 /// Compute completions for a position in `source`.
 ///
 /// `analysis` is the pre-computed analyser result; the caller
@@ -747,7 +806,7 @@ pub fn completions(
         return items;
     }
 
-    // Context-aware completions — switch + subcommand + event-name.
+    // Switch, subcommand and event-name completions.
     // All three require the caller-provided registry to look up
     // the surrounding command's spec.  Without a registry we
     // can't tell which switches / subcommands / events are valid,
@@ -795,53 +854,19 @@ pub fn completions(
     });
     let definition_words = items.len();
     items.extend(proc_completions(analysis, &partial, &usage));
-    // Inside an `expr` expression argument the bare `expr` math functions are
-    // in scope; without them `expr {si` surfaces only unrelated
-    // `simulation::*` procs.
-    // The context test is registry-driven (`ArgRole::Expr`); see
-    // `crate::expr_context`.
-    if let Some(registry) = registry
-        && crate::expr_context::expr_arg_context_at(source, line, character, &line_index, registry)
-    {
-        items.extend(math_function_completions(registry, profile, &partial));
+    if let Some(at) = definition {
+        items.extend(registry_completions(at, &line_index, &partial, &usage));
     }
-    if let Some(registry) = registry {
-        // Tk commands are dialect-gated to Tcl/`tk` already, but they are also
-        // only *present* once the Tk package is loaded — the `tk` dialect (a
-        // `wish` document) or a `package require Tk` in this file.  Without
-        // that, a plain `.tcl` script must not be offered `button`/`pack`/… .
-        // Both halves are placement facts — the
-        // environment ships Tk ambient (`wish`), or this document required
-        // it. No `SpecSurface` bit and no environment *name* is consulted.
-        let tk_loaded = crate::document_context_for_dialect(dialect.name).ambient_package("Tk")
-            || analysis.package_requires.iter().any(|req| req.name == "Tk");
-        let oo_frame = oo_frame_at(analysis, source, line, character, &line_index);
-        items.extend(builtin_completions(
-            registry, dialect, &partial, &usage, tk_loaded, analysis, oo_frame,
-        ));
-    }
-    if definition_words > 0 {
-        // A definition word hides the command of the same name.
-        let commands = items.split_off(definition_words);
-        let hidden: FxHashSet<String> = items.iter().map(|item| item.label.clone()).collect();
-        items.extend(
-            commands
-                .into_iter()
-                .filter(|item| !hidden.contains(&item.label)),
-        );
-    }
+    hide_commands_behind(&mut items, definition_words);
     // Inside a scoped command environment (a `report::defstyle` style script),
     // offer its command heads (`top`, `data`, `columns`, …) alongside the
     // ordinary command/proc set — a style body uses both scoped and core
     // commands.  Deduped by label so a scoped name never doubles a core one.
-    if let Some(env) = scoped_env_at(analysis, source, line, character, &line_index) {
-        let present: FxHashSet<String> = items.iter().map(|i| i.label.clone()).collect();
-        for item in scoped_command_completions(env, &partial) {
-            if !present.contains(&item.label) {
-                items.push(item);
-            }
-        }
-    }
+    add_scoped_commands(
+        &mut items,
+        scoped_env_at(analysis, source, line, character, &line_index),
+        &partial,
+    );
     if let Some(index) = workspace {
         add_workspace_procs(&mut items, index, &partial);
     }
@@ -2369,6 +2394,23 @@ fn grammar_member_completions(
             }
         })
         .collect()
+}
+
+/// Offer the commands of `env` that `items` does not have yet.
+fn add_scoped_commands(
+    items: &mut Vec<CompletionItem>,
+    env: Option<&'static tcl_registry::scoped::ScopedCommandEnv>,
+    partial: &str,
+) {
+    let Some(env) = env else {
+        return;
+    };
+    let present: FxHashSet<String> = items.iter().map(|i| i.label.clone()).collect();
+    items.extend(
+        scoped_command_completions(env, partial)
+            .into_iter()
+            .filter(|item| !present.contains(&item.label)),
+    );
 }
 
 /// Completion items for the command heads of a scoped environment matching

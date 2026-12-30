@@ -85,14 +85,13 @@ impl Analyser {
         {
             let words: Vec<&str> = words.iter().map(String::as_str).collect();
             let made = self.cmd_head_return_type(&inner, &words, off, registry);
-            let class = match made.class_name() {
-                Some(class) => self.canonicalise_class_name(class),
-                None => {
-                    let inner = (inner.as_str(), words.as_slice(), off);
-                    match self.method_call_result(inner, registry, all_object_types, hierarchy) {
-                        MethodCallResult::Object(class) => class,
-                        other => return other,
-                    }
+            let class = if let Some(class) = made.class_name() {
+                self.canonicalise_class_name(class)
+            } else {
+                let inner = (inner.as_str(), words.as_slice(), off);
+                match self.method_call_result(inner, registry, all_object_types, hierarchy) {
+                    MethodCallResult::Object(class) => class,
+                    other => return other,
                 }
             };
             (HashSet::from([class]), MethodBucket::Instance)

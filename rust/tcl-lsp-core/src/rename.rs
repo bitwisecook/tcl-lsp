@@ -314,14 +314,32 @@ pub fn prepare_rename_in_program(
             placeholder: property,
         });
     }
+    prepare_member_rename(
+        (source, &line_index),
+        (line, character),
+        analysis,
+        &word,
+        (word_start, word_end),
+    )
+}
+
+/// The method that a word names, in its class or at a call.
+fn prepare_member_rename(
+    (source, line_index): (&str, &LineIndex),
+    (line, character): (u32, u32),
+    analysis: &AnalysisResult,
+    word: &str,
+    (word_start, word_end): (u32, u32),
+) -> Option<PrepareRename> {
+    let cursor_offset = crate::definition::byte_offset_at(line_index, source, line, character);
     // Method / classmethod inside a class body?
     if let Some(class_def) = crate::definition::enclosing_class_at(analysis, cursor_offset)
         .and_then(|q| analysis.all_classes.get(q))
-        && let Some((_, span)) = resolve_member_span(class_def, &word, cursor_offset)
+        && let Some((_, span)) = resolve_member_span(class_def, word, cursor_offset)
     {
         return Some(PrepareRename {
-            range: span_to_range(source, &line_index, span),
-            placeholder: word.clone(),
+            range: span_to_range(source, line_index, span),
+            placeholder: word.to_owned(),
         });
     }
     // A dispatch elsewhere (`$obj m`, `[C new] m`, `my m`) renames whatever

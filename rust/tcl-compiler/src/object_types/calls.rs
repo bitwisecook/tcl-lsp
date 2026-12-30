@@ -174,13 +174,11 @@ impl<'a> CallResults<'a> {
             };
             let mut objects = ReturnedObjects::new();
             for value in &body.values {
-                match scope.objects(value, 0) {
-                    Some(found) => objects.extend(found),
-                    None => {
-                        objects.clear();
-                        break;
-                    }
-                }
+                let Some(found) = scope.objects(value, 0) else {
+                    objects.clear();
+                    break;
+                };
+                objects.extend(found);
             }
             if objects.is_empty() {
                 continue;

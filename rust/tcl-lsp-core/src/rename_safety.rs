@@ -283,14 +283,13 @@ fn undefined_definition_word(
             class,
         )
         .into_iter()
-        .filter_map(|(statement, at)| {
+        .find_map(|(statement, at)| {
             let (word, token) = crate::member_sites::literal(&statement, at)?;
             (word == name
                 && grammar.is_none_or(|grammar| grammar.member(word).is_none())
                 && !document.is_known_command(word, token.span.start()))
             .then_some(token.span)
         })
-        .next()
     })
 }
 

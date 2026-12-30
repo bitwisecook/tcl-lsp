@@ -279,7 +279,7 @@ pub(crate) fn contains(span: Span, offset: u32) -> bool {
 }
 
 /// The words of `command` that the written text gives exactly, by position.
-pub(crate) fn literal<'c>(command: &'c SegmentedCommand, index: usize) -> Option<(&'c str, Token)> {
+pub(crate) fn literal(command: &SegmentedCommand, index: usize) -> Option<(&str, Token)> {
     let token = *command.argv.get(index)?;
     let unexpanded = command
         .expand_word
@@ -727,7 +727,7 @@ fn unproven_call(
         TokenType::Esc => {
             !document.is_definition_word(offset)
                 && !document.is_known_command(word, offset)
-                && is_an_argument(commands, word)
+                && is_an_argument(document, commands, word)
         }
         _ => false,
     };
@@ -738,13 +738,19 @@ fn unproven_call(
     }
 }
 
-fn is_an_argument(commands: &[SegmentedCommand], word: &str) -> bool {
+/// Whether a command gets `word` as an argument, other than one that defines a
+/// class of the document by that name.
+fn is_an_argument(document: Document<'_>, commands: &[SegmentedCommand], word: &str) -> bool {
+    let classes = &document.analysis.all_classes;
     commands.iter().any(|command| {
         command
             .texts
             .iter()
+            .zip(&command.argv)
             .skip(1)
-            .any(|argument| argument == word)
+            .any(|(argument, token)| {
+                argument == word && !classes.values().any(|class| class.name_span == token.span)
+            })
     })
 }
 
@@ -790,7 +796,7 @@ fn is_another_construction(
         .find_map(|name| analysis.all_classes.get(name));
     let Some(class) = class else {
         // `oo::copy C D` and the like make a class whose name is an argument.
-        return makes && !is_rebound && !is_an_argument(commands, &command);
+        return makes && !is_rebound && !is_an_argument(document, commands, &command);
     };
     if class.is_computed() || analysis.class_object_may_answer(class, called) {
         return false;

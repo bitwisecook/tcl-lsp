@@ -226,6 +226,29 @@ pub(crate) struct DefinitionBody {
     pub(crate) wrappers: Vec<String>,
 }
 
+/// The body that the command `words` opens inside `cur`.
+fn nested_body(
+    registry: &CommandRegistry,
+    grammar: &'static DefinitionBodyGrammar,
+    cur: Option<DefinitionBody>,
+    words: &[String],
+) -> DefinitionBody {
+    let args: Vec<&str> = words.iter().skip(1).map(String::as_str).collect();
+    match cur {
+        Some(mut body) if outer_definition_grammar(&words[0], &args, registry).is_none() => {
+            if is_member(grammar, &words[0]) {
+                body.wrappers.push(words[0].clone());
+            }
+            body
+        }
+        _ => DefinitionBody {
+            grammar,
+            definer: words.to_vec(),
+            wrappers: Vec::new(),
+        },
+    }
+}
+
 /// [`definition_grammar_at`] with the call that opened the body.
 pub(crate) fn definition_body_at(
     source: &str,
@@ -317,29 +340,6 @@ pub(crate) fn definition_body_at(
             }
         }
         cur
-    }
-
-    /// The body that the command `words` opens inside `cur`.
-    fn nested_body(
-        registry: &CommandRegistry,
-        grammar: &'static DefinitionBodyGrammar,
-        cur: Option<DefinitionBody>,
-        words: &[String],
-    ) -> DefinitionBody {
-        let args: Vec<&str> = words.iter().skip(1).map(String::as_str).collect();
-        match cur {
-            Some(mut body) if outer_definition_grammar(&words[0], &args, registry).is_none() => {
-                if is_member(grammar, &words[0]) {
-                    body.wrappers.push(words[0].clone());
-                }
-                body
-            }
-            _ => DefinitionBody {
-                grammar,
-                definer: words.to_vec(),
-                wrappers: Vec::new(),
-            },
-        }
     }
 
     let ctx = Ctx {

@@ -359,7 +359,7 @@ fn an_object_is_known_however_the_script_reaches_it() {
         );
 
         let signature = with_classes(&format!("{call} speak |\n")).signature();
-        let label = signature.map(|(label, _)| label).unwrap_or_default();
+        let label = signature.map_or_default(|(label, _)| label);
         assert!(label.ends_with("speak how args"), "{reach}: {label}");
     }
 }

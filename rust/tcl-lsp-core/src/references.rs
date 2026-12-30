@@ -1850,6 +1850,40 @@ pub(crate) fn method_references_for_class(
     )
 }
 
+/// The `my method` calls in the ancestors of `class_q` that find no such method
+/// of their own, so only an object of a subclass answers them.
+fn ancestor_self_calls(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    analysis: &AnalysisResult,
+    class_q: &str,
+    method: &str,
+    decl_span: tcl_lexer::Span,
+) -> Vec<tcl_lexer::Span> {
+    let bucket = crate::definition::MethodBucket::Instance;
+    let mut spans = Vec::new();
+    for ancestor in analysis.class_hierarchy().mro_or_self(class_q) {
+        let Some(ancestor_def) = analysis.all_classes.get(&ancestor) else {
+            continue;
+        };
+        if crate::oo_dispatch::method_dispatch_provider(analysis, &ancestor, method, false, bucket)
+            .is_some()
+        {
+            continue;
+        }
+        spans.extend(scan_method_sites_by_kind(
+            source,
+            dialect,
+            &collect_member_bodies_scoped(ancestor_def, false),
+            method,
+            Some(decl_span),
+            false,
+            false,
+        ));
+    }
+    spans
+}
+
 fn method_references_with_inherited_bodies(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
@@ -1966,29 +2000,9 @@ fn method_references_with_inherited_bodies(
         && !is_classmethod
         && method_def.visibility != DeclaredMemberVisibility::Private.as_str()
     {
-        let bucket = crate::definition::MethodBucket::Instance;
-        for ancestor in analysis.class_hierarchy().mro_or_self(class_q) {
-            let Some(ancestor_def) = analysis.all_classes.get(&ancestor) else {
-                continue;
-            };
-            if crate::oo_dispatch::method_dispatch_provider(
-                analysis, &ancestor, method, false, bucket,
-            )
-            .is_some()
-            {
-                continue;
-            }
-            let bodies = collect_member_bodies_scoped(ancestor_def, false);
-            call_spans.extend(scan_method_sites_by_kind(
-                source,
-                dialect,
-                &bodies,
-                method,
-                Some(decl_span),
-                false,
-                false,
-            ));
-        }
+        call_spans.extend(ancestor_self_calls(
+            source, dialect, analysis, class_q, method, decl_span,
+        ));
     }
     // External `$obj method` / bare `ClassName method` sites.
     call_spans.extend(find_obj_method_call_sites(

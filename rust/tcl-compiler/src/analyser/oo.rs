@@ -242,11 +242,11 @@ fn record_var_decl_spans(
         return;
     }
     let member = statement.member;
-    let args = statement.args();
-    for (index, (text, tok)) in args.iter().zip(statement.arg_tokens()).enumerate() {
+    let words = statement.args();
+    for (index, (text, tok)) in words.iter().zip(statement.arg_tokens()).enumerate() {
         if !member.all_args_var
             && !member
-                .indices_for_call_in(args, None, ArgRole::VarWrite)
+                .indices_for_call_in(words, None, ArgRole::VarWrite)
                 .any(|name| name == index)
         {
             continue;
@@ -1557,15 +1557,7 @@ impl Analyser {
                 self.check_definition_member_word_count((grammar, side), texts, argv);
             }
             let texts = canonical.as_ref();
-            if !texts.first().is_some_and(|word| {
-                grammar
-                    .tcloo_definition_member(
-                        word,
-                        side,
-                        Some(self.analysis_context().context().authoring_query()),
-                    )
-                    .is_some()
-            }) {
+            if !self.is_definition_member((grammar, side), texts) {
                 class_def.member_set_incomplete |= texts
                     .first()
                     .is_some_and(|word| grammar.is_tcloo_qualified_member(word));
@@ -1587,6 +1579,19 @@ impl Analyser {
             &mut bodies.accessors,
             &mut bodies.initialisers,
         );
+    }
+
+    fn is_definition_member(
+        &self,
+        (grammar, side): (&DefinitionBodyGrammar, TclOoDefinitionSide),
+        statement: &[String],
+    ) -> bool {
+        let context = self.analysis_context();
+        let query = Some(context.context().authoring_query());
+        statement
+            .first()
+            .and_then(|word| grammar.tcloo_definition_member(word, side, query))
+            .is_some()
     }
 
     fn collect_resolved_definition_member(

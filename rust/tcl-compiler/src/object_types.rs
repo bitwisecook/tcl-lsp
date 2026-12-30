@@ -856,6 +856,24 @@ impl EdgeClasses {
     }
 }
 
+/// The class with a constructor that the call head `Pin` or `::ns::Pin` names.
+/// Prefers an exact or `::`-qualified match, then falls back to the trailing
+/// name segment (union-imprecise, acceptable for highlighting).
+fn constructed_class(ctor_params: &HashMap<&str, (&str, &[String])>, head: &str) -> Option<String> {
+    if ctor_params.contains_key(head) {
+        return Some(head.to_owned());
+    }
+    let qualified = format!("::{}", head.trim_start_matches("::"));
+    if ctor_params.contains_key(qualified.as_str()) {
+        return Some(qualified);
+    }
+    let tail = head.rsplit("::").next().unwrap_or(head);
+    ctor_params
+        .keys()
+        .find(|name| name.rsplit("::").next() == Some(tail))
+        .map(|name| (*name).to_owned())
+}
+
 /// One round of the VTA-lite fixpoint: scan every statement, reading current
 /// node classes from `out`, and return the `(node, classes)` bindings the
 /// type-propagation edges imply this round.  The caller unions them into `out`
@@ -885,24 +903,7 @@ fn scan_flow_edges(
         let q = format!("::{}", cmd.trim_start_matches("::"));
         proc_params.get_key_value(q.as_str()).map(|(k, _)| *k)
     };
-    // Resolve a constructor-call head (`Pin`, `::ns::Pin`) to a class that
-    // declares a constructor.  Prefers an exact / `::`-qualified match, then
-    // falls back to the trailing name segment (union-imprecise, acceptable for
-    // highlighting).
-    let resolve_ctor_class = |head: &str| -> Option<String> {
-        if ctor_params.contains_key(head) {
-            return Some(head.to_owned());
-        }
-        let q = format!("::{}", head.trim_start_matches("::"));
-        if ctor_params.contains_key(q.as_str()) {
-            return Some(q);
-        }
-        let tail = head.rsplit("::").next().unwrap_or(head);
-        ctor_params
-            .keys()
-            .find(|k| k.rsplit("::").next() == Some(tail))
-            .map(|k| (*k).to_owned())
-    };
+    let resolve_ctor_class = |head: &str| constructed_class(ctor_params, head);
 
     let mut bindings: Vec<Binding> = Vec::new();
     let units = std::iter::once(&cu.top_level)
@@ -1176,8 +1177,9 @@ impl ScanContext<'_> {
     fn call_classes(&self, value: &str) -> HashSet<String> {
         self.calls
             .filter(|_| value.trim_start().starts_with('['))
-            .map(|(calls, facts)| calls.value_classes(value, self.unit, facts, self.owners))
-            .unwrap_or_default()
+            .map_or_default(|(calls, facts)| {
+                calls.value_classes(value, self.unit, facts, self.owners)
+            })
     }
 
     /// The classes `var` holds in either fact, or `None` when neither has one.
