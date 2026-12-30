@@ -933,7 +933,8 @@ mod tests {
         assert_eq!(t.lookup("&&"), Some((6, 7)));
         assert_eq!(t.lookup("eq"), Some((14, 15)));
         assert_eq!(t.lookup("=="), Some((14, 15)));
-        assert_eq!(t.lookup("in"), Some((16, 17)));
+        assert_eq!(t.lookup("in"), Some((14, 15)));
+        assert_eq!(t.lookup("ni"), Some((14, 15)));
         assert_eq!(t.lookup("lt"), Some((16, 17)));
         assert_eq!(t.lookup("+"), Some((20, 21)));
         assert_eq!(t.lookup("**"), Some((23, 23)), "** is right-associative");
@@ -1000,13 +1001,11 @@ mod tests {
                 .collect();
         assert_eq!(levels.len(), 5, "Jim splits what Tcl merges");
         assert_eq!(
-            [
-                TCL_PRECEDENCE.lookup("eq").unwrap().0,
-                TCL_PRECEDENCE.lookup("in").unwrap().0,
-            ]
-            .into_iter()
-            .collect::<std::collections::BTreeSet<u16>>()
-            .len(),
+            ["in", "eq", "==", "lt", "<"]
+                .into_iter()
+                .map(|op| TCL_PRECEDENCE.lookup(op).unwrap().0)
+                .collect::<std::collections::BTreeSet<u16>>()
+                .len(),
             2,
             "C Tcl has exactly two"
         );
