@@ -7451,5 +7451,19 @@
     "title": "`tclvm`: `clock format`, `scan` and `add` fail with the library of Tcl 8.5 (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3738",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3739,
+    "state": "open",
+    "title": "Spec packs: let a command declare a file-wide constant that procedures read without `global` (false W210)",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3739",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3740,
+    "state": "open",
+    "title": "T100 is reported twice for an array element that a procedure taints",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3740",
+    "added_after_initial_inventory": true
   }
 ]

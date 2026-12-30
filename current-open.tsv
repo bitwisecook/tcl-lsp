@@ -81,3 +81,5 @@
 3735	"Inline variable" and "Extract selection into proc" miss variables that are set without being named (`dict with d {}`, `uplevel 0 {set t 2}`)
 3736	Taint false positives in tcltest files: text in braces with `[read …]`, and `-cleanup` after another test's variable (2.2.8)
 3738	`tclvm`: `clock format`, `scan` and `add` fail with the library of Tcl 8.5 (2.2.8)
+3739	Spec packs: let a command declare a file-wide constant that procedures read without `global` (false W210)
+3740	T100 is reported twice for an array element that a procedure taints
