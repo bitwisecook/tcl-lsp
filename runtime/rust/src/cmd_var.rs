@@ -42,7 +42,7 @@
 use tcl_cmd_core::error::{VarMiss, VarOp};
 use tcl_syntax::naming::is_qualified;
 
-use crate::frame::split_array_ref;
+use crate::frame::{split_array_ref, Link, VarHome};
 use crate::interp::{obj_bytes, Code, Interp};
 use crate::namespace::GLOBAL;
 use crate::obj::TclObj;
@@ -272,14 +272,14 @@ fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// `can't <verb> "<name>": parent namespace doesn't exist` — the qualified-into-
 /// a-missing-namespace error (verb is `define` for `variable`, `access` for
 /// `global`/`upvar`).
-fn no_namespace(interp: &mut Interp, verb: &[u8], name: &[u8]) -> Code {
+pub(crate) fn no_namespace(interp: &mut Interp, verb: &[u8], name: &[u8]) -> Code {
     let mut m = b"can't ".to_vec();
     m.extend_from_slice(verb);
     m.extend_from_slice(b" \"");
     m.extend_from_slice(name);
     m.extend_from_slice(b"\": parent namespace doesn't exist");
     let mut error_code = b"TCL LOOKUP VARNAME ".to_vec();
-    error_code.extend_from_slice(name);
+    error_code.extend_from_slice(&split_array_ref(name).0);
     interp.error_with_code(&m, &error_code)
 }
 
@@ -308,10 +308,14 @@ fn global(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         let Some((ns, tail)) = interp.resolve_var_target(GLOBAL, &name) else {
             return no_namespace(interp, b"access", &name);
         };
-        if let Some(conflict) = interp.variable_conflict(ns, &tail, &tail) {
-            return link_error(interp, &conflict, &tail);
+        let link = Link {
+            home: VarHome::Namespace(ns),
+            name: tail.clone(),
+            elem: None,
+        };
+        if let Err(code) = link_local(interp, link, &tail) {
+            return code;
         }
-        interp.make_variable(ns, &tail);
     }
     interp.set_result_bytes(b"");
     Code::Ok
@@ -402,44 +406,40 @@ fn upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         let Some(link) = interp.upvar_target_at(level, relative_here, &other) else {
             return no_namespace(interp, b"access", &other);
         };
-        // C resolves the other-variable first, then rejects a namespace alias
-        // to a procedure cell before inspecting the alias's element shape or
-        // parent namespace (`TCL UPVAR INVERTED`).
-        if interp.upvar_would_invert(&link, &local) {
-            return inverted_upvar(interp, &local);
-        }
-        if split_array_ref(&local).1.is_some() {
-            let mut m = b"bad variable name \"".to_vec();
-            m.extend_from_slice(&local);
-            m.extend_from_slice(
-                b"\": can't create a scalar variable that looks like an array element",
-            );
-            return interp.error_with_code(&m, b"TCL UPVAR LOCAL_ELEMENT");
-        }
-        // A qualified local name (`ns::lnk`) creates a namespace link variable
-        // rather than a frame local; its namespace must exist.
-        let installed = if is_qualified(&local) {
-            match interp.resolve_var_target(interp.current_ns(), &local) {
-                Some((target_ns, tail)) => interp.make_upvar_in(target_ns, &tail, link),
-                None => {
-                    let mut m = b"can't create \"".to_vec();
-                    m.extend_from_slice(&local);
-                    m.extend_from_slice(b"\": parent namespace doesn't exist");
-                    let mut error_code = b"TCL LOOKUP VARNAME ".to_vec();
-                    error_code.extend_from_slice(&local);
-                    return interp.error_with_code(&m, &error_code);
-                }
-            }
-        } else {
-            interp.make_upvar(link, &local)
-        };
-        if let Err(conflict) = installed {
-            return link_error(interp, &conflict, &local);
+        if let Err(code) = link_local(interp, link, &local) {
+            return code;
         }
         i += 2;
     }
     interp.set_result_bytes(b"");
     Code::Ok
+}
+
+/// Make `local` a link to `link`, as `upvar` does, or report why it can't be.
+pub(crate) fn link_local(interp: &mut Interp, link: Link, local: &[u8]) -> Result<(), Code> {
+    // C resolves the other-variable first, then rejects a namespace alias
+    // to a procedure cell before inspecting the alias's element shape or
+    // parent namespace (`TCL UPVAR INVERTED`).
+    if interp.upvar_would_invert(&link, local) {
+        return Err(inverted_upvar(interp, local));
+    }
+    if split_array_ref(local).1.is_some() {
+        let mut m = b"bad variable name \"".to_vec();
+        m.extend_from_slice(local);
+        m.extend_from_slice(b"\": can't create a scalar variable that looks like an array element");
+        return Err(interp.error_with_code(&m, b"TCL UPVAR LOCAL_ELEMENT"));
+    }
+    // A qualified local name (`ns::lnk`) creates a namespace link variable
+    // rather than a frame local; its namespace must exist.
+    let installed = if is_qualified(local) {
+        match interp.resolve_var_target(interp.current_ns(), local) {
+            Some((target_ns, tail)) => interp.make_upvar_in(target_ns, &tail, link),
+            None => return Err(no_namespace(interp, b"create", local)),
+        }
+    } else {
+        interp.make_upvar(link, local)
+    };
+    installed.map_err(|conflict| link_error(interp, &conflict, local))
 }
 
 /// Report that `local` may not become a link. 8.5 sets no error code.

@@ -2777,14 +2777,11 @@ fn variable_name_tail(name: &str) -> &str {
 /// is a missing-namespace error, not an element error, on 8.6.16 and 9.0.4
 /// alike. `upvar`'s own parent-namespace surface is a separate, uncovered
 /// case.
-fn missing_parent_ns(vm: &Vm, op: &str, name: &str) -> Option<Completion<Value>> {
-    if vm.var_parent_exists(name) {
-        return None;
-    }
-    Some(err_with_code(
+fn missing_parent_ns(op: &str, name: &str) -> Completion<Value> {
+    err_with_code(
         format!("can't {op} \"{name}\": parent namespace doesn't exist"),
         &lookup_var_error_code(name),
-    ))
+    )
 }
 
 /// C's `TCL LOOKUP VARNAME` detail is the scalar/array **base**, while the
@@ -2863,8 +2860,9 @@ fn cmd_global(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         let nm = n.to_str();
         // Namespace resolution comes first: `global ::nosuch::v(k)` is a
         // missing-namespace error, not an element one.
-        if let Some(e) = missing_parent_ns(vm, "access", &nm) {
-            return e;
+        // The name is looked up from the global namespace.
+        if !vm.var_parent_exists(&format!("::{nm}")) {
+            return missing_parent_ns("access", &nm);
         }
         // C links under the *tail* and reports the tail: `global ::x::a(b)`
         // says `bad variable name "a(b)"`. Verified on 8.6.16 and 9.0.4.
@@ -2872,8 +2870,8 @@ fn cmd_global(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         if looks_like_element(tail) {
             return bad_link_name(tail);
         }
-        if let Err(error) = vm.add_link(&nm, 0, &nm) {
-            return upvar_link_error(error, &nm, name_tail(&nm));
+        if let Err(error) = vm.add_link(tail, 0, &nm) {
+            return upvar_link_error(error, &nm, tail);
         }
     }
     ok(Value::empty())
@@ -3010,8 +3008,8 @@ pub(crate) fn cmd_variable(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         //
         // Namespace resolution runs first, so `variable ::nosuch::v(k)` is a
         // missing-namespace error rather than an element one.
-        if let Some(e) = missing_parent_ns(vm, "define", &name) {
-            return e;
+        if !vm.var_parent_exists(&name) {
+            return missing_parent_ns("define", &name);
         }
         if looks_like_element(variable_name_tail(&name)) {
             return err_with_code(

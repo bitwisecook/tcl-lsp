@@ -771,7 +771,12 @@ fn ns_code(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 /// `NamespaceUpvarCmd`: the other-var is looked up with the var frame's
 /// namespace temporarily set to `ns`).
 fn ns_upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
-    // objc<2 || objc&1 in C (argv[0] is "namespace"): need ns + even #pairs.
+    // Pairs may be absent from 8.6 on.
+    if interp.runtime_version() < tcl_dialect::TclVersion::V8_6
+        && (argv.len() < 5 || argv.len() % 2 == 0)
+    {
+        return interp.wrong_args(b"namespace upvar ns otherVar myVar ?otherVar myVar ...?");
+    }
     if argv.len() < 3 || argv.len() % 2 == 0 {
         return interp.wrong_args(b"namespace upvar ns ?otherVar myVar ...?");
     }
@@ -791,18 +796,15 @@ fn ns_upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         // The other-var resolves in `ns` (a qualified `base` resolves relative to
         // it, an unqualified one names a var of `ns` directly).
         let Some((home_ns, simple)) = interp.resolve_var_target(ns, &base) else {
-            let mut m = b"can't access \"".to_vec();
-            m.extend_from_slice(&other);
-            m.extend_from_slice(b"\": parent namespace doesn't exist");
-            return interp.set_error(&m);
+            return crate::cmd_var::no_namespace(interp, b"access", &other);
         };
         let link = crate::frame::Link {
             home: crate::frame::VarHome::Namespace(home_ns),
             name: simple,
             elem,
         };
-        if let Err(conflict) = interp.make_upvar(link, &local) {
-            return crate::cmd_var::link_error(interp, &conflict, &local);
+        if let Err(code) = crate::cmd_var::link_local(interp, link, &local) {
+            return code;
         }
         i += 2;
     }
