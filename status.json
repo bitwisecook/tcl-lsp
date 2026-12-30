@@ -2553,8 +2553,8 @@
   },
   "3146": {
     "status": "verified complete",
-    "owner": "unassigned",
-    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3146#issuecomment-8220898415)"
+    "owner": "2.2.8 chunk 02",
+    "note": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3146#issuecomment-8220898415). Issue closed."
   },
   "3147": {
     "status": "reproduced",
@@ -3509,17 +3509,17 @@
   "3397": {
     "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3397#issuecomment-8220903730)"
+    "note": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3397#issuecomment-8220903730). Issue closed."
   },
   "3400": {
     "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3400#issuecomment-8220905418)"
+    "note": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3400#issuecomment-8220905418). Issue closed."
   },
   "3401": {
     "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3401#issuecomment-8220907109)"
+    "note": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3401#issuecomment-8220907109). Issue closed."
   },
   "3403": {
     "status": "verified complete",
@@ -3564,7 +3564,7 @@
   "3413": {
     "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3413#issuecomment-8220918692)"
+    "note": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3413#issuecomment-8220918692). Issue closed."
   },
   "3415": {
     "status": "verified complete",
@@ -3609,7 +3609,7 @@
   "3453": {
     "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3453#issuecomment-8220932541)"
+    "note": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3453#issuecomment-8220932541). Issue closed."
   },
   "3454": {
     "status": "verified complete",
@@ -3644,7 +3644,7 @@
   "3470": {
     "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3470#issuecomment-8220944801)"
+    "note": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3470#issuecomment-8220944801). Issue closed."
   },
   "3471": {
     "status": "reported",
@@ -3754,7 +3754,7 @@
   "3506": {
     "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3506#issuecomment-8220969483)"
+    "note": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3506#issuecomment-8220969483). Issue closed."
   },
   "3507": {
     "status": "verified complete",
@@ -3769,7 +3769,7 @@
   "3514": {
     "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3514#issuecomment-8220974520)"
+    "note": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3514#issuecomment-8220974520). Issue closed."
   },
   "3515": {
     "status": "verified complete",
@@ -3849,7 +3849,7 @@
   "3535": {
     "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3535#issuecomment-8220989121)"
+    "note": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3535#issuecomment-8220989121). Issue closed."
   },
   "3536": {
     "status": "verified complete",
@@ -3879,7 +3879,7 @@
   "3541": {
     "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3541#issuecomment-8220997367)"
+    "note": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3541#issuecomment-8220997367). Issue closed."
   },
   "3542": {
     "status": "verified complete",
@@ -3929,7 +3929,7 @@
   "3559": {
     "status": "verified complete",
     "owner": "2.2.8 chunk 02",
-    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3559#issuecomment-8221007902)"
+    "note": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3559#issuecomment-8221007902). Issue closed."
   },
   "3560": {
     "status": "verified complete",
@@ -4693,8 +4693,8 @@
   },
   "3644": {
     "status": "verified complete",
-    "owner": "see the issue",
-    "note": "Merged, replayed from a clean build of the merge and closed. [GitHub verification](https://github.com/bitwisecook/tcl-lsp/issues/3644#issuecomment-8221034287)"
+    "owner": "2.2.8 chunk 02",
+    "note": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3644#issuecomment-8221034287). Issue closed."
   },
   "3654": {
     "status": "verified complete",

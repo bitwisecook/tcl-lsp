@@ -2616,9 +2616,9 @@
   {
     "key": "C312",
     "github_issue": 3146,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210: settled LSP reports cross-test reads inside a proc that the CLI clears",
-    "evidence": "Found by the independent validation of #3112/#3113 (notes/release-2.2.8/validation/chunk-02-3098-3102/). proc-wrapped t1 sets x, t2 reads: 504254ba CLI silent, settled LSP W210 4:28; tclsh clean."
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3146#issuecomment-8220898415). Issue closed."
   },
   {
     "key": "C313",
@@ -3211,23 +3211,23 @@
   {
     "key": "C397",
     "github_issue": 3397,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "iRules: a read in a later event through a link, a computed name or an array query is not seen",
-    "evidence": "Unmarked, agreed by the steward 22:16Z. Chunk 02 after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3397)"
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3397#issuecomment-8220903730). Issue closed."
   },
   {
     "key": "C398",
     "github_issue": 3400,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "A variable name written with an escaped space or punctuation is not seen as that variable",
-    "evidence": "Unmarked; same in v2.2.7. Chunk 02 after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3400)"
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3400#issuecomment-8220905418). Issue closed."
   },
   {
     "key": "C399",
     "github_issue": 3401,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "A write through `upvar 0` in a `catch` body is lost when the body also holds a nested script",
-    "evidence": "Unmarked; same in v2.2.7. No owner. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3401)"
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3401#issuecomment-8220907109). Issue closed."
   },
   {
     "key": "C400",
@@ -3239,9 +3239,9 @@
   {
     "key": "C401",
     "github_issue": 3413,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false negative: an iRule handler that reads before any store is silent when a later handler reads after it",
-    "evidence": "Unmarked, agreed by the steward (A00.140, A00.144); same in v2.2.7. Chunk 02 after 2.2.8. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3413)"
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3413#issuecomment-8220918692). Issue closed."
   },
   {
     "key": "C402",
@@ -3407,9 +3407,9 @@
   {
     "key": "C425",
     "github_issue": 3453,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Miscompile: O126 deletes an iRule variable that another iRule on the same virtual server reads",
-    "evidence": "Read from the optimised text; that iRules share these variables is measured on 21.1.0.1. **(2.2.8)**, marked by the maintainer on 24 December, who also decided the behaviour: remove such a store only with all of the config and iRules, or a file list from the user with all the iRules; otherwise keep it with a comment that it may be unused but this cannot be determined without all iRules. No owner yet. Found by chunk 02. #3465 was a duplicate. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3453)"
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3453#issuecomment-8220932541). Issue closed."
   },
   {
     "key": "C426",
@@ -3442,9 +3442,9 @@
   {
     "key": "C430",
     "github_issue": 3470,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "W210 false negative: an `upvar` helper inside `catch` that always fails before it writes silences the read (since #3269)",
-    "evidence": "Reproduced on Tcl 8.4 to 9.1. Unmarked until the steward decides. Found by chunk 02. [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3470)"
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3470#issuecomment-8220944801). Issue closed."
   },
   {
     "key": "C431",
@@ -3697,5 +3697,47 @@
     "status": "verified complete",
     "title": "False W210: `info exists` under another name counts as a read before set (`rename info add; add exists x`)",
     "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3274#issuecomment-8220538843). Issue closed."
+  },
+  {
+    "key": "C467",
+    "github_issue": 3506,
+    "status": "verified complete",
+    "title": "Miscompile: a write in an escaped `[…]` of a quoted `subst` template is not seen (`subst \"\\[set i 7]\"`)",
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3506#issuecomment-8220969483). Issue closed."
+  },
+  {
+    "key": "C468",
+    "github_issue": 3514,
+    "status": "verified complete",
+    "title": "tcl opt breaks a program that gives a Tcllib command a variable by name (`cmdline::getopt args …`) (2.2.8)",
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3514#issuecomment-8220974520). Issue closed."
+  },
+  {
+    "key": "C469",
+    "github_issue": 3535,
+    "status": "verified complete",
+    "title": "W210 false positive: a variable set in a `try` body and read after `try … finally`",
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3535#issuecomment-8220989121). Issue closed."
+  },
+  {
+    "key": "C470",
+    "github_issue": 3541,
+    "status": "verified complete",
+    "title": "False W210 since v2.2.7: a variable set and read in a `switch` arm of a script given to an object method (`$t walk root n {…}`) (2.2.8)",
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3541#issuecomment-8220997367). Issue closed."
+  },
+  {
+    "key": "C471",
+    "github_issue": 3559,
+    "status": "verified complete",
+    "title": "W210 false positive: a variable set in a `catch` body that also has an `if` or a loop",
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3559#issuecomment-8221007902). Issue closed."
+  },
+  {
+    "key": "C472",
+    "github_issue": 3644,
+    "status": "verified complete",
+    "title": "W210 false positive: `[info exists x]` does not guard a read in a file with a computed `proc` name",
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: every repro is right. [Receipts](notes/release-2.2.8/chunk-02/merged-e7bc2978d/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3644#issuecomment-8221034287). Issue closed."
   }
 ]
