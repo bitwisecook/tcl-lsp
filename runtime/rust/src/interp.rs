@@ -3789,6 +3789,7 @@ impl Interp {
 
     /// Traces that keep C Tcl from incrementing this cell inline: all traces
     /// in 8.4, and read and write traces in the Tcl 9 local immediate opcode.
+    #[cfg(have_tommath)]
     pub(crate) fn incr_has_traces(&self, base: &[u8], elem: Option<&[u8]>, classic: bool) -> bool {
         if !self.traces_may_observe(base) {
             return false;

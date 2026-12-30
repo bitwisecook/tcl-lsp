@@ -207,7 +207,7 @@ pub fn rename_edits(result: &Value) -> std::collections::BTreeMap<String, Vec<Va
 }
 
 /// One decoded semantic token.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SemToken {
     pub line: i64,
     pub char: i64,

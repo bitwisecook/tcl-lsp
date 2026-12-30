@@ -528,6 +528,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
             external_call_sites: None,
             source_binding_files: None,
             declared_commands: Some(&declared),
+            other_irules: None,
         },
     ));
     let mut analyser = Analyser::new().with_file_path(doc_path.clone());
@@ -551,6 +552,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
             external_call_sites: None,
             source_binding_files: None,
             declared_commands: Some(&declared),
+            other_irules: None,
         },
     )
     .with_interprocedural(registry, dialect_opt);

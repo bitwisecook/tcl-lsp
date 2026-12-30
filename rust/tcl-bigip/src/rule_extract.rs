@@ -82,9 +82,9 @@ pub fn is_conf_wrapped_irules(source: &str) -> bool {
 
 /// Find all `ltm rule` and `gtm rule` blocks in `source`.
 ///
-/// The enclosing tmsh stanza comes from [`extract_blocks`], whose quote-aware
-/// grammar is correct for tmsh. Its iRules body boundary is then resolved by
-/// the f5-irules lexer, whose braced-word grammar deliberately counts braces
+/// The enclosing tmsh stanza comes from [`extract_blocks`], which ends a rule
+/// where BIG-IP does. Its iRules body boundary is then resolved by the
+/// f5-irules lexer, whose braced-word grammar deliberately counts braces
 /// inside quotes.
 #[must_use]
 pub fn find_embedded_rules(source: &str) -> Vec<EmbeddedRule> {

@@ -36,6 +36,7 @@
 2	tcl-bigip::timer_context	test	tcl-bigip	timer_context
 2	tcl-cache	lib	tcl-cache	tcl_cache
 2	tcl-cli::value_transfers_cli_opt	test	tcl-cli	value_transfers_cli_opt
+2	tcl-cli::w210_tcltest_scripts	test	tcl-cli	w210_tcltest_scripts
 2	tcl-compiler::alias_scoping	test	tcl-compiler	alias_scoping
 2	tcl-compiler::codegen	test	tcl-compiler	codegen
 2	tcl-compiler::codegen_golden	test	tcl-compiler	codegen_golden
@@ -139,6 +140,7 @@
 3	tcl-cli::expr_word_listing	test	tcl-cli	expr_word_listing
 3	tcl-cli::hostname_regex	test	tcl-cli	hostname_regex
 3	tcl-cli::irules_parser_recovery	test	tcl-cli	irules_parser_recovery
+3	tcl-cli::opt_other_irules	test	tcl-cli	opt_other_irules
 3	tcl-cmd-core	lib	tcl-cmd-core	tcl_cmd_core
 3	tcl-compiler::body_command_dis_oracle	test	tcl-compiler	body_command_dis_oracle
 3	tcl-compiler::command_resolution_conformance	test	tcl-compiler	command_resolution_conformance
@@ -348,6 +350,7 @@
 5	tcl-bigip-query::x509_only	test	tcl-bigip-query	x509_only
 5	tcl-cli::baseline	test	tcl-cli	baseline
 5	tcl-cli::computed_names_cli_opt	test	tcl-cli	computed_names_cli_opt
+5	tcl-cli::followed_values_cli	test	tcl-cli	followed_values_cli
 5	tcl-cli::explorer_gui	test	tcl-cli	explorer_gui
 5	tcl-cli::nested_script_writes_cli_opt	test	tcl-cli	nested_script_writes_cli_opt
 5	tcl-cli::pkg_build	test	tcl-cli	pkg_build
@@ -388,6 +391,7 @@
 5	tcl-lsp-core::command_prefix_integration	test	tcl-lsp-core	command_prefix_integration
 5	tcl-lsp-core::datagroup_residual	test	tcl-lsp-core	datagroup_residual
 5	tcl-lsp-core::force_import_shadow_consumers	test	tcl-lsp-core	force_import_shadow_consumers
+5	tcl-lsp-core::layout_tclsh_parity	test	tcl-lsp-core	layout_tclsh_parity
 5	tcl-lsp-core::lsp_providers	test	tcl-lsp-core	lsp_providers
 5	tcl-lsp-core::mathfunc_and_word_recognition	test	tcl-lsp-core	mathfunc_and_word_recognition
 5	tcl-lsp-core::minify_residual	test	tcl-lsp-core	minify_residual

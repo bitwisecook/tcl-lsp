@@ -769,6 +769,7 @@ fn forward_candidate(
 
     let def_name = chain.key.0.as_str();
     if ctx.cross_event_vars.contains(def_name)
+        || ctx.other_irules.may_read_after(&fu.name, def_name)
         || env.aliased.contains(def_name)
         || fu.cfg.rebound_command_bindings.contains(&def_stmt.span())
     {

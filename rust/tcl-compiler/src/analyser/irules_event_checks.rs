@@ -57,6 +57,7 @@ use crate::segmenter::SegmentedCommand;
 
 use super::state::Analyser;
 use super::types::{CodeFix, Diagnostic, Severity};
+use crate::script_binds::{case_list_arm_scripts, case_list_clause_index};
 
 /// Process-wide cached iRules event registry.  The data is static, so
 /// building it once and sharing it avoids rebuilding the table on every
@@ -1563,51 +1564,6 @@ fn collect_written_variable_names(
             }
         }
     }
-}
-
-/// The index of a clause-list word — `switch`'s and `case`'s single braced
-/// `{pat body …}` argument — among a command's arguments, if it has one.
-fn case_list_clause_index(
-    registry: &CommandRegistry,
-    cmd_name: &str,
-    words: &[&str],
-) -> Option<usize> {
-    let dialect = registry
-        .profile()
-        .map(tcl_dialect::DialectProfile::surface_query);
-    registry
-        .case_invocation(cmd_name, words, dialect)
-        .and_then(|(_, invocation)| invocation.clause_list_index)
-}
-
-/// The arm scripts inside a clause-list word.
-///
-/// A clause list carries the `ArgRole::Body` role, but it is not itself a
-/// script: `{high {set debug 1} default {set debug 0}}` is a pattern/body
-/// sequence, and reading it as one script makes each *pattern* a command head
-/// and hides every assignment in an arm. The clause layout belongs to the
-/// registry's case-list descriptor, so ask it rather than splitting here.
-fn case_list_arm_scripts(
-    registry: &CommandRegistry,
-    cmd_name: &str,
-    words: &[&str],
-    clause_list: &str,
-) -> Vec<String> {
-    let dialect = registry
-        .profile()
-        .map(tcl_dialect::DialectProfile::surface_query);
-    let Some((case, _)) = registry.case_invocation(cmd_name, words, dialect) else {
-        return Vec::new();
-    };
-    let shape = tcl_syntax::case_list::CaseListShape {
-        clause_flags: case.clause_flags,
-        clause_value_flags: case.clause_value_flags,
-    };
-    tcl_syntax::case_list::split_case_list(clause_list, &shape)
-        .iter()
-        .filter_map(|clause| clause.body)
-        .filter_map(|body| clause_list.get(body.content_range()).map(str::to_owned))
-        .collect()
 }
 
 /// Whether a word is a literal variable name rather than one built at run

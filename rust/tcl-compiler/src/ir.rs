@@ -490,6 +490,18 @@ pub enum SyntheticMarker {
     /// stated as the command that makes it, with that command's words. What
     /// the statement writes is stated beside it.
     FrameLink,
+    /// The names a call passes to a package's command whose registry entry
+    /// does not say what it does with them
+    /// ([`tcl_registry::ResolvedInvocation::undescribed_operands`]). The
+    /// command may read or write each with `upvar`, so they are
+    /// may-definitions, as [`Self::ArmWrites`]'s are, and read-before-set
+    /// takes them as set.
+    PassedNames,
+    /// The links and variable traces the scripts of an opaque `catch` or `try`
+    /// make, which outlast the statement and are lowered nowhere else: each
+    /// name with the kinds of access that see it
+    /// ([`crate::var_observability::EscapeFlag`]).
+    ScriptLinks,
 }
 
 /// Where the statement whose words a [`SyntheticMarker::WordEffects`]
@@ -973,25 +985,41 @@ const MAX_FOR_EACH_STATEMENT_DEPTH: tcl_core_types::RecursionLimit =
 /// scan" contract (callers already tolerate this visitor skipping statements
 /// it cannot reach, e.g. inside opaque `Statement::Barrier`s).
 pub fn for_each_statement(script: &Script, visit: &mut impl FnMut(&Statement)) {
-    for_each_statement_inner(script, visit, 0);
+    for_each_statement_inner(script, &mut |_| (), visit, 0);
 }
 
-fn for_each_statement_inner(script: &Script, visit: &mut impl FnMut(&Statement), depth: u32) {
+fn for_each_statement_inner(
+    script: &Script,
+    enter: &mut impl FnMut(&Script),
+    visit: &mut impl FnMut(&Statement),
+    depth: u32,
+) {
+    enter(script);
     if MAX_FOR_EACH_STATEMENT_DEPTH.exceeded(depth) {
         return;
     }
     for stmt in &script.statements {
-        for_each_statement_at(stmt, visit, depth);
+        for_each_statement_at(stmt, enter, visit, depth);
     }
+}
+
+/// Visit every script nested in `stmt`, outer ones first.
+pub(crate) fn for_each_script_in(stmt: &Statement, enter: &mut impl FnMut(&Script)) {
+    for_each_statement_at(stmt, enter, &mut |_| (), 0);
 }
 
 /// `stmt` and every statement nested in it, as [`for_each_statement`] reads
 /// those of a script.
 pub(crate) fn for_each_statement_in(stmt: &Statement, visit: &mut impl FnMut(&Statement)) {
-    for_each_statement_at(stmt, visit, 0);
+    for_each_statement_at(stmt, &mut |_| (), visit, 0);
 }
 
-fn for_each_statement_at(stmt: &Statement, visit: &mut impl FnMut(&Statement), depth: u32) {
+fn for_each_statement_at(
+    stmt: &Statement,
+    enter: &mut impl FnMut(&Script),
+    visit: &mut impl FnMut(&Statement),
+    depth: u32,
+) {
     visit(stmt);
     match stmt {
         Statement::Block { body, .. }
@@ -999,24 +1027,24 @@ fn for_each_statement_at(stmt: &Statement, visit: &mut impl FnMut(&Statement), d
         | Statement::While { body, .. }
         | Statement::Catch { body, .. }
         | Statement::Foreach { body, .. } => {
-            for_each_statement_inner(body, visit, depth + 1);
+            for_each_statement_inner(body, enter, visit, depth + 1);
         }
         Statement::If {
             clauses, else_body, ..
         } => {
             for c in clauses {
-                for_each_statement_inner(&c.body, visit, depth + 1);
+                for_each_statement_inner(&c.body, enter, visit, depth + 1);
             }
             if let Some(b) = else_body {
-                for_each_statement_inner(b, visit, depth + 1);
+                for_each_statement_inner(b, enter, visit, depth + 1);
             }
         }
         Statement::For {
             init, next, body, ..
         } => {
-            for_each_statement_inner(init, visit, depth + 1);
-            for_each_statement_inner(next, visit, depth + 1);
-            for_each_statement_inner(body, visit, depth + 1);
+            for_each_statement_inner(init, enter, visit, depth + 1);
+            for_each_statement_inner(next, enter, visit, depth + 1);
+            for_each_statement_inner(body, enter, visit, depth + 1);
         }
         Statement::Try {
             body,
@@ -1024,12 +1052,12 @@ fn for_each_statement_at(stmt: &Statement, visit: &mut impl FnMut(&Statement), d
             finally_body,
             ..
         } => {
-            for_each_statement_inner(body, visit, depth + 1);
+            for_each_statement_inner(body, enter, visit, depth + 1);
             for h in handlers {
-                for_each_statement_inner(&h.body, visit, depth + 1);
+                for_each_statement_inner(&h.body, enter, visit, depth + 1);
             }
             if let Some(fb) = finally_body {
-                for_each_statement_inner(fb, visit, depth + 1);
+                for_each_statement_inner(fb, enter, visit, depth + 1);
             }
         }
         Statement::Switch {
@@ -1037,11 +1065,11 @@ fn for_each_statement_at(stmt: &Statement, visit: &mut impl FnMut(&Statement), d
         } => {
             for a in arms {
                 if let Some(b) = &a.body {
-                    for_each_statement_inner(b, visit, depth + 1);
+                    for_each_statement_inner(b, enter, visit, depth + 1);
                 }
             }
             if let Some(b) = default_body {
-                for_each_statement_inner(b, visit, depth + 1);
+                for_each_statement_inner(b, enter, visit, depth + 1);
             }
         }
         _ => {}

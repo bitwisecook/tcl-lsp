@@ -212,6 +212,9 @@ pub struct UnitBuildOptions<'a> {
     /// one door onto a document's command surface. `None` is a document that
     /// declares nothing.
     pub declared_commands: Option<&'a tcl_registry::model::DeclaredSurface>,
+    /// The iRules that can run beside this one; `None` where the host does
+    /// not know them ([`crate::other_irules::OtherIrules::Unknown`]).
+    pub other_irules: Option<&'a crate::other_irules::OtherIrules>,
 }
 
 impl UnitBuildOptions<'_> {
@@ -227,7 +230,7 @@ impl UnitBuildOptions<'_> {
 }
 
 /// The qualified-name prefix of an iRules `when` handler's procedure.
-const WHEN_HANDLER_PREFIX: &str = "::when::";
+pub(crate) const WHEN_HANDLER_PREFIX: &str = "::when::";
 
 /// Where a consumer reads a place's existence fact
 /// ([`FunctionUnit::existence`]).
@@ -284,6 +287,7 @@ fn connection_scoped_names(
     crate::value_transfer::ConnectionScoped {
         names: names.into_iter().collect(),
         any,
+        others: options.other_irules.cloned().unwrap_or_default(),
     }
 }
 
@@ -931,6 +935,25 @@ impl FunctionUnit {
         unit
     }
 
+    /// Whether a statement or terminator of this unit holds one of the sorted
+    /// absolute offsets `wanted`. A guarded unit holds none.
+    fn holds_any(&self, wanted: &[u32]) -> bool {
+        let holds = |span: tcl_lexer::Span| {
+            let span = self.abs_span(span);
+            let at = wanted.partition_point(|&start| start < span.start());
+            wanted.get(at).is_some_and(|&start| start < span.end())
+        };
+        !self.complexity_guarded
+            && self.cfg.blocks.values().any(|block| {
+                block.statements.iter().any(|stmt| holds(stmt.span()))
+                    || block
+                        .terminator
+                        .as_ref()
+                        .and_then(crate::cfg::Terminator::span)
+                        .is_some_and(holds)
+            })
+    }
+
     /// Shared body behind every `FunctionUnit` build. Takes its analysis inputs
     /// as one [`FunctionBuildInputs`] bundle beyond `name` / `cfg`.
     ///
@@ -1412,6 +1435,8 @@ pub struct CompilationUnit {
     /// Each procedure's transfer summary: what a call to it does to its
     /// caller's places.
     pub transfers: crate::interprocedural::TransferSummaries,
+    /// The iRules beside this one ([`UnitBuildOptions::other_irules`]).
+    pub other_irules: crate::other_irules::OtherIrules,
     /// The encoding the user declared for the document
     /// ([`tcl_lexer::LexerConfig::declaring`]).
     pub source_encoding: Option<tcl_dialect::DeclaredEncoding>,
@@ -1480,6 +1505,7 @@ impl RewriteUnit {
             // Lowering has already read them.
             source_binding_files: None,
             declared_commands: Some(&of.declared_commands),
+            other_irules: Some(&of.other_irules),
         };
         let mut ir_module = of.ir_module.clone();
         ir_module.computed_definitions = crate::ir::ComputedDefinitions::MayReplaceAny;
@@ -1999,6 +2025,27 @@ struct BuiltProcedureUnits {
 }
 
 impl CompilationUnit {
+    /// Whether this unit, built without a host's cross-file view, would seed
+    /// a procedure from its callers once a host says no other file calls in.
+    ///
+    /// A host that published diagnostics from such a unit asks this before it
+    /// analyses the document again: `false` means an empty view changes
+    /// nothing.
+    #[must_use]
+    pub fn host_view_would_seed(&self) -> bool {
+        let scope = &self.caller_scope;
+        let view = crate::unit_scope::UnitCallerView {
+            linkage: scope.linkage,
+            has_cross_file_evidence: true,
+            proc_binding_trust: &scope.proc_binding_trust,
+        };
+        !scope.has_cross_file_evidence
+            && self.ir_module.procedures.iter().any(|(qname, proc)| {
+                params_constants_from_call_sites(&proc.params, &scope.call_sites, qname, &view)
+                    .is_some()
+            })
+    }
+
     /// Build a [`CompilationUnit`] by running the pipeline
     /// end-to-end: `lower_to_ir` → `build_cfg` → per-function
     /// SSA / def-use / SCCP.
@@ -2056,6 +2103,7 @@ impl CompilationUnit {
                 external_call_sites: None,
                 source_binding_files: None,
                 declared_commands: None,
+                other_irules: None,
             },
             None,
             None,
@@ -2099,6 +2147,7 @@ impl CompilationUnit {
                 external_call_sites: None,
                 source_binding_files: None,
                 declared_commands: None,
+                other_irules: None,
             },
             None,
             None,
@@ -2134,6 +2183,7 @@ impl CompilationUnit {
                 external_call_sites: None,
                 source_binding_files: None,
                 declared_commands: None,
+                other_irules: None,
             },
             None,
             None,
@@ -2168,6 +2218,7 @@ impl CompilationUnit {
                 external_call_sites: Some(&crate::unit_scope::CallSiteEvidence::default()),
                 source_binding_files: None,
                 declared_commands: None,
+                other_irules: None,
             },
         )
     }
@@ -2211,38 +2262,110 @@ impl CompilationUnit {
         Self::build_with(source, options, Some(cache), Some(body_cache))
     }
 
-    /// The top level solved as it stands before the document stores a
-    /// callback whose writes are unknown, and the offset that ends at. The
-    /// module-wide lattices drop every variable for such a callback.
-    /// `None` when there is no such callback or it may be stored anywhere.
-    pub(crate) fn top_level_before_unread_callback(
+    /// Each function that holds one of the sorted offsets `wanted`, solved with
+    /// a callback of unknown writes taken to run only where a command may run
+    /// one ([`crate::deferred_writes::CallbackPoints`]). The module-wide
+    /// lattices drop every variable for such a callback. Empty when the module
+    /// stores none, or traces a variable or a command, whose callback any use
+    /// of it runs.
+    pub(crate) fn units_between_callbacks(
         &self,
         registry: &CommandRegistry,
         config: tcl_lexer::LexerConfig,
-    ) -> Option<(FunctionUnit, u32)> {
+        wanted: &[u32],
+    ) -> Vec<FunctionUnit> {
         let writes = &self.ir_module.deferred_writes;
-        if !writes.any || self.top_level.complexity_guarded {
-            return None;
+        if !writes.any
+            || self.ir_module.has_dynamic_variable_trace
+            || !self.ir_module.traced_variables.is_empty()
+            || self.ir_module.has_dynamic_trace
+            || !self.ir_module.traced_commands.is_empty()
+        {
+            return Vec::new();
         }
-        let until = crate::deferred_writes::first_unread_callback(&self.ir_module, registry)?;
-        let facts = ModuleWideFacts::collect(&self.source, &self.ir_module, registry);
         let known_writes = crate::ir::DeferredWrites {
             any: false,
             ..writes.clone()
         };
-        let unit = FunctionUnit::build_top_level(
-            self.cfg_module.top_level.clone(),
-            registry,
-            (&facts.known_class_set, &facts.top_level_extra_escaping),
-            ModuleTraceFacts {
-                deferred_writes: &known_writes,
-                ..ModuleTraceFacts::of(&self.ir_module)
-            },
-            config,
-            &self.command_mutations,
-            None,
-        );
-        Some((unit, until))
+        let trace_facts = ModuleTraceFacts {
+            deferred_writes: &known_writes,
+            ..ModuleTraceFacts::of(&self.ir_module)
+        };
+        let marked = |unit: &FunctionUnit, from: u32| {
+            unit.holds_any(wanted).then(|| {
+                let mut cfg = unit.cfg.clone();
+                crate::deferred_writes::CallbackPoints {
+                    registry,
+                    mutations: &self.command_mutations,
+                    from,
+                }
+                .mark(&mut cfg);
+                cfg
+            })
+        };
+        let facts = ModuleWideFacts::collect(&self.source, &self.ir_module, registry);
+        let dialect = UnitDialect { registry, config };
+        let from = crate::deferred_writes::first_unread_callback(&self.ir_module, registry);
+        let mut units: Vec<FunctionUnit> = Vec::new();
+        units.extend(marked(&self.top_level, from.unwrap_or(0)).map(|cfg| {
+            FunctionUnit::build_top_level(
+                cfg,
+                registry,
+                (&facts.known_class_set, &facts.top_level_extra_escaping),
+                trace_facts,
+                config,
+                &self.command_mutations,
+                None,
+            )
+        }));
+        let functions = (self.procedures.iter())
+            .map(|unit| (unit, self.ir_module.procedures.get(unit.0)))
+            .chain(
+                (self.body_units.iter()).map(|unit| (unit, self.ir_module.body_units.get(unit.0))),
+            );
+        for ((name, unit), definition) in functions {
+            let (Some(definition), Some(cfg)) = (definition, marked(unit, 0)) else {
+                continue;
+            };
+            let mut built = FunctionUnit::build_full(
+                name.clone(),
+                cfg,
+                FunctionBuildInputs {
+                    config,
+                    params: &definition.params,
+                    registry,
+                    param_constants: None,
+                    known_classes: &facts.known_class_set,
+                    extra_global_escaping: &HashSet::new(),
+                    trace_facts,
+                    analysis_context: None,
+                    command_trust: &self.command_mutations,
+                    object_state: None,
+                    initial_global: false,
+                    procedures: None,
+                },
+            );
+            built.base_offset = unit.base_offset;
+            units.push(built);
+        }
+        for (name, unit) in &self.methods {
+            let (Some(method), Some(cfg)) = (self.ir_module.methods.get(name), marked(unit, 0))
+            else {
+                continue;
+            };
+            let mut built = FunctionUnit::build_for_method(
+                name,
+                cfg,
+                method,
+                dialect,
+                &facts.known_class_set,
+                trace_facts,
+                &self.command_mutations,
+            );
+            built.base_offset = unit.base_offset;
+            units.push(built);
+        }
+        units
     }
 
     fn build_with(
@@ -2372,8 +2495,7 @@ impl CompilationUnit {
         };
         let methods = Self::build_method_units(&ir_module, &extra_callers, body_unit_context);
         let body_units = Self::build_body_units(&ir_module, &extra_callers, body_unit_context);
-        let connection_scope =
-            Self::build_connection_scope(&built.procedures, &ir_module, registry);
+        let scope = Self::build_connection_scope(&built.procedures, &ir_module, registry);
         Self {
             transfers: module_procedures.into_summaries(),
             source_encoding: options.config.source.declared(),
@@ -2387,7 +2509,7 @@ impl CompilationUnit {
             methods,
             body_units,
             interproc: None,
-            connection_scope,
+            connection_scope: scope,
             caller_scope: UnitCallerScope {
                 linkage,
                 has_cross_file_evidence: caller_view.has_cross_file_evidence,
@@ -2396,6 +2518,7 @@ impl CompilationUnit {
                 proc_binding_trust,
             },
             declared_commands: options.declared_commands.cloned().unwrap_or_default(),
+            other_irules: options.other_irules.cloned().unwrap_or_default(),
         }
     }
 
@@ -4711,8 +4834,34 @@ apply {{} {set lambdaLocal lambda; return $lambdaLocal} ::oo}
                         external_call_sites: Some(evidence),
                         source_binding_files: None,
                         declared_commands: None,
+                        other_irules: None,
                     },
                 )
+            }
+
+            /// A unit built without a view says whether an empty one would
+            /// seed it, and agrees with the unit that has the view (#3556).
+            #[test]
+            fn a_unit_knows_whether_an_empty_view_would_seed_it() {
+                let reg = registry();
+                let empty = CallSiteEvidence::default();
+                for (tail, seeded) in [
+                    ("helper prod", true),
+                    ("helper prod\nhelper dev", false),
+                    ("package provide lib 1.0\nhelper prod", false),
+                    ("", false),
+                ] {
+                    let src = format!("proc helper {{mode}} {{ return $mode }}\n{tail}\n");
+                    let alone = CompilationUnit::build_for(&src, &reg, false);
+                    let viewed = build_with_evidence(&src, &reg, &empty);
+                    assert_eq!(alone.host_view_would_seed(), seeded, "{tail}");
+                    assert_eq!(
+                        !viewed.caller_scope.param_constants_by_proc.is_empty(),
+                        seeded,
+                        "{tail}"
+                    );
+                    assert!(!viewed.host_view_would_seed(), "{tail}");
+                }
             }
 
             /// FP guard — the reported bug. With `main.tcl`'s `helper dev`

@@ -66,8 +66,8 @@ pub mod unused_procs;
 
 pub use elimination::DeadStore;
 pub use manager::{
-    apply_optimisations, finalise_optimisations, find_dead_stores, is_cut_short, optimise,
-    optimise_by_pass, optimise_raw, optimise_raw_for_profile, optimise_source_multipass,
+    DocumentFacts, apply_optimisations, finalise_optimisations, find_dead_stores, is_cut_short,
+    optimise, optimise_by_pass, optimise_raw, optimise_raw_for_profile, optimise_source_multipass,
     optimise_source_multipass_admitting, optimise_source_multipass_filtered, optimise_unit,
     optimise_unit_raw, optimise_with_dialect,
 };
@@ -78,7 +78,7 @@ use tcl_core_types::DiagCode;
 
 use tcl_lexer::Span;
 
-use crate::compilation_unit::CompilationUnit;
+use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 
 /// Depth cap shared by every pass's `Script`/`Statement` body-recursion walk
 /// (`propagation`, `expr_simplify`, `pattern_recognition`,
@@ -260,6 +260,8 @@ pub struct PassContext<'a> {
     /// Names whose values must be preserved across `when <event>`
     /// boundaries (iRules-specific).
     pub cross_event_vars: HashSet<String>,
+    /// The iRules that share the connection and may call the procs.
+    pub other_irules: crate::other_irules::OtherIrules,
     /// Group-id allocator.
     pub next_group: u32,
     /// Optional structured IR — some passes walk the pre-CFG
@@ -537,6 +539,7 @@ pub fn run_passes(ctx: &mut PassContext<'_>, cu: &CompilationUnit, passes: &[Pas
     }
     drop_non_ascii_folds(ctx);
     drop_shared_script_edits(ctx, &cu.ir_module);
+    drop_rewrites_beside_quoted_names(ctx, cu);
     drop_rewrites_outside_the_source(&mut ctx.optimisations, cu.source.len());
 }
 
@@ -572,7 +575,7 @@ fn drop_shared_script_edits(ctx: &mut PassContext<'_>, module: &IrModule) {
 
 /// Drop each rewrite of text that is not in the source: a pass found it in a
 /// carried script ([`crate::carried`]), whose text the document does not hold
-/// where it runs (#3289). A group goes as one.
+/// where it runs (#3289).
 pub(super) fn drop_rewrites_outside_the_source(optimisations: &mut Vec<Optimisation>, len: usize) {
     drop_rewrites(optimisations, |opt| opt.span.end() as usize > len);
 }
@@ -588,13 +591,66 @@ fn drop_rewrites(optimisations: &mut Vec<Optimisation>, unwanted: impl Fn(&Optim
         .retain(|opt| !unwanted(opt) && opt.group.is_none_or(|group| !groups.contains(&group)));
 }
 
+/// Whether a word has to quote `name` to spell it. A computed one (`[f $x]`)
+/// is not counted.
+fn needs_quoting(name: &str) -> bool {
+    let quoted = |c: char| c.is_ascii_whitespace() || "\"{}];".contains(c);
+    name.contains('\\') || (!name.contains(['$', '[']) && name.contains(quoted))
+}
+
+/// Whether `text` holds `name` other than right after an opening brace.
+fn prints_bare(text: &str, name: &str) -> bool {
+    text.match_indices(name)
+        .any(|(at, _)| !text[..at].ends_with('{'))
+}
+
+/// Drop each rewrite that a name [`needs_quoting`] picks may make wrong. The
+/// passes read and print a name as its word is written (#3400), so `a\ b` and
+/// `{a b}` are two variables to them: a body with a backslash in a name keeps
+/// all its text. Elsewhere a rewrite must not print the name as a bare word.
+/// Names used outside every procedure count for the code that is in none.
+fn drop_rewrites_beside_quoted_names(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
+    fn quoted(unit: &FunctionUnit) -> impl Iterator<Item = &str> {
+        let names = unit.ssa.var_names().iter().map(AsRef::as_ref);
+        names.filter(|name: &&str| needs_quoting(name))
+    }
+    let outside: Vec<&str> = std::iter::once(&cu.top_level)
+        .chain(cu.methods.values())
+        .chain(cu.body_units.values())
+        .flat_map(quoted)
+        .collect();
+    let inside: Vec<_> = cu
+        .procedures
+        .iter()
+        .map(|(name, unit)| (name, quoted(unit).collect::<Vec<_>>()))
+        .filter(|(_, names)| !names.is_empty())
+        .collect();
+    if outside.is_empty() && inside.is_empty() {
+        return;
+    }
+    let procedures = &cu.ir_module.procedures;
+    drop_rewrites(&mut ctx.optimisations, |opt| {
+        let misprints = |names: &[&str]| {
+            (names.iter()).any(|name| name.contains('\\') || prints_bare(&opt.replacement, name))
+        };
+        let mut around = procedures
+            .iter()
+            .filter(|(_, procedure)| {
+                procedure.span.start() <= opt.span.start() && opt.span.end() <= procedure.span.end()
+            })
+            .peekable();
+        (around.peek().is_none() && misprints(&outside))
+            || around
+                .any(|(name, _)| (inside.iter()).any(|(of, names)| *of == name && misprints(names)))
+    });
+}
+
 /// Drop each constant-folding rewrite that writes text the target does not
 /// read back as itself ([`tcl_dialect::SourceReading::round_trips`]): a
 /// non-ASCII character where some release reads the script in `encoding
 /// system` (8.4–8.6, or a profile that names no release). There a value
 /// computed from code points (`format %c 233`) reads back as its UTF-8
-/// bytes, and nothing tells it from text the program spelled (#2248). A
-/// group goes as one.
+/// bytes, and nothing tells it from text the program spelled (#2248).
 fn drop_non_ascii_folds(ctx: &mut PassContext<'_>) {
     let source = tcl_dialect::SourceReading::of(ctx.dialect).declaring(ctx.source_encoding);
     drop_rewrites(&mut ctx.optimisations, |opt| {

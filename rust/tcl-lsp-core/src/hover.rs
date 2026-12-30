@@ -385,15 +385,28 @@ fn command_declaration_hover_at(
     ) {
         return Some(Hover::markdown(proc_hover_text_named(proc_def, &name)));
     }
-    let proc_def = crate::definition::resolve_called_proc(
+    if let Some(proc_def) = crate::definition::resolve_called_proc(
         analysis,
         source,
         &namespace,
         word,
         cursor_offset,
         ctx,
-    )?;
-    Some(Hover::markdown(proc_hover_text(proc_def)))
+    ) {
+        return Some(Hover::markdown(proc_hover_text(proc_def)));
+    }
+    let made = crate::definition::materialised_proc_called_at(analysis, cursor_offset)?;
+    let signature = if made.params_computed {
+        // Its parameter list is a run-time value, so none is shown.
+        format!("```tcl\nproc {} ...\n```", made.qualified_name)
+    } else {
+        proc_hover_text(made)
+    };
+    let factory = source.get(made.name_span.start() as usize..made.name_span.end() as usize)?;
+    let factory = factory.lines().next().unwrap_or_default();
+    Some(Hover::markdown(format!(
+        "{signature}\n\nCreated by:\n\n```tcl\n{factory}\n```"
+    )))
 }
 
 /// Variable hover at the cursor: a `$`-prefixed read first (surfacing the
@@ -642,6 +655,7 @@ fn proven_text_at_token(
                 external_call_sites: None,
                 declared_commands: Some(&declared),
                 source_binding_files: None,
+                other_irules: None,
             },
         )
     });
@@ -3109,6 +3123,7 @@ fn infer_var_type_and_taint(
             external_call_sites: None,
             declared_commands: Some(&declared),
             source_binding_files: None,
+            other_irules: None,
         },
     );
     let first_use = tcl_compiler::shimmer::first_use_commitments_for_cu(&unit, registry);

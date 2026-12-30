@@ -120,6 +120,8 @@ pub struct ConnectionScoped {
     pub names: Vec<String>,
     /// Whether a handler writes a computed name, so any name may be bound.
     pub any: bool,
+    /// The iRules beside the module, which share the connection.
+    pub others: crate::other_irules::OtherIrules,
 }
 
 impl ConnectionScoped {
@@ -131,6 +133,7 @@ impl ConnectionScoped {
                 .names
                 .binary_search_by(|held| held.as_str().cmp(name))
                 .is_ok()
+            || self.others.may_use_variable(name)
     }
 }
 
@@ -787,8 +790,9 @@ pub(crate) fn call_literal_words(
 
 /// The step each place a call statement's `Name` arguments name takes from
 /// its callee's transfer summary: what the read-before-set check reads of the
-/// call. Empty for any other statement, and for a call the summary does not
-/// answer or that never completes normally.
+/// call. A callee that always fails before it touches them leaves each as it
+/// was. Empty for any other statement, and for a call the summary does not
+/// answer or that never completes normally for another reason.
 pub(crate) fn summary_steps(
     module: &crate::interprocedural::ModuleProcedures<'_>,
     function: &str,
@@ -797,8 +801,50 @@ pub(crate) fn summary_steps(
 ) -> Vec<(String, ExistenceStep)> {
     match statement_transfer(module, function, statement, view) {
         Some(crate::interprocedural::CallTransfer::Places(places)) => places,
-        _ => Vec::new(),
+        Some(crate::interprocedural::CallTransfer::Never) => {
+            call_places(module, function, statement, view)
+                .map_or_else(Default::default, |(callee, words)| {
+                    let words: Vec<_> = words.iter().map(Option::as_deref).collect();
+                    module.places_left_alone(&callee, &words)
+                })
+                .into_iter()
+                .map(|place| (place, ExistenceStep::PRESERVE))
+                .collect()
+        }
+        None => Vec::new(),
     }
+}
+
+/// The places the call `statement` names that its callee binds unless one of its
+/// loops makes no pass
+/// ([`crate::interprocedural::ModuleProcedures::places_loops_bind`]).
+pub(crate) fn places_loops_bind(
+    module: &crate::interprocedural::ModuleProcedures<'_>,
+    function: &str,
+    statement: &Statement,
+    (config, profile): (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
+) -> Vec<String> {
+    let Statement::Call {
+        command,
+        args,
+        tokens,
+        ..
+    } = statement
+    else {
+        return Vec::new();
+    };
+    let Some(callee) = module.resolve(command, function, FoldTrust::ObservedBindings) else {
+        return Vec::new();
+    };
+    let Some(words) = call_literal_words(args, tokens.as_ref(), config, profile) else {
+        return Vec::new();
+    };
+    let words: Vec<Option<&str>> = words.iter().map(Option::as_deref).collect();
+    module
+        .places_loops_bind(&callee, &words)
+        .into_iter()
+        .map(str::to_owned)
+        .collect()
 }
 
 /// The transfer summary of a call statement's callee, resolved from
@@ -807,8 +853,21 @@ fn statement_transfer(
     module: &crate::interprocedural::ModuleProcedures<'_>,
     function: &str,
     statement: &Statement,
-    (config, profile): (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
+    view: (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
 ) -> Option<crate::interprocedural::CallTransfer> {
+    let (callee, words) = call_places(module, function, statement, view)?;
+    let words: Vec<Option<&str>> = words.iter().map(Option::as_deref).collect();
+    module.call_transfer(&callee, &words)
+}
+
+/// The procedure a call statement reaches from `function`, and its literal
+/// words.
+fn call_places(
+    module: &crate::interprocedural::ModuleProcedures<'_>,
+    function: &str,
+    statement: &Statement,
+    (config, profile): (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
+) -> Option<(String, Vec<Option<String>>)> {
     let Statement::Call {
         command,
         args,
@@ -824,8 +883,7 @@ fn statement_transfer(
     }
     let callee = module.resolve(command, function, FoldTrust::ObservedBindings)?;
     let words = call_literal_words(args, tokens.as_ref(), config, profile)?;
-    let words: Vec<Option<&str>> = words.iter().map(Option::as_deref).collect();
-    module.call_transfer(&callee, &words)
+    Some((callee, words))
 }
 
 /// Each word's literal text, `None` for a word that substitutes.
@@ -2721,6 +2779,15 @@ impl<'a> LatticeDriver<'a> {
     pub(crate) fn trusted(&self, head: &str) -> bool {
         self.folds
             .is_some_and(|f| f.mutations.builtin_verdict(head, f.trust).trusted())
+    }
+
+    /// Whether an existence test spelled `head` guards the reads after it
+    /// ([`crate::command_binding::ModuleCommandMutations::keeps_existence_test`]).
+    pub(crate) fn guards(&self, head: &str) -> bool {
+        self.trusted(head)
+            || self
+                .folds
+                .is_some_and(|f| f.mutations.keeps_existence_test(head))
     }
 
     /// Whether the call `statement` runs the command it was lowered to: that

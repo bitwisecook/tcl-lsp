@@ -700,49 +700,53 @@ pub(crate) fn local_instance_classes_with_initial(
     initial: &InstanceClassState,
 ) -> LocalInstanceClasses {
     let predecessors = cfg.predecessors();
-    let mut outputs: HashMap<crate::cfg::BlockId, InstanceClassState> = HashMap::new();
-    let mut changed = true;
-    while changed {
-        changed = false;
-        for (&block_id, block) in &cfg.blocks {
-            let mut state = if block_id == cfg.entry {
-                initial.clone()
-            } else {
-                let Some(joined) = join_instance_predecessors(
-                    predecessors
-                        .get(&block_id)
-                        .into_iter()
-                        .flatten()
-                        .filter_map(|pred| outputs.get(pred)),
-                ) else {
-                    continue;
-                };
-                joined
+    let entry_state = |block: BlockId, outputs: &HashMap<BlockId, InstanceClassState>| {
+        if block == cfg.entry {
+            return Some(initial.clone());
+        }
+        join_instance_predecessors(
+            predecessors
+                .get(&block)
+                .into_iter()
+                .flatten()
+                .filter_map(|pred| outputs.get(pred)),
+        )
+    };
+    let mut inputs: HashMap<BlockId, InstanceClassState> = HashMap::new();
+    let mut outputs: HashMap<BlockId, InstanceClassState> = HashMap::new();
+    let order = cfg.reverse_postorder();
+    let mut pending: HashSet<BlockId> = order.iter().copied().collect();
+    while !pending.is_empty() {
+        for &block_id in &order {
+            if !pending.remove(&block_id) {
+                continue;
+            }
+            let (Some(block), Some(mut state)) =
+                (cfg.blocks.get(&block_id), entry_state(block_id, &outputs))
+            else {
+                continue;
             };
+            // A rename can turn a lost fact into a new one, so the incoming
+            // facts must only ever weaken or a loop never settles.
+            if let Some(joined) =
+                join_instance_predecessors(inputs.get(&block_id).into_iter().chain([&state]))
+            {
+                state = joined;
+            }
+            inputs.insert(block_id, state.clone());
             for statement in &block.statements {
                 transfer_instance_statement(&mut state, statement, registry);
             }
             if outputs.get(&block_id) != Some(&state) {
                 outputs.insert(block_id, state);
-                changed = true;
+                pending.extend(cfg.block_successors(block_id));
             }
         }
     }
 
     let mut classes = LocalInstanceClasses::default();
     for (&block_id, block) in &cfg.blocks {
-        let mut state = if block_id == cfg.entry {
-            initial.clone()
-        } else {
-            join_instance_predecessors(
-                predecessors
-                    .get(&block_id)
-                    .into_iter()
-                    .flatten()
-                    .filter_map(|pred| outputs.get(pred)),
-            )
-            .unwrap_or_default()
-        };
+        let mut state = inputs.remove(&block_id).unwrap_or_default();
         for statement in &block.statements {
             classes.at.insert(statement.span().start(), state.clone());
             transfer_instance_statement(&mut state, statement, registry);
@@ -1357,6 +1361,94 @@ fn read_taint<S: std::hash::BuildHasher>(
     var_taint(name, uses, taints, ctx.ssa)
 }
 
+/// What a statement's words answer for each name it defines, read once.
+#[derive(Default)]
+struct StatementWords {
+    /// The taint its command stores.
+    stored: Option<TaintLattice>,
+    nested: Option<NestedWrites>,
+}
+
+/// The writes of the commands in a statement's words, apart from its own.
+#[derive(Default)]
+struct NestedWrites {
+    /// The names that `[incr n 64]` and the like leave a number in.
+    counted: HashSet<String>,
+    /// The other names they write.
+    written: HashSet<String>,
+    /// The names the statement's own command writes.
+    own: HashSet<String>,
+    /// The names could not all be told.
+    unknown: bool,
+}
+
+impl NestedWrites {
+    fn of(stmt: &Statement, registry: &CommandRegistry) -> Self {
+        let mut writes = Self::default();
+        let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+        for words in embedded.all_commands() {
+            let effects =
+                crate::ir_helpers::variable_write_effects_from_commands([words], registry);
+            writes.unknown |= effects.opaque;
+            let names = if stores_a_number(words, registry) {
+                &mut writes.counted
+            } else {
+                &mut writes.written
+            };
+            names.extend(effects.names);
+            writes.written.extend(
+                crate::ir_helpers::bound_variables(words, registry)
+                    .into_iter()
+                    .flatten(),
+            );
+        }
+        if writes.counted.is_empty() && writes.written.is_empty() {
+            return writes;
+        }
+        match crate::cell_reads::own_writes(stmt, registry) {
+            Some(own) => writes.own.extend(own),
+            None => writes.unknown = true,
+        }
+        writes
+    }
+
+    /// Whether `name` holds what it did, or a number counted up from that.
+    fn keep(&self, name: &str) -> bool {
+        use tcl_syntax::naming::{ElementKey, source_element_key};
+        if self.unknown || self.own.contains(name) || self.written.contains(name) {
+            return false;
+        }
+        if self.counted.contains(name) {
+            return true;
+        }
+        let array = match source_element_key(name) {
+            Some(ElementKey::Literal { array, .. }) => array,
+            Some(_) => return false,
+            None => name,
+        };
+        let is_other = |written: &String| {
+            matches!(source_element_key(written),
+                Some(ElementKey::Literal { array: other, .. }) if other == array)
+        };
+        !self.own.contains(array)
+            && !self.written.contains(array)
+            && !self.counted.contains(array)
+            && self.written.iter().chain(&self.counted).any(is_other)
+    }
+}
+
+/// Whether the command stores the number it gives: `incr n 64`.
+fn stores_a_number(words: &[crate::ir_helpers::CommandWord], registry: &CommandRegistry) -> bool {
+    let Some((head, args)) = words.split_first() else {
+        return false;
+    };
+    let args: Vec<&str> = args.iter().map(|word| word.text.as_str()).collect();
+    let stores_result = registry
+        .get(&head.text)
+        .is_some_and(|spec| spec.assigns_variable_at == Some(0));
+    stores_result && is_sanitiser(registry, &head.text, &args)
+}
+
 /// Look up taint for a named variable at its current SSA version, joined with
 /// that of each of its elements the statement uses: `$a(k)` is a use of
 /// `a(k)`. A name not interned in `ssa` is not a tracked SSA variable, so it
@@ -1505,9 +1597,21 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
     taints: &HashMap<ValueKey, TaintLattice, S>,
     ctx: TaintCtx<'_>,
     ssa: &SsaFunction,
-    shared: &mut Option<TaintLattice>,
+    shared: &mut StatementWords,
 ) -> TaintLattice {
     let ctx = ctx.at(stmt.span().start());
+    if matches!(
+        stmt,
+        Statement::AssignValue { .. } | Statement::AssignExpr { .. } | Statement::Call { .. }
+    ) {
+        let nested = shared
+            .nested
+            .get_or_insert_with(|| NestedWrites::of(stmt, ctx.registry));
+        let name = ssa.var_name(defined_var);
+        if nested.keep(name) {
+            return var_taint(name, uses, taints, ssa);
+        }
+    }
     match stmt {
         // Expression: join taint from all used variables AND from any command
         // substitution embedded in the expression AST. `join_uses` only sees
@@ -1559,7 +1663,7 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
             {
                 return var_taint(defined_name, uses, taints, ssa);
             }
-            let stored = *shared.get_or_insert_with(|| {
+            let stored = *shared.stored.get_or_insert_with(|| {
                 call_result_taint((command, args, &arg_refs), uses, taints, ctx)
             });
             if adds_to(ctx, command, &arg_refs, defined_name) {
@@ -1572,7 +1676,7 @@ fn evaluate_taint_def<S: std::hash::BuildHasher>(
         // Barrier has unknown semantics — propagate taint conservatively
         // from its arguments so attacker-influenced data flowing through
         // an opaque command taints any output variables it defines.
-        Statement::Barrier { args, .. } => *shared.get_or_insert_with(|| {
+        Statement::Barrier { args, .. } => *shared.stored.get_or_insert_with(|| {
             args.iter().fold(TaintLattice::clean(), |t, arg| {
                 t.join(word_taint(arg, uses, taints, ctx))
             })
@@ -2197,7 +2301,7 @@ fn propagate_statement_taints(
         let ssa_stmt = &*ssa.cell_view(bn, index, ssa_stmt);
         let stmt = &ssa_stmt.statement;
         // A statement may write thousands of places; its words are read once.
-        let mut shared = None;
+        let mut shared = StatementWords::default();
         let host = nested::Host {
             cfg,
             ssa,
@@ -6676,6 +6780,7 @@ mod tests {
             value_entries: HashMap::new(),
             query_places: Vec::new(),
             existence_guards: Vec::new(),
+            unseen_unset_arms: Vec::new(),
             loop_enumerations: Vec::new(),
             reads_module: false,
             completion: crate::sccp::RunCompletion::default(),
@@ -6705,6 +6810,34 @@ mod tests {
             None,
             &instance_classes,
         )
+    }
+
+    /// The classes known for `receiver` where `marker` starts in `source`.
+    fn classes_at(source: &str, marker: &str, receiver: &str) -> Option<HashSet<String>> {
+        let registry = tcl_registry::default_registry();
+        let cu = crate::compilation_unit::CompilationUnit::build_for(source, registry, false);
+        let at = u32::try_from(source.find(marker).unwrap()).unwrap();
+        let classes = local_instance_classes(&cu.top_level.cfg, registry);
+        classes.at.get(&at)?.get(receiver).cloned()
+    }
+
+    /// The first pass alone sees `.k`; the swap then used to pass its class
+    /// between `.a` and `.b` for ever.
+    #[test]
+    fn a_loop_that_swaps_widget_commands_settles() {
+        let swap = "rename .a .t\nrename .b .a\nrename .t .b\nrename .k .a\n";
+        for head in ["foreach x $l", "while {$more}"] {
+            let source = format!("entry .a\ntext .b\nlistbox .k\n{head} {{\n{swap}}}\nputs done\n");
+            assert_eq!(classes_at(&source, "puts done", ".k"), None);
+        }
+    }
+
+    #[test]
+    fn a_loop_keeps_the_class_of_a_widget_it_leaves_alone() {
+        let source = "entry .a\nlistbox .k\nforeach x $l {\nputs body\nrename .k .m\n}\n";
+        let entry = Some(HashSet::from(["entry".to_owned()]));
+        assert_eq!(classes_at(source, "puts body", ".a"), entry);
+        assert_eq!(classes_at(source, "puts body", ".k"), None);
     }
 
     #[test]
