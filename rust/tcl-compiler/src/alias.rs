@@ -131,7 +131,7 @@ pub fn created_command_names(
             | CommandBindingTransition::Move { to: name, .. }
             | CommandBindingTransition::Alias { alias: name, .. } => match name {
                 TransitionSubject::Literal(name) => Some(name.clone()),
-                _ => None,
+                TransitionSubject::Unknown { .. } => None,
             },
             _ => None,
         })
