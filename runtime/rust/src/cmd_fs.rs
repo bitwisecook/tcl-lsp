@@ -200,14 +200,14 @@ pub(crate) fn file_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // The registry owns both the ensemble names and their release gates.
     // Resolve against the one gate profile selected for this interpreter so,
     // for example, Tcl 8.6 neither exposes Tcl 9's `tempdir` nor lets it
-    // affect abbreviation uniqueness. The ensemble is read off that profile's
-    // registry generation and gated on its document authoring mask.
-    let profile =
-        crate::environment::gate_profile(interp.dialect_profile(), interp.runtime_version());
-    let dialect = Some(crate::environment::surface_point(profile));
-    let file_spec = crate::environment::store_for_profile(profile)
-        .get("file")
-        .expect("the Tcl registry contains file");
+    // affect abbreviation uniqueness.
+    let (file_spec, point) = crate::environment::gated_command(
+        interp.dialect_profile(),
+        interp.runtime_version(),
+        "file",
+    )
+    .expect("the Tcl registry contains file");
+    let dialect = Some(point);
     let sub = match file_spec.resolve_subcommand_word(as_str(&raw), dialect, None, None) {
         tcl_registry::abbrev::KeywordMatch::Unique(name) => name.as_bytes().to_vec(),
         tcl_registry::abbrev::KeywordMatch::Ambiguous(_)

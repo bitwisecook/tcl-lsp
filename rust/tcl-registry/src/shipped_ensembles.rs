@@ -26,6 +26,8 @@ use std::sync::LazyLock;
 
 use tcl_dialect::TclVersion;
 
+use crate::registry::{core_spec, release_has_subcommand};
+
 /// A member's subcommand word and its `-map` target.
 pub type Member = (&'static str, &'static str);
 
@@ -167,23 +169,19 @@ const UNSAFE: &[(&str, TclVersion, &[&str])] = &[
 type Maps = HashMap<&'static str, [Option<Vec<Member>>; TclVersion::ALL.len()]>;
 
 static MAPS: LazyLock<Maps> = LazyLock::new(|| {
-    let registry = crate::CommandRegistry::build_default();
     SHIPPED
         .iter()
         .map(|shipped| {
-            let spec = registry.get(shipped.name).expect("a registered command");
+            let spec = core_spec(shipped.name).expect("a registered command");
             let maps = TclVersion::ALL.map(|release| {
                 (release >= shipped.since).then(|| {
-                    let profile = tcl_dialect::DialectProfile::find(release.dialect_profile_name())
-                        .expect("Tcl release profile");
-                    let context = crate::model::static_document_context_for_profile(profile);
                     shipped
                         .members
                         .iter()
                         .copied()
                         .filter(|(name, _)| {
                             spec.subcommand(name)
-                                .is_some_and(|sub| context.subcommand_available(spec, sub))
+                                .is_some_and(|sub| release_has_subcommand(release, spec, sub))
                         })
                         .map(|(name, target)| {
                             // 8.5's `chan names` borrows `file channels`.

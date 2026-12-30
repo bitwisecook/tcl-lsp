@@ -42,7 +42,7 @@ use tcl_syntax::expr::{BinOp, UnaryOp};
 use crate::arity::Rewrite;
 use crate::cmd_control::ControlStep;
 use crate::cmd_frames::{CommandFrame, FrameOwner, ScriptFrame};
-use crate::command::{Command, ProcDef, command_lookup_error};
+use crate::command::{Command, ProcDef, command_lookup_error, import_indexed_command};
 use crate::expr;
 use crate::interp::{
     CmdTraceEntry, CommandSidecarHandle, CommandSidecarKey, DispatchedWords, IncrDispatch, Vm, err,
@@ -7066,10 +7066,8 @@ impl Vm {
             // ensembles, and the iRule command mocks); else a hard error.
             None => {
                 let (dispatched, added) = if let Some(handler) = self.ns_unknown_handler() {
-                    let Some(head) = handler.first() else {
-                        return Err(command_lookup_error(name));
-                    };
-                    if self.lookup_command(&head.to_str()).is_none() {
+                    let head = handler.first().map(Value::to_str);
+                    if head.is_none_or(|head| self.lookup_command(&head).is_none()) {
                         return Err(command_lookup_error(name));
                     }
                     let added = handler.len();
@@ -7083,6 +7081,8 @@ impl Vm {
                     unknown_words.push(Value::string("::unknown"));
                     unknown_words.extend_from_slice(words);
                     (self.dispatch_words(f, &unknown_words), 1)
+                } else if import_indexed_command(self, name) {
+                    return self.dispatch_words(f, words);
                 } else {
                     return Err(command_lookup_error(name));
                 };
@@ -7448,6 +7448,8 @@ impl Vm {
             full.push(Value::string(name));
             full.extend_from_slice(argv);
             self.invoke_command("::unknown", &full)
+        } else if import_indexed_command(self, name) {
+            self.invoke_command(name, argv)
         } else {
             command_lookup_error(name)
         }

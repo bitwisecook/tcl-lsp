@@ -1735,6 +1735,17 @@ pub(crate) fn lookup_error(
     err_with_code(message, &code)
 }
 
+/// An interpreter without `unknown` reads no `tclIndex`. Of every release's,
+/// one entry needs no library file, and it is made good here: 8.6 imports
+/// `timerate` when it is first called.
+pub(crate) fn import_indexed_command(vm: &mut Vm, name: &str) -> bool {
+    vm.runtime_version() == tcl_dialect::TclVersion::V8_6
+        && !vm.is_safe()
+        && name.strip_prefix("::").unwrap_or(name) == "timerate"
+        && cmd_auto_load(vm, &[Value::string("timerate")]).is_ok()
+        && vm.lookup_command("::timerate").is_some()
+}
+
 /// The canonical error completion for a failed Tcl command lookup.
 ///
 /// Attach this at lookup-producing sites instead of inferring identity from an
