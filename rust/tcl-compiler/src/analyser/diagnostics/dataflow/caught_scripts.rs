@@ -59,19 +59,27 @@ impl Analyser {
         let missed = judged
             .into_iter()
             .filter(|(name, _)| !first.contains_key(name));
-        let mut bare: Vec<(String, HashMap<String, Span>)> = Vec::new();
+        let document = self.source.clone();
+        let mut judged: Vec<(String, HashMap<String, Span>)> = Vec::new();
         for (name, read) in missed.collect::<Vec<_>>() {
-            let known = plain.is_unset(&name, read.start())
-                || plain.bare_for(read.start()).is_some_and(|source| {
-                    let at = bare.iter().position(|(text, _)| *text == source);
-                    let at = at.unwrap_or_else(|| {
-                        let reads = self.first_reads_of(&source, frame, &registry);
-                        bare.push((source, reads));
-                        bare.len() - 1
-                    });
-                    bare[at].1.contains_key(&name)
+            let at = read.start();
+            let mut gives = |source: Option<String>| {
+                let Some(source) = source else {
+                    return false;
+                };
+                let known = judged.iter().position(|(text, _)| *text == source);
+                let known = known.unwrap_or_else(|| {
+                    let reads = self.first_reads_of(&source, frame, &registry);
+                    judged.push((source, reads));
+                    judged.len() - 1
                 });
-            if known {
+                judged[known].1.contains_key(&name)
+            };
+            if plain.is_unset(&name, at)
+                || gives(plain.bare_for(at))
+                || gives(plain.succeeding(at, None))
+                || (plain.matched.contains(&name) && gives(plain.succeeding(at, Some(&document))))
+            {
                 first.insert(name, read);
             }
         }
