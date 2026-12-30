@@ -2690,16 +2690,95 @@ fn fp_rbs_21b_braced_var_list_binds_a_literal_dollar_name() {
     );
 }
 
+// FP-RBS-21c — a var-list word that substitutes may bind any name (#3272).
+//
+// Oracle (tclsh 8.5.19, 8.6.18, 9.0.5 and 9.1.0 all print `1`): the first
+// program below.
 #[test]
-fn fp_rbs_21b_tp_a_substituted_var_list_still_harvests_nothing() {
-    // TP control: a var-list word that genuinely substitutes names nothing
-    // statically, so a body read of the bound name still reports.
+fn fp_rbs_21c_a_substituted_var_list_may_bind_any_name() {
     let src = "set spec {{1}}\nset names {x}\nforeach $names {*}$spec {puts $x}\n";
     assert!(
-        fires(src, D, "W210"),
-        "FP-RBS-21b TP: a substituted var-list contributes no def; emitted: {:?}",
+        !fires(src, D, "W210"),
+        "FP-RBS-21c: the loop may bind `x`; emitted: {:?}",
         codes(src, D)
     );
+    // TP control: a computed *list* binds nothing but the names spelled.
+    let loud = "set spec {{1}}\nset names {x}\nforeach y {*}$spec {puts $x}\n";
+    assert!(
+        fires(loud, D, "W210"),
+        "FP-RBS-21c TP: only `y` is bound; emitted: {:?}",
+        codes(loud, D)
+    );
+}
+
+// FP-RBS-21d — a link to a computed name sets nothing; a write through it may
+// bind any name (#3272).
+//
+// Oracle (tclsh 8.6.18), `p 0 v z` with `proc p {c k m}`: the first list
+// raises `can't read "v"`, the second runs.
+#[test]
+fn fp_rbs_21d_only_a_write_through_a_computed_link_binds_any_name() {
+    let program = |body: &str| {
+        format!(
+            "proc set_it n {{upvar 1 $n q; set q 7}}\nproc p {{c k m}} {{\n{body}\n}}\n\
+             puts [catch {{p 0 v z}} r]$r\n"
+        )
+    };
+    for body in [
+        "upvar 0 $k w\nif {$c} {set v 1}\nputs $v",
+        "catch {upvar 0 $k w}\nputs $v",
+        "upvar 0 $k w\ncatch {puts $w}\nputs $v",
+        "upvar 0 $k w\nunset -nocomplain w\nputs $v",
+        "upvar 0 $k w\nputs $v\nset w 1",
+        "upvar 0 a($k) w\nset w 1\nputs $v",
+        "upvar 0 ::ns::$k w\nputs $v",
+    ] {
+        let src = program(body);
+        assert!(fires(&src, D, "W210"), "{body}: {:?}", codes(&src, D));
+    }
+    for body in [
+        "upvar 0 $k w\nset w 1\nputs $v",
+        "upvar 0 $k w\nset w(a) 1\nputs [array size v]$v",
+        "upvar 0 $k w\nputs [set w 5]\nputs $v",
+        "upvar 0 $k w\nif {[set w 5]} {puts $v}",
+        "upvar 0 $k w\ncatch {set w 4}\nreturn $v",
+        "upvar 0 $k w\nset_it w\nputs $v",
+        "upvar 0 $k w\nelsewhere w\nputs $v",
+        "upvar 0 $k w\nupvar 0 w x\nset x 3\nputs $v",
+        "upvar 0 $k w\nforeach {q w} {1 2} {}\nputs $v",
+        "upvar 0 $k $m\nputs $v",
+    ] {
+        let src = program(body);
+        assert!(!fires(&src, D, "W210"), "{body}: {:?}", codes(&src, D));
+    }
+}
+
+// Oracle (tclsh 8.6.18): `C`'s method raises `can't read "v"`, as `my varname`
+// gives a qualified name, which is no local.
+#[test]
+fn fp_rbs_21d_tp_a_link_to_an_object_variable_binds_no_local() {
+    let src = "oo::class create C {\nmethod m {c} {\nupvar 0 [my varname z] w\n\
+               set w 1\nif {$c} {set v 1}\nputs $v\n}\n}\n";
+    assert!(fires(src, D, "W210"), "{:?}", codes(src, D));
+}
+
+// Oracle (tclsh 8.6.18): the first program of each pair raises `can't read
+// "a"`, the second prints `1`.
+#[test]
+fn fp_rbs_21e_a_link_a_script_makes_to_an_unset_name_leaves_it_unset() {
+    for (unset, set) in [
+        (
+            "time {upvar 0 b a}\nputs $a\n",
+            "time {upvar 0 b a}\nset b 1\nputs $a\n",
+        ),
+        (
+            "proc p {} {\ntime {upvar 0 b a}\nputs $a\n}\np\n",
+            "proc p b {\ntime {upvar 0 b a}\nputs $a\n}\np 1\n",
+        ),
+    ] {
+        assert!(fires(unset, D, "W210"), "{unset}: {:?}", codes(unset, D));
+        assert!(!fires(set, D, "W210"), "{set}: {:?}", codes(set, D));
+    }
 }
 
 // #2684 — `uplevel 0 script` runs in the current frame, exactly as `eval`.

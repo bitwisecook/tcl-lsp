@@ -55,7 +55,10 @@ use super::upvar_info::{
     UpvarInfo, compose_frame, ir_frame_level, lower_frame_body, selected_frame_context,
 };
 
-use super::called_bodies::{ProcedureBody, procedure_bodies, spellings, with_called_bodies};
+use super::called_bodies::{
+    LoweredScripts, ProcedureBody, procedure_bodies, spellings, with_called_bodies,
+};
+use super::stated_commands::StatedFrame;
 use crate::command_binding::ModuleCommandBindings;
 use crate::ir::{Module, Script, Statement};
 use crate::ir_helpers::{
@@ -69,7 +72,7 @@ use crate::var_observability::{State, stmt_gen};
 // One cache per immutable body. Statement addresses distinguish statements
 // that share a span. Namespace and alias resolution remain in each pass.
 pub(super) struct BodySubstitutions<'a> {
-    registry: &'a tcl_registry::CommandRegistry,
+    pub(super) registry: &'a tcl_registry::CommandRegistry,
     entries: FxHashMap<*const Statement, EvaluatedCommandSubstitutions>,
     links: Option<CallerLinks<'a>>,
     /// How many applied lambdas enclose the body.
@@ -200,6 +203,9 @@ pub struct GlobalWriteInfo {
     /// instead of trusting [`Self::names`] — otherwise O102 forwards a stale
     /// global constant straight across the call.
     pub opaque_global_frame: bool,
+    /// How far the body's own text shows that it writes only its own frame,
+    /// though it computes a command.
+    pub(crate) stated: StatedFrame,
     /// The names among [`Self::names`] only a call writes, through the
     /// callee's `upvar 1` link to a name argument (`bump ::g`, #2410). The
     /// interprocedural transfer states those from the callee's summary.
@@ -317,8 +323,15 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
         );
         observe_body(procedure_body, &mut substitutions);
         info.opaque_global_frame |= calls_opaque;
+        if info.opaque_global_frame {
+            info.stated = StatedFrame::of(proc, registry, aliases);
+        }
         for key in registered_keys(qname) {
-            own.entry(key.clone()).or_default().union_from(&info);
+            // Two procedures may share a short name, and so this summary.
+            let shared = own.contains_key(&key);
+            let summary = own.entry(key.clone()).or_default();
+            summary.union_from(&info);
+            summary.stated = if shared { StatedFrame::No } else { info.stated };
             direct_calls.entry(key).or_default().extend(calls.clone());
         }
     }
@@ -332,7 +345,9 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
             ..Default::default()
         };
         for key in registered_keys(qname) {
-            own.entry(key).or_default().union_from(&opaque);
+            let summary = own.entry(key).or_default();
+            summary.union_from(&opaque);
+            summary.stated = StatedFrame::No;
         }
     }
 
@@ -354,8 +369,9 @@ pub(super) fn detect_global_write_procs_observing_bodies<'m>(
                 projected.opaque_global_frame = true;
             }
         }
-        projected.opaque_global_frame |=
-            aliases.target_resolution_may_be_unknown(&binding_key, "::");
+        if aliases.target_resolution_may_be_unknown(&binding_key, "::") {
+            projected.opaque_global_frame = true;
+        }
         if projected.is_empty() && projected.observed.is_empty() {
             continue;
         }
@@ -431,7 +447,13 @@ pub(crate) fn own_frame_global_writes(
     procedures: &HashMap<String, GlobalWriteInfo>,
 ) -> GlobalWriteInfo {
     let mut substitutions = BodySubstitutions::with_links(registry, links);
-    let body = with_called_bodies(body, registry, aliases, namespace);
+    let body = with_called_bodies(
+        body,
+        registry,
+        aliases,
+        namespace,
+        &LoweredScripts::default(),
+    );
     let (mut info, calls, calls_opaque) =
         body_global_writes_and_calls(&body, &mut substitutions, aliases, namespace);
     info.opaque_global_frame |= calls_opaque;
@@ -462,7 +484,8 @@ fn registered_keys(qname: &str) -> Vec<String> {
 /// (`variable n` gives `n`), so a caller's local of that spelling is the
 /// same cell only through a link of the caller's own. This is the same
 /// flow-insensitive scan the summary makes of the callee, over a `body` that
-/// holds the scripts its commands run ([`with_called_bodies`]).
+/// holds the scripts its commands run ([`with_called_bodies`]), without those
+/// that link in another frame ([`runs_in_another_frame`]).
 pub(super) fn linked_locals(
     body: &Script,
     registry: &tcl_registry::CommandRegistry,
@@ -478,6 +501,7 @@ pub(super) fn linked_locals(
         &mut BodySubstitutions::new(registry),
         aliases,
         namespace,
+        true,
     );
     if renamed_aliases.dynamic_local_opaque || !renamed_aliases.dynamic_local_targets.is_empty() {
         return None;
@@ -540,6 +564,7 @@ fn body_global_writes_and_calls(
             substitutions.registry,
             aliases,
             &lambda_namespace,
+            &LoweredScripts::default(),
         );
         let mut inner = BodySubstitutions {
             depth: substitutions.depth + 1,
@@ -724,6 +749,7 @@ fn own_body_global_writes(
         substitutions,
         aliases,
         &execution_namespace,
+        false,
     );
 
     let mut info = GlobalWriteInfo::default();
@@ -938,7 +964,13 @@ fn collect_global_frame_effects_in_frame(
                         {
                             let module = lower_frame_body(&source, registry);
                             record_global_upframe_body(
-                                &with_called_bodies(&module.top_level, registry, aliases, "::"),
+                                &with_called_bodies(
+                                    &module.top_level,
+                                    registry,
+                                    aliases,
+                                    "::",
+                                    &LoweredScripts::default(),
+                                ),
                                 registry,
                                 links,
                                 aliases,
@@ -1074,6 +1106,22 @@ fn record_global_frame_write(name: &str, info: &mut GlobalWriteInfo) {
     }
 }
 
+/// Whether `stmt` runs its script in a frame that cannot be the one of the
+/// procedure it stands in: `uplevel #0 {…}` or `uplevel 1 {…}`. A level counts
+/// from the frame the script runs in, so none in it selects the procedure's.
+pub(super) fn runs_in_another_frame(stmt: &Statement) -> bool {
+    let Statement::UpFrame {
+        absolute,
+        frame_shift,
+        ..
+    } = stmt
+    else {
+        return false;
+    };
+    let level = ir_frame_level(*absolute, *frame_shift);
+    level.is_global_frame() || matches!(level, FrameLevel::Relative(1..))
+}
+
 fn accumulate_state(
     script: &Script,
     state: &mut State,
@@ -1081,6 +1129,7 @@ fn accumulate_state(
     substitutions: &mut BodySubstitutions<'_>,
     aliases: &ModuleCommandBindings,
     namespace: &ExecutionNamespace,
+    own_frame: bool,
 ) {
     let registry = substitutions.registry;
     for stmt in &script.statements {
@@ -1094,8 +1143,12 @@ fn accumulate_state(
                 command_namespace,
             );
         }
+        let scripts = crate::ir_helpers::statement_command_words(stmt).map_or_default(|words| {
+            let resolve = |head: &str| aliases.resolved_embedded_head(head, namespace);
+            crate::ir_helpers::commands_of_scripts(&words, registry, Some(&resolve))
+        });
         let embedded = substitutions.get(stmt);
-        for words in &embedded.commands {
+        for words in embedded.all_commands().chain(scripts.all_commands()) {
             let Some(head) = words
                 .first()
                 .and_then(crate::ir_helpers::CommandWord::literal)
@@ -1109,6 +1162,9 @@ fn accumulate_state(
                 collect_renamed_outer_alias_facts(&facts, renamed_aliases, registry);
             }
         }
+        if own_frame && runs_in_another_frame(stmt) {
+            continue;
+        }
         for (body, body_namespace) in nested_execution_bodies(stmt, namespace) {
             accumulate_state(
                 body,
@@ -1117,6 +1173,7 @@ fn accumulate_state(
                 substitutions,
                 aliases,
                 &body_namespace,
+                own_frame,
             );
         }
     }

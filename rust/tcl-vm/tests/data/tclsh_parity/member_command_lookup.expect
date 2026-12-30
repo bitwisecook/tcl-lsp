@@ -1,0 +1,90 @@
+==== 8.4 file ====
+::tcl::array {set x 1} 0 1
+::tcl::array {array set a {k v}; set a(k)} 0 v
+::tcl::array {set x 1; unset x} 0 {}
+::tcl::array {::tcl::array::set x {k v}} 1 {invalid command name "::tcl::array::set"}
+::tcl::dict {set x 1} 0 1
+::tcl::dict {set x 1; unset x} 0 {}
+::tcl::dict {append x 1} 0 1
+0:v
+==== 8.4 stdin ====
+::tcl::array {set x 1} 0 1
+::tcl::array {array set a {k v}; set a(k)} 0 v
+::tcl::array {set x 1; unset x} 0 {}
+::tcl::array {::tcl::array::set x {k v}} 1 {invalid command name "::tcl::array::set"}
+::tcl::dict {set x 1} 0 1
+::tcl::dict {set x 1; unset x} 0 {}
+::tcl::dict {append x 1} 0 1
+0:v
+==== 8.5 file ====
+::tcl::array {set x 1} 0 1
+::tcl::array {array set a {k v}; set a(k)} 0 v
+::tcl::array {set x 1; unset x} 0 {}
+::tcl::array {::tcl::array::set x {k v}} 1 {invalid command name "::tcl::array::set"}
+::tcl::dict {set x 1} 1 {wrong # args: should be "set varName key ?key ...? value"}
+::tcl::dict {set x 1; unset x} 1 {wrong # args: should be "set varName key ?key ...? value"}
+::tcl::dict {append x 1} 0 {1 {}}
+0:v
+==== 8.5 stdin ====
+::tcl::array {set x 1} 0 1
+::tcl::array {array set a {k v}; set a(k)} 0 v
+::tcl::array {set x 1; unset x} 0 {}
+::tcl::array {::tcl::array::set x {k v}} 1 {invalid command name "::tcl::array::set"}
+::tcl::dict {set x 1} 1 {wrong # args: should be "set varName key ?key ...? value"}
+::tcl::dict {set x 1; unset x} 1 {wrong # args: should be "set varName key ?key ...? value"}
+::tcl::dict {append x 1} 0 {1 {}}
+0:v
+==== 8.6 file ====
+::tcl::array {set x 1} 1 {list must have an even number of elements}
+::tcl::array {array set a {k v}; set a(k)} 1 {wrong # args: should be "set arrayName list"}
+::tcl::array {set x 1; unset x} 1 {list must have an even number of elements}
+::tcl::array {::tcl::array::set x {k v}} 0 {}
+::tcl::dict {set x 1} 1 {wrong # args: should be "set dictVarName key ?key ...? value"}
+::tcl::dict {set x 1; unset x} 1 {wrong # args: should be "set dictVarName key ?key ...? value"}
+::tcl::dict {append x 1} 0 {1 {}}
+1:wrong # args: should be "set arrayName list"
+==== 8.6 stdin ====
+::tcl::array {set x 1} 1 {list must have an even number of elements}
+::tcl::array {array set a {k v}; set a(k)} 1 {wrong # args: should be "set arrayName list"}
+::tcl::array {set x 1; unset x} 1 {list must have an even number of elements}
+::tcl::array {::tcl::array::set x {k v}} 0 {}
+::tcl::dict {set x 1} 1 {wrong # args: should be "set dictVarName key ?key ...? value"}
+::tcl::dict {set x 1; unset x} 1 {wrong # args: should be "set dictVarName key ?key ...? value"}
+::tcl::dict {append x 1} 0 {1 {}}
+1:wrong # args: should be "set arrayName list"
+==== 9.0 file ====
+::tcl::array {set x 1} 1 {list must have an even number of elements}
+::tcl::array {array set a {k v}; set a(k)} 1 {wrong # args: should be "set arrayName list"}
+::tcl::array {set x 1; unset x} 1 {list must have an even number of elements}
+::tcl::array {::tcl::array::set x {k v}} 0 {}
+::tcl::dict {set x 1} 1 {wrong # args: should be "set dictVarName key ?key ...? value"}
+::tcl::dict {set x 1; unset x} 1 {wrong # args: should be "set dictVarName key ?key ...? value"}
+::tcl::dict {append x 1} 0 {1 {}}
+1:wrong # args: should be "set arrayName list"
+==== 9.0 stdin ====
+::tcl::array {set x 1} 1 {list must have an even number of elements}
+::tcl::array {array set a {k v}; set a(k)} 1 {wrong # args: should be "set arrayName list"}
+::tcl::array {set x 1; unset x} 1 {list must have an even number of elements}
+::tcl::array {::tcl::array::set x {k v}} 0 {}
+::tcl::dict {set x 1} 1 {wrong # args: should be "set dictVarName key ?key ...? value"}
+::tcl::dict {set x 1; unset x} 1 {wrong # args: should be "set dictVarName key ?key ...? value"}
+::tcl::dict {append x 1} 0 {1 {}}
+1:wrong # args: should be "set arrayName list"
+==== 9.1 file ====
+::tcl::array {set x 1} 1 {list must have an even number of elements}
+::tcl::array {array set a {k v}; set a(k)} 1 {wrong # args: should be "set arrayName list"}
+::tcl::array {set x 1; unset x} 1 {list must have an even number of elements}
+::tcl::array {::tcl::array::set x {k v}} 0 {}
+::tcl::dict {set x 1} 1 {wrong # args: should be "set dictVarName key ?key ...? value"}
+::tcl::dict {set x 1; unset x} 1 {wrong # args: should be "set dictVarName key ?key ...? value"}
+::tcl::dict {append x 1} 0 {1 {}}
+1:wrong # args: should be "set arrayName list"
+==== 9.1 stdin ====
+::tcl::array {set x 1} 1 {list must have an even number of elements}
+::tcl::array {array set a {k v}; set a(k)} 1 {wrong # args: should be "set arrayName list"}
+::tcl::array {set x 1; unset x} 1 {list must have an even number of elements}
+::tcl::array {::tcl::array::set x {k v}} 0 {}
+::tcl::dict {set x 1} 1 {wrong # args: should be "set dictVarName key ?key ...? value"}
+::tcl::dict {set x 1; unset x} 1 {wrong # args: should be "set dictVarName key ?key ...? value"}
+::tcl::dict {append x 1} 0 {1 {}}
+1:wrong # args: should be "set arrayName list"

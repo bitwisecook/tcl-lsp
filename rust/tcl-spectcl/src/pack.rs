@@ -728,6 +728,12 @@ fn cross_pack_command_notices(packs: &[MergedPack]) -> Vec<PackNotice> {
         tier: Tier,
     }
 
+    // Two bundled packs never draw a notice, and asking whether claims could
+    // collide assembles a registry for every profile.
+    if packs.iter().all(|pack| pack.tier == Tier::Bundled) {
+        return Vec::new();
+    }
+
     let mut out = Vec::new();
     // Every claim that still stands for a name, not just the most recent one.
     //

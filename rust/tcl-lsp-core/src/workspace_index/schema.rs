@@ -361,7 +361,7 @@ impl Store for PathConstantValue {
 #[derive(Serialize, Deserialize)]
 enum StoredEnsembleTable {
     Exports(String),
-    Explicit(Vec<(String, String, StoredEnsembleSubcommandProvenance)>),
+    Explicit(Vec<(String, String, StoredEnsembleSubcommandProvenance, bool)>),
 }
 
 no_positions!(StoredEnsembleTable);
@@ -374,7 +374,7 @@ impl Store for EnsembleTable {
             Self::Explicit(entries) => StoredEnsembleTable::Explicit(
                 entries
                     .into_iter()
-                    .map(|(sub, entry)| (sub, entry.target, entry.provenance.store()))
+                    .map(|(sub, entry)| (sub, entry.target, entry.provenance.store(), entry.baked))
                     .collect(),
             ),
         }
@@ -385,9 +385,14 @@ impl Store for EnsembleTable {
             StoredEnsembleTable::Explicit(entries) => Self::Explicit(
                 entries
                     .into_iter()
-                    .map(|(sub, target, provenance)| {
+                    .map(|(sub, target, provenance, baked)| {
                         let provenance = EnsembleSubcommandProvenance::restore(provenance, source)?;
-                        Some((sub, EnsembleSubcommandTarget { target, provenance }))
+                        let entry = EnsembleSubcommandTarget {
+                            target,
+                            provenance,
+                            baked,
+                        };
+                        Some((sub, entry))
                     })
                     .collect::<Option<_>>()?,
             ),
@@ -872,6 +877,7 @@ row!(StoredEnsemble for WorkspaceEnsemble {
     enclosing_body: Option<Span>,
     table: EnsembleTable,
     prefixless: bool,
+    parameters: Option<u32>,
 } uri = (),);
 
 row!(StoredObjectCommand for WorkspaceObjectCommand {

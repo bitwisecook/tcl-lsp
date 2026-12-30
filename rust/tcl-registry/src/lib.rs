@@ -116,6 +116,7 @@ pub mod runtime_backing;
 pub mod scoped;
 pub mod security_floor;
 pub mod semantic_operation;
+pub mod shipped_ensembles;
 pub mod side_effects;
 pub mod snapshot;
 pub mod spec;
@@ -128,6 +129,7 @@ pub mod taint;
 pub mod tk_geometry;
 pub mod traits;
 pub mod types;
+pub mod usage;
 pub mod value_transfer;
 pub mod version;
 pub mod version_range;
@@ -232,7 +234,7 @@ pub mod prelude {
     };
     pub use crate::state_transition::{
         CallerFrameSelection, ChildInterpreterSafety, CommandBindingDefinitionKind,
-        CommandBindingTransition, CommandResolutionImpact, InterpreterTransition,
+        CommandBindingTransition, CommandResolutionImpact, EnsembleCommand, InterpreterTransition,
         NamespaceTransition, NamespaceTransitionTarget, ObjectDispatchKind, ObjectDispatchLayer,
         ObjectDispatchTarget, ObjectDispatchTransition, ObjectPrivateNamespace, StateTransition,
         StateTransitionArgumentShape, StateTransitionCommit, StateTransitionComposition,
@@ -354,14 +356,15 @@ pub use special_vars::{
 pub use state_transition::{
     AbruptTransitionTransfer, AliasWords, CallerFrameSelection, ChildInterpreterSafety,
     CommandBindingDefinitionKind, CommandBindingTransition, CommandResolutionImpact,
-    InterpreterTransition, NamespaceTransition, NamespaceTransitionTarget, ObjectDispatchKind,
-    ObjectDispatchLayer, ObjectDispatchTarget, ObjectDispatchTransition, ObjectPrivateNamespace,
-    ResolvedStateTransitions, StateTransition, StateTransitionArgumentShape, StateTransitionCommit,
-    StateTransitionComposition, StateTransitionDescriptor, StateTransitionDomain,
-    StateTransitionFact, StateTransitionKnowledge, StateTransitionOperandLayout,
-    StateTransitionResolver, StateTransitionWidening, StateTransitionWideningRule,
-    StateTransitions, TraceOperation, TraceOperationSet, TraceTarget, TraceTransition,
-    TransitionSubject, VariableAliasTarget, VariableCellAliasTransition,
+    EnsembleCommand, InterpreterTransition, NamespaceTransition, NamespaceTransitionTarget,
+    ObjectDispatchKind, ObjectDispatchLayer, ObjectDispatchTarget, ObjectDispatchTransition,
+    ObjectPrivateNamespace, ResolvedStateTransitions, StateTransition,
+    StateTransitionArgumentShape, StateTransitionCommit, StateTransitionComposition,
+    StateTransitionDescriptor, StateTransitionDomain, StateTransitionFact,
+    StateTransitionKnowledge, StateTransitionOperandLayout, StateTransitionResolver,
+    StateTransitionWidening, StateTransitionWideningRule, StateTransitions, TraceOperation,
+    TraceOperationSet, TraceTarget, TraceTransition, TransitionSubject, VariableAliasTarget,
+    VariableCellAliasTransition,
 };
 pub use symbol_def::{DefinedSymbolKind, SymbolDef};
 pub use taint::{SetterConstraint, TaintColour, TaintColourAtom};

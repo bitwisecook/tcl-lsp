@@ -5822,19 +5822,22 @@ fn destructuring_writers_run_the_shared_cores() {
 
 /// [`destructuring_writers_run_the_shared_cores`]'s `scan` declines where
 /// the shared matcher and the releases part: `%u` (the matcher reads it
-/// signed, where `scan -1 %u` is `18446744073709551615` on every release),
-/// an infinity spelling (`-Inf` from 8.5, no conversion in the matcher) and
-/// a negative zero (`scan -0 %f` is `0.0` from 8.5).
+/// signed, where `scan -1 %u` is `18446744073709551615` on every release) and
+/// an infinity spelling (`-Inf` from 8.5, no conversion before).
 fn scan_declines_what_the_matcher_reads_apart() {
     let (t, w) = (target, word);
     let tcl90 = Some("tcl9.0");
-    for (subject, format) in [("-1", "%u"), ("-inf", "%f"), ("-0", "%f")] {
+    for (subject, format) in [("-1", "%u"), ("-inf", "%f")] {
         assert_eq!(
             destructured("scan", None, &[w(subject), w(format), t("v")], tcl90),
             Err(DeclineReason::Unsupported),
             "scan {subject} {format}"
         );
     }
+    assert_eq!(
+        destructured("scan", None, &[w("-0"), w("%f"), t("v")], tcl90),
+        Ok(answered("1", &["write 2 0.0"]))
+    );
 }
 
 /// [`destructuring_writers_run_the_shared_cores`]'s `binary scan` and
@@ -6748,6 +6751,23 @@ fn a_template_plan_joins_proven_switches_and_reads_indexes() {
             .collect::<Vec<_>>(),
         ["set b"]
     );
+}
+
+/// Every index of a deep nest is a read of its own, the innermost first
+/// (#2979).
+#[test]
+fn a_template_plan_reads_every_nested_index() {
+    let nest = |depth: usize| format!("{}$v{}", "$m(k".repeat(depth), ")".repeat(depth));
+    let template: &'static str = nest(80).leak();
+    let PlanAnswer::TemplateWord(plan) = template_plan_of("tcl8.6", &[], template) else {
+        panic!("a template plan");
+    };
+    assert_eq!(plan.reads.len(), 81);
+    assert_eq!(plan.reads[0].name, "v");
+    for (depth, read) in plan.reads[1..].iter().enumerate() {
+        assert_eq!(read.name, "m");
+        assert_eq!(read.element, Some(format!("k{}", nest(depth))));
+    }
 }
 
 /// `switch words…` under `dialect` (`tcl` is the lenient sink, which names

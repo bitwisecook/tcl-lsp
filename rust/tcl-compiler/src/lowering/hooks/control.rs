@@ -36,7 +36,7 @@
 //! can emit the value directly.
 
 use crate::alias::CommandAliasMap;
-use crate::expr_parser::parse_expr_for_profile;
+use crate::expr_parser::parse_result_expr_for_profile;
 use crate::ir::Statement;
 use crate::lowering_hooks::{
     ArgTokenKind, LoweringCommand, extract_single_expr_arg_with_config, has_expansion,
@@ -70,7 +70,7 @@ pub fn try_lower_expr(cmd: &LoweringCommand<'_>) -> Option<Statement> {
         Some(ArgTokenKind::Esc) if !cmd.args[0].contains('\\') => {}
         _ => return None,
     }
-    let expr = parse_expr_for_profile(&cmd.args[0], cmd.dialect);
+    let expr = parse_result_expr_for_profile(&cmd.args[0], cmd.dialect);
     // Anchor the expression text absolutely when the arg word's content is
     // a verbatim source slice (see `word_content_base`) so consumers can map
     // expression-AST leaf offsets to source operand spans.
@@ -189,7 +189,7 @@ pub fn try_lower_return(
                         cmd.lexer_config,
                     )
                 {
-                    expr = Some(parse_expr_for_profile(&expr_arg, cmd.dialect));
+                    expr = Some(parse_result_expr_for_profile(&expr_arg, cmd.dialect));
                     command_binding = Some(CommandBindingIdentity::in_rooted_namespace(
                         cmd.resolution_namespace,
                         expr_cmd,
@@ -204,7 +204,7 @@ pub fn try_lower_return(
                     .strip_prefix("$(")
                     .and_then(|s| s.strip_suffix(')'))
                 {
-                    expr = Some(parse_expr_for_profile(body, cmd.dialect));
+                    expr = Some(parse_result_expr_for_profile(body, cmd.dialect));
                 }
             }
             _ => {}

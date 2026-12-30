@@ -485,6 +485,23 @@ pub enum SyntheticMarker {
     /// The names are *may*-definitions of the statement, as the writes the arms
     /// of a `switch` make themselves are ([`crate::ssa::switch_may_defs`]).
     ArmWrites,
+    /// A link (`global`, `variable`, `upvar`) or a variable trace a statement
+    /// makes in this frame through a substitution or under another name,
+    /// stated as the command that makes it, with that command's words. What
+    /// the statement writes is stated beside it.
+    FrameLink,
+    /// The names a call passes to a package's command whose registry entry
+    /// does not say what it does with them
+    /// ([`tcl_registry::ResolvedInvocation::undescribed_operands`]). The
+    /// command may read or write each with `upvar`, so they are
+    /// may-definitions, as [`Self::ArmWrites`]'s are, and read-before-set
+    /// takes them as set.
+    PassedNames,
+    /// The links and variable traces the scripts of an opaque `catch` or `try`
+    /// make, which outlast the statement and are lowered nowhere else: each
+    /// name with the kinds of access that see it
+    /// ([`crate::var_observability::EscapeFlag`]).
+    ScriptLinks,
 }
 
 /// Where the statement whose words a [`SyntheticMarker::WordEffects`]
@@ -968,25 +985,41 @@ const MAX_FOR_EACH_STATEMENT_DEPTH: tcl_core_types::RecursionLimit =
 /// scan" contract (callers already tolerate this visitor skipping statements
 /// it cannot reach, e.g. inside opaque `Statement::Barrier`s).
 pub fn for_each_statement(script: &Script, visit: &mut impl FnMut(&Statement)) {
-    for_each_statement_inner(script, visit, 0);
+    for_each_statement_inner(script, &mut |_| (), visit, 0);
 }
 
-fn for_each_statement_inner(script: &Script, visit: &mut impl FnMut(&Statement), depth: u32) {
+fn for_each_statement_inner(
+    script: &Script,
+    enter: &mut impl FnMut(&Script),
+    visit: &mut impl FnMut(&Statement),
+    depth: u32,
+) {
+    enter(script);
     if MAX_FOR_EACH_STATEMENT_DEPTH.exceeded(depth) {
         return;
     }
     for stmt in &script.statements {
-        for_each_statement_at(stmt, visit, depth);
+        for_each_statement_at(stmt, enter, visit, depth);
     }
+}
+
+/// Visit every script nested in `stmt`, outer ones first.
+pub(crate) fn for_each_script_in(stmt: &Statement, enter: &mut impl FnMut(&Script)) {
+    for_each_statement_at(stmt, enter, &mut |_| (), 0);
 }
 
 /// `stmt` and every statement nested in it, as [`for_each_statement`] reads
 /// those of a script.
 pub(crate) fn for_each_statement_in(stmt: &Statement, visit: &mut impl FnMut(&Statement)) {
-    for_each_statement_at(stmt, visit, 0);
+    for_each_statement_at(stmt, &mut |_| (), visit, 0);
 }
 
-fn for_each_statement_at(stmt: &Statement, visit: &mut impl FnMut(&Statement), depth: u32) {
+fn for_each_statement_at(
+    stmt: &Statement,
+    enter: &mut impl FnMut(&Script),
+    visit: &mut impl FnMut(&Statement),
+    depth: u32,
+) {
     visit(stmt);
     match stmt {
         Statement::Block { body, .. }
@@ -994,24 +1027,24 @@ fn for_each_statement_at(stmt: &Statement, visit: &mut impl FnMut(&Statement), d
         | Statement::While { body, .. }
         | Statement::Catch { body, .. }
         | Statement::Foreach { body, .. } => {
-            for_each_statement_inner(body, visit, depth + 1);
+            for_each_statement_inner(body, enter, visit, depth + 1);
         }
         Statement::If {
             clauses, else_body, ..
         } => {
             for c in clauses {
-                for_each_statement_inner(&c.body, visit, depth + 1);
+                for_each_statement_inner(&c.body, enter, visit, depth + 1);
             }
             if let Some(b) = else_body {
-                for_each_statement_inner(b, visit, depth + 1);
+                for_each_statement_inner(b, enter, visit, depth + 1);
             }
         }
         Statement::For {
             init, next, body, ..
         } => {
-            for_each_statement_inner(init, visit, depth + 1);
-            for_each_statement_inner(next, visit, depth + 1);
-            for_each_statement_inner(body, visit, depth + 1);
+            for_each_statement_inner(init, enter, visit, depth + 1);
+            for_each_statement_inner(next, enter, visit, depth + 1);
+            for_each_statement_inner(body, enter, visit, depth + 1);
         }
         Statement::Try {
             body,
@@ -1019,12 +1052,12 @@ fn for_each_statement_at(stmt: &Statement, visit: &mut impl FnMut(&Statement), d
             finally_body,
             ..
         } => {
-            for_each_statement_inner(body, visit, depth + 1);
+            for_each_statement_inner(body, enter, visit, depth + 1);
             for h in handlers {
-                for_each_statement_inner(&h.body, visit, depth + 1);
+                for_each_statement_inner(&h.body, enter, visit, depth + 1);
             }
             if let Some(fb) = finally_body {
-                for_each_statement_inner(fb, visit, depth + 1);
+                for_each_statement_inner(fb, enter, visit, depth + 1);
             }
         }
         Statement::Switch {
@@ -1032,11 +1065,11 @@ fn for_each_statement_at(stmt: &Statement, visit: &mut impl FnMut(&Statement), d
         } => {
             for a in arms {
                 if let Some(b) = &a.body {
-                    for_each_statement_inner(b, visit, depth + 1);
+                    for_each_statement_inner(b, enter, visit, depth + 1);
                 }
             }
             if let Some(b) = default_body {
-                for_each_statement_inner(b, visit, depth + 1);
+                for_each_statement_inner(b, enter, visit, depth + 1);
             }
         }
         _ => {}
@@ -1085,6 +1118,9 @@ pub struct TryHandler {
     pub var_name: Option<String>,
     /// Variable bound to the options dict, if any.
     pub options_var: Option<String>,
+    /// The variable-list word when it substitutes (`on error $names …`): it
+    /// may bind any variable, and the two fields above are `None`.
+    pub vars_word: Option<String>,
     /// Handler body.
     pub body: Script,
     /// Source span of the handler body.
@@ -1094,6 +1130,16 @@ pub struct TryHandler {
     /// body (Tcl `try` semantics, mirroring `switch`). `body` is an
     /// empty script in that case — the `-` is *not* a command call.
     pub fallthrough: bool,
+}
+
+impl TryHandler {
+    /// The handler's own words that substitute, which Tcl evaluates before the
+    /// `try` runs its body: a computed `trap` selector and variable list.
+    pub(crate) fn substituted_words(&self) -> impl Iterator<Item = &str> {
+        let selector = (self.kind == HandlerMatch::ErrorCodePrefix && self.trap_pattern.is_none())
+            .then_some(self.match_arg.as_str());
+        selector.into_iter().chain(self.vars_word.as_deref())
+    }
 }
 
 /// A `switch` arm: pattern + body.
@@ -1131,6 +1177,9 @@ pub struct SwitchArm {
 pub struct ForeachIterator {
     /// Variable names assigned each iteration.
     pub vars: Vec<String>,
+    /// The variable-list word when it substitutes (`foreach $names …`): it may
+    /// bind any variable, and [`Self::vars`] is empty.
+    pub vars_word: Option<String>,
     /// Source text of the list argument.
     pub list_arg: String,
     /// Whether the *list* word was a brace-string literal
@@ -1987,6 +2036,9 @@ pub struct OoDefinitionEvidence {
     /// object's namespace current and create a command there that shadows a
     /// relative head in that object's method bodies (#2607).
     pub receiver_namespace_script_reachable: bool,
+    /// A member forwards a method to a command that may make a loop jump:
+    /// `break` itself, or one the registry does not know.
+    pub forwards_a_jump: bool,
 }
 
 /// What a [`Module`]'s top level holds.
@@ -2072,6 +2124,18 @@ pub static NO_DEFERRED_WRITES: DeferredWrites = DeferredWrites {
     reads_any: false,
 };
 
+/// What a definition whose name is computed (`proc $name …`) is taken to
+/// define (#3385, #3568).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum ComputedDefinitions {
+    /// It may take over any command, so every later call may run code no
+    /// analysis sees. Rewrites and code generation have to allow for that.
+    #[default]
+    MayReplaceAny,
+    /// It has a name of its own, as reports take it to have.
+    HaveNewNames,
+}
+
 /// A top-level module: procedures + top-level script.
 ///
 /// This is the only mutable IR type — it accumulates procedures and
@@ -2102,6 +2166,8 @@ pub struct Module {
     /// Whether lowering deliberately preserved ordinary command dispatch for
     /// every invocation (trace/invalidation recovery compilation).
     pub plain_command_dispatch: bool,
+    /// What a definition whose name is computed (`proc $name …`) defines.
+    pub computed_definitions: ComputedDefinitions,
     /// How the emulated release evaluates the commands of [`Self::top_level`]
     /// itself; the bodies those commands evaluate it compiles all the same.
     pub top_level_evaluation: CommandEvaluation,
@@ -2235,7 +2301,8 @@ pub struct Module {
     /// `true` when a variable-trace install/remove call was seen with a
     /// non-literal variable-name target (`trace add variable $name ...`).
     /// Forces the propagation optimiser to treat *every* variable as
-    /// potentially traced.
+    /// potentially traced. Also set for a trace on a link to a variable of
+    /// another frame (`upvar 1 $n v; trace add variable v ...`).
     pub has_dynamic_variable_trace: bool,
     /// The part of [`Self::traced_variables`] and
     /// [`Self::has_dynamic_variable_trace`] that the module's own commands
@@ -2858,6 +2925,7 @@ mod tests {
             span: Span::new(0, 30),
             iterators: vec![ForeachIterator {
                 vars: vec!["k".into(), "v".into()],
+                vars_word: None,
                 list_arg: "$dict".into(),
                 list_braced: false,
             }],
@@ -2916,6 +2984,7 @@ mod tests {
                 trap_pattern: None,
                 var_name: Some("e".into()),
                 options_var: None,
+                vars_word: None,
                 body: Script::new(),
                 body_span: Span::new(30, 40),
                 fallthrough: false,

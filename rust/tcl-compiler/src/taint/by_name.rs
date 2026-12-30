@@ -68,9 +68,10 @@ impl NamedLocals {
             let statements = fu.ssa.blocks.get(id).map(|block| &block.statements);
             for stmt in statements.into_iter().flatten() {
                 let pairs = alias_pairs(&stmt.statement, registry);
-                let steps = crate::cell_reads::link_transitions(&stmt.statement, registry);
-                for (transitions, embedded, ..) in steps {
-                    if !embedded && pairs.is_some() {
+                let steps = crate::cell_reads::link_transitions(&stmt.statement, registry, false);
+                for step in steps {
+                    let transitions = step.transitions;
+                    if !step.embedded && pairs.is_some() {
                         continue;
                     }
                     if transitions.widens(StateTransitionDomain::VariableCells) {

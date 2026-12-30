@@ -78,6 +78,7 @@ use helpers::{
 
 use super::state::Analyser;
 use super::types::Severity;
+use crate::interprocedural::ModuleProcedures;
 
 // Re-export the sibling analyser modules the family submodules reference by
 // relative path (`super::types::Diagnostic`, `super::utils::…`, …) so those
@@ -121,6 +122,7 @@ mod validity;
 mod var_command;
 pub(in crate::analyser) mod version_gate;
 pub(in crate::analyser) mod widget_command;
+pub(crate) use widget_command::is_universal_widget_method;
 
 /// Whether a command head names something **this compilation unit can
 /// resolve** — a registry command the active dialect enables, or a
@@ -163,6 +165,18 @@ impl UnitCommandResolver<'_> {
             .context()
             .resolve_spec(self.registry, command)
             .is_some()
+    }
+}
+
+/// The blocks the solver proved may run, or every block where it proved none.
+fn considered_blocks(
+    function_unit: &crate::compilation_unit::FunctionUnit,
+) -> HashSet<crate::cfg::BlockId> {
+    let executable = &function_unit.sccp.executable_blocks;
+    if executable.is_empty() {
+        function_unit.ssa.blocks.keys().copied().collect()
+    } else {
+        executable.clone()
     }
 }
 
@@ -256,7 +270,7 @@ pub enum BodyFrame<'a> {
 ///
 /// The first is `cross_event_defs | cross_event_imports`: a variable another
 /// event on the same connection reads is not a dead store here.  The second is
-/// `cross_event_imports` alone: a variable another event *defines* (and the
+/// the handler's own `handler_imports`: a variable another event *defines* (and the
 /// event registry's scope gate accepted the pair) is already set by the time
 /// this event reads it — `set g 1` in `HTTP_REQUEST` feeds `set x $g` in
 /// `HTTP_RESPONSE`, so that read is not read-before-set.
@@ -280,7 +294,11 @@ fn when_proc_cross_event_names(
             .chain(scope.cross_event_imports.iter())
             .cloned()
             .collect(),
-        scope.cross_event_imports.iter().cloned().collect(),
+        scope
+            .handler_imports
+            .get(qname)
+            .cloned()
+            .unwrap_or_default(),
     )
 }
 
@@ -338,7 +356,7 @@ impl Analyser {
         // per-function lattices were memoised, consume it instead of
         // rebuilding the whole-file unit.  Equal by construction to the
         // freshly-built unit.
-        if let Some(cu) = self.cu_override.take() {
+        if let Some(cu) = self.cu_override.clone() {
             self.emit_cfg_ssa_diagnostics_with_cu(&cu, registry);
             return;
         }
@@ -383,6 +401,7 @@ impl Analyser {
                 external_call_sites: None,
                 source_binding_files: None,
                 declared_commands: self.declared_commands.as_ref(),
+                other_irules: None,
             },
         )
     }
@@ -597,7 +616,7 @@ impl Analyser {
         // ``CompilationUnit::functions``.
         // Iterate top-level explicitly so we can pass the IR
         // module through.
-        let module = crate::interprocedural::ModuleProcedures::of_unit(cu, registry);
+        let module = ModuleProcedures::of_unit(cu, registry);
         let guards = dataflow::GuardCache::default();
         self.emit_cfg_ssa_diagnostics_for_function_full(
             &cu.top_level,
@@ -733,10 +752,7 @@ impl Analyser {
         registry: &tcl_registry::CommandRegistry,
         cbn_proc_index: &crate::interprocedural::ProcIndex,
         traced_globals: &HashSet<String>,
-        (unit_commands, module): (
-            &UnitCommandResolver<'_>,
-            &crate::interprocedural::ModuleProcedures<'_>,
-        ),
+        (unit_commands, module): (&UnitCommandResolver<'_>, &ModuleProcedures<'_>),
     ) {
         // #2607: a declared instance variable nothing in the program writes
         // is not bound at entry; its read errors in tclsh.
@@ -826,10 +842,7 @@ impl Analyser {
         registry: &tcl_registry::CommandRegistry,
         cbn_proc_index: &crate::interprocedural::ProcIndex,
         traced_globals: &HashSet<String>,
-        (unit_commands, module): (
-            &UnitCommandResolver<'_>,
-            &crate::interprocedural::ModuleProcedures<'_>,
-        ),
+        (unit_commands, module): (&UnitCommandResolver<'_>, &ModuleProcedures<'_>),
     ) {
         self.emit_method_body_diagnostics(
             cu,
@@ -870,10 +883,7 @@ impl Analyser {
         registry: &tcl_registry::CommandRegistry,
         cbn_proc_index: &crate::interprocedural::ProcIndex,
         traced_globals: &HashSet<String>,
-        (unit_commands, module): (
-            &UnitCommandResolver<'_>,
-            &crate::interprocedural::ModuleProcedures<'_>,
-        ),
+        (unit_commands, module): (&UnitCommandResolver<'_>, &ModuleProcedures<'_>),
     ) {
         let guards = dataflow::GuardCache::default();
         for qname in &cu.ir_module.lambda_body_units {
@@ -947,46 +957,13 @@ impl Analyser {
         );
     }
 
-    /// Per-function diagnostic dispatcher with the full
-    /// suppression context.
-    ///
-    /// Adds `cross_event_vars` on top of
-    /// [`Self::emit_cfg_ssa_diagnostics_for_function_with_extra`].
-    /// Used by the W220 IR-paths port to suppress dead-store
-    /// diagnostics for variables a `::when::*` proc may carry
-    /// across iRule events (`cu.connection_scope.cross_event_defs
-    /// | cross_event_imports`) and for `pkgIndex.tcl` `$dir`,
-    /// which the package loader assigns before the script body
-    /// runs.
-    ///
-    /// `module` holds the module's procedures where the caller has them, so
-    /// the read-before-set check reads what a call to one does to the places
-    /// it names from its transfer summary.
-    fn emit_cfg_ssa_diagnostics_for_function_full(
-        &mut self,
+    /// The variables of `function_unit` the source reads other than through
+    /// SSA: in its text, in another event, by name.
+    fn textual_references(
+        &self,
         function_unit: &crate::compilation_unit::FunctionUnit,
-        frame: BodyFrame<'_>,
-        (extra_known_defined, cross_event_vars): (&HashSet<String>, &HashSet<String>),
-        module: Option<&crate::interprocedural::ModuleProcedures<'_>>,
-        guards: &dataflow::GuardCache,
-    ) {
-        let defined = collect_defined_vars(&function_unit.cfg);
-        // Alias recognition is registry-driven; fall back to the cached
-        // default registry when the analyser has none loaded.
-        let scan_registry = self.registry.as_deref().map_or_else(
-            || {
-                tcl_registry::model::ingress::static_context_for("tcl8.6")
-                    .commands()
-                    .as_ref()
-            },
-            |r| r,
-        );
-        let observed =
-            crate::optimiser::store_observers::ObservedNames::of(function_unit, scan_registry);
-        let global_aliases = crate::optimiser::elimination::scan_global_scope_aliases(
-            &function_unit.cfg,
-            scan_registry,
-        );
+        cross_event_vars: &HashSet<String>,
+    ) -> HashSet<String> {
         let mut textually_referenced =
             crate::optimiser::elimination::collect_textual_var_references(
                 &self.source,
@@ -1010,6 +987,59 @@ impl Analyser {
                 registry,
             ));
         }
+        textually_referenced
+    }
+
+    /// Per-function diagnostic dispatcher with the full
+    /// suppression context.
+    ///
+    /// Adds `cross_event_vars` on top of
+    /// [`Self::emit_cfg_ssa_diagnostics_for_function_with_extra`].
+    /// Used by the W220 IR-paths port to suppress dead-store
+    /// diagnostics for variables a `::when::*` proc may carry
+    /// across iRule events (`cu.connection_scope.cross_event_defs
+    /// | cross_event_imports`) and for `pkgIndex.tcl` `$dir`,
+    /// which the package loader assigns before the script body
+    /// runs.
+    ///
+    /// `module` holds the module's procedures where the caller has them, so
+    /// the read-before-set check reads what a call to one does to the places
+    /// it names from its transfer summary.
+    fn emit_cfg_ssa_diagnostics_for_function_full(
+        &mut self,
+        function_unit: &crate::compilation_unit::FunctionUnit,
+        frame: BodyFrame<'_>,
+        (extra_known_defined, cross_event_vars): (&HashSet<String>, &HashSet<String>),
+        module: Option<&ModuleProcedures<'_>>,
+        guards: &dataflow::GuardCache,
+    ) {
+        let defined = collect_defined_vars(&function_unit.cfg);
+        // Alias recognition is registry-driven; fall back to the cached
+        // default registry when the analyser has none loaded.
+        let scan_registry = self.registry.as_deref().map_or_else(
+            || {
+                tcl_registry::model::ingress::static_context_for("tcl8.6")
+                    .commands()
+                    .as_ref()
+            },
+            |r| r,
+        );
+        let observed =
+            crate::optimiser::store_observers::ObservedNames::of(function_unit, scan_registry);
+        let global_aliases = crate::optimiser::elimination::scan_global_scope_aliases(
+            &function_unit.cfg,
+            scan_registry,
+        );
+        let params: HashSet<&str> = frame
+            .procedure()
+            .map_or_default(|p| p.params.iter().map(String::as_str).collect());
+        let read_aliases = dataflow::same_frame_links::without_unset_links(
+            observed.scope_aliases(),
+            function_unit,
+            |name| params.contains(name) || extra_known_defined.contains(name),
+            scan_registry,
+        );
+        let textually_referenced = self.textual_references(function_unit, cross_event_vars);
         // Frame identity comes from the caller, which knows which of the
         // compilation unit's body maps it is iterating.  It must not be
         // re-derived by probing those maps for `function_unit.name`: a
@@ -1031,12 +1061,7 @@ impl Analyser {
         // the name-level suppression (`dict with` keys, qualified-`variable`
         // alias tails, dict vars), threaded through both the version-0
         // statement/branch emitter and the `Terminator::Return` pass.
-        let considered: HashSet<crate::cfg::BlockId> =
-            if function_unit.sccp.executable_blocks.is_empty() {
-                function_unit.ssa.blocks.keys().copied().collect()
-            } else {
-                function_unit.sccp.executable_blocks.clone()
-            };
+        let considered = considered_blocks(function_unit);
         let supp = build_undef_suppression(
             function_unit,
             &considered,
@@ -1049,6 +1074,9 @@ impl Analyser {
                 module,
             },
         );
+        let unread_arguments = |head: &str, count: usize, taken_over: bool| {
+            module?.unread_arguments(head, &function_unit.cfg.name, count, taken_over)
+        };
         let read_frame = dataflow::ReadFrame {
             initial_global,
             execution_namespace: ir_proc.map_or("::", |proc| proc.execution_namespace.as_str()),
@@ -1063,22 +1091,16 @@ impl Analyser {
             },
             global_aliases: &global_aliases,
             defined_vars: &defined,
-            scope_aliases: observed.scope_aliases(),
+            scope_aliases: &read_aliases,
             extra_known_defined,
             guards,
-            params: ir_proc.map_or_default(|p| p.params.iter().map(String::as_str).collect()),
+            params,
             considered: &considered,
             supp: &supp,
             unseen: w210_unseen(function_unit, &considered, initial_global),
             in_procedure: ir_proc.is_some(),
-            command_mutations: module
-                .map(crate::interprocedural::ModuleProcedures::command_mutations),
-            ordered_alias_mutations: function_unit
-                .cfg
-                .declared_frame_effects
-                .is_empty()
-                .then(|| module.and_then(|m| m.ordered_alias_mutations(&function_unit.cfg.name)))
-                .flatten(),
+            unread_arguments: &unread_arguments,
+            command_mutations: module.map(ModuleProcedures::command_mutations),
         };
         self.emit_read_before_set_diagnostics(function_unit, &read_frame);
         self.emit_branch_fact_diagnostics(function_unit);

@@ -71,6 +71,11 @@
                                             "items": { "type": "string" },
                                             "markdownDescription": "Directories to scan for Tcl packages and library files."
                                         },
+                                        "sourceEncoding": {
+                                            "type": "string",
+                                            "default": "auto",
+                                            "markdownDescription": "Encoding your Tcl reads script files in, such as `utf-8`, `iso8859-1` or `cp1252`. With `auto`, values that depend on non-ASCII text are computed for Tcl 9 only."
+                                        },
                                         "formatting": {
                                             "type": "object",
                                             "properties": {

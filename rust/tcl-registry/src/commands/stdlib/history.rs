@@ -96,7 +96,7 @@ const FORMS: &[FormSpec] = &[FormSpec {
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "history",
-        traits: Traits::UNSAFE | Traits::OVERRIDABLE_LIBRARY_PROC,
+        traits: Traits::UNSAFE | Traits::OVERRIDABLE_LIBRARY_PROC | Traits::AUTOLOADED_LIBRARY_PROC,
         surface: Some(SpecSurface::ALL_TCL),
         arity: Arity::at_least(0),
         hover: Some(HoverSnippet {

@@ -355,6 +355,7 @@ fn namespace_rename_hazard(
         ));
     }
     let registry = crate::registry_for_dialect_profile(dialect);
+    let document = crate::references::DispatchScan::new(source, dialect);
     let mut hazard: Option<(Span, HazardKind)> = None;
     let mut visit = |cmd: &tcl_compiler::segmenter::SegmentedCommand| {
         if hazard.is_some() {
@@ -363,7 +364,7 @@ fn namespace_rename_hazard(
         // A word carrying a script is walked as code in its own right, so its
         // text must not be read as a name here — a body word contains every
         // name written inside it.
-        let nested = crate::references::dispatch_scan_regions(source, dialect, cmd);
+        let nested = crate::references::dispatch_scan_regions(&document, cmd);
         let Some(cmd_name) = cmd.texts.first() else {
             return;
         };
