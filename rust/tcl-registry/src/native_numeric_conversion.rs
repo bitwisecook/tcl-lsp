@@ -30,7 +30,7 @@ use crate::{
     semantic_operation::SemanticOperationId,
 };
 use tcl_dialect::TclVersion;
-use tcl_syntax::expr::{BinOp, ExprNode, parser::NativeExprSyntax};
+use tcl_syntax::expr::{BinOp, ExprNode, UnaryOp, parser::NativeExprSyntax};
 
 /// Selected stock-object integer contents conversion. Ingress must separately
 /// prove a fresh ordinary literal lineage whose caches remain consistent with
@@ -174,35 +174,81 @@ impl NativeOperandNumericCacheProduction {
     }
 }
 
+/// The operands of one operator that a normal evaluation always reaches.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReachedNumericOperands<'a> {
+    /// The operator's operands, in source order.
+    pub operands: Vec<&'a ExprNode>,
+    /// Whether the operator can complete on operands that are not numbers. A
+    /// comparison compares those as strings; arithmetic is an error.
+    pub has_string_fallback: bool,
+}
+
+fn numeric_operands(node: &ExprNode) -> Option<ReachedNumericOperands<'_>> {
+    match node {
+        ExprNode::Binary { op, left, right } => Some(ReachedNumericOperands {
+            operands: vec![left, right],
+            has_string_fallback: match op {
+                BinOp::Add
+                | BinOp::Sub
+                | BinOp::Mul
+                | BinOp::Div
+                | BinOp::Mod
+                | BinOp::Pow
+                | BinOp::LShift
+                | BinOp::RShift
+                | BinOp::BitAnd
+                | BinOp::BitOr
+                | BinOp::BitXor => false,
+                BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge => true,
+                _ => return None,
+            },
+        }),
+        ExprNode::Unary {
+            op: UnaryOp::Neg | UnaryOp::Pos | UnaryOp::BitNot,
+            operand,
+            ..
+        } => Some(ReachedNumericOperands {
+            operands: vec![operand],
+            has_string_fallback: false,
+        }),
+        _ => None,
+    }
+}
+
 impl PreparedExpressionWitness {
-    /// Conditional original-operand cache for the prepared C numeric `<`
-    /// branch. Caller separately proves this exact operand's successful read,
-    /// closed integer-only contents, stock conversion effects and normal
-    /// numeric branch. Normal comparison alone may instead use string fallback.
+    /// The arithmetic and comparison operators this expression evaluates on
+    /// every normal path: the root, and the operands of those. A short-circuit
+    /// operator, `?:` and a function call end the walk.
+    #[must_use]
+    pub fn reached_numeric_operands(&self) -> Vec<ReachedNumericOperands<'_>> {
+        let mut reached = Vec::new();
+        let mut pending = vec![self.tree()];
+        while let Some(node) = pending.pop() {
+            if let Some(operator) = numeric_operands(node) {
+                pending.extend(operator.operands.iter().copied());
+                reached.push(operator);
+            }
+        }
+        reached
+    }
+
+    /// Conditional original-operand cache of a variable that a prepared C
+    /// operator reads as a number. Caller separately proves that the operator
+    /// is reached ([`Self::reached_numeric_operands`]), this exact operand's
+    /// successful read, closed integer-only contents, stock conversion effects
+    /// and, where the operator has a string fallback, the numeric branch.
     /// C8.4 and Jim abstain: their independent preparation protocols cannot
     /// borrow later C `GetNumber` cache behavior or primitive Wide semantics.
     #[must_use]
-    pub fn integer_relational_operand_conversion(
+    pub fn integer_operand_conversion(
         &self,
         operand: &ExprNode,
     ) -> Option<NativeOperandNumericCacheProduction> {
         let NativeExprSyntax::Tcl(version) = self.context().native_syntax else {
             return None;
         };
-        if version == TclVersion::V8_4 {
-            return None;
-        }
-        let ExprNode::Binary {
-            op: BinOp::Lt,
-            left,
-            right,
-        } = self.tree()
-        else {
-            return None;
-        };
-        if !matches!(operand, ExprNode::Var { .. })
-            || (operand != left.as_ref() && operand != right.as_ref())
-        {
+        if version == TclVersion::V8_4 || !matches!(operand, ExprNode::Var { .. }) {
             return None;
         }
         Some(NativeOperandNumericCacheProduction {

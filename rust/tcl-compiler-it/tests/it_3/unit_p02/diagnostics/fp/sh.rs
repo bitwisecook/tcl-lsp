@@ -1582,6 +1582,45 @@ fn fp_sh_22_merge_use_matching_neither_arm_fires() {
     );
 }
 
+/// FP-SH-22 TP: every operator that converts its variable commits it, so the
+/// list read after it converts again. `::tcl::unsupported::representation` in
+/// tclsh 8.6, 9.0 and 9.1 shows `int` after each expression.
+#[test]
+fn fp_sh_22_every_converting_operator_commits_its_operand() {
+    crate::install_surfaces();
+    for expression in [
+        "$v + 1",
+        "($v * 2) + 1",
+        "1 << (3 - $v)",
+        "-$v",
+        "~$v",
+        "$v == 5",
+        "$v < 9",
+    ] {
+        let src = format!("set v 5\nexpr {{{expression}}}\nlindex $v 0\n");
+        assert!(
+            fires(&src, D, "S100"),
+            "`{expression}` leaves an integer that `lindex` converts; got {:?}",
+            codes(&src, D),
+        );
+    }
+}
+
+/// FP-SH-22 FP-guard: an operator that may leave its variable alone commits
+/// nothing, so the list read may be the first conversion.
+#[test]
+fn fp_sh_22_an_operand_that_may_stay_unconverted_is_silent() {
+    crate::install_surfaces();
+    for expression in ["$v eq {5}", "[info exists ::env(DEBUG)] && $v + 1"] {
+        let src = format!("set v 5\nexpr {{{expression}}}\nlindex $v 0\n");
+        assert!(
+            !fires(&src, D, "S100"),
+            "`{expression}` need not convert `$v`; got {:?}",
+            codes(&src, D),
+        );
+    }
+}
+
 // FP-SH-23 — element-tracked containers and the union lattice
 
 /// FP-SH-23: a committed element retrieved from a tracked container keeps its
