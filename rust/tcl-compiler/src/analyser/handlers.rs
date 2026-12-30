@@ -1471,6 +1471,8 @@ impl Analyser {
     ///   statically-known cell and refuses a rename beside it — the analyser
     ///   records the spelling rather than inventing a name or dropping the
     ///   link;
+    /// - in a `TclOO` method or a class's own script, `variable v` names a
+    ///   variable of the object, whose namespace has no path in the source;
     /// - a frame-crossing alias (`upvar`, a pack's `alias` verb) has a path
     ///   only for the two spellings [`Self::upvar_link_target`] qualifies —
     ///   and that cell is then [`AliasCell::fixed_frame`].
@@ -1504,10 +1506,13 @@ impl Analyser {
         };
         let path = match target {
             Target::Global { variable } => relative_to("", variable.literal()?),
-            Target::CurrentNamespace { variable } => relative_to(
-                &self.command_resolution_namespace(scope_path),
-                variable.literal()?,
-            ),
+            Target::CurrentNamespace { variable } => {
+                let name = variable.literal()?;
+                if !name.starts_with("::") && self.runs_in_an_object(scope_path) {
+                    return None;
+                }
+                relative_to(&self.command_resolution_namespace(scope_path), name)
+            }
             Target::Namespace {
                 namespace,
                 variable,
@@ -1537,6 +1542,12 @@ impl Analyser {
             path,
             fixed_frame: false,
         })
+    }
+
+    /// Whether code at `scope_path` runs in the namespace of an object.
+    fn runs_in_an_object(&self, scope_path: &[usize]) -> bool {
+        super::scope::scope_at(&self.result.global_scope, scope_path)
+            .is_some_and(|scope| scope.oo_global_resolution)
     }
 
     /// The frame an alias's caller-frame selection reaches, in the analysed

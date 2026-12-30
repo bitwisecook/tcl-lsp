@@ -34,6 +34,7 @@
 
 use crate::tokens::{ByteCol, SourcePosition, Utf16Col, Utf16Position};
 use std::borrow::Cow;
+use std::sync::{Arc, LazyLock};
 
 /// Rewrite every *lone* `\r` (a `\r` not immediately followed by `\n`) to `\n`,
 /// leaving CRLF pairs — and everything else — untouched.
@@ -104,8 +105,11 @@ pub fn normalise_lone_cr(source: &str) -> Cow<'_, str> {
 /// against the revision it started on.
 #[derive(Debug, Clone)]
 pub struct LineIndex {
-    line_starts: std::sync::Arc<[u32]>,
+    line_starts: Arc<[u32]>,
 }
+
+/// The index of a source without a line break, as most words and commands are.
+static ONE_LINE: LazyLock<Arc<[u32]>> = LazyLock::new(|| Arc::from([0]));
 
 impl LineIndex {
     /// Build a `LineIndex` by scanning `source` once for line breaks.
@@ -133,6 +137,11 @@ impl LineIndex {
             u32::try_from(source.len()).is_ok(),
             "source longer than 4 GiB cannot be indexed",
         );
+        if !source.contains('\n') {
+            return Self {
+                line_starts: Arc::clone(&ONE_LINE),
+            };
+        }
         let bytes = source.as_bytes();
         let mut starts = Vec::with_capacity(bytes.len() / 32 + 1);
         starts.push(0_u32);
@@ -453,6 +462,15 @@ impl LineIndex {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_source_without_a_line_break_is_one_line() {
+        for source in ["", "set x 1", "a\rb"] {
+            let index = LineIndex::new(source);
+            assert_eq!((index.line_count(), index.line_start(0)), (1, 0));
+        }
+        assert_eq!(LineIndex::new("a\n").line_count(), 2);
+    }
 
     /// The in-place [`LineIndex::apply_edit`] patch
     /// must be byte-identical to a full rebuild over a random-edit corpus.  ASCII
