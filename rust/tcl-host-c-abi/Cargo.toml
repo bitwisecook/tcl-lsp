@@ -15,8 +15,21 @@ cc = "1"
 
 [dependencies]
 libc = "0.2"
-sha2 = "0.11"
 tcl-platform = { path = "../tcl-platform" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+sha2 = "0.11"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+] }
 
 # This leaf owns the C calls and thread-local errno pointer. Its callers remain
 # under the workspace's unsafe-code prohibition.

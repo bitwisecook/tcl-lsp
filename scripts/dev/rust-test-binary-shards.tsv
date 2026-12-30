@@ -331,6 +331,8 @@
 3	f5-xc-it	lib	f5-xc-it	f5_xc_it
 3	tcl-cli::compile_verbs	test	tcl-cli	compile_verbs
 3	tcl-cmd-core	lib	tcl-cmd-core	tcl_cmd_core
+3	tcl-cmd-core::host_names	test	tcl-cmd-core	host_names
+3	tcl-cmd-core::registry	test	tcl-cmd-core	registry
 3	tcl-codegen	lib	tcl-codegen	tcl_codegen
 3	tcl-codegen-it	lib	tcl-codegen-it	tcl_codegen_it
 3	tcl-codegen-it::it_3	test	tcl-codegen-it	it_3
@@ -363,6 +365,7 @@
 3	tcl-test-support::variable_containers_conformance	test	tcl-test-support	variable_containers_conformance
 3	tcl-vm-cli::channel_output	test	tcl-vm-cli	channel_output
 3	tcl-vm-cli::file_change	test	tcl-vm-cli	file_change
+3	tcl-vm-cli::host_system	test	tcl-vm-cli	host_system
 3	tcl-vm-cli::nested_loop_exits	test	tcl-vm-cli	nested_loop_exits
 3	tcl-vm-cli::script_errors	test	tcl-vm-cli	script_errors
 3	tcl-vm-cli::script_library	test	tcl-vm-cli	script_library
@@ -398,6 +401,8 @@
 4	tcl-cli::cli	test	tcl-cli	cli
 4	tcl-cli::report	test	tcl-cli	report
 4	tcl-cli::scaling	test	tcl-cli	scaling
+4	tcl-cli::tcltest_corpus_cli	test	tcl-cli	tcltest_corpus_cli
+4	tcl-cli::top_level_identity_cli	test	tcl-cli	top_level_identity_cli
 4	tcl-codegen-it::codegen_depth	test	tcl-codegen-it	codegen_depth
 4	tcl-codegen-it::wasm_tiers	test	tcl-codegen-it	wasm_tiers
 4	tcl-compiler-it	lib	tcl-compiler-it	tcl_compiler_it

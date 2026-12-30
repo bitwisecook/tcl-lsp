@@ -2225,6 +2225,7 @@ dependencies = [
 name = "tcl-lib-struct-set"
 version = "0.1.0"
 dependencies = [
+ "tcl-dialect",
  "tcl-registry",
 ]
 

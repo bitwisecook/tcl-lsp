@@ -29,27 +29,33 @@ pub(crate) fn copy(source: &Path, target: &Path) -> Result<(), CopyFailure> {
         return copy_leaf(source, target, &meta).map_err(|e| failure(target, &e));
     }
     std::fs::create_dir(target).map_err(|e| failure(target, &e))?;
-    let made = std::fs::symlink_metadata(target).map_err(|e| failure(target, &e))?;
+    let made = resolved(target).map_err(|e| failure(target, &e))?;
     copy_tree(source, target, &made)?;
     copy_attributes(target, &meta).map_err(|e| failure(target, &e))
 }
 
 /// Copies what `source` holds into `target`, passing over the copy itself
 /// where that lies inside the directory being copied.
-fn copy_tree(source: &Path, target: &Path, root: &std::fs::Metadata) -> Result<(), CopyFailure> {
+fn copy_tree(source: &Path, target: &Path, root: &Path) -> Result<(), CopyFailure> {
     for entry in std::fs::read_dir(source).map_err(|e| failure(source, &e))? {
         let entry = entry.map_err(|e| failure(source, &e))?;
         let (from, to) = (entry.path(), target.join(entry.file_name()));
         let meta = std::fs::symlink_metadata(&from).map_err(|e| failure(&from, &e))?;
         if !meta.is_dir() {
             copy_leaf(&from, &to, &meta).map_err(|e| failure(&to, &e))?;
-        } else if !same_entry(&meta, root) {
+        } else if !resolved(&from).is_ok_and(|from| from == root) {
             std::fs::create_dir(&to).map_err(|e| failure(&to, &e))?;
             copy_tree(&from, &to, root)?;
             copy_attributes(&to, &meta).map_err(|e| failure(&to, &e))?;
         }
     }
     Ok(())
+}
+
+/// `path` with its links followed, or only made absolute where the system has no
+/// such name for it.
+fn resolved(path: &Path) -> io::Result<std::path::PathBuf> {
+    std::fs::canonicalize(path).or_else(|_| std::path::absolute(path))
 }
 
 fn failure(path: &Path, error: &io::Error) -> CopyFailure {
@@ -67,7 +73,11 @@ fn copy_leaf(source: &Path, target: &Path, meta: &std::fs::Metadata) -> io::Resu
     if meta.is_symlink() {
         return link(target, &std::fs::read_link(source)?, false);
     }
-    if !copy_special(target, meta)? {
+    #[cfg(unix)]
+    let done = copy_special(target, meta)?;
+    #[cfg(not(unix))]
+    let done = false;
+    if !done {
         std::fs::copy(source, target)?;
     }
     copy_attributes(target, meta).inspect_err(|_| {
@@ -102,11 +112,6 @@ fn copy_special(target: &Path, meta: &std::fs::Metadata) -> io::Result<bool> {
     Ok(true)
 }
 
-#[cfg(not(unix))]
-fn copy_special(_target: &Path, _meta: &std::fs::Metadata) -> io::Result<bool> {
-    Ok(false)
-}
-
 #[cfg(unix)]
 fn copy_attributes(target: &Path, meta: &std::fs::Metadata) -> io::Result<()> {
     use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
@@ -136,27 +141,41 @@ fn copy_attributes(target: &Path, meta: &std::fs::Metadata) -> io::Result<()> {
         .set_times(times)
 }
 
-#[cfg(unix)]
-fn same_entry(left: &std::fs::Metadata, right: &std::fs::Metadata) -> bool {
-    use std::os::unix::fs::MetadataExt as _;
-    (left.dev(), left.ino()) == (right.dev(), right.ino())
-}
-
-#[cfg(not(unix))]
-fn same_entry(_left: &std::fs::Metadata, _right: &std::fs::Metadata) -> bool {
-    false
+/// The last element of `path` as its directory spells it, a link not followed.
+#[cfg(any(windows, target_vendor = "apple"))]
+pub(crate) fn stored_name(path: &Path) -> Option<String> {
+    let given = path.file_name()?;
+    let stored = if std::fs::symlink_metadata(path).ok()?.is_symlink() {
+        let parent = path.parent().filter(|parent| *parent != Path::new(""));
+        let names = std::fs::read_dir(parent.unwrap_or(Path::new("."))).ok()?;
+        let wanted = given.to_string_lossy().to_lowercase();
+        names
+            .flatten()
+            .map(|entry| entry.file_name())
+            .find(|name| name.to_string_lossy().to_lowercase() == wanted)?
+    } else {
+        std::fs::canonicalize(path).ok()?.file_name()?.to_owned()
+    };
+    Some(stored.to_string_lossy().into_owned())
 }
 
 /// Makes the symbolic or hard `link` to `target`.
 pub(crate) fn link(link: &Path, target: &Path, hard: bool) -> io::Result<()> {
     if hard {
+        #[cfg(windows)]
+        if target.is_dir() {
+            return Err(io::ErrorKind::IsADirectory.into());
+        }
         return std::fs::hard_link(target, link);
     }
     #[cfg(unix)]
     return std::os::unix::fs::symlink(target, link);
     #[cfg(windows)]
-    return if std::fs::metadata(target).is_ok_and(|m| m.is_dir()) {
-        std::os::windows::fs::symlink_dir(target, link)
+    let from = link.parent().unwrap_or(link).join(target);
+    #[cfg(windows)]
+    return if from.is_dir() {
+        // Tcl makes a junction, whose target is always an absolute name.
+        std::os::windows::fs::symlink_dir(std::path::absolute(from)?, link)
     } else {
         std::os::windows::fs::symlink_file(target, link)
     };
@@ -167,10 +186,11 @@ pub(crate) fn link(link: &Path, target: &Path, hard: bool) -> io::Result<()> {
 /// Makes an empty file or directory only this user can reach.
 pub(crate) fn create_private(path: &str, directory: bool) -> io::Result<()> {
     if directory {
-        let mut builder = std::fs::DirBuilder::new();
         #[cfg(unix)]
-        std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
-        return builder.create(path);
+        return std::os::unix::fs::DirBuilderExt::mode(&mut std::fs::DirBuilder::new(), 0o700)
+            .create(path);
+        #[cfg(not(unix))]
+        return std::fs::create_dir(path);
     }
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create_new(true);
@@ -244,8 +264,10 @@ pub(crate) fn set_times<P: AsRef<Path>>(
     if let Some(seconds) = modification {
         times = times.set_modified(time(seconds));
     }
-    std::fs::OpenOptions::new()
-        .write(true)
-        .open(path)?
-        .set_times(times)
+    let mut options = std::fs::OpenOptions::new();
+    #[cfg(not(windows))]
+    options.write(true);
+    #[cfg(windows)]
+    crate::windows::to_change_attributes(&mut options);
+    options.open(path)?.set_times(times)
 }

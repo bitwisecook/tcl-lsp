@@ -101,3 +101,27 @@ fn every_numbered_name_is_in_a_table() {
         assert!(Posix::named(name).is_some(), "{name}");
     }
 }
+
+#[test]
+fn windows_errors_have_the_errno_tcl_gives_them() {
+    for (code, name) in [
+        (2, "ENOENT"),
+        (3, "ENOENT"),
+        (5, "EACCES"),
+        (17, "EXDEV"),
+        (32, "EACCES"),
+        (80, "EEXIST"),
+        (145, "EEXIST"),
+        (183, "EEXIST"),
+        (206, "ENAMETOOLONG"),
+        (267, "ENOTDIR"),
+        (1314, "EINVAL"),
+        (10035, "EAGAIN"),
+        (10054, "ECONNRESET"),
+        (10061, "ECONNREFUSED"),
+        (10071, "EREMOTE"),
+        (10072, "EINVAL"),
+    ] {
+        assert_eq!(super::windows::errno(code), name, "{code}");
+    }
+}

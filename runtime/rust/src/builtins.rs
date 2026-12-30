@@ -30,7 +30,6 @@ use tcl_syntax::expr::operators::{ALL_BIN_OPS, ALL_UNARY_OPS};
 use crate::frame::VarError;
 use crate::interp::native_arguments::OriginalArguments;
 use crate::interp::{obj_bytes, Code, Interp};
-#[cfg(have_tommath)]
 use crate::interp::{EnteredSubstitutionFrame, SubstitutionFrame};
 // The transient `1` of a tower `incr` is the only fresh object left to drop
 // by hand; every other path now stores through `store_var_result`.

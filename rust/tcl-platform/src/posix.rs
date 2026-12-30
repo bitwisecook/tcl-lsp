@@ -27,6 +27,8 @@ use std::io::ErrorKind;
 
 #[rustfmt::skip]
 mod tables;
+#[cfg(any(windows, test))]
+mod windows;
 
 /// The `tclPosixStr.c` a release ships.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -90,9 +92,18 @@ impl Posix {
         })
     }
 
-    /// The host errno `code`, or `None` when no table names it.
+    /// The host errno `code`, or `None` when no table names it. On Windows a
+    /// system or socket error, which names an errno as Tcl has it.
     #[must_use]
     pub fn from_errno(code: i32) -> Option<Self> {
+        #[cfg(windows)]
+        return Self::named(windows::errno(code));
+        #[cfg(not(windows))]
+        Self::from_number(code)
+    }
+
+    #[cfg(not(windows))]
+    fn from_number(code: i32) -> Option<Self> {
         let &(_, name) = tables::NUMBERS.iter().find(|(n, _)| *n == code)?;
         Self::named(name)
     }

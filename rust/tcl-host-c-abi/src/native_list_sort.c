@@ -38,7 +38,12 @@ struct tcl_sort_frame {
     int refused;
     struct tcl_sort_frame *previous;
 };
-static _Thread_local struct tcl_sort_frame *tcl_sort_current;
+#ifdef _MSC_VER
+#define TCL_THREAD_LOCAL __declspec(thread)
+#else
+#define TCL_THREAD_LOCAL _Thread_local
+#endif
+static TCL_THREAD_LOCAL struct tcl_sort_frame *tcl_sort_current;
 
 static int tcl_compare_indices(const void *left, const void *right)
 {

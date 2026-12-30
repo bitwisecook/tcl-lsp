@@ -25,13 +25,13 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | --- | --- | --- |
 | none | absent | 10 |
 | none | unsupported | 5 |
-| shipped-builtin | absent (known gap) | 1 |
+| shipped-builtin | absent (known gap) | 3 |
 | shipped-builtin | builtin | 326 |
 | shipped-builtin | object | 6 |
 | tcl-body init.tcl | stdlib init.tcl | 7 |
 | tcl-body package.tcl | stdlib package.tcl | 3 |
 | tcl-body parray.tcl | stdlib parray.tcl | 1 |
-| **total** | | 359 |
+| **total** | | 361 |
 
 | command | release | backing | wasm | vm | note |
 | --- | --- | --- | --- | --- | --- |
@@ -143,6 +143,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `::tcl::mathop::|` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `::tcl::mathop::~` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `::tcl::process` | 9.0 | none | absent | absent |  |
+| `::tcl::registry` | 9.1 | shipped-builtin | absent (known gap) | absent | the Windows registry; only a native Windows host has one |
 | `::tcl::unsupported::corotype` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `::tcl::unsupported::grapheme` | 9.1 | shipped-builtin | builtin | builtin |  |
 | `::tcl::unsupported::representation` | 9.0 | shipped-builtin | builtin | builtin |  |
@@ -365,6 +366,7 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `tcl::mathop::~` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `tcl::prefix` | 9.0 | shipped-builtin | builtin | absent |  |
 | `tcl::process` | 9.0 | none | absent | absent |  |
+| `tcl::registry` | 9.1 | shipped-builtin | absent (known gap) | absent | the Windows registry; only a native Windows host has one |
 | `tcl::unsupported::corotype` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `tcl::unsupported::grapheme` | 9.1 | shipped-builtin | builtin | builtin |  |
 | `tcl::unsupported::representation` | 9.0 | shipped-builtin | builtin | builtin |  |
