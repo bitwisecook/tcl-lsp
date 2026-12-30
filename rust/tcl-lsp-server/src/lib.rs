@@ -28434,42 +28434,14 @@ impl LanguageServer for Backend {
         let workspace_index = Arc::clone(&self.workspace_index);
         // Pure-CPU work; spawn_blocking off the LSP event loop.
         let items = crate::rt::spawn_blocking(move || {
-            if !event_sites.is_empty() {
-                let offset = doc.line_index.offset_at_utf16(
-                    pos.line,
-                    tcl_lexer::Utf16Col::new(pos.character),
-                    &doc.text,
-                );
-                if let Some(items) = core_completion::event_substitution_completions(
-                    &doc.text,
-                    offset,
-                    &event_sites,
-                    &analysis,
-                    &registry,
-                    profile,
-                ) {
-                    return items;
-                }
-            }
-            let workspace = workspace_index.blocking_read();
-            if let Some(items) = tcl_lsp_core::test_symbol::completions(
-                &doc.text,
-                pos.line,
-                pos.character,
+            completion_items(
+                &doc,
+                &uri,
+                pos,
+                &event_sites,
                 &analysis,
                 &registry,
-                || workspace.linked_test_names(uri.as_str()),
-            ) {
-                return items;
-            }
-            core_completion::completions(
-                &doc.text,
-                pos.line,
-                pos.character,
-                &analysis,
-                Some(&registry),
-                Some(&*workspace),
-                tcl_lsp_core::profile_for_dialect(&doc.dialect),
+                &workspace_index,
             )
         })
         .await
@@ -30879,6 +30851,57 @@ fn lift_completion_kind(k: CoreCompletionKind) -> CompletionItemKind {
         CoreCompletionKind::EnumValue => CompletionItemKind::ENUM_MEMBER,
         CoreCompletionKind::Snippet => CompletionItemKind::SNIPPET,
     }
+}
+
+/// What completes at `pos` of `doc`, whose event substitutions are
+/// `event_sites`.
+fn completion_items(
+    doc: &DocumentState,
+    uri: &Uri,
+    pos: Position,
+    event_sites: &[tcl_compiler::analyser::EventSubstitutionCommand],
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    workspace_index: &TrackedRwLock<core_workspace_index::WorkspaceIndex>,
+) -> Vec<CoreCompletionItem> {
+    let profile = tcl_lsp_core::profile_for_dialect(&doc.dialect);
+    if !event_sites.is_empty() {
+        let offset = doc.line_index.offset_at_utf16(
+            pos.line,
+            tcl_lexer::Utf16Col::new(pos.character),
+            &doc.text,
+        );
+        if let Some(items) = core_completion::event_substitution_completions(
+            &doc.text,
+            offset,
+            event_sites,
+            analysis,
+            registry,
+            profile,
+        ) {
+            return items;
+        }
+    }
+    let workspace = workspace_index.blocking_read();
+    if let Some(items) = tcl_lsp_core::test_symbol::completions(
+        &doc.text,
+        pos.line,
+        pos.character,
+        analysis,
+        registry,
+        || workspace.linked_test_names(uri.as_str()),
+    ) {
+        return items;
+    }
+    core_completion::completions(
+        &doc.text,
+        pos.line,
+        pos.character,
+        analysis,
+        Some(registry),
+        Some(&*workspace),
+        profile,
+    )
 }
 
 fn lift_completion_item(item: CoreCompletionItem, line: u32) -> CompletionItem {

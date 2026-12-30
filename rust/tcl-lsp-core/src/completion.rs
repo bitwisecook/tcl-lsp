@@ -791,6 +791,28 @@ fn hide_commands_behind(items: &mut Vec<CompletionItem>, definition_words: usize
     );
 }
 
+/// The methods or subcommands the command at the cursor dispatches to.
+///
+/// `my ` / `[self] ` / `callback ` inside a method body: the head is the
+/// object's own dispatch. Like a nested ensemble, it is found from the command
+/// at the cursor, not from the line's first word.
+fn dispatch_completions(
+    source: &str,
+    line: u32,
+    character: u32,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    partial: &str,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> Option<Vec<CompletionItem>> {
+    let at = (source, line, character);
+    self_dispatch_completions(at, analysis, registry, partial, profile).or_else(|| {
+        let index = tcl_lexer::LineIndex::new(source);
+        let offset = crate::definition::byte_offset_at(&index, source, line, character);
+        nested_subcommand_completions(source, offset, analysis, registry, partial, profile)
+    })
+}
+
 /// Compute completions for a position in `source`.
 ///
 /// `analysis` is the pre-computed analyser result; the caller
@@ -843,21 +865,10 @@ pub fn completions(
     // interned profile identity, including legacy iRules aliases.
     let profile = dialect;
 
-    // `my ` / `[self] ` / `callback ` inside a method body: the head is the
-    // object's own dispatch. Like a nested ensemble, it is found from the
-    // command at the cursor, not from the line's first word.
     if let Some(registry) = registry
-        && let Some(items) = self_dispatch_completions(
-            (source, line, character),
-            analysis,
-            registry,
-            &partial,
-            profile,
+        && let Some(items) = dispatch_completions(
+            source, line, character, analysis, registry, &partial, profile,
         )
-        .or_else(|| {
-            let offset = crate::definition::byte_offset_at(&line_index, source, line, character);
-            nested_subcommand_completions(source, offset, analysis, registry, &partial, profile)
-        })
     {
         return items;
     }

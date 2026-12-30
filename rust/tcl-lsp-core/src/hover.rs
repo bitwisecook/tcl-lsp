@@ -911,6 +911,43 @@ pub fn hover_with_profile(
     hover_in_program(source, line, character, analysis, registry, profile, None)
 }
 
+/// Hover on a word whose span names a namespace, a test, a constraint or a
+/// match mode.
+///
+/// A word naming a namespace — span-precise, so it is asked
+/// before every word-based resolver AND it is **definitive**: once the
+/// cursor is provably inside a registry-declared `ArgRole::NamespaceName`
+/// argument, a proc, class, or built-in command of the same spelling is
+/// not what it refers to.  Tcl keeps namespaces in their own symbol
+/// space, so falling through on an empty local answer produced *command*
+/// documentation for `namespace exists string` whenever `::string` was
+/// declared in a sibling document — and, because that is a `Some`, the
+/// server returned it and never consulted the cross-document namespace
+/// tier at all.  `None` here means "no
+/// local answer", which is exactly the signal that tier needs.
+fn symbol_hover(
+    source: &str,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    line: u32,
+    character: u32,
+) -> PositionHover {
+    let text = if let Some(cell) =
+        crate::namespace_symbol::namespace_cell_at(source, analysis, line, character)
+    {
+        crate::namespace_symbol::namespace_hover_text(analysis, &cell)
+    } else if let Some(name) =
+        crate::test_symbol::test_name_at_position(source, analysis, line, character)
+    {
+        crate::test_symbol::hover_text(source, analysis, Some(registry), name, &[])
+    } else {
+        return PositionHover::FallThrough;
+    };
+    text.map_or(PositionHover::Abstain, |text| {
+        PositionHover::Answer(Hover::markdown(text))
+    })
+}
+
 /// The body of [`hover_with_profile`] / [`hover_in_program`], stated once over
 /// the [`crate::definition::CallResolution`] both build.
 fn hover_impl(
@@ -954,27 +991,11 @@ fn hover_impl(
         return None;
     }
 
-    // A word naming a namespace — span-precise, so it is asked
-    // before every word-based resolver AND it is **definitive**: once the
-    // cursor is provably inside a registry-declared `ArgRole::NamespaceName`
-    // argument, a proc, class, or built-in command of the same spelling is
-    // not what it refers to.  Tcl keeps namespaces in their own symbol
-    // space, so falling through on an empty local answer produced *command*
-    // documentation for `namespace exists string` whenever `::string` was
-    // declared in a sibling document — and, because that is a `Some`, the
-    // server returned it and never consulted the cross-document namespace
-    // tier at all.  `None` here means "no
-    // local answer", which is exactly the signal that tier needs.
-    if let Some(cell) =
-        crate::namespace_symbol::namespace_cell_at(source, analysis, line, character)
-    {
-        return crate::namespace_symbol::namespace_hover_text(analysis, &cell).map(Hover::markdown);
-    }
-
     let hover_registry = registry.unwrap_or_else(|| crate::registry_for_dialect_profile(profile));
-    if let Some(name) = crate::test_symbol::test_name_at(analysis, cursor_offset) {
-        return crate::test_symbol::hover_text(source, analysis, Some(hover_registry), name, &[])
-            .map(Hover::markdown);
+    match symbol_hover(source, analysis, hover_registry, line, character) {
+        PositionHover::Answer(hover) => return Some(hover),
+        PositionHover::Abstain => return None,
+        PositionHover::FallThrough => {}
     }
     if let Some(hover) = registry_pattern_format_hover(
         source,
