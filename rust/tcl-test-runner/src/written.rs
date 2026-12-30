@@ -22,8 +22,10 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use tcl_compiler::analyser::Analyser;
-use tcl_lexer::{Lexer, LineIndex, TokenType};
+use tcl_dialect::model::DEFAULT_ENVIRONMENT_ID;
+use tcl_lexer::{Lexer, LexerConfig, LineIndex, TokenType};
 use tcl_registry::DefinedSymbolKind;
+use tcl_registry::model::ingress::resolve_environment;
 
 /// Where a file writes a test, and what it says of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,7 +50,7 @@ impl WrittenTests {
 
     fn of(source: &str) -> Self {
         let index = LineIndex::new(source);
-        let analysis = Analyser::new().analyse(source, tcl_dialect::model::DEFAULT_ENVIRONMENT_ID);
+        let analysis = Analyser::new().analyse(source, DEFAULT_ENVIRONMENT_ID);
         let mut tests = Self::default();
         for symbol in analysis.all_defined_symbols {
             if symbol.kind == DefinedSymbolKind::Test {
@@ -99,7 +101,10 @@ impl NamePattern {
         let quoted = word
             .strip_prefix('"')
             .and_then(|word| word.strip_suffix('"'));
-        let lexer = Lexer::new(quoted.unwrap_or(word));
+        let lexer = Lexer::with_config(
+            quoted.unwrap_or(word),
+            LexerConfig::from_grammar(resolve_environment(DEFAULT_ENVIRONMENT_ID).grammar()),
+        );
         let lexer = if quoted.is_some() {
             lexer.as_quoted_body()
         } else {
