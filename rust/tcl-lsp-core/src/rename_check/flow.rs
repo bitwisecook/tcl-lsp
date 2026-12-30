@@ -174,7 +174,8 @@ impl<'f, 'p> Sources<'f, 'p> {
 /// The words of a definition, and code whose own words are read apart.
 const DEFINING: [ArgRole; 3] = [ArgRole::Name, ArgRole::ParamList, ArgRole::Body];
 
-const WRITTEN: [ArgRole; 3] = [ArgRole::VarWrite, ArgRole::VarCell, ArgRole::LoopVarList];
+pub(super) const WRITTEN: [ArgRole; 3] =
+    [ArgRole::VarWrite, ArgRole::VarCell, ArgRole::LoopVarList];
 
 pub(super) struct Callable<'p> {
     pub(super) name: &'p str,
@@ -247,7 +248,9 @@ pub(super) struct Flow<'p, 'a> {
     /// another name.
     pub(super) words: HashSet<&'p str>,
     pub(super) variables: HashSet<Node>,
-    edges: HashMap<Node, Vec<Node>>,
+    pub(super) edges: HashMap<Node, Vec<Node>>,
+    /// What gets the result of each statement: file, statement.
+    pub(super) results: HashMap<(usize, usize), Node>,
     /// The procedures and methods that a later definition replaces.
     pub(super) replaced: HashSet<Scope>,
     pub(super) replaced_names: HashSet<&'p str>,
@@ -283,6 +286,7 @@ impl<'p, 'a> Flow<'p, 'a> {
             words: HashSet::new(),
             variables: HashSet::new(),
             edges: HashMap::new(),
+            results: HashMap::new(),
             replaced: HashSet::new(),
             replaced_names: HashSet::new(),
             told: Vec::new(),
@@ -536,7 +540,7 @@ impl<'p, 'a> Flow<'p, 'a> {
             .map_or(TOP, |body| (file, body.start()))
     }
 
-    fn variable(&self, scope: Scope, name: &str) -> Node {
+    pub(super) fn variable(&self, scope: Scope, name: &str) -> Node {
         let plain = plain_name(name);
         let is_shared = name.contains("::")
             || self.shared.contains(name)
@@ -757,6 +761,7 @@ impl<'p, 'a> Flow<'p, 'a> {
             if statements[index].definition.is_none() {
                 self.add_statement(&scan, (file, index), &result);
             }
+            self.results.insert((file, index), result.clone());
             results.insert(index, result);
         }
         for (index, statement) in statements.iter().enumerate() {
@@ -997,6 +1002,13 @@ impl<'p, 'a> Flow<'p, 'a> {
         let holds_a_name = gives_a_call || !scan.tells_no_name(statement);
         if holds_a_name {
             self.add_all(&written, std::slice::from_ref(result));
+            // `set v` and `array get v`.
+            for (word, text) in command.texts.iter().enumerate().skip(1) {
+                let name = array_name(text);
+                if has(word, &[ArgRole::VarRead]) && !tcl_compiler::naming::is_dynamic_word(name) {
+                    self.add(self.variable(scope, name), result.clone());
+                }
+            }
             let reflects = traits.contains(Traits::REFLECTS_COMMAND_NAMES);
             if traits.contains(Traits::INTROSPECTS_BY_NAME) && !reflects {
                 self.add(Node::AnyVariable, result.clone());
@@ -1216,7 +1228,7 @@ fn written_method(statement: &Statement) -> Option<(&str, &str, Span)> {
 
 /// Whether the command always ends with an error, so that its texts are a
 /// message.
-fn raises_an_error(registry: &CommandRegistry, head: &str, args: &[&str]) -> bool {
+pub(super) fn raises_an_error(registry: &CommandRegistry, head: &str, args: &[&str]) -> bool {
     // A sentence with a `$` would hide the options before it.
     let options: Vec<&str> = args
         .iter()
@@ -1263,7 +1275,7 @@ fn gives_a_number(expression: &str) -> bool {
     has_operator
 }
 
-fn runs_a_body(scan: &Scan<'_, '_>, statement: &Statement) -> bool {
+pub(super) fn runs_a_body(scan: &Scan<'_, '_>, statement: &Statement) -> bool {
     (1..statement.command.argv.len()).any(|word| scan.has_role(statement, word, &[ArgRole::Body]))
 }
 
