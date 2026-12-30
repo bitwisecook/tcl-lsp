@@ -4419,7 +4419,7 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 ### 18 BIG-IP extraction
 - Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3KsJmN9ovTVGRNyWho
 - State: active
-- Last check-in: 2026-12-30T18:35Z
+- Last check-in: 2026-12-30T22:55Z
 - Synced to rust at: `08636d0f1`
 - Claimed: #3090 (preparation only; the merge hold stands). Also, from the maintainer on 2026-12-24: move the iRule test driver, the `f5-query` CLI and the Distributed Cloud translator to their own repositories. #3591, for 2.2.8. #3231 stays parked until `bigip-control-rs` is complete.
 - Branches & PRs: `claude/tcltest-editors` at `2b616afc0` (tcltest part B, the test panel; on `rust` `1d0d55276`, no PR, joins PR 7). `claude/lone-quotation-mark` at `377acc8fd` (#3591, one commit on `rust` `1d0d55276`, no PR; chunk 06 cherry-picks it). [#3090](https://github.com/bitwisecook/tcl-lsp/pull/3090) at `4f9c19927`, held until 2.2.8 is released. Companions, all merged on 2026-12-24 at the maintainer's request: [bigip-conf-rs#2](https://github.com/bitwisecook/bigip-conf-rs/pull/2), [bigip-irule-testing#2](https://github.com/bitwisecook/bigip-irule-testing/pull/2), [f5-cli#1](https://github.com/bitwisecook/f5-cli/pull/1), [bigip-report#2](https://github.com/bitwisecook/bigip-report/pull/2), and `main` of [f5-xc-rs](https://github.com/bitwisecook/f5-xc-rs). Draft #3023 is superseded by #3090.
@@ -4428,6 +4428,7 @@ STOPPED 2026-12-24T10:34Z: all work pushed
 - Questions:
 - Answers:
 - Notes / handoff: 
+  - 2026-12-30T22:55Z: #3732 replayed on `rust` `a059a8b845`: [table and programs](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/release-2.2.8/3732-replay/18). Can close: #3106 #3143 #3147 #3259 #3260 #3267 #3519 #3530 #3573 #3593 #3615 #3616 #3620 #3621 #3622 #3628 #3634 #3635 #3645 #3647 #3651 #3657 #3663 #3671 #3681 #3683 #3685 #3691. Steward decides: #3625. Open: #2551 #3008 #3093 #3126 #3673 #3677.
   - 2026-12-30T18:35Z: #3727 replayed on `rust` `f3239f129`: [table and programs](https://github.com/bitwisecook/tcl-lsp/tree/codex/audit-checkpoint-166b8926/notes/release-2.2.8/3727-replay/chunk-18). Fixed: #3171 #3250 #3251 #3284 #3404 #3548 #3564 #3575 #3590 #3598 to #3602 #3609 to #3614 #3623 #3656 #3682. #3574: W210 right, its W213 lost (v2.2.7 gives it); steward decides. Open: #3093 #3539 #3592 #3593 #3608 #3675 #3724.
   - 2026-12-30T12:05Z: 2 to 5 repeated on `rust` `e7bc2978d`: nothing worse than on their heads. **Stay open** from 2: #2948 #2978 #2998 #3000 #3008 #3196 #3259 #3260 #3519 #3530 #3539 #3569; 3: #2546 #2940 #2950 #2969 #2982 #3093 #3106 #3126 #3143 (by design) #3147 #3593 #3651; 4: #3095 #3626; 5: #2551 #3656 #3675 #3682 (right in 6) #3691. Already right on `rust` though my table names a later head: #2189 #2999 #3004 #3011 #3016 #3344 #3654 #3655 #3660 #3662 #3666 #3667 #3668 #3670 #3672 #3678 #3686; also #3099 #3125 #3443 #3636 #3637 #3638. Not tested: #3181, #3650 (Windows).
   - 2026-12-30T09:09Z: 6 is right on `a1952c9506` (W210 repeated). 7 is right on `e83d110a17` in a quick replay, #3694 too; #3673, #3675, #3691 still to come. JetBrains in free IDEs (James's yes): `0dc2b93d2e`, taken by chunk 16 for 7. bigip-conf-tree-rs PR 3 merged on James's yes; #3090's final sync can pin its `main`.
