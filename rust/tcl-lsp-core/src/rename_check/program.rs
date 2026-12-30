@@ -371,34 +371,44 @@ fn declared_at(
 }
 
 impl<'a> File<'a> {
+    /// The file with its statements.
+    pub(super) fn read(document: &RenamedDocument<'a>) -> Self {
+        let mut file = Self::alone(document);
+        file.statements = file.read_statements();
+        file
+    }
+
     fn of(documents: &[RenamedDocument<'a>]) -> Vec<Self> {
-        documents
-            .iter()
-            .map(|document| {
-                let index = LineIndex::new(document.source);
-                let offset =
-                    |line, character| byte_offset_at(&index, document.source, line, character);
-                File {
-                    uri: document.uri,
-                    document: Document::new(document.source, document.dialect, document.analysis),
-                    edits: document
-                        .edits
-                        .iter()
-                        .map(|range| {
-                            Span::new(
-                                offset(range.start_line, range.start_character),
-                                offset(range.end_line, range.end_character),
-                            )
-                        })
-                        .collect(),
-                    statements: Vec::new(),
-                }
-            })
-            .collect()
+        documents.iter().map(Self::alone).collect()
+    }
+
+    fn alone(document: &RenamedDocument<'a>) -> Self {
+        let index = LineIndex::new(document.source);
+        let offset = |line, character| byte_offset_at(&index, document.source, line, character);
+        File {
+            uri: document.uri,
+            document: Document::new(document.source, document.dialect, document.analysis),
+            edits: document
+                .edits
+                .iter()
+                .map(|range| {
+                    Span::new(
+                        offset(range.start_line, range.start_character),
+                        offset(range.end_line, range.end_character),
+                    )
+                })
+                .collect(),
+            statements: Vec::new(),
+        }
     }
 }
 
 impl File<'_> {
+    pub(super) fn offset_at(&self, line: u32, character: u32) -> u32 {
+        let source = self.document.source;
+        byte_offset_at(&LineIndex::new(source), source, line, character)
+    }
+
     pub(super) fn is_edited(&self, span: Span) -> bool {
         self.edits
             .iter()

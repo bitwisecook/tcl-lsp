@@ -69,11 +69,17 @@ impl Backend {
         params: &RenameParams,
         index: &WorkspaceIndex,
     ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
+        let uri = &params.text_document_position.text_document.uri;
         let edit = self.rename_edits_in(params, index).await?;
+        if edit.is_none()
+            && let Some(refusal) = self.method_is_removed(params, index).await
+        {
+            return Err(rename_refusal_error(refusal, uri));
+        }
         if let Some(changes) = edit.as_ref().and_then(|edit| edit.changes.as_ref())
             && let Some(refusal) = self.rename_leaves_a_fault(params, changes, index).await
         {
-            return Err(rename_refusal_error(&refusal));
+            return Err(rename_refusal_error(refusal, uri));
         }
         if let Some(changes) = edit.as_ref().and_then(|edit| edit.changes.as_ref())
             && !self.starts_at(params, changes).await
@@ -102,6 +108,22 @@ impl Backend {
         let position = (place.position.line, place.position.character);
         let dialect = tcl_lsp_core::profile_for_dialect(&doc.dialect);
         rename_check::starts_at(&doc.text, dialect, &edits, position)
+    }
+
+    /// Why nothing is there to rename, if the program takes the method away.
+    async fn method_is_removed(
+        &self,
+        params: &RenameParams,
+        index: &WorkspaceIndex,
+    ) -> Option<RenameRefusal> {
+        let place = &params.text_document_position;
+        let doc = self.read_document(&place.text_document.uri).await?;
+        let class_names = WorkspaceClassNames::of(index);
+        let file = self
+            .checked_file(&place.text_document.uri, doc, &class_names, index)
+            .await;
+        let position = (place.position.line, place.position.character);
+        rename_check::removed_method(&file.renamed(&HashMap::new()), position, &params.new_name)
     }
 
     async fn rename_leaves_a_fault(
