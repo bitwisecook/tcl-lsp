@@ -103,6 +103,13 @@ pub(crate) fn pure_bytes(obj: *mut TclObj) -> Option<Vec<u8>> {
     held_bytes(obj).filter(|_| !obj::has_string_rep(obj))
 }
 
+/// [`pure_bytes`] where they are stored.
+pub(crate) fn pure_byte_slice<'a>(obj: *mut TclObj) -> Option<&'a [u8]> {
+    // SAFETY: the type is checked before the payload is read.
+    (obj::obj_type_ptr(obj) == &TCL_BYTE_ARRAY_TYPE && !obj::has_string_rep(obj))
+        .then(|| unsafe { byte_array_ref(obj).bytes.as_slice() })
+}
+
 /// The bytes of a byte array, whether or not it has a string rep.
 pub(crate) fn held_bytes(obj: *mut TclObj) -> Option<Vec<u8>> {
     // SAFETY: the type is checked before the payload is read.

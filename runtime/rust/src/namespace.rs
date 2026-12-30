@@ -34,7 +34,9 @@
 //! on this one resolver (they install redirect/alias `Command`s); the binding
 //! lattice (only `pristine-builtin` inlines) is the AOT side.
 
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 use tcl_cmd_core::alias::AliasTokens;
 use tcl_cmd_core::namespace::TclStringHashOrder;
@@ -110,11 +112,19 @@ pub(crate) struct CommandBinding {
 /// distinct `::N::q` tokens at once.
 #[derive(Default)]
 struct CommandTable {
+    /// Set when the table changes, where an ensemble's members are its commands.
+    changed: Option<Rc<Cell<bool>>>,
     entries: BTreeMap<Vec<u8>, CommandBinding>,
     order: TclStringHashOrder,
 }
 
 impl CommandTable {
+    fn note_change(&self) {
+        if let Some(changed) = &self.changed {
+            changed.set(true);
+        }
+    }
+
     fn get(&self, key: &[u8]) -> Option<&Command> {
         self.entries.get(key).map(|binding| &binding.command)
     }
@@ -143,6 +153,7 @@ impl CommandTable {
     /// re-created at its bucket head, as C's `TclCreateObjCommandInNs` does
     /// when it deletes the old hash entry and creates a fresh one.
     fn insert(&mut self, key: Vec<u8>, command: Command, generation: u64) -> Option<Command> {
+        self.note_change();
         match self.entries.insert(
             key.clone(),
             CommandBinding {
@@ -171,6 +182,7 @@ impl CommandTable {
     /// Remove `key` while preserving the command token generation for a
     /// placement move such as hide/expose.
     fn remove_binding(&mut self, key: &[u8]) -> Option<CommandBinding> {
+        self.note_change();
         let binding = self.entries.remove(key)?;
         self.order.remove(key);
         Some(binding)
@@ -217,6 +229,7 @@ impl CommandTable {
     /// `Tcl_DeleteHashTable` + `Tcl_InitHashTable`: the table returns to Tcl's
     /// four static buckets.
     fn clear(&mut self) {
+        self.note_change();
         self.entries.clear();
         self.order.clear();
     }
@@ -452,6 +465,12 @@ impl Namespaces {
             }
             self.arena[parent].child_order = order;
         }
+    }
+
+    /// Set `changed` from now on when a command of the namespace `ns` is
+    /// created, moved or deleted.
+    pub(crate) fn watch_commands(&mut self, ns: NsId, changed: &Rc<Cell<bool>>) {
+        self.arena[ns].commands.changed = Some(Rc::clone(changed));
     }
 
     /// Register `command` under `name` (possibly qualified), creating any
@@ -1024,20 +1043,6 @@ impl Namespaces {
             Some(id) => id,
             None => self.ensure_child(ns, part),
         }
-    }
-
-    /// Create the namespace owned by a command at `name` under the exact
-    /// namespace token that receives the command binding. During synchronous
-    /// namespace teardown that may be a detached dying token; TclOO objects
-    /// created by a delete trace must join that generation and its fixed-point
-    /// sweep, not recreate the visible qualifier chain.
-    pub(crate) fn ensure_command_owned_namespace(&mut self, current: NsId, name: &[u8]) -> NsId {
-        let home = self.command_home_ns(current, name);
-        let tail = tcl_syntax::naming::written_command_tail(name);
-        if tail.is_empty() {
-            return home;
-        }
-        self.ensure_child(home, tail)
     }
 
     /// Find (creating if needed) the namespace named `qualified`, rooted at

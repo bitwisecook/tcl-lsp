@@ -26,7 +26,7 @@
 //! callbacks) exactly as C Tcl's shared-C-stack, different-`Tcl_Interp*`
 //! model does.
 
-mod held_list;
+mod held_value;
 mod object_vars;
 
 use std::cell::RefCell;
@@ -467,6 +467,13 @@ pub struct Vm {
     chan_counter: u32,
     /// The argument-count error now unwinding, until a command logs it.
     pub(crate) arity_error: Option<Box<tcl_registry::usage::ArityError>>,
+    /// Whether a member command of a shipped ensemble has been replaced,
+    /// removed or added since this VM was made ([`Self::member_is_shipped`]
+    /// tells which).
+    members_changed: bool,
+    /// Whether an embedder's whitelist has narrowed the command table: an
+    /// ensemble it kept works without its member commands.
+    pub(crate) members_withheld: bool,
     /// The rewrites, outermost first, that made the command to dispatch next.
     pub(crate) rewrites: Vec<crate::arity::Rewrite>,
     /// The event loop is shared by the interpreter tree. Each callback records
@@ -2296,6 +2303,8 @@ impl Vm {
             standard_channels,
             chan_counter: 2,
             arity_error: None,
+            members_changed: false,
+            members_withheld: false,
             rewrites: Vec::new(),
             events: crate::cmd_event::EventQueue::new(0),
             system_encoding,
@@ -3373,6 +3382,11 @@ impl Vm {
         if let Some(Command::Ensemble(token)) = self.commands.get(&key) {
             self.shipped_ensemble_identity(token, None)?;
         }
+        if let Some(identity) = self.builtin_identity_for_key(&key)
+            && self.member_needs_dispatch(&identity, None)
+        {
+            return None;
+        }
         let generation = *self.visible_command_generation(&key)?;
         self.guarded_commands
             .attested
@@ -4110,6 +4124,28 @@ impl Vm {
             .entry(token.config().namespace)
             .or_default()
             .push(Rc::downgrade(token));
+    }
+
+    /// Where `namespace` is that of a shipped ensemble which a builtin stands
+    /// in for, make the builtin the ensemble that goes with it.
+    fn adopt_ensemble_of(&mut self, namespace: NsId) {
+        let path = self.ns_path(namespace);
+        let [tcl, name] = path.as_slice() else {
+            return;
+        };
+        if tcl != "tcl" || tcl_registry::shipped_ensembles::shipped_ensemble_name(name).is_none() {
+            return;
+        }
+        let key = self.commands.iter().find_map(|(key, command)| {
+            (matches!(command, Command::Builtin(_))
+                && self.builtin_identity_for_key(key).as_ref() == Some(name))
+            .then(|| format!("::{key}"))
+        });
+        if let Some(written) = key
+            && let Some(token) = crate::cmd_ensemble::find(self, &written)
+        {
+            self.adopt_shipped_ensemble(&written, &token);
+        }
     }
 
     pub(crate) fn registered_command_entries(&self) -> Vec<(String, String)> {
@@ -5426,17 +5462,34 @@ impl Vm {
         })
     }
 
-    /// Whether the builtin bound at `key` is an embedder's handler
-    /// ([`Self::register_guarded_builtin`]) and not one this VM registered.
-    /// The ensemble that C has where this has the builtin `name`, when an
-    /// execution trace sees the member command that `args` call.
-    pub(crate) fn traced_ensemble(
+    /// Whether this VM's own ensemble stands in for the member command at
+    /// `key`: one that loads a script, or that the embedder's whitelist took.
+    fn ensemble_stands_in(&self, key: &str) -> bool {
+        match self.commands.get(key) {
+            Some(Command::Proc(def)) => {
+                tcl_registry::shipped_ensembles::loads_clock_script(key, &def.body_src.to_str())
+            }
+            Some(_) => false,
+            None => self.members_withheld,
+        }
+    }
+
+    /// Whether the member command at `key` is still the one this VM registered.
+    fn member_is_shipped(&self, key: &str) -> bool {
+        self.builtin_identity_for_key(key)
+            .is_some_and(|identity| identity.trim_start_matches("::") == key)
+    }
+
+    /// The ensemble that C has where this has the builtin `name`, when the
+    /// member command that `args` call is another one now or has an execution
+    /// trace to see the call.
+    pub(crate) fn dispatched_ensemble(
         &self,
         name: &str,
         args: &[Value],
     ) -> Option<Rc<crate::cmd_ensemble::Token>> {
         let stepping = self.step_scopes_can_fire();
-        if !stepping && self.exec_traces.is_empty() {
+        if !stepping && self.exec_traces.is_empty() && !self.members_changed {
             return None;
         }
         let ensemble = crate::cmd_ensemble::find(self, name)?;
@@ -5447,28 +5500,40 @@ impl Vm {
             tcl_cmd_core::ensemble::resolve_subcommand(&members, word.as_bytes(), config.prefixes)?;
         let target = config.map[index].1.first()?.to_str();
         let key = target.trim_start_matches("::");
-        let runs = matches!(
-            self.commands.get(key),
-            Some(Command::Builtin(_) | Command::Native(_))
-        );
-        (runs && (stepping || self.command_has_execution_trace(&CommandSidecarKey::visible(key))))
-            .then_some(ensemble)
+        // `info object` and `info class` have no member command here.
+        if !key.starts_with("tcl::") {
+            return None;
+        }
+        let dispatched = !self.ensemble_stands_in(key)
+            && (stepping
+                || !self.member_is_shipped(key)
+                || self.command_has_execution_trace(&CommandSidecarKey::visible(key)));
+        dispatched.then_some(ensemble)
     }
 
-    /// Whether a member command of the builtin `ensemble` has an execution
-    /// trace: the one the word `member` can name, or any.
-    fn member_has_execution_trace(&self, ensemble: &str, member: Option<&str>) -> bool {
-        !self.exec_traces.is_empty()
-            && tcl_registry::shipped_ensembles::shipped_ensemble_members(ensemble).any(
-                |(name, target)| {
-                    member.is_none_or(|word| name.starts_with(word))
-                        && self.command_has_execution_trace(&CommandSidecarKey::visible(
-                            target.trim_start_matches("::"),
-                        ))
-                },
-            )
+    /// Whether a member command of the builtin `ensemble` is another one now
+    /// or has an execution trace: the one the word `member` can name, or any.
+    fn member_needs_dispatch(&self, ensemble: &str, member: Option<&str>) -> bool {
+        use tcl_registry::shipped_ensembles::{member_command_exists, shipped_ensemble_members};
+        if self.exec_traces.is_empty() && !self.members_changed {
+            return false;
+        }
+        shipped_ensemble_members(ensemble)
+            .filter(|(name, target)| {
+                member.is_none_or(|word| name.starts_with(word))
+                    && member_command_exists(target, self.runtime_version)
+            })
+            .map(|(_, target)| target.trim_start_matches("::"))
+            .any(|key| {
+                key.starts_with("tcl::")
+                    && !self.ensemble_stands_in(key)
+                    && (!self.member_is_shipped(key)
+                        || self.command_has_execution_trace(&CommandSidecarKey::visible(key)))
+            })
     }
 
+    /// Whether the builtin bound at `key` is an embedder's handler
+    /// ([`Self::register_guarded_builtin`]) and not one this VM registered.
     fn is_host_builtin(&self, key: &str) -> bool {
         self.visible_command_generation(key)
             .is_some_and(|generation| self.guarded_commands.host.contains(generation))
@@ -5584,10 +5649,8 @@ impl Vm {
                         && self
                             .builtin_identity_for_key(&key)
                             .is_some_and(|found| found == binding.identity)
-                        && !self.member_has_execution_trace(
-                            &binding.identity,
-                            binding.member.as_deref(),
-                        );
+                        && !self
+                            .member_needs_dispatch(&binding.identity, binding.member.as_deref());
                 }
                 Some(Command::Ensemble(token)) => {
                     return self.shipped_ensemble_identity(token, binding.member.as_deref())
@@ -7082,6 +7145,8 @@ impl Vm {
     /// remain optimised when those identities still match (including after a
     /// rename is reversed) and deoptimise only when they do not.
     fn invalidate_compiled_command_semantics_for_key(&mut self, key: &str) {
+        self.members_changed |= self.command_semantics.get() == CommandSemantics::Tracking
+            && tcl_registry::shipped_ensembles::split_member_command(key).is_some();
         self.record_table_change(key);
         self.invalidate_compiled_command_semantics();
     }
@@ -8689,6 +8754,16 @@ impl Vm {
         self.set_visible_builtin_identity(key, identity);
     }
 
+    /// Whether the interpreter's release has the object command `key`: a
+    /// script's own always exists, an engine-installed one is dated.
+    pub(crate) fn release_has_object(&self, key: &str) -> bool {
+        let Some(identity) = self.registry_object_roots.get(key) else {
+            return true;
+        };
+        tcl_cmd_core::tcloo_define::command_exists(identity, self.runtime_version)
+            && self.profile_admits_registry_builtin(identity)
+    }
+
     /// Record `key` as an engine-installed `TclOO` root object command, so the
     /// release-availability gate treats it like a builtin (see
     /// [`InterpState::registry_object_roots`]).
@@ -8874,6 +8949,7 @@ impl Vm {
     /// the delete callback: a callback-created token is pushed there and is
     /// therefore the next head, ahead of every older token.
     fn retire_namespace_owned_ensembles(&mut self, namespace: NsId) {
+        self.adopt_ensemble_of(namespace);
         loop {
             let mut remove_entry = false;
             let token = self
@@ -12041,6 +12117,29 @@ impl Vm {
         }
     }
 
+    /// Unbind the variables of a gone object from the method frames `ids` where
+    /// the body has no compiled local for them: C looks those up again.
+    pub(crate) fn drop_tcloo_instance_links(&mut self, ids: &[u64]) {
+        let InterpState {
+            frames, var_arena, ..
+        } = &mut **self;
+        let mut dropped = Vec::new();
+        for frame in frames.iter_mut().filter(|frame| ids.contains(&frame.id)) {
+            frame.locals.retain(|_, raw| {
+                let origin = var_arena.get(*raw).map(crate::vars::VarCell::link_origin);
+                let gone = origin == Some(FrameLinkOrigin::TclOoInstance);
+                if gone {
+                    dropped.push(*raw);
+                }
+                !gone
+            });
+        }
+        for raw in dropped {
+            self.purge_variable_cell(raw);
+            self.var_arena.unbind(raw);
+        }
+    }
+
     /// Push a non-proc call frame for a `namespace eval`/`inscope` body running
     /// in namespace `ns` (canonical, no leading `::`). Like a proc call this is a
     /// real frame — `info level` counts it and `uplevel`/`upvar` can target it —
@@ -14804,6 +14903,14 @@ impl Vm {
         }
         self.error_stack
             .restart_inner(Value::string("INNER"), context);
+    }
+
+    /// Forget the error so far: a compiled command's instruction `inner`
+    /// raised the one that replaces it.
+    pub(crate) fn restart_error(&mut self, inner: &str) {
+        self.error_info = None;
+        self.error_logged = ErrorLogged::No;
+        self.error_stack_restart_with_inner(Value::string(inner));
     }
 
     /// Return the last TIP 348 stack as a Tcl list value.

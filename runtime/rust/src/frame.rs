@@ -978,6 +978,19 @@ impl VarTable {
         }
     }
 
+    /// Drop the link `name`, whose target stays.
+    fn drop_link(&mut self, name: &[u8]) {
+        let Some(&slot) = self.slots.get(name) else {
+            return;
+        };
+        let cell = &mut self.cells[slot];
+        if let Some(Var::Link(_)) = &cell.var {
+            cell.var = None;
+            cell.hold = None;
+            cell.link_origin = FrameLinkOrigin::Ordinary;
+        }
+    }
+
     /// Whether `name` is an array variable here (the `set a` array-vs-scalar
     /// diagnostic; `array exists`).
     pub(crate) fn is_array(&self, name: &[u8]) -> bool {
@@ -1443,6 +1456,26 @@ impl FrameStack {
                     .collect()
             })
             .unwrap_or_default()
+    }
+
+    /// The procedure body that the frame at `index` activates.
+    pub(crate) fn unit_at(&self, index: usize) -> Option<Rc<crate::compiled_locals::ProcUnit>> {
+        self.frames.get(index)?.unit.clone()
+    }
+
+    /// The names of the automatic `TclOO` instance links of the frame at
+    /// `index`.
+    pub(crate) fn tcloo_instance_names_at(&self, index: usize) -> Vec<Vec<u8>> {
+        let table = self.frames.get(index).map(|frame| &frame.table);
+        let links = table.map_or_else(Vec::new, VarTable::tcloo_instance_links);
+        links.into_iter().map(|(name, _)| name.to_vec()).collect()
+    }
+
+    /// Drop the link `name` of the frame at `index`.
+    pub(crate) fn drop_link_at(&mut self, index: usize, name: &[u8]) {
+        if let Some(frame) = self.frames.get_mut(index) {
+            frame.table.drop_link(name);
+        }
     }
 
     /// Automatic `TclOO` instance links in the active method frame.

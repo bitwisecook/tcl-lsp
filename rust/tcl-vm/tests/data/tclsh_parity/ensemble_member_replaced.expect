@@ -1,0 +1,5612 @@
+==== 8.4 file ====
+none
+==== 8.4 stdin ====
+none
+==== 8.5 file ====
+== before
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::length
+string length abc: 1 invalid command name "::tcl::string::length"
+body: 1 invalid command name "::tcl::string::length"
+abbr: 1 invalid command name "::tcl::string::length"
+sub: 1 invalid command name "::tcl::string::length"
+ex: 1 invalid command name "::tcl::string::length"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old string"
+== replaced string::length
+string length abc: 0 mine:1
+body: 0 mine:1
+abbr: 0 mine:1
+sub: 0 mine:1
+ex: 1 can't use non-numeric string as operand of "+"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::length
+string length abc: 1 invalid command name "::tcl::string::length"
+body: 1 invalid command name "::tcl::string::length"
+abbr: 1 invalid command name "::tcl::string::length"
+sub: 1 invalid command name "::tcl::string::length"
+ex: 1 invalid command name "::tcl::string::length"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::length
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 1 invalid command name "::tcl::info::exists"
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old varName"
+== replaced info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 mine:1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 1 invalid command name "::tcl::info::exists"
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 1 invalid command name "::tcl::dict::get"
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old dictionary ?key key ...?"
+== replaced dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 mine:2
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 1 invalid command name "::tcl::dict::get"
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 invalid command name "::tcl::dict::set"
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old varName key ?key ...? value"
+== replaced dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 can't read "d": no such variable
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 invalid command name "::tcl::dict::set"
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+no array::exists
+no namespace::current
+== renamed string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 1 invalid command name "::tcl::string::map"
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old ?-nocase? charMap string"
+== replaced string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 mine:2
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 1 invalid command name "::tcl::string::map"
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 1 invalid command name "::tcl::string::toupper"
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old string ?first? ?last?"
+== replaced string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 mine:1
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 1 invalid command name "::tcl::string::toupper"
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+no file::join
+no binary::format
+no namespace::eval
+== alias member
+string length abc: 0 ABC
+body: 0 ABC
+abbr: 0 ABC
+sub: 0 ABC
+ex: 1 can't use non-numeric string as operand of "+"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== swapped
+ABab
+== clock
+==== 8.5 stdin ====
+== before
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::length
+string length abc: 1 invalid command name "::tcl::string::length"
+body: 1 invalid command name "::tcl::string::length"
+abbr: 1 invalid command name "::tcl::string::length"
+sub: 1 invalid command name "::tcl::string::length"
+ex: 1 invalid command name "::tcl::string::length"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old string"
+== replaced string::length
+string length abc: 0 mine:1
+body: 0 mine:1
+abbr: 0 mine:1
+sub: 0 mine:1
+ex: 1 can't use non-numeric string as operand of "+"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::length
+string length abc: 1 invalid command name "::tcl::string::length"
+body: 1 invalid command name "::tcl::string::length"
+abbr: 1 invalid command name "::tcl::string::length"
+sub: 1 invalid command name "::tcl::string::length"
+ex: 1 invalid command name "::tcl::string::length"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::length
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 1 invalid command name "::tcl::info::exists"
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old varName"
+== replaced info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 mine:1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 1 invalid command name "::tcl::info::exists"
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 1 invalid command name "::tcl::dict::get"
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old dictionary ?key key ...?"
+== replaced dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 mine:2
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 1 invalid command name "::tcl::dict::get"
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 invalid command name "::tcl::dict::set"
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old varName key ?key ...? value"
+== replaced dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 can't read "d": no such variable
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 invalid command name "::tcl::dict::set"
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+no array::exists
+no namespace::current
+== renamed string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 1 invalid command name "::tcl::string::map"
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old ?-nocase? charMap string"
+== replaced string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 mine:2
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 1 invalid command name "::tcl::string::map"
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 1 invalid command name "::tcl::string::toupper"
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old string ?first? ?last?"
+== replaced string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 mine:1
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 1 invalid command name "::tcl::string::toupper"
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+no file::join
+no binary::format
+no namespace::eval
+== alias member
+string length abc: 0 ABC
+body: 0 ABC
+abbr: 0 ABC
+sub: 0 ABC
+ex: 1 can't use non-numeric string as operand of "+"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== swapped
+ABab
+== clock
+==== 8.6 file ====
+== before
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::length
+string length abc: 1 invalid command name "::tcl::string::length"
+body: 1 invalid command name "::tcl::string::length"
+abbr: 1 invalid command name "::tcl::string::length"
+sub: 1 invalid command name "::tcl::string::length"
+ex: 1 invalid command name "::tcl::string::length"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old string"
+== replaced string::length
+string length abc: 0 mine:1
+body: 0 mine:1
+abbr: 0 mine:1
+sub: 0 mine:1
+ex: 1 can't use non-numeric string as operand of "+"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::length
+string length abc: 1 invalid command name "::tcl::string::length"
+body: 1 invalid command name "::tcl::string::length"
+abbr: 1 invalid command name "::tcl::string::length"
+sub: 1 invalid command name "::tcl::string::length"
+ex: 1 invalid command name "::tcl::string::length"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::length
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 1 invalid command name "::tcl::info::exists"
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old varName"
+== replaced info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 mine:1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 1 invalid command name "::tcl::info::exists"
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 1 invalid command name "::tcl::dict::get"
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old dictionary ?key ...?"
+== replaced dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 mine:2
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 1 invalid command name "::tcl::dict::get"
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 invalid command name "::tcl::dict::set"
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old dictVarName key ?key ...? value"
+== replaced dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 can't read "d": no such variable
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 invalid command name "::tcl::dict::set"
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 1 invalid command name "::tcl::array::exists"
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old arrayName"
+== replaced array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 mine:1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 1 invalid command name "::tcl::array::exists"
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 1 invalid command name "::tcl::namespace::current"
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 0 ::
+== replaced namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 mine:0
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 1 invalid command name "::tcl::namespace::current"
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 1 invalid command name "::tcl::string::map"
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old ?-nocase? charMap string"
+== replaced string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 mine:2
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 1 invalid command name "::tcl::string::map"
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 1 invalid command name "::tcl::string::toupper"
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old string ?first? ?last?"
+== replaced string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 mine:1
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 1 invalid command name "::tcl::string::toupper"
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 1 invalid command name "::tcl::file::join"
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old name ?name ...?"
+== replaced file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 mine:2
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 1 invalid command name "::tcl::file::join"
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 1 invalid command name "::tcl::binary::format"
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old formatString ?arg ...?"
+== replaced binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 mine:2
+namespace eval :: {set ::z 1}: 0 1
+== deleted binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 1 invalid command name "::tcl::binary::format"
+namespace eval :: {set ::z 1}: 0 1
+== restored binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 1 invalid command name "::tcl::namespace::eval"
+origin: 0 ::old
+old: 1 wrong # args: should be "old name arg ?arg...?"
+== replaced namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 mine:2
+== deleted namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 1 invalid command name "::tcl::namespace::eval"
+== restored namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== alias member
+string length abc: 0 ABC
+body: 0 ABC
+abbr: 0 ABC
+sub: 0 ABC
+ex: 1 can't use non-numeric string as operand of "+"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== swapped
+ABab
+1
+::oo::object
+== clock
+clock: 1 invalid command name "::tcl::clock::seconds"
+now: 1 invalid command name "::tcl::clock::seconds"
+clock: 0 mine 
+now: 0 mine 
+format: 0 mine 5
+==== 8.6 stdin ====
+== before
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::length
+string length abc: 1 invalid command name "::tcl::string::length"
+body: 1 invalid command name "::tcl::string::length"
+abbr: 1 invalid command name "::tcl::string::length"
+sub: 1 invalid command name "::tcl::string::length"
+ex: 1 invalid command name "::tcl::string::length"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old string"
+== replaced string::length
+string length abc: 0 mine:1
+body: 0 mine:1
+abbr: 0 mine:1
+sub: 0 mine:1
+ex: 1 can't use non-numeric string as operand of "+"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::length
+string length abc: 1 invalid command name "::tcl::string::length"
+body: 1 invalid command name "::tcl::string::length"
+abbr: 1 invalid command name "::tcl::string::length"
+sub: 1 invalid command name "::tcl::string::length"
+ex: 1 invalid command name "::tcl::string::length"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::length
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 1 invalid command name "::tcl::info::exists"
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old varName"
+== replaced info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 mine:1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 1 invalid command name "::tcl::info::exists"
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 1 invalid command name "::tcl::dict::get"
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old dictionary ?key ...?"
+== replaced dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 mine:2
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 1 invalid command name "::tcl::dict::get"
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 invalid command name "::tcl::dict::set"
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old dictVarName key ?key ...? value"
+== replaced dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 can't read "d": no such variable
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 invalid command name "::tcl::dict::set"
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 1 invalid command name "::tcl::array::exists"
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old arrayName"
+== replaced array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 mine:1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 1 invalid command name "::tcl::array::exists"
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 1 invalid command name "::tcl::namespace::current"
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 0 ::
+== replaced namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 mine:0
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 1 invalid command name "::tcl::namespace::current"
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 1 invalid command name "::tcl::string::map"
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old ?-nocase? charMap string"
+== replaced string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 mine:2
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 1 invalid command name "::tcl::string::map"
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 1 invalid command name "::tcl::string::toupper"
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old string ?first? ?last?"
+== replaced string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 mine:1
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 1 invalid command name "::tcl::string::toupper"
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 1 invalid command name "::tcl::file::join"
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old name ?name ...?"
+== replaced file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 mine:2
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 1 invalid command name "::tcl::file::join"
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 1 invalid command name "::tcl::binary::format"
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old formatString ?arg ...?"
+== replaced binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 mine:2
+namespace eval :: {set ::z 1}: 0 1
+== deleted binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 1 invalid command name "::tcl::binary::format"
+namespace eval :: {set ::z 1}: 0 1
+== restored binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 1 invalid command name "::tcl::namespace::eval"
+origin: 0 ::old
+old: 1 wrong # args: should be "old name arg ?arg...?"
+== replaced namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 mine:2
+== deleted namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 1 invalid command name "::tcl::namespace::eval"
+== restored namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== alias member
+string length abc: 0 ABC
+body: 0 ABC
+abbr: 0 ABC
+sub: 0 ABC
+ex: 1 can't use non-numeric string as operand of "+"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== swapped
+ABab
+1
+::oo::object
+== clock
+clock: 1 invalid command name "::tcl::clock::seconds"
+now: 1 invalid command name "::tcl::clock::seconds"
+clock: 0 mine 
+now: 0 mine 
+format: 0 mine 5
+==== 9.0 file ====
+== before
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::length
+string length abc: 1 invalid command name "::tcl::string::length"
+body: 1 invalid command name "::tcl::string::length"
+abbr: 1 invalid command name "::tcl::string::length"
+sub: 1 invalid command name "::tcl::string::length"
+ex: 1 invalid command name "::tcl::string::length"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old string"
+== replaced string::length
+string length abc: 0 mine:1
+body: 0 mine:1
+abbr: 0 mine:1
+sub: 0 mine:1
+ex: 1 cannot use non-numeric string "mine:1" as left operand of "+"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::length
+string length abc: 1 invalid command name "::tcl::string::length"
+body: 1 invalid command name "::tcl::string::length"
+abbr: 1 invalid command name "::tcl::string::length"
+sub: 1 invalid command name "::tcl::string::length"
+ex: 1 invalid command name "::tcl::string::length"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::length
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 1 invalid command name "::tcl::info::exists"
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old varName"
+== replaced info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 mine:1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 1 invalid command name "::tcl::info::exists"
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 1 invalid command name "::tcl::dict::get"
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old dictionary ?key ...?"
+== replaced dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 mine:2
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 1 invalid command name "::tcl::dict::get"
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 invalid command name "::tcl::dict::set"
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old dictVarName key ?key ...? value"
+== replaced dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 can't read "d": no such variable
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 invalid command name "::tcl::dict::set"
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 1 invalid command name "::tcl::array::exists"
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old arrayName"
+== replaced array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 mine:1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 1 invalid command name "::tcl::array::exists"
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 1 invalid command name "::tcl::namespace::current"
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 0 ::
+== replaced namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 mine:0
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 1 invalid command name "::tcl::namespace::current"
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 1 invalid command name "::tcl::string::map"
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old ?-nocase? charMap string"
+== replaced string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 mine:2
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 1 invalid command name "::tcl::string::map"
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 1 invalid command name "::tcl::string::toupper"
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old string ?first? ?last?"
+== replaced string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 mine:1
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 1 invalid command name "::tcl::string::toupper"
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 1 invalid command name "::tcl::file::join"
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old name ?name ...?"
+== replaced file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 mine:2
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 1 invalid command name "::tcl::file::join"
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 1 invalid command name "::tcl::binary::format"
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old formatString ?arg ...?"
+== replaced binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 mine:2
+namespace eval :: {set ::z 1}: 0 1
+== deleted binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 1 invalid command name "::tcl::binary::format"
+namespace eval :: {set ::z 1}: 0 1
+== restored binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 1 invalid command name "::tcl::namespace::eval"
+origin: 0 ::old
+old: 1 wrong # args: should be "old name arg ?arg...?"
+== replaced namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 mine:2
+== deleted namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 1 invalid command name "::tcl::namespace::eval"
+== restored namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== alias member
+string length abc: 0 ABC
+body: 0 ABC
+abbr: 0 ABC
+sub: 0 ABC
+ex: 1 cannot use non-numeric string "ABC" as left operand of "+"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== swapped
+ABab
+1
+::oo::object
+== clock
+clock: 1 invalid command name "::tcl::clock::seconds"
+now: 1 invalid command name "::tcl::clock::seconds"
+clock: 0 mine 
+now: 0 mine 
+format: 0 mine 5
+==== 9.0 stdin ====
+== before
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::length
+string length abc: 1 invalid command name "::tcl::string::length"
+body: 1 invalid command name "::tcl::string::length"
+abbr: 1 invalid command name "::tcl::string::length"
+sub: 1 invalid command name "::tcl::string::length"
+ex: 1 invalid command name "::tcl::string::length"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old string"
+== replaced string::length
+string length abc: 0 mine:1
+body: 0 mine:1
+abbr: 0 mine:1
+sub: 0 mine:1
+ex: 1 cannot use non-numeric string "mine:1" as left operand of "+"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::length
+string length abc: 1 invalid command name "::tcl::string::length"
+body: 1 invalid command name "::tcl::string::length"
+abbr: 1 invalid command name "::tcl::string::length"
+sub: 1 invalid command name "::tcl::string::length"
+ex: 1 invalid command name "::tcl::string::length"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::length
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 1 invalid command name "::tcl::info::exists"
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old varName"
+== replaced info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 mine:1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 1 invalid command name "::tcl::info::exists"
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 1 invalid command name "::tcl::dict::get"
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old dictionary ?key ...?"
+== replaced dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 mine:2
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 1 invalid command name "::tcl::dict::get"
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 invalid command name "::tcl::dict::set"
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old dictVarName key ?key ...? value"
+== replaced dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 can't read "d": no such variable
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 invalid command name "::tcl::dict::set"
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 1 invalid command name "::tcl::array::exists"
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old arrayName"
+== replaced array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 mine:1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 1 invalid command name "::tcl::array::exists"
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 1 invalid command name "::tcl::namespace::current"
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 0 ::
+== replaced namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 mine:0
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 1 invalid command name "::tcl::namespace::current"
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 1 invalid command name "::tcl::string::map"
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old ?-nocase? charMap string"
+== replaced string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 mine:2
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 1 invalid command name "::tcl::string::map"
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 1 invalid command name "::tcl::string::toupper"
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old string ?first? ?last?"
+== replaced string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 mine:1
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 1 invalid command name "::tcl::string::toupper"
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 1 invalid command name "::tcl::file::join"
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old name ?name ...?"
+== replaced file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 mine:2
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 1 invalid command name "::tcl::file::join"
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 1 invalid command name "::tcl::binary::format"
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old formatString ?arg ...?"
+== replaced binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 mine:2
+namespace eval :: {set ::z 1}: 0 1
+== deleted binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 1 invalid command name "::tcl::binary::format"
+namespace eval :: {set ::z 1}: 0 1
+== restored binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 1 invalid command name "::tcl::namespace::eval"
+origin: 0 ::old
+old: 1 wrong # args: should be "old name arg ?arg...?"
+== replaced namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 mine:2
+== deleted namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 1 invalid command name "::tcl::namespace::eval"
+== restored namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== alias member
+string length abc: 0 ABC
+body: 0 ABC
+abbr: 0 ABC
+sub: 0 ABC
+ex: 1 cannot use non-numeric string "ABC" as left operand of "+"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== swapped
+ABab
+1
+::oo::object
+== clock
+clock: 1 invalid command name "::tcl::clock::seconds"
+now: 1 invalid command name "::tcl::clock::seconds"
+clock: 0 mine 
+now: 0 mine 
+format: 0 mine 5
+==== 9.1 file ====
+== before
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::length
+string length abc: 1 invalid command name "::tcl::string::length"
+body: 1 invalid command name "::tcl::string::length"
+abbr: 1 invalid command name "::tcl::string::length"
+sub: 1 invalid command name "::tcl::string::length"
+ex: 1 invalid command name "::tcl::string::length"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old string"
+== replaced string::length
+string length abc: 0 mine:1
+body: 0 mine:1
+abbr: 0 mine:1
+sub: 0 mine:1
+ex: 1 cannot use non-numeric string "mine:1" as left operand of "+"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::length
+string length abc: 1 invalid command name "::tcl::string::length"
+body: 1 invalid command name "::tcl::string::length"
+abbr: 1 invalid command name "::tcl::string::length"
+sub: 1 invalid command name "::tcl::string::length"
+ex: 1 invalid command name "::tcl::string::length"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::length
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 1 invalid command name "::tcl::info::exists"
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old varName"
+== replaced info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 mine:1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 1 invalid command name "::tcl::info::exists"
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 1 invalid command name "::tcl::dict::get"
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old dictionary ?key ...?"
+== replaced dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 mine:2
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 1 invalid command name "::tcl::dict::get"
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 invalid command name "::tcl::dict::set"
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old dictVarName key ?key ...? value"
+== replaced dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 can't read "d": no such variable
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 invalid command name "::tcl::dict::set"
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 1 invalid command name "::tcl::array::exists"
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old arrayName"
+== replaced array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 mine:1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 1 invalid command name "::tcl::array::exists"
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 1 invalid command name "::tcl::namespace::current"
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 0 ::
+== replaced namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 mine:0
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 1 invalid command name "::tcl::namespace::current"
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 1 invalid command name "::tcl::string::map"
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old ?-nocase? charMap string"
+== replaced string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 mine:2
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 1 invalid command name "::tcl::string::map"
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 1 invalid command name "::tcl::string::toupper"
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old string ?first? ?last?"
+== replaced string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 mine:1
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 1 invalid command name "::tcl::string::toupper"
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 1 invalid command name "::tcl::file::join"
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old name ?name ...?"
+== replaced file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 mine:2
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 1 invalid command name "::tcl::file::join"
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 1 invalid command name "::tcl::binary::format"
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old formatString ?arg ...?"
+== replaced binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 mine:2
+namespace eval :: {set ::z 1}: 0 1
+== deleted binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 1 invalid command name "::tcl::binary::format"
+namespace eval :: {set ::z 1}: 0 1
+== restored binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 1 invalid command name "::tcl::namespace::eval"
+origin: 0 ::old
+old: 1 wrong # args: should be "old name arg ?arg...?"
+== replaced namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 mine:2
+== deleted namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 1 invalid command name "::tcl::namespace::eval"
+== restored namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== alias member
+string length abc: 0 ABC
+body: 0 ABC
+abbr: 0 ABC
+sub: 0 ABC
+ex: 1 cannot use non-numeric string "ABC" as left operand of "+"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== swapped
+ABab
+1
+::oo::object
+== clock
+clock: 1 invalid command name "::tcl::clock::seconds"
+now: 1 invalid command name "::tcl::clock::seconds"
+clock: 0 mine 
+now: 0 mine 
+format: 0 mine 5
+==== 9.1 stdin ====
+== before
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::length
+string length abc: 1 invalid command name "::tcl::string::length"
+body: 1 invalid command name "::tcl::string::length"
+abbr: 1 invalid command name "::tcl::string::length"
+sub: 1 invalid command name "::tcl::string::length"
+ex: 1 invalid command name "::tcl::string::length"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old string"
+== replaced string::length
+string length abc: 0 mine:1
+body: 0 mine:1
+abbr: 0 mine:1
+sub: 0 mine:1
+ex: 1 cannot use non-numeric string "mine:1" as left operand of "+"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::length
+string length abc: 1 invalid command name "::tcl::string::length"
+body: 1 invalid command name "::tcl::string::length"
+abbr: 1 invalid command name "::tcl::string::length"
+sub: 1 invalid command name "::tcl::string::length"
+ex: 1 invalid command name "::tcl::string::length"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::length
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 1 invalid command name "::tcl::info::exists"
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old varName"
+== replaced info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 mine:1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 1 invalid command name "::tcl::info::exists"
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored info::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 1 invalid command name "::tcl::dict::get"
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old dictionary ?key ...?"
+== replaced dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 mine:2
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 1 invalid command name "::tcl::dict::get"
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored dict::get
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 invalid command name "::tcl::dict::set"
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old dictVarName key ?key ...? value"
+== replaced dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 can't read "d": no such variable
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 1 invalid command name "::tcl::dict::set"
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored dict::set
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 1 invalid command name "::tcl::array::exists"
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old arrayName"
+== replaced array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 mine:1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 1 invalid command name "::tcl::array::exists"
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored array::exists
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 1 invalid command name "::tcl::namespace::current"
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 0 ::
+== replaced namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 mine:0
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 1 invalid command name "::tcl::namespace::current"
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored namespace::current
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 1 invalid command name "::tcl::string::map"
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old ?-nocase? charMap string"
+== replaced string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 mine:2
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 1 invalid command name "::tcl::string::map"
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::map
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 1 invalid command name "::tcl::string::toupper"
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old string ?first? ?last?"
+== replaced string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 mine:1
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 1 invalid command name "::tcl::string::toupper"
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored string::toupper
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 1 invalid command name "::tcl::file::join"
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old name ?name ...?"
+== replaced file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 mine:2
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== deleted file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 1 invalid command name "::tcl::file::join"
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== restored file::join
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 1 invalid command name "::tcl::binary::format"
+namespace eval :: {set ::z 1}: 0 1
+origin: 0 ::old
+old: 1 wrong # args: should be "old formatString ?arg ...?"
+== replaced binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 mine:2
+namespace eval :: {set ::z 1}: 0 1
+== deleted binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 1 invalid command name "::tcl::binary::format"
+namespace eval :: {set ::z 1}: 0 1
+== restored binary::format
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== renamed namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 1 invalid command name "::tcl::namespace::eval"
+origin: 0 ::old
+old: 1 wrong # args: should be "old name arg ?arg...?"
+== replaced namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 mine:2
+== deleted namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 1 invalid command name "::tcl::namespace::eval"
+== restored namespace::eval
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== alias member
+string length abc: 0 ABC
+body: 0 ABC
+abbr: 0 ABC
+sub: 0 ABC
+ex: 1 cannot use non-numeric string "ABC" as left operand of "+"
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+string length abc: 0 3
+body: 0 3
+abbr: 0 3
+sub: 0 3
+ex: 0 4
+inf: 0 1
+di: 0 1
+diset: 0 a 1
+arr: 0 1
+nsc: 0 ::
+sm: 0 bbc
+string toupper a: 0 A
+file join a b: 0 a/b
+binary format c 65: 0 A
+namespace eval :: {set ::z 1}: 0 1
+== swapped
+ABab
+1
+::oo::object
+== clock
+clock: 1 invalid command name "::tcl::clock::seconds"
+now: 1 invalid command name "::tcl::clock::seconds"
+clock: 0 mine 
+now: 0 mine 
+format: 0 mine 5

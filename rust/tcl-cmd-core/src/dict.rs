@@ -46,6 +46,17 @@ pub fn mutation_usage(release: tcl_dialect::TclVersion, operands: &str) -> Strin
     format!("{variable} {operands}")
 }
 
+/// The instruction that stores the variables of a compiled `dict with` or
+/// `dict update` back, which `-errorstack` names when that fails.
+#[must_use]
+pub fn write_back_instruction(subcommand: &str) -> &'static str {
+    if subcommand == "with" {
+        "dictRecombineImm"
+    } else {
+        "dictUpdateEnd"
+    }
+}
+
 /// The usage suffix for a read of a dict value.
 #[must_use]
 pub fn get_usage(release: tcl_dialect::TclVersion) -> &'static str {
@@ -213,11 +224,9 @@ pub fn get<O: ValueOps>(
 ) -> Result<O::Value, CmdError> {
     let mut cur = dict.clone();
     for k in keys {
-        let ks = ops.as_text(k);
-        let pairs = ops.dict_pairs(&cur)?;
-        match lookup_text(ops, &pairs, &ks) {
+        match ops.dict_lookup(&cur, k)? {
             Some(v) => cur = v,
-            None => return Err(key_not_known(&ks.to_unicode())),
+            None => return Err(key_not_known(&ops.as_text(k).to_unicode())),
         }
     }
     // `dict get` parses its dictionary argument even with no keys, so a
@@ -226,7 +235,7 @@ pub fn get<O: ValueOps>(
     // parsed in the loop, and `cur` is now a *leaf* value that must not itself
     // be dict-parsed — so validate only in the no-key case.
     if keys.is_empty() {
-        ops.dict_pairs(&cur)?;
+        ops.dict_len(&cur)?;
     }
     Ok(cur)
 }
@@ -235,13 +244,9 @@ pub fn get<O: ValueOps>(
 pub fn exists<O: ValueOps>(ops: &mut O, dict: &O::Value, keys: &[O::Value]) -> O::Value {
     let mut cur = dict.clone();
     for k in keys {
-        let ks = ops.as_text(k);
-        let Ok(pairs) = ops.dict_pairs(&cur) else {
-            return ops.new_bool(false);
-        };
-        match lookup_text(ops, &pairs, &ks) {
-            Some(v) => cur = v,
-            None => return ops.new_bool(false),
+        match ops.dict_lookup(&cur, k) {
+            Ok(Some(v)) => cur = v,
+            Ok(None) | Err(_) => return ops.new_bool(false),
         }
     }
     ops.new_bool(true)
@@ -293,7 +298,7 @@ pub fn values<O: ValueOps>(
 
 /// `dict size dictionary`.
 pub fn size<O: ValueOps>(ops: &mut O, dict: &O::Value) -> Result<O::Value, CmdError> {
-    let n = ops.dict_pairs(dict)?.len();
+    let n = ops.dict_len(dict)?;
     Ok(ops.new_int(ilen(n)))
 }
 
@@ -397,7 +402,7 @@ pub fn remove<O: ValueOps>(
 ) -> Result<O::Value, CmdError> {
     let pairs = ops.dict_pairs(dict)?;
     let bucket_count = copied_hash_bucket_count(ops, &pairs);
-    let drop: Vec<TclText> = keys.iter().map(|k| ops.as_text(k)).collect();
+    let drop: std::collections::HashSet<TclText> = keys.iter().map(|k| ops.as_text(k)).collect();
     let mut kept: Vec<(O::Value, O::Value)> = Vec::with_capacity(pairs.len());
     for (k, v) in pairs {
         if !drop.contains(&ops.as_text(&k)) {
@@ -418,9 +423,7 @@ pub fn getdef<O: ValueOps>(
 ) -> Result<O::Value, CmdError> {
     let mut cur = dict.clone();
     for k in keys {
-        let ks = ops.as_text(k);
-        let pairs = ops.dict_pairs(&cur)?;
-        match lookup_text(ops, &pairs, &ks) {
+        match ops.dict_lookup(&cur, k)? {
             Some(v) => cur = v,
             None => return Ok(default.clone()),
         }
