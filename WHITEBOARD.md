@@ -1365,7 +1365,7 @@ The list and release watch notes of 21 December that stood here are finished; th
   - The check of the merged tree is through: optimiser, minifier, formatter, `tclvm` and the standalone runtime have no program that is worse than before. W210 no longer warns after `[subst $x]` or `switch a [list a $x]` where the text can set the variable; that is accepted.
   - Build `run_script` with `TCL_TOMMATH_DIR` set. Without it there is no `expr`, `for` or `if`, and most programs fail for that reason alone.
   - #3143 closes with 7, which holds the sentence for `w210-read-verdict.md`. #3204: a `rename` onto a stock command that the registry does not name is an accepted limit.
-  - 6 opens when a Tk 8.6.18 test file takes no more than twice the time it takes with 5, and `tcl diag` ends on every one of 200 runs of `walk` (#3699).
+  - 6 opens when no Tk 8.6.18 test file takes more than 4 s and at most ten take over twice the time they take with 5, each Tcllib list stays within 10% of the time with 5, the warnings are those of `0776282109`, and no run of the hang set (#3699) is left hanging. More savings go into 9.
 
 ### Questions for the maintainer
 
