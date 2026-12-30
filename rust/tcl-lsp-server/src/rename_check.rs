@@ -71,14 +71,14 @@ impl Backend {
     ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
         let edit = self.rename_edits_in(params, index).await?;
         if let Some(changes) = edit.as_ref().and_then(|edit| edit.changes.as_ref())
-            && !self.changes_word_at(params, changes).await
-        {
-            return Ok(None);
-        }
-        if let Some(changes) = edit.as_ref().and_then(|edit| edit.changes.as_ref())
             && let Some(refusal) = self.rename_leaves_a_fault(params, changes, index).await
         {
             return Err(rename_refusal_error(&refusal));
+        }
+        if let Some(changes) = edit.as_ref().and_then(|edit| edit.changes.as_ref())
+            && !self.changes_word_at(params, changes).await
+        {
+            return Ok(None);
         }
         Ok(edit)
     }
