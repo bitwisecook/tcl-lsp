@@ -1391,7 +1391,7 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-30T13:12Z, 149 open, 35 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-30T14:17Z, 149 open, 35 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
@@ -1458,36 +1458,36 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-30T13:12Z on `rust` `e7bc2978d0`. The titles with "(2.2.8)" decide what blocks 2.2.8: 35 of 149 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693) were merged at 11:36Z.** 6 to 10 are not open yet.
+Checked 2026-12-30T14:17Z on `rust` `e7bc2978d0`. The titles with "(2.2.8)" decide what blocks 2.2.8: 35 of 150 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693) were merged at 11:36Z.** 6 to 10 are not open yet.
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
-| 00 | active | 2 to 5 checked on the merged tree; closing the issues they fix | #3503: draft, on hold | 6, when it opens |
+| 00 | active | 7 (`975b721232`) and 8 (`fbad49d359`) checked ahead of their merges: nothing worse; issues of 2 to 5 closed | #3503: draft, on hold | 6, when it opens |
 | 01 | active | #3593 (stored bodies) | — | 7 |
-| 02 | active | #3677; #3673 in 7 (`c73984f163`); #3716 for 9; #3718 | — | 7 and 9 |
+| 02 | active | Slow, deeply nested files in 7; #3724; #3716 ready for 9 (`2ebb82d106`); #3718 | — | 7 and 9 |
 | 03 | active | #3691 in 7 (`18ed89b992`, `a19e45388b`); #3675 for 9 | — | 7 and 9 |
-| 04 | active | #3699 repaired (`0776282109`, with the cloud); makes the test-script pass of 6 faster | — | 6 |
-| 05 | active | Collects 6 | — | Opens 6 on `rust` after 04 |
+| 04 | active | Speed of the test-script pass done (`2bd10c6cd9`) | — | 6 |
+| 05 | active | Joins 6: `rust`, `2bd10c6cd9`, and the new part of #3724 if it is ready | — | Opens 6 on `rust` |
 | 06 | active | Issues of 2 replayed; #3196 and #3539 wait | — | 6 |
 | 07 | active | tcltest F | — | 10 |
-| 08 | active | tcltest E; #3720 and #3721 for 9; #3722 after the release | — | 9 and 10 |
+| 08 | active | tcltest E; #3720 and #3721 ready for 9 (`e421767c36`); #3722 after the release | — | 9 and 10 |
 | 09 | active | Issues of 4 and 5 replayed | — | 7 and 9 |
 | 10, 12, 16 | active | Joined tree of 7; Windows step `7b8ad37ad0`; #3701 after the release | — | 7, after 6 |
-| 11 | active | #3719 | — | 9 |
+| 11 | active | #3719 ready (`e06ccea332`) | — | 9 |
 | 13 | active | #3702 to #3715: repairs of the quick fixes and refactorings | — | 10 |
 | 14 | active | Rename of procedures, namespaces and variables (#3692) | — | 10 |
 | 15 | active | Collects 9 | — | 9 |
 | 17 | active | #2978 in 7; #2546 and #2950 after the release | — | 7 |
 | 18 | active | Issues of 2 and 3 replayed; #3090 after the release | #3090: conflicts | 7 |
 | tcltest | active | A in 7, C and D in 9, E and F in 10 | — | 9 and 10 |
-| TclOO | active | 8 is with the cloud | — | 8 and 10 |
+| TclOO | active | 8 at `fbad49d359`, on 7 | — | 8 and 10 |
 
 ## Chunks
 
 ### 00 Steward: board, tracker, GitHub reconciliation and RC replay
 - Owner: Claude Code (on the maintainer's Mac) / Opus / project thread of James (takes over from session_017u5g3M54Ux3THkRMpJ3oSg)
 - State: active, resumed from the handoff below
-- Last check-in: 2026-12-30T12:36Z
+- Last check-in: 2026-12-30T14:17Z
 - Synced to rust at: `e7bc2978d0`
 - **State, 2026-12-24T11:21Z.** #3402 merged and accepted (564 older and 1,080 new iRules, none wrong; 267 of the 564 wrong before it). Comparison builds: `08636d0f1`, `b1337f041` and v2.2.7. All earlier merges up to #3392 and #3410 are accepted. My program sets: `notes/release-2.2.8/validation/steward/` on the audit branch. **To do:** each merge as it comes; tracker rows from #3228 on; then freeze, RC and replay.
 - Claimed: board hygiene, tracker (PLAN, residual-issues, current-open.tsv, github-state.tsv, README, CONTINUE), GitHub reconciliation, #940 recheck, 2.2.8 RC replay
