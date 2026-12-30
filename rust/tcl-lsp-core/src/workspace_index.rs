@@ -5881,6 +5881,16 @@ impl WorkspaceIndex {
             .contains(qualified_name.trim_start_matches("::"))
     }
 
+    /// Whether a procedure or a class is declared under `qualified_name`
+    /// (leading `::` ignored), one that a script deletes again included.
+    #[must_use]
+    pub fn declares_command(&self, qualified_name: &str) -> bool {
+        let target = qualified_name.trim_start_matches("::");
+        let named = |name: &str| name.trim_start_matches("::") == target;
+        self.procs().any(|proc| named(&proc.qualified_name))
+            || self.classes().any(|class| named(&class.qualified_name))
+    }
+
     /// Whether a method on class `class_q`'s own object may answer `word`
     /// before the family's manufacturer: a class-side method of that name
     /// (an own `self method`, an inherited `classmethod`), an instance method
