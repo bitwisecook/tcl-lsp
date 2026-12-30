@@ -242,7 +242,9 @@ fn node_provably_numeric(node: &ExprNode, numeric: NumericCtx<'_>) -> bool {
         return true;
     };
     match node {
-        ExprNode::Literal { text, .. } => !is_nan_string_in_any_release(text),
+        ExprNode::Literal { text, .. } => {
+            !is_nan_string_in_any_release(text) && !tcl_syntax::boolean::is_boolean_word(text)
+        }
         ExprNode::String { text, .. } => fixed_operand_text(text).is_some_and(|value| {
             is_numeric_string_in_every_release(value) && !is_nan_string_in_any_release(value)
         }),

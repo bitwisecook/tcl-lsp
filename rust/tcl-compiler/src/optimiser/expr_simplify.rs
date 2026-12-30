@@ -229,7 +229,7 @@ fn try_rewrite_assign_expr(
     };
     use super::helpers::spans::full_rewrite_span;
 
-    if matches!(expr, ExprNode::Raw { .. }) {
+    if matches!(expr, ExprNode::Raw { .. }) || ctx.keeps_the_expression_at(span) {
         return;
     }
     // Skip expressions containing command substitutions — those
@@ -339,6 +339,7 @@ fn try_rewrite_return_expr(
     if matches!(expr, ExprNode::Raw { .. })
         || expr_has_command_subst(expr)
         || !ctx.command_mutations.trusts("expr")
+        || ctx.keeps_the_expression_at(span)
     {
         return;
     }

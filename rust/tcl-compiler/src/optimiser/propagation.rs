@@ -2060,7 +2060,7 @@ fn try_substitute_assign_expr(
     use crate::expr_parser::parse_result_expr_for_profile;
     use crate::tcl_expr_eval::leading_zero_is_octal;
 
-    if matches!(expr, crate::expr_ast::ExprNode::Raw { .. }) {
+    if matches!(expr, crate::expr_ast::ExprNode::Raw { .. }) || ctx.keeps_the_expression_at(span) {
         return;
     }
     if expr_has_command_subst(expr) {
@@ -2088,7 +2088,9 @@ fn try_substitute_assign_expr(
     // `$x ? ($b ? 1 : "") : (1.50)` has the inner choice run as it compiles
     // once `$b` is a constant, and then `1.50` is no longer read as a number.
     let substituted = parse_result_expr_for_profile(&result.text, ctx.dialect);
-    if constants_respell_a_result(expr, &substituted) {
+    if constants_respell_a_result(expr, &substituted)
+        || tcl_syntax::expr::parser::chooses_a_grouped_spelling(&result.text)
+    {
         return;
     }
     // After substitution, try to fold the result to a constant
@@ -2170,6 +2172,9 @@ fn fold_expr_body(
         expr_uses_shadowed_mathfunc, try_fold_expr_with_constants,
     };
 
+    if tcl_syntax::expr::parser::chooses_a_grouped_spelling(body) {
+        return None;
+    }
     let parsed = crate::expr_parser::parse_expr_for_profile(body, ctx.dialect);
     if expr_uses_shadowed_mathfunc(&parsed, procedures) {
         return None;

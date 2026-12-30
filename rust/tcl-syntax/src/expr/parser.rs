@@ -684,6 +684,64 @@ fn spelled_result(node: ExprNode, chosen: bool) -> ExprNode {
     }
 }
 
+/// Whether the text of an expression chooses between values (`?:`), has a lone
+/// constant in parentheses, and has a constant that reading as a number writes
+/// anew.
+///
+/// Which results of `$x ? 0x1F ? (1e3) : $b > 1 : (1.0)` Tcl converts depends
+/// on every parenthesis and every operand, and a parsed tree keeps only some
+/// of the parentheses. Such an expression is not to be rewritten.
+#[must_use]
+pub fn chooses_a_grouped_spelling(text: &str) -> bool {
+    if !text.contains('?') || !text.contains('(') {
+        return false;
+    }
+    let mut grouped = false;
+    let mut respelled = text.contains('\\');
+    let mut at = 0;
+    while let Some(c) = text[at..].chars().next() {
+        let rest = &text[at..];
+        let (operand, length) = match c {
+            '"' | '{' => {
+                let close = if c == '"' { '"' } else { '}' };
+                match rest[1..].find(close) {
+                    // A braced word with an operator in it is the expression.
+                    Some(end) if c == '"' || !rest[1..=end].contains(['?', '(']) => {
+                        (Some(&rest[1..=end]), end + 2)
+                    }
+                    _ => (None, 1),
+                }
+            }
+            c if c.is_ascii_alphanumeric() || matches!(c, '.' | '_') => {
+                let end = rest
+                    .find(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '.' | '_'))
+                    .unwrap_or(rest.len());
+                (Some(&rest[..end]), end)
+            }
+            c => (None, c.len_utf8()),
+        };
+        if let Some(operand) = operand {
+            grouped |= opens_a_group(&text[..at])
+                && text[at + length..].trim_start().starts_with(')');
+            // `1e-5` is read here as `1e` and `5`.
+            respelled |= is_respelled(operand)
+                || (operand.starts_with(|c: char| c.is_ascii_digit())
+                    && operand.contains(|c: char| c.is_ascii_alphabetic()));
+        }
+        at += length;
+    }
+    grouped && respelled
+}
+
+/// Whether `before` ends with the parenthesis of a group, not of a call or an
+/// array element, and perhaps a sign.
+fn opens_a_group(before: &str) -> bool {
+    before
+        .trim_end_matches(|c: char| c.is_whitespace() || matches!(c, '+' | '-'))
+        .strip_suffix('(')
+        .is_some_and(|name| !name.ends_with(|c: char| c.is_ascii_alphanumeric() || c == '_'))
+}
+
 /// Whether `text` is, or its escapes may make it, a number that is printed
 /// with another spelling.
 #[must_use]
@@ -862,6 +920,32 @@ mod tests {
 
     fn parse_irules(s: &str) -> ExprNode {
         parse_expr(s, Some("f5-irules"))
+    }
+
+    #[test]
+    fn a_choice_with_a_grouped_number_is_told_by_its_text() {
+        for text in [
+            "$x ? 0x1F ? (1e3) : $b > 1 : (1.0)",
+            "$x ? ( \"010\" ) : 2",
+            "$x ? (({0x1F})) : 2",
+            "$x ? (-1e-5) : 2",
+            "$x ? (7) : 1e3",
+            "$x ? (\"\\$y\") : 2",
+            "(1.50) ? 1 : 2",
+        ] {
+            assert!(chooses_a_grouped_spelling(text), "{text}");
+        }
+        for text in [
+            "$x ? 1e3 : 2",
+            "$x ? (7) : (\"a\")",
+            "$x ? (1.5) : ($b)",
+            "$x ? int(1e3) : $a(010)",
+            "$x ? ($b + 0x10) : 2",
+            "(1e3) + 1",
+            "",
+        ] {
+            assert!(!chooses_a_grouped_spelling(text), "{text}");
+        }
     }
 
     /// Drift guard for this module's own `binop_from_text`/`unaryop_from_text`
