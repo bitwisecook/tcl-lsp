@@ -25,7 +25,8 @@ use tcl_cmd_core::{VarMiss, VarOp};
 use tcl_registry::release_compilation::{compiles_array_set, CompileWord};
 use tcl_registry::{ArgRole, InvocationWord, InvocationWords};
 
-use crate::frame::VarError;
+use crate::frame::{split_array_ref, VarError};
+use crate::interp::error_code_list;
 use crate::interp::{new_string, obj_bytes, Code, Interp};
 use crate::obj::TclObj;
 
@@ -355,19 +356,7 @@ fn array_default(
             if interp.store_escapes(&name) {
                 return interp.confined_store_error(&name);
             }
-            match interp.set_array_default(&name, argv[4]) {
-                Ok(()) => {
-                    interp.set_result_bytes(b"");
-                    Code::Ok
-                }
-                // C: `can't array default set "ary": variable isn't array`.
-                Err(_) => {
-                    let mut m = b"can't array default set \"".to_vec();
-                    m.extend_from_slice(&name);
-                    m.extend_from_slice(b"\": variable isn't array");
-                    interp.set_error(&m)
-                }
-            }
+            set_default(interp, &name, argv[4])
         }
         "get" => {
             // Missing var or scalar both error (C: `!varPtr || undefined || !isArray`).
@@ -497,12 +486,44 @@ fn array_for(
     Code::Ok
 }
 
+/// `array default set`, where nothing refuses the store.
+fn set_default(interp: &mut Interp, name: &[u8], value: *mut TclObj) -> Code {
+    // C makes the array of an element name before it refuses the name.
+    let (base, key) = split_array_ref(name);
+    let stored = if key.is_some() {
+        interp.ensure_array(&base)
+    } else {
+        interp.set_array_default(name, value)
+    };
+    let (reason, code): (&[u8], _) = match (stored, key) {
+        (Ok(()), None) => {
+            interp.set_result_bytes(b"");
+            return Code::Ok;
+        }
+        (Err(VarError::NoSuchNamespace), _) => (
+            b"parent namespace doesn't exist",
+            error_code_list(&[b"TCL", b"LOOKUP", b"VARNAME", &base]),
+        ),
+        (Ok(()), Some(_)) => (
+            b"variable isn't array",
+            error_code_list(&[b"TCL", b"LOOKUP", b"VARNAME", name]),
+        ),
+        (Err(_), Some(_)) => (
+            b"variable isn't array",
+            error_code_list(&[b"TCL", b"LOOKUP", b"VARNAME", &base]),
+        ),
+        (Err(_), None) => (b"variable isn't array", b"TCL WRITE ARRAY".to_vec()),
+    };
+    let message = [b"can't array default set \"", name, b"\": ", reason].concat();
+    interp.error_with_code(&message, &code)
+}
+
 /// `"<name>" isn't an array`.
 fn not_array(interp: &mut Interp, name: &[u8]) -> Code {
     let mut m = b"\"".to_vec();
     m.extend_from_slice(name);
     m.extend_from_slice(b"\" isn't an array");
-    interp.set_error(&m)
+    interp.error_with_code(&m, &error_code_list(&[b"TCL", b"LOOKUP", b"ARRAY", name]))
 }
 
 /// Make `name` an array. Confined stores refuse one outside the activation

@@ -805,6 +805,13 @@ impl VarTable {
         }
     }
 
+    /// As [`Self::load_elem`], or the array's default for a missing element,
+    /// which stays missing.
+    pub(crate) fn load_elem_or_default(&self, name: &[u8], key: &[u8]) -> Option<*mut TclObj> {
+        self.load_elem(name, key)
+            .or_else(|| self.array_default(name))
+    }
+
     pub(crate) fn read_or_miss(
         &self,
         name: &[u8],
