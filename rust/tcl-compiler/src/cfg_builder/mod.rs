@@ -2620,7 +2620,10 @@ impl<'a> CfgBuilder<'a> {
             || (self.command_bindings.holds_a_command_table()
                 && (self.applies_an_unread_lambda(&stmt)
                     || self.runs_a_body_with_unread_text(&stmt)));
-        let call_unseen = runs_unread || self.call_is_unseen(&stmt, ComputedCommand::InText);
+        let call_unseen = runs_unread
+            || self.call_is_unseen(&stmt, ComputedCommand::InText)
+            || self.command_bindings.holds_a_command_table()
+                && self.applies_a_lambda_evaluating_text(&stmt);
         let hands_a_script_on =
             call_unseen && !runs_unread && !self.call_is_unseen(&stmt, ComputedCommand::Runs);
         let span = stmt.span();
