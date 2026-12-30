@@ -1400,11 +1400,9 @@ mod caller_frame_navigation_tests {
     ///
     /// Deliberately asserted **by position**, not by count.  A count-only
     /// assertion cannot tell those four apart from four other spans, and
-    /// this test's own earlier prose claimed a different four (the bareword
-    /// `info exists` / `unset` arguments) that the pass does not in fact
-    /// record: a *bareword* in a variable-role argument slot is a separate
-    /// anchor kind, and neither the cursor nor the reference set reaches it
-    /// yet.  That residual is real and stays visible here rather than being
+    /// the pass does not record all of them: a *bareword* in a variable-role
+    /// argument slot, as in `info exists`, is a separate anchor kind, and the
+    /// reference set reaches only the one of `unset`.  That residual is real and stays visible here rather than being
     /// asserted away.
     #[test]
     fn a_fully_qualified_upvar_target_navigates_from_word_and_read() {
@@ -1460,10 +1458,10 @@ proc RestoreFocusGrab {grab focus} {
                 .collect();
             assert_eq!(
                 spans,
-                vec![(2, 10), (8, 18), (2, 34), (3, 12)],
-                "{label}: the cell's own two spellings — the `upvar` otherVar word \
-                 and the sibling proc's read — then the two occurrences of the \
-                 `data` alias it introduces: {refs:?}"
+                vec![(2, 10), (8, 18), (9, 14), (2, 34), (3, 12)],
+                "{label}: the cell's own three spellings — the `upvar` otherVar word \
+                 and the sibling proc's read and `unset` — then the two occurrences \
+                 of the `data` alias it introduces: {refs:?}"
             );
         }
     }

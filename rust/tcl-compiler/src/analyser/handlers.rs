@@ -5846,7 +5846,8 @@ impl Analyser {
     ///   there: the same name at the same word, which [`Self::define_var`]
     ///   re-defines idempotently, and the link the alias set is kept.
     /// - [`tcl_registry::Traits::DESTROYS_VARIABLE`] (`unset`): its
-    ///   `VarWrite` roles identify the cells whose constant values expire.
+    ///   `VarWrite` roles identify the cells whose constant values expire. The
+    ///   word names its variable without defining it, so it is a reference.
     ///
     /// A name [`Self::bind_value_word_assignment`] also binds (`set`'s) is
     /// bound twice for one word: [`Self::define_var`]'s re-definition path is
@@ -5907,6 +5908,8 @@ impl Analyser {
                 }
                 ArgRole::VarWrite if destroys_variables => {
                     if names_static_variable(text, tok) {
+                        let literal = tok.kind == TokenType::Str;
+                        self.record_var_read_braced(text, tok.span, scope_path, literal);
                         self.clear_const_string(text, scope_path);
                         if crate::naming::is_qualified(text.as_bytes())
                             && super::scope::scope_at(&self.result.global_scope, scope_path)

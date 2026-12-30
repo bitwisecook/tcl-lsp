@@ -4862,15 +4862,19 @@ mod tests {
 
     #[test]
     fn compact_never_splits_unset_from_its_variable() {
-        // `unset myvar` names the variable as a bare argument the
-        // analyser does not link as a reference, so `myvar` must be
-        // left unrenamed everywhere (renaming only the `set` site
-        // would unset a different variable).  Unrelated locals still
-        // compact.
+        // `unset myvar` names the variable as a bare word, which has to be
+        // renamed with the others.
         let out = min_compact(
             "proc f {} {\n    set myvar 1\n    unset myvar\n    set other 2\n    return $other\n}\n",
         );
-        assert_eq!(out, "proc f {} {set myvar 1;unset myvar;set a 2;return $a}");
+        assert_eq!(out, "proc f {} {set a 1;unset a;set b 2;return $b}");
+        let out = min_compact(
+            "proc f {} {\n    set myarr(k) 1\n    unset -nocomplain myarr(k) myarr\n}\n",
+        );
+        assert_eq!(out, "proc f {} {set myarr(k) 1;unset -nocomplain myarr(k) myarr}");
+        let out =
+            min_compact("proc f {n} {\n    set myvar 1\n    unset $n\n    return $myvar\n}\n");
+        assert!(out.contains("set myvar 1"), "{out}");
     }
 
     #[test]
