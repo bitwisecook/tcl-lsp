@@ -2728,9 +2728,9 @@
   {
     "key": "C328",
     "github_issue": 3165,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "False call edge from braced [call p] in a command substitution (since #3141)",
-    "evidence": "notes/release-2.2.8/validation/chunk-14-3010/REPORT.md N1"
+    "evidence": "PR #3661 merged at `rust` `e7bc2978d0`. Clean merge build: all 4 examples are right. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/3165#issuecomment-8220503161). Issue closed. History: notes/release-2.2.8/validation/chunk-14-3010/REPORT.md N1"
   },
   {
     "key": "C329",
