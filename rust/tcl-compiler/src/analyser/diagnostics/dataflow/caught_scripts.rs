@@ -24,9 +24,11 @@ use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 
 use super::ordered_guards::Guards;
+use super::ordered_guards::plain_form::tail_of;
 use super::{GuardCache, ReadFrame};
 use crate::analyser::diagnostics::BodyFrame;
 use crate::analyser::state::Analyser;
+use crate::compilation_unit::FunctionUnit;
 use crate::interprocedural::ModuleProcedures;
 
 impl Analyser {
@@ -34,53 +36,68 @@ impl Analyser {
     /// writes by the document's plain form, in `first` (#3673).
     pub(super) fn judge_caught_scripts(
         &mut self,
+        fu: &FunctionUnit,
         frame: &ReadFrame<'_>,
         first: &mut HashMap<String, Span>,
     ) {
         let Some(registry) = self.registry.clone() else {
             return;
         };
-        let Some(plain) = Guards::new(self, &registry, frame).plain_form() else {
+        let guards = Guards::new(self, &registry, frame);
+        let Some(plain) = guards.plain_form() else {
             return;
         };
-        let answers = |name: &str| {
-            let name = name.trim_start_matches(':');
-            let whole = name.split('(').next().unwrap_or(name);
-            plain.names.iter().any(|known| known == whole)
-        };
+        let answers = |name: &str| plain.names.iter().any(|known| known == tail_of(name));
         let (judged, others) = std::mem::take(first)
             .into_iter()
             .partition::<HashMap<_, _>, _>(|(name, _)| answers(name));
+        // Most answers need no other analysis of the document.
+        let (known, mut missed) = judged.into_iter().partition::<Vec<_>, _>(|(name, read)| {
+            guards.success_leaves_unset(fu, &plain.source, (name, *read))
+        });
         *first = others;
+        first.extend(known);
+        let is_open = |name: &String| !first.keys().any(|known| tail_of(known) == name);
+        if !plain.names.iter().any(is_open) {
+            return;
+        }
+        let document = self.source.clone();
         let reads = self.first_reads_of(&plain.source, frame, &registry);
-        first.extend(reads.into_iter().filter(|(name, _)| answers(name)));
+        for (name, read) in reads {
+            if answers(&name) {
+                first.entry(name).or_insert(read);
+            }
+        }
         // The plain analysis takes the writes in a condition to happen, so it
         // misses reads that were known before.
-        let missed = judged
-            .into_iter()
-            .filter(|(name, _)| !first.contains_key(name));
-        let document = self.source.clone();
-        let mut judged: Vec<(String, HashMap<String, Span>)> = Vec::new();
-        for (name, read) in missed.collect::<Vec<_>>() {
-            let at = read.start();
-            let mut gives = |source: Option<String>| {
-                let Some(source) = source else {
-                    return false;
-                };
-                let known = judged.iter().position(|(text, _)| *text == source);
-                let known = known.unwrap_or_else(|| {
-                    let reads = self.first_reads_of(&source, frame, &registry);
-                    judged.push((source, reads));
-                    judged.len() - 1
-                });
-                judged[known].1.contains_key(&name)
+        missed.retain(|(name, read)| {
+            let unset = plain.is_unset(name, read.start());
+            if unset {
+                first.entry(name.clone()).or_insert(*read);
+            }
+            !unset && !first.contains_key(name)
+        });
+        let matched = |(name, _): &(String, Span)| plain.matched.iter().any(|known| known == name);
+        for written in [None, Some(document.as_str())] {
+            let asks = missed.iter().any(|read| written.is_none() || matched(read));
+            let Some(text) = plain.succeeding(written).filter(|_| asks) else {
+                continue;
             };
-            if plain.is_unset(&name, at)
-                || gives(plain.bare_for(at))
-                || gives(plain.succeeding(at, None))
-                || (plain.matched.contains(&name) && gives(plain.succeeding(at, Some(&document))))
-            {
-                first.insert(name, read);
+            let reads = self.first_reads_of(&text, frame, &registry);
+            missed.retain(|read| {
+                let known = (written.is_none() || matched(read)) && reads.contains_key(&read.0);
+                if known {
+                    first.insert(read.0.clone(), read.1);
+                }
+                !known
+            });
+        }
+        for (text, of) in plain.bare_texts(&missed) {
+            let reads = self.first_reads_of(&text, frame, &registry);
+            for (name, read) in of.into_iter().map(|nth| &missed[nth]) {
+                if reads.contains_key(name) {
+                    first.insert(name.clone(), *read);
+                }
             }
         }
     }

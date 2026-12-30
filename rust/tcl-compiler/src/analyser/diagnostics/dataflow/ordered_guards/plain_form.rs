@@ -24,7 +24,7 @@
 //! error of it, what it leaves depends on what handles that error, which the
 //! plain analysis follows once the script stands in the place of its command.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::caught_hosts::{Answer, Host};
 use super::root_script::{Spelling, spelling_of};
@@ -47,26 +47,47 @@ pub(in super::super) struct PlainForm {
 }
 
 impl PlainForm {
-    /// The text for the read at `read`, with each command around a `catch` that
-    /// does not matter to it reduced to that, if there is any.
-    pub fn bare_for(&self, read: u32) -> Option<String> {
-        let mut hosts = self.hosts.iter().filter(|host| host.is_idle_at(read));
-        let first = hosts.next()?;
-        let mut bare = self.source.clone().into_bytes();
-        for host in std::iter::once(first).chain(hosts) {
-            host.reduce(&mut bare);
+    /// Texts with each command around a `catch` that does not matter to a read
+    /// reduced to that, and which of `reads` each is for.
+    pub fn bare_texts(&self, reads: &[(String, Span)]) -> Vec<(String, Vec<usize>)> {
+        let mut texts: Vec<(BTreeMap<usize, bool>, Vec<usize>)> = Vec::new();
+        for (nth, (name, read)) in reads.iter().enumerate() {
+            let name = tail_of(name);
+            let wanted: BTreeMap<usize, bool> = (self.hosts.iter().enumerate())
+                .filter(|(_, host)| host.writes.contains(name))
+                .map(|(id, host)| (id, host.is_idle_at(read.start())))
+                .collect();
+            if !wanted.values().any(|&idle| idle) {
+                continue;
+            }
+            let fits = |(known, _): &&mut (BTreeMap<usize, bool>, Vec<usize>)| {
+                (wanted.iter()).all(|(id, idle)| known.get(id).is_none_or(|known| known == idle))
+            };
+            if let Some((known, of)) = texts.iter_mut().find(fits) {
+                known.extend(wanted);
+                of.push(nth);
+            } else {
+                texts.push((wanted, vec![nth]));
+            }
         }
-        String::from_utf8(bare).ok()
+        let reduced = |hosts: BTreeMap<usize, bool>| {
+            let mut bare = self.source.clone().into_bytes();
+            for (id, _) in hosts.into_iter().filter(|&(_, idle)| idle) {
+                self.hosts[id].reduce(&mut bare);
+            }
+            String::from_utf8(bare).ok()
+        };
+        (texts.into_iter())
+            .filter_map(|(hosts, of)| Some((reduced(hosts)?, of)))
+            .collect()
     }
 
-    /// The text for the read at `read` where every such script before it
-    /// succeeds, if a command looks at whether one does. The scripts are as
-    /// `document` has them, if given.
-    pub fn succeeding(&self, read: u32, document: Option<&str>) -> Option<String> {
-        let answers = self.answers.iter();
+    /// The text where every such script succeeds, if a command looks at whether
+    /// one does. The scripts are as `document` has them, if given.
+    pub fn succeeding(&self, document: Option<&str>) -> Option<String> {
         let mut text = self.source.clone().into_bytes();
         let mut done: Option<Span> = None;
-        for answer in answers.filter(|answer| answer.before.end() <= read) {
+        for answer in &self.answers {
             if done.is_none_or(|done| done.end() <= answer.before.start()) {
                 answer.succeed(&mut text, document.unwrap_or(&self.source));
                 done = Some(answer.before);
@@ -83,13 +104,19 @@ impl PlainForm {
     }
 }
 
-fn holds(outer: Span, inner: Span) -> bool {
+pub(super) fn holds(outer: Span, inner: Span) -> bool {
     outer.as_range().contains(&(inner.start() as usize)) && inner.end() <= outer.end()
+}
+
+/// The name of the variable that `name` or its element belongs to.
+pub(in super::super) fn tail_of(name: &str) -> &str {
+    let name = name.trim_start_matches(':');
+    name.split('(').next().unwrap_or(name)
 }
 
 impl Index {
     /// The writers and destroyers of `name` in any namespace.
-    fn writers_of_tail(&self, name: &str) -> impl Iterator<Item = usize> {
+    pub(super) fn writers_of_tail(&self, name: &str) -> impl Iterator<Item = usize> {
         let spelled = (self.by_variable.iter()).filter(move |(variable, _)| {
             let parts = variable.rsplit_once("::");
             parts.is_some_and(|(_, tail)| tail == name)

@@ -34,6 +34,8 @@ pub(super) struct Host {
     inner: Span,
     /// How it may leave the script it is in.
     exit: Exit,
+    /// The names its `catch` may write.
+    pub writes: FxHashSet<String>,
     /// The names it unsets after an error.
     pub unset: Vec<String>,
     /// Where the outcome of the `catch` decides whether a read is reached.
@@ -67,24 +69,29 @@ pub(super) struct Answer {
     /// The command with the bracket, up to its end.
     pub before: Span,
     /// Where the bracket starts.
-    bracket: usize,
+    pub bracket: usize,
     /// The script the `catch` runs.
-    script: Span,
+    pub script: Span,
     /// Whether the rest of the expression decides that it runs.
-    chosen: bool,
+    pub chosen: bool,
+    /// Whether that expression only has an `&&` before it: where it does not
+    /// run, the answer is as good as 0.
+    conjunct: bool,
 }
 
 impl Answer {
     /// Write in `source` what happens where the script succeeds: it runs, as
     /// `scripts` has it, and the command finds a 0.
     pub fn succeed(&self, source: &mut [u8], scripts: &str) {
+        // Taken to run otherwise, which at most hides that the name is unset.
+        let may_skip = self.chosen && self.conjunct;
         let whole = self.before.as_range();
         let mut text = Vec::with_capacity(whole.len());
-        if self.chosen {
+        if may_skip {
             text.extend(b"if $0 {");
         }
         text.extend(&scripts.as_bytes()[self.script.as_range()]);
-        text.extend(if self.chosen { &b"}\n"[..] } else { b"\n" });
+        text.extend(if may_skip { &b"}\n"[..] } else { b"\n" });
         let head = &source[whole.start..self.bracket];
         let Some(padding) = whole.len().checked_sub(text.len() + head.len() + 1) else {
             return;
@@ -157,6 +164,9 @@ impl Guards<'_> {
             command: bracket.command,
             inner: protected.command,
             exit,
+            writes: (names.iter().filter(|name| mentions(inner, name)))
+                .map(|&name| name.to_owned())
+                .collect(),
             unset: unset.map(|&name| name.to_owned()).collect(),
             decided,
         })
@@ -183,17 +193,13 @@ impl Guards<'_> {
         let tail = source.get((protected.command.start() + inner) as usize..host.end() as usize)?;
         let closed = u32::try_from(tail.find(|c: char| !c.is_whitespace())?).ok()? + 1;
         tail.trim_start().starts_with(']').then_some(())?;
-        // Only an `&&` before it: where it does not run, the answer is as good
-        // as 0.
-        let chosen = around.certain == Certain::Chosen;
-        if chosen && (!head.trim_end().ends_with("&&") || head.contains(['?', '|', '!'])) {
-            return None;
-        }
+        let conjunct = head.trim_end().ends_with("&&") && !head.contains(['?', '|', '!']);
         Some(Answer {
             before: Span::new(host.start(), protected.command.start() + inner + closed),
             bracket: host.start() as usize + head.len(),
             script,
-            chosen,
+            chosen: around.certain == Certain::Chosen,
+            conjunct,
         })
     }
 
@@ -202,7 +208,7 @@ impl Guards<'_> {
         commands.pop().filter(|_| commands.is_empty())
     }
 
-    fn names_written(&self, command: &SegmentedCommand) -> Vec<String> {
+    pub(super) fn names_written(&self, command: &SegmentedCommand) -> Vec<String> {
         let args = command_args(command);
         let written = command.texts.first().map(|head| {
             self.registry
