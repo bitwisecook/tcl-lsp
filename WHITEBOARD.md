@@ -1391,14 +1391,14 @@ All 15 questions were answered on 2026-12-24 on BIG-IP VE 21.1.0.4. [`notes/rele
 
 ## Unassigned pool
 
-The pool is empty: every open issue has an owner. This table is the complete list (2026-12-30T15:46Z, 150 open, 35 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
+The pool is empty: every open issue has an owner. This table is the complete list (2026-12-30T16:36Z, 151 open, 35 block 2.2.8). Where a prompt or an older entry differs, the table wins. Two chunks may swap an issue in their `Questions`; tell @00. All of them are worked on before the release, except those of `maintainer` and #3231.
 
 | Chunk | Blocks 2.2.8 | Other open issues |
 | --- | --- | --- |
 | 01 | — | #3284 #3404 #3574 #3575 #3590 #3592 #3656 |
 | 02 | — | #3126 #3143 #3471 #3593 #3651 #3663 #3673 #3677 #3716 #3718 #3724 |
 | 03 | #3691 | #3675 |
-| 04 | #3629 #3699 | #3095 #3563 #3473 #3474 #3533 #3688 #3689 |
+| 04 | #3629 #3699 | #3095 #3563 #3473 #3474 #3533 #3688 #3689 #3726 |
 | 05 | #3682 | #3551 #3607 #3608 |
 | 06 | #3606 | #3196 #3569 #3630 #3649 |
 | 07 | — | #3093 #3106 #3250 #3251 #3548 #3564 |
@@ -1458,7 +1458,7 @@ Notes for the successors:
 
 ## Status
 
-Checked 2026-12-30T15:46Z on `rust` `e7bc2978d0`. The titles with "(2.2.8)" decide what blocks 2.2.8: 35 of 150 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693) were merged at 11:36Z.** 6 to 10 are not open yet.
+Checked 2026-12-30T16:36Z on `rust` `e7bc2978d0`. The titles with "(2.2.8)" decide what blocks 2.2.8: 35 of 150 open issues. Issues by chunk: [owners table](#unassigned-pool). Numbers 2 to 10 are the pull requests. **2 to 5 (#3643 #3661 #3687 #3693) were merged at 11:36Z.** 6 to 10 are not open yet.
 
 | Chunk | State | Current work | Pull request and exact-head CI | Next |
 | --- | --- | --- | --- | --- |
