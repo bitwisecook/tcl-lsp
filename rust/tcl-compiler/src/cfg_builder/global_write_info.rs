@@ -942,12 +942,14 @@ fn own_body_global_writes(
     let computed = computed_reads(body, substitutions, aliases, namespace);
     info.observes_computed |= computed.names;
     crate::ir::for_each_statement(body, &mut |stmt| {
-        info.runs_event_handlers |= super::event_handlers::runs_event_handlers(stmt, registry);
+        info.runs_event_handlers |=
+            super::event_handlers::runs_event_handlers(stmt, substitutions.get(stmt), registry);
     });
     GlobalFrameWalk {
         registry,
         links: substitutions.links,
         aliases,
+        read: &read,
         depth: 0,
     }
     .script(body, namespace, FrameLevel::Relative(0), &mut info);
@@ -992,8 +994,13 @@ fn for_each_read(
             visit(&name);
         }
         for condition in super::inert_text::conditions_of(stmt) {
-            let embedded =
-                crate::ir_helpers::expression_command_substitutions(condition, registry, None);
+            let embedded = crate::ir_helpers::expression_command_substitutions_with_replay(
+                condition,
+                registry,
+                substitutions.read.as_ref(),
+                None,
+                None,
+            );
             let reads = crate::ir_helpers::condition_substituted_reads(
                 condition,
                 &embedded,
@@ -1249,6 +1256,7 @@ struct GlobalFrameWalk<'a> {
     registry: &'a tcl_registry::CommandRegistry,
     links: Option<CallerLinks<'a>>,
     aliases: &'a ModuleCommandBindings,
+    read: &'a ReadScripts,
     /// How many scripts were read from text on the way here.
     depth: u32,
 }
@@ -1321,11 +1329,16 @@ impl GlobalFrameWalk<'_> {
         info: &mut GlobalWriteInfo,
     ) {
         let conditions = super::inert_text::conditions_of(stmt).map(|condition| {
-            crate::ir_helpers::expression_command_substitutions(condition, self.registry, None)
+            crate::ir_helpers::expression_command_substitutions_with_replay(
+                condition,
+                self.registry,
+                Some(self.read),
+                None,
+                None,
+            )
         });
-        for embedded in
-            std::iter::once(evaluated_command_substitutions(stmt, self.registry)).chain(conditions)
-        {
+        let own = evaluated_command_substitutions_reading(stmt, self.registry, Some(self.read));
+        for embedded in std::iter::once(own).chain(conditions) {
             for words in embedded.all_commands() {
                 for invocation in self.aliases.resolve_embedded_command(
                     words,

@@ -30,11 +30,19 @@ use tcl_registry::{CommandRegistry, Traits};
 
 use super::{CalledProcedures, CfgBuilder, CfgCommandClasses, CfgContext};
 use crate::ir::{Module, Script, Statement};
-use crate::ir_helpers::{CommandWord, evaluated_command_substitutions, statement_command_words};
+use crate::ir_helpers::{
+    CommandWord, EvaluatedCommandSubstitutions, evaluated_command_substitutions_reading,
+    statement_command_words,
+};
 use crate::read_scripts::ReadScripts;
 
-/// Whether `stmt`, or a command its words substitute, runs event handlers.
-pub(super) fn runs_event_handlers(stmt: &Statement, registry: &CommandRegistry) -> bool {
+/// Whether `stmt`, or one of the commands its words substitute, runs event
+/// handlers.
+pub(super) fn runs_event_handlers(
+    stmt: &Statement,
+    substituted: &EvaluatedCommandSubstitutions,
+    registry: &CommandRegistry,
+) -> bool {
     let runs = |words: &[CommandWord]| {
         words
             .first()
@@ -43,9 +51,7 @@ pub(super) fn runs_event_handlers(stmt: &Statement, registry: &CommandRegistry) 
             .is_some_and(|spec| spec.traits.contains(Traits::RUNS_EVENT_HANDLERS))
     };
     statement_command_words(stmt).is_some_and(|words| runs(&words))
-        || evaluated_command_substitutions(stmt, registry)
-            .all_commands()
-            .any(|words| runs(words))
+        || substituted.all_commands().any(|words| runs(words))
 }
 
 fn any_statement(script: &Script, mut test: impl FnMut(&Statement) -> bool) -> bool {
@@ -64,10 +70,12 @@ pub(super) fn settle_event_handlers(
     read: &ReadScripts,
 ) -> CfgContext {
     let roots = module.executable_script_roots();
-    if !roots
-        .iter()
-        .any(|(script, _)| any_statement(script, |stmt| runs_event_handlers(stmt, registry)))
-    {
+    if !roots.iter().any(|(script, _)| {
+        any_statement(script, |stmt| {
+            let substituted = evaluated_command_substitutions_reading(stmt, registry, Some(read));
+            runs_event_handlers(stmt, &substituted, registry)
+        })
+    }) {
         return context;
     }
     let (upvar_procs, proc_params, global_write_procs, mut command_bindings) = context;
