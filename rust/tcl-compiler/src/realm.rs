@@ -1437,8 +1437,8 @@ fn record_alias(
 ///
 /// Only a name that *would otherwise* resolve to a registry command is
 /// recorded — either directly, or through an earlier fact (a `proc origfmt`
-/// after `rename format origfmt` takes the moved built-in's name back).  Every
-/// other `proc` leaves the head an ordinary unknown name, which is already what
+/// after `rename format origfmt` takes the moved built-in's name back, a
+/// `proc test` after `rename test {}` the deleted one).  Every other `proc` leaves the head an ordinary unknown name, which is already what
 /// an absent fact produces.
 fn record_proc(
     map: &mut CommandBindingRealm,
@@ -1452,7 +1452,10 @@ fn record_proc(
         return;
     };
     if !tcl_syntax::naming::is_qualified(name.as_bytes()) {
-        if command_is_available(registry, name) || map.resolves_to_a_command(name, at) {
+        if command_is_available(registry, name)
+            || map.resolves_to_a_command(name, at)
+            || map.fact_at(name, at) == Some(FactBinding::Deleted)
+        {
             map.record(name, FactBinding::TakenOver, at);
             return;
         }

@@ -275,7 +275,8 @@ An element a whole-array write (`array set a $pairs`), a computed one
 call the analyser cannot see may have made is not flagged, nor is a read
 whose element is itself computed (`$a($n)`), nor a read in a command whose words
 substitute another command, which may set the element first
-(`puts "[eval {set a(j) 1}] $a(j)"`).
+(`puts "[eval {set a(j) 1}] $a(j)"`). `array set a {k 1}` with a literal list
+sets only the keys in the list, so another element stays unset.
 
 ## A procedure you call can set your variables
 

@@ -4304,8 +4304,8 @@ fn a_computed_definition_keeps_an_existence_guard_3644() {
                 "set m 1",
                 &[4, 9, 13],
             ),
-            // The call on line 8 reads `m`; one report for each name.
-            ("proc info {args} {return 1}", "set m 1", &[4, 8, 13]),
+            // The call on line 8 runs that procedure, which reads no `m`.
+            ("proc info {args} {return 1}", "set m 1", &[4, 9, 13]),
         ] {
             let found = diagnostics_at(
                 &format!("{definer}\n{}", readers(write)),
