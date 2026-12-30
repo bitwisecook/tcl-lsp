@@ -486,8 +486,8 @@ fn each_loop(interp: &mut Interp, argv: &[*mut TclObj], mode: EachLoopMode) -> C
             return interp.set_error(&m);
         }
         // The list's own elements, so each keeps the value it holds.
-        let vals: Vec<Owned> = match crate::list::list_elements(pair[1]) {
-            Ok(elements) => elements.into_iter().map(Owned::share).collect(),
+        let vals = match crate::list::held_elements(pair[1]) {
+            Ok(elements) => elements,
             Err(e) => {
                 let message = crate::parse::list_error_message(&obj_bytes(pair[1]), e);
                 return interp.set_error(&message);

@@ -1,0 +1,116 @@
+==== 8.4 file ====
+none
+==== 8.4 stdin ====
+none
+==== 8.5 file ====
+1 eval 2 0 0
+2 eval 2 0 none
+3 eval 2 0 none
+4 eval 2 0 0
+4 eval 2 0 none
+5 eval 2 0 none
+5 eval 2 0 0
+5 eval 2 0 none
+6 source 30 1 0
+6 source 33 1 0
+7 source 36 1 none
+7 source 36 1 0
+7 source 36 1 none
+==== 8.5 stdin ====
+1 eval 2 0 0
+2 eval 2 0 none
+3 eval 2 0 none
+4 eval 2 0 0
+4 eval 2 0 none
+5 eval 2 0 none
+5 eval 2 0 0
+5 eval 2 0 none
+6 eval 2 0 0
+6 eval 2 0 0
+7 eval 2 0 none
+7 eval 2 0 0
+7 eval 2 0 none
+==== 8.6 file ====
+1 eval 2 0 0
+2 eval 2 0 none
+3 eval 2 0 none
+4 eval 2 0 0
+4 eval 2 0 none
+5 eval 2 0 none
+5 eval 2 0 0
+5 eval 2 0 none
+6 source 30 1 0
+6 source 33 1 0
+7 source 36 1 none
+7 source 36 1 0
+7 source 36 1 none
+==== 8.6 stdin ====
+1 eval 2 0 0
+2 eval 2 0 none
+3 eval 2 0 none
+4 eval 2 0 0
+4 eval 2 0 none
+5 eval 2 0 none
+5 eval 2 0 0
+5 eval 2 0 none
+6 eval 2 0 0
+6 eval 2 0 0
+7 eval 2 0 none
+7 eval 2 0 0
+7 eval 2 0 none
+==== 9.0 file ====
+1 eval 2 0 0
+2 eval 2 0 none
+3 eval 2 0 none
+4 eval 2 0 0
+4 eval 2 0 none
+5 eval 2 0 none
+5 eval 2 0 0
+5 eval 2 0 none
+6 source 30 1 0
+6 source 33 1 0
+7 source 36 1 none
+7 source 36 1 0
+7 source 36 1 none
+==== 9.0 stdin ====
+1 eval 2 0 0
+2 eval 2 0 none
+3 eval 2 0 none
+4 eval 2 0 0
+4 eval 2 0 none
+5 eval 2 0 none
+5 eval 2 0 0
+5 eval 2 0 none
+6 eval 2 0 0
+6 eval 2 0 0
+7 eval 2 0 none
+7 eval 2 0 0
+7 eval 2 0 none
+==== 9.1 file ====
+1 eval 2 0 0
+2 eval 2 0 none
+3 eval 2 0 none
+4 eval 2 0 0
+4 eval 2 0 none
+5 eval 2 0 none
+5 eval 2 0 0
+5 eval 2 0 none
+6 source 30 1 0
+6 source 33 1 0
+7 source 36 1 none
+7 source 36 1 0
+7 source 36 1 none
+==== 9.1 stdin ====
+1 eval 2 0 0
+2 eval 2 0 none
+3 eval 2 0 none
+4 eval 2 0 0
+4 eval 2 0 none
+5 eval 2 0 none
+5 eval 2 0 0
+5 eval 2 0 none
+6 eval 2 0 0
+6 eval 2 0 0
+7 eval 2 0 none
+7 eval 2 0 0
+7 eval 2 0 none

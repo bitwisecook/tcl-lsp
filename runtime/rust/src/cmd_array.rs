@@ -547,7 +547,7 @@ fn array_set(interp: &mut Interp, argv: &[*mut TclObj], compiled: bool) -> Code 
     // reference, and TIP 280 keys a literal's source location on that identity
     // (so a `-body {…}` stored via `array set` still evaluates as `type source`).
     let list = obj_bytes(argv[3]);
-    let kvs = match crate::list::list_elements(argv[3]) {
+    let kvs = match crate::list::held_elements(argv[3]) {
         Ok(v) => v,
         Err(e) => return interp.report_list_error(&list, e),
     };
@@ -558,14 +558,14 @@ fn array_set(interp: &mut Interp, argv: &[*mut TclObj], compiled: bool) -> Code 
     }
     // Ensure the array up front: `array set a {}` still materialises an empty
     // array, and the loop below never runs for it.
-    let first = kvs.first().map(|&key| obj_bytes(key));
+    let first = kvs.first().map(|key| obj_bytes(key.as_ptr()));
     if let Err(code) = make_array(interp, &name, first.as_deref()) {
         return code;
     }
     for pair in kvs.chunks_exact(2) {
         // `var_set_elem` retains the live value obj (no fresh allocation).
-        let key = obj_bytes(pair[0]);
-        if let Err(e) = interp.var_set_elem(&name, &key, pair[1]) {
+        let key = obj_bytes(pair[0].as_ptr());
+        if let Err(e) = interp.var_set_elem(&name, &key, pair[1].as_ptr()) {
             // A refusal names the element whose write trace gave it.
             let mut place = name;
             if e == VarError::TraceError {

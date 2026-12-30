@@ -471,6 +471,16 @@ impl CommandFrame {
         self.literal_word_location(config, CommandWord::FromEnd(from_end), Some(value))
     }
 
+    /// Where the current command starts.
+    pub(crate) fn command_origin(&self) -> Option<FrameOrigin> {
+        let file = self.effective_file()?;
+        let (_, line) = self.position();
+        Some(FrameOrigin {
+            line_base: line.saturating_sub(1),
+            file: Some(file),
+        })
+    }
+
     fn literal_word_location(
         &self,
         config: tcl_lexer::LexerConfig,

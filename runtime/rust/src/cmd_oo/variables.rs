@@ -90,12 +90,8 @@ pub(super) fn link(interp: &mut Interp, object: OoId, args: &[*mut TclObj]) -> C
 
 /// Link `local` in the running frame to `storage` in `namespace`.
 pub(super) fn link_one(interp: &mut Interp, namespace: NsId, local: &[u8], storage: &[u8]) -> Code {
-    match interp.object_variable_conflict(namespace, local, storage) {
-        Some(crate::vars::LinkConflict::Itself) => crate::cmd_var::self_upvar_error(interp),
-        Some(crate::vars::LinkConflict::Exists) => interp.error_with_code(
-            &[b"variable \"", local, b"\" already exists"].concat(),
-            b"TCL UPVAR EXISTS",
-        ),
+    match interp.variable_conflict(namespace, local, storage) {
+        Some(conflict) => crate::cmd_var::link_error(interp, &conflict, local),
         None => {
             interp.make_variable_mapped(namespace, local, storage);
             Code::Ok

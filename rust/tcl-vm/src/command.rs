@@ -426,18 +426,23 @@ fn cmd_build_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     }
 }
 
+/// The script the words of an `eval` make: a sole one as it stands, several
+/// concatenated.
+pub(crate) fn eval_script_text(words: &[Value]) -> String {
+    if let [single] = words {
+        return single.to_str().to_string();
+    }
+    let texts: Vec<_> = words.iter().map(Value::to_str).collect();
+    tcl_cmd_core::list::concat_strings(texts.iter().map(|text| &**text))
+}
+
 /// `eval arg ?arg ...?` — concatenate the arguments with spaces and evaluate the
 /// result as a script in the current frame.
 fn cmd_eval(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     if args.is_empty() {
         return err("wrong # args: should be \"eval arg ?arg ...?\"");
     }
-    let script = if let [single] = args {
-        single.to_str().to_string()
-    } else {
-        let texts: Vec<_> = args.iter().map(Value::to_str).collect();
-        tcl_cmd_core::list::concat_strings(texts.iter().map(|text| &**text))
-    };
+    let script = eval_script_text(args);
     // Defer the body to the *explicit* stack so a `yield` inside it stays
     // yieldable: compile it and hand it to the trampoline via
     // the pending eval request, which pushes a transparent script frame whose result
@@ -457,15 +462,7 @@ fn cmd_eval(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                     cleanup_proc: None,
                     fatal_tail: prepared.fatal_tail,
                     level: None,
-                    location: match args {
-                        [body] => vm
-                            .literal_body_location(body)
-                            .or_else(|| vm.forwarded_literal_location(body))
-                            .map_or(crate::cmd_frames::ScriptFrame::Eval, |origin| {
-                                vm.located_frame(origin, evaluation)
-                            }),
-                        _ => crate::cmd_frames::ScriptFrame::Eval,
-                    },
+                    location: vm.eval_words_frame(args, evaluation),
                 });
                 ok(Value::empty())
             }
@@ -502,6 +499,7 @@ pub(crate) fn build_lambda_proc(
     vm: &mut Vm,
     lambda: &Value,
     call_identity: Vec<Value>,
+    location: Option<crate::cmd_frames::FrameOrigin>,
 ) -> Result<String, Completion<Value>> {
     let parts = match lambda.as_list() {
         Ok(p) => p,
@@ -546,11 +544,7 @@ pub(crate) fn build_lambda_proc(
     let name = fresh_apply_name();
     let ns_id = vm.definition_namespace_token(&namespace);
     let command_ns_id = vm.definition_namespace_token("tcl::apply");
-    let body_location = call_identity
-        .len()
-        .checked_sub(2)
-        .and_then(|from_end| vm.literal_argument_location(from_end, lambda))
-        .and_then(|origin| origin.list_element(&lambda.to_str(), 1));
+    let body_location = location.and_then(|origin| origin.list_element(&lambda.to_str(), 1));
     vm.define_proc(ProcDef {
         identity: Rc::default(),
         name: name.clone(),
@@ -601,7 +595,11 @@ pub(crate) fn call_lambda(
     call_args: &[Value],
     call_identity: Vec<Value>,
 ) -> Completion<Value> {
-    let name = match build_lambda_proc(vm, lambda, call_identity) {
+    let location = call_identity
+        .len()
+        .checked_sub(2)
+        .and_then(|from_end| vm.literal_argument_location(from_end, lambda));
+    let name = match build_lambda_proc(vm, lambda, call_identity, location) {
         Ok(n) => n,
         Err(c) => return c,
     };
@@ -874,21 +872,17 @@ fn interp_eval_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         return err("wrong # args: should be \"interp eval path arg ?arg ...?\"");
     }
     let p = path.to_str();
-    let script = scripts
-        .iter()
-        .map(|v| v.to_str().to_string())
-        .collect::<Vec<_>>()
-        .join(" ");
+    let script = eval_script_text(scripts);
     let evaluation = vm.script_evaluation(scripts);
+    let location = vm.interp_eval_frame(scripts, evaluation);
     if p.is_empty() {
         vm.reset_idle_descendant_cancellations();
-        return match vm.eval_source_as(&script, evaluation) {
-            Ok(c) => c,
-            Err(e) => err(e.message),
-        };
+        return vm
+            .eval_source_at(&script, evaluation, location)
+            .unwrap_or_else(|e| err(e.message));
     }
     match vm.resolve_interp_path(&p) {
-        Ok(id) => vm.eval_in_interp(id, &script, evaluation),
+        Ok(id) => vm.eval_in_interp(id, &script, evaluation, location),
         Err(c) => c,
     }
 }
@@ -3048,12 +3042,20 @@ pub(crate) fn cmd_variable(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 "TCL UPVAR LOCAL_ELEMENT",
             );
         }
-        if let Err(error) = vm.link_namespace_variable(&local, &name) {
+        // Only a procedure gets a link.
+        let in_proc = vm.in_proc_frame();
+        let linked = if in_proc {
+            vm.link_namespace_variable(&local, &name)
+        } else {
+            vm.declare_variable(&name).map(|_| ())
+        };
+        if let Err(error) = linked {
             return upvar_link_error(error, &name, &local);
         }
         if i + 1 < args.len() {
             // `set_var` follows the alias just installed to the real cell.
-            if let Err(e) = vm.set_var(&local, args[i + 1].clone()) {
+            let written = if in_proc { &*local } else { &*name };
+            if let Err(e) = vm.set_var(written, args[i + 1].clone()) {
                 return e;
             }
             i += 2;

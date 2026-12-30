@@ -2207,7 +2207,9 @@ impl Vm {
             }
             match frame.exit.take().map(|exit| *exit) {
                 Some(CommandExit::Method(exit)) => {
-                    let _ = exit.settle(self, err("coroutine deleted"));
+                    self.while_rewinding(|vm| {
+                        let _ = exit.settle(vm, err("coroutine deleted"));
+                    });
                 }
                 Some(CommandExit::Source(exit)) => exit.restore(self),
                 _ => {}
@@ -6372,9 +6374,12 @@ impl Vm {
         let dispatched_words = std::mem::take(&mut self.pending.dispatched_words);
         // Every dispatched command is charged against the `commands` limit
         // before anything runs, so an armed budget bounds the work exactly.
-        if let Some(exceeded) = self.charge_command() {
+        if let Some(stopped) = self
+            .charge_command()
+            .or_else(|| self.rewinding_stops(&words[0].to_str(), &words[1..]))
+        {
             self.rewrites.clear();
-            return Err(exceeded);
+            return Err(stopped);
         }
         // M16.3 fast path: nothing registered that could fire — dispatch
         // untraced (the common case pays one empty check).  Being inside a
@@ -7195,7 +7200,11 @@ impl Vm {
     /// to completion in a nested `is_proc` activation (so its call-frame and
     /// `return` are handled), and an alias re-evaluates its target prefix.
     pub fn invoke_command(&mut self, name: &str, argv: &[Value]) -> Completion<Value> {
-        if let Some(completion) = self.poll_cancellation().or_else(|| self.charge_command()) {
+        if let Some(completion) = self
+            .poll_cancellation()
+            .or_else(|| self.charge_command())
+            .or_else(|| self.rewinding_stops(name, argv))
+        {
             self.rewrites.clear();
             return completion;
         }
@@ -7256,8 +7265,11 @@ impl Vm {
         command: Command,
         argv: &[Value],
     ) -> Completion<Value> {
-        if let Some(exceeded) = self.charge_command() {
-            return exceeded;
+        if let Some(stopped) = self
+            .charge_command()
+            .or_else(|| self.rewinding_stops(display_name, argv))
+        {
+            return stopped;
         }
         if !self.exec_traces_can_fire() {
             return self.invoke_resolved_command_inner(

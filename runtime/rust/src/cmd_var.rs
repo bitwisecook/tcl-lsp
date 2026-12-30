@@ -46,6 +46,7 @@ use crate::frame::split_array_ref;
 use crate::interp::{obj_bytes, Code, Interp};
 use crate::namespace::GLOBAL;
 use crate::obj::TclObj;
+use crate::vars::LinkConflict;
 
 /// Register `global`, `variable`, and `upvar`; also re-registers `set` (and,
 /// where the numeric tower is linked, `incr`) to fix their return value after
@@ -300,12 +301,17 @@ fn global(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 && interp.runtime_version() < tcl_dialect::TclVersion::V8_6 {
         return interp.set_error(b"wrong # args: should be \"global varName ?varName ...?\"");
     }
-    for &a in &argv[1..] {
+    // Outside a procedure it does nothing.
+    let names = if interp.in_proc() { &argv[1..] } else { &[] };
+    for &a in names {
         let name = obj_bytes(a);
-        match interp.resolve_var_target(GLOBAL, &name) {
-            Some((ns, tail)) => interp.make_variable(ns, &tail),
-            None => return no_namespace(interp, b"access", &name),
+        let Some((ns, tail)) = interp.resolve_var_target(GLOBAL, &name) else {
+            return no_namespace(interp, b"access", &name);
+        };
+        if let Some(conflict) = interp.variable_conflict(ns, &tail, &tail) {
+            return link_error(interp, &conflict, &tail);
         }
+        interp.make_variable(ns, &tail);
     }
     interp.set_result_bytes(b"");
     Code::Ok
@@ -336,19 +342,23 @@ pub(crate) fn variable(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             m.extend_from_slice(b"\": name refers to an element in an array");
             return interp.set_error(&m);
         }
-        // Install the link first; a following `var_set(tail, …)` then writes
-        // *through* it into the target namespace (the link makes the unqualified
-        // tail resolve there, in a proc or at namespace scope alike).
-        interp.make_variable(ns, &tail);
-        if i + 1 < argv.len() {
-            let value = argv[i + 1];
-            if let Err(e) = interp.var_set(&tail, value) {
+        interp.declare_variable(ns, &tail);
+        // Only a procedure gets a link, which a value is then written through.
+        let written = if interp.in_proc() {
+            if let Some(conflict) = interp.variable_conflict(ns, &tail, &tail) {
+                return link_error(interp, &conflict, &tail);
+            }
+            interp.make_variable(ns, &tail);
+            &tail
+        } else {
+            &name
+        };
+        if let Some(&value) = argv.get(i + 1) {
+            if let Err(e) = interp.var_set(written, value) {
                 return crate::builtins::var_error(interp, &name, e);
             }
-            i += 2;
-        } else {
-            i += 1;
         }
+        i += 2;
     }
     interp.set_result_bytes(b"");
     Code::Ok
@@ -423,8 +433,8 @@ fn upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         } else {
             interp.make_upvar(link, &local)
         };
-        if !installed {
-            return self_upvar_error(interp);
+        if let Err(conflict) = installed {
+            return link_error(interp, &conflict, &local);
         }
         i += 2;
     }
@@ -432,8 +442,23 @@ fn upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     Code::Ok
 }
 
-pub(crate) fn self_upvar_error(interp: &mut Interp) -> Code {
-    interp.error_with_code(b"can't upvar from variable to itself", b"TCL UPVAR SELF")
+/// Report that `local` may not become a link. 8.5 sets no error code.
+pub(crate) fn link_error(interp: &mut Interp, conflict: &LinkConflict, local: &[u8]) -> Code {
+    let (message, code): (_, &[u8]) = match conflict {
+        LinkConflict::Itself => (
+            b"can't upvar from variable to itself".to_vec(),
+            b"TCL UPVAR SELF",
+        ),
+        LinkConflict::Traced => (
+            [b"variable \"", local, b"\" has traces: can't use for upvar"].concat(),
+            b"TCL UPVAR TRACED",
+        ),
+        LinkConflict::Exists => (
+            [b"variable \"", local, b"\" already exists"].concat(),
+            b"TCL UPVAR EXISTS",
+        ),
+    };
+    interp.error_with_code(&message, code)
 }
 
 pub(crate) use tcl_cmd_core::frame::FrameLevel;
@@ -561,9 +586,8 @@ mod tests {
             assert_eq!(i.eval_str(b"variable ::a::x 5"), Code::Ok);
             assert_eq!(i.eval_str(b"set ::a::x"), Code::Ok);
             assert_eq!(i.result_bytes(), b"5");
-            // the link named `x` was installed in the global table too.
-            assert_eq!(i.eval_str(b"set x"), Code::Ok);
-            assert_eq!(i.result_bytes(), b"5");
+            // Outside a procedure no link named `x` is made.
+            assert_eq!(i.eval_str(b"set x"), Code::Error);
             i.eval_str(b"unset ::a::x");
         });
     }

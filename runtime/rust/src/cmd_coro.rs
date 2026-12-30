@@ -130,6 +130,9 @@ mod imp {
         join: Option<JoinHandle<()>>,
         /// Whether a `yieldto` suspended it, which takes any number of values.
         pub(super) yielded_to: bool,
+        /// How many coroutines run around it and itself, while it runs. Then
+        /// `context` is its resumer's.
+        pub(crate) running: Option<usize>,
     }
 
     /// A raw pointer carried to the worker thread. `Send` is asserted: the
@@ -240,6 +243,7 @@ mod imp {
                 from_coro: Some(from_rx),
                 join: Some(join),
                 yielded_to: false,
+                running: None,
             },
         );
         // The coroutine is invoked by name to resume it.
@@ -313,6 +317,10 @@ mod imp {
             }
             (code, result, trace, options)
         }));
+        if outcome.is_err() {
+            let mut ip = interp.clone_handle();
+            super::without_yield(|| ip.retire_coroutine_frames());
+        }
         // Restore the caller's context, then acknowledge (Done on normal
         // completion, or in response to a terminate). The main thread is blocked
         // in `resume`/`terminate` recv, so this is race-free.
@@ -470,6 +478,13 @@ mod imp {
             return interp.set_error(&m);
         };
         interp.coro_swap_named(name);
+        {
+            let mut registry = interp.coros_mut();
+            let around = registry.values().filter_map(|entry| entry.running).max();
+            if let Some(entry) = registry.get_mut(name) {
+                entry.running = Some(around.unwrap_or(0) + 1);
+            }
+        }
         if !send(&to_coro, ToCoro::Resume(values)) {
             return interp.set_error(b"coroutine is dead");
         }
@@ -481,6 +496,7 @@ mod imp {
         // Put the receiver back for the next resume.
         if let Some(entry) = interp.coros_mut().get_mut(name) {
             entry.from_coro = Some(from_coro);
+            entry.running = None;
             entry.yielded_to = matches!(msg, Some(FromCoro::YieldTo(_)));
         }
         match msg {
@@ -909,6 +925,7 @@ pub fn in_coroutine() -> bool {
 #[cfg(target_arch = "wasm32")]
 pub struct CoroEntry {
     pub(crate) context: crate::interp::CoroContext,
+    pub(crate) running: Option<usize>,
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]

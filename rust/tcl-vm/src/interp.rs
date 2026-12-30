@@ -40,7 +40,7 @@ use tcl_dialect::{PackagePrefer, model::SurfaceQuery};
 
 use tcl_bytecode::{FunctionAsm, ModuleAsm, ProcedureProvenance};
 use tcl_cmd_core::environ::Environ;
-use tcl_cmd_core::interp::{CHILD_BODY, UnsafeOperation, child_error_needs_frame};
+use tcl_cmd_core::interp::{CHILD_BODY, Cancellation, UnsafeOperation, child_error_needs_frame};
 use tcl_cmd_core::interp_limit::{self, InterpLimits, LimitRequest, LimitType};
 use tcl_cmd_core::var::{VarShape, classify_miss};
 use tcl_cmd_core::{CmdError, VarLookup, VarMiss, VarOp};
@@ -797,7 +797,7 @@ pub(crate) enum LeavingErrorInfo {
 /// Control state shared by the interpreter's evaluations.
 #[derive(Default)]
 pub(crate) struct PendingControl {
-    cancellation: tcl_cmd_core::interp::Cancellation,
+    cancellation: Cancellation,
     /// Active evaluations in this interpreter, including native re-entry.
     pub(crate) evaluation_depth: usize,
     /// Event completions waiting for the background-error idle handler.
@@ -2756,6 +2756,53 @@ impl Vm {
 
     pub(crate) fn skip_canceled_exception_handler(&mut self) -> bool {
         self.pending.cancellation.skip_exception_handler()
+    }
+
+    /// Run `teardown` as C unwinds a deleted coroutine (its
+    /// `execEnvPtr->rewind`).
+    pub(crate) fn while_rewinding(&mut self, teardown: impl FnOnce(&mut Self)) {
+        self.with_cancellation(Cancellation::rewinding(), teardown);
+    }
+
+    /// Run `work` under a cancellation state of its own.
+    fn with_cancellation<T>(
+        &mut self,
+        state: Cancellation,
+        work: impl FnOnce(&mut Self) -> T,
+    ) -> T {
+        let outer = std::mem::replace(&mut self.pending.cancellation, state);
+        let result = work(self);
+        self.pending.cancellation = outer;
+        result
+    }
+
+    /// The failure of the command `name` in a deleted coroutine that unwinds,
+    /// unless C compiles the call to instructions.
+    pub(crate) fn rewinding_stops(
+        &mut self,
+        name: &str,
+        args: &[Value],
+    ) -> Option<Completion<Value>> {
+        if !self.pending.cancellation.is_rewinding() {
+            return None;
+        }
+        let words: Vec<_> = args.iter().map(Value::to_str).collect();
+        let words: Vec<&str> = words.iter().map(|word| &**word).collect();
+        let builtin = matches!(
+            self.lookup_command(name),
+            Some(Command::Builtin(_) | Command::Ensemble(_))
+        );
+        if builtin
+            && tcl_registry::release_compilation::compiles_to_instructions(
+                self.runtime_version,
+                name,
+                &words,
+            )
+        {
+            return None;
+        }
+        self.pending.cancellation.stop_rewinding();
+        self.poll_cancellation()
     }
 
     pub(crate) fn cancellation_is_unwinding(&self) -> bool {
@@ -6114,12 +6161,14 @@ impl Vm {
     /// state addressable in the arena throughout.
     /// Errors and completion codes propagate through the ordinary return path
     /// (the target's `-errorcode`/`-errorinfo` reach the caller — tclsh-pinned).
-    /// The script's own commands are evaluated as `evaluation` says.
+    /// The script's own commands are evaluated as `evaluation` says, and
+    /// `location` is where the caller finds the script.
     pub(crate) fn eval_in_interp(
         &mut self,
         id: InterpId,
         script: &str,
         evaluation: CommandEvaluation,
+        location: crate::cmd_frames::ScriptFrame,
     ) -> Completion<Value> {
         if !self.interp_alive(id) {
             return err("could not find interpreter");
@@ -6127,7 +6176,7 @@ impl Vm {
         let completion = self.in_interp(id, |vm| {
             vm.reset_idle_descendant_cancellations();
             let outermost = !vm.interps[vm.cur.0].is_root() && vm.interps[vm.cur.0].active == 1;
-            let mut completion = match vm.eval_source_as(script, evaluation) {
+            let mut completion = match vm.eval_source_at(script, evaluation, location) {
                 Ok(c) => c,
                 Err(e) => err(e.message),
             };
@@ -6609,13 +6658,10 @@ impl Vm {
             "bgerror" => err_wrong_args(&format!("{name} bgerror ?cmdPrefix?")),
             "eval" if rest.is_empty() => err_wrong_args(&format!("{name} eval arg ?arg ...?")),
             "eval" => {
-                let script = rest
-                    .iter()
-                    .map(|v| v.to_str().to_string())
-                    .collect::<Vec<_>>()
-                    .join(" ");
+                let script = crate::command::eval_script_text(rest);
                 let evaluation = self.script_evaluation(rest);
-                self.eval_in_interp(id, &script, evaluation)
+                let location = self.interp_eval_frame(rest, evaluation);
+                self.eval_in_interp(id, &script, evaluation, location)
             }
             "set" if matches!(rest, [_] | [_, _]) => {
                 if !self.interp_alive(id) {
@@ -10369,7 +10415,10 @@ impl Vm {
         // C's per-`Command` `CMD_TRACE_ACTIVE`/`CMD_DYING`: a rename/delete of
         // *this* command from inside its own callback does not fire again. A
         // different command's traces still do.
-        if self.cmd_traces.is_empty() || self.firing_cmd_traces.contains(key) {
+        if self.cmd_traces.is_empty()
+            || self.pending.cancellation.is_rewinding()
+            || self.firing_cmd_traces.contains(key)
+        {
             return;
         }
         let Some(entries) = self.cmd_traces.get(key).cloned() else {
@@ -11312,7 +11361,13 @@ impl Vm {
                     tcl_brace(&name2),
                     tcl_cmd_core::trace::callback_op_word(op, old_style)
                 );
-                let failed = match self.eval_source(&script) {
+                // C ends the unwinding of a deleted coroutine for an unset trace.
+                let result = if op == "unset" && self.pending.cancellation.is_rewinding() {
+                    self.with_cancellation(Cancellation::default(), |vm| vm.eval_source(&script))
+                } else {
+                    self.eval_source(&script)
+                };
+                let failed = match result {
                     Ok(c) if c.code.is_ok() => None,
                     Ok(c) => Some(c),
                     Err(error) => Some(crate::command::completion_from_tcl_error(error)),
@@ -11982,6 +12037,45 @@ impl Vm {
             })
     }
 
+    /// Where an `eval` of `words` finds its script: a sole literal word, or one
+    /// an active procedure was called with, keeps its place in the file.
+    pub(crate) fn eval_words_frame(
+        &self,
+        words: &[Value],
+        evaluation: CommandEvaluation,
+    ) -> crate::cmd_frames::ScriptFrame {
+        self.eval_words_origin(words)
+            .map_or(crate::cmd_frames::ScriptFrame::Eval, |origin| {
+                self.located_frame(origin, evaluation)
+            })
+    }
+
+    /// [`Self::eval_words_frame`] for an `eval` in an interpreter, where a sole
+    /// word that is no literal passes for the command's name.
+    pub(crate) fn interp_eval_frame(
+        &self,
+        words: &[Value],
+        evaluation: CommandEvaluation,
+    ) -> crate::cmd_frames::ScriptFrame {
+        self.eval_words_origin(words)
+            .or_else(|| {
+                (words.len() == 1 && evaluation == CommandEvaluation::Compiled)
+                    .then(|| self.command_frame.as_ref()?.command_origin())
+                    .flatten()
+            })
+            .map_or(crate::cmd_frames::ScriptFrame::Eval, |origin| {
+                self.located_frame(origin, evaluation)
+            })
+    }
+
+    fn eval_words_origin(&self, words: &[Value]) -> Option<crate::cmd_frames::FrameOrigin> {
+        let [body] = words else {
+            return None;
+        };
+        self.literal_body_location(body)
+            .or_else(|| self.forwarded_literal_location(body))
+    }
+
     pub(crate) fn located_frame(
         &self,
         origin: crate::cmd_frames::FrameOrigin,
@@ -12568,6 +12662,22 @@ impl Vm {
         local: &str,
         written: &str,
     ) -> Result<(), UpvarLinkError> {
+        let (owner, name, target) = self.declare_variable(written)?;
+        if self.current_level() == 0 && owner == ROOT_NS && local == name {
+            return Ok(());
+        }
+        let binding = VarBinding {
+            owner: VarTableOwner::Frame(self.current_level()),
+            name: local.to_owned(),
+        };
+        self.bind_link_var(&binding, target)
+    }
+
+    /// Declare the namespace variable `written`, unset if it is new.
+    pub(crate) fn declare_variable(
+        &mut self,
+        written: &str,
+    ) -> Result<(NsId, String, VarId), UpvarLinkError> {
         let tail =
             String::from_utf8_lossy(tcl_syntax::naming::written_command_tail(written.as_bytes()))
                 .into_owned();
@@ -12597,14 +12707,7 @@ impl Vm {
             return Err(UpvarLinkError::TargetNamespace);
         };
         self.var_arena.declare_namespace_variable(target);
-        if self.current_level() == 0 && owner == ROOT_NS && local == target_binding.name {
-            return Ok(());
-        }
-        let binding = VarBinding {
-            owner: VarTableOwner::Frame(self.current_level()),
-            name: local.to_owned(),
-        };
-        self.bind_link_var(&binding, target)
+        Ok((owner, target_binding.name, target))
     }
 
     /// Resolve and install one `upvar` link, preserving Tcl's semantic homes.
@@ -15607,12 +15710,22 @@ impl Vm {
         src: &str,
         evaluation: CommandEvaluation,
     ) -> Result<Completion<Value>, TclError> {
+        self.eval_source_at(src, evaluation, crate::cmd_frames::ScriptFrame::Eval)
+    }
+
+    /// [`Self::eval_source_as`] for a script found at `location`.
+    pub(crate) fn eval_source_at(
+        &mut self,
+        src: &str,
+        evaluation: CommandEvaluation,
+        location: crate::cmd_frames::ScriptFrame,
+    ) -> Result<Completion<Value>, TclError> {
         self.eval_source_in_role(
             src,
             evaluation,
             crate::exec::ActivationRole::Plain,
             None,
-            crate::cmd_frames::ScriptFrame::Eval,
+            location,
         )
     }
 

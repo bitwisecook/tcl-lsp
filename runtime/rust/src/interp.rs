@@ -55,10 +55,11 @@ use tcl_runtime_api::{CommandEvaluation, RegisteredBacking};
 
 use crate::arity::{Rewrite, UsageWords};
 use crate::builtins;
-use crate::frame::{FrameStack, Link, VarError};
+use crate::frame::{FrameStack, Link, VarError, VarHome};
 use crate::namespace::{CommandBinding, Namespaces, NsId, RenameOutcome, GLOBAL};
 use crate::obj::{self, Owned, TclObj};
 use crate::parse::{self, WordBody, WordPart};
+use crate::vars::LinkConflict;
 
 /// Tcl completion codes (`tcl.h` `TCL_OK`..`TCL_CONTINUE`, plus arbitrary
 /// user codes from `return -code N` / `try on N`).
@@ -251,6 +252,7 @@ pub(crate) enum SubstPlace {
 /// `if`/`while`/`for`/`foreach` body (those run in the enclosing frame). The
 /// `cmd`/`line` are updated to the currently-executing command of the
 /// frame-owning script as the eval loop steps through it.
+#[derive(Clone)]
 struct CmdFrame {
     /// The frame's location `type` (`eval`/`proc`/`source`). Explicit rather than
     /// derived: an `uplevel` body is `type eval` yet still names the invoking
@@ -315,8 +317,16 @@ struct ArgLoc {
     index: usize,
     /// How many command frames were active at the call.
     depth: usize,
-    /// The release compiles the command holding the word.
+    /// Compiled code holds the word.
     compiled: bool,
+}
+
+/// A script on its way into an interpreter.
+pub(crate) struct ChildScript {
+    text: Vec<u8>,
+    /// The file and line that hold it, if any do.
+    location: Option<(Option<Rc<[u8]>>, u32)>,
+    evaluation: CommandEvaluation,
 }
 
 /// One variable-trace callback collected during namespace teardown: the
@@ -375,18 +385,6 @@ impl CmdFrame {
             lambda: None,
         }
     }
-}
-
-/// Join argument objects with single spaces (the `eval`/`interp eval` body form).
-fn join_words(args: &[*mut TclObj]) -> Vec<u8> {
-    let mut out = Vec::new();
-    for (i, &a) in args.iter().enumerate() {
-        if i > 0 {
-            out.push(b' ');
-        }
-        out.extend_from_slice(&obj_bytes(a));
-    }
-    out
 }
 
 /// The 1-based source line of byte `offset` in `src` — `1 + count('\n' in
@@ -1228,6 +1226,8 @@ pub struct InterpState {
     /// a loop that owns a new frame otherwise compiles, and one that shares
     /// its caller's (a command substitution) takes the caller's.
     next_evaluation: Cell<Option<CommandEvaluation>>,
+    /// Values the running commands stored and their write traces replaced.
+    replaced_values: RefCell<Vec<obj::Owned>>,
     /// `(argv, index)` of each literal word of every compiled command
     /// dispatching whose command word is literal, the words the release's
     /// compiler sees as it compiles the command (`compiled_words`).
@@ -1577,6 +1577,7 @@ impl Interp {
             arg_locs: RefCell::new(Vec::new()),
             evaluation: Cell::new(CommandEvaluation::Direct),
             next_evaluation: Cell::new(None),
+            replaced_values: RefCell::default(),
             compiled_literals: RefCell::new(Vec::new()),
             traced_argv: Cell::new(None),
             source_argv: Cell::new(None),
@@ -4653,7 +4654,7 @@ impl Interp {
         )?;
         if self.traces_may_observe(name) {
             let (base, elem) = crate::frame::split_array_ref(name);
-            if self.fire_var_trace(&base, elem.as_deref(), b"write") {
+            if self.fire_store_trace(&base, elem.as_deref(), obj) {
                 // A write trace errored: the value is set, but the command
                 // fails (C's TclObjCallVarTraces). `var_error` wraps the
                 // message from `pending_err` as `can't set "name": <msg>`.
@@ -4661,6 +4662,18 @@ impl Interp {
             }
         }
         Ok(())
+    }
+
+    /// Fire a store's write traces. The command that stored `obj` may still use
+    /// it, so if they leave it without an owner, it lives until that command
+    /// ends.
+    fn fire_store_trace(&mut self, base: &[u8], elem: Option<&[u8]>, obj: *mut TclObj) -> bool {
+        let held = obj::Owned::share(obj);
+        let errored = self.fire_var_trace(base, elem, b"write");
+        if held.is_sole() {
+            self.replaced_values.borrow_mut().push(held);
+        }
+        errored
     }
 
     /// Store into the variable a command's argument names, an element where
@@ -4690,7 +4703,7 @@ impl Interp {
             key,
             obj,
         )?;
-        if self.traces_may_observe(name) && self.fire_var_trace(name, Some(key), b"write") {
+        if self.traces_may_observe(name) && self.fire_store_trace(name, Some(key), obj) {
             return Err(VarError::TraceError);
         }
         Ok(())
@@ -5976,6 +5989,9 @@ impl Interp {
         op_bit: u8,
         dying: Option<u64>,
     ) {
+        if self.cancellation.borrow().is_rewinding() {
+            return;
+        }
         if self
             .traces
             .borrow()
@@ -6424,20 +6440,61 @@ impl Interp {
     }
 
     /// Why [`Self::make_variable_mapped`] may not link `local`.
-    pub(crate) fn object_variable_conflict(
+    pub(crate) fn variable_conflict(
         &self,
         target_ns: NsId,
         local: &[u8],
         target: &[u8],
-    ) -> Option<crate::vars::LinkConflict> {
+    ) -> Option<LinkConflict> {
+        let home = crate::vars::current_home(&self.frames.borrow(), self.current_ns.get());
+        let target = Link {
+            home: VarHome::Namespace(target_ns),
+            name: target.to_vec(),
+            elem: None,
+        };
+        self.link_conflict(home, local, &target)
+    }
+
+    /// Why `local` at `home` may not become a link to `target`.
+    fn link_conflict(&self, home: VarHome, local: &[u8], target: &Link) -> Option<LinkConflict> {
+        let traced = |home, name: &[u8]| {
+            let (ns, level) = match home {
+                VarHome::Namespace(id) => (Some(id), None),
+                VarHome::Frame(level) => (None, Some(level)),
+            };
+            self.traces.borrow().traces.iter().any(|trace| {
+                trace.elem.is_none() && crate::cmd_trace::same_variable(trace, name, ns, level)
+            })
+        };
         crate::vars::link_conflict(
             &self.frames.borrow(),
             &self.namespaces.borrow(),
-            self.current_ns.get(),
-            target_ns,
+            home,
             local,
             target,
+            traced,
         )
+    }
+
+    /// Every [`Self::link_conflict`] but `Itself`, which the installation finds.
+    fn refuse_existing(
+        &self,
+        home: VarHome,
+        local: &[u8],
+        target: &Link,
+    ) -> Result<(), LinkConflict> {
+        match self.link_conflict(home, local, target) {
+            Some(conflict @ (LinkConflict::Traced | LinkConflict::Exists)) => Err(conflict),
+            Some(LinkConflict::Itself) | None => Ok(()),
+        }
+    }
+
+    /// Declare the variable `tail` of `target_ns`, where no procedure runs.
+    pub(crate) fn declare_variable(&mut self, target_ns: NsId, tail: &[u8]) {
+        self.namespaces
+            .borrow_mut()
+            .var_table_mut(target_ns)
+            .ensure_undefined(tail, VarHome::Namespace(target_ns), false);
     }
 
     /// The name of the variable that the absolute name `written` leads to.
@@ -6929,6 +6986,8 @@ impl Interp {
         let saved = self.result.get();
         unsafe { obj::incr_ref_count(saved) };
         let saved_options = self.take_return_options();
+        // C ends the unwinding of a deleted coroutine for an unset trace.
+        let rewinding = self.cancellation.borrow().is_rewinding();
         for (name, elem, cmd, old_style) in victims {
             // A trace registered the deprecated way is called with the `rwua`
             // letter, not the operation name — the teardown path must honour
@@ -6945,7 +7004,14 @@ impl Interp {
             line.extend_from_slice(&obj_bytes(args));
             drop_fresh(args);
             self.clear_return_options();
-            let _ = self.eval_str(&line);
+            let fire = |interp: &mut Self| {
+                let _ = interp.eval_str(&line);
+            };
+            if rewinding {
+                self.with_cancellation(Default::default(), fire);
+            } else {
+                fire(self);
+            }
             self.restore_return_options(saved_options.clone());
         }
         unsafe {
@@ -7107,7 +7173,9 @@ impl Interp {
     }
 
     /// `upvar` — link `local` in the current frame to the resolved `target`.
-    pub(crate) fn make_upvar(&mut self, target: Link, local: &[u8]) -> bool {
+    pub(crate) fn make_upvar(&mut self, target: Link, local: &[u8]) -> Result<(), LinkConflict> {
+        let home = crate::vars::current_home(&self.frames.borrow(), self.current_ns.get());
+        self.refuse_existing(home, local, &target)?;
         let target_name = target.name.clone();
         let installed = crate::vars::make_upvar(
             &mut self.frames.borrow_mut(),
@@ -7116,10 +7184,11 @@ impl Interp {
             target,
             local,
         );
-        if installed {
-            self.note_variable_link(local, &target_name);
+        if !installed {
+            return Err(LinkConflict::Itself);
         }
-        installed
+        self.note_variable_link(local, &target_name);
+        Ok(())
     }
 
     /// The storage resolver's lifetime check for an `upvar` alias.
@@ -7135,7 +7204,13 @@ impl Interp {
 
     /// `upvar … target ns::tail` — install the link as namespace variable
     /// `home_ns::tail` (a qualified local name).
-    pub(crate) fn make_upvar_in(&mut self, home_ns: NsId, tail: &[u8], target: Link) -> bool {
+    pub(crate) fn make_upvar_in(
+        &mut self,
+        home_ns: NsId,
+        tail: &[u8],
+        target: Link,
+    ) -> Result<(), LinkConflict> {
+        self.refuse_existing(VarHome::Namespace(home_ns), tail, &target)?;
         let target_name = target.name.clone();
         let installed = crate::vars::make_upvar_in(
             &mut self.frames.borrow_mut(),
@@ -7144,10 +7219,11 @@ impl Interp {
             tail,
             target,
         );
-        if installed {
-            self.note_variable_link(tail, &target_name);
+        if !installed {
+            return Err(LinkConflict::Itself);
         }
-        installed
+        self.note_variable_link(tail, &target_name);
+        Ok(())
     }
 
     // result
@@ -8325,7 +8401,21 @@ impl Interp {
 
     /// `info frame` (no arg): the depth of the source-location stack.
     pub(crate) fn cmd_frame_depth(&self) -> usize {
-        self.cmd_frames.borrow().len()
+        self.resumer_frames(<[CmdFrame]>::len).iter().sum::<usize>()
+            + self.cmd_frames.borrow().len()
+    }
+
+    /// What `read` makes of the `info frame` stack of each flow around the
+    /// running coroutine, outermost first: that of the first resumer, then
+    /// those of the coroutines that resumed one another.
+    fn resumer_frames<T>(&self, read: impl Fn(&[CmdFrame]) -> T) -> Vec<T> {
+        let coroutines = self.coros.borrow();
+        let mut running: Vec<_> = coroutines
+            .values()
+            .filter_map(|entry| Some((entry.running?, &entry.context.cmd_frames)))
+            .collect();
+        running.sort_by_key(|(order, _)| *order);
+        running.iter().map(|(_, frames)| read(frames)).collect()
     }
 
     /// The `info frame N` description for stack position `n` (C's level
@@ -8334,13 +8424,21 @@ impl Interp {
     /// (key, value) pairs in C's key order (`type line [file] cmd [proc]
     /// level`), or `None` if out of range.
     pub(crate) fn cmd_frame_info(&self, n: i64) -> Option<Vec<(Vec<u8>, Vec<u8>)>> {
-        let cmd_frames = self.cmd_frames.borrow();
-        let depth = cmd_frames.len() as i64;
+        let depth = self.cmd_frame_depth() as i64;
         let pos = if n > 0 { n } else { depth + n };
         if pos < 1 || pos > depth {
             return None;
         }
-        let f = &cmd_frames[(pos - 1) as usize];
+        let cmd_frames = self.cmd_frames.borrow();
+        let index = (pos - 1) as usize;
+        let own = (index + cmd_frames.len()).checked_sub(depth as usize);
+        let resumer;
+        let f = if let Some(own) = own {
+            &cmd_frames[own]
+        } else {
+            resumer = self.resumer_frames(<[CmdFrame]>::to_vec).concat();
+            &resumer[index]
+        };
         let mut pairs = vec![
             (b"type".to_vec(), f.kind.as_bytes().to_vec()),
             (b"line".to_vec(), f.line.to_string().into_bytes()),
@@ -8372,7 +8470,13 @@ impl Interp {
         // the explicit `uplevel`-body case (C's `framePtr->framePtr == NULL`).
         if !f.omit_level {
             let frames = self.frames.borrow();
-            if frames.caller_chain_indices().contains(&f.frame_index) {
+            // A coroutine's call frames stand on the global one alone.
+            let reachable = if own.is_some() {
+                frames.caller_chain_indices().contains(&f.frame_index)
+            } else {
+                f.frame_index == 0
+            };
+            if reachable {
                 let level = frames.current_level().saturating_sub(f.level);
                 pairs.push((b"level".to_vec(), level.to_string().into_bytes()));
             }
@@ -8596,10 +8700,21 @@ impl Interp {
         evaluation: CommandEvaluation,
         project: impl FnOnce(&mut Self, Code) -> T,
     ) -> T {
+        let owned = self.cmd_frames.borrow().is_empty().then(CmdFrame::root);
+        self.eval_framed_boundary(src, evaluation, owned, project)
+    }
+
+    /// [`Self::eval_str_boundary`] in the `info frame` level `owned`, if any.
+    fn eval_framed_boundary<T>(
+        &mut self,
+        src: &[u8],
+        evaluation: CommandEvaluation,
+        owned: Option<CmdFrame>,
+        project: impl FnOnce(&mut Self, Code) -> T,
+    ) -> T {
         if self.eval_depth.get() == 0 {
             self.clear_return_options();
         }
-        let owned = self.cmd_frames.borrow().is_empty().then(CmdFrame::root);
         if owned.is_some() {
             self.next_evaluation.set(Some(evaluation));
         }
@@ -9340,24 +9455,51 @@ impl Interp {
             return self.dispatch_list_obj(obj, frame);
         }
         self.error_line.set(1);
-        let mut frame = self.inherited_cmd_frame();
-        match self.arg_loc(obj) {
-            // A located literal body keeps its file+line (`type source`).
-            Some((file, line)) => {
-                frame.kind = FrameKind::Source;
-                frame.file = file;
-                frame.line_base = line.saturating_sub(1);
-            }
-            // A dynamic body (`eval $script`) is `type eval`, body-relative — it
-            // does not inherit the enclosing file's lines (C's `TclEvalObjEx`).
-            None => {
-                frame.kind = FrameKind::Eval;
-                frame.file = None;
-                frame.line_base = 0;
-            }
-        }
+        let frame = self.script_frame(self.arg_loc(obj));
         let bytes = obj_bytes(obj);
         self.eval_framed(&bytes, frame)
+    }
+
+    /// The frame of a script written at `location`, which keeps its file and
+    /// line (`type source`). A dynamic one (`eval $script`) is `type eval`,
+    /// body-relative: it does not inherit the enclosing file's lines (C's
+    /// `TclEvalObjEx`).
+    fn script_frame(&self, location: Option<(Option<Rc<[u8]>>, u32)>) -> CmdFrame {
+        let Some((file, line)) = location else {
+            return self.unlocated_frame();
+        };
+        let mut frame = self.inherited_cmd_frame();
+        frame.kind = FrameKind::Source;
+        frame.file = file;
+        frame.line_base = line.saturating_sub(1);
+        frame.proc_line_base = frame.line_base;
+        frame
+    }
+
+    /// The script that the `words` of an `eval` in an interpreter make. A sole
+    /// word that is no literal is found at the command's name, and canonical
+    /// lists run without being compiled.
+    pub(crate) fn child_script(&self, words: &[*mut TclObj]) -> ChildScript {
+        let list = words
+            .iter()
+            .all(|&word| crate::list::is_pure_list(word) || obj_bytes(word).is_empty());
+        let location = match words {
+            &[script] => self.arg_loc(script).or_else(|| {
+                let frames = self.cmd_frames.borrow();
+                let command = frames.last().filter(|_| !list)?;
+                Some((Some(command.file.clone()?), command.line))
+            }),
+            _ => None,
+        };
+        ChildScript {
+            text: crate::cmd_eval::join_body(words),
+            location,
+            evaluation: if list {
+                CommandEvaluation::Direct
+            } else {
+                CommandEvaluation::Compiled
+            },
+        }
     }
 
     /// The error of a `break` or `continue` that left a procedure
@@ -9603,7 +9745,7 @@ impl Interp {
                 let idx = argv.len();
                 argv.push(obj); // already owned (+1)
                 arg_lines.push(word_line);
-                if file.is_some() && is_literal {
+                if file.is_some() && w.is_known() {
                     labc.push(idx);
                 }
                 if is_literal {
@@ -9637,6 +9779,7 @@ impl Interp {
         if pushed > 0 {
             self.push_arg_locations(&argv, &arg_lines, file.as_ref(), located);
         }
+        let replaced = self.replaced_values.borrow().len();
         self.source_argv.set(Some(argv.as_ptr() as usize));
         let code = if literals.is_empty() {
             self.dispatch(&argv)
@@ -9644,6 +9787,7 @@ impl Interp {
             self.dispatch_with_literals(&argv, literals.into_iter().chain(elements))
         };
         self.source_argv.set(None);
+        self.release_replaced_values(replaced);
         if pushed > 0 {
             let mut locs = self.arg_locs.borrow_mut();
             let keep = locs.len() - pushed;
@@ -9653,6 +9797,17 @@ impl Interp {
         // result did so via set_obj_result, which holds an independent +1.
         release_all(&argv);
         code
+    }
+
+    /// Release what the write traces of a finished command replaced, down to
+    /// the `keep` values of the commands around it.
+    fn release_replaced_values(&self, keep: usize) {
+        let mut values = self.replaced_values.borrow_mut();
+        if values.len() > keep {
+            let released = values.split_off(keep);
+            drop(values);
+            drop(released);
+        }
     }
 
     /// Finish building location entries before dispatch can recurse.
@@ -10146,7 +10301,10 @@ impl Interp {
         // native ABI. `argv` owns/borrows its objects independently, so dropping
         // the prior result here cannot invalidate an argument.
         self.set_result_bytes(b"");
-        if let Some(code) = self.poll_cancellation() {
+        if let Some(code) = self
+            .poll_cancellation()
+            .or_else(|| self.rewinding_stops(argv))
+        {
             self.rewrites.take();
             return code;
         }
@@ -10884,8 +11042,8 @@ impl Interp {
                 if argv.len() < 3 {
                     return self.child_wrong_args(argv, b" eval arg ?arg ...?");
                 }
-                let script = join_words(&argv[2..]);
-                let code = self.eval_in_child(&[name.to_vec()], &script);
+                let script = self.child_script(&argv[2..]);
+                let code = self.eval_in_child(&[name.to_vec()], script);
                 self.clear_error_logged();
                 code
             }
@@ -11957,14 +12115,19 @@ impl Interp {
     /// Runs through [`with_child`](Self::with_child), so a parent command invoked
     /// *during* this eval — via a child→parent alias — can re-enter the same child
     /// (`interp invokehidden $child …`), which the Safe Base relies on.
-    pub(crate) fn eval_in_child(&mut self, path: &[Vec<u8>], script: &[u8]) -> Code {
+    pub(crate) fn eval_in_child(&mut self, path: &[Vec<u8>], script: ChildScript) -> Code {
         YIELD_BARRIERS.with(|d| d.set(d.get() + 1));
         let code = self.eval_at_path(path, script);
         YIELD_BARRIERS.with(|d| d.set(d.get() - 1));
         code
     }
 
-    fn eval_at_path(&mut self, path: &[Vec<u8>], script: &[u8]) -> Code {
+    fn eval_at_path(&mut self, path: &[Vec<u8>], script: ChildScript) -> Code {
+        let ChildScript {
+            text,
+            location,
+            evaluation,
+        } = script;
         let reset_descendants = |target: &Self| {
             target.update_descendant_cancellations(|state| {
                 if state.eval_depth.get() == 0 {
@@ -11974,7 +12137,8 @@ impl Interp {
         };
         if path.is_empty() {
             reset_descendants(self);
-            return self.eval_str_boundary(script, CommandEvaluation::Compiled, |_, code| code);
+            let frame = Some(self.script_frame(location));
+            return self.eval_framed_boundary(&text, evaluation, frame, |_, code| code);
         }
         match self.with_child_path(path, |target| {
             reset_descendants(target);
@@ -11982,7 +12146,8 @@ impl Interp {
             // completion as it leaves (`numLevels == 0`), though it lets an
             // exceptional one through (`Tcl_AllowExceptions`).
             let outermost = target.eval_depth.get() == 0;
-            target.eval_str_boundary(script, CommandEvaluation::Compiled, |target, code| {
+            let frame = Some(target.script_frame(location));
+            target.eval_framed_boundary(&text, evaluation, frame, |target, code| {
                 let code = if outermost {
                     target.settle_return(code)
                 } else {
@@ -12189,24 +12354,8 @@ impl Interp {
             },
             None => self.eval_proc_body(body, proc_frame),
         };
-        // The frame's local variables (and any traces on them) die with it.
-        let proc_level = self.frames.borrow().current_level();
-        // The locals' unset traces are collected while the frame — and its
-        // arrays' elements — still exist, and fire once it is gone, as C's
-        // `TclDeleteVars` runs over a frame that is on its way out.
-        let teardown = if self.traces.borrow().traces.is_empty() {
-            Vec::new()
-        } else {
-            self.frame_teardown_unset_traces(proc_level)
-        };
         let tailcall = self.frames.borrow_mut().take_tailcall();
-        let popped = self.frames.borrow_mut().pop();
-        if !self.traces.borrow().traces.is_empty() {
-            self.clear_frame_var_traces(proc_level);
-        }
-        self.current_ns.set(saved_ns);
-        self.fire_unset_callbacks(teardown);
-        self.leave_namespace_activation(popped);
+        self.leave_proc(saved_ns);
         self.recursion_depth.set(self.recursion_depth.get() - 1);
         // Apply the return boundary (`return`/`return -code -level`), then a
         // bare `break`/`continue` that escaped the body (no enclosing loop) is an
@@ -12246,6 +12395,84 @@ impl Interp {
             *self.ready_tailcall.borrow_mut() = tailcall;
         }
         settled
+    }
+
+    /// Pop the current procedure frame. Its local variables, and any traces on
+    /// them, die with it.
+    fn leave_proc(&mut self, saved_ns: NsId) {
+        let level = self.frames.borrow().current_level();
+        // The locals' unset traces are collected while the frame — and its
+        // arrays' elements — still exist, and fire once it is gone, as C's
+        // `TclDeleteVars` runs over a frame that is on its way out.
+        let teardown = if self.traces.borrow().traces.is_empty() {
+            Vec::new()
+        } else {
+            self.frame_teardown_unset_traces(level)
+        };
+        let popped = self.frames.borrow_mut().pop();
+        if !self.traces.borrow().traces.is_empty() {
+            self.clear_frame_var_traces(level);
+        }
+        self.current_ns.set(saved_ns);
+        self.fire_unset_callbacks(teardown);
+        self.leave_namespace_activation(popped);
+    }
+
+    /// Pop the frames that a deleted coroutine leaves on its stack.
+    pub(crate) fn retire_coroutine_frames(&mut self) {
+        self.while_rewinding(|interp| {
+            while interp.frames.borrow().current_level() > 0 {
+                interp.leave_proc(GLOBAL);
+            }
+        });
+    }
+
+    /// Run `teardown` as C unwinds a deleted coroutine (its
+    /// `execEnvPtr->rewind`).
+    pub(crate) fn while_rewinding(&mut self, teardown: impl FnOnce(&mut Self)) {
+        self.with_cancellation(tcl_cmd_core::interp::Cancellation::rewinding(), teardown);
+    }
+
+    /// Run `work` under a cancellation state of its own.
+    fn with_cancellation(
+        &mut self,
+        state: tcl_cmd_core::interp::Cancellation,
+        work: impl FnOnce(&mut Self),
+    ) {
+        let outer = self.cancellation.replace(state);
+        work(self);
+        self.cancellation.replace(outer);
+    }
+
+    /// The failure of the call `argv` in a deleted coroutine that unwinds,
+    /// unless C compiles it to instructions.
+    fn rewinding_stops(&mut self, argv: &[*mut TclObj]) -> Option<Code> {
+        if !self.cancellation.borrow().is_rewinding() {
+            return None;
+        }
+        let words: Vec<Vec<u8>> = argv.iter().map(|&word| obj_bytes(word)).collect();
+        let words: Vec<_> = words
+            .iter()
+            .map(|word| String::from_utf8_lossy(word))
+            .collect();
+        let args: Vec<&str> = words[1..].iter().map(|word| &**word).collect();
+        let builtin = matches!(
+            self.namespaces
+                .borrow()
+                .resolve(self.current_ns.get(), words[0].as_bytes()),
+            Some(Command::Builtin(_) | Command::Ensemble(_))
+        );
+        if builtin
+            && tcl_registry::release_compilation::compiles_to_instructions(
+                self.runtime_version(),
+                &words[0],
+                &args,
+            )
+        {
+            return None;
+        }
+        self.cancellation.borrow_mut().stop_rewinding();
+        self.poll_cancellation()
     }
 
     /// Push `run_proc`'s call frame and bind the parameters in it, or raise

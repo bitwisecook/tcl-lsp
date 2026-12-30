@@ -1,0 +1,690 @@
+==== 8.4 file ====
+global a: 1 variable "a" already exists / NONE
+variable a: 1 variable "a" already exists / NONE
+upvar #0 v a: 1 variable "a" already exists / NONE
+upvar 0 b(x) a: 1 variable "a" already exists / NONE
+global b: 1 variable "b" already exists / NONE
+variable b 3: 1 variable "b" already exists / NONE
+upvar #0 v b: 1 variable "b" already exists / NONE
+upvar 0 a a: 1 can't upvar from variable to itself / NONE
+upvar 0 a b: 1 variable "b" already exists / NONE
+namespace upvar :: v a: 1 bad option "upvar": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which / NONE
+upvar #0 v new: 0 
+upvar #0 S new: 0 
+global S: 0 
+upvar #0 v S: 0 
+set S: 0 1
+global v: 0 
+upvar 0 a v: 0 
+set v: 0 1
+1 x 1 5
+upvar #0 v u: 1 variable "u" has traces: can't use for upvar / NONE
+global u: 1 variable "u" has traces: can't use for upvar / NONE
+variable u: 1 variable "u" has traces: can't use for upvar / NONE
+upvar #0 v a: 1 variable "a" has traces: can't use for upvar / NONE
+upvar #0 v b: 1 variable "b" has traces: can't use for upvar / NONE
+upvar #0 v w: 1 variable "w" already exists / NONE
+0 
+0 1
+0 5
+1
+a 117
+1 variable "S" already exists / NONE
+1 variable "S" already exists / NONE
+0 7
+0 7
+1 variable "args" already exists / NONE
+1 variable "q" already exists / NONE
+0 5
+0 7
+1variable "q" already exists
+01
+1 variable "S" already exists / NONE
+0 1
+0 7
+0 1
+variable "z" already exists,NONE
+variable "S" already exists,variable "S" already exists
+    while executing
+"global S"
+    (procedure "h2" line 1)
+    invoked from within
+"h2"
+05
+3,5
+1variable "q" has traces: can't use for upvar
+1variable "q" has traces: can't use for upvar
+1variable "a" already exists
+00
+1can't upvar from variable to itself
+01 0
+1variable "v" already exists
+1bad option "upvar": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+1variable "n5::v" already exists
+0
+0,9,5
+
+
+05
+0,
+==== 8.4 stdin ====
+global a: 1 variable "a" already exists / NONE
+variable a: 1 variable "a" already exists / NONE
+upvar #0 v a: 1 variable "a" already exists / NONE
+upvar 0 b(x) a: 1 variable "a" already exists / NONE
+global b: 1 variable "b" already exists / NONE
+variable b 3: 1 variable "b" already exists / NONE
+upvar #0 v b: 1 variable "b" already exists / NONE
+upvar 0 a a: 1 can't upvar from variable to itself / NONE
+upvar 0 a b: 1 variable "b" already exists / NONE
+namespace upvar :: v a: 1 bad option "upvar": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which / NONE
+upvar #0 v new: 0 
+upvar #0 S new: 0 
+global S: 0 
+upvar #0 v S: 0 
+set S: 0 1
+global v: 0 
+upvar 0 a v: 0 
+set v: 0 1
+1 x 1 5
+upvar #0 v u: 1 variable "u" has traces: can't use for upvar / NONE
+global u: 1 variable "u" has traces: can't use for upvar / NONE
+variable u: 1 variable "u" has traces: can't use for upvar / NONE
+upvar #0 v a: 1 variable "a" has traces: can't use for upvar / NONE
+upvar #0 v b: 1 variable "b" has traces: can't use for upvar / NONE
+upvar #0 v w: 1 variable "w" already exists / NONE
+0 
+0 1
+0 5
+1
+a 117
+1 variable "S" already exists / NONE
+1 variable "S" already exists / NONE
+0 7
+0 7
+1 variable "args" already exists / NONE
+1 variable "q" already exists / NONE
+0 5
+0 7
+1variable "q" already exists
+01
+1 variable "S" already exists / NONE
+0 1
+0 7
+0 1
+variable "z" already exists,NONE
+variable "S" already exists,variable "S" already exists
+    while executing
+"global S"
+    (procedure "h2" line 1)
+    invoked from within
+"h2"
+05
+3,5
+1variable "q" has traces: can't use for upvar
+1variable "q" has traces: can't use for upvar
+1variable "a" already exists
+00
+1can't upvar from variable to itself
+01 0
+1variable "v" already exists
+1bad option "upvar": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+1variable "n5::v" already exists
+0
+0,9,5
+
+
+05
+0,
+==== 8.5 file ====
+global a: 1 variable "a" already exists / NONE
+variable a: 1 variable "a" already exists / NONE
+upvar #0 v a: 1 variable "a" already exists / NONE
+upvar 0 b(x) a: 1 variable "a" already exists / NONE
+global b: 1 variable "b" already exists / NONE
+variable b 3: 1 variable "b" already exists / NONE
+upvar #0 v b: 1 variable "b" already exists / NONE
+upvar 0 a a: 1 can't upvar from variable to itself / NONE
+upvar 0 a b: 1 variable "b" already exists / NONE
+namespace upvar :: v a: 1 variable "a" already exists / NONE
+upvar #0 v new: 0 
+upvar #0 S new: 0 
+global S: 0 
+upvar #0 v S: 0 
+set S: 0 1
+global v: 0 
+upvar 0 a v: 0 
+set v: 0 1
+1 x 1 5
+upvar #0 v u: 1 variable "u" has traces: can't use for upvar / NONE
+global u: 1 variable "u" has traces: can't use for upvar / NONE
+variable u: 1 variable "u" has traces: can't use for upvar / NONE
+upvar #0 v a: 1 variable "a" has traces: can't use for upvar / NONE
+upvar #0 v b: 1 variable "b" has traces: can't use for upvar / NONE
+upvar #0 v w: 1 variable "w" already exists / NONE
+0 
+0 1
+0 5
+1
+a 117
+1 variable "S" already exists / NONE
+1 variable "S" already exists / NONE
+0 7
+0 7
+1 variable "args" already exists / NONE
+1 variable "q" already exists / NONE
+0 5
+0 7
+1variable "q" already exists
+01
+1 variable "S" already exists / NONE
+0 1
+0 7
+0 1
+variable "z" already exists,NONE
+variable "S" already exists,variable "S" already exists
+    while executing
+"global S"
+    (procedure "h2" line 1)
+    invoked from within
+"h2"
+05
+3,5
+1variable "q" has traces: can't use for upvar
+1variable "q" has traces: can't use for upvar
+1variable "a" already exists
+00
+1can't upvar from variable to itself
+01 0
+1variable "v" already exists
+1variable "v" already exists
+1variable "n5::v" already exists
+0
+0,9,5
+
+
+05
+0,
+==== 8.5 stdin ====
+global a: 1 variable "a" already exists / NONE
+variable a: 1 variable "a" already exists / NONE
+upvar #0 v a: 1 variable "a" already exists / NONE
+upvar 0 b(x) a: 1 variable "a" already exists / NONE
+global b: 1 variable "b" already exists / NONE
+variable b 3: 1 variable "b" already exists / NONE
+upvar #0 v b: 1 variable "b" already exists / NONE
+upvar 0 a a: 1 can't upvar from variable to itself / NONE
+upvar 0 a b: 1 variable "b" already exists / NONE
+namespace upvar :: v a: 1 variable "a" already exists / NONE
+upvar #0 v new: 0 
+upvar #0 S new: 0 
+global S: 0 
+upvar #0 v S: 0 
+set S: 0 1
+global v: 0 
+upvar 0 a v: 0 
+set v: 0 1
+1 x 1 5
+upvar #0 v u: 1 variable "u" has traces: can't use for upvar / NONE
+global u: 1 variable "u" has traces: can't use for upvar / NONE
+variable u: 1 variable "u" has traces: can't use for upvar / NONE
+upvar #0 v a: 1 variable "a" has traces: can't use for upvar / NONE
+upvar #0 v b: 1 variable "b" has traces: can't use for upvar / NONE
+upvar #0 v w: 1 variable "w" already exists / NONE
+0 
+0 1
+0 5
+1
+a 117
+1 variable "S" already exists / NONE
+1 variable "S" already exists / NONE
+0 7
+0 7
+1 variable "args" already exists / NONE
+1 variable "q" already exists / NONE
+0 5
+0 7
+1variable "q" already exists
+01
+1 variable "S" already exists / NONE
+0 1
+0 7
+0 1
+variable "z" already exists,NONE
+variable "S" already exists,variable "S" already exists
+    while executing
+"global S"
+    (procedure "h2" line 1)
+    invoked from within
+"h2"
+05
+3,5
+1variable "q" has traces: can't use for upvar
+1variable "q" has traces: can't use for upvar
+1variable "a" already exists
+00
+1can't upvar from variable to itself
+01 0
+1variable "v" already exists
+1variable "v" already exists
+1variable "n5::v" already exists
+0
+0,9,5
+
+
+05
+0,
+==== 8.6 file ====
+global a: 1 variable "a" already exists / TCL UPVAR EXISTS
+variable a: 1 variable "a" already exists / TCL UPVAR EXISTS
+upvar #0 v a: 1 variable "a" already exists / TCL UPVAR EXISTS
+upvar 0 b(x) a: 1 variable "a" already exists / TCL UPVAR EXISTS
+global b: 1 variable "b" already exists / TCL UPVAR EXISTS
+variable b 3: 1 variable "b" already exists / TCL UPVAR EXISTS
+upvar #0 v b: 1 variable "b" already exists / TCL UPVAR EXISTS
+upvar 0 a a: 1 can't upvar from variable to itself / TCL UPVAR SELF
+upvar 0 a b: 1 variable "b" already exists / TCL UPVAR EXISTS
+namespace upvar :: v a: 1 variable "a" already exists / TCL UPVAR EXISTS
+upvar #0 v new: 0 
+upvar #0 S new: 0 
+global S: 0 
+upvar #0 v S: 0 
+set S: 0 1
+global v: 0 
+upvar 0 a v: 0 
+set v: 0 1
+1 x 1 5
+upvar #0 v u: 1 variable "u" has traces: can't use for upvar / TCL UPVAR TRACED
+global u: 1 variable "u" has traces: can't use for upvar / TCL UPVAR TRACED
+variable u: 1 variable "u" has traces: can't use for upvar / TCL UPVAR TRACED
+upvar #0 v a: 1 variable "a" has traces: can't use for upvar / TCL UPVAR TRACED
+upvar #0 v b: 1 variable "b" has traces: can't use for upvar / TCL UPVAR TRACED
+upvar #0 v w: 1 variable "w" already exists / TCL UPVAR EXISTS
+0 
+0 1
+0 5
+1
+a 117
+1 variable "S" already exists / TCL UPVAR EXISTS
+1 variable "S" already exists / TCL UPVAR EXISTS
+0 7
+0 7
+1 variable "args" already exists / TCL UPVAR EXISTS
+1 variable "q" already exists / TCL UPVAR EXISTS
+0 5
+0 7
+1variable "q" already exists
+01
+1 variable "S" already exists / TCL UPVAR EXISTS
+0 1
+0 7
+0 1
+variable "z" already exists,TCL UPVAR EXISTS
+variable "S" already exists,variable "S" already exists
+    while executing
+"global S"
+    (procedure "h2" line 1)
+    invoked from within
+"h2"
+05
+3,5
+1variable "q" has traces: can't use for upvar
+1variable "q" has traces: can't use for upvar
+1variable "a" already exists
+00
+1can't upvar from variable to itself
+01 0
+1variable "v" already exists
+1variable "v" already exists
+1variable "n5::v" already exists
+0
+0,9,5
+
+
+05
+0,
+==== 8.6 stdin ====
+global a: 1 variable "a" already exists / TCL UPVAR EXISTS
+variable a: 1 variable "a" already exists / TCL UPVAR EXISTS
+upvar #0 v a: 1 variable "a" already exists / TCL UPVAR EXISTS
+upvar 0 b(x) a: 1 variable "a" already exists / TCL UPVAR EXISTS
+global b: 1 variable "b" already exists / TCL UPVAR EXISTS
+variable b 3: 1 variable "b" already exists / TCL UPVAR EXISTS
+upvar #0 v b: 1 variable "b" already exists / TCL UPVAR EXISTS
+upvar 0 a a: 1 can't upvar from variable to itself / TCL UPVAR SELF
+upvar 0 a b: 1 variable "b" already exists / TCL UPVAR EXISTS
+namespace upvar :: v a: 1 variable "a" already exists / TCL UPVAR EXISTS
+upvar #0 v new: 0 
+upvar #0 S new: 0 
+global S: 0 
+upvar #0 v S: 0 
+set S: 0 1
+global v: 0 
+upvar 0 a v: 0 
+set v: 0 1
+1 x 1 5
+upvar #0 v u: 1 variable "u" has traces: can't use for upvar / TCL UPVAR TRACED
+global u: 1 variable "u" has traces: can't use for upvar / TCL UPVAR TRACED
+variable u: 1 variable "u" has traces: can't use for upvar / TCL UPVAR TRACED
+upvar #0 v a: 1 variable "a" has traces: can't use for upvar / TCL UPVAR TRACED
+upvar #0 v b: 1 variable "b" has traces: can't use for upvar / TCL UPVAR TRACED
+upvar #0 v w: 1 variable "w" already exists / TCL UPVAR EXISTS
+0 
+0 1
+0 5
+1
+a 117
+1 variable "S" already exists / TCL UPVAR EXISTS
+1 variable "S" already exists / TCL UPVAR EXISTS
+0 7
+0 7
+1 variable "args" already exists / TCL UPVAR EXISTS
+1 variable "q" already exists / TCL UPVAR EXISTS
+0 5
+0 7
+1variable "q" already exists
+01
+1 variable "S" already exists / TCL UPVAR EXISTS
+0 1
+0 7
+0 1
+variable "z" already exists,TCL UPVAR EXISTS
+variable "S" already exists,variable "S" already exists
+    while executing
+"global S"
+    (procedure "h2" line 1)
+    invoked from within
+"h2"
+05
+3,5
+1variable "q" has traces: can't use for upvar
+1variable "q" has traces: can't use for upvar
+1variable "a" already exists
+00
+1can't upvar from variable to itself
+01 0
+1variable "v" already exists
+1variable "v" already exists
+1variable "n5::v" already exists
+0
+0,9,5
+
+
+05
+0,
+==== 9.0 file ====
+global a: 1 variable "a" already exists / TCL UPVAR EXISTS
+variable a: 1 variable "a" already exists / TCL UPVAR EXISTS
+upvar #0 v a: 1 variable "a" already exists / TCL UPVAR EXISTS
+upvar 0 b(x) a: 1 variable "a" already exists / TCL UPVAR EXISTS
+global b: 1 variable "b" already exists / TCL UPVAR EXISTS
+variable b 3: 1 variable "b" already exists / TCL UPVAR EXISTS
+upvar #0 v b: 1 variable "b" already exists / TCL UPVAR EXISTS
+upvar 0 a a: 1 can't upvar from variable to itself / TCL UPVAR SELF
+upvar 0 a b: 1 variable "b" already exists / TCL UPVAR EXISTS
+namespace upvar :: v a: 1 variable "a" already exists / TCL UPVAR EXISTS
+upvar #0 v new: 0 
+upvar #0 S new: 0 
+global S: 0 
+upvar #0 v S: 0 
+set S: 0 1
+global v: 0 
+upvar 0 a v: 0 
+set v: 0 1
+1 x 1 5
+upvar #0 v u: 1 variable "u" has traces: can't use for upvar / TCL UPVAR TRACED
+global u: 1 variable "u" has traces: can't use for upvar / TCL UPVAR TRACED
+variable u: 1 variable "u" has traces: can't use for upvar / TCL UPVAR TRACED
+upvar #0 v a: 1 variable "a" has traces: can't use for upvar / TCL UPVAR TRACED
+upvar #0 v b: 1 variable "b" has traces: can't use for upvar / TCL UPVAR TRACED
+upvar #0 v w: 1 variable "w" already exists / TCL UPVAR EXISTS
+0 
+0 1
+0 5
+1
+a 117
+1 variable "S" already exists / TCL UPVAR EXISTS
+1 variable "S" already exists / TCL UPVAR EXISTS
+0 7
+0 7
+1 variable "args" already exists / TCL UPVAR EXISTS
+1 variable "q" already exists / TCL UPVAR EXISTS
+0 5
+0 7
+1variable "q" already exists
+00
+1 variable "S" already exists / TCL UPVAR EXISTS
+0 1
+0 7
+0 1
+variable "z" already exists,TCL UPVAR EXISTS
+variable "S" already exists,variable "S" already exists
+    while executing
+"global S"
+    (procedure "h2" line 1)
+    invoked from within
+"h2"
+05
+3,5
+1variable "q" has traces: can't use for upvar
+1variable "q" has traces: can't use for upvar
+1variable "a" already exists
+00
+1can't upvar from variable to itself
+01 0
+1variable "v" already exists
+1variable "v" already exists
+1variable "n5::v" already exists
+0
+0,9,5
+
+
+05
+0,
+==== 9.0 stdin ====
+global a: 1 variable "a" already exists / TCL UPVAR EXISTS
+variable a: 1 variable "a" already exists / TCL UPVAR EXISTS
+upvar #0 v a: 1 variable "a" already exists / TCL UPVAR EXISTS
+upvar 0 b(x) a: 1 variable "a" already exists / TCL UPVAR EXISTS
+global b: 1 variable "b" already exists / TCL UPVAR EXISTS
+variable b 3: 1 variable "b" already exists / TCL UPVAR EXISTS
+upvar #0 v b: 1 variable "b" already exists / TCL UPVAR EXISTS
+upvar 0 a a: 1 can't upvar from variable to itself / TCL UPVAR SELF
+upvar 0 a b: 1 variable "b" already exists / TCL UPVAR EXISTS
+namespace upvar :: v a: 1 variable "a" already exists / TCL UPVAR EXISTS
+upvar #0 v new: 0 
+upvar #0 S new: 0 
+global S: 0 
+upvar #0 v S: 0 
+set S: 0 1
+global v: 0 
+upvar 0 a v: 0 
+set v: 0 1
+1 x 1 5
+upvar #0 v u: 1 variable "u" has traces: can't use for upvar / TCL UPVAR TRACED
+global u: 1 variable "u" has traces: can't use for upvar / TCL UPVAR TRACED
+variable u: 1 variable "u" has traces: can't use for upvar / TCL UPVAR TRACED
+upvar #0 v a: 1 variable "a" has traces: can't use for upvar / TCL UPVAR TRACED
+upvar #0 v b: 1 variable "b" has traces: can't use for upvar / TCL UPVAR TRACED
+upvar #0 v w: 1 variable "w" already exists / TCL UPVAR EXISTS
+0 
+0 1
+0 5
+1
+a 117
+1 variable "S" already exists / TCL UPVAR EXISTS
+1 variable "S" already exists / TCL UPVAR EXISTS
+0 7
+0 7
+1 variable "args" already exists / TCL UPVAR EXISTS
+1 variable "q" already exists / TCL UPVAR EXISTS
+0 5
+0 7
+1variable "q" already exists
+00
+1 variable "S" already exists / TCL UPVAR EXISTS
+0 1
+0 7
+0 1
+variable "z" already exists,TCL UPVAR EXISTS
+variable "S" already exists,variable "S" already exists
+    while executing
+"global S"
+    (procedure "h2" line 1)
+    invoked from within
+"h2"
+05
+3,5
+1variable "q" has traces: can't use for upvar
+1variable "q" has traces: can't use for upvar
+1variable "a" already exists
+00
+1can't upvar from variable to itself
+01 0
+1variable "v" already exists
+1variable "v" already exists
+1variable "n5::v" already exists
+0
+0,9,5
+
+
+05
+0,
+==== 9.1 file ====
+global a: 1 variable "a" already exists / TCL UPVAR EXISTS
+variable a: 1 variable "a" already exists / TCL UPVAR EXISTS
+upvar #0 v a: 1 variable "a" already exists / TCL UPVAR EXISTS
+upvar 0 b(x) a: 1 variable "a" already exists / TCL UPVAR EXISTS
+global b: 1 variable "b" already exists / TCL UPVAR EXISTS
+variable b 3: 1 variable "b" already exists / TCL UPVAR EXISTS
+upvar #0 v b: 1 variable "b" already exists / TCL UPVAR EXISTS
+upvar 0 a a: 1 can't upvar from variable to itself / TCL UPVAR SELF
+upvar 0 a b: 1 variable "b" already exists / TCL UPVAR EXISTS
+namespace upvar :: v a: 1 variable "a" already exists / TCL UPVAR EXISTS
+upvar #0 v new: 0 
+upvar #0 S new: 0 
+global S: 0 
+upvar #0 v S: 0 
+set S: 0 1
+global v: 0 
+upvar 0 a v: 0 
+set v: 0 1
+1 x 1 5
+upvar #0 v u: 1 variable "u" has traces: can't use for upvar / TCL UPVAR TRACED
+global u: 1 variable "u" has traces: can't use for upvar / TCL UPVAR TRACED
+variable u: 1 variable "u" has traces: can't use for upvar / TCL UPVAR TRACED
+upvar #0 v a: 1 variable "a" has traces: can't use for upvar / TCL UPVAR TRACED
+upvar #0 v b: 1 variable "b" has traces: can't use for upvar / TCL UPVAR TRACED
+upvar #0 v w: 1 variable "w" already exists / TCL UPVAR EXISTS
+0 
+0 1
+0 5
+1
+a 117
+1 variable "S" already exists / TCL UPVAR EXISTS
+1 variable "S" already exists / TCL UPVAR EXISTS
+0 7
+0 7
+1 variable "args" already exists / TCL UPVAR EXISTS
+1 variable "q" already exists / TCL UPVAR EXISTS
+0 5
+0 7
+1variable "q" already exists
+00
+1 variable "S" already exists / TCL UPVAR EXISTS
+0 1
+0 7
+0 1
+variable "z" already exists,TCL UPVAR EXISTS
+variable "S" already exists,variable "S" already exists
+    while executing
+"global S"
+    (procedure "h2" line 1)
+    invoked from within
+"h2"
+05
+3,5
+1variable "q" has traces: can't use for upvar
+1variable "q" has traces: can't use for upvar
+1variable "a" already exists
+00
+1can't upvar from variable to itself
+01 0
+1variable "v" already exists
+1variable "v" already exists
+1variable "n5::v" already exists
+0
+0,9,5
+
+
+05
+0,
+==== 9.1 stdin ====
+global a: 1 variable "a" already exists / TCL UPVAR EXISTS
+variable a: 1 variable "a" already exists / TCL UPVAR EXISTS
+upvar #0 v a: 1 variable "a" already exists / TCL UPVAR EXISTS
+upvar 0 b(x) a: 1 variable "a" already exists / TCL UPVAR EXISTS
+global b: 1 variable "b" already exists / TCL UPVAR EXISTS
+variable b 3: 1 variable "b" already exists / TCL UPVAR EXISTS
+upvar #0 v b: 1 variable "b" already exists / TCL UPVAR EXISTS
+upvar 0 a a: 1 can't upvar from variable to itself / TCL UPVAR SELF
+upvar 0 a b: 1 variable "b" already exists / TCL UPVAR EXISTS
+namespace upvar :: v a: 1 variable "a" already exists / TCL UPVAR EXISTS
+upvar #0 v new: 0 
+upvar #0 S new: 0 
+global S: 0 
+upvar #0 v S: 0 
+set S: 0 1
+global v: 0 
+upvar 0 a v: 0 
+set v: 0 1
+1 x 1 5
+upvar #0 v u: 1 variable "u" has traces: can't use for upvar / TCL UPVAR TRACED
+global u: 1 variable "u" has traces: can't use for upvar / TCL UPVAR TRACED
+variable u: 1 variable "u" has traces: can't use for upvar / TCL UPVAR TRACED
+upvar #0 v a: 1 variable "a" has traces: can't use for upvar / TCL UPVAR TRACED
+upvar #0 v b: 1 variable "b" has traces: can't use for upvar / TCL UPVAR TRACED
+upvar #0 v w: 1 variable "w" already exists / TCL UPVAR EXISTS
+0 
+0 1
+0 5
+1
+a 117
+1 variable "S" already exists / TCL UPVAR EXISTS
+1 variable "S" already exists / TCL UPVAR EXISTS
+0 7
+0 7
+1 variable "args" already exists / TCL UPVAR EXISTS
+1 variable "q" already exists / TCL UPVAR EXISTS
+0 5
+0 7
+1variable "q" already exists
+00
+1 variable "S" already exists / TCL UPVAR EXISTS
+0 1
+0 7
+0 1
+variable "z" already exists,TCL UPVAR EXISTS
+variable "S" already exists,variable "S" already exists
+    while executing
+"global S"
+    (procedure "h2" line 1)
+    invoked from within
+"h2"
+05
+3,5
+1variable "q" has traces: can't use for upvar
+1variable "q" has traces: can't use for upvar
+1variable "a" already exists
+00
+1can't upvar from variable to itself
+01 0
+1variable "v" already exists
+1variable "v" already exists
+1variable "n5::v" already exists
+0
+0,9,5
+
+
+05
+0,

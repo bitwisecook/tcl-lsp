@@ -115,6 +115,15 @@ impl Word<'_> {
         }
     }
 
+    /// Whether the word's value is known before it runs, a backslash read
+    /// included (C's `TclWordKnownAtCompileTime`).
+    pub(crate) fn is_known(&self) -> bool {
+        match &self.body {
+            WordBody::Literal(_) => true,
+            WordBody::Parts(parts) => parts.iter().all(|part| matches!(part, WordPart::Text(_))),
+        }
+    }
+
     /// Whether the word is an element of a literally named array whose key is
     /// substituted (`a($k)`), which a compiled command reads as two words.
     /// `written` starts with the word and may go on with white space. C divides

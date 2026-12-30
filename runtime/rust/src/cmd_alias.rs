@@ -881,14 +881,8 @@ fn interp_eval(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(path) => path,
         Err(code) => return code,
     };
-    let mut script = Vec::new();
-    for (k, &a) in argv[3..].iter().enumerate() {
-        if k > 0 {
-            script.push(b' ');
-        }
-        script.extend_from_slice(&obj_bytes(a));
-    }
-    let code = crate::cmd_coro::without_yield(|| interp.eval_in_child(&path, &script));
+    let script = interp.child_script(&argv[3..]);
+    let code = crate::cmd_coro::without_yield(|| interp.eval_in_child(&path, script));
     interp.clear_error_logged();
     code
 }

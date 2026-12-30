@@ -921,6 +921,13 @@ impl crate::expr::ExprCtx for InterpExprCtx<'_> {
             }
             other => other,
         };
+        if let Some(code) = self.interp.fire_read_trace(&base, elem.as_deref()) {
+            self.propagated = true;
+            self.propagated_code = code;
+            return Err(crate::expr::ExprError::from_bytes(obj_bytes(
+                self.interp.get_obj_result(),
+            )));
+        }
         let obj = match &elem {
             Some(k) => self.interp.var_get_elem(&base, k),
             None => self.interp.var_get(&base),

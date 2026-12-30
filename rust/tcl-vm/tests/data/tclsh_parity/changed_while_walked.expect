@@ -1,0 +1,1422 @@
+==== 8.4 file ====
+== lappend L q
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x q 1
+lappend L x: 0 a 111 b 222 x q 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 q 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== set L {}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0  1
+lappend L x: 0  1
+lset L 1 [string repeat x 3]: 0  1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== unset L
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+array set 0  2
+== llength $L
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== catch {dict set L a z}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== catch {dict size $L}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== set L [list $L $L]
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 {a 111 b 222x} {a 111 b 222x} 1
+lappend L x: 0 {a 111 b 222 x} {a 111 b 222 x} 1
+lset L 1 [string repeat x 3]: 0 {a xxx b 222} {a xxx b 222} 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+read 1 can't read "L": no such variable
+read 0
+==== 8.4 stdin ====
+== lappend L q
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x q 1
+lappend L x: 0 a 111 b 222 x q 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 q 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== set L {}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0  1
+lappend L x: 0  1
+lset L 1 [string repeat x 3]: 0  1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== unset L
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+array set 0  2
+== llength $L
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== catch {dict set L a z}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== catch {dict size $L}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== set L [list $L $L]
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 {a 111 b 222x} {a 111 b 222x} 1
+lappend L x: 0 {a 111 b 222 x} {a 111 b 222 x} 1
+lset L 1 [string repeat x 3]: 0 {a xxx b 222} {a xxx b 222} 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+read 1 can't read "L": no such variable
+read 0
+==== 8.5 file ====
+== lappend L q
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x q 1
+lappend L x: 0 a 111 b 222 x q 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 q 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== set L {}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0  1
+lappend L x: 0  1
+lset L 1 [string repeat x 3]: 0  1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== unset L
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0  0
+lappend L x: 0  0
+lset L 1 [string repeat x 3]: 0  0
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 0
+regsub a abc b L: 0 1 0
+binary scan abc a2 L: 0 1 0
+array set 0  2
+== llength $L
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== catch {dict set L a z}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a z b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a z b 222 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== catch {dict size $L}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== set L [list $L $L]
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 {a 111 b 222x} {a 111 b 222x} 1
+lappend L x: 0 {a 111 b 222 x} {a 111 b 222 x} 1
+lset L 1 [string repeat x 3]: 0 {a xxx b 222} {a xxx b 222} 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+read 1 can't read "L": no such variable
+read 0
+== lappend L q
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+== set L {}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+== unset L
+lassign $L x L y: 0 222 0
+lassign $L L: 0 111 b 222 0
+lassign {} L: 0  0
+== llength $L
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+== catch {dict set L a z}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+== catch {dict size $L}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+== set L [list $L $L]
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+1list element in braces followed by "x" instead of space
+==== 8.5 stdin ====
+== lappend L q
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x q 1
+lappend L x: 0 a 111 b 222 x q 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 q 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== set L {}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0  1
+lappend L x: 0  1
+lset L 1 [string repeat x 3]: 0  1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== unset L
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0  0
+lappend L x: 0  0
+lset L 1 [string repeat x 3]: 0  0
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 0
+regsub a abc b L: 0 1 0
+binary scan abc a2 L: 0 1 0
+array set 0  2
+== llength $L
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== catch {dict set L a z}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a z b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a z b 222 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== catch {dict size $L}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== set L [list $L $L]
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 {a 111 b 222x} {a 111 b 222x} 1
+lappend L x: 0 {a 111 b 222 x} {a 111 b 222 x} 1
+lset L 1 [string repeat x 3]: 0 {a xxx b 222} {a xxx b 222} 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+read 1 can't read "L": no such variable
+read 0
+== lappend L q
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+== set L {}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+== unset L
+lassign $L x L y: 0 222 0
+lassign $L L: 0 111 b 222 0
+lassign {} L: 0  0
+== llength $L
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+== catch {dict set L a z}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+== catch {dict size $L}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+== set L [list $L $L]
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+1list element in braces followed by "x" instead of space
+==== 8.6 file ====
+== lappend L q
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x q 1
+lappend L x: 0 a 111 b 222 x q 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 q 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== set L {}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0  1
+lappend L x: 0  1
+lset L 1 [string repeat x 3]: 0  1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== unset L
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0  0
+lappend L x: 0  0
+lset L 1 [string repeat x 3]: 0  0
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 0
+regsub a abc b L: 0 1 0
+binary scan abc a2 L: 0 1 0
+array set 0  2
+== llength $L
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== catch {dict set L a z}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a z b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a z b 222 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== catch {dict size $L}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== set L [list $L $L]
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 {a 111 b 222x} {a 111 b 222x} 1
+lappend L x: 0 {a 111 b 222 x} {a 111 b 222 x} 1
+lset L 1 [string repeat x 3]: 0 {a xxx b 222} {a xxx b 222} 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+read 1 can't read "L": no such variable
+read 0
+== lappend L q
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== set L {}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== unset L
+lassign $L x L y: 0 222 0
+lassign $L L: 0 111 b 222 0
+lassign {} L: 0  0
+lmap k $L {catch $change; set k}: 0 a 111 b 222 0
+== llength $L
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== catch {dict set L a z}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== catch {dict size $L}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== set L [list $L $L]
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+1list element in braces followed by "x" instead of space
+==== 8.6 stdin ====
+== lappend L q
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x q 1
+lappend L x: 0 a 111 b 222 x q 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 q 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== set L {}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0  1
+lappend L x: 0  1
+lset L 1 [string repeat x 3]: 0  1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== unset L
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0  0
+lappend L x: 0  0
+lset L 1 [string repeat x 3]: 0  0
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 0
+regsub a abc b L: 0 1 0
+binary scan abc a2 L: 0 1 0
+array set 0  2
+== llength $L
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== catch {dict set L a z}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a z b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a z b 222 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== catch {dict size $L}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== set L [list $L $L]
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 {a 111 b 222x} {a 111 b 222x} 1
+lappend L x: 0 {a 111 b 222 x} {a 111 b 222 x} 1
+lset L 1 [string repeat x 3]: 0 {a xxx b 222} {a xxx b 222} 1
+incr L: 1 expected integer but got "a 111 b 222" 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+read 1 can't read "L": no such variable
+read 0
+== lappend L q
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== set L {}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== unset L
+lassign $L x L y: 0 222 0
+lassign $L L: 0 111 b 222 0
+lassign {} L: 0  0
+lmap k $L {catch $change; set k}: 0 a 111 b 222 0
+== llength $L
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== catch {dict set L a z}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== catch {dict size $L}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== set L [list $L $L]
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+1list element in braces followed by "x" instead of space
+==== 9.0 file ====
+== lappend L q
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x q 1
+lappend L x: 0 a 111 b 222 x q 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 q 1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== set L {}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0  1
+lappend L x: 0  1
+lset L 1 [string repeat x 3]: 0  1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== unset L
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0  0
+lappend L x: 0  0
+lset L 1 [string repeat x 3]: 0  0
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 0
+regsub a abc b L: 0 1 0
+binary scan abc a2 L: 0 1 0
+array set 0  2
+== llength $L
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== catch {dict set L a z}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a z b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a z b 222 1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== catch {dict size $L}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== set L [list $L $L]
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 {a 111 b 222x} {a 111 b 222x} 1
+lappend L x: 0 {a 111 b 222 x} {a 111 b 222 x} 1
+lset L 1 [string repeat x 3]: 0 {a xxx b 222} {a xxx b 222} 1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+read 1 can't read "L": no such variable
+read 0
+== lappend L q
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0 x 111 b 222 q 1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== set L {}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0  1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== unset L
+lassign $L x L y: 0 222 0
+lassign $L L: 0 111 b 222 0
+lassign {} L: 0  0
+ledit L 0 0 x: 0  0
+lpop L: 0 222 0
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 0
+== llength $L
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0 x 111 b 222 1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== catch {dict set L a z}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0 x 111 b 222 a z 1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== catch {dict size $L}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0 x 111 b 222 1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== set L [list $L $L]
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0 {x 111 b 222} {x 111 b 222} 1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+1list element in braces followed by "x" instead of space
+==== 9.0 stdin ====
+== lappend L q
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x q 1
+lappend L x: 0 a 111 b 222 x q 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 q 1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== set L {}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0  1
+lappend L x: 0  1
+lset L 1 [string repeat x 3]: 0  1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== unset L
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0  0
+lappend L x: 0  0
+lset L 1 [string repeat x 3]: 0  0
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 0
+regsub a abc b L: 0 1 0
+binary scan abc a2 L: 0 1 0
+array set 0  2
+== llength $L
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== catch {dict set L a z}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a z b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a z b 222 1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== catch {dict size $L}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== set L [list $L $L]
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 {a 111 b 222x} {a 111 b 222x} 1
+lappend L x: 0 {a 111 b 222 x} {a 111 b 222 x} 1
+lset L 1 [string repeat x 3]: 0 {a xxx b 222} {a xxx b 222} 1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+read 1 can't read "L": no such variable
+read 0
+== lappend L q
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0 x 111 b 222 q 1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== set L {}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0  1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== unset L
+lassign $L x L y: 0 222 0
+lassign $L L: 0 111 b 222 0
+lassign {} L: 0  0
+ledit L 0 0 x: 0  0
+lpop L: 0 222 0
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 0
+== llength $L
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0 x 111 b 222 1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== catch {dict set L a z}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0 x 111 b 222 a z 1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== catch {dict size $L}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0 x 111 b 222 1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== set L [list $L $L]
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0 {x 111 b 222} {x 111 b 222} 1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+1list element in braces followed by "x" instead of space
+==== 9.1 file ====
+== lappend L q
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x q 1
+lappend L x: 0 a 111 b 222 x q 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 q 1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== set L {}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0  1
+lappend L x: 0  1
+lset L 1 [string repeat x 3]: 0  1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== unset L
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0  0
+lappend L x: 0  0
+lset L 1 [string repeat x 3]: 0  0
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 0
+regsub a abc b L: 0 1 0
+binary scan abc a2 L: 0 1 0
+array set 0  2
+== llength $L
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== catch {dict set L a z}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a z b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a z b 222 1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== catch {dict size $L}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== set L [list $L $L]
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 {a 111 b 222x} {a 111 b 222x} 1
+lappend L x: 0 {a 111 b 222 x} {a 111 b 222 x} 1
+lset L 1 [string repeat x 3]: 0 {a xxx b 222} {a xxx b 222} 1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+read 1 can't read "L": no such variable
+read 0
+== lappend L q
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0 x 111 b 222 q 1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== set L {}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0  1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== unset L
+lassign $L x L y: 0 222 0
+lassign $L L: 0 111 b 222 0
+lassign {} L: 0  0
+ledit L 0 0 x: 0  0
+lpop L: 0 222 0
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 0
+== llength $L
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0 x 111 b 222 1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== catch {dict set L a z}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0 x 111 b 222 a z 1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== catch {dict size $L}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0 x 111 b 222 1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== set L [list $L $L]
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0 {x 111 b 222} {x 111 b 222} 1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+1list element in braces followed by "x" instead of space
+==== 9.1 stdin ====
+== lappend L q
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x q 1
+lappend L x: 0 a 111 b 222 x q 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 q 1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== set L {}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0  1
+lappend L x: 0  1
+lset L 1 [string repeat x 3]: 0  1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== unset L
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0  0
+lappend L x: 0  0
+lset L 1 [string repeat x 3]: 0  0
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 0
+regsub a abc b L: 0 1 0
+binary scan abc a2 L: 0 1 0
+array set 0  2
+== llength $L
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== catch {dict set L a z}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a z b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a z b 222 1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== catch {dict size $L}
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 a 111 b 222x 1
+lappend L x: 0 a 111 b 222 x 1
+lset L 1 [string repeat x 3]: 0 a xxx b 222 1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+== set L [list $L $L]
+foreach a111ab222111b222
+lsort 0 111 222 a b
+lsort -index 0 {a 2} {b 1}
+lsort -unique 0 111 222 a b
+lassign 0 b
+append L x: 0 {a 111 b 222x} {a 111 b 222x} 1
+lappend L x: 0 {a 111 b 222 x} {a 111 b 222 x} 1
+lset L 1 [string repeat x 3]: 0 {a xxx b 222} {a xxx b 222} 1
+incr L: 1 expected integer but got a list 1
+scan {5 6} {%d %d} L L: 0 2 1
+regexp (.) abc L: 0 1 1
+regsub a abc b L: 0 1 1
+binary scan abc a2 L: 0 1 1
+array set 0  2
+read 1 can't read "L": no such variable
+read 0
+== lappend L q
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0 x 111 b 222 q 1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== set L {}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0  1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== unset L
+lassign $L x L y: 0 222 0
+lassign $L L: 0 111 b 222 0
+lassign {} L: 0  0
+ledit L 0 0 x: 0  0
+lpop L: 0 222 0
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 0
+== llength $L
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0 x 111 b 222 1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== catch {dict set L a z}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0 x 111 b 222 a z 1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== catch {dict size $L}
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0 x 111 b 222 1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+== set L [list $L $L]
+lassign $L x L y: 0 222 1
+lassign $L L: 0 111 b 222 1
+lassign {} L: 0  1
+ledit L 0 0 x: 0 {x 111 b 222} {x 111 b 222} 1
+lpop L: 0 222 1
+regsub -all -command {[ab]} $L compare: 1 wrong # args: should be "compare a b" 1
+lmap k $L {catch $change; set k}: 0 a 111 b 222 1
+1list element in braces followed by "x" instead of space
