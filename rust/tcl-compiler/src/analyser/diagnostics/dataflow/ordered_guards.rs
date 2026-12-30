@@ -73,7 +73,8 @@ use crate::var_scoping::{
 
 mod caught_errors;
 mod caught_hosts;
-mod plain_form;
+mod caught_success;
+pub(super) mod plain_form;
 mod root_script;
 
 /// A command that gives a word a meaning: `set n …`, `proc p …`,

@@ -1343,7 +1343,7 @@ file; this call falls through to the 'unknown' handler."
 
         let mut first = self.first_absent_reads(fu, frame);
         if frame.initial_global {
-            self.judge_caught_scripts(frame, &mut first);
+            self.judge_caught_scripts(fu, frame, &mut first);
         }
 
         let mut entries: Vec<(String, tcl_lexer::Span)> = first.into_iter().collect();

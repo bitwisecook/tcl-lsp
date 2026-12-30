@@ -91,7 +91,7 @@ impl Guards<'_> {
 
     /// `script`, of `command`, after the document's writes of the constants it
     /// reads, or `None` where one is not all that writes the variable.
-    fn with_constants(&self, script: &str, command: Span) -> Option<String> {
+    pub(super) fn with_constants(&self, script: &str, command: Span) -> Option<String> {
         let index = self.index();
         let mut whole = String::new();
         for read in names_read(script) {
@@ -131,7 +131,7 @@ impl Guards<'_> {
     }
 
     /// Whether `script` has a loop or a bracket that spells `name`.
-    fn is_doubtful(&self, script: &str, name: &str, depth: u32) -> bool {
+    pub(super) fn is_doubtful(&self, script: &str, name: &str, depth: u32) -> bool {
         !MAX_BRACKET_TEXT_DEPTH.exceeded(depth)
             && self.commands(script, 0).iter().any(|command| {
                 let args = command_args(command);
@@ -424,7 +424,7 @@ pub(super) fn spelling_of(text: &str, name: &str) -> Spelling {
 }
 
 /// `script` with `::name` spelled `name`.
-fn with_bare(script: &str, name: &str) -> String {
+pub(super) fn with_bare(script: &str, name: &str) -> String {
     let tail = base(name).trim_start_matches(':');
     let part = |c: char| c.is_alphanumeric() || c == '_' || c == ':';
     let mut bare = String::new();

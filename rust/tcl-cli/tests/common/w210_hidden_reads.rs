@@ -489,6 +489,18 @@ fn a_caught_script_may_succeed_without_its_write() {
             &[(2, 6)],
         ),
         (
+            &format!("if {{$argc == 0 && !{caught}}} {{puts ok}}\nputs $x"),
+            &[(2, 6)],
+        ),
+        (
+            &format!("if {{$argc == 0 && !{caught}}} {{\nputs $x}}"),
+            &[(2, 6)],
+        ),
+        (
+            &format!("if {{$argc == 0 && !{sure}}} {{}} else {{exit}}\nputs $x"),
+            &[],
+        ),
+        (
             "if {[catch {uplevel #0 {regexp {a(b)} [pid] -> x}}]} {exit}\nputs $x",
             &[(2, 6)],
         ),

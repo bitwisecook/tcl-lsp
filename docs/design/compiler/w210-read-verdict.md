@@ -334,11 +334,16 @@ unsets the name. A `continue` or `break` matters up to the end of its loop, and
 beyond it where the loop ends only once the script succeeds (`while 1`). A
 command that tests a variable holding the outcome counts like a handler.
 
-A read is also kept if it would be reported where the script succeeds
-(`PlainForm::succeeding`): the script stands before the command and the bracket
-becomes `0`, so `if {[catch {…}]} {exit}` hides nothing that the script may
-leave unset by itself. That is asked of the plain script and of the command as
-written, since a `regexp` on unknown text counts as a write only in the first.
+A read is also kept if it would be reported where the script succeeds: the
+script stands before the command and the bracket becomes `0`, so
+`if {[catch {…}]} {exit}` hides nothing that the script may leave unset by
+itself. `Guards::success_leaves_unset` answers that for one name from the script,
+the command and those behind it that test the outcome, so most documents need no
+other analysis. The rest share one text (`PlainForm::succeeding`), as do the
+reads that need the same commands reduced (`PlainForm::bare_texts`): the number
+of analyses does not grow with the number of scripts. A `regexp` on unknown text
+counts as a write only in the plain script, so names that only such commands
+write are asked of the command as written, too.
 
 ## Bodies that always run
 
