@@ -455,3 +455,15 @@ fn a_caret_after_the_name_renames_in_every_file() {
         assert_eq!(edits.len(), 2, "line {line}: {edits:?}");
     }
 }
+
+#[test]
+fn a_list_of_methods_in_another_file_stops_a_rename_that_exports_one() {
+    let (message, _) = refusal(
+        "oo::class create C {method §Hid {} {}}\n",
+        "puts [llength [info class methods C]]\n",
+    );
+    assert!(
+        message.contains("can be called from outside its object"),
+        "{message}"
+    );
+}
