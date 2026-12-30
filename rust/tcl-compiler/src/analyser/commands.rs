@@ -189,6 +189,9 @@ enum NestedCommandRegion {
     Substitution,
     Expression,
     ScriptArgument,
+    /// The command of a script that is one bare word or built with `list`. Its
+    /// words are already checked where they are written.
+    UnbracedScript,
 }
 
 struct NestedCommand {
@@ -5740,6 +5743,12 @@ impl Analyser {
         // `emit_arity_diagnostics` expects the expand array parallel to
         // the *full* argv (head at index 0), matching `process_command`.
         let arg_expand = seg.expand_word.as_deref().unwrap_or(&[]);
+        if *region == NestedCommandRegion::UnbracedScript {
+            self.emit_arity_diagnostics(
+                &cmd_name, args, arg_tokens, arg_expand, cmd_tok, scope_path,
+            );
+            return;
+        }
         let site = DispatchSite {
             cmd_name: &cmd_name,
             args,
@@ -5944,7 +5953,9 @@ impl Analyser {
         self.interpreter_execution = execution.within(enclosing);
         match region {
             NestedCommandRegion::Substitution => self.dispatch_nested_execution_hooks(site, hook),
-            NestedCommandRegion::Expression | NestedCommandRegion::ScriptArgument => {
+            NestedCommandRegion::Expression
+            | NestedCommandRegion::ScriptArgument
+            | NestedCommandRegion::UnbracedScript => {
                 self.conditional_depth += 1;
                 self.dispatch_nested_execution_hooks(site, hook);
                 self.conditional_depth -= 1;
@@ -7904,6 +7915,9 @@ fn record_unbraced_script_heads(
         };
         let more = more || appends_list_words(registry, name, args, index);
         let known = |count| (!more).then_some(count);
+        if catches_errors(registry, name, args, index) {
+            collected.caught.push(token.span);
+        }
         if let Some(span) = script_frame_span(Some(registry), token, text)
             && let Some(frame) = NestedFrame::of(registry, name, seg, span, enclosing.as_ref())
         {
@@ -8257,6 +8271,9 @@ fn collect_nested_bodies(
         collect_nested_script_segments(&walk.within(frame), &script, out, depth, entry);
         return;
     }
+    if call_known {
+        collect_unbraced_scripts(walk, name, seg, args, out, depth, execution);
+    }
     let default_execution = if same_frame_script && concat_index.is_none() {
         InterpreterExecution::Definite
     } else {
@@ -8321,6 +8338,81 @@ fn collect_nested_bodies(
             collect_nested_script(&walk.within(frame), token, out, depth, body);
         }
     }
+}
+
+/// The commands of the scripts among the body arguments that are one bare word
+/// or built with `list`, where no other word joins the script.
+fn collect_unbraced_scripts(
+    walk: &NestedWalk<'_, '_>,
+    name: &str,
+    seg: &SegmentedCommand,
+    args: &[&str],
+    out: &mut Vec<NestedCommand>,
+    depth: u32,
+    execution: InterpreterExecution,
+) {
+    let Some(registry) = walk.registry else {
+        return;
+    };
+    let wraps = registry
+        .invocation_traits(name, args, None)
+        .contains(tcl_registry::Traits::WRAPS_COMMAND_PREFIX);
+    if wraps || MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+        return;
+    }
+    let joined = concatenating_body_index(registry, name, args).is_some();
+    for index in registry.arg_indices_for_role(name, args, ArgRole::Body) {
+        let (Some(&token), Some(&text)) = (seg.arg_tokens().get(index), args.get(index)) else {
+            continue;
+        };
+        if joined || appends_list_words(registry, name, args, index) {
+            continue;
+        }
+        let Some(command) = unbraced_script_command(registry, token, text) else {
+            continue;
+        };
+        let frame = script_frame_span(Some(registry), token, text)
+            .and_then(|span| NestedFrame::of(registry, name, seg, span, walk.frame.as_ref()));
+        let walk = walk.within(frame);
+        if let Some(name) = nested_registry_head(&command, walk.bindings)
+            && !definition_handler_owns_body(registry, name)
+        {
+            let args: Vec<&str> = command.args().iter().map(String::as_str).collect();
+            if command.expand_word.is_none()
+                && !interp_handler_owns_nested_body(registry, name, &args)
+            {
+                collect_unbraced_scripts(&walk, name, &command, &args, out, depth + 1, execution);
+            }
+        }
+        out.push(NestedCommand {
+            segment: command,
+            region: NestedCommandRegion::UnbracedScript,
+            execution,
+            frame: walk.frame.clone(),
+        });
+    }
+}
+
+fn unbraced_script_command(
+    registry: &CommandRegistry,
+    token: Token,
+    text: &str,
+) -> Option<SegmentedCommand> {
+    let Some(name) = one_word_script(text, token) else {
+        return crate::script_arg::list_quoted_script_command(registry, token, text);
+    };
+    Some(SegmentedCommand {
+        span: token.span,
+        argv: vec![token],
+        texts: vec![name.to_owned()],
+        single_token_word: vec![true],
+        word_fragments: vec![Vec::new()],
+        all_tokens: vec![token],
+        is_partial: false,
+        partial_delimiter: None,
+        expand_word: None,
+        preceding_comment: None,
+    })
 }
 
 fn nested_registry_head<'a>(

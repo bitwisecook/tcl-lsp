@@ -17979,10 +17979,16 @@ fn an_error_a_test_catches_is_a_hint() {
         "test t-1 {} -body {\n    catch {set} msg\n    set msg\n} -result x",
         "test t-1 {} -setup {catch {set}} -body {} -result {}",
         "test t-1 {} {if {[catch {set}]} {return 1}} 1",
+        "test t-1 {} {list [catch set msg] $msg} {1 x}",
+        "test t-1 {} {list [catch [list set] msg] $msg} {1 x}",
     ] {
         assert_eq!(tcltest_sevs(src, "E002"), ["Hint"], "{src}");
     }
-    for src in ["catch {set}", "proc p {} {catch {set}}\ntest t-1 {} {p} 1"] {
+    for src in [
+        "catch {set}",
+        "puts [catch set]",
+        "proc p {} {catch {set}}\ntest t-1 {} {p} 1",
+    ] {
         assert_eq!(tcltest_sevs(src, "E002"), ["Error"], "{src}");
     }
 }
@@ -18689,6 +18695,8 @@ fn a_nested_script_resolves_names_in_its_own_namespace() {
         (one, "namespace eval n g", Some("W123")),
         (one, "namespace eval n [list f 1]", None),
         (one, "namespace eval n [list g 1]", Some("W123")),
+        (one, "namespace eval n f", Some("E002")),
+        (one, "namespace eval n [list f 1 2]", Some("E003")),
         (one, "eval f", Some("W123")),
         (one, "namespace eval n {if 1 {f 1}}", None),
         (one, "namespace eval n {list [f 1]}", None),
@@ -18727,6 +18735,49 @@ fn a_nested_script_resolves_names_in_its_own_namespace() {
             let source = format!("{before}{}\n", host.replace('@', script));
             let mut codes = codes_for_dialect(&source, "tcl9.0");
             codes.retain(|code| matches!(code.as_str(), "W123" | "E002" | "E003"));
+            assert_eq!(
+                codes,
+                Vec::from_iter(expected.map(str::to_owned)),
+                "{source}"
+            );
+        }
+    }
+}
+
+/// A script written as one word or built with `list` has its argument count
+/// checked inside brackets as it is outside them (#3669).
+#[test]
+fn an_unbraced_script_in_brackets_has_its_argument_count_checked() {
+    for (script, expected) in [
+        ("eval g", Some("E002")),
+        ("time [list g]", Some("E002")),
+        ("if 1 g", Some("E002")),
+        ("uplevel #0 [list g 1 2]", Some("E003")),
+        ("catch [list g 1 2]", Some("E003")),
+        ("eval [list if 1 g]", Some("E002")),
+        ("eval [list eval [list g 1 2]]", Some("E003")),
+        ("eval [list string index]", Some("E002")),
+        ("after 0 [list g 1 2]", Some("E003")),
+        ("eval [list g 1]", None),
+        ("eval [list g {*}$::x]", None),
+        ("eval g 1", None),
+        ("eval g $::x", None),
+        ("eval [list g] 1", None),
+        ("eval {*}[list g] 1", None),
+        ("eval $::x", None),
+        ("namespace inscope :: g 1", None),
+        ("namespace inscope :: [list g] 1", None),
+        ("list g", None),
+        ("list [list g 1 2]", None),
+        ("switch a a - b {g 1}", None),
+    ] {
+        for host in ["@", "puts [@]", "if {[@] ne {}} {puts a}"] {
+            let source = format!(
+                "proc g {{a}} {{return $a}}\n{}\n",
+                host.replace('@', script)
+            );
+            let mut codes = codes_for_dialect(&source, "tcl9.0");
+            codes.retain(|code| matches!(code.as_str(), "E002" | "E003"));
             assert_eq!(
                 codes,
                 Vec::from_iter(expected.map(str::to_owned)),
