@@ -4724,14 +4724,14 @@
   },
   {
     "number": 3250,
-    "state": "open",
+    "state": "closed",
     "title": "W210 false negative: a constraint that names a variable but does not depend on it hides the read",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3250",
     "added_after_initial_inventory": true
   },
   {
     "number": 3251,
-    "state": "open",
+    "state": "closed",
     "title": "W210 false negative: some later `testConstraint` calls are not seen to replace an earlier one",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3251",
     "added_after_initial_inventory": true
@@ -4948,7 +4948,7 @@
   },
   {
     "number": 3284,
-    "state": "open",
+    "state": "closed",
     "title": "Lost W210 when a rebound `regexp` does not match, a rebound `unset` removes the variable, or the rename is conditional",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3284",
     "added_after_initial_inventory": true
@@ -5669,7 +5669,7 @@
   },
   {
     "number": 3404,
-    "state": "open",
+    "state": "closed",
     "title": "W210 false negative: reads near a nested script that is run-time data or may not run (known limit of the nested-write fix)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3404",
     "added_after_initial_inventory": true
@@ -6432,7 +6432,7 @@
   },
   {
     "number": 3548,
-    "state": "open",
+    "state": "closed",
     "title": "Optimise and taint-check scripts inside tcltest tests",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3548",
     "added_after_initial_inventory": true
@@ -6516,7 +6516,7 @@
   },
   {
     "number": 3564,
-    "state": "open",
+    "state": "closed",
     "title": "W210 false negative: three `tcltest` constraints that do not prove a variable set still hide the read",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3564",
     "added_after_initial_inventory": true
@@ -6586,7 +6586,7 @@
   },
   {
     "number": 3575,
-    "state": "open",
+    "state": "closed",
     "title": "W210 missed: an unused `upvar` link, `append a`, `lset a 0 1`, and a nested `catch {dict with …}`",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3575",
     "added_after_initial_inventory": true
@@ -6607,7 +6607,7 @@
   },
   {
     "number": 3590,
-    "state": "open",
+    "state": "closed",
     "title": "Lost W210: a script that `catch {after 0 {…}}`, `catch {uplevel #0 {…}}` or `catch {namespace eval q {…}}` runs",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3590",
     "added_after_initial_inventory": true
@@ -6663,35 +6663,35 @@
   },
   {
     "number": 3598,
-    "state": "open",
+    "state": "closed",
     "title": "False E003: `cleanupTests 1` and `runAllTests SHELL` are reported as too many arguments (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3598",
     "added_after_initial_inventory": true
   },
   {
     "number": 3599,
-    "state": "open",
+    "state": "closed",
     "title": "False errors in tcltest bodies that are meant to fail: `-errorCode`, and `catch` in a test (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3599",
     "added_after_initial_inventory": true
   },
   {
     "number": 3600,
-    "state": "open",
+    "state": "closed",
     "title": "Editor features and W210 treat an imported command differently from its qualified name (`customMatch`, `test`) (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3600",
     "added_after_initial_inventory": true
   },
   {
     "number": 3601,
-    "state": "open",
+    "state": "closed",
     "title": "Tests with all options in one word are not analysed, and a rename misses calls in them (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3601",
     "added_after_initial_inventory": true
   },
   {
     "number": 3602,
-    "state": "open",
+    "state": "closed",
     "title": "False E003 when a command name is deleted, used again and deleted again (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3602",
     "added_after_initial_inventory": true
@@ -6740,42 +6740,42 @@
   },
   {
     "number": 3609,
-    "state": "open",
+    "state": "closed",
     "title": "False E003: `package vsatisfies` with several requirements is valid from Tcl 8.5",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3609",
     "added_after_initial_inventory": true
   },
   {
     "number": 3610,
-    "state": "open",
+    "state": "closed",
     "title": "False E002: a last operand spelled like an option (`namespace which -command`, `string equal -nocase $x`)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3610",
     "added_after_initial_inventory": true
   },
   {
     "number": 3611,
-    "state": "open",
+    "state": "closed",
     "title": "False E004: `if` with `{*}` counts the expanded list as one word",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3611",
     "added_after_initial_inventory": true
   },
   {
     "number": 3612,
-    "state": "open",
+    "state": "closed",
     "title": "False W127: unique prefixes that Tcl accepts (`fileevent $f r`, `chan event`, `try`, `zlib`)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3612",
     "added_after_initial_inventory": true
   },
   {
     "number": 3613,
-    "state": "open",
+    "state": "closed",
     "title": "False W127: Tk option values that Tk accepts as a prefix (`-anchor c`, `-relief sun`)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3613",
     "added_after_initial_inventory": true
   },
   {
     "number": 3614,
-    "state": "open",
+    "state": "closed",
     "title": "False W100, W123, W125, W126 and W127: argument checks read a `{*}` word as one word",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3614",
     "added_after_initial_inventory": true
@@ -6838,7 +6838,7 @@
   },
   {
     "number": 3623,
-    "state": "open",
+    "state": "closed",
     "title": "False E002, E004 and E005: `{*}` in a script built with `[list …]` counts as one word",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3623",
     "added_after_initial_inventory": true
@@ -7013,7 +7013,7 @@
   },
   {
     "number": 3656,
-    "state": "open",
+    "state": "closed",
     "title": "W210 false positive: `set r [list $r]` after a `dict with` on a dictionary with unknown keys",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3656",
     "added_after_initial_inventory": true
@@ -7160,7 +7160,7 @@
   },
   {
     "number": 3682,
-    "state": "open",
+    "state": "closed",
     "title": "O110 drops `+ 0` from a variable that holds `true`, and the error with it (2.2.8)",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3682",
     "added_after_initial_inventory": true

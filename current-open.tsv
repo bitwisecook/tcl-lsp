@@ -36,40 +36,20 @@
 3126	W210 misses a read after a write trace unsets the variable
 3143	W210 false negative: regexp array-element write hides another element read in a test body (new with #3113)
 3147	W210 false negative: glob-imported tcltest helpers silence later reads in tests
-3171	W230 misses an out-of-range read after an earlier word's write, and in subst (since #3151)
 3203	nix support
 3231	f5-query: fetch and push over iControl REST fail with "mutation is disabled" (worked in v2.2.7)
-3250	W210 false negative: a constraint that names a variable but does not depend on it hides the read
-3251	W210 false negative: some later `testConstraint` calls are not seen to replace an earlier one
 3259	Runtimes: argument-count errors ignore renamed, qualified and aliased command names
 3260	Runtimes: `array`, `string`, `info` and `namespace` are not reported as ensembles
 3267	TclVM substitutes `${name}` in text whose `$` and braces were escaped
-3284	Lost W210 when a rebound `regexp` does not match, a rebound `unset` removes the variable, or the rename is conditional
-3404	W210 false negative: reads near a nested script that is run-time data or may not run (known limit of the nested-write fix)
 3471	W210 false negatives: a read stays silent after a helper that unsets the variable, a constraint behind a constant variable, or a loop over `[list]`
 3519	Standalone runtime: `dict map`, `dict with`, `dict update`, `dict filter` and alias calls differ from C Tcl
 3530	Standalone runtime: coroutine error traces, `tailcall` in methods and recursive methods differ from C Tcl
 3539	Rename breaks the program: exported and imported names, a braced procedure name, a method called through `my` or an object, and a variable read in `namespace eval`
-3548	Optimise and taint-check scripts inside tcltest tests
-3564	W210 false negative: three `tcltest` constraints that do not prove a variable set still hide the read
 3573	TclVM: `array set` on a scalar names the element when its `catch` is inside another command's word (8.6+)
 3574	Lost W210: an `unset` directly before the read, in a loop that also runs a computed `switch` or `if` body inside `[…]`
-3575	W210 missed: an unused `upvar` link, `append a`, `lset a 0 1`, and a nested `catch {dict with …}`
-3590	Lost W210: a script that `catch {after 0 {…}}`, `catch {uplevel #0 {…}}` or `catch {namespace eval q {…}}` runs
 3592	Miscompile: a procedure defined again in a branch that does not run hides what the first definition rebinds (`minify`, O101)
 3593	W210 false positive: a parameter of a procedure that another procedure defines
-3598	False E003: `cleanupTests 1` and `runAllTests SHELL` are reported as too many arguments (2.2.8)
-3599	False errors in tcltest bodies that are meant to fail: `-errorCode`, and `catch` in a test (2.2.8)
-3600	Editor features and W210 treat an imported command differently from its qualified name (`customMatch`, `test`) (2.2.8)
-3601	Tests with all options in one word are not analysed, and a rename misses calls in them (2.2.8)
-3602	False E003 when a command name is deleted, used again and deleted again (2.2.8)
 3608	W140 is missing for an eval of a deleted child in `switch`, `finally` or a substituted `catch`
-3609	False E003: `package vsatisfies` with several requirements is valid from Tcl 8.5
-3610	False E002: a last operand spelled like an option (`namespace which -command`, `string equal -nocase $x`)
-3611	False E004: `if` with `{*}` counts the expanded list as one word
-3612	False W127: unique prefixes that Tcl accepts (`fileevent $f r`, `chan event`, `try`, `zlib`)
-3613	False W127: Tk option values that Tk accepts as a prefix (`-anchor c`, `-relief sun`)
-3614	False W100, W123, W125, W126 and W127: argument checks read a `{*}` word as one word
 3615	Shortened and qualified TclOO definition words are not highlighted, folded or fully checked (2.2.8)
 3616	False W308 for methods of a class built by a loop, a string, a helper procedure or [self] (2.2.8)
 3617	Renaming a method, instance variable, property or class misses many TclOO uses and breaks the program (2.2.8)
@@ -78,7 +58,6 @@
 3620	Runtimes: `namespace forget` keeps an imported command in the standalone runtime, and `tclvm` misses the first link of an import chain
 3621	`tclvm` cannot load packages of the library named by `TCL_LIBRARY` (`package require tcltest`) until `init.tcl` is sourced
 3622	Runtimes: TclOO of Tcl 9.0 is incomplete (`classmethod`, `initialise`, `oo::singleton`, `oo::abstract`, private methods)
-3623	False E002, E004 and E005: `{*}` in a script built with `[list …]` counts as one word
 3625	tclvm needs 1.6 seconds to source tcltest.tcl, almost all of it in the compiler's whole-file analyses
 3628	Unrelated files in a workspace change each other's reports: false E002/E003 and a hidden W210 (editor and `tcl diag`)
 3634	Both runtimes: step traces miss the member command that a built-in ensemble runs (`string length` as `::tcl::string::length`)
@@ -91,7 +70,6 @@
 3650	`file copy` of a directory or a read-only file fails on Windows (2.2.8)
 3651	W210 false positive: a command inside `[…]` or `catch` that a namespace redefines or renames is read as the builtin
 3653	Standalone runtime: the faults of #3461, #3483, #3485, #3486, #3487 and #3626 remain after TclVM is fixed (2.2.8)
-3656	W210 false positive: `set r [list $r]` after a `dict with` on a dictionary with unknown keys
 3657	Nested command substitutions and files of many small procedures are slow to analyse
 3659	`info frame` lines are too low after a backslash-newline in a body (both runtimes)
 3663	W210 false positive: `$errorInfo` or `$errorCode` read at the top level after `catch` caught an error
@@ -103,7 +81,6 @@
 3675	Miscompile: a store is deleted when its name reaches a package command in a variable (`htmlparse::parse -incvar $which`)
 3677	W210: three reads missed (late `upvar`, `unset` of the linked global, `dict with` a missing variable), and one false after `time {time {…}}`
 3681	Miscompile: `tcl opt` misses a write in text that a procedure evaluates when a trace calls it
-3682	O110 drops `+ 0` from a variable that holds `true`, and the error with it (2.2.8)
 3683	`tcl diag` and `tcl opt` panic in `token_text_in` on an unmatched brace (2.2.8)
 3684	Miscompile: a store is deleted that the text evaluated by an applied lambda reads (`apply {{c} {expr $c}} {[uplevel 1 …]}`) (2.2.8)
 3685	tclvm: `global` with a qualified name fails or makes no local variable
