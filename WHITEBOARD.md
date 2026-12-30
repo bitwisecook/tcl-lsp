@@ -3479,8 +3479,8 @@ STOPPED 2026-12-24T10:40Z: all work pushed
 
 ### 11 Runtimes: variables, arrays, frames and introspection
 - Owner: Claude Code (cloud) / Opus 5.6 / session_017u5g3JghmUr363WQKN5Hrc (takes over from session_017u5g3LPkqhsb9iAmojSDSd)
-- State: 88311d0b4f6fe73e081df3eee8fabc2c044725ac on claude/2.2.8-11-oo holds the standalone memory fixes outside dictionaries and refuses links over existing variables; all gates passed. For pull request 7. Chunk 16 does the dictionary walks.
-- Last check-in: 2026-12-30T01:43Z
+- State: #3685 (tclvm: global with a qualified name) is fixed on chunk 16's head 1c4de125f9, gates running; for pull request 7.
+- Last check-in: 2026-12-30T04:27Z
 - Synced to rust at: `b1337f041` (#3424); `87e5bca46` (#3434 and #3347)
 - Claimed: (2.2.8) **#3355, #3296, #3338, #3345, #3347, #3297 and #3436**; then, unmarked, #3437, #3406, #3407, #3408, #3247 and #3258. #3335, #3349, #3305, #3311, #3314, #3389 and #3160 are closed.
 - Branches & PRs: every head is pushed and equals its local branch; no `-wip` branch was needed. No open review thread on any of them.
