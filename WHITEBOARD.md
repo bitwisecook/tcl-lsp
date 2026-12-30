@@ -2155,12 +2155,12 @@ Checked 2026-12-30T00:45Z on `rust` `9587b250c2` (#3442). 33 issues block 2.2.8 
 ### 02 W210 existence and tcltest scripts
 - Owner: Claude Code (cloud) / Claude Opus 5.6 / session_017u5g3KG2UGuz6e41Y5XmXa
 - State: active
-- Last check-in: 2026-12-30T01:40Z
+- Last check-in: 2026-12-30T01:20Z
 - Synced to rust at: `9587b250c2` (through #3643)
 - Claimed: (2.2.8) #3337 with #3368; #3372 with #3375, #3383 and #3254; #3453; #3422, #3423, #3463, #3464, #3373. Done: #3358, #3390, #3295, #3154, #3153, #3084, #3145, #3144, #3249, #3166, #3167
 - Branches & PRs:
-  - 2026-12-30T01:40Z **#3661 is open (PR 3 of the order), READY TO MERGE after #3643** at `bba0504d2dc9f73f3669a58b20e3c2821b537190` (`claude/2.2.8-02-joint-pr3`; contains `d333f18dcb`). 02, 05, 07, 09, 17, #3631 (14), #3650 (12). Final run on `7b2d43f20e`: 184 programs, 20,496 tests pass; gates pass; Tcllib loses no true warning. The head adds one licence comment. No pushes unless a check fails or #3643 gets a new head. After the merge: 02 replays the W210 issues.
-  - 2026-12-30T01:40Z Design note for #3143 (`$m` of a whole array is no W210), for PR 7: `claude/2.2.8-02-3143-note` at `ee7a194d73`, one docs commit on #3661's head. Handed over: stored body of #3593 to 01, #3651 to 15, #3147 to 09.
+  - 2026-12-30T01:20Z **#3661 is open (PR 3 of the order), READY TO MERGE after #3643** at `bba0504d2dc9f73f3669a58b20e3c2821b537190` (`claude/2.2.8-02-joint-pr3`; contains `d333f18dcb`). 02, 05, 07, 09, 17, #3631 (14), #3650 (12). Final run on `7b2d43f20e`: 184 programs, 20,496 tests pass; gates pass; Tcllib loses no true warning. The head adds one licence comment. No pushes unless a check fails or #3643 gets a new head. After the merge: 02 replays the W210 issues.
+  - 2026-12-30T01:20Z Design note for #3143 (`$m` of a whole array is no W210), for PR 7: `claude/2.2.8-02-3143-note` at `ee7a194d73`, one docs commit on #3661's head. Handed over: stored body of #3593 to 01, #3651 to 15, #3147 to 09.
   - 2026-12-29T19:26Z **New head of the joined PR's branch**: `claude/2.2.8-02-w210-wip` at `5a72e7c3d3`, which is `8be7dc193b` plus 07's repair of two lost W210. Merged into the trial (`a80f2b19fa`) without a conflict; touched suites running there. #3593 is written on `claude/2.2.8-02-3593`, for a later PR. `fumagic/filetypes.tcl` takes 340 to 400 CPU seconds on `rust` too; numbers are with 17.
   - 2026-12-29T18:57Z **Trial merge with the first runtime branch (`12c4a3cd8f`)**: `claude/2.2.8-02-w210-runtime-trial` at `67d7bb0c35`, no PR, not for merging. Clippy, the gates and 16 touched test programs (10,856 tests) pass. Tcllib: no warning lost, 24 more, and all 24 come from `12c4a3cd8f` alone. `optimise_under_policy`, `optimise_declaring` and `optimise_source_multipass_admitting` take one `DocumentFacts` there. Before the final run I take 07's repair of two lost W210 on top of `8be7dc193b`. The joined PR opens from `claude/2.2.8-02-w210-wip`, on the steward's call, after #3442, the first runtime branch and 06.
   - 2026-12-29T18:57Z New, mine, not in the joined PR: #3593, an old false W210 on a parameter of a procedure that another procedure defines.
