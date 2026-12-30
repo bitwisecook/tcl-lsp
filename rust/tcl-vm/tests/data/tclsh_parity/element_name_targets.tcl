@@ -1,6 +1,6 @@
 # A command that stores into the variable its argument names writes the element
 # `y(c)` names, and fails where `y` is a scalar.
-set path parity-element.txt
+set path /tmp/element-parity-[expr {int(rand()*1e9)}]-[clock clicks]
 set channel [open $path w]; puts $channel one\ntwo; close $channel
 proc try_each {} {
     global y channel
